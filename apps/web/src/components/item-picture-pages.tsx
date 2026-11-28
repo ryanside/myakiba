@@ -101,7 +101,7 @@ export function ItemPicturePages({
       </div>
 
       {data.totalCount > pageSize ? (
-        <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
             Showing {pageRange({ totalCount: data.totalCount, limit: pageSize, offset })}
           </p>

@@ -14,6 +14,7 @@ import type { EntryItemState } from "@myakiba/contracts/entries/schema";
 import { useResourceMutation } from "@/data/client";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import { entryItemsInput, itemEntries, preloadEntryPage } from "@/data/resources/entries";
+import { setWishlistMembership } from "@/data/resources/wishlist";
 import type { EntryItemsData } from "@/queries/entries";
 import { Route as entryRoute } from "@/routes/(app)/entries.$entryId";
 
@@ -24,6 +25,8 @@ afterEach(() => {
   cleanup();
   globalThis.fetch = realFetch;
   received = false;
+  wishlistToggled = false;
+  relationshipRequests.length = 0;
 });
 
 const picture = (id: string, title: string) => ({ id, externalId: 1, title, image: null });
@@ -37,7 +40,10 @@ const RECEIVED = {
   owned: { items: [...ITEMS.owned.items, ...ITEMS.ordered.items], totalCount: 3 },
   ordered: { items: [], totalCount: 0 },
 } satisfies Record<EntryItemState, EntryItemsData>;
+const WISHED = { items: [picture("i-3", "Miku C")], totalCount: 1 };
 let received = false;
+let wishlistToggled = false;
+const relationshipRequests: string[] = [];
 const MIKU = { entry: { id: ENTRY_ID, name: "Hatsune Miku", category: "Characters" } };
 
 function serve(entry: () => Response) {
@@ -46,16 +52,25 @@ function serve(entry: () => Response) {
       const url = new URL(input instanceof Request ? input.url : String(input));
       if (url.pathname === `/api/entries/${ENTRY_ID}`) return entry();
       if (url.pathname === `/api/entries/${ENTRY_ID}/items`) {
-        return Response.json(
-          (received ? RECEIVED : ITEMS)[entryItemStateSchema.parse(url.searchParams.get("state"))],
-        );
+        const state = entryItemStateSchema.parse(url.searchParams.get("state"));
+        if (state === "wishlist" && wishlistToggled) return Response.json(WISHED);
+        return Response.json((received ? RECEIVED : ITEMS)[state]);
+      }
+      if (url.pathname === "/api/wishlist/i-3") {
+        wishlistToggled = true;
+        return Response.json({ added: true });
       }
       if (url.pathname === "/api/collection/fill") {
         received = true;
         return new Response("Collection items filled successfully");
       }
       if (url.pathname.endsWith("/relationships")) {
-        return Response.json({ section: "characters", items: [], totalCount: 0 });
+        relationshipRequests.push(`${url.pathname}${url.search}`);
+        return Response.json({
+          section: "characters",
+          items: [{ id: "entry-alter", name: "Alter", itemCount: 2, previewItems: [] }],
+          totalCount: 1,
+        });
       }
       return new Response("Not found", { status: 404 });
     },
@@ -109,6 +124,18 @@ test("the page names the Item Entry and shows its Owned, Ordered and Wishlist It
   expect(wished.textContent).toBe("Wishlist0");
 });
 
+test("the page shows the Item Entry's Relationships from its own section", async () => {
+  serve(() => Response.json(MIKU));
+  await renderEntryPage();
+
+  const related = await screen.findByText("Alter");
+  expect(related.textContent).toBe("Alter");
+  expect(relationshipRequests[0]?.startsWith("/api/analytics/characters/relationships?")).toBe(
+    true,
+  );
+  expect(relationshipRequests[0]?.includes(`match=${ENTRY_ID}`)).toBe(true);
+});
+
 test("an Item Entry the viewer does not hold shows the load error", async () => {
   serve(() => new Response("Item Entry not found", { status: 404 }));
   await renderEntryPage();
@@ -119,7 +146,7 @@ test("an Item Entry the viewer does not hold shows the load error", async () => 
   expect(screen.queryAllByRole("region")).toHaveLength(0);
 });
 
-test("a hover preloads the heading and each state's first page under the screen's keys", async () => {
+test("the loader preloads the heading and each state's first page under the screen's keys", async () => {
   serve(() => Response.json(MIKU));
   const queryClient = new QueryClient();
 
@@ -152,4 +179,23 @@ test("an open page refetches its Items after a Collection write", async () => {
   const ordered = await screen.findByRole("region", { name: "On order 0" });
   expect(within(owned).getAllByRole("link")).toHaveLength(3);
   expect(within(ordered).queryAllByRole("link")).toHaveLength(0);
+});
+
+test("an open page refetches its Wishlist Items after a Wishlist toggle", async () => {
+  serve(() => Response.json(MIKU));
+  const queryClient = await renderEntryPage();
+  await screen.findByRole("region", { name: "Wishlist 0" });
+  const toggle = renderHook(() => useResourceMutation(setWishlistMembership), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+
+  const added = await act(() =>
+    toggle.result.current.run({ itemId: "i-3", itemExternalId: 1, wishlisted: true }),
+  );
+
+  expect(added.isOk()).toBe(true);
+  const wishlist = await screen.findByRole("region", { name: "Wishlist 1" });
+  expect(within(wishlist).getAllByRole("link")).toHaveLength(1);
 });

@@ -4,6 +4,8 @@ import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import {
   collection,
+  entry,
+  entry_to_item,
   item,
   item_release,
   list,
@@ -39,6 +41,7 @@ const routers = await Promise.all(
     "./calendar/index",
     "./collection/index",
     "./dashboard/index",
+    "./entries/index",
     "./expenses/index",
     "./item/index",
     "./lists/index",
@@ -74,6 +77,16 @@ beforeAll(async () => {
       title: "Legacy Figure",
       legacyImageUrl: LEGACY_URL,
     },
+  ]);
+  await db.insert(entry).values({
+    id: "entry-1",
+    ownerId: OWNER,
+    category: "Characters",
+    name: "Pictured",
+  });
+  await db.insert(entry_to_item).values([
+    { ownerId: OWNER, entryId: "entry-1", itemId: "keyed" },
+    { ownerId: OWNER, entryId: "entry-1", itemId: "legacy" },
   ]);
   await db.insert(item_release).values([
     { id: KEYED_RELEASE, itemId: "keyed", date: "2026-06-15", price: 15_000, priceCurrency: "JPY" },
@@ -158,6 +171,9 @@ const BOTH = [
   "/analytics/shops/items?match=Shop",
   "/expenses/shops/shop:Shop/expansion?scope=collection",
   "/add/items?ids=keyed&ids=legacy",
+  "/entries/entry-1/items?state=owned",
+  "/entries/entry-1/items?state=ordered",
+  "/entries/entry-1/items?state=wishlist",
 ];
 
 test.each(BOTH)(
