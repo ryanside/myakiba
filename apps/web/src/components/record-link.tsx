@@ -8,7 +8,6 @@ export type RecordRef =
 
 export function recordDestination(record: RecordRef) {
   switch (record.kind) {
-    // A catalogue item opens by its MyFigureCollection id, and a custom item, which has none, by its own.
     case "item":
       return record.externalId === null
         ? ({ to: "/item/custom/$id", params: { id: record.id } } as const)
