@@ -5937,6 +5937,12 @@
       "fixed": [
         "a titled tile is one link that holds its picture and its title, with nothing focusable hidden"
       ]
+    },
+    {
+      "fix": "71252352e7b648c19f4f31555659cfac50e98b49",
+      "bug": "Sorting an Analytics leaderboard by Count or Spent rebuilt its header buttons, so the pressed button lost keyboard focus and its icon swap never animated.",
+      "test": "apps/web/src/components/analytics/leaderboard-table.test.tsx",
+      "fixed": ["a sort button keeps keyboard focus when it changes the ranking"]
     }
   ],
   "lint": [
