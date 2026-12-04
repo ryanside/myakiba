@@ -21,16 +21,19 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { Route } = await import("@/routes/(app)/orders_.$id");
+const { createQueryClient } = await import("@/data/client");
 const OrderPage = Route.options.component as () => ReactNode;
 
 const realFetch = globalThis.fetch;
 let deleteRequests = 0;
+let deleted = false;
 
 afterEach(() => {
   cleanup();
   globalThis.fetch = realFetch;
   navigations.length = 0;
   deleteRequests = 0;
+  deleted = false;
 });
 
 const ORDER = {
@@ -66,22 +69,30 @@ function serveOrderPage(deleteAnswer: () => Response) {
       const url = String(input);
       if (init?.method === "DELETE") {
         deleteRequests += 1;
-        return deleteAnswer();
+        const answer = deleteAnswer();
+        deleted = answer.ok;
+        return answer;
       }
-      if (url.includes("/lists/targets/options")) return Response.json({ lists: [] });
+      if (url.includes("/lists/targets/options")) {
+        if (deleted) return new Response("Selection not found", { status: 404 });
+        return Response.json({ lists: [] });
+      }
       if (url.includes("/item-releases")) return Response.json([]);
       if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      if (deleted) return new Response("Order not found", { status: 404 });
       return Response.json(ORDER);
     },
     { preconnect: realFetch.preconnect },
   );
 }
 
-async function confirmDelete(deleteAnswer: () => Response) {
-  serveOrderPage(deleteAnswer);
-  const queryClient = new QueryClient({
+async function confirmDelete(
+  deleteAnswer: () => Response,
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  }),
+) {
+  serveOrderPage(deleteAnswer);
   render(
     <QueryClientProvider client={queryClient}>
       <OrderPage />
@@ -121,4 +132,13 @@ test("a delete that saves closes the confirm dialog and leaves the order page", 
 
   await waitFor(() => expect(navigations).toEqual([{ to: "/orders" }]));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("a delete that saves leaves the order page without waiting to retry its gone reads", async () => {
+  await confirmDelete(() => new Response(null, { status: 200 }), createQueryClient());
+
+  await waitFor(() => expect(navigations).toEqual([{ to: "/orders" }]), {
+    timeout: 500,
+    onTimeout: (error) => error,
+  });
 });

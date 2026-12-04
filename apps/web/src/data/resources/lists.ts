@@ -53,6 +53,7 @@ export const lists = {
     key: (targets: readonly ListTarget[]) => ["lists", "target-options", targets] as const,
     load: getListOptionsForTargets,
     staleTime: 30_000,
+    retry: false,
   }),
 };
 
