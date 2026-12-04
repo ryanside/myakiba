@@ -1,5 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { HomeSection, StartActions } from "@/components/homepage/kit";
 
 const SHELF: readonly { readonly src: string; readonly fromSm?: true }[] = [
@@ -26,11 +24,6 @@ function ItemShelf() {
           />
         </li>
       ))}
-      <li>
-        <span className="flex size-14 items-center justify-center rounded-lg border border-dashed border-foreground/20 text-muted-foreground">
-          <HugeiconsIcon icon={Add01Icon} className="size-4" />
-        </span>
-      </li>
     </ul>
   );
 }
