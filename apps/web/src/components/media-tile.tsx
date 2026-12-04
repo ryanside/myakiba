@@ -333,12 +333,14 @@ export function MediaGalleryLink({
   destination,
   title,
   tooltip = false,
+  showTitle = false,
   imageClassName,
   children,
 }: {
   readonly destination: MediaDestination;
   readonly title: string;
   readonly tooltip?: boolean;
+  readonly showTitle?: boolean;
   readonly imageClassName?: string;
   readonly children: ReactNode;
 }): React.JSX.Element {
@@ -347,7 +349,15 @@ export function MediaGalleryLink({
       <MediaImage className={cn(GALLERY_IMAGE_CLASS_NAME, IMAGE_HOVER_CLASS_NAME, imageClassName)}>
         {children}
       </MediaImage>
-      <span className="sr-only">{title}</span>
+      <span
+        className={
+          showTitle
+            ? "mt-1.5 block truncate text-xs leading-4 text-muted-foreground group-hover/item:text-foreground"
+            : "sr-only"
+        }
+      >
+        {title}
+      </span>
     </Link>
   );
 }
