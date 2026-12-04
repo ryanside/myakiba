@@ -156,7 +156,7 @@ function LeaderboardTable({
         <tr>
           <th className={cn(HEAD_CELL, "text-left w-8")}>#</th>
           <th className={cn(HEAD_CELL, "text-left")}>Name</th>
-          <th className={cn(HEAD_CELL, "text-right", rankedBy === "count" ? "w-36" : "w-16")}>
+          <th className={cn(HEAD_CELL, "text-right", rankedBy === "count" ? "w-40" : "w-20")}>
             <SortHead label="Count" sorted={rankedBy === "count"} />
           </th>
           <th className={cn(HEAD_CELL, "text-right", rankedBy === "spent" ? "w-44" : "w-24")}>

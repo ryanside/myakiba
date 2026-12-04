@@ -41,7 +41,7 @@ const COLUMN_SPECS = {
   itemCount: {
     label: "Count",
     skeleton: DATA_TABLE_SKELETON.count,
-    number: { widths: ["w-16", "w-16 lg:w-36"] },
+    number: { widths: ["w-20", "w-20 lg:w-40"] },
   },
   totalSpent: {
     label: "Spent",
