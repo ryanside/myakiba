@@ -5891,6 +5891,38 @@
       "fixed": [
         "a saved layout that hid the Title column still shows it, with its link, and the Columns picker never offers it"
       ]
+    },
+    {
+      "fix": "5ec9ef21afba339734e968d75c47db0bdc6ca23b",
+      "bug": "Saving a Pick could rename an Item Entry the collector already had, and that Item Entry's page and Analytics kept the old name and Item Entry Category, because the save refreshed only the Item Database reads.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > saving a pick refreshes the Item Entry and Analytics reads its Item Entries can rename"
+      ]
+    },
+    {
+      "fix": "5ec9ef21afba339734e968d75c47db0bdc6ca23b",
+      "bug": "An Item Entry page counted an Ordered Collection Item that belongs to no Order under On order.",
+      "test": "apps/server/src/routers/entries/routes.test.ts",
+      "fixed": ["On order leaves out an Ordered Collection Item that has no Order"]
+    },
+    {
+      "fix": "5ec9ef21afba339734e968d75c47db0bdc6ca23b",
+      "bug": "An Analytics Item Entry row opened its page only by a click or key on the table row, so a screen reader heard no link and a middle-click opened nothing.",
+      "test": "apps/web/src/components/analytics/entry-links.test.tsx",
+      "fixed": ["an Item Entry row's name is a link to its page, and the row is no second stop"]
+    },
+    {
+      "fix": "5ec9ef21afba339734e968d75c47db0bdc6ca23b",
+      "bug": "Item Entry page tiles showed only the picture, with the Item title in a tooltip and for screen readers alone.",
+      "test": "apps/web/src/components/entries/entry-page.test.tsx",
+      "fixed": ["each tile shows its Item title under the picture, as one link per Item"]
+    },
+    {
+      "fix": "5ec9ef21afba339734e968d75c47db0bdc6ca23b",
+      "bug": "The homepage Analytics demo opened an artist's row in place after Item Entry rows had stopped expanding.",
+      "test": "apps/web/src/components/demos/analytics-expand/analytics-expand.test.tsx",
+      "fixed": ["the Analytics demo opens a Shop row in place, the row kind that still expands"]
     }
   ],
   "lint": [
