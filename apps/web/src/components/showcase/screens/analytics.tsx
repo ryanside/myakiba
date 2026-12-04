@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { NavigateIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { cents, money, SectionShell } from "./analytics-parts";
+import { money, SectionShell } from "./analytics-parts";
 
 type LeaderRow = { readonly name: string; readonly count: number; readonly spent: number };
 
@@ -49,23 +49,11 @@ const LEADERBOARDS: readonly Leaderboard[] = [
   },
 ];
 
-type RankedBy = "count" | "spent";
-
 // A row that has finished the app's fade-in still paints in its own opacity group,
 // which changes how the bars' rounded ends are clipped.
 const SETTLED_ROW = "opacity-[0.99999]";
 
 const HEAD_CELL = "border-b border-border/70 p-1.5 font-medium text-muted-foreground";
-
-const VALUE = {
-  count: (row: LeaderRow) => row.count,
-  spent: (row: LeaderRow) => cents(row.spent),
-} as const satisfies Record<RankedBy, (row: LeaderRow) => number>;
-
-const FIGURE = {
-  count: (row: LeaderRow) => String(row.count),
-  spent: (row: LeaderRow) => money(row.spent),
-} as const satisfies Record<RankedBy, (row: LeaderRow) => string>;
 
 function BarFigure({
   value,
@@ -96,36 +84,6 @@ function BarFigure({
   );
 }
 
-function NumberCell({
-  row,
-  column,
-  rankedBy,
-  max,
-  widest,
-}: {
-  readonly row: LeaderRow;
-  readonly column: RankedBy;
-  readonly rankedBy: RankedBy;
-  readonly max: number;
-  readonly widest: string;
-}) {
-  const shown = FIGURE[column](row);
-  return (
-    <td
-      className={cn(
-        "p-1.5 text-right tabular-nums",
-        column !== rankedBy && "text-muted-foreground",
-      )}
-    >
-      {column === rankedBy ? (
-        <BarFigure value={VALUE[column](row)} max={max} shown={shown} widest={widest} />
-      ) : (
-        shown
-      )}
-    </td>
-  );
-}
-
 function SortHead({ label, sorted }: { readonly label: string; readonly sorted: boolean }) {
   return (
     <span className="inline-flex h-7 items-center gap-1.5">
@@ -139,16 +97,10 @@ function SortHead({ label, sorted }: { readonly label: string; readonly sorted: 
   );
 }
 
-function LeaderboardTable({
-  rows,
-  rankedBy,
-}: {
-  readonly rows: readonly LeaderRow[];
-  readonly rankedBy: RankedBy;
-}) {
-  const max = Math.max(0, ...rows.map(VALUE[rankedBy]));
+function LeaderboardTable({ rows }: { readonly rows: readonly LeaderRow[] }) {
+  const max = Math.max(0, ...rows.map((row) => row.count));
   const widest = rows
-    .map(FIGURE[rankedBy])
+    .map((row) => String(row.count))
     .reduce((wide, figure) => (figure.length > wide.length ? figure : wide), "");
   return (
     <table className="w-full border-collapse text-xs table-fixed">
@@ -156,11 +108,11 @@ function LeaderboardTable({
         <tr>
           <th className={cn(HEAD_CELL, "text-left w-8")}>#</th>
           <th className={cn(HEAD_CELL, "text-left")}>Name</th>
-          <th className={cn(HEAD_CELL, "text-right", rankedBy === "count" ? "w-40" : "w-20")}>
-            <SortHead label="Count" sorted={rankedBy === "count"} />
+          <th className={cn(HEAD_CELL, "text-right w-40")}>
+            <SortHead label="Count" sorted />
           </th>
-          <th className={cn(HEAD_CELL, "text-right", rankedBy === "spent" ? "w-44" : "w-24")}>
-            <SortHead label="Spent" sorted={rankedBy === "spent"} />
+          <th className={cn(HEAD_CELL, "text-right w-24")}>
+            <SortHead label="Spent" sorted={false} />
           </th>
         </tr>
       </thead>
@@ -171,8 +123,12 @@ function LeaderboardTable({
             <td className="p-1.5">
               <span className="block truncate">{row.name}</span>
             </td>
-            <NumberCell row={row} column="count" rankedBy={rankedBy} max={max} widest={widest} />
-            <NumberCell row={row} column="spent" rankedBy={rankedBy} max={max} widest={widest} />
+            <td className="p-1.5 text-right tabular-nums">
+              <BarFigure value={row.count} max={max} shown={String(row.count)} widest={widest} />
+            </td>
+            <td className="p-1.5 text-right tabular-nums text-muted-foreground">
+              {money(row.spent)}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -197,7 +153,7 @@ function LeaderboardSection({
         </span>
       </div>
       <div className="relative">
-        <LeaderboardTable rows={board.byCount} rankedBy="count" />
+        <LeaderboardTable rows={board.byCount} />
       </div>
       {last ? null : (
         <span className="relative flex items-center gap-1.5 w-fit py-2.5 -mb-1 text-xs font-medium text-muted-foreground font-orbitron lowercase ml-auto">

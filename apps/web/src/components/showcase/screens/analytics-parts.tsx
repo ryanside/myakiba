@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { cn } from "@/lib/utils";
 
-export function cents(dollars: number): number {
+function cents(dollars: number): number {
   return Math.round(dollars * 100);
 }
 
