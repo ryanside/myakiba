@@ -145,6 +145,25 @@ test("a sort button keeps keyboard focus when it changes the ranking", async () 
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Count" }));
 });
 
+test("a shift-click on a sort button ranks by its column, as a plain click does", async () => {
+  await renderInRouter(
+    <LeaderboardTable
+      board={{
+        topByCount: [{ shop: "AmiAmi", itemCount: 8, totalSpent: 100 }],
+        topBySpend: [{ shop: "Suruga-ya", itemCount: 1, totalSpent: 900 }],
+      }}
+      columns={["shop", "itemCount", "totalSpent"]}
+      rowIdKey="shop"
+    />,
+  );
+  const user = userEvent.setup();
+
+  await user.keyboard("{Shift>}");
+  await user.click(screen.getByRole("button", { name: "Spent" }));
+  await user.keyboard("{/Shift}");
+  expect(shownShops()).toEqual(["Suruga-ya"]);
+});
+
 test("dims only the figure the rows are not ranked by", async () => {
   await renderShops("AmiAmi");
   const ranked = screen.getByRole("cell", { name: "123" });
