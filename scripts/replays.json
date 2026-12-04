@@ -5923,6 +5923,14 @@
       "bug": "The homepage Analytics demo opened an artist's row in place after Item Entry rows had stopped expanding.",
       "test": "apps/web/src/components/demos/analytics-expand/analytics-expand.test.tsx",
       "fixed": ["the Analytics demo opens a Shop row in place, the row kind that still expands"]
+    },
+    {
+      "fix": "fb7df770b58d4f8aa66e71f5b49b0992108a20bf",
+      "bug": "An Item Entry page tile showed its Item title as a second link hidden from screen readers, which a click could still focus.",
+      "test": "apps/web/src/components/entries/entry-page.test.tsx",
+      "fixed": [
+        "a titled tile is one link that holds its picture and its title, with nothing focusable hidden"
+      ]
     }
   ],
   "lint": [
