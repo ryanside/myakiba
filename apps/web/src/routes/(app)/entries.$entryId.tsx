@@ -44,7 +44,13 @@ function RouteComponent(): ReactNode {
       ) : (
         <>
           <PageHeader
-            title={entry ? entry.name : <Skeleton className="h-7 w-48 max-w-full" />}
+            title={
+              entry ? (
+                <span className="wrap-anywhere">{entry.name}</span>
+              ) : (
+                <Skeleton className="h-7 w-48 max-w-full" />
+              )
+            }
             meta={entry?.category ?? ""}
           />
 
@@ -93,6 +99,7 @@ function EntryItemsSection({
         offset={offset}
         onOffsetChange={setOffset}
         empty={null}
+        titled
       />
     </section>
   );

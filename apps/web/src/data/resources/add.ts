@@ -107,7 +107,7 @@ export function useCommitAdd(userId: string) {
 }
 
 const savePickCommand = defineCommand({
-  invalidates: ["itemDatabase"],
+  invalidates: ["itemDatabase", "itemEntry", "analytics"],
   refetchBy: "background",
   persist: ({ mfcItemId, page, picture }: TakenPick) =>
     inUploadSlot(() =>

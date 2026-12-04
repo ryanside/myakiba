@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { DataTablePagination, pageRange } from "@/components/data-table/data-table-pagination";
 import { MediaGalleryLink, MediaGallerySkeleton, MediaGalleryTile } from "@/components/media-tile";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ export function ItemPicturePages({
   offset,
   onOffsetChange,
   empty,
+  titled = false,
 }: {
   readonly data: PicturePage | undefined;
   readonly isPending: boolean;
@@ -35,6 +38,7 @@ export function ItemPicturePages({
   readonly offset: number;
   readonly onOffsetChange: (offset: number) => void;
   readonly empty: ReactNode;
+  readonly titled?: boolean;
 }): ReactNode {
   if (isPending) {
     return (
@@ -70,34 +74,50 @@ export function ItemPicturePages({
       <div
         className={cn(
           "grid grid-cols-3 sm:grid-cols-6 gap-2 transition-opacity duration-150",
+          titled && "gap-y-3",
           isFetching && "opacity-60",
         )}
       >
-        {data.items.map((item, idx) => (
-          <MediaGalleryTile key={`${item.id}-${offset + idx}`} className="animate-data-in">
-            <MediaGalleryLink
-              destination={itemDestination(item.id, item.externalId)}
-              title={item.title}
-              tooltip
-            >
-              {item.image ? (
-                <img
-                  src={item.image}
-                  alt=""
-                  className="size-full object-cover object-top"
-                  loading="lazy"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="flex size-full items-center justify-center text-[10px] text-muted-foreground"
-                >
-                  No image
-                </div>
-              )}
-            </MediaGalleryLink>
-          </MediaGalleryTile>
-        ))}
+        {data.items.map((item, idx) => {
+          const destination = itemDestination(item.id, item.externalId);
+          const tile = (
+            <MediaGalleryTile className={titled ? undefined : "animate-data-in"}>
+              <MediaGalleryLink destination={destination} title={item.title} tooltip>
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt=""
+                    className="size-full object-cover object-top"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="flex size-full items-center justify-center text-[10px] text-muted-foreground"
+                  >
+                    No image
+                  </div>
+                )}
+              </MediaGalleryLink>
+            </MediaGalleryTile>
+          );
+          const key = `${item.id}-${offset + idx}`;
+          if (!titled) return <Fragment key={key}>{tile}</Fragment>;
+          return (
+            <div key={key} className="min-w-0 animate-data-in">
+              {tile}
+              <Link
+                {...destination}
+                tabIndex={-1}
+                aria-hidden
+                title={item.title}
+                className="mt-1.5 block truncate text-xs leading-4 text-muted-foreground hover:text-foreground"
+              >
+                {item.title}
+              </Link>
+            </div>
+          );
+        })}
       </div>
 
       {data.totalCount > pageSize ? (

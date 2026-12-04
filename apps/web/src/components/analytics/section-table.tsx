@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ICON_SWAP } from "@/lib/motion";
 import {
   functionalUpdate,
@@ -71,7 +71,18 @@ function createSectionColumns({
       id: "name",
       accessorFn: (row) => row.name,
       header: ({ column }) => <SortableHeader column={column} title="name" />,
-      cell: ({ getValue }) => getValue() ?? "—",
+      cell: ({ row, getValue }) =>
+        !expanding && row.original.id ? (
+          <Link
+            to="/entries/$entryId"
+            params={{ entryId: row.original.id }}
+            className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {row.original.name}
+          </Link>
+        ) : (
+          (getValue() ?? "—")
+        ),
       size: 150,
       sortDescFirst: false,
       meta: { headerClassName: expanding ? "max-[440px]:w-[32.7%]" : "max-[440px]:w-[43.9%]" },
@@ -123,7 +134,6 @@ export function SectionTable({
   ) => void;
 }): ReactNode {
   const { currency, locale } = useUserPreferences();
-  const navigate = useNavigate();
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const expanding = isExpandingSection(sectionName);
 
@@ -183,14 +193,7 @@ export function SectionTable({
         skeletonRowCount={pageSize}
         empty={<DataTableEmpty title={`No ${sectionName} found`} />}
         variant="sized"
-        onRowClick={async (row) => {
-          if (expanding) {
-            row.toggleExpanded();
-            return;
-          }
-          const entryId = row.original.id;
-          if (entryId) await navigate({ to: "/entries/$entryId", params: { entryId } });
-        }}
+        onRowClick={expanding ? (row) => row.toggleExpanded() : undefined}
         renderExpandedRow={
           isExpandingSection(sectionName)
             ? (row) => <ExpandedRowContent row={row.original} sectionName={sectionName} />

@@ -8,10 +8,11 @@ import { ExpandIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
 import "./analytics-expand.css";
 
-// Analytics, Artists: one artist's row opens in place. The rows below are
-// carried down by the opening space, the owned figures resolve from their
-// skeleton tiles in a stagger, and a beat later the Characters relationships
-// resolve top to bottom. The pointer closes it again, the cause of the reset.
+// Analytics, Shops: one Shop's row opens in place, as Shop rows still do. The
+// rows below are carried down by the opening space, the owned figures resolve
+// from their skeleton tiles in a stagger, and a beat later the Characters
+// relationships resolve top to bottom. The pointer closes it again, the cause
+// of the reset.
 //
 // Real strings: the section title, the column headers, the ranked rows (the
 // subject), "Items for", the Characters tab and its character rows. The
@@ -22,20 +23,18 @@ type State = { open: boolean; panel: boolean; items: boolean; related: boolean }
 const initial: State = { open: false, panel: false, items: false, related: false };
 const poster: State = { open: true, panel: true, items: true, related: true };
 
-interface Artist {
+interface Shop {
   readonly name: string;
   readonly count: number;
   readonly spent: string;
 }
 
-// Analytics Spend counts a figure's full price under every artist on it, so
-// these totals never add up and nothing here sums them.
-const ARTISTS: readonly Artist[] = [
-  { name: "Kaname Oyu", count: 14, spent: "$2,486.00" },
-  { name: "Tsubaki Reno", count: 11, spent: "$1,932.50" },
-  { name: "Haru Mizuchi", count: 9, spent: "$1,610.00" },
-  { name: "Ion Sakuraba", count: 7, spent: "$1,148.00" },
-  { name: "Wren Kotobuki", count: 6, spent: "$972.00" },
+const SHOPS: readonly Shop[] = [
+  { name: "Kumo Hobby", count: 14, spent: "$2,486.00" },
+  { name: "Lantern Figures", count: 11, spent: "$1,932.50" },
+  { name: "Tsuki Books", count: 9, spent: "$1,610.00" },
+  { name: "Hoshi Toys", count: 7, spent: "$1,148.00" },
+  { name: "Sora Market", count: 6, spent: "$972.00" },
 ];
 const FILLER_ROWS: readonly (readonly [number, number, number])[] = [
   [92, 12, 52],
@@ -218,7 +217,7 @@ function Expanded({
     <div className="mk-analytics-expand-panel">
       <div className="mk-analytics-expand-for">
         <span>Items for </span>
-        <b>Kaname Oyu</b>
+        <b>Kumo Hobby</b>
       </div>
       <div className="mk-analytics-expand-panel-body">
         <div className="mk-analytics-expand-thumbs">
@@ -258,8 +257,8 @@ function Table({ state, layout }: { readonly state: State; readonly layout: Layo
   return (
     <div className="mk-analytics-expand-table">
       <Header compact={compact} />
-      {ARTISTS.map((artist, i) => (
-        <Fragment key={artist.name}>
+      {SHOPS.map((shop, i) => (
+        <Fragment key={shop.name}>
           <div
             className="mk-analytics-expand-row"
             data-target={i === 0 ? "row" : undefined}
@@ -267,9 +266,9 @@ function Table({ state, layout }: { readonly state: State; readonly layout: Layo
           >
             {i === 0 ? <Chevron open={state.open} /> : <ChevronQuiet />}
             <span className="mk-analytics-expand-rank">{i + 1}</span>
-            <span className="mk-analytics-expand-name">{artist.name}</span>
-            <span className="mk-analytics-expand-num">{artist.count}</span>
-            {compact ? null : <span className="mk-analytics-expand-num">{artist.spent}</span>}
+            <span className="mk-analytics-expand-name">{shop.name}</span>
+            <span className="mk-analytics-expand-num">{shop.count}</span>
+            {compact ? null : <span className="mk-analytics-expand-num">{shop.spent}</span>}
           </div>
           {i === 0 ? (
             <Collapse open={state.open}>
@@ -281,7 +280,7 @@ function Table({ state, layout }: { readonly state: State; readonly layout: Layo
       {FILLER_ROWS.map(([name, count, spent], i) => (
         <div key={name} className="mk-analytics-expand-row" aria-hidden>
           <ChevronQuiet />
-          <span className="mk-analytics-expand-rank">{ARTISTS.length + i + 1}</span>
+          <span className="mk-analytics-expand-rank">{SHOPS.length + i + 1}</span>
           <Bar w={name} h={6} tone={2} />
           <Bar w={count} h={6} tone={2} />
           {compact ? null : <Bar w={spent} h={6} tone={2} />}
@@ -319,13 +318,13 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
         <div className="mk-analytics-expand-mask">
           <Window
             className="mk-analytics-expand-window"
-            title={layout === "compact" ? "Artists" : undefined}
+            title={layout === "compact" ? "Shops" : undefined}
             body={{ "data-crop": true }}
           >
             <div className="mk-analytics-expand-content">
               {layout === "compact" ? null : (
                 <div className="mk-analytics-expand-title">
-                  <span>All artists</span>
+                  <span>All shops</span>
                   <span className="mk-analytics-expand-search">
                     <HugeiconsIcon icon={Search01Icon} size={14} />
                     <Bar w={92} h={6} tone={2} />

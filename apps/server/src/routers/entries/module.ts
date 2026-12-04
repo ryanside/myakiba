@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { collection, entry, entry_to_item, item, wishlistItem } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
 import type { EntryItemState } from "@myakiba/contracts/entries/schema";
@@ -46,6 +46,7 @@ function stateRows(tx: ReadTx, userId: string, entryId: string, state: EntryItem
       and(
         eq(collection.userId, userId),
         inArray(collection.status, [...COLLECTION_STATUSES[state]]),
+        state === "ordered" ? isNotNull(collection.orderId) : undefined,
         inEntry,
       ),
     )
