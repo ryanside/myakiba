@@ -53,7 +53,6 @@ const COLUMN_SPECS = {
 
 export type LeaderboardColumn = keyof typeof COLUMN_SPECS;
 
-/** One board's rows, ranked once by count and once by spend. */
 type Leaderboard<TRow> = {
   readonly topByCount: readonly TRow[];
   readonly topBySpend: readonly TRow[];
