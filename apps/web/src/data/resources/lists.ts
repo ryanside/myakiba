@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
 import {
@@ -14,8 +15,15 @@ import {
   removeTargetsFromList,
   updateList,
 } from "@/queries/lists";
-import { defineCommand, offsetAfterLoaded, rootedInfiniteRead, rootedRead } from "../client";
+import {
+  defineCommand,
+  offsetAfterLoaded,
+  preload,
+  rootedInfiniteRead,
+  rootedRead,
+} from "../client";
 import { positionOrderCommand } from "../position-order";
+import { items } from "./item";
 
 const overviewKey = ["lists", "overview"] as const;
 const detailKey = (listId: string) => ["lists", "detail", listId] as const;
@@ -47,6 +55,37 @@ export const lists = {
     staleTime: 30_000,
   }),
 };
+
+/** An Item page names the Lists that hold the Item or one of the viewer's Collection Items of it. */
+export function itemListTargets(
+  itemId: string,
+  collectionItems: readonly { readonly id: string }[],
+): ListTarget[] {
+  return [
+    { type: "item", id: itemId },
+    ...collectionItems.map(({ id }): ListTarget => ({ type: "collectionItem", id })),
+  ];
+}
+
+export function orderListTargets(orderId: string): ListTarget[] {
+  return [{ type: "order", id: orderId }];
+}
+
+/** The Item page's Lists read needs the Item's id and its Collection Items, so it waits for both. */
+export async function preloadItemLists(queryClient: QueryClient, externalId: number) {
+  await Promise.all([
+    preload(queryClient, items.detail, externalId),
+    preload(queryClient, items.relatedCollection, externalId),
+  ]);
+  const detail = queryClient.getQueryData(items.detail.options(externalId).queryKey);
+  const related = queryClient.getQueryData(items.relatedCollection.options(externalId).queryKey);
+  if (!detail || !related) return;
+  await preload(
+    queryClient,
+    lists.targetOptions,
+    itemListTargets(detail.item.id, related.collection),
+  );
+}
 
 export const listsMove = positionOrderCommand({
   family: "lists",

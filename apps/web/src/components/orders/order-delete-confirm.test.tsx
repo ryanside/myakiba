@@ -68,6 +68,7 @@ function serveOrderPage(deleteAnswer: () => Response) {
         deleteRequests += 1;
         return deleteAnswer();
       }
+      if (url.includes("/lists/targets/options")) return Response.json({ lists: [] });
       if (url.includes("/item-releases")) return Response.json([]);
       if (url.includes("/items")) return Response.json(EMPTY_PAGE);
       return Response.json(ORDER);

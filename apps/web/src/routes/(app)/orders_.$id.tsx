@@ -10,7 +10,9 @@ import { OrderSummary } from "@/components/orders/order-summary";
 import { RecordTitle } from "@/components/record-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
+import { lists, orderListTargets } from "@/data/resources/lists";
 import { orderItemsInput, orders } from "@/data/resources/orders";
+import { InLists } from "@/components/lists/in-lists";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
     preloadPage(cause, () => [
       preload(queryClient, orders.detail, params.id),
       preload(queryClient, orders.items, orderItemsInput(params.id)),
+      preload(queryClient, lists.targetOptions, orderListTargets(params.id)),
     ]),
   component: RouteComponent,
 });
@@ -157,6 +160,8 @@ function RouteComponent(): ReactNode {
             </p>
           </section>
         ) : null}
+
+        {order ? <InLists targets={orderListTargets(id)} /> : null}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {isPending ? (
