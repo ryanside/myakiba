@@ -53,6 +53,16 @@ export const lists = {
     key: (targets: readonly ListTarget[]) => ["lists", "target-options", targets] as const,
     load: getListOptionsForTargets,
     staleTime: 30_000,
+  }),
+  /**
+   * The Lists line's own targetOptions. It never retries, so a deleted Order's 404 does not
+   * hold up the delete, and the Add to List dialog keeps its retries.
+   */
+  holding: rootedRead("lists", {
+    key: (targets: readonly ListTarget[]) =>
+      ["lists", "target-options", "holding", targets] as const,
+    load: getListOptionsForTargets,
+    staleTime: 30_000,
     retry: false,
   }),
 };
@@ -102,7 +112,7 @@ export async function preloadItemLists(queryClient: QueryClient, externalId: num
   if (!detail || !related) return;
   await Promise.all(
     listTargetBatches(itemListTargets(detail.item.id, related.collection)).map((batch) =>
-      preload(queryClient, lists.targetOptions, batch),
+      preload(queryClient, lists.holding, batch),
     ),
   );
 }

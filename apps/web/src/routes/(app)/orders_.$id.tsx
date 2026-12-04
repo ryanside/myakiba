@@ -26,7 +26,7 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
     preloadPage(cause, () => [
       preload(queryClient, orders.detail, params.id),
       preload(queryClient, orders.items, orderItemsInput(params.id)),
-      preload(queryClient, lists.targetOptions, orderListTargets(params.id)),
+      preload(queryClient, lists.holding, orderListTargets(params.id)),
     ]),
   component: RouteComponent,
 });

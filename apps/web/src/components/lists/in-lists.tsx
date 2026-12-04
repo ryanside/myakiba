@@ -9,7 +9,7 @@ export function InLists({
 }: {
   readonly targets: readonly ListTarget[];
 }): React.JSX.Element | null {
-  const reads = useReads(lists.targetOptions, listTargetBatches(targets));
+  const reads = useReads(lists.holding, listTargetBatches(targets));
   const answers = reads.flatMap(({ data }) => (data ? [data] : []));
   const holding = answers.length === reads.length ? listsHolding(answers) : [];
   if (holding.length === 0) return null;

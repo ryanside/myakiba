@@ -2,6 +2,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { ListTarget } from "@myakiba/contracts/lists/schema";
 
 function hrefOf(
   to: string | undefined,
@@ -41,6 +42,7 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { InLists } = await import("@/components/lists/in-lists");
+const { lists: listReads } = await import("@/data/resources/lists");
 const { Route: ItemRoute } = await import("@/routes/(app)/item_.$externalId");
 const { Route: OrderRoute } = await import("@/routes/(app)/orders_.$id");
 const ItemPage = ItemRoute.options.component as () => ReactNode;
@@ -151,10 +153,10 @@ function answerPage(lists: readonly ListOption[], listsFor: ListsFor = () => lis
 
 const newQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-async function listsReadSettles(queryClient: QueryClient, targets: readonly unknown[]) {
+async function listsReadSettles(queryClient: QueryClient, targets: readonly ListTarget[]) {
   await waitFor(
     () => {
-      const read = queryClient.getQueryState(["lists", "target-options", targets]);
+      const read = queryClient.getQueryState(listReads.holding.key(targets));
       expect(read?.status).toBe("success");
     },
     { onTimeout: (error) => error },
@@ -164,7 +166,7 @@ async function listsReadSettles(queryClient: QueryClient, targets: readonly unkn
 async function open(
   Page: () => ReactNode,
   heading: string,
-  targets: readonly unknown[],
+  targets: readonly ListTarget[],
   queryClient = newQueryClient(),
 ) {
   render(
@@ -266,7 +268,7 @@ for (const { page, Page, hover, hoverWaitsForLists, heading, targets } of pages)
     const queryClient = newQueryClient();
 
     await hover(queryClient);
-    const listsRead = () => queryClient.getQueryState(["lists", "target-options", targets]);
+    const listsRead = () => queryClient.getQueryState(listReads.holding.key(targets));
     if (hoverWaitsForLists) expect(listsRead()?.status).toBe("success");
     await listsReadSettles(queryClient, targets);
     await open(Page, heading, targets, queryClient);
