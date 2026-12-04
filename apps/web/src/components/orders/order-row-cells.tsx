@@ -8,7 +8,7 @@ import {
   MoreHorizontalIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";
 import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
@@ -98,7 +98,7 @@ export function OrderActionsCell({
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
                 <DropdownMenuLinkItem
-                  render={<Link to="/orders/$id" params={{ id: order.orderId }} />}
+                  render={<RecordLink record={{ kind: "order", id: order.orderId }} />}
                 >
                   <HugeiconsIcon icon={ViewIcon} />
                   View details

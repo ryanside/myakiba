@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
@@ -47,7 +46,7 @@ import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import type { Saving } from "@/data/client";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
-import { itemDestination } from "@/lib/item-destination";
+import { RecordLink } from "@/components/record-link";
 
 interface CollectionColumnsParams {
   onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
@@ -129,7 +128,11 @@ function CollectionActionsCell({
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
                 <DropdownMenuLinkItem
-                  render={<Link {...itemDestination(item.itemId, item.itemExternalId)} />}
+                  render={
+                    <RecordLink
+                      record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
+                    />
+                  }
                 >
                   <HugeiconsIcon icon={ViewIcon} />
                   View details
