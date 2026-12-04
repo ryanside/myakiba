@@ -50,15 +50,16 @@ export function useOrdersFilters() {
   return useFilters("/(app)/orders", { resetOffsetOnFilterChange: true });
 }
 
-export function useOrdersQuery() {
+export function useOrdersListInput() {
   const { filters } = useOrdersFilters();
-  const filtersActive = hasActiveFiltersOrSorting(filters);
+  return ordersListInput(filters, useToday());
+}
 
-  const today = useToday();
-  const { data, isPending, isError, error, status } = useRead(
-    ordersResource.list,
-    ordersListInput(filters, today),
-  );
+export function useOrdersQuery() {
+  const list = useOrdersListInput();
+  const filtersActive = hasActiveFiltersOrSorting(list);
+
+  const { data, isPending, isError, error, status } = useRead(ordersResource.list, list);
 
   return {
     orders: data?.items ?? [],

@@ -1,6 +1,6 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
-import { searchSchema } from "@myakiba/contracts/orders/schema";
+import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import { KPICard, KPIGroup } from "@/components/ui/kpi-card";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { useOrdersQuery } from "@/hooks/use-orders";
@@ -15,7 +15,7 @@ import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
 export const Route = createFileRoute("/(app)/orders")({
   component: RouteComponent,
-  validateSearch: searchSchema,
+  validateSearch: ordersPageSearchSchema,
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => [
