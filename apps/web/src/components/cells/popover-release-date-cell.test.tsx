@@ -211,3 +211,12 @@ test("the Release field offers no month list unless asked", async () => {
   const boxes = screen.getAllByRole("combobox").map((box) => box.textContent ?? "");
   expect(boxes.some((text) => text.trim() === "Month")).toBe(false);
 });
+
+test("a screen reader names the month list Month", async () => {
+  const user = userEvent.setup();
+  const { trigger } = renderCell(JUNE, { offerMonths: true });
+
+  await user.click(trigger());
+  await releaseList();
+  expect(screen.queryAllByRole("combobox", { name: "Month" }).length).toBe(1);
+});
