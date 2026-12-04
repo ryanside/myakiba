@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
+import { LIST_PAGE_SIZE, MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
 import {
   addTargetsToLists,
@@ -70,6 +70,27 @@ export function orderListTargets(orderId: string): ListTarget[] {
   return [{ type: "order", id: orderId }];
 }
 
+/** One options read takes at most MAX_LIST_BATCH_SIZE targets. */
+export function listTargetBatches(targets: readonly ListTarget[]): ListTarget[][] {
+  const batches: ListTarget[][] = [];
+  for (let start = 0; start < targets.length; start += MAX_LIST_BATCH_SIZE) {
+    batches.push(targets.slice(start, start + MAX_LIST_BATCH_SIZE));
+  }
+  return batches;
+}
+
+/** memberCount counts only the asked targets, not the whole List. */
+export function listsHolding<List extends { readonly id: string; readonly memberCount: number }>(
+  answers: readonly { readonly lists: readonly List[] }[],
+): List[] {
+  const held = new Set(
+    answers.flatMap((answer) =>
+      answer.lists.filter((list) => list.memberCount > 0).map(({ id }) => id),
+    ),
+  );
+  return (answers[0]?.lists ?? []).filter(({ id }) => held.has(id));
+}
+
 export async function preloadItemLists(queryClient: QueryClient, externalId: number) {
   await Promise.all([
     preload(queryClient, items.detail, externalId),
@@ -78,10 +99,10 @@ export async function preloadItemLists(queryClient: QueryClient, externalId: num
   const detail = queryClient.getQueryData(items.detail.options(externalId).queryKey);
   const related = queryClient.getQueryData(items.relatedCollection.options(externalId).queryKey);
   if (!detail || !related) return;
-  await preload(
-    queryClient,
-    lists.targetOptions,
-    itemListTargets(detail.item.id, related.collection),
+  await Promise.all(
+    listTargetBatches(itemListTargets(detail.item.id, related.collection)).map((batch) =>
+      preload(queryClient, lists.targetOptions, batch),
+    ),
   );
 }
 

@@ -40,6 +40,7 @@ await mock.module("@tanstack/react-router", () => ({
   ),
 }));
 
+const { InLists } = await import("@/components/lists/in-lists");
 const { Route: ItemRoute } = await import("@/routes/(app)/item_.$externalId");
 const { Route: OrderRoute } = await import("@/routes/(app)/orders_.$id");
 const ItemPage = ItemRoute.options.component as () => ReactNode;
@@ -110,6 +111,9 @@ const ORDER = {
 };
 
 type ListOption = { readonly id: string; readonly title: string; readonly memberCount: number };
+type AskedTarget = { readonly type: string; readonly id: string };
+type Hover = (args: never) => Promise<void>;
+type ListsFor = (targets: readonly AskedTarget[]) => readonly ListOption[];
 
 const realFetch = globalThis.fetch;
 
@@ -118,16 +122,16 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-function answerPage(lists: readonly ListOption[]): unknown[] {
+function answerPage(lists: readonly ListOption[], listsFor: ListsFor = () => lists): unknown[] {
   const asked: unknown[] = [];
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       const { pathname } = new URL(request.url);
       if (pathname === "/api/lists/targets/options") {
-        const body: unknown = await request.json();
+        const body: { readonly targets: readonly AskedTarget[] } = await request.json();
         asked.push(body);
-        return Response.json({ lists });
+        return Response.json({ lists: listsFor(body.targets) });
       }
       if (pathname === "/api/item/98777") return Response.json(ITEM);
       if (pathname === "/api/item/98777/orders") return Response.json({ orders: [] });
@@ -145,14 +149,9 @@ function answerPage(lists: readonly ListOption[]): unknown[] {
   return asked;
 }
 
-async function open(Page: () => ReactNode, heading: string, targets: readonly unknown[]) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <Page />
-    </QueryClientProvider>,
-  );
-  await screen.findByRole("heading", { name: heading });
+const newQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+async function listsReadSettles(queryClient: QueryClient, targets: readonly unknown[]) {
   await waitFor(
     () => {
       const read = queryClient.getQueryState(["lists", "target-options", targets]);
@@ -160,6 +159,21 @@ async function open(Page: () => ReactNode, heading: string, targets: readonly un
     },
     { onTimeout: (error) => error },
   );
+}
+
+async function open(
+  Page: () => ReactNode,
+  heading: string,
+  targets: readonly unknown[],
+  queryClient = newQueryClient(),
+) {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Page />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("heading", { name: heading });
+  await listsReadSettles(queryClient, targets);
 }
 
 function listLinks() {
@@ -175,6 +189,13 @@ const pages = [
   {
     page: "Item",
     Page: ItemPage,
+    hover: (queryClient: QueryClient) =>
+      (ItemRoute.options.loader as Hover)({
+        context: { queryClient },
+        cause: "preload",
+        params: { externalId: 98_777 },
+      } as never),
+    hoverWaitsForLists: false,
     heading: "Alpha Figure",
     targets: [
       { type: "item", id: "item-alpha" },
@@ -185,12 +206,19 @@ const pages = [
   {
     page: "Order",
     Page: OrderPage,
+    hover: (queryClient: QueryClient) =>
+      (OrderRoute.options.loader as Hover)({
+        context: { queryClient },
+        cause: "preload",
+        params: { id: "od-alpha" },
+      } as never),
+    hoverWaitsForLists: true,
     heading: "Alpha Order",
     targets: [{ type: "order", id: "od-alpha" }],
   },
 ] as const;
 
-for (const { page, Page, heading, targets } of pages) {
+for (const { page, Page, hover, hoverWaitsForLists, heading, targets } of pages) {
   const openPage = () => open(Page, heading, targets);
 
   test(`an ${page} page held by no List shows no List line`, async () => {
@@ -232,4 +260,47 @@ for (const { page, Page, heading, targets } of pages) {
       ["Preorders 2027", "/lists/list-2027"],
     ]);
   });
+
+  test(`an ${page} page after a hover shows the Lists its loader read, without asking again`, async () => {
+    const asked = answerPage([{ id: "list-grails", title: "Grails", memberCount: 1 }]);
+    const queryClient = newQueryClient();
+
+    await hover(queryClient);
+    const listsRead = () => queryClient.getQueryState(["lists", "target-options", targets]);
+    if (hoverWaitsForLists) expect(listsRead()?.status).toBe("success");
+    await listsReadSettles(queryClient, targets);
+    await open(Page, heading, targets, queryClient);
+
+    expect(asked).toEqual([{ targets }]);
+    expect(listLinks()).toEqual([["Grails", "/lists/list-grails"]]);
+  });
 }
+
+test("Lists for more targets than one read takes are asked in batches and named once", async () => {
+  const targets = Array.from({ length: 501 }, (_, index) => ({
+    type: "collectionItem" as const,
+    id: `ci-${index + 1}`,
+  }));
+  const asked = answerPage([], (batch) => [
+    { id: "list-grails", title: "Grails", memberCount: batch.length === 1 ? 1 : 0 },
+    { id: "list-shelf", title: "Display shelf", memberCount: batch.length === 1 ? 0 : 3 },
+    { id: "list-gifts", title: "Gifts", memberCount: 0 },
+  ]);
+  const queryClient = newQueryClient();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <InLists targets={targets} />
+    </QueryClientProvider>,
+  );
+
+  await listsReadSettles(queryClient, targets.slice(0, 500));
+  await listsReadSettles(queryClient, targets.slice(500));
+  expect(asked).toHaveLength(2);
+  expect(asked).toContainEqual({ targets: targets.slice(0, 500) });
+  expect(asked).toContainEqual({ targets: targets.slice(500) });
+  expect(await screen.findAllByRole("link")).toHaveLength(2);
+  expect(listLinks()).toEqual([
+    ["Grails", "/lists/list-grails"],
+    ["Display shelf", "/lists/list-shelf"],
+  ]);
+});

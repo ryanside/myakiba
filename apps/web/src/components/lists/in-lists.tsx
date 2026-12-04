@@ -1,16 +1,17 @@
 import { Fragment } from "react";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { RecordLink } from "@/components/record-link";
-import { useListOptionsForTargetsQuery } from "@/hooks/use-lists";
+import { useReads } from "@/data/client";
+import { lists, listsHolding, listTargetBatches } from "@/data/resources/lists";
 
 export function InLists({
   targets,
 }: {
   readonly targets: readonly ListTarget[];
 }): React.JSX.Element | null {
-  const { data } = useListOptionsForTargetsQuery(targets, true);
-  // memberCount counts only these targets, not the whole List.
-  const holding = data?.lists.filter((list) => list.memberCount > 0) ?? [];
+  const reads = useReads(lists.targetOptions, listTargetBatches(targets));
+  const answers = reads.flatMap(({ data }) => (data ? [data] : []));
+  const holding = answers.length === reads.length ? listsHolding(answers) : [];
   if (holding.length === 0) return null;
 
   return (

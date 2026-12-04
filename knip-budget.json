@@ -97,7 +97,6 @@
     "packages/contracts/src/item/schema.ts itemReleaseSchema",
     "packages/contracts/src/item/schema.ts itemReleasesResponseSchema",
     "packages/contracts/src/lists/schema.ts LIST_TARGET_TYPES",
-    "packages/contracts/src/lists/schema.ts MAX_LIST_BATCH_SIZE",
     "packages/contracts/src/lists/schema.ts listTargetIdSchema",
     "packages/contracts/src/lists/schema.ts listTargetSchema",
     "packages/contracts/src/lists/schema.ts listTargetTypeSchema",
