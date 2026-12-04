@@ -229,6 +229,7 @@ export function LeaderboardTable<TRow extends Record<string, CellValue>>({
     data: tableData,
     columns: tableColumns,
     getCoreRowModel: getCoreRowModel(),
+    enableMultiSort: false,
     manualSorting: true,
     state: { sorting },
     onSortingChange: rankBy,
