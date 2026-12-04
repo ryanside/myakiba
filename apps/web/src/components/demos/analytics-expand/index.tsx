@@ -8,12 +8,6 @@ import { ExpandIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
 import "./analytics-expand.css";
 
-// Analytics, Shops: one Shop's row opens in place, as Shop rows still do. The
-// rows below are carried down by the opening space, the owned figures resolve
-// from their skeleton tiles in a stagger, and a beat later the Characters
-// relationships resolve top to bottom. The pointer closes it again, the cause
-// of the reset.
-//
 // Real strings: the section title, the column headers, the ranked rows (the
 // subject), "Items for", the Characters tab and its character rows. The
 // other relationship tabs and the rows past the fifth are filler.

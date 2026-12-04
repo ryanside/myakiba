@@ -89,7 +89,6 @@ beforeAll(async () => {
       status: "Shipped",
     },
     { id: "c-elsewhere", userId: ALICE, itemId: "item-elsewhere", status: "Owned" },
-    // Older edits could save an Ordered Collection Item outside any Order; it is not an Order Item.
     { id: "c-orderless", userId: ALICE, itemId: "item-orderless", status: "Ordered" },
   ]);
   await db.insert(wishlistItem).values([
