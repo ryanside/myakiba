@@ -2,7 +2,13 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type { ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
+import type {
+  ColumnDef,
+  HeaderContext,
+  OnChangeFn,
+  RowData,
+  SortingState,
+} from "@tanstack/react-table";
 import { ANALYTICS_LEADERBOARD_SIZE } from "@myakiba/contracts/analytics/schema";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
@@ -67,6 +73,19 @@ function isRankedBy(id: string): id is RankedBy {
   return id === "itemCount" || id === "totalSpent";
 }
 
+function rankingHeader(title: string) {
+  return function RankingHeader<TRow extends RowData>({
+    column,
+  }: HeaderContext<TRow, CellValue>): ReactNode {
+    return <SortHeader column={column} title={title} />;
+  };
+}
+
+const RANKING_HEADERS = {
+  itemCount: rankingHeader(COLUMN_SPECS.itemCount.label),
+  totalSpent: rankingHeader(COLUMN_SPECS.totalSpent.label),
+} as const satisfies Record<RankedBy, ReturnType<typeof rankingHeader>>;
+
 const ROW_NUMBER_COLUMN_ID = "__rowNumber";
 
 function formatCell(
@@ -106,10 +125,8 @@ function leaderboardColumns<TRow extends Record<string, CellValue>>({
       return {
         id: column,
         accessorFn: (row) => row[column] ?? null,
-        header: spec.number
-          ? ({ column: sortColumn }) => <SortHeader column={sortColumn} title={spec.label} />
-          : spec.label,
-        enableSorting: Boolean(spec.number),
+        header: isRankedBy(column) ? RANKING_HEADERS[column] : spec.label,
+        enableSorting: isRankedBy(column),
         meta: spec.number
           ? {
               headerClassName: cn(
