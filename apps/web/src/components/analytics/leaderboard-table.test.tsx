@@ -129,6 +129,22 @@ test("sorting by spend shows the spend ranking, and sorting by count brings the 
   expect(sorts()).toEqual(["descending", "none"]);
 });
 
+test("a sort button keeps keyboard focus when it changes the ranking", async () => {
+  await renderShops("AmiAmi");
+  const user = userEvent.setup();
+
+  screen.getByRole("button", { name: "Spent" }).focus();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("columnheader", { name: "Spent" }).getAttribute("aria-sort")).toBe(
+    "descending",
+  );
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Spent" }));
+
+  await user.tab({ shift: true });
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Count" }));
+});
+
 test("dims only the figure the rows are not ranked by", async () => {
   await renderShops("AmiAmi");
   const ranked = screen.getByRole("cell", { name: "123" });
