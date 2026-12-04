@@ -37,6 +37,7 @@ const ITEMS = [
   ["item-wished", "Miku Wished"],
   ["item-both", "Miku Both"],
   ["item-elsewhere", "Rin Owned"],
+  ["item-orderless", "Rin Ordered Without An Order"],
 ] as const;
 
 beforeAll(async () => {
@@ -58,12 +59,15 @@ beforeAll(async () => {
     { id: "entry-rin", ownerId: ALICE, category: "Characters", name: "Kagamine Rin" },
   ]);
   await db.insert(entry_to_item).values([
-    ...ITEMS.filter(([id]) => id !== "item-elsewhere").map(([itemId]) => ({
-      ownerId: ALICE,
-      entryId: MIKU,
-      itemId,
-    })),
+    ...ITEMS.filter(([id]) => id !== "item-elsewhere" && id !== "item-orderless").map(
+      ([itemId]) => ({
+        ownerId: ALICE,
+        entryId: MIKU,
+        itemId,
+      }),
+    ),
     { ownerId: ALICE, entryId: "entry-rin", itemId: "item-elsewhere" },
+    { ownerId: ALICE, entryId: "entry-rin", itemId: "item-orderless" },
   ]);
   await db.insert(order).values({ id: "order-1", userId: ALICE, title: "Preorders" });
   await db.insert(collection).values([
@@ -85,6 +89,8 @@ beforeAll(async () => {
       status: "Shipped",
     },
     { id: "c-elsewhere", userId: ALICE, itemId: "item-elsewhere", status: "Owned" },
+    // Older edits could save an Ordered Collection Item outside any Order; it is not an Order Item.
+    { id: "c-orderless", userId: ALICE, itemId: "item-orderless", status: "Ordered" },
   ]);
   await db.insert(wishlistItem).values([
     { id: "w-wished", userId: ALICE, itemId: "item-wished" },
@@ -137,6 +143,11 @@ test("Owned lists each Owned Collection Item of the Item Entry's Items", async (
 test("Ordered lists the Ordered and Shipped Order Items, not the Owned ones", async () => {
   const ordered = await itemsOf(ALICE, "ordered");
   expect(ordered.items.map((shown) => shown.id)).toEqual(["item-ordered", "item-shipped"]);
+});
+
+test("On order leaves out an Ordered Collection Item that has no Order", async () => {
+  const answered = await call(ALICE, "/entries/entry-rin/items?state=ordered");
+  expect(answered).toEqual({ status: 200, body: { items: [], totalCount: 0 } });
 });
 
 test("Wishlist lists the Wishlist Items, with an Owned Item that is also wished", async () => {

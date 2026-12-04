@@ -73,6 +73,14 @@ test("an Item Entry row of a section opens its Item Entry page and has no expand
   expect(router.state.location.pathname).toBe("/entries/entry-miku");
 });
 
+test("an Item Entry row's name is a link to its page, and the row is no second stop", async () => {
+  await renderInApp(sectionTable("characters", ROW.id));
+
+  const link = screen.getByRole("link", { name: "Hatsune Miku" });
+  expect(link.getAttribute("href")).toBe("/entries/entry-miku");
+  expect(link.closest("tr")?.hasAttribute("tabindex")).toBe(false);
+});
+
 test("a Shop row still expands in place", async () => {
   globalThis.fetch = Object.assign(async () => Response.json({ items: [], totalCount: 0 }), {
     preconnect: realFetch.preconnect,

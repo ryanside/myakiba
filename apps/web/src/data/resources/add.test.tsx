@@ -408,6 +408,29 @@ describe("pick intake", () => {
     ).toBe(true);
   });
 
+  test("saving a pick refreshes the Item Entry and Analytics reads its Item Entries can rename", async () => {
+    loadExtension([fakePick(98_777)]);
+    const queryClient = new QueryClient();
+    const keys = {
+      itemEntry: ["item-entry", "entry-1"],
+      analytics: ["analytics"],
+      dashboard: ["dashboard"],
+    } as const;
+    for (const key of Object.values(keys)) queryClient.setQueryData(key, {});
+
+    renderIntake({ queryClient });
+
+    await waitFor(() => expect(extension.acknowledged).toHaveLength(1));
+    expect(
+      Object.fromEntries(
+        Object.entries(keys).map(([name, key]) => [
+          name,
+          queryClient.getQueryState(key)?.isInvalidated,
+        ]),
+      ),
+    ).toEqual({ itemEntry: true, analytics: true, dashboard: false });
+  });
+
   test("uploads nothing for an unverified email and keeps the picks", async () => {
     loadExtension([fakePick(1)]);
 

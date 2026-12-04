@@ -124,6 +124,18 @@ test("the page names the Item Entry and shows its Owned, Ordered and Wishlist It
   expect(wished.textContent).toBe("Wishlist0");
 });
 
+test("each tile shows its Item title under the picture, as one link per Item", async () => {
+  serve(() => Response.json(MIKU));
+  await renderEntryPage();
+
+  const owned = await screen.findByRole("region", { name: "Owned 2" });
+  const shown = within(owned)
+    .getAllByText("Miku A")
+    .filter((title) => !title.classList.contains("sr-only"));
+  expect(shown).toHaveLength(1);
+  expect(within(owned).getAllByRole("link", { name: "Miku A" })).toHaveLength(1);
+});
+
 test("the page shows the Item Entry's Relationships from its own section", async () => {
   serve(() => Response.json(MIKU));
   await renderEntryPage();
