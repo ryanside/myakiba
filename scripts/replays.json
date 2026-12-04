@@ -5975,6 +5975,12 @@
       "bug": "Sorting an Analytics leaderboard by Count or Spent rebuilt its header buttons, so the pressed button lost keyboard focus and its icon swap never animated.",
       "test": "apps/web/src/components/analytics/leaderboard-table.test.tsx",
       "fixed": ["a sort button keeps keyboard focus when it changes the ranking"]
+    },
+    {
+      "fix": "68d440cfde7ba2e576b1d35679fb3b7f861644e4",
+      "bug": "Shift-clicking the Analytics leaderboard sort button that did not rank the rows added a second sort, so the table kept its old ranking.",
+      "test": "apps/web/src/components/analytics/leaderboard-table.test.tsx",
+      "fixed": ["a shift-click on a sort button ranks by its column, as a plain click does"]
     }
   ],
   "lint": [
