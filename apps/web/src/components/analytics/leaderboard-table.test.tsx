@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import type { ReactNode } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -32,15 +33,22 @@ async function renderInRouter(table: ReactNode) {
   });
 }
 
-const renderShops = (shop: string) =>
-  renderInRouter(
+const renderShops = (shop: string) => {
+  const rows = [{ shop, itemCount: 123, totalSpent: 1_234_567 }];
+  return renderInRouter(
     <LeaderboardTable
-      rankedBy="itemCount"
-      rows={[{ shop, itemCount: 123, totalSpent: 1_234_567 }]}
+      board={{ topByCount: rows, topBySpend: rows }}
       columns={["shop", "itemCount", "totalSpent"]}
       rowIdKey="shop"
     />,
   );
+};
+
+const shownShops = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => row.querySelectorAll("td")[1]?.textContent);
 
 test("a name cut short by its column keeps the full name in its title", async () => {
   await renderShops("MandarakeOnline");
@@ -48,14 +56,14 @@ test("a name cut short by its column keeps the full name in its title", async ()
 });
 
 test("shows every row it is given and scales the bars to the largest", async () => {
+  const rows = [
+    { shop: "AmiAmi", itemCount: 8, totalSpent: 0 },
+    { shop: "Mandarake", itemCount: 4, totalSpent: 0 },
+    { shop: "Suruga-ya", itemCount: 2, totalSpent: 0 },
+  ];
   await renderInRouter(
     <LeaderboardTable
-      rankedBy="itemCount"
-      rows={[
-        { shop: "AmiAmi", itemCount: 8, totalSpent: 0 },
-        { shop: "Mandarake", itemCount: 4, totalSpent: 0 },
-        { shop: "Suruga-ya", itemCount: 2, totalSpent: 0 },
-      ]}
+      board={{ topByCount: rows, topBySpend: rows }}
       columns={["shop", "itemCount"]}
       rowIdKey="shop"
     />,
@@ -78,13 +86,47 @@ test("shows spending in the user's currency", async () => {
   expect(row?.textContent).toBe("1AmiAmi123¥12,346");
 });
 
-test("tells screen readers which column the rows are ranked by, without an arrow", async () => {
+test("ranks by count first and tells screen readers which column the rows are ranked by", async () => {
   await renderShops("AmiAmi");
-  const ranked = screen.getByRole("columnheader", { name: "Count" });
-  const other = screen.getByRole("columnheader", { name: "Spent" });
-  expect(ranked.getAttribute("aria-sort")).toBe("descending");
-  expect(other.hasAttribute("aria-sort")).toBe(false);
-  expect([ranked.innerHTML, other.innerHTML]).toEqual(["Count", "Spent"]);
+  const sorts = ["Shop", "Count", "Spent"].map((name) =>
+    screen.getByRole("columnheader", { name }).getAttribute("aria-sort"),
+  );
+  expect(sorts).toEqual([null, "descending", "none"]);
+});
+
+test("sorting by spend shows the spend ranking, and sorting by count brings the count ranking back", async () => {
+  await renderInRouter(
+    <LeaderboardTable
+      board={{
+        topByCount: [
+          { shop: "AmiAmi", itemCount: 8, totalSpent: 100 },
+          { shop: "Mandarake", itemCount: 4, totalSpent: 300 },
+        ],
+        topBySpend: [
+          { shop: "Suruga-ya", itemCount: 1, totalSpent: 900 },
+          { shop: "Mandarake", itemCount: 4, totalSpent: 300 },
+        ],
+      }}
+      columns={["shop", "itemCount", "totalSpent"]}
+      rowIdKey="shop"
+    />,
+  );
+  const user = userEvent.setup();
+  const sorts = () =>
+    ["Count", "Spent"].map((name) =>
+      screen.getByRole("columnheader", { name }).getAttribute("aria-sort"),
+    );
+
+  await user.click(screen.getByRole("button", { name: "Spent" }));
+  expect(shownShops()).toEqual(["Suruga-ya", "Mandarake"]);
+  expect(sorts()).toEqual(["none", "descending"]);
+
+  await user.click(screen.getByRole("button", { name: "Spent" }));
+  expect(shownShops()).toEqual(["Suruga-ya", "Mandarake"]);
+
+  await user.click(screen.getByRole("button", { name: "Count" }));
+  expect(shownShops()).toEqual(["AmiAmi", "Mandarake"]);
+  expect(sorts()).toEqual(["descending", "none"]);
 });
 
 test("dims only the figure the rows are not ranked by", async () => {

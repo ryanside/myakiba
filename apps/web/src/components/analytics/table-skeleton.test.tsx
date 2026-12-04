@@ -151,8 +151,7 @@ test("section placeholder bars are about as wide as the text they stand in for",
 test("leaderboard placeholder bars are about as wide as the text they stand in for", async () => {
   await renderInApp(
     <LeaderboardTable
-      rankedBy="totalSpent"
-      rows={noEntries}
+      board={{ topByCount: noEntries, topBySpend: noEntries }}
       columns={["name", "itemCount", "totalSpent"]}
       rowIdKey="name"
       isLoading
@@ -165,8 +164,7 @@ test("leaderboard placeholder bars are about as wide as the text they stand in f
 test("a leaderboard shows a placeholder row for each row the board can hold while it loads", async () => {
   await renderInApp(
     <LeaderboardTable
-      rankedBy="itemCount"
-      rows={noEntries}
+      board={{ topByCount: noEntries, topBySpend: noEntries }}
       columns={["name", "itemCount", "totalSpent"]}
       rowIdKey="name"
       isLoading

@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { ICON_SWAP } from "@/lib/motion";
 import {
   functionalUpdate,
   getCoreRowModel,
@@ -30,7 +27,7 @@ import type { AnalyticsSectionRow } from "@/queries/analytics";
 import { cn } from "@/lib/utils";
 import { ExpandedRowContent } from "@/components/analytics/section-expanded-row";
 import type { ExpandingSection } from "@/components/analytics/section-expanded-row";
-import { SortAscendingIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
+import { SortHeader } from "@/components/analytics/sort-header";
 
 const ROW_NUMBER_COLUMN_ID = "__rowNumber";
 const EXPAND_COLUMN_ID = "__expand";
@@ -186,30 +183,28 @@ export function SectionTable({
   });
 
   return (
-    <LazyMotion features={domAnimation}>
-      <DataTable
-        table={table}
-        isLoading={isLoading}
-        skeletonRowCount={pageSize}
-        empty={<DataTableEmpty title={`No ${sectionName} found`} />}
-        variant="sized"
-        onRowClick={expanding ? (row) => row.toggleExpanded() : undefined}
-        renderExpandedRow={
-          isExpandingSection(sectionName)
-            ? (row) => <ExpandedRowContent row={row.original} sectionName={sectionName} />
-            : undefined
-        }
-        getCellClassName={(_, columnId) =>
-          cn(
-            columnId === ROW_NUMBER_COLUMN_ID && "text-muted-foreground",
-            (columnId === ROW_NUMBER_COLUMN_ID ||
-              columnId === "itemCount" ||
-              columnId === "totalSpent") &&
-              "tabular-nums",
-          )
-        }
-      />
-    </LazyMotion>
+    <DataTable
+      table={table}
+      isLoading={isLoading}
+      skeletonRowCount={pageSize}
+      empty={<DataTableEmpty title={`No ${sectionName} found`} />}
+      variant="sized"
+      onRowClick={expanding ? (row) => row.toggleExpanded() : undefined}
+      renderExpandedRow={
+        isExpandingSection(sectionName)
+          ? (row) => <ExpandedRowContent row={row.original} sectionName={sectionName} />
+          : undefined
+      }
+      getCellClassName={(_, columnId) =>
+        cn(
+          columnId === ROW_NUMBER_COLUMN_ID && "text-muted-foreground",
+          (columnId === ROW_NUMBER_COLUMN_ID ||
+            columnId === "itemCount" ||
+            columnId === "totalSpent") &&
+            "tabular-nums",
+        )
+      }
+    />
   );
 }
 
@@ -220,34 +215,13 @@ function SortableHeader({
   readonly column: Column<AnalyticsSectionRow>;
   readonly title: string;
 }): ReactNode {
-  const sorted = column.getIsSorted();
-  const { icon, nextDirection } = getSortPresentation(sorted);
-
   return (
-    <button
-      type="button"
-      onClick={column.getToggleSortingHandler()}
-      className="-mx-1.5 -my-1.5 inline-flex min-h-10 items-center gap-1.5 rounded-sm px-1.5 text-left press-text hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label={`Sort by ${title}, ${nextDirection}`}
-    >
-      <span>{title}</span>
-      <AnimatePresence initial={false} mode="popLayout">
-        <m.span key={sorted || "none"} {...ICON_SWAP} className="inline-flex">
-          <HugeiconsIcon icon={icon} strokeWidth={2} className="size-3.5" />
-        </m.span>
-      </AnimatePresence>
-    </button>
+    <SortHeader
+      column={column}
+      title={title}
+      label={`Sort by ${title}, ${NEXT_DIRECTION[column.getIsSorted() || "none"]}`}
+    />
   );
 }
 
-function getSortPresentation(sorted: false | "asc" | "desc") {
-  if (sorted === "asc") {
-    return { icon: SortAscendingIcon, nextDirection: "descending" } as const;
-  }
-
-  if (sorted === "desc") {
-    return { icon: SortDescendingIcon, nextDirection: "default" } as const;
-  }
-
-  return { icon: UnsortedIcon, nextDirection: "ascending" } as const;
-}
+const NEXT_DIRECTION = { none: "ascending", asc: "descending", desc: "default" } as const;

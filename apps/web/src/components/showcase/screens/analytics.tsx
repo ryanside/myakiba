@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { NavigateIcon } from "@/lib/icons";
+import { NavigateIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { cents, money, SectionShell } from "./analytics-parts";
 
@@ -10,7 +10,6 @@ type Leaderboard = {
   readonly unique: number;
   readonly color: string;
   readonly byCount: readonly LeaderRow[];
-  readonly bySpend: readonly LeaderRow[];
 };
 
 const LEADERBOARDS: readonly Leaderboard[] = [
@@ -25,13 +24,6 @@ const LEADERBOARDS: readonly Leaderboard[] = [
       { name: "Pinpoint", count: 5, spent: 1005.99 },
       { name: "Luu", count: 5, spent: 761.45 },
     ],
-    bySpend: [
-      { name: "Pinpoint", count: 5, spent: 1005.99 },
-      { name: "Design Coco", count: 6, spent: 1004.09 },
-      { name: "Nendoron", count: 20, spent: 801.15 },
-      { name: "Asai (APSY) Masaki", count: 10, spent: 784.47 },
-      { name: "Luu", count: 5, spent: 761.45 },
-    ],
   },
   {
     title: "Characters",
@@ -44,13 +36,6 @@ const LEADERBOARDS: readonly Leaderboard[] = [
       { name: "Megurine Luka", count: 8, spent: 671.51 },
       { name: "Ram", count: 7, spent: 441.31 },
     ],
-    bySpend: [
-      { name: "Hatsune Miku", count: 41, spent: 3343.7 },
-      { name: "Rem", count: 9, spent: 848.14 },
-      { name: "Megumin", count: 9, spent: 689.1 },
-      { name: "Megurine Luka", count: 8, spent: 671.51 },
-      { name: "Altria Pendragon", count: 5, spent: 630.59 },
-    ],
   },
   {
     title: "Origins",
@@ -60,11 +45,6 @@ const LEADERBOARDS: readonly Leaderboard[] = [
       { name: "Vocaloid", count: 65, spent: 4597.81 },
       { name: "Re:Zero kara Hajimeru Isekai Seikatsu", count: 22, spent: 1710.91 },
       { name: "Mahou Shoujo Madoka☆Magica", count: 18, spent: 1114.88 },
-    ],
-    bySpend: [
-      { name: "Vocaloid", count: 65, spent: 4597.81 },
-      { name: "Re:Zero kara Hajimeru Isekai Seikatsu", count: 22, spent: 1710.91 },
-      { name: "Kono Subarashii Sekai ni Shukufuku o!", count: 16, spent: 1321.81 },
     ],
   },
 ];
@@ -146,12 +126,23 @@ function NumberCell({
   );
 }
 
+function SortHead({ label, sorted }: { readonly label: string; readonly sorted: boolean }) {
+  return (
+    <span className="inline-flex h-7 items-center gap-1.5">
+      {label}
+      <HugeiconsIcon
+        icon={sorted ? SortDescendingIcon : UnsortedIcon}
+        strokeWidth={2}
+        className="size-3.5"
+      />
+    </span>
+  );
+}
+
 function LeaderboardTable({
-  heading,
   rows,
   rankedBy,
 }: {
-  readonly heading: string;
   readonly rows: readonly LeaderRow[];
   readonly rankedBy: RankedBy;
 }) {
@@ -160,35 +151,32 @@ function LeaderboardTable({
     .map(FIGURE[rankedBy])
     .reduce((wide, figure) => (figure.length > wide.length ? figure : wide), "");
   return (
-    <div className="space-y-1">
-      <h4 className="text-xs font-medium text-muted-foreground">{heading}</h4>
-      <table className="w-full border-collapse text-xs table-fixed">
-        <thead>
-          <tr>
-            <th className={cn(HEAD_CELL, "text-left w-8")}>#</th>
-            <th className={cn(HEAD_CELL, "text-left")}>Name</th>
-            <th className={cn(HEAD_CELL, "text-right", rankedBy === "count" ? "w-36" : "w-16")}>
-              Count
-            </th>
-            <th className={cn(HEAD_CELL, "text-right", rankedBy === "spent" ? "w-44" : "w-24")}>
-              Spent
-            </th>
+    <table className="w-full border-collapse text-xs table-fixed">
+      <thead>
+        <tr>
+          <th className={cn(HEAD_CELL, "text-left w-8")}>#</th>
+          <th className={cn(HEAD_CELL, "text-left")}>Name</th>
+          <th className={cn(HEAD_CELL, "text-right", rankedBy === "count" ? "w-36" : "w-16")}>
+            <SortHead label="Count" sorted={rankedBy === "count"} />
+          </th>
+          <th className={cn(HEAD_CELL, "text-right", rankedBy === "spent" ? "w-44" : "w-24")}>
+            <SortHead label="Spent" sorted={rankedBy === "spent"} />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => (
+          <tr key={row.name} className={SETTLED_ROW}>
+            <td className="p-1.5 text-muted-foreground">{index + 1}</td>
+            <td className="p-1.5">
+              <span className="block truncate">{row.name}</span>
+            </td>
+            <NumberCell row={row} column="count" rankedBy={rankedBy} max={max} widest={widest} />
+            <NumberCell row={row} column="spent" rankedBy={rankedBy} max={max} widest={widest} />
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={row.name} className={SETTLED_ROW}>
-              <td className="p-1.5 text-muted-foreground">{index + 1}</td>
-              <td className="p-1.5">
-                <span className="block truncate">{row.name}</span>
-              </td>
-              <NumberCell row={row} column="count" rankedBy={rankedBy} max={max} widest={widest} />
-              <NumberCell row={row} column="spent" rankedBy={rankedBy} max={max} widest={widest} />
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -208,9 +196,8 @@ function LeaderboardSection({
           <span>unique {board.title}</span>
         </span>
       </div>
-      <div className="relative grid grid-cols-2 gap-4">
-        <LeaderboardTable heading="Top by Count" rows={board.byCount} rankedBy="count" />
-        <LeaderboardTable heading="Top by Spend" rows={board.bySpend} rankedBy="spent" />
+      <div className="relative">
+        <LeaderboardTable rows={board.byCount} rankedBy="count" />
       </div>
       {last ? null : (
         <span className="relative flex items-center gap-1.5 w-fit py-2.5 -mb-1 text-xs font-medium text-muted-foreground font-orbitron lowercase ml-auto">

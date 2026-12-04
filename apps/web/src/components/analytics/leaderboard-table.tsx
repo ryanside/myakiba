@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type { ColumnDef } from "@tanstack/react-table";
+import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import type { ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
 import { ANALYTICS_LEADERBOARD_SIZE } from "@myakiba/contracts/analytics/schema";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
@@ -13,6 +13,7 @@ import {
   DATA_TABLE_NUMBER_META,
   DATA_TABLE_SKELETON,
 } from "@/components/data-table/data-table";
+import { SortHeader } from "@/components/analytics/sort-header";
 
 export interface RowNavigation {
   to: string;
@@ -51,6 +52,21 @@ const COLUMN_SPECS = {
 } as const satisfies Readonly<Record<string, ColumnSpec>>;
 
 export type LeaderboardColumn = keyof typeof COLUMN_SPECS;
+
+/** One board's rows, ranked once by count and once by spend. */
+type Leaderboard<TRow> = {
+  readonly topByCount: readonly TRow[];
+  readonly topBySpend: readonly TRow[];
+};
+
+const RANKING = {
+  itemCount: "topByCount",
+  totalSpent: "topBySpend",
+} as const satisfies Record<RankedBy, keyof Leaderboard<unknown>>;
+
+function isRankedBy(id: string): id is RankedBy {
+  return id === "itemCount" || id === "totalSpent";
+}
 
 const ROW_NUMBER_COLUMN_ID = "__rowNumber";
 
@@ -91,7 +107,10 @@ function leaderboardColumns<TRow extends Record<string, CellValue>>({
       return {
         id: column,
         accessorFn: (row) => row[column] ?? null,
-        header: spec.label,
+        header: spec.number
+          ? ({ column: sortColumn }) => <SortHeader column={sortColumn} title={spec.label} />
+          : spec.label,
+        enableSorting: Boolean(spec.number),
         meta: spec.number
           ? {
               headerClassName: cn(
@@ -143,23 +162,28 @@ function leaderboardColumns<TRow extends Record<string, CellValue>>({
 }
 
 export function LeaderboardTable<TRow extends Record<string, CellValue>>({
-  rows,
+  board,
   columns,
   rowIdKey,
   getRowNavigation,
   isLoading = false,
-  rankedBy,
 }: {
-  readonly rows: readonly TRow[];
+  readonly board: Leaderboard<TRow>;
   readonly columns: readonly LeaderboardColumn[];
   readonly rowIdKey: RowIdKey<TRow>;
   readonly getRowNavigation?: (row: TRow) => RowNavigation | undefined;
   readonly isLoading?: boolean;
-  readonly rankedBy: RankedBy;
 }): ReactNode {
   const navigate = useNavigate();
   const { currency, locale } = useUserPreferences();
+  const [rankedBy, setRankedBy] = useState<RankedBy>("itemCount");
+  const rows = board[RANKING[rankedBy]];
   const tableData = useMemo(() => [...rows], [rows]);
+  const sorting = useMemo<SortingState>(() => [{ id: rankedBy, desc: true }], [rankedBy]);
+  const rankBy: OnChangeFn<SortingState> = (updater) => {
+    const [next] = functionalUpdate(updater, sorting);
+    if (next && isRankedBy(next.id)) setRankedBy(next.id);
+  };
   const barMax = useMemo(
     () => Math.max(0, ...tableData.map((row) => Number(row[rankedBy] ?? 0))),
     [rankedBy, tableData],
@@ -190,8 +214,8 @@ export function LeaderboardTable<TRow extends Record<string, CellValue>>({
     columns: tableColumns,
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
-    enableSorting: false,
-    state: { sorting: [{ id: rankedBy, desc: true }] },
+    state: { sorting },
+    onSortingChange: rankBy,
     getRowId: (row) => String(row[rowIdKey]),
   });
 

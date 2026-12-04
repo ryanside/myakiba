@@ -91,34 +91,15 @@ function RouteComponent(): ReactNode {
               label: `View all ${entry.category}`,
             }}
           >
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <h4 className="text-xs font-medium text-muted-foreground">Top by Count</h4>
-                <LeaderboardTable
-                  rankedBy="itemCount"
-                  rows={entry.topByCount}
-                  columns={ENTRY_LEADERBOARD_COLUMNS}
-                  rowIdKey="entryId"
-                  isLoading={isLoading}
-                  getRowNavigation={
-                    isLoading ? undefined : (row) => ({ to: `/entries/${row.entryId}` })
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-xs font-medium text-muted-foreground">Top by Spend</h4>
-                <LeaderboardTable
-                  rankedBy="totalSpent"
-                  rows={entry.topBySpend}
-                  columns={ENTRY_LEADERBOARD_COLUMNS}
-                  rowIdKey="entryId"
-                  isLoading={isLoading}
-                  getRowNavigation={
-                    isLoading ? undefined : (row) => ({ to: `/entries/${row.entryId}` })
-                  }
-                />
-              </div>
-            </div>
+            <LeaderboardTable
+              board={entry}
+              columns={ENTRY_LEADERBOARD_COLUMNS}
+              rowIdKey="entryId"
+              isLoading={isLoading}
+              getRowNavigation={
+                isLoading ? undefined : (row) => ({ to: `/entries/${row.entryId}` })
+              }
+            />
           </Section>
         ))}
 
@@ -132,44 +113,20 @@ function RouteComponent(): ReactNode {
           isLoading={isLoading}
           link={{ to: "/analytics/shops", label: "View all shops" }}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <h4 className="text-xs font-medium text-muted-foreground">Top by Count</h4>
-              <LeaderboardTable
-                rankedBy="itemCount"
-                rows={shops.topByCount}
-                columns={SHOP_LEADERBOARD_COLUMNS}
-                rowIdKey="shop"
-                isLoading={isLoading}
-                getRowNavigation={
-                  isLoading
-                    ? undefined
-                    : (row) =>
-                        row.shop
-                          ? { to: "/collection", search: { shop: [String(row.shop)] } }
-                          : undefined
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <h4 className="text-xs font-medium text-muted-foreground">Top by Spend</h4>
-              <LeaderboardTable
-                rankedBy="totalSpent"
-                rows={shops.topBySpend}
-                columns={SHOP_LEADERBOARD_COLUMNS}
-                rowIdKey="shop"
-                isLoading={isLoading}
-                getRowNavigation={
-                  isLoading
-                    ? undefined
-                    : (row) =>
-                        row.shop
-                          ? { to: "/collection", search: { shop: [String(row.shop)] } }
-                          : undefined
-                }
-              />
-            </div>
-          </div>
+          <LeaderboardTable
+            board={shops}
+            columns={SHOP_LEADERBOARD_COLUMNS}
+            rowIdKey="shop"
+            isLoading={isLoading}
+            getRowNavigation={
+              isLoading
+                ? undefined
+                : (row) =>
+                    row.shop
+                      ? { to: "/collection", search: { shop: [String(row.shop)] } }
+                      : undefined
+            }
+          />
         </Section>
 
         <Section
@@ -182,50 +139,23 @@ function RouteComponent(): ReactNode {
           isLoading={isLoading}
           link={{ to: "/analytics/scales", label: "View all scales" }}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <h4 className="text-xs font-medium text-muted-foreground">Top by Count</h4>
-              <LeaderboardTable
-                rankedBy="itemCount"
-                rows={scales.topByCount}
-                columns={SCALE_LEADERBOARD_COLUMNS}
-                rowIdKey="scale"
-                isLoading={isLoading}
-                getRowNavigation={
-                  isLoading
-                    ? undefined
-                    : (row) =>
-                        row.scale
-                          ? {
-                              to: "/collection",
-                              search: { scale: [String(row.scale)], category: ["Prepainted"] },
-                            }
-                          : undefined
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <h4 className="text-xs font-medium text-muted-foreground">Top by Spend</h4>
-              <LeaderboardTable
-                rankedBy="totalSpent"
-                rows={scales.topBySpend}
-                columns={SCALE_LEADERBOARD_COLUMNS}
-                rowIdKey="scale"
-                isLoading={isLoading}
-                getRowNavigation={
-                  isLoading
-                    ? undefined
-                    : (row) =>
-                        row.scale
-                          ? {
-                              to: "/collection",
-                              search: { scale: [String(row.scale)], category: ["Prepainted"] },
-                            }
-                          : undefined
-                }
-              />
-            </div>
-          </div>
+          <LeaderboardTable
+            board={scales}
+            columns={SCALE_LEADERBOARD_COLUMNS}
+            rowIdKey="scale"
+            isLoading={isLoading}
+            getRowNavigation={
+              isLoading
+                ? undefined
+                : (row) =>
+                    row.scale
+                      ? {
+                          to: "/collection",
+                          search: { scale: [String(row.scale)], category: ["Prepainted"] },
+                        }
+                      : undefined
+            }
+          />
         </Section>
       </div>
     </div>
