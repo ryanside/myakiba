@@ -1,4 +1,4 @@
-import { GitHubAction, HomeSection, StartActions } from "@/components/homepage/kit";
+import { HomeSection, StartActions } from "@/components/homepage/kit";
 
 const SHELF: readonly { readonly src: string; readonly fromSm?: true }[] = [
   { src: "/example-item2.webp" },
@@ -39,9 +39,7 @@ export function Closing() {
         >
           Track your next preorder in myakiba.
         </h2>
-        <StartActions>
-          <GitHubAction />
-        </StartActions>
+        <StartActions />
       </div>
     </HomeSection>
   );

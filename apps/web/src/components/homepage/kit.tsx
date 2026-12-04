@@ -4,8 +4,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { useDemoTheme } from "@/components/demos/demo-props";
 import type { DemoProps } from "@/components/demos/demo-props";
-import { GITHUB_URL } from "@/components/homepage/links";
-import { GitHubLogo } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
 import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability } from "@/lib/extension-availability";
@@ -92,42 +90,14 @@ export function DemoStage({
   );
 }
 
-export function StartActions({
-  className,
-  children,
-}: {
-  readonly className?: string;
-  readonly children: ReactNode;
-}) {
+export function StartActions({ className }: { readonly className?: string }) {
   return (
     <div className={cn("flex shrink-0 items-center gap-2", className)}>
       <Button size="lg" render={<Link to="/signup" />} nativeButton={false}>
         Get started
       </Button>
-      {children}
+      <InstallAction />
     </div>
-  );
-}
-
-export function GitHubAction() {
-  return (
-    <Button
-      variant="ghost"
-      size="lg"
-      render={
-        <a
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="View on GitHub"
-        />
-      }
-      nativeButton={false}
-      className="lg:-mr-4"
-    >
-      <GitHubLogo data-icon="inline-start" className="size-4" />
-      View on GitHub
-    </Button>
   );
 }
 
@@ -167,7 +137,7 @@ export function InstallAction() {
       ) : (
         <>
           <HugeiconsIcon icon={PuzzleIcon} data-icon="inline-start" className="size-4" />
-          Install the extension
+          Install extension
           <span className="sr-only"> (opens in a new tab)</span>
         </>
       )}
