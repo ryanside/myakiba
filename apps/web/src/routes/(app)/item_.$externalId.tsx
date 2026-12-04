@@ -28,7 +28,7 @@ export const Route = createFileRoute("/(app)/item_/$externalId")({
         preload(queryClient, items.relatedOrders, params.externalId),
         preload(queryClient, items.relatedCollection, params.externalId),
       ];
-      // A hover does not wait for the Lists: their line is the page's last, so it moves nothing.
+      // Not awaited: the Lists line is last on the page, so arriving late shifts nothing.
       void preloadItemLists(queryClient, params.externalId);
       return firstReads;
     }),

@@ -56,7 +56,6 @@ export const lists = {
   }),
 };
 
-/** An Item page names the Lists that hold the Item or one of the viewer's Collection Items of it. */
 export function itemListTargets(
   itemId: string,
   collectionItems: readonly { readonly id: string }[],
@@ -71,7 +70,6 @@ export function orderListTargets(orderId: string): ListTarget[] {
   return [{ type: "order", id: orderId }];
 }
 
-/** The Item page's Lists read needs the Item's id and its Collection Items, so it waits for both. */
 export async function preloadItemLists(queryClient: QueryClient, externalId: number) {
   await Promise.all([
     preload(queryClient, items.detail, externalId),

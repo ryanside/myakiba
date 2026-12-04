@@ -3,13 +3,13 @@ import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { RecordLink } from "@/components/record-link";
 import { useListOptionsForTargetsQuery } from "@/hooks/use-lists";
 
-/** Links each of the viewer's Lists that holds one of these targets. It shows nothing until one does. */
 export function InLists({
   targets,
 }: {
   readonly targets: readonly ListTarget[];
 }): React.JSX.Element | null {
   const { data } = useListOptionsForTargetsQuery(targets, true);
+  // memberCount counts only these targets, not the whole List.
   const holding = data?.lists.filter((list) => list.memberCount > 0) ?? [];
   if (holding.length === 0) return null;
 

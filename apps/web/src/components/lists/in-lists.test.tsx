@@ -118,7 +118,6 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-/** Answers the page's reads, and the Lists read with these Lists. Returns the targets each Lists read asked about. */
 function answerPage(lists: readonly ListOption[]): unknown[] {
   const asked: unknown[] = [];
   globalThis.fetch = Object.assign(
