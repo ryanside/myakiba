@@ -136,6 +136,22 @@ test("each tile shows its Item title under the picture, as one link per Item", a
   expect(within(owned).getAllByRole("link", { name: "Miku A" })).toHaveLength(1);
 });
 
+test("a titled tile is one link that holds its picture and its title, with nothing focusable hidden", async () => {
+  serve(() => Response.json(MIKU));
+  await renderEntryPage();
+
+  const owned = await screen.findByRole("region", { name: "Owned 2" });
+  expect(owned.querySelectorAll("a").length).toBe(2);
+  expect(
+    owned.querySelectorAll('a[aria-hidden="true"], [aria-hidden="true"][tabindex]').length,
+  ).toBe(0);
+  const link = within(owned).getByRole("link", { name: "Miku A" });
+  const shownTitle = within(link)
+    .getAllByText("Miku A")
+    .filter((title) => !title.classList.contains("sr-only"));
+  expect(shownTitle).toHaveLength(1);
+});
+
 test("the page shows the Item Entry's Relationships from its own section", async () => {
   serve(() => Response.json(MIKU));
   await renderEntryPage();
