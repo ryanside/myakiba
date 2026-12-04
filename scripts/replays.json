@@ -3008,7 +3008,9 @@
       "fix": "08b02d5b",
       "bug": "leaderboard names painted outside their cells and overlapped counts in narrow columns",
       "test": "apps/web/src/components/analytics/leaderboard-table.test.tsx",
-      "fixed": ["a name cut short by its column keeps the full name in its title"]
+      "fixed": ["a name cut short by its column keeps the full name in its title"],
+      "testAt": "08b02d5bf6f6c8ae02697de5e83c390685cca804",
+      "reason": "The leaderboard now takes one board holding both rankings in place of rows and rankedBy, so HEAD's test file throws on this fix's build. The entry keeps the test file as it stood at this fix."
     },
     {
       "fix": "fb2931ee",
@@ -3439,7 +3441,9 @@
         "the section table shows a placeholder row for each row of the page while it loads",
         "a section placeholder row holds the box of the expand button that replaces it",
         "a leaderboard shows a placeholder row for each row the board can hold while it loads"
-      ]
+      ],
+      "testAt": "55c4b80dcc191b1ff25cf85132117467b6b41435",
+      "reason": "The leaderboard now takes one board holding both rankings in place of rows and rankedBy, so HEAD's test file throws on this fix's build. The entry keeps the test file as it stood at this fix."
     },
     {
       "fix": "9e6239b9",
@@ -3449,7 +3453,9 @@
         "a section placeholder row shows a visible bar where the expand chevron sits",
         "section placeholder bars are about as wide as the text they stand in for",
         "leaderboard placeholder bars are about as wide as the text they stand in for"
-      ]
+      ],
+      "testAt": "9e6239b9aea63e52aacf52e36e74b91f5bd253ce",
+      "reason": "The leaderboard now takes one board holding both rankings in place of rows and rankedBy, so HEAD's test file throws on this fix's build. The entry keeps the test file as it stood at this fix."
     },
     {
       "fix": "e584fedb",
