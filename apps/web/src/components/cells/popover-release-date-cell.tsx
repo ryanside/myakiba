@@ -178,7 +178,7 @@ function MonthSelect({
         }}
         items={items}
       >
-        <SelectTrigger size="sm" className="w-full">
+        <SelectTrigger size="sm" className="w-full" aria-label="Month">
           <SelectValue placeholder="Month" />
         </SelectTrigger>
         <SelectContent align="start">
