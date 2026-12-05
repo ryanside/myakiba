@@ -311,7 +311,7 @@ async function rereadPrecisions(
   }
 }
 
-type SelectionCounts = { readonly moved: number; readonly cleared: number };
+export type SelectionCounts = { readonly moved: number; readonly cleared: number };
 
 async function applyReleases(
   tx: Tx,

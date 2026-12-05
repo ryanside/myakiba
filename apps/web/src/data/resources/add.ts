@@ -10,11 +10,12 @@ import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
 import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
-import { collectionWriteFamilies } from "../catalog";
+import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
 import { defineCommand, rootedRead, useResourceMutation } from "../client";
 import { createPickIntake } from "../picks";
 import type { PickContext } from "../picks";
 import { inUploadSlot } from "../upload-slots";
+import { refreshWarning } from "./item";
 import { searches } from "./search";
 
 type AddCommit = Parameters<typeof app.api.add.commit.post>[0];
@@ -107,8 +108,10 @@ export function useCommitAdd(userId: string) {
 }
 
 const savePickCommand = defineCommand({
-  invalidates: ["itemDatabase"],
+  invalidates: refreshResultFamilies,
   refetchBy: "background",
+  refetchKeys: (_pick, saved) =>
+    saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
   persist: ({ mfcItemId, page, picture }: TakenPick) =>
     inUploadSlot(() =>
       call(
@@ -116,15 +119,17 @@ const savePickCommand = defineCommand({
         { fallback: "myakiba could not save this item." },
       ),
     ),
-  warningToast: (_pick, saved) =>
-    saved.saved === "created" && saved.picture === "over_quota"
+  warningToast: (_pick, saved) => {
+    if (saved.saved === "refreshed") return refreshWarning(saved);
+    return saved.saved === "created" && saved.picture === "over_quota"
       ? {
           id: "picture-quota",
           title: "Saved without pictures",
           description: `${PICTURE_QUOTA_FULL}, so new items are saved without them.`,
           timeout: 0,
         }
-      : undefined,
+      : undefined;
+  },
   failureToast: (_pick, failure) =>
     pickFailureOf(failure).kind === "full"
       ? {
