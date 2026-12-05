@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Delete01Icon,
@@ -26,6 +27,7 @@ import {
 } from "@/components/reui/timeline";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
+import { NavigateIcon } from "@/lib/icons";
 import { isNoPrice } from "@/lib/money-input";
 import { getStatusVariant } from "@/lib/orders";
 import { PaymentLine } from "@/components/orders/payment";
@@ -121,6 +123,8 @@ export function CollectionItemCard({
     Number.parseFloat(collectionItem.score) !== 0;
   const hasExtras =
     !collectionItem || hasScore || collectionItem.tags.length > 0 || Boolean(collectionItem.notes);
+  // The Collection page lists Owned Collection Items only, so a tag links there only from one.
+  const isOwned = collectionItem?.status === "Owned";
 
   const editTrigger = (
     <Button
@@ -181,19 +185,36 @@ export function CollectionItemCard({
   return (
     <div className={cn("flex flex-col gap-5", className)} aria-busy={!collectionItem}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           {collectionItem ? (
             <ThemedBadge
               variant={getStatusVariant(collectionItem.status)}
-              className="animate-data-in"
+              className={cn("animate-data-in", relatedOrder && "group/order min-w-0 shrink")}
+              render={
+                relatedOrder ? (
+                  <RecordLink
+                    record={{ kind: "order", id: relatedOrder.id }}
+                    title={relatedOrder.title}
+                  />
+                ) : undefined
+              }
             >
               {collectionItem.status}
+              {relatedOrder ? (
+                <>
+                  <span aria-hidden className="h-3 w-px shrink-0 bg-current opacity-30" />
+                  <span className="truncate font-normal group-hover/order:underline">
+                    {relatedOrder.title}
+                  </span>
+                  <HugeiconsIcon icon={NavigateIcon} strokeWidth={2} />
+                </>
+              ) : null}
             </ThemedBadge>
           ) : (
             <Skeleton className="h-5 w-16 rounded-sm" />
           )}
           {!collectionItem || release ? (
-            <div className="text-xs text-muted-foreground/60 tabular-nums">
+            <div className="shrink-0 text-xs text-muted-foreground/60 tabular-nums">
               {release ? (
                 <span className="animate-data-in">
                   {formatReleaseDate(release.date, dateFormat)}
@@ -332,7 +353,15 @@ export function CollectionItemCard({
               <div className="flex flex-wrap justify-end gap-1.5">
                 {collectionItem ? (
                   collectionItem.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" size="sm">
+                    <Badge
+                      key={tag}
+                      variant="secondary"
+                      size="sm"
+                      className={isOwned ? "hover:underline" : undefined}
+                      render={
+                        isOwned ? <Link to="/collection" search={{ tags: [tag] }} /> : undefined
+                      }
+                    >
                       {tag}
                     </Badge>
                   ))
@@ -351,15 +380,6 @@ export function CollectionItemCard({
             </div>
           )}
         </div>
-      )}
-
-      {relatedOrder && (
-        <RecordLink
-          record={{ kind: "order", id: relatedOrder.id }}
-          className="animate-data-in text-sm text-primary hover:underline"
-        >
-          View order: {relatedOrder.title}
-        </RecordLink>
       )}
     </div>
   );
