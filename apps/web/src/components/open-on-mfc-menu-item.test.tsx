@@ -25,6 +25,7 @@ afterEach(cleanup);
 const collectionItem = (itemExternalId: number | null): CollectionItem => ({
   id: "ci-1",
   orderId: null,
+  orderTitle: null,
   itemId: "item-1",
   itemExternalId,
   itemTitle: "Hatsune Miku",
