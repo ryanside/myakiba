@@ -21,16 +21,19 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { Route } = await import("@/routes/(app)/orders_.$id");
+const { createQueryClient } = await import("@/data/client");
 const OrderPage = Route.options.component as () => ReactNode;
 
 const realFetch = globalThis.fetch;
 let deleteRequests = 0;
+let orderGone = false;
 
 afterEach(() => {
   cleanup();
   globalThis.fetch = realFetch;
   navigations.length = 0;
   deleteRequests = 0;
+  orderGone = false;
 });
 
 const ORDER = {
@@ -60,27 +63,39 @@ const ORDER = {
 
 const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
 
-function serveOrderPage(deleteAnswer: () => Response) {
+function serveOrderPage(deleteAnswer: () => Response, goneOnceDeleted: boolean) {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (init?.method === "DELETE") {
         deleteRequests += 1;
-        return deleteAnswer();
+        const answer = deleteAnswer();
+        orderGone = goneOnceDeleted && answer.ok;
+        return answer;
+      }
+      if (url.includes("/lists/targets/options")) {
+        if (orderGone) return new Response("Selection not found", { status: 404 });
+        return Response.json({ lists: [] });
       }
       if (url.includes("/item-releases")) return Response.json([]);
       if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      if (orderGone) return new Response("Order not found", { status: 404 });
       return Response.json(ORDER);
     },
     { preconnect: realFetch.preconnect },
   );
 }
 
-async function confirmDelete(deleteAnswer: () => Response) {
-  serveOrderPage(deleteAnswer);
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+async function confirmDelete(
+  deleteAnswer: () => Response,
+  {
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    }),
+    goneOnceDeleted = false,
+  }: { readonly queryClient?: QueryClient; readonly goneOnceDeleted?: boolean } = {},
+) {
+  serveOrderPage(deleteAnswer, goneOnceDeleted);
   render(
     <QueryClientProvider client={queryClient}>
       <OrderPage />
@@ -120,4 +135,16 @@ test("a delete that saves closes the confirm dialog and leaves the order page", 
 
   await waitFor(() => expect(navigations).toEqual([{ to: "/orders" }]));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("a delete that saves leaves the order page without waiting to retry its gone reads", async () => {
+  await confirmDelete(() => new Response(null, { status: 200 }), {
+    queryClient: createQueryClient(),
+    goneOnceDeleted: true,
+  });
+
+  await waitFor(() => expect(navigations).toEqual([{ to: "/orders" }]), {
+    timeout: 500,
+    onTimeout: (error) => error,
+  });
 });

@@ -18,7 +18,6 @@ import type {
   AnalyticsSectionRelationshipsData,
 } from "@/queries/analytics";
 import { cn } from "@/lib/utils";
-import { itemDestination } from "@/lib/item-destination";
 import { shownMessageOf } from "@/data/api";
 
 const RELATIONSHIP_PAGE_SIZE = 5;
@@ -236,7 +235,7 @@ function RelationshipPreviews({
       {items.map((item) => (
         <MediaGalleryTile key={item.id} className="size-10">
           <MediaGalleryLink
-            destination={itemDestination(item.id, item.externalId)}
+            destination={{ kind: "item", id: item.id, externalId: item.externalId }}
             title={item.title}
             tooltip
           >

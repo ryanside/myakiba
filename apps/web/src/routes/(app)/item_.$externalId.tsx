@@ -9,6 +9,8 @@ import { RecordTitle } from "@/components/record-title";
 import { useCollectionMutations, useCollectionOrderMutations } from "@/hooks/use-collection";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { items, useRefreshItem } from "@/data/resources/item";
+import { itemListTargets, preloadItemLists } from "@/data/resources/lists";
+import { InLists } from "@/components/lists/in-lists";
 import { shownMessageOf } from "@/data/api";
 
 export const Route = createFileRoute("/(app)/item_/$externalId")({
@@ -20,11 +22,16 @@ export const Route = createFileRoute("/(app)/item_/$externalId")({
   },
   stringifyParams: ({ externalId }) => ({ externalId: String(externalId) }),
   loader: ({ context: { queryClient }, cause, params }) =>
-    preloadPage(cause, () => [
-      preload(queryClient, items.detail, params.externalId),
-      preload(queryClient, items.relatedOrders, params.externalId),
-      preload(queryClient, items.relatedCollection, params.externalId),
-    ]),
+    preloadPage(cause, () => {
+      const firstReads = [
+        preload(queryClient, items.detail, params.externalId),
+        preload(queryClient, items.relatedOrders, params.externalId),
+        preload(queryClient, items.relatedCollection, params.externalId),
+      ];
+      // Not awaited: the Lists line is last on the page, so arriving late shifts nothing.
+      void preloadItemLists(queryClient, params.externalId);
+      return firstReads;
+    }),
   component: RouteComponent,
 });
 
@@ -112,6 +119,10 @@ function RouteComponent(): ReactNode {
           isCollectionOrderPending={isCollectionOrderPending}
         />
       </div>
+
+      <InLists
+        targets={item && itemRelatedCollection ? itemListTargets(item.id, collectionItems) : []}
+      />
     </div>
   );
 }

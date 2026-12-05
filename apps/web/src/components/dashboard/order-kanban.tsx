@@ -34,7 +34,7 @@ import type { OrderDateChange, OrderDateField } from "@/queries/orders";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { TILE_HOVER_CLASS_NAME, TILE_SURFACE_CLASS_NAME } from "@/components/media-tile";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { PaidCheckbox } from "@/components/orders/payment";
@@ -330,14 +330,13 @@ function OrderCard({
             className="size-12 shrink-0 rounded-inner [&_img]:pointer-events-none [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <Link
-              to="/orders/$id"
-              params={{ id: order.orderId }}
+            <RecordLink
+              record={{ kind: "order", id: order.orderId }}
               className="line-clamp-1 text-sm leading-tight font-medium hover:underline"
               onPointerDown={(e) => e.stopPropagation()}
             >
               {order.title}
-            </Link>
+            </RecordLink>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               {order.shop ? (
                 <span className="truncate" title={order.shop}>

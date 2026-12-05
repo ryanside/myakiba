@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ROW_LINK_CLASS_NAME } from "@/components/media-tile";
@@ -20,9 +20,8 @@ interface CalendarOrderRowProps {
 
 export function CalendarOrderRow({ order, currency, locale }: CalendarOrderRowProps): ReactNode {
   return (
-    <Link
-      to="/orders/$id"
-      params={{ id: order.orderId }}
+    <RecordLink
+      record={{ kind: "order", id: order.orderId }}
       className={cn(
         "grid grid-cols-[auto_1fr_auto] items-center gap-2.5 overflow-hidden p-(--inset) [--inset:--spacing(1.5)] rounded-[calc(var(--radius-md)+var(--inset))]",
         ROW_LINK_CLASS_NAME,
@@ -53,6 +52,6 @@ export function CalendarOrderRow({ order, currency, locale }: CalendarOrderRowPr
           {formatCurrencyFromMinorUnits(order.total, currency, locale)}
         </span>
       </div>
-    </Link>
+    </RecordLink>
   );
 }

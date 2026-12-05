@@ -63,7 +63,7 @@ test("a tile releasing today reads Released after midnight passes with no other 
           priceCurrency: "JPY",
         },
       }}
-      destination={{ to: "/item/$externalId", params: { externalId: 123 } }}
+      destination={{ kind: "item", id: "item-1", externalId: 123 }}
       currency="JPY"
       dateFormat="MM/DD/YYYY"
     />

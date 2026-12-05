@@ -18,6 +18,7 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { Route } = await import("@/routes/(app)/orders_.$id");
+const { createQueryClient } = await import("@/data/client");
 const OrderPage = Route.options.component as () => ReactNode;
 
 const realFetch = globalThis.fetch;
@@ -121,4 +122,63 @@ test("an add that saves closes the dialog", async () => {
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("a removal whose refresh fails once keeps the dialog and its unsaved choice", async () => {
+  let inGrails = true;
+  let refreshFailures = 0;
+  globalThis.fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "DELETE" && url.endsWith("/lists/targets")) {
+        inGrails = false;
+        // The removal refreshes the page's Lists line and the dialog. Each refresh fails once.
+        refreshFailures = 2;
+        return Response.json({ listId: "l1", removedCount: 1 });
+      }
+      if (url.includes("/lists/targets/options")) {
+        if (refreshFailures > 0) {
+          refreshFailures -= 1;
+          return new Response("Service unavailable", { status: 503 });
+        }
+        return Response.json({
+          lists: [
+            { id: "l1", title: "Grails", memberCount: inGrails ? 1 : 0 },
+            { id: "l2", title: "Display shelf", memberCount: 0 },
+          ],
+        });
+      }
+      if (url.includes("/item-releases")) return Response.json([]);
+      if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      return Response.json(ORDER);
+    },
+    { preconnect: realFetch.preconnect },
+  );
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <OrderPage />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("heading", { name: "Alpha Order" });
+  act(() => screen.getByRole("button", { name: "Add to List" }).click());
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText("Display shelf");
+  const user = userEvent.setup();
+
+  await user.click(within(dialog).getByRole("checkbox", { name: "Display shelf" }));
+  await user.click(
+    within(dialog).getByRole("button", { name: "Remove 1 selected Order from Grails" }),
+  );
+
+  await waitFor(
+    () =>
+      expect(
+        within(dialog).queryAllByRole("button", { name: "Remove 1 selected Order from Grails" }),
+      ).toHaveLength(0),
+    { timeout: 4000, onTimeout: (error) => error },
+  );
+  expect(dialog.textContent?.includes("The server didn't answer.")).toBe(false);
+  expect(
+    within(dialog).getByRole("checkbox", { name: "Display shelf" }).getAttribute("aria-checked"),
+  ).toBe("true");
 });

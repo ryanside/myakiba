@@ -113,7 +113,7 @@ export function OrdersGalleryGrid({
         ) : null}
 
         <MediaGalleryLink
-          destination={{ to: "/orders/$id", params: { id: order.orderId } }}
+          destination={{ kind: "order", id: order.orderId }}
           title={order.title}
           imageClassName={cn(galleryLayout === "masonry" && "aspect-auto")}
         >

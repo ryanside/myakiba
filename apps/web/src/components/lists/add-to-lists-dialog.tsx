@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { listInputSchema } from "@myakiba/contracts/lists/schema";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { useForm } from "@tanstack/react-form";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -209,9 +209,8 @@ function ListOptionRow({
           >
             {list.title}
           </FieldLabel>
-          <Link
-            to="/lists/$listId"
-            params={{ listId: list.id }}
+          <RecordLink
+            record={{ kind: "list", id: list.id }}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open ${list.title} in a new tab`}
@@ -222,7 +221,7 @@ function ListOptionRow({
             )}
           >
             <HugeiconsIcon icon={ExternalIcon} className="size-3" aria-hidden="true" />
-          </Link>
+          </RecordLink>
         </div>
         {list.memberCount > 0 ? (
           <FieldDescription

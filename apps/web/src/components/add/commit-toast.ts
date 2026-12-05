@@ -4,7 +4,7 @@ import type { NavigateOptions } from "@tanstack/react-router";
 import { createElement } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { toast } from "@/components/ui/toast";
-import { itemDestination } from "@/lib/item-destination";
+import { recordDestination } from "@/components/record-link";
 import type { CommitAnswer } from "./commit-button";
 import { namedTargets, quoted } from "./commit-input";
 import type { ChosenList, Ownership } from "./commit-input";
@@ -26,7 +26,7 @@ const listView = (lists: readonly ChosenList[], label: string): ViewAction | nul
   const [first, ...rest] = lists;
   if (first === undefined) return null;
   return rest.length === 0
-    ? { label, target: { to: "/lists/$listId", params: { listId: first.id } } }
+    ? { label, target: recordDestination({ kind: "list", id: first.id }) }
     : { label, target: { to: "/lists" } };
 };
 
@@ -42,7 +42,7 @@ export function commitView(outcome: CommitOutcome): ViewAction {
     case "order":
       return orderId === null
         ? { label: "View", target: { to: "/orders" } }
-        : { label: "View", target: { to: "/orders/$id", params: { id: orderId } } };
+        : { label: "View", target: recordDestination({ kind: "order", id: orderId }) };
     case "none": {
       if (wishlist) return { label: "View", target: { to: "/wishlist" } };
       const list = listView(lists, "View");
@@ -51,7 +51,11 @@ export function commitView(outcome: CommitOutcome): ViewAction {
       return first !== undefined && rest.length === 0
         ? {
             label: "View",
-            target: itemDestination(first.itemId, first.externalId) as NavigateOptions,
+            target: recordDestination({
+              kind: "item",
+              id: first.itemId,
+              externalId: first.externalId,
+            }) as NavigateOptions,
           }
         : { label: "View", target: { to: "/items" } };
     }
