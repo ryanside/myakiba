@@ -34,7 +34,7 @@ export function ExpandedRowContent({
     <div className="bg-muted/30 border-t border-border/30 p-4">
       <div className="flex flex-col gap-6">
         <div className="flex items-baseline justify-between gap-4">
-          <p className="text-xs text-muted-foreground">
+          <p className="min-w-0 text-xs wrap-break-word text-muted-foreground">
             Items for <span className="font-medium text-foreground">{row.name}</span>
           </p>
           <Button

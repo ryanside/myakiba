@@ -223,7 +223,13 @@ function getColumns({
       size: 40,
       meta: { skeleton: DATA_TABLE_SKELETON.rank },
     },
-    { id: "shop", accessorFn: (row) => row.shop || "Unassigned", header: "Shop", size: 150 },
+    {
+      id: "shop",
+      accessorFn: (row) => row.shop || "Unassigned",
+      header: "Shop",
+      size: 150,
+      meta: { cellClassName: "wrap-break-word" },
+    },
     {
       id: "spend",
       accessorFn: (row) => row.spend,
