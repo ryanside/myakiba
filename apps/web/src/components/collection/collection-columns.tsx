@@ -338,6 +338,35 @@ export function createCollectionColumns({
       },
     },
     {
+      accessorKey: "orderTitle",
+      id: "orderTitle",
+      header: ({ column }) => (
+        <DataGridColumnHeader title="Order" visibility={true} column={column} />
+      ),
+      cell: ({ row }) => {
+        const { orderId, orderTitle } = row.original;
+        return orderId !== null && orderTitle !== null ? (
+          <RecordLink
+            record={{ kind: "order", id: orderId }}
+            title={orderTitle}
+            className="block w-fit max-w-full truncate hover:underline"
+          >
+            {orderTitle}
+          </RecordLink>
+        ) : (
+          <EmptyValue />
+        );
+      },
+      enableSorting: false,
+      enableHiding: true,
+      enableResizing: true,
+      size: 168,
+      meta: {
+        headerTitle: "Order",
+        skeleton: <Skeleton className="h-6" />,
+      },
+    },
+    {
       accessorKey: "price",
       accessorFn: (row) => Number(row.price),
       id: "price",

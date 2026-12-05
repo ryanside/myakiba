@@ -39,6 +39,7 @@ import {
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { withNewColumns } from "@/lib/column-order";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
 const DEFAULT_VISIBILITY: VisibilityState = {
@@ -58,6 +59,7 @@ const DEFAULT_COLUMN_ORDER = [
   "price",
   "releaseDate",
   "shop",
+  "orderTitle",
   "orderDate",
   "paymentDate",
   "shippingDate",
@@ -143,9 +145,13 @@ export const CollectionDataGrid = () => {
     TABLE_LAYOUTS.collection.visibility,
     DEFAULT_VISIBILITY,
   );
-  const [columnOrder, setColumnOrder] = useLocalStorage<string[]>(
+  const [savedColumnOrder, setColumnOrder] = useLocalStorage<string[]>(
     TABLE_LAYOUTS.collection.order,
     DEFAULT_COLUMN_ORDER,
+  );
+  const columnOrder = useMemo(
+    () => withNewColumns(savedColumnOrder, DEFAULT_COLUMN_ORDER),
+    [savedColumnOrder],
   );
   const [columnSizing, setColumnSizing] = useLocalStorage<ColumnSizingState>(
     TABLE_LAYOUTS.collection.sizing,
