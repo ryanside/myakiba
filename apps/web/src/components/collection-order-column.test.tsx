@@ -105,3 +105,10 @@ test("a column order saved before the Order column existed still shows it after 
 
   expect(headers()).toEqual(["Item", "Shop", "Order", "Score", "Price", "Collected"]);
 });
+
+test("the default columns are together as wide as before the Order column, so the table still fits beside the sidebar at 1280 px", async () => {
+  await renderCollection("table");
+  await screen.findByText("Nendoroid Hatsune Miku");
+
+  expect(screen.getByRole("table").style.width).toBe("988px");
+});
