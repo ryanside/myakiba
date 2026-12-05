@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Rating } from "@/components/ui/rating";
 import { closesOnSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
 import type { ButtonStatus } from "@/components/ui/status-button";
+import { SuggestionsHost } from "@/components/ui/suggest-input";
 import { Textarea } from "@/components/ui/textarea";
 import { ShopInput } from "@/components/vocabulary-fields";
 import type { Saving } from "@/data/client";
@@ -298,6 +299,7 @@ export function FillMenu<Field extends FillFieldId>({
   readonly trigger: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
+  const [popup, setPopup] = useState<HTMLDivElement | null>(null);
   const { status, run } = useButtonStatus();
   const [chosen, setChosen] = useState<{ readonly group: string; readonly field: Field } | null>(
     null,
@@ -313,6 +315,7 @@ export function FillMenu<Field extends FillFieldId>({
     <Popover open={open} onOpenChange={change}>
       <PopoverTrigger render={trigger} />
       <PopoverContent
+        ref={setPopup}
         aria-label="Fill all"
         className="max-h-(--available-height) w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
         align="end"
@@ -336,14 +339,16 @@ export function FillMenu<Field extends FillFieldId>({
               <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" aria-hidden="true" />
               All fields
             </Button>
-            <FillForm
-              group={group}
-              field={chosen.field}
-              currency={currency}
-              status={status}
-              run={run}
-              onDone={() => change(false)}
-            />
+            <SuggestionsHost value={popup}>
+              <FillForm
+                group={group}
+                field={chosen.field}
+                currency={currency}
+                status={status}
+                run={run}
+                onDone={() => change(false)}
+              />
+            </SuggestionsHost>
           </div>
         ) : (
           <div data-fill-list="" className="grid gap-0.5">
