@@ -5512,7 +5512,9 @@
         "an Order rename whose write fails returns the tab to the Order's title",
         "an Item's tab names the kind while pending, missing or failed, then the Item's whole title",
         "a List's tab names the kind until its heading shows or when it fails, then follows the List's title through a rename"
-      ]
+      ],
+      "testAt": "38b957f2e9c66eb9b218cab940fb3c4bd8cfcf71",
+      "reason": "The shared Order fixture has since dropped its payment field, which the Order page at this fix still reads, so the Order cases fail at the fix; the harness stays at 38b957f2e, the commit that recorded these eight tests."
     },
     {
       "fix": "ea9132723fcc35815f21d019ef66dcaef9e418f0",
