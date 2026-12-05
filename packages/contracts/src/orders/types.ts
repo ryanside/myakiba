@@ -35,4 +35,7 @@ export type OrdersPage = Page<Order> & {
   readonly unpaidCosts: number;
 };
 
-export type OrderItem = Omit<CollectionItem, "itemScale" | "createdAt" | "updatedAt">;
+export type OrderItem = Omit<
+  CollectionItem,
+  "itemScale" | "createdAt" | "updatedAt" | "orderTitle"
+>;
