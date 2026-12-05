@@ -13,6 +13,10 @@ export function releasedFromOf(start: AnyPgColumn, precision: AnyPgColumn) {
   return sql<string>`(${start} + CASE ${precision} WHEN 'month' THEN interval '1 month' WHEN 'year' THEN interval '1 year' ELSE interval '0' END)::date`;
 }
 
+export function overdueFromOf(start: AnyPgColumn, precision: AnyPgColumn) {
+  return sql<string>`(date_trunc(CASE ${precision} WHEN 'year' THEN 'year' ELSE 'month' END, ${start}) + CASE ${precision} WHEN 'year' THEN interval '1 year' ELSE interval '1 month' END)::date`;
+}
+
 export function optionalReleaseDateOf(start: AnyPgColumn, precision: AnyPgColumn) {
   return sql<ReleaseDate | null>`CASE WHEN ${start} IS NULL THEN NULL ELSE ${pair(start, precision)} END`;
 }

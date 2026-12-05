@@ -6,7 +6,8 @@ import { QuickFilterChips } from "../quick-filter-chips";
 const PAID_CHIPS = { Paid: true, Unpaid: false } as const;
 type PaidChip = keyof typeof PAID_CHIPS;
 const RELEASING_CHIP = "Releasing this month";
-const CHIPS = [...ORDER_STATUSES, "Paid", "Unpaid", RELEASING_CHIP] as const;
+const OVERDUE = "Overdue";
+const CHIPS = [...ORDER_STATUSES, "Paid", "Unpaid", RELEASING_CHIP, OVERDUE] as const;
 
 const isStatus = (chip: string): chip is OrderStatus =>
   ORDER_STATUSES.some((status) => status === chip);
@@ -29,10 +30,12 @@ export function OrdersQuickFilters(): React.ReactElement {
   const statuses = filters.status ?? [];
   const current = paidChipOf(filters.paid);
   const releasing = filters.releaseMonth === "this";
+  const overdue = filters.overdue === true;
   const selected = [
     ...statuses,
     ...(current ? [current] : []),
     ...(releasing ? [RELEASING_CHIP] : []),
+    ...(overdue ? [OVERDUE] : []),
   ];
 
   return (
@@ -43,6 +46,7 @@ export function OrdersQuickFilters(): React.ReactElement {
         const nextStatuses = chips.filter(isStatus);
         const paidChip = newlyPressedPaidChip(chips.filter(isPaidChip), current);
         const nextReleasing = chips.includes(RELEASING_CHIP);
+        const nextOverdue = chips.includes(OVERDUE);
         setFilters({
           status: nextStatuses.length > 0 ? nextStatuses : undefined,
           paid: paidChip === undefined ? undefined : PAID_CHIPS[paidChip],
@@ -51,6 +55,7 @@ export function OrdersQuickFilters(): React.ReactElement {
             releaseDateStart: undefined,
             releaseDateEnd: undefined,
           }),
+          ...(nextOverdue !== overdue && { overdue: nextOverdue ? true : undefined }),
           offset: 0,
         });
       }}

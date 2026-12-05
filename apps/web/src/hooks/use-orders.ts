@@ -50,7 +50,7 @@ export function useOrdersFilters() {
   return useFilters("/(app)/orders", { resetOffsetOnFilterChange: true });
 }
 
-export function useOrdersListInput(): OrderFilters {
+export function useOrdersListInput() {
   const { filters } = useOrdersFilters();
   return ordersListInput(filters, useToday());
 }

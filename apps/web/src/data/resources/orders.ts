@@ -32,6 +32,7 @@ import {
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
+import type { OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
@@ -44,9 +45,10 @@ export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
 export function ordersListInput(
-  { releaseMonth, ...filters }: OrdersPageSearch,
+  { releaseMonth, ...search }: OrdersPageSearch,
   today: string,
-): OrderFilters {
+): OrdersListInput {
+  const filters = search.overdue === true ? { ...search, today } : search;
   if (releaseMonth === undefined) return filters;
   const { start, end } = releaseMonthRange(releaseMonth, today);
   return { ...filters, releaseDateStart: start, releaseDateEnd: end };
@@ -73,7 +75,7 @@ export function orderItemsInput(
 
 export const orders = {
   list: rootedRead("orders", {
-    key: (filters: OrderFilters) => ["orders", filters] as const,
+    key: (filters: OrdersListInput) => ["orders", filters] as const,
     load: getOrders,
     placeholderData: keepPreviousData,
     staleTime: 30_000,

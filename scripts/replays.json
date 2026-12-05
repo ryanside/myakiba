@@ -6123,6 +6123,12 @@
       "fixed": [
         "an Item Refresh keeps each selection on the release it became > two releases whose barcodes differ clear their selections when their dates cross"
       ]
+    },
+    {
+      "fix": "e46ce5e6b2373328901a76db2f6e514cee78c492",
+      "bug": "The Release cell's month list on the Orders table had no accessible name, so a screen reader announced only a combobox and could read nothing but its placeholder.",
+      "test": "apps/web/src/components/cells/popover-release-date-cell.test.tsx",
+      "fixed": ["a screen reader names the month list Month"]
     }
   ],
   "lint": [
