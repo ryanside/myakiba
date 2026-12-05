@@ -408,7 +408,7 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
     }).toEqual({ dated: [1, 3500], otherShop: [0, 0] });
   });
 
-  test("an Orders page date filter and a Dashboard month count only the Unpaid Orders they list, while an Expenses date range and the Dashboard overview count every one", async () => {
+  test("an Orders page date filter counts only the Unpaid Orders it lists and a Dashboard month only those releasing in it, while an Expenses date range and the Dashboard overview count every one", async () => {
     const afterUnpaidOrder = "2024-03-16";
     const listsUnpaid = await get<OrdersList>(
       mixed,
