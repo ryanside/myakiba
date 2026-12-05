@@ -4,8 +4,8 @@ import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 
 /**
- * The popup a suggest input sits in. Its suggestions then hang off that popup's edge, on the side
- * away from its trigger, so they cover nothing inside it.
+ * The popup a suggest input sits in. Its suggestions then open outside that popup, above one that
+ * opens up and below any other, so they cover nothing inside it.
  */
 export const SuggestionsHost = createContext<HTMLElement | null>(null);
 
