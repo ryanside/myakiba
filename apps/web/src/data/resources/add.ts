@@ -110,7 +110,6 @@ export function useCommitAdd(userId: string) {
 const savePickCommand = defineCommand({
   invalidates: refreshResultFamilies,
   refetchBy: "background",
-  // Only a pick that refreshed an Item changes what an Item Refresh changes.
   refetchKeys: (_pick, saved) =>
     saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
   persist: ({ mfcItemId, page, picture }: TakenPick) =>

@@ -45,8 +45,7 @@ export const MfcItems = {
       before: async (scope, input: ItemUpload) => {
         const id = input.mfcItemId as MfcItemId;
         const held = await findMfcItem(scope.tx, scope.viewer, id);
-        // A pick of an Item already held adds none, so the cap never refuses it.
-        if (held === undefined && (await itemDatabaseIsFull(scope.tx, scope.viewer))) {
+        if (!held && (await itemDatabaseIsFull(scope.tx, scope.viewer))) {
           scope.log.set({ mfc: { itemId: id, outcome: "database_full" } });
           return Result.err(new ItemDatabaseFull());
         }
@@ -89,14 +88,15 @@ export const MfcItems = {
         panic(
           `Item ${itemId} was found for MFC id ${id}, then was gone, so mfc_items.ingest has no Item to refresh`,
         );
-      const { saved, selections, picture: outcome } = refreshed.value;
+      const { selections, picture: outcome } = refreshed.value;
+      const saved = refreshed.value.saved === "refreshed" ? "refreshed" : "existing";
       scope.log.set({
         mfc: { ...mfc, outcome: saved, selections, picture: pictureLog(picture, outcome) },
       });
       return Result.ok<IngestResult>(
         saved === "refreshed"
           ? { saved, itemId, mfcItemId: id, picture: outcome, selections }
-          : { saved: "existing", itemId, mfcItemId: id },
+          : { saved, itemId, mfcItemId: id },
       );
     },
   ),
