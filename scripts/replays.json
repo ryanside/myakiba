@@ -6129,6 +6129,49 @@
       "bug": "The Release cell's month list on the Orders table had no accessible name, so a screen reader announced only a combobox and could read nothing but its placeholder.",
       "test": "apps/web/src/components/cells/popover-release-date-cell.test.tsx",
       "fixed": ["a screen reader names the month list Month"]
+    },
+    {
+      "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
+      "bug": "Marking an Order or Collection Item Shipped or Owned, or an Order Paid, left its Shipping, Collection or Payment Date blank, so the collector had to type today's date in a second edit, and the four write routes took no day from the collector to date it with.",
+      "test": "apps/server/src/routers/reached-dates.test.ts",
+      "fixed": [
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Shipped\"} dates a blank shippingDate with the collector's today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Owned\"} dates a blank collectionDate with the collector's today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"paid\":true} dates a blank paymentDate with the collector's today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Shipped\"} with a blank shippingDate sent beside it still dates it today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Owned\"} with a blank collectionDate sent beside it still dates it today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"paid\":true} with a blank paymentDate sent beside it still dates it today",
+        "an Order edit that reaches Shipped, Owned or Paid > Shipped dates each Order Item the status cascade moves by its own blank shippingDate",
+        "an Order edit that reaches Shipped, Owned or Paid > Owned dates each Order Item the status cascade moves by its own blank collectionDate",
+        "an Order edit that reaches Shipped, Owned or Paid > Paid dates the Order alone",
+        "an Order edit that reaches Shipped, Owned or Paid > Owned back to Shipped keeps the Collection Date and dates a blank Shipping Date",
+        "an Order fill that reaches Shipped, Owned or Paid > Paid dates each Order it turns Paid, and no Order Item",
+        "an Order fill that reaches Shipped, Owned or Paid > Shipped dates each Order and Order Item it moves, by that row's own status and date",
+        "an Order fill that reaches Shipped, Owned or Paid > Owned dates each Order and Order Item it moves, by that row's own status and date",
+        "a Collection Item edit that reaches Shipped or Owned > Shipped dates a blank shippingDate with the collector's today",
+        "a Collection Item edit that reaches Shipped or Owned > Owned dates a blank collectionDate with the collector's today",
+        "a Collection fill that reaches Shipped or Owned > Shipped dates each Order Item it moves, by that row's own status and shippingDate",
+        "a Collection fill that reaches Shipped or Owned > Owned dates each Order Item it moves, by that row's own status and collectionDate",
+        "a write that could reach a status needs the collector's today > an Order edit without it answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > an Order fill without it answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection fill without it answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection fill on a day that is no date answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection Item edit without it answers 422 and writes nothing"
+      ]
+    },
+    {
+      "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
+      "bug": "The web app's writes that can reach Shipped, Owned or Paid sent no day, so the server had no way to date them on the collector's local day.",
+      "test": "apps/web/src/queries/today.test.ts",
+      "fixed": [
+        "an Order edit sends the collector's local day, which is not the UTC day",
+        "a move on the Dashboard board sends the collector's local day, which is not the UTC day",
+        "a date on a Dashboard card sends the collector's local day, which is not the UTC day",
+        "an Order fill sends the collector's local day, which is not the UTC day",
+        "a Paid tick sends the collector's local day, which is not the UTC day",
+        "a Collection Item edit sends the collector's local day, which is not the UTC day",
+        "a Collection fill sends the collector's local day, which is not the UTC day"
+      ]
     }
   ],
   "lint": [
