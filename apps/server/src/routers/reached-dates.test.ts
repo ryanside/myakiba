@@ -193,6 +193,23 @@ describe("an Order edit that reaches Shipped, Owned or Paid", () => {
     },
   );
 
+  test("a Shipping Date sent with Shipped reaches the Order Items it is copied to, in place of today", async () => {
+    const before = await readState();
+    const sent = { status: "Shipped", shippingDate: "2026-02-02" };
+
+    expect(await editOrder("o-ordered", sent, ["status", "shippingDate"])).toBe(200);
+
+    await expectOnly(before, {
+      orders: { "o-ordered": sent },
+      items: {
+        "i-dated": { status: "Shipped" },
+        "i-ordered": sent,
+        "i-owned": { shippingDate: "2026-02-02" },
+        "i-shipped": { shippingDate: "2026-02-02" },
+      },
+    });
+  });
+
   test("Paid dates the Order alone", async () => {
     const before = await readState();
 
