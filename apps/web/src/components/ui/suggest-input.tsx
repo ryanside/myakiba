@@ -70,6 +70,7 @@ export function SuggestInput({
         <Autocomplete.Positioner
           anchor={host}
           side={host?.dataset.side === "top" ? "top" : "bottom"}
+          collisionAvoidance={host ? { side: "none" } : undefined}
           align="start"
           sideOffset={4}
           className="isolate z-50"
