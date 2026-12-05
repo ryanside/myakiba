@@ -383,15 +383,12 @@ describe("a Collection fill that reaches Shipped or Owned", () => {
 });
 
 describe("a write that could reach a status needs the collector's today", () => {
+  const YEAR_ZERO = "?today=0000-01-01";
+  const shippedEdit = { order: { status: "Shipped" }, cascadeOptions: [] };
   const paidFill = { orderIds: ["o-ordered"], fill: { field: "paid", value: true } };
   const ownedFill = { ids: ["i-ordered"], fill: { field: "status", value: "Owned" } };
   const WRITES = [
-    [
-      "an Order edit without it",
-      "/orders/o-ordered",
-      { order: { status: "Shipped" }, cascadeOptions: [] },
-      "",
-    ],
+    ["an Order edit without it", "/orders/o-ordered", shippedEdit, ""],
     ["an Order fill without it", "/orders/fill", paidFill, ""],
     ["a Collection fill without it", "/collection/fill", ownedFill, ""],
     [
@@ -400,6 +397,9 @@ describe("a write that could reach a status needs the collector's today", () => 
       ownedFill,
       "?today=tomorrow",
     ],
+    ["an Order edit in year zero", "/orders/o-ordered", shippedEdit, YEAR_ZERO],
+    ["an Order fill in year zero", "/orders/fill", paidFill, YEAR_ZERO],
+    ["a Collection fill in year zero", "/collection/fill", ownedFill, YEAR_ZERO],
   ] as const;
 
   test.each(WRITES)("%s answers 422 and writes nothing", async (_, path, body, query) => {
@@ -410,11 +410,14 @@ describe("a write that could reach a status needs the collector's today", () => 
     await expectOnly(before, {});
   });
 
-  test("a Collection Item edit without it answers 422 and writes nothing", async () => {
+  test.each([
+    ["without it", ""],
+    ["in year zero", YEAR_ZERO],
+  ])("a Collection Item edit %s answers 422 and writes nothing", async (_, query) => {
     const before = await readState();
     const body = itemEdit(itemOf(before, "i-ordered"), { status: "Shipped" });
 
-    expect(await put("/collection/i-ordered", body, "")).toBe(422);
+    expect(await put("/collection/i-ordered", body, query)).toBe(422);
 
     await expectOnly(before, {});
   });
