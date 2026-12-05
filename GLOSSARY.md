@@ -166,7 +166,7 @@ The part of Order Spend that comes from Order Fees.
 The part of Fee Spend that comes from Shipping Fees on Paid Orders. Paid Orders with free shipping still count when myakiba calculates the number of Orders and any average based on that number.
 
 **Unpaid Costs**:
-The Order Total of each Unpaid Order: its Order Fees and the saved price of each of its Order Items. They are what is still owed, so a date range does not narrow them, and they do not count as Order Spend or Shipping Spend.
+The Order Total of each Unpaid Order: its Order Fees and the saved price of each of its Order Items. They are what is still owed and do not count as Order Spend or Shipping Spend. They include every Unpaid Order on the Dashboard's Overview tab and on Expenses, where a Shop filter narrows them and a date range does not; on the Orders page they include only the Unpaid Orders that the page's filters list, date filters included, and on the Dashboard's Monthly tab they include only the Unpaid Orders whose Order Release Date falls in the month shown.
 _Avoid_: Unpaid commitments, Unpaid
 
 **Scoped Shop Spend**:
