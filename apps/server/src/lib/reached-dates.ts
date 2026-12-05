@@ -4,8 +4,13 @@ import * as z from "zod";
 import type { collection, order } from "@myakiba/db/schema/figure";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 
-/** The collector's local calendar day, which only their browser knows. */
-export const todayQuerySchema = z.object({ today: z.iso.date() });
+/**
+ * The collector's local calendar day, which only their browser knows. Postgres has no year zero,
+ * so a day in it is refused here and never reaches the date cast.
+ */
+export const todayQuerySchema = z.object({
+  today: z.iso.date().refine((day) => !day.startsWith("0000")),
+});
 
 type DateField = "paymentDate" | "shippingDate" | "collectionDate";
 
