@@ -72,9 +72,19 @@ beforeEach(async () => {
 type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 type JsonObject = { readonly [key: string]: Json };
 
+const today = "2026-06-15";
+/** A row a status fill turns Owned also takes today as a blank Collection Date. */
+const ownedToday = (
+  row: { readonly status: string; readonly collectionDate: string | null },
+  sent: { readonly field: string },
+) =>
+  sent.field === "status" && row.status !== "Owned"
+    ? { collectionDate: row.collectionDate ?? today }
+    : {};
+
 const fill = async (body: JsonObject) => {
   const response = await app.handle(
-    new Request("http://localhost/api/collection/fill", {
+    new Request(`http://localhost/api/collection/fill?today=${today}`, {
       method: "PUT",
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -129,7 +139,7 @@ describe("a fill writes its one field to every listed Collection Item and nothin
     const after = await readItems();
     expect(withoutUpdatedAt(after)).toEqual(
       withoutUpdatedAt(before).map((row) =>
-        row.id === "c-3" ? row : { ...row, [sent.field]: stored },
+        row.id === "c-3" ? row : { ...row, [sent.field]: stored, ...ownedToday(row, sent) },
       ),
     );
     expect(after.map(({ id, updatedAt }) => [id, updatedAt > createdAt])).toEqual([

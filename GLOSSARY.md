@@ -55,11 +55,11 @@ A Collection Item attached to an Order. Order Item is another name for that Coll
 _Avoid_: Item, line item
 
 **Acquisition Status**:
-An Order and each Collection Item have their own Acquisition Status, which says where the package is. Ordered means not yet sent, Shipped means sent but not received, and Owned means received. It says nothing about money; Paid does.
+An Order and each Collection Item have their own Acquisition Status, which says where the package is. Ordered means not yet sent, Shipped means sent but not received, and Owned means received. It says nothing about money; Paid does. Changing a saved Order or Collection Item to Shipped sets its blank Shipping Date to the collector's local date, and changing it to Owned sets its blank Collection Date the same way. A date already entered stays, no status change clears a date, and creating an Order or Collection Item dates nothing.
 _Avoid_: Ownership status, Collected status
 
 **Paid**:
-A yes or no on an Order, apart from its Acquisition Status, so a Shipped Order can be unpaid and an Ordered one paid up front. It covers every Order Item in the Order and all of its Order Fees, so every Order is Paid or Unpaid. A Collection Item has no Paid of its own: an Order Item counts as its Order's Paid, and a Collection Item outside an Order always counts as paid. A Payment Date does not make anything Paid, and marking an Order Paid does not set a Payment Date.
+A yes or no on an Order, apart from its Acquisition Status, so a Shipped Order can be unpaid and an Ordered one paid up front. It covers every Order Item in the Order and all of its Order Fees, so every Order is Paid or Unpaid. A Collection Item has no Paid of its own: an Order Item counts as its Order's Paid, and a Collection Item outside an Order always counts as paid. A Payment Date does not make anything Paid. Marking a saved Unpaid Order Paid sets the Order's blank Payment Date to the collector's local date and dates no Order Item. Marking an Order Unpaid clears no date.
 _Avoid_: Paid status
 
 **Collection Date**:
@@ -70,7 +70,7 @@ The number of Collection Items, not the number of copies saved inside them. Coll
 _Avoid_: Item count, count when the unit is unclear
 
 **Fill all**:
-Writing one value to one field of every selected row at once: the Add Page's rows, saved Collection Items on the Collection page, or Orders and Order Items on the Orders page and an Order's page, including selected ones on pages not shown. Tags are added to each row's own tags; every other field is replaced, and a blank Shop or Notes or an empty date clears it. An Order fills its Paid, which is written to the Orders alone, and its Cascade to Items fields, which always cascade: the value is written to the Orders and to every item in them. A fill of saved rows changes all of them or none.
+Writing one value to one field of every selected row at once: the Add Page's rows, saved Collection Items on the Collection page, or Orders and Order Items on the Orders page and an Order's page, including selected ones on pages not shown. Tags are added to each row's own tags; every other field is replaced, and a blank Shop or Notes or an empty date clears it. An Order fills its Paid, which is written to the Orders alone, and its Cascade to Items fields, which always cascade: the value is written to the Orders and to every item in them. An Acquisition Status or Paid fill on saved rows dates each row it moves as an edit does. A fill of saved rows changes all of them or none.
 _Avoid_: Bulk edit, batch update
 
 ### Orders
@@ -107,7 +107,7 @@ An Order whose Acquisition Status is Ordered and whose Order Release Date period
 _Avoid_: Delayed Order, Overdue Item
 
 **Cascade to Items**:
-Copying an Order's Acquisition Status, Shop, Order Date, Payment Date, Shipping Date, Collection Date, or Shipping Method to its Order Items. An Order edit, from Edit Order, the Orders table or the Dashboard board, copies each of these details it changes, and only to the Order Items that still held the Order's old value, so a detail set on one Order Item stays. Edit Order with "Also update matching items in this order" unticked writes the Order alone. Merging Orders and moving Order Items to a new Order copy nothing, so every moved Order Item keeps its own details, and an Order fill copies to every Order Item. Paid is not copied, since an Order Item has no Paid of its own.
+Copying an Order's Acquisition Status, Shop, Order Date, Payment Date, Shipping Date, Collection Date, or Shipping Method to its Order Items. An Order edit, from Edit Order, the Orders table or the Dashboard board, copies each of these details it changes, and only to the Order Items that still held the Order's old value, so a detail set on one Order Item stays. Edit Order with "Also update matching items in this order" unticked writes the Order alone. Merging Orders and moving Order Items to a new Order copy nothing, so every moved Order Item keeps its own details, and an Order fill copies to every Order Item. Paid is not copied, since an Order Item has no Paid of its own. When copying Acquisition Status changes an Order Item to Shipped or Owned, that Order Item takes the collector's local date in its own blank Shipping Date or Collection Date, and a date set on the Order by its own status change is not copied.
 _Avoid_: Cascade when the copied details and affected Order Items are unclear
 
 **Shop**:

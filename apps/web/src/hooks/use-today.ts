@@ -6,6 +6,9 @@ export function readToday(): string {
   return format(new Date(), "yyyy-MM-dd");
 }
 
+/** What a write that can reach Shipped, Owned or Paid sends, so the server dates it on the collector's day. */
+export const onToday = () => ({ query: { today: readToday() } });
+
 function subscribeToDayChange(onChange: () => void): () => void {
   let midnightTimer: ReturnType<typeof setTimeout> | undefined;
   const scheduleNextMidnight = () => {

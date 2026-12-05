@@ -15,6 +15,7 @@ import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
+import { reachedDates } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
 import { OrderItemNotFound } from "./errors/order-item-not-found";
@@ -83,10 +84,11 @@ async function cascadeToItems(
   userId: string,
   orderIds: readonly string[],
   columns: CascadeColumns,
+  today: string,
 ): Promise<void> {
   await tx
     .update(collection)
-    .set(columns)
+    .set({ ...columns, ...reachedDates(collection, columns, today) })
     .where(and(eq(collection.userId, userId), inArray(collection.orderId, orderIds)));
 }
 
@@ -564,8 +566,9 @@ export const Orders = {
 
   /**
    * Updates the Order, then copies each listed field the edit changed to the items that still
-   * held the Order's old value, so a value set on one item stays. It locks the Order, then its
-   * items in id order, as Orders.fill does.
+   * held the Order's old value, so a value set on one item stays. The status is copied last, so
+   * an item takes a date this edit copies to it before reaching the status would date it today.
+   * It locks the Order, then its items in id order, as Orders.fill does.
    */
   update: command(
     { action: "orders.update", failure: "Failed to update order" },
@@ -575,6 +578,7 @@ export const Orders = {
         readonly orderId: string;
         readonly order: OrderEdit;
         readonly cascadeOptions: CascadeOptions;
+        readonly today: string;
       },
     ) => {
       const userId = scope.viewer.userId;
@@ -585,12 +589,16 @@ export const Orders = {
 
       await scope.tx
         .update(order)
-        .set({ ...withOrderReleaseColumns(input.order), updatedAt: new Date() })
+        .set({
+          ...withOrderReleaseColumns(input.order),
+          ...reachedDates(order, input.order, input.today),
+          updatedAt: new Date(),
+        })
         .where(selected);
 
-      const changed = [...new Set(input.cascadeOptions)].filter(
-        (field) => input.order[field] !== undefined && input.order[field] !== before[field],
-      );
+      const changed = [...new Set(input.cascadeOptions)]
+        .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
+        .toSorted((a, b) => Number(a === "status") - Number(b === "status"));
       if (changed.length === 0) return Result.ok("Order updated successfully" as const);
 
       const items = and(eq(collection.userId, userId), eq(collection.orderId, input.orderId));
@@ -602,9 +610,10 @@ export const Orders = {
         .for("no key update");
       for (const field of changed) {
         const old = before[field];
+        const copied = Object.fromEntries([[field, input.order[field]]]);
         await scope.tx
           .update(collection)
-          .set(Object.fromEntries([[field, input.order[field]]]))
+          .set({ ...copied, ...reachedDates(collection, copied, input.today) })
           .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
       }
       return Result.ok("Order updated successfully" as const);
@@ -613,13 +622,13 @@ export const Orders = {
 
   /**
    * Writes one field to every listed Order and, for every field but Paid, cascades it to their
-   * items, or writes nothing.
+   * items, or writes nothing. A status or Paid fill also dates each row it moves.
    * It locks the Orders, then their items, each in id order, the order Collection.fill locks
    * items in, so overlapping fills wait instead of deadlocking.
    */
   fill: command(
     { action: "orders.fill", failure: "Failed to fill orders" },
-    async (scope, input: FillOrdersBody) => {
+    async (scope, input: FillOrdersBody & { readonly today: string }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ orders: { fill: input.fill.field, orderCount: input.orderIds.length } });
       const selected = and(eq(order.userId, userId), inArray(order.id, input.orderIds));
@@ -633,9 +642,10 @@ export const Orders = {
         return Result.err(new SomeOrdersNotFound());
       }
       if (input.fill.field === "paid") {
+        const paid = { paid: input.fill.value };
         await scope.tx
           .update(order)
-          .set({ paid: input.fill.value, updatedAt: new Date() })
+          .set({ ...paid, ...reachedDates(order, paid, input.today), updatedAt: new Date() })
           .where(selected);
         return Result.ok("Orders filled successfully" as const);
       }
@@ -649,9 +659,9 @@ export const Orders = {
       const columns = fillColumns(input.fill);
       await scope.tx
         .update(order)
-        .set({ ...columns, updatedAt: new Date() })
+        .set({ ...columns, ...reachedDates(order, columns, input.today), updatedAt: new Date() })
         .where(selected);
-      await cascadeToItems(scope.tx, userId, input.orderIds, columns);
+      await cascadeToItems(scope.tx, userId, input.orderIds, columns, input.today);
       return Result.ok("Orders filled successfully" as const);
     },
   ),

@@ -1,4 +1,5 @@
 import { call } from "@/data/api";
+import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
@@ -29,7 +30,7 @@ export function deleteCollectionItems(ids: string[]) {
 }
 
 export function updateCollectionItem(values: CollectionItemFormValues) {
-  const request = app.api.collection({ id: values.id }).put({
+  const edit = {
     status: values.status,
     count: values.count,
     score: values.score,
@@ -44,14 +45,14 @@ export function updateCollectionItem(values: CollectionItemFormValues) {
     notes: values.notes,
     releaseId: values.releaseId,
     condition: values.condition,
-  });
-  return call(request, {
+  };
+  return call(app.api.collection({ id: values.id }).put(edit, onToday()), {
     fallback: "Failed to update collection item",
   });
 }
 
 export function fillCollectionItems(ids: readonly string[], fill: ItemFill) {
-  return call(app.api.collection.fill.put({ ids: [...ids], fill }), {
+  return call(app.api.collection.fill.put({ ids: [...ids], fill }, onToday()), {
     fallback: "Failed to fill collection items",
   });
 }

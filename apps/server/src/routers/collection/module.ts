@@ -9,6 +9,7 @@ import { command, paginate, query } from "@/domain/kernel";
 import { ReleaseNotOfItem } from "@/lib/errors/release-not-of-item";
 import { fillColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
+import { reachedDates } from "@/lib/reached-dates";
 import { guardedWrite } from "@/lib/owner-guard";
 import { CollectionItemNotFound } from "./errors/collection-item-not-found";
 import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
@@ -202,7 +203,14 @@ export const Collection = {
 
   update: command(
     { action: "collection.update", failure: "Failed to update collection item" },
-    async (scope, input: { readonly id: string; readonly update: CollectionUpdateType }) => {
+    async (
+      scope,
+      input: {
+        readonly id: string;
+        readonly update: CollectionUpdateType;
+        readonly today: string;
+      },
+    ) => {
       scope.log.set({ collection: { id: input.id } });
       const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
       const [existing] = await scope.tx
@@ -236,7 +244,11 @@ export const Collection = {
       const written = await guardedWrite(
         scope.tx
           .update(collection)
-          .set({ ...input.update, updatedAt: new Date() })
+          .set({
+            ...input.update,
+            ...reachedDates(collection, input.update, input.today),
+            updatedAt: new Date(),
+          })
           .where(selected)
           .returning(),
         { collection_release_of_item: () => new ReleaseNotOfItem() },
@@ -257,13 +269,13 @@ export const Collection = {
   ),
 
   /**
-   * Writes one field to every listed Collection Item, or to none. It locks the rows in id order,
-   * as Orders.fill locks its Order Items after their Orders, so overlapping fills wait instead of
-   * deadlocking.
+   * Writes one field to every listed Collection Item, or to none, and a status fill also dates
+   * each row it moves. It locks the rows in id order, as Orders.fill locks its Order Items after
+   * their Orders, so overlapping fills wait instead of deadlocking.
    */
   fill: command(
     { action: "collection.fill", failure: "Failed to fill collection items" },
-    async (scope, input: FillItemsBody) => {
+    async (scope, input: FillItemsBody & { readonly today: string }) => {
       scope.log.set({ collection: { fill: input.fill.field, itemCount: input.ids.length } });
       const selected = and(
         eq(collection.userId, scope.viewer.userId),
@@ -291,7 +303,11 @@ export const Collection = {
 
       await scope.tx
         .update(collection)
-        .set({ ...columns, updatedAt: new Date() })
+        .set({
+          ...columns,
+          ...reachedDates(collection, columns, input.today),
+          updatedAt: new Date(),
+        })
         .where(selected);
       return Result.ok("Collection items filled successfully" as const);
     },

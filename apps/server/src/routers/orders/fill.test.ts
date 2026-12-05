@@ -65,9 +65,19 @@ beforeEach(async () => {
 type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 type JsonObject = { readonly [key: string]: Json };
 
+const today = "2026-06-15";
+/** A row a status fill turns Owned also takes today as a blank Collection Date. */
+const ownedToday = (
+  row: { readonly status: string; readonly collectionDate: string | null },
+  sent: { readonly field: string },
+) =>
+  sent.field === "status" && row.status !== "Owned"
+    ? { collectionDate: row.collectionDate ?? today }
+    : {};
+
 const put = async (path: string, body: JsonObject) => {
   const response = await app.handle(
-    new Request(`http://localhost/api${path}`, {
+    new Request(`http://localhost/api${path}?today=${today}`, {
       method: "PUT",
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -107,7 +117,7 @@ describe("an Order fill writes its field to every listed Order and cascades it t
     const after = await readState();
     expect(withoutUpdatedAt(after.orders)).toEqual(
       withoutUpdatedAt(before.orders).map((row) =>
-        filledOrder.has(row.id) ? { ...row, [sent.field]: stored } : row,
+        filledOrder.has(row.id) ? { ...row, [sent.field]: stored, ...ownedToday(row, sent) } : row,
       ),
     );
     expect(after.orders.map(({ id, updatedAt }) => [id, updatedAt > createdAt])).toEqual([
@@ -116,7 +126,9 @@ describe("an Order fill writes its field to every listed Order and cascades it t
       ["order-3", false],
     ]);
     expect(after.items).toEqual(
-      before.items.map((row) => (filledItem.has(row.id) ? { ...row, [sent.field]: stored } : row)),
+      before.items.map((row) =>
+        filledItem.has(row.id) ? { ...row, [sent.field]: stored, ...ownedToday(row, sent) } : row,
+      ),
     );
   });
 });
@@ -131,7 +143,9 @@ test("a Paid fill writes the Orders alone and leaves their items as they were", 
   const after = await readState();
   expect(withoutUpdatedAt(after.orders)).toEqual(
     withoutUpdatedAt(before.orders).map((row) =>
-      row.id === "order-1" || row.id === "order-2" ? { ...row, paid: true } : row,
+      row.id === "order-1" || row.id === "order-2"
+        ? { ...row, paid: true, paymentDate: today }
+        : row,
     ),
   );
   expect(after.items).toEqual(before.items);
