@@ -22,7 +22,16 @@ const term = (value: string) => ({
   lastUsedAt: "2026-01-01T00:00:00.000Z",
 });
 const vocabulary: VocabularyResponse = {
-  shops: [term("Amazon Japan"), term("AmiAmi")],
+  shops: [
+    "Amazon Japan",
+    "AmiAmi",
+    "Akiba Soft",
+    "Alter",
+    "Animate",
+    "Aniplex Plus",
+    "Aoshima",
+    "Avex Pictures",
+  ].map(term),
   tags: [term("Preorder"), term("Prize"), term("Prototype")],
   scales: [],
 };
@@ -50,7 +59,7 @@ function Page() {
     },
   ] as const;
   return (
-    <main className="flex h-dvh flex-col items-center justify-between p-4">
+    <main className="flex h-dvh flex-col items-center justify-between p-4 pt-44">
       <SavedFillMenu rows={rows} currency="USD" trigger={<Button>Fill from the top</Button>} />
       <output data-testid="filled">{filled}</output>
       <SavedFillMenu rows={rows} currency="USD" trigger={<Button>Fill from the bottom</Button>} />

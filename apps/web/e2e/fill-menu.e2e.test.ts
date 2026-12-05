@@ -122,3 +122,21 @@ describe.each(["Fill from the top", "Fill from the bottom"])("%s", (trigger) => 
     await page.close();
   });
 });
+
+test("in a short window, eight Shop suggestions leave the menu's trigger and its Fill button clear", async () => {
+  const page = await browser.newPage({ viewport: { width: 900, height: 560 } });
+  await openField(page, "Fill from the top", "Shop");
+  await typeUntilSuggested(page, "A", 8);
+  const trigger = page.locator("button", { hasText: "Fill from the top" });
+
+  expect(await trigger.evaluate(takesClicks)).toBe(true);
+  await trigger.click();
+  await page.locator('[aria-label="Fill all"]').waitFor({ state: "hidden" });
+
+  const { fill } = await openField(page, "Fill from the top", "Shop");
+  await typeUntilSuggested(page, "A", 8);
+  expect(await fill.evaluate(takesClicks)).toBe(true);
+  await fill.click();
+  await filled(page, "shop: A");
+  await page.close();
+});
