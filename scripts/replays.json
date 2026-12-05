@@ -6174,6 +6174,17 @@
         "a Collection Item edit sends the collector's local day, which is not the UTC day",
         "a Collection fill sends the collector's local day, which is not the UTC day"
       ]
+    },
+    {
+      "fix": "16df719b6a615381bcd20a7d903ce51bd62ac738",
+      "bug": "A today in year zero, which Postgres has no date for, passed the four write routes' query check and failed at the SQL date cast, so the request answered 500 instead of 422.",
+      "test": "apps/server/src/routers/reached-dates.test.ts",
+      "fixed": [
+        "a write that could reach a status needs the collector's today > an Order edit in year zero answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > an Order fill in year zero answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
+      ]
     }
   ],
   "lint": [
