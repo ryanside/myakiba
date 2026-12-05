@@ -408,6 +408,39 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
     }).toEqual({ dated: [1, 3500], otherShop: [0, 0] });
   });
 
+  test("an Orders page date filter and a Dashboard month count only the Unpaid Orders they list, while an Expenses date range and the Dashboard overview count every one", async () => {
+    const afterUnpaidOrder = "2024-03-16";
+    const listsUnpaid = await get<OrdersList>(
+      mixed,
+      "/orders?limit=10&releaseDateStart=2024-03-01&releaseDateEnd=2024-03-15",
+    );
+    const leavesOutUnpaid = await get<OrdersList>(
+      mixed,
+      `/orders?limit=10&releaseDateStart=${afterUnpaidOrder}&releaseDateEnd=2024-03-31`,
+    );
+    const march = await get<Monthly>(mixed, "/dashboard/monthly?month=3&year=2024");
+    const april = await get<Monthly>(mixed, "/dashboard/monthly?month=4&year=2024");
+    const expenses = await get<ExpensesOrders>(
+      mixed,
+      `/expenses/orders?dateStart=${afterUnpaidOrder}&dateEnd=2024-03-31`,
+    );
+    const dashboard = await get<Dashboard>(mixed, "/dashboard");
+
+    expect({
+      ordersListingUnpaid: [titles(listsUnpaid), listsUnpaid.unpaidCosts],
+      ordersLeavingOutUnpaid: [titles(leavesOutUnpaid), leavesOutUnpaid.unpaidCosts],
+      dashboardMonths: [march.unpaidAmount, april.unpaidAmount],
+      expenses: expenses.kpis.unpaidCosts,
+      dashboardOverview: dashboard.unpaidCosts,
+    }).toEqual({
+      ordersListingUnpaid: [["AmiAmi"], 3500],
+      ordersLeavingOutUnpaid: [["HLJ"], 0],
+      dashboardMonths: [3500, 0],
+      expenses: 3500,
+      dashboardOverview: 3500,
+    });
+  });
+
   test("the Orders page's Paid and Unpaid filters keep the Orders its money totals count", async () => {
     const unpaid = await get<OrdersList>(mixed, "/orders?limit=10&paid=false");
     const paid = await get<OrdersList>(mixed, "/orders?limit=10&paid=true");
