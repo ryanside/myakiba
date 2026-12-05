@@ -13,7 +13,7 @@ import { ListNotFound } from "./errors/list-not-found";
 import { SelectionNotFound } from "./errors/selection-not-found";
 import { itemImageSql } from "@/lib/item-image-url";
 
-const listOrder = [asc(list.position), asc(list.createdAt), asc(list.id)];
+export const listOrder = [asc(list.position), asc(list.createdAt), asc(list.id)];
 
 function lockLists(tx: Tx, userId: string) {
   return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`lists:${userId}`}, 0))`);
