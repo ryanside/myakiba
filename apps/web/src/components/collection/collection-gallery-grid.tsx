@@ -11,7 +11,6 @@ import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
 import type { Saving } from "@/data/client";
-import { itemDestination } from "@/lib/item-destination";
 
 interface CollectionGalleryGridProps {
   readonly items: readonly CollectionItem[];
@@ -121,7 +120,7 @@ export function CollectionGalleryGrid({
         />
 
         <MediaGalleryLink
-          destination={itemDestination(item.itemId, item.itemExternalId)}
+          destination={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
           title={item.itemTitle}
           imageClassName={cn(galleryLayout === "masonry" && "aspect-auto")}
         >

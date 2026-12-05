@@ -7,7 +7,7 @@ import {
   Loading03Icon,
   MoveIcon,
 } from "@hugeicons/core-free-icons";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
@@ -26,6 +26,7 @@ import {
 } from "@/components/reui/timeline";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
+import { isNoPrice } from "@/lib/money-input";
 import { getStatusVariant } from "@/lib/orders";
 import { PaymentLine } from "@/components/orders/payment";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,22 @@ function DetailRow({
         {children}
       </div>
     </div>
+  );
+}
+
+function PriceValue({
+  price,
+  currency,
+  locale,
+}: {
+  readonly price: number;
+  readonly currency: Currency;
+  readonly locale: string;
+}): ReactNode {
+  return isNoPrice(price) ? (
+    <span className="text-muted-foreground">No price</span>
+  ) : (
+    formatCurrencyFromMinorUnits(price, currency, locale)
   );
 }
 
@@ -258,7 +275,7 @@ export function CollectionItemCard({
         </DetailRow>
         <DetailRow label="Price" animateValue>
           {collectionItem ? (
-            formatCurrencyFromMinorUnits(collectionItem.price, currency, locale)
+            <PriceValue price={collectionItem.price} currency={currency} locale={locale} />
           ) : (
             <Skeleton className="h-5 w-16" />
           )}
@@ -337,13 +354,12 @@ export function CollectionItemCard({
       )}
 
       {relatedOrder && (
-        <Link
-          to="/orders/$id"
-          params={{ id: relatedOrder.id }}
+        <RecordLink
+          record={{ kind: "order", id: relatedOrder.id }}
           className="animate-data-in text-sm text-primary hover:underline"
         >
           View order: {relatedOrder.title}
-        </Link>
+        </RecordLink>
       )}
     </div>
   );

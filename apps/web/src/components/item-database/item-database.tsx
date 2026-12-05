@@ -81,7 +81,7 @@ export function ItemDatabase(): React.JSX.Element {
           <ReleaseItemTile
             key={item.itemId}
             item={item}
-            destination={{ to: "/item/$externalId", params: { externalId: item.externalId } }}
+            destination={{ kind: "item", id: item.itemId, externalId: item.externalId }}
             viewMode={viewMode}
             currency={currency}
             dateFormat={dateFormat}

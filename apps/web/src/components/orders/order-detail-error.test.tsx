@@ -61,6 +61,7 @@ const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
 
 async function openOrderPage() {
   answerWith(async (url) => {
+    if (url.includes("/lists/targets/options")) return Response.json({ lists: [] });
     if (url.includes("/item-releases")) return Response.json([]);
     if (url.includes("/items")) return Response.json(EMPTY_PAGE);
     return Response.json(ORDER);

@@ -34,6 +34,7 @@ globalThis.fetch = Object.assign(
     const { pathname } = new URL(request.url);
     requests.push(`${request.method} ${pathname}`);
     if (pathname === "/api/vocabulary") return Response.json({ shops: [], tags: [], scales: [] });
+    if (pathname === "/api/lists/targets/options") return Response.json({ lists: [] });
     return answer(request);
   },
   { preconnect: realFetch.preconnect },

@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
-import { Link } from "@tanstack/react-router";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { CategoryLabel, MediaImage, ROW_LINK_CLASS_NAME } from "@/components/media-tile";
-import { itemDestination } from "@/lib/item-destination";
+import { RecordLink } from "@/components/record-link";
 import { formatReleasePrice } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import type { ReleaseItem } from "@/queries/dashboard";
@@ -23,8 +22,8 @@ export function CalendarItemRow({
   readonly currency: Currency;
 }): ReactNode {
   return (
-    <Link
-      {...itemDestination(item.itemId, item.itemExternalId)}
+    <RecordLink
+      record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
       className={cn(
         "flex min-w-0 items-center gap-2.5 overflow-hidden p-(--inset) [--inset:--spacing(1.5)] rounded-[calc(var(--radius-md)+var(--inset))]",
         ROW_LINK_CLASS_NAME,
@@ -53,6 +52,6 @@ export function CalendarItemRow({
           )}
         </div>
       </div>
-    </Link>
+    </RecordLink>
   );
 }
