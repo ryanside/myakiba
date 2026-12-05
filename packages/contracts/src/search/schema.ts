@@ -63,9 +63,15 @@ export const searchCommandOrderResultSchema = z.object({
   itemImages: z.array(z.string()),
 });
 
+const searchCommandListResultSchema = z.object({
+  listId: z.string(),
+  listTitle: z.string(),
+});
+
 export const searchCommandDataSchema = z.object({
   collectionResults: z.array(searchCommandCollectionResultSchema),
   orderResults: z.array(searchCommandOrderResultSchema),
+  listResults: z.array(searchCommandListResultSchema),
 });
 
 export const itemDatabaseSearchSchema = z.object({
