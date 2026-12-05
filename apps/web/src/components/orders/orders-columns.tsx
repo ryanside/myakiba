@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
 import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
@@ -118,7 +118,7 @@ export function createOrdersColumns({
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 24,
+      size: 40,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
@@ -155,9 +155,8 @@ export function createOrdersColumns({
       ),
       cell: editOrder("title", (order, edit) => (
         <div className="flex items-center gap-3 pe-4">
-          <Link
-            to="/orders/$id"
-            params={{ id: order.orderId }}
+          <RecordLink
+            record={{ kind: "order", id: order.orderId }}
             aria-label={`View ${order.title}`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -168,7 +167,7 @@ export function createOrdersColumns({
               className="size-8 shrink-0 rounded-md"
               showRemainingCount
             />
-          </Link>
+          </RecordLink>
           <div className="min-w-0 flex-1">
             <InlineTextCell
               label="Order title"
@@ -183,21 +182,20 @@ export function createOrdersColumns({
               previewClassName="text-sm font-medium"
             />
           </div>
-          <Link
-            to="/orders/$id"
-            params={{ id: order.orderId }}
+          <RecordLink
+            record={{ kind: "order", id: order.orderId }}
             className="shrink-0 rounded-sm p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             aria-label={`View ${order.title}`}
             onClick={(e) => e.stopPropagation()}
           >
             <HugeiconsIcon icon={NavigateIcon} className="size-3.5" strokeWidth={2} />
-          </Link>
+          </RecordLink>
         </div>
       )),
       enableSorting: true,
       enableHiding: false,
       enableResizing: true,
-      size: 240,
+      size: 224,
       meta: {
         skeleton: <Skeleton className="h-6 my-1" />,
       },

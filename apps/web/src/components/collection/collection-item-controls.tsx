@@ -11,7 +11,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CollectionItem, CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
@@ -30,7 +29,7 @@ import { ItemControl, ItemControls, ItemControlsSelection } from "@/components/u
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
 import { cn } from "@/lib/utils";
 import type { Saving } from "@/data/client";
-import { itemDestination } from "@/lib/item-destination";
+import { RecordLink } from "@/components/record-link";
 
 export function CollectionItemControls({
   item,
@@ -115,7 +114,11 @@ export function CollectionItemControls({
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
                 <DropdownMenuLinkItem
-                  render={<Link {...itemDestination(item.itemId, item.itemExternalId)} />}
+                  render={
+                    <RecordLink
+                      record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
+                    />
+                  }
                 >
                   <HugeiconsIcon icon={ViewIcon} />
                   View details

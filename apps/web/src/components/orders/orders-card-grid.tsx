@@ -87,7 +87,7 @@ export function OrdersCardGrid({
         const isSelected = !!rowSelection[order.orderId];
         const isPending = isOrderPending(order.orderId);
         const displayImages = order.images.slice(0, 4);
-        const destination = { to: "/orders/$id", params: { id: order.orderId } } as const;
+        const destination = { kind: "order", id: order.orderId } as const;
 
         return (
           <MediaCard key={order.orderId} selected={isSelected} className="animate-data-in">

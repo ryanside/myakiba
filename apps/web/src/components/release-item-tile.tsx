@@ -9,10 +9,10 @@ import {
   MediaRowTitle,
   MediaViewTile,
 } from "@/components/media-tile";
+import type { RecordRef } from "@/components/record-link";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { useToday } from "@/hooks/use-today";
 import { formatReleaseDate, releasePeriodEnd } from "@/lib/date-display";
-import type { ItemDestination } from "@/lib/item-destination";
 import { formatReleasePrice } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function ReleaseItemTile({
   ...tile
 }: Omit<ComponentProps<typeof MediaViewTile>, "title" | "image" | "card" | "row"> & {
   readonly item: ReleaseItem;
-  readonly destination: ItemDestination;
+  readonly destination: Extract<RecordRef, { readonly kind: "item" }>;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
 }): React.JSX.Element {

@@ -1,4 +1,5 @@
-import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
+import type { QueryClient } from "@tanstack/react-query";
+import { LIST_PAGE_SIZE, MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
 import {
   addTargetsToLists,
@@ -14,8 +15,15 @@ import {
   removeTargetsFromList,
   updateList,
 } from "@/queries/lists";
-import { defineCommand, offsetAfterLoaded, rootedInfiniteRead, rootedRead } from "../client";
+import {
+  defineCommand,
+  offsetAfterLoaded,
+  preload,
+  rootedInfiniteRead,
+  rootedRead,
+} from "../client";
 import { positionOrderCommand } from "../position-order";
+import { items } from "./item";
 
 const overviewKey = ["lists", "overview"] as const;
 const detailKey = (listId: string) => ["lists", "detail", listId] as const;
@@ -46,7 +54,68 @@ export const lists = {
     load: getListOptionsForTargets,
     staleTime: 30_000,
   }),
+  /**
+   * The Lists line's own targetOptions. It never retries, so a deleted Order's 404 does not
+   * hold up the delete, and the Add to List dialog keeps its retries.
+   */
+  holding: rootedRead("lists", {
+    key: (targets: readonly ListTarget[]) =>
+      ["lists", "target-options", "holding", targets] as const,
+    load: getListOptionsForTargets,
+    staleTime: 30_000,
+    retry: false,
+  }),
 };
+
+export function itemListTargets(
+  itemId: string,
+  collectionItems: readonly { readonly id: string }[],
+): ListTarget[] {
+  return [
+    { type: "item", id: itemId },
+    ...collectionItems.map(({ id }): ListTarget => ({ type: "collectionItem", id })),
+  ];
+}
+
+export function orderListTargets(orderId: string): ListTarget[] {
+  return [{ type: "order", id: orderId }];
+}
+
+/** One options read takes at most MAX_LIST_BATCH_SIZE targets. */
+export function listTargetBatches(targets: readonly ListTarget[]): ListTarget[][] {
+  const batches: ListTarget[][] = [];
+  for (let start = 0; start < targets.length; start += MAX_LIST_BATCH_SIZE) {
+    batches.push(targets.slice(start, start + MAX_LIST_BATCH_SIZE));
+  }
+  return batches;
+}
+
+/** memberCount counts only the asked targets, not the whole List. */
+export function listsHolding<List extends { readonly id: string; readonly memberCount: number }>(
+  answers: readonly { readonly lists: readonly List[] }[],
+): List[] {
+  const held = new Set(
+    answers.flatMap((answer) =>
+      answer.lists.filter((list) => list.memberCount > 0).map(({ id }) => id),
+    ),
+  );
+  return (answers[0]?.lists ?? []).filter(({ id }) => held.has(id));
+}
+
+export async function preloadItemLists(queryClient: QueryClient, externalId: number) {
+  await Promise.all([
+    preload(queryClient, items.detail, externalId),
+    preload(queryClient, items.relatedCollection, externalId),
+  ]);
+  const detail = queryClient.getQueryData(items.detail.options(externalId).queryKey);
+  const related = queryClient.getQueryData(items.relatedCollection.options(externalId).queryKey);
+  if (!detail || !related) return;
+  await Promise.all(
+    listTargetBatches(itemListTargets(detail.item.id, related.collection)).map((batch) =>
+      preload(queryClient, lists.holding, batch),
+    ),
+  );
+}
 
 export const listsMove = positionOrderCommand({
   family: "lists",
