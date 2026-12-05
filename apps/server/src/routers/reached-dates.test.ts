@@ -399,16 +399,13 @@ describe("a write that could reach a status needs the collector's today", () => 
     ],
   ] as const;
 
-  test.each(WRITES)(
-    "%s without it answers 422 and writes nothing",
-    async (_, path, body, query) => {
-      const before = await readState();
+  test.each(WRITES)("%s answers 422 and writes nothing", async (_, path, body, query) => {
+    const before = await readState();
 
-      expect(await put(path, body(), query)).toBe(422);
+    expect(await put(path, body(), query)).toBe(422);
 
-      await expectOnly(before, {});
-    },
-  );
+    await expectOnly(before, {});
+  });
 
   test("a Collection Item edit without it answers 422 and writes nothing", async () => {
     const before = await readState();
