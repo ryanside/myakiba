@@ -184,12 +184,12 @@ export function CollectionItemCard({
 
   return (
     <div className={cn("flex flex-col gap-5", className)} aria-busy={!collectionItem}>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           {collectionItem ? (
             <ThemedBadge
               variant={getStatusVariant(collectionItem.status)}
-              className={cn("animate-data-in", relatedOrder && "group/order min-w-0 shrink")}
+              className={cn("my-1 animate-data-in", relatedOrder && "group/order min-w-0 shrink")}
               render={
                 relatedOrder ? (
                   <RecordLink
@@ -211,7 +211,7 @@ export function CollectionItemCard({
               ) : null}
             </ThemedBadge>
           ) : (
-            <Skeleton className="h-5 w-16 rounded-sm" />
+            <Skeleton className="my-1 h-5 w-16 rounded-sm" />
           )}
           {!collectionItem || release ? (
             <div className="shrink-0 text-xs text-muted-foreground/60 tabular-nums">
