@@ -25,7 +25,6 @@ import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/share
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
-import { Link } from "@tanstack/react-router";
 import CollectionItemForm from "../collection/collection-item-form";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { InlineCountCell } from "../cells/inline-count-cell";
@@ -41,7 +40,7 @@ import { CategoryLabel } from "@/components/media-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import type { Saving } from "@/data/client";
-import { itemDestination } from "@/lib/item-destination";
+import { RecordLink } from "@/components/record-link";
 
 interface OrderItemSubColumnsParams {
   orderId: string;
@@ -105,7 +104,11 @@ function OrderItemActionsCell({
           {menuOpen ? (
             <DropdownMenuContent align="end">
               <DropdownMenuLinkItem
-                render={<Link {...itemDestination(item.itemId, item.itemExternalId)} />}
+                render={
+                  <RecordLink
+                    record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
+                  />
+                }
               >
                 <HugeiconsIcon icon={ViewIcon} />
                 View details

@@ -12,7 +12,6 @@ import { ItemControl } from "@/components/ui/item-controls";
 import { Spinner } from "@/components/ui/spinner";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { useSortableItems } from "@/hooks/use-sortable-items";
-import { itemDestination } from "@/lib/item-destination";
 import { cn } from "@/lib/utils";
 import type { WishlistPage } from "@/data/resources/wishlist";
 import type { Saving } from "@/data/client";
@@ -58,7 +57,11 @@ function SortableWishlistItem({
     <div ref={setNodeRef} className="relative">
       <ReleaseItemTile
         item={wishlistItem}
-        destination={itemDestination(wishlistItem.itemId, wishlistItem.itemExternalId)}
+        destination={{
+          kind: "item",
+          id: wishlistItem.itemId,
+          externalId: wishlistItem.itemExternalId,
+        }}
         viewMode={viewMode}
         currency={currency}
         dateFormat={dateFormat}

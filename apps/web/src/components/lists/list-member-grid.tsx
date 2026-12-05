@@ -18,7 +18,6 @@ import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { cn } from "@/lib/utils";
 import { useSortableItems } from "@/hooks/use-sortable-items";
 import type { Saving } from "@/data/client";
-import { itemDestination } from "@/lib/item-destination";
 
 type ListMembersPage = NonNullable<InferOk<Awaited<ReturnType<typeof getListMembers>>>>;
 type ListMember = ListMembersPage["items"][number];
@@ -38,12 +37,13 @@ function memberDestination(
   member: ListMember,
 ): ComponentProps<typeof MediaViewTile>["destination"] {
   if (member.type === "order") {
-    return { to: "/orders/$id", params: { id: member.targetId } };
+    return { kind: "order", id: member.targetId };
   }
-  return itemDestination(
-    member.type === "item" ? member.targetId : member.itemId,
-    member.itemExternalId,
-  );
+  return {
+    kind: "item",
+    id: member.type === "item" ? member.targetId : member.itemId,
+    externalId: member.itemExternalId,
+  };
 }
 
 function SortableListMember({

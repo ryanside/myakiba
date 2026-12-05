@@ -29,7 +29,7 @@ import {
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import type { AppNavigationItem, AppNavigationTarget } from "@/lib/app-navigation";
 import type { CommandSearchResults } from "@/queries/search";
-import { itemDestination } from "@/lib/item-destination";
+import { recordDestination } from "@/components/record-link";
 import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
 
@@ -190,10 +190,7 @@ export function AppCommand(): React.JSX.Element {
 
   const handleOrderOpen = (orderId: string): void => {
     closeCommand();
-    void navigate({
-      to: "/orders/$id",
-      params: { id: orderId },
-    });
+    void navigate(recordDestination({ kind: "order", id: orderId }));
   };
 
   const handleItemOpen = (item: {
@@ -201,7 +198,9 @@ export function AppCommand(): React.JSX.Element {
     readonly itemExternalId: number | null;
   }): void => {
     closeCommand();
-    void navigate(itemDestination(item.itemId, item.itemExternalId));
+    void navigate(
+      recordDestination({ kind: "item", id: item.itemId, externalId: item.itemExternalId }),
+    );
   };
 
   const handleViewAllOrders = (): void => {

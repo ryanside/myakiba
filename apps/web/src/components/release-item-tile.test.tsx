@@ -59,7 +59,7 @@ test("a tile releasing today reads Released after midnight passes with no other 
         category: "Prepainted",
         latestRelease: { date: "2026-10-16", price: 12_000, priceCurrency: "JPY" },
       }}
-      destination={{ to: "/item/$externalId", params: { externalId: 123 } }}
+      destination={{ kind: "item", id: "item-1", externalId: 123 }}
       currency="JPY"
       dateFormat="MM/DD/YYYY"
     />
