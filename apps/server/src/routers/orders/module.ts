@@ -79,6 +79,8 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   );
 }
 
+const statusLast = (a: string, b: string) => Number(a === "status") - Number(b === "status");
+
 async function cascadeToItems(
   tx: Tx,
   userId: string,
@@ -566,9 +568,8 @@ export const Orders = {
 
   /**
    * Updates the Order, then copies each listed field the edit changed to the items that still
-   * held the Order's old value, so a value set on one item stays. The status is copied last, so
-   * an item takes a date this edit copies to it before reaching the status would date it today.
-   * It locks the Order, then its items in id order, as Orders.fill does.
+   * held the Order's old value, so a value set on one item stays. It locks the Order, then its
+   * items in id order, as Orders.fill does.
    */
   update: command(
     { action: "orders.update", failure: "Failed to update order" },
@@ -598,7 +599,7 @@ export const Orders = {
 
       const changed = [...new Set(input.cascadeOptions)]
         .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
-        .toSorted((a, b) => Number(a === "status") - Number(b === "status"));
+        .toSorted(statusLast);
       if (changed.length === 0) return Result.ok("Order updated successfully" as const);
 
       const items = and(eq(collection.userId, userId), eq(collection.orderId, input.orderId));

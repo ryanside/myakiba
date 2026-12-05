@@ -66,12 +66,11 @@ type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 type JsonObject = { readonly [key: string]: Json };
 
 const today = "2026-06-15";
-/** A row a status fill turns Owned also takes today as a blank Collection Date. */
 const ownedToday = (
   row: { readonly status: string; readonly collectionDate: string | null },
-  sent: { readonly field: string },
+  sent: { readonly field: string; readonly value: unknown },
 ) =>
-  sent.field === "status" && row.status !== "Owned"
+  sent.field === "status" && sent.value === "Owned" && row.status !== "Owned"
     ? { collectionDate: row.collectionDate ?? today }
     : {};
 

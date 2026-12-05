@@ -29,8 +29,7 @@ const app = new Elysia({ prefix: "/api" }).use(ordersRouter).use(collectionRoute
 
 const userId = "user-1";
 const createdAt = new Date("2026-01-05T10:20:30.456Z");
-/** The collector's day as the browser sends it, a day the server's clock never names. */
-const TODAY = "2031-07-04";
+const COLLECTORS_TODAY = "2031-07-04";
 const DATED = {
   paymentDate: "2026-01-10",
   shippingDate: "2026-01-20",
@@ -71,7 +70,7 @@ beforeEach(async () => {
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 type Changes = Readonly<Record<string, Readonly<Record<string, Json>>>>;
 
-const put = async (path: string, body: Json, query = `?today=${TODAY}`) => {
+const put = async (path: string, body: Json, query = `?today=${COLLECTORS_TODAY}`) => {
   const response = await app.handle(
     new Request(`http://localhost/api${path}${query}`, {
       method: "PUT",
@@ -94,7 +93,6 @@ const readState = async () => ({
 });
 type State = Awaited<ReturnType<typeof readState>>;
 
-/** A Collection Item edit sends the whole row, as the item form and the grid cells do. */
 const itemEdit = (row: State["items"][number], changes: Readonly<Record<string, Json>>) => ({
   status: row.status,
   count: row.count,
@@ -120,7 +118,6 @@ const withChanges = <Row extends { readonly id: string; readonly updatedAt: Date
   changes: Changes = {},
 ) => rows.map(({ updatedAt: _updatedAt, ...row }) => ({ ...row, ...changes[row.id] }));
 
-/** The rows hold what they held before, apart from the named changes. */
 async function expectOnly(before: State, changes: { orders?: Changes; items?: Changes }) {
   const after = await readState();
   expect(withChanges(after.orders)).toEqual(withChanges(before.orders, changes.orders));
@@ -149,7 +146,7 @@ describe("an Order edit that reaches Shipped, Owned or Paid", () => {
 
     expect(await editOrder("o-ordered", sent, [])).toBe(200);
 
-    await expectOnly(before, { orders: { "o-ordered": { ...sent, [date]: TODAY } } });
+    await expectOnly(before, { orders: { "o-ordered": { ...sent, [date]: COLLECTORS_TODAY } } });
   });
 
   test.each(REACHED)(
@@ -159,7 +156,7 @@ describe("an Order edit that reaches Shipped, Owned or Paid", () => {
 
       expect(await editOrder("o-ordered", { ...sent, [date]: null }, [])).toBe(200);
 
-      await expectOnly(before, { orders: { "o-ordered": { ...sent, [date]: TODAY } } });
+      await expectOnly(before, { orders: { "o-ordered": { ...sent, [date]: COLLECTORS_TODAY } } });
     },
   );
 
@@ -187,8 +184,8 @@ describe("an Order edit that reaches Shipped, Owned or Paid", () => {
       expect(await editOrder("o-ordered", { status })).toBe(200);
 
       await expectOnly(before, {
-        orders: { "o-ordered": { status, [date]: TODAY } },
-        items: { "i-ordered": { status, [date]: TODAY }, "i-dated": { status } },
+        orders: { "o-ordered": { status, [date]: COLLECTORS_TODAY } },
+        items: { "i-ordered": { status, [date]: COLLECTORS_TODAY }, "i-dated": { status } },
       });
     },
   );
@@ -215,7 +212,9 @@ describe("an Order edit that reaches Shipped, Owned or Paid", () => {
 
     expect(await editOrder("o-ordered", { paid: true }, ["status", "paymentDate"])).toBe(200);
 
-    await expectOnly(before, { orders: { "o-ordered": { paid: true, paymentDate: TODAY } } });
+    await expectOnly(before, {
+      orders: { "o-ordered": { paid: true, paymentDate: COLLECTORS_TODAY } },
+    });
   });
 
   test("an Order already Shipped and Paid is never dated, so a cleared date stays cleared", async () => {
@@ -233,7 +232,7 @@ describe("an Order edit that reaches Shipped, Owned or Paid", () => {
     expect(await editOrder("o-owned", { status: "Shipped" }, [])).toBe(200);
 
     await expectOnly(before, {
-      orders: { "o-owned": { status: "Shipped", shippingDate: TODAY } },
+      orders: { "o-owned": { status: "Shipped", shippingDate: COLLECTORS_TODAY } },
     });
   });
 
@@ -269,7 +268,10 @@ describe("an Order fill that reaches Shipped, Owned or Paid", () => {
     ).toBe(200);
 
     await expectOnly(before, {
-      orders: { "o-dated": { paid: true }, "o-ordered": { paid: true, paymentDate: TODAY } },
+      orders: {
+        "o-dated": { paid: true },
+        "o-ordered": { paid: true, paymentDate: COLLECTORS_TODAY },
+      },
     });
   });
 
@@ -294,13 +296,13 @@ describe("an Order fill that reaches Shipped, Owned or Paid", () => {
     await expectOnly(before, {
       orders: {
         "o-dated": { status },
-        "o-ordered": { status, shippingDate: TODAY },
-        "o-owned": { status, shippingDate: TODAY },
+        "o-ordered": { status, shippingDate: COLLECTORS_TODAY },
+        "o-owned": { status, shippingDate: COLLECTORS_TODAY },
       },
       items: {
         "i-dated": { status },
-        "i-ordered": { status, shippingDate: TODAY },
-        "i-owned": { status, shippingDate: TODAY },
+        "i-ordered": { status, shippingDate: COLLECTORS_TODAY },
+        "i-owned": { status, shippingDate: COLLECTORS_TODAY },
       },
     });
   });
@@ -315,13 +317,13 @@ describe("an Order fill that reaches Shipped, Owned or Paid", () => {
     await expectOnly(before, {
       orders: {
         "o-dated": { status },
-        "o-ordered": { status, collectionDate: TODAY },
-        "o-shipped": { status, collectionDate: TODAY },
+        "o-ordered": { status, collectionDate: COLLECTORS_TODAY },
+        "o-shipped": { status, collectionDate: COLLECTORS_TODAY },
       },
       items: {
         "i-dated": { status },
-        "i-ordered": { status, collectionDate: TODAY },
-        "i-shipped": { status, collectionDate: TODAY },
+        "i-ordered": { status, collectionDate: COLLECTORS_TODAY },
+        "i-shipped": { status, collectionDate: COLLECTORS_TODAY },
       },
     });
   });
@@ -335,7 +337,7 @@ describe("a Collection Item edit that reaches Shipped or Owned", () => {
 
       expect(await editItem(itemOf(before, "i-ordered"), { status })).toBe(200);
 
-      await expectOnly(before, { items: { "i-ordered": { status, [date]: TODAY } } });
+      await expectOnly(before, { items: { "i-ordered": { status, [date]: COLLECTORS_TODAY } } });
     },
   );
 
@@ -363,14 +365,15 @@ describe("a Collection fill that reaches Shipped or Owned", () => {
     async (status, date) => {
       const before = await readState();
       const ids = ["i-dated", "i-ordered", "i-owned", "i-shipped"];
-      const moved = (id: string) => (itemOf(before, id).status === status ? {} : { [date]: TODAY });
+      const moved = (id: string) =>
+        itemOf(before, id).status === status ? {} : { [date]: COLLECTORS_TODAY };
 
       expect(await fillItems(ids, { field: "status", value: status })).toBe(200);
 
       await expectOnly(before, {
         items: {
           "i-dated": { status },
-          "i-ordered": { status, [date]: TODAY },
+          "i-ordered": { status, [date]: COLLECTORS_TODAY },
           "i-owned": { status, ...moved("i-owned") },
           "i-shipped": { status, ...moved("i-shipped") },
         },
@@ -386,15 +389,15 @@ describe("a write that could reach a status needs the collector's today", () => 
     [
       "an Order edit without it",
       "/orders/o-ordered",
-      () => ({ order: { status: "Shipped" }, cascadeOptions: [] }),
+      { order: { status: "Shipped" }, cascadeOptions: [] },
       "",
     ],
-    ["an Order fill without it", "/orders/fill", () => paidFill, ""],
-    ["a Collection fill without it", "/collection/fill", () => ownedFill, ""],
+    ["an Order fill without it", "/orders/fill", paidFill, ""],
+    ["a Collection fill without it", "/collection/fill", ownedFill, ""],
     [
       "a Collection fill on a day that is no date",
       "/collection/fill",
-      () => ownedFill,
+      ownedFill,
       "?today=tomorrow",
     ],
   ] as const;
@@ -402,7 +405,7 @@ describe("a write that could reach a status needs the collector's today", () => 
   test.each(WRITES)("%s answers 422 and writes nothing", async (_, path, body, query) => {
     const before = await readState();
 
-    expect(await put(path, body(), query)).toBe(422);
+    expect(await put(path, body, query)).toBe(422);
 
     await expectOnly(before, {});
   });

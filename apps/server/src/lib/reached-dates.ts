@@ -4,7 +4,7 @@ import * as z from "zod";
 import type { collection, order } from "@myakiba/db/schema/figure";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 
-/** The collector's local calendar day. Only their browser knows it, so each write the rule covers takes it. */
+/** The collector's local calendar day, which only their browser knows. */
 export const todayQuerySchema = z.object({ today: z.iso.date() });
 
 type DateField = "paymentDate" | "shippingDate" | "collectionDate";
