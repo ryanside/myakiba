@@ -405,7 +405,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         call(
           BOB,
           "PUT",
-          `/collection/${held.collectionId}`,
+          `/collection/${held.collectionId}?today=2026-06-15`,
           collectionEdit(await onlyCollectionItemOf(ALICE), null),
         ),
       COLLECTION_ITEM_NOT_FOUND,
@@ -423,7 +423,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     [
       "a fill of her Collection Item",
       (held) =>
-        call(BOB, "PUT", "/collection/fill", {
+        call(BOB, "PUT", "/collection/fill?today=2026-06-15", {
           ids: [held.collectionId],
           fill: { field: "notes", value: "Bob's now" },
         }),
@@ -551,7 +551,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     [
       "an edit of her Order",
       (held) =>
-        call(BOB, "PUT", `/orders/${held.orderId}`, {
+        call(BOB, "PUT", `/orders/${held.orderId}?today=2026-06-15`, {
           order: { title: "Bob's now" },
           cascadeOptions: [],
         }),
@@ -560,7 +560,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     [
       "a fill of her Order",
       (held) =>
-        call(BOB, "PUT", "/orders/fill", {
+        call(BOB, "PUT", "/orders/fill?today=2026-06-15", {
           orderIds: [held.orderId],
           fill: { field: "status", value: "Owned" },
         }),
@@ -684,7 +684,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     [
       "a fill of her Collection Item with his own",
       (held, bobs) =>
-        call(BOB, "PUT", "/collection/fill", {
+        call(BOB, "PUT", "/collection/fill?today=2026-06-15", {
           ids: [bobs.collectionId, held.collectionId],
           fill: { field: "tags", value: ["Bob's"] },
         }),
@@ -693,7 +693,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     [
       "a fill of her Order with his own",
       (held, bobs) =>
-        call(BOB, "PUT", "/orders/fill", {
+        call(BOB, "PUT", "/orders/fill?today=2026-06-15", {
           orderIds: [bobs.orderId, held.orderId],
           fill: { field: "paid", value: true },
         }),
@@ -752,7 +752,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     const [own] = await db.select().from(collection).where(eq(collection.userId, BOB));
     if (!own) throw new Error("Bob's commit wrote no Collection Item");
 
-    const edited = await call(BOB, "PUT", `/collection/${own.id}`, {
+    const edited = await call(BOB, "PUT", `/collection/${own.id}?today=2026-06-15`, {
       status: own.status,
       count: own.count,
       score: own.score,

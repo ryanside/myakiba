@@ -6,6 +6,8 @@ export function readToday(): string {
   return format(new Date(), "yyyy-MM-dd");
 }
 
+export const onToday = () => ({ query: { today: readToday() } });
+
 function subscribeToDayChange(onChange: () => void): () => void {
   let midnightTimer: ReturnType<typeof setTimeout> | undefined;
   const scheduleNextMidnight = () => {

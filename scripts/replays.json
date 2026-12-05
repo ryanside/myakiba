@@ -5849,7 +5849,9 @@
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
       "bug": "An Orders fill of Paid also wrote Paid to every item of those Orders.",
       "test": "apps/server/src/routers/orders/fill.test.ts",
-      "fixed": ["a Paid fill writes the Orders alone and leaves their items as they were"]
+      "fixed": ["a Paid fill writes the Orders alone and leaves their items as they were"],
+      "testAt": "aa3016e2d74de04ecde764b9d4e6e9b2003b2975",
+      "reason": "Reaching Paid now dates a blank Payment Date, so HEAD's copy of this test expects today's Payment Date on the Orders a Paid fill turns Paid. At this fix nothing dates them, so HEAD's copy fails on both sides; main's copy at aa3016e2d, the build before that rule, replays the fix. The test keeps its name and still checks that the items stay as they were."
     },
     {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
@@ -6129,6 +6131,60 @@
       "bug": "The Release cell's month list on the Orders table had no accessible name, so a screen reader announced only a combobox and could read nothing but its placeholder.",
       "test": "apps/web/src/components/cells/popover-release-date-cell.test.tsx",
       "fixed": ["a screen reader names the month list Month"]
+    },
+    {
+      "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
+      "bug": "Marking an Order or Collection Item Shipped or Owned, or an Order Paid, left its Shipping, Collection or Payment Date blank, so the collector had to type today's date in a second edit, and the four write routes took no day from the collector to date it with.",
+      "test": "apps/server/src/routers/reached-dates.test.ts",
+      "fixed": [
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Shipped\"} dates a blank shippingDate with the collector's today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Owned\"} dates a blank collectionDate with the collector's today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"paid\":true} dates a blank paymentDate with the collector's today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Shipped\"} with a blank shippingDate sent beside it still dates it today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"status\":\"Owned\"} with a blank collectionDate sent beside it still dates it today",
+        "an Order edit that reaches Shipped, Owned or Paid > {\"paid\":true} with a blank paymentDate sent beside it still dates it today",
+        "an Order edit that reaches Shipped, Owned or Paid > Shipped dates each Order Item the status cascade moves by its own blank shippingDate",
+        "an Order edit that reaches Shipped, Owned or Paid > Owned dates each Order Item the status cascade moves by its own blank collectionDate",
+        "an Order edit that reaches Shipped, Owned or Paid > Paid dates the Order alone",
+        "an Order edit that reaches Shipped, Owned or Paid > Owned back to Shipped keeps the Collection Date and dates a blank Shipping Date",
+        "an Order fill that reaches Shipped, Owned or Paid > Paid dates each Order it turns Paid, and no Order Item",
+        "an Order fill that reaches Shipped, Owned or Paid > Shipped dates each Order and Order Item it moves, by that row's own status and date",
+        "an Order fill that reaches Shipped, Owned or Paid > Owned dates each Order and Order Item it moves, by that row's own status and date",
+        "a Collection Item edit that reaches Shipped or Owned > Shipped dates a blank shippingDate with the collector's today",
+        "a Collection Item edit that reaches Shipped or Owned > Owned dates a blank collectionDate with the collector's today",
+        "a Collection fill that reaches Shipped or Owned > Shipped dates each Order Item it moves, by that row's own status and shippingDate",
+        "a Collection fill that reaches Shipped or Owned > Owned dates each Order Item it moves, by that row's own status and collectionDate",
+        "a write that could reach a status needs the collector's today > an Order edit without it answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > an Order fill without it answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection fill without it answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection fill on a day that is no date answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection Item edit without it answers 422 and writes nothing"
+      ]
+    },
+    {
+      "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
+      "bug": "The web app's writes that can reach Shipped, Owned or Paid sent no day, so the server had no way to date them on the collector's local day.",
+      "test": "apps/web/src/queries/today.test.ts",
+      "fixed": [
+        "an Order edit sends the collector's local day, which is not the UTC day",
+        "a move on the Dashboard board sends the collector's local day, which is not the UTC day",
+        "a date on a Dashboard card sends the collector's local day, which is not the UTC day",
+        "an Order fill sends the collector's local day, which is not the UTC day",
+        "a Paid tick sends the collector's local day, which is not the UTC day",
+        "a Collection Item edit sends the collector's local day, which is not the UTC day",
+        "a Collection fill sends the collector's local day, which is not the UTC day"
+      ]
+    },
+    {
+      "fix": "16df719b6a615381bcd20a7d903ce51bd62ac738",
+      "bug": "A today in year zero, which Postgres has no date for, passed the four write routes' query check and failed at the SQL date cast, so the request answered 500 instead of 422.",
+      "test": "apps/server/src/routers/reached-dates.test.ts",
+      "fixed": [
+        "a write that could reach a status needs the collector's today > an Order edit in year zero answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > an Order fill in year zero answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
+        "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
+      ]
     }
   ],
   "lint": [

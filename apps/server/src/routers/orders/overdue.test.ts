@@ -100,7 +100,7 @@ test("Overdue without today's date is refused", async () => {
 });
 
 test("an Order moved to a later month leaves Overdue until that month ends", async () => {
-  const moved = await request("/orders/order-month", {
+  const moved = await request("/orders/order-month?today=2026-06-15", {
     method: "PUT",
     body: JSON.stringify({
       order: { releaseDate: { start: "2026-08-01", precision: "month" } },
