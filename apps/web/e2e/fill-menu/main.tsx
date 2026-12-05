@@ -26,7 +26,6 @@ const vocabulary: VocabularyResponse = {
   tags: [term("Preorder"), term("Prize"), term("Prototype")],
   scales: [],
 };
-// The Shop and Tags fields read the account's saved terms, and nothing else here asks the server for anything.
 Object.defineProperty(window, "fetch", {
   value: async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -52,7 +51,6 @@ function Page() {
   ] as const;
   return (
     <main className="flex h-dvh flex-col items-center justify-between p-4">
-      {/* The Add page's menu hangs below its trigger, and an action bar's opens above it. */}
       <SavedFillMenu rows={rows} currency="USD" trigger={<Button>Fill from the top</Button>} />
       <output data-testid="filled">{filled}</output>
       <SavedFillMenu rows={rows} currency="USD" trigger={<Button>Fill from the bottom</Button>} />

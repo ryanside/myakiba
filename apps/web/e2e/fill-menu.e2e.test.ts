@@ -1,5 +1,3 @@
-// The Fill menu's suggestions, laid out by a real browser with the app's stylesheet. Unit tests run
-// in a DOM that lays nothing out, so they cannot see a suggestion list sit on top of the Fill button.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,7 +44,6 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-/** Whether a click on the element reaches it: nothing else is on top at its centre or along its edges. */
 function takesClicks(element: Element): boolean {
   const box = element.getBoundingClientRect();
   const x = box.left + box.width / 2;
@@ -64,30 +61,20 @@ function takesClicks(element: Element): boolean {
   });
 }
 
-/** Opens a field of the menu and waits until typing reaches it. */
 async function openField(page: Page, trigger: string, field: "Shop" | "Tags") {
   await page.goto(server.url.href);
   await page.getByRole("button", { name: trigger }).click();
   await page.getByRole("dialog", { name: "Fill all" }).getByRole("button", { name: field }).click();
-  const input = page.locator(`#fill-${field.toLowerCase()}`);
-  // The menu focuses and selects the field a moment after it opens.
-  await input.evaluate(
-    (element) =>
-      new Promise<void>((resolve) => {
-        const check = () =>
-          document.activeElement === element ? resolve() : requestAnimationFrame(check);
-        check();
-      }),
-  );
+  const id = `fill-${field.toLowerCase()}`;
+  await page.waitForFunction((focused) => document.activeElement?.id === focused, id);
   // An open suggestion list hides the rest of the page from role queries, so the button goes by selector.
-  return { input, fill: page.locator('button[type="submit"]') };
+  return { input: page.locator(`#${id}`), fill: page.locator('button[type="submit"]') };
 }
 
-/** Types until two saved terms are suggested. */
-async function suggest(page: Page, typed: string) {
+async function typeUntilSuggested(page: Page, typed: string, suggestions: number) {
   await page.keyboard.type(typed);
   const options = page.getByRole("option");
-  await options.nth(1).waitFor();
+  await options.nth(suggestions - 1).waitFor();
   return options;
 }
 
@@ -98,7 +85,7 @@ describe.each(["Fill from the top", "Fill from the bottom"])("%s", (trigger) => 
   test("with Shop suggestions open, a click on the Fill button fills what was typed", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const { fill } = await openField(page, trigger, "Shop");
-    await suggest(page, "Am");
+    await typeUntilSuggested(page, "Am", 2);
 
     expect(await fill.evaluate(takesClicks)).toBe(true);
     await fill.click();
@@ -109,7 +96,7 @@ describe.each(["Fill from the top", "Fill from the bottom"])("%s", (trigger) => 
   test("with Shop suggestions open, a click on a suggestion picks it", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const { input, fill } = await openField(page, trigger, "Shop");
-    const options = await suggest(page, "Am");
+    const options = await typeUntilSuggested(page, "Am", 2);
 
     expect(await options.allTextContents()).toEqual(["Amazon Japan", "AmiAmi"]);
     const suggestions = await options.all();
@@ -125,10 +112,9 @@ describe.each(["Fill from the top", "Fill from the bottom"])("%s", (trigger) => 
   test("with Tags suggestions open, a click on the Fill button fills the tags already added", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const { fill } = await openField(page, trigger, "Tags");
-    // The Fill button takes no click until the fill has a tag.
     await page.keyboard.type("Prototype");
     await page.keyboard.press("Enter");
-    await suggest(page, "Pr");
+    await typeUntilSuggested(page, "Pr", 2);
 
     expect(await fill.evaluate(takesClicks)).toBe(true);
     await fill.click();

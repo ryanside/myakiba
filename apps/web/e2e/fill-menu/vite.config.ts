@@ -5,7 +5,6 @@ import { defineConfig } from "vite";
 
 const dirname = import.meta.dirname;
 
-/** The Fill menu, opening down and opening up, with the app's stylesheet, for the browser check to lay out. */
 export default defineConfig({
   root: dirname,
   plugins: [tailwindcss(), react()],
