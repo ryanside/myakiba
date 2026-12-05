@@ -12,7 +12,7 @@ import {
 import type { RecordRef } from "@/components/record-link";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { useToday } from "@/hooks/use-today";
-import { formatReleaseDate } from "@/lib/date-display";
+import { formatReleaseDate, releasePeriodEnd } from "@/lib/date-display";
 import { formatReleasePrice } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function ReleaseItemTile({
     : "No release";
   let releaseLabel = date;
   if (item.latestRelease) {
-    const upcoming = item.latestRelease.date.start >= today;
+    const upcoming = releasePeriodEnd(item.latestRelease.date) >= today;
     releaseLabel = `${upcoming ? "Releases" : "Released"} ${date}`;
   }
   const priceTone = priced ? "font-medium text-foreground" : "text-muted-foreground";
