@@ -7,7 +7,7 @@ import {
   Loading03Icon,
   MoveIcon,
 } from "@hugeicons/core-free-icons";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
@@ -354,13 +354,12 @@ export function CollectionItemCard({
       )}
 
       {relatedOrder && (
-        <Link
-          to="/orders/$id"
-          params={{ id: relatedOrder.id }}
+        <RecordLink
+          record={{ kind: "order", id: relatedOrder.id }}
           className="animate-data-in text-sm text-primary hover:underline"
         >
           View order: {relatedOrder.title}
-        </Link>
+        </RecordLink>
       )}
     </div>
   );

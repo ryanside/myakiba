@@ -1,10 +1,9 @@
 import { PackageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
-import { itemDestination } from "@/lib/item-destination";
+import { RecordLink } from "@/components/record-link";
 import { cn } from "@/lib/utils";
 
 const FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -26,11 +25,11 @@ export function ItemTitleCell({
   readonly walkedByKeys?: boolean;
   readonly children?: ReactNode;
 }) {
-  const destination = itemDestination(itemId, externalId);
+  const destination = { kind: "item", id: itemId, externalId } as const;
   return (
     <div className="flex items-center gap-3 pe-4">
-      <Link
-        {...destination}
+      <RecordLink
+        record={destination}
         {...(walkedByKeys
           ? {
               className: cn("shrink-0 rounded-md", FOCUS_RING),
@@ -52,10 +51,10 @@ export function ItemTitleCell({
             />
           }
         />
-      </Link>
+      </RecordLink>
       <div className={cn("min-w-0 space-y-px", walkedByKeys && "flex-1")}>
-        <Link
-          {...destination}
+        <RecordLink
+          record={destination}
           title={title}
           className={cn(
             "block truncate font-medium text-foreground",
@@ -63,7 +62,7 @@ export function ItemTitleCell({
           )}
         >
           {title}
-        </Link>
+        </RecordLink>
         <div className="flex items-center gap-2 font-normal">
           {externalId === null ? (
             <span className="text-xs text-muted-foreground">

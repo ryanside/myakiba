@@ -1,12 +1,12 @@
 import type { Category } from "@myakiba/contracts/shared/types";
-import { Link } from "@tanstack/react-router";
 import { Fragment, useRef } from "react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { ItemControls } from "@/components/ui/item-controls";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { getCategoryColor } from "@/lib/category-colors";
-import type { ItemDestination } from "@/lib/item-destination";
+import { RecordLink } from "@/components/record-link";
+import type { RecordRef } from "@/components/record-link";
 import { cn } from "@/lib/utils";
 
 export const TILE_SURFACE_CLASS_NAME = "border border-(--tile-edge) bg-card shadow-(--tile-lift)";
@@ -71,11 +71,6 @@ export function DropIndicator({
   );
 }
 
-type MediaDestination =
-  | ItemDestination
-  | { readonly to: "/orders/$id"; readonly params: { readonly id: string } }
-  | { readonly to: "/lists/$listId"; readonly params: { readonly listId: string } };
-
 export function MediaImage({
   className,
   children,
@@ -129,17 +124,17 @@ export function MediaCardImage({
   className,
   children,
 }: {
-  readonly destination: MediaDestination;
+  readonly destination: RecordRef;
   readonly title: string;
   readonly className?: string;
   readonly children: ReactNode;
 }): React.JSX.Element {
   return (
-    <Link {...destination} className="block shrink-0 outline-none" title={title}>
+    <RecordLink record={destination} className="block shrink-0 outline-none" title={title}>
       <MediaImage className={cn(CARD_IMAGE_CLASS_NAME, IMAGE_HOVER_CLASS_NAME, className)}>
         {children}
       </MediaImage>
-    </Link>
+    </RecordLink>
   );
 }
 
@@ -154,16 +149,16 @@ export function MediaCardTitle({
 }: {
   readonly as?: "p" | "h3";
   readonly title: string;
-  readonly destination: MediaDestination;
+  readonly destination: RecordRef;
 }): React.JSX.Element {
   return (
     <Heading
       className="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-pretty"
       title={title}
     >
-      <Link {...destination} className="outline-none hover:underline" title={title}>
+      <RecordLink record={destination} className="outline-none hover:underline" title={title}>
         {title}
-      </Link>
+      </RecordLink>
     </Heading>
   );
 }
@@ -278,13 +273,13 @@ export function MediaRowTitle({
   destination,
 }: {
   readonly title: string;
-  readonly destination: MediaDestination;
+  readonly destination: RecordRef;
 }): React.JSX.Element {
   return (
     <p className="truncate text-sm leading-tight font-medium" title={title}>
-      <Link {...destination} data-row-link="" className="outline-none" title={title}>
+      <RecordLink record={destination} data-row-link="" className="outline-none" title={title}>
         {title}
-      </Link>
+      </RecordLink>
     </p>
   );
 }
@@ -336,19 +331,23 @@ export function MediaGalleryLink({
   imageClassName,
   children,
 }: {
-  readonly destination: MediaDestination;
+  readonly destination: RecordRef;
   readonly title: string;
   readonly tooltip?: boolean;
   readonly imageClassName?: string;
   readonly children: ReactNode;
 }): React.JSX.Element {
   return (
-    <Link {...destination} title={tooltip ? title : undefined} className="block outline-none">
+    <RecordLink
+      record={destination}
+      title={tooltip ? title : undefined}
+      className="block outline-none"
+    >
       <MediaImage className={cn(GALLERY_IMAGE_CLASS_NAME, IMAGE_HOVER_CLASS_NAME, imageClassName)}>
         {children}
       </MediaImage>
       <span className="sr-only">{title}</span>
-    </Link>
+    </RecordLink>
   );
 }
 
@@ -411,7 +410,7 @@ export function MediaViewTile({
   ...tile
 }: Omit<TileProps, "title" | "children"> & {
   readonly viewMode: MediaViewMode;
-  readonly destination: MediaDestination;
+  readonly destination: RecordRef;
   readonly title: string;
   readonly image: ReactNode;
   readonly card: ReactNode;
