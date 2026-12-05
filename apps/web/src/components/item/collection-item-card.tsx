@@ -123,8 +123,7 @@ export function CollectionItemCard({
     Number.parseFloat(collectionItem.score) !== 0;
   const hasExtras =
     !collectionItem || hasScore || collectionItem.tags.length > 0 || Boolean(collectionItem.notes);
-  // The Collection page lists Owned Collection Items only, so a tag links there only from one.
-  const isOwned = collectionItem?.status === "Owned";
+  const isOnCollectionPage = collectionItem?.status === "Owned";
 
   const editTrigger = (
     <Button
@@ -357,9 +356,11 @@ export function CollectionItemCard({
                       key={tag}
                       variant="secondary"
                       size="sm"
-                      className={isOwned ? "hover:underline" : undefined}
+                      className={isOnCollectionPage ? "hover:underline" : undefined}
                       render={
-                        isOwned ? <Link to="/collection" search={{ tags: [tag] }} /> : undefined
+                        isOnCollectionPage ? (
+                          <Link to="/collection" search={{ tags: [tag] }} />
+                        ) : undefined
                       }
                     >
                       {tag}
