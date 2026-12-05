@@ -10,7 +10,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import { useState } from "react";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import { OrderForm } from "@/components/orders/order-form";
@@ -93,7 +93,7 @@ export function OrderControls({
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
                 <DropdownMenuLinkItem
-                  render={<Link to="/orders/$id" params={{ id: order.orderId }} />}
+                  render={<RecordLink record={{ kind: "order", id: order.orderId }} />}
                 >
                   <HugeiconsIcon icon={ViewIcon} />
                   View details

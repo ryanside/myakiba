@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Link } from "@tanstack/react-router";
+import { RecordLink } from "@/components/record-link";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ROW_LINK_CLASS_NAME } from "@/components/media-tile";
@@ -29,9 +29,8 @@ export function ExpenseOrderRow({
   style,
 }: ExpenseOrderRowProps): ReactNode {
   return (
-    <Link
-      to="/orders/$id"
-      params={{ id: order.orderId }}
+    <RecordLink
+      record={{ kind: "order", id: order.orderId }}
       className={cn(
         "-mx-2 grid gap-1 rounded-md px-2 py-3 sm:grid-cols-[1fr_auto]",
         ROW_LINK_CLASS_NAME,
@@ -65,7 +64,7 @@ export function ExpenseOrderRow({
           {formatCurrencyFromMinorUnits(order.feeSpend, currency, locale)} in fees
         </p>
       </div>
-    </Link>
+    </RecordLink>
   );
 }
 

@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useSortable } from "@dnd-kit/sortable";
 import type { ListInput } from "@myakiba/contracts/lists/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback } from "react";
 import type { AnimationEvent, ComponentProps } from "react";
 import type { getLists } from "@/queries/lists";
@@ -19,6 +19,7 @@ import {
   MediaViewCollection,
   MediaViewSkeletons,
 } from "@/components/media-tile";
+import { RecordLink } from "@/components/record-link";
 import { PageHeader, formatCount } from "@/components/page-header";
 import { DragHandle, SortableMediaCollection } from "@/components/sortable-media-collection";
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
@@ -126,10 +127,7 @@ function SortableList({
             <Folder images={list.images} compact className="w-full" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 self-stretch py-0.5">
-            <MediaRowTitle
-              title={list.title}
-              destination={{ to: "/lists/$listId", params: { listId: list.id } }}
-            />
+            <MediaRowTitle title={list.title} destination={{ kind: "list", id: list.id }} />
             {list.description ? (
               <span
                 className="truncate text-xs leading-4 text-muted-foreground"
@@ -157,15 +155,14 @@ function SortableList({
         )}
         onAnimationEnd={onEntranceAnimationEnd}
       >
-        <Link
-          to="/lists/$listId"
-          params={{ listId: list.id }}
+        <RecordLink
+          record={{ kind: "list", id: list.id }}
           className="block rounded-[inherit] outline-none"
         >
           <Folder images={list.images}>
             <FolderLabel title={list.title} description={list.description} />
           </Folder>
-        </Link>
+        </RecordLink>
         {controls}
       </div>
     </div>

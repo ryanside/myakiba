@@ -16,7 +16,6 @@ import { MediaGalleryLink, MediaGalleryTile } from "@/components/media-tile";
 import { EXPENSE_CHART_COLORS } from "@/components/expenses/chart-utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { itemDestination } from "@/lib/item-destination";
 import { shownMessageOf } from "@/data/api";
 
 type OrdersExpansion = Extract<ShopExpansionResponse, { scope: "orders" }>;
@@ -202,7 +201,7 @@ function CollectionExpansionPanel({
             return (
               <MediaGalleryTile key={item.collectionId} className="animate-data-in size-14">
                 <MediaGalleryLink
-                  destination={itemDestination(item.itemId, item.externalId)}
+                  destination={{ kind: "item", id: item.itemId, externalId: item.externalId }}
                   title={item.title}
                   tooltip
                 >

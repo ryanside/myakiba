@@ -1,5 +1,6 @@
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
 import { useNavigate } from "@tanstack/react-router";
+import { recordDestination } from "@/components/record-link";
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation, useRootedInfiniteRead } from "@/data/client";
 import { usePositionOrderMutation } from "@/data/position-order";
@@ -48,7 +49,7 @@ export function useListMutations({
             children: "Open List",
             onClick() {
               toast.close(toastId);
-              void navigate({ to: "/lists/$listId", params: { listId: created.id } });
+              void navigate(recordDestination({ kind: "list", id: created.id }));
             },
           },
         });
@@ -109,7 +110,7 @@ export function useAddTargetsToListsMutation() {
           onClick() {
             toast.close(toastId);
             if (listIds.length === 1 && listIds[0] !== undefined) {
-              void navigate({ to: "/lists/$listId", params: { listId: listIds[0] } });
+              void navigate(recordDestination({ kind: "list", id: listIds[0] }));
               return;
             }
 

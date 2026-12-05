@@ -20,7 +20,6 @@ import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
-import { itemDestination } from "@/lib/item-destination";
 
 interface CollectionCardGridProps {
   readonly items: readonly CollectionItem[];
@@ -99,7 +98,11 @@ export function CollectionCardGrid({
     <div className={cn("grid", CARD_GRID_GAP_CLASS_NAME)} style={gridStyle}>
       {items.map((item) => {
         const isSelected = !!rowSelection[item.id];
-        const itemLink = itemDestination(item.itemId, item.itemExternalId);
+        const itemLink = {
+          kind: "item",
+          id: item.itemId,
+          externalId: item.itemExternalId,
+        } as const;
 
         return (
           <MediaCard key={item.id} selected={isSelected} className="animate-data-in">

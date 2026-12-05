@@ -11,7 +11,6 @@ import { MediaGalleryLink, MediaGallerySkeleton, MediaGalleryTile } from "@/comp
 import { Button } from "@/components/ui/button";
 import type { AnalyticsSectionItemsData, AnalyticsSectionRow } from "@/queries/analytics";
 import { cn } from "@/lib/utils";
-import { itemDestination } from "@/lib/item-destination";
 import { shownMessageOf } from "@/data/api";
 
 const SECTION_ITEM_PAGE_SIZE = 6;
@@ -132,7 +131,7 @@ function ExpandedRowItems({
         {data.items.map((item, idx) => (
           <MediaGalleryTile key={`${item.id}-${offset + idx}`} className="animate-data-in">
             <MediaGalleryLink
-              destination={itemDestination(item.id, item.externalId)}
+              destination={{ kind: "item", id: item.id, externalId: item.externalId }}
               title={item.title}
               tooltip
             >
