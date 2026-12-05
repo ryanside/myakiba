@@ -210,7 +210,7 @@ Choosing the MyFigureCollection Item page you are viewing with the Browser Exten
 _Avoid_: Import, bookmark
 
 **Add to item database**:
-Saving a Pick: myakiba reads the picked page and adds its Item to your Item Database, or reuses your Item already there. It never reuses or changes another user's Item for the same page, and it creates no Collection Item.
+Saving a Pick: myakiba reads the picked page and adds its Item to your Item Database, or updates your Item already there as an Item Refresh. It never reuses or changes another user's Item for the same page, and it creates no Collection Item.
 _Avoid_: Sync Items, Add to collection when only Items are being added to the Item Database
 
 **Add to collection**:
