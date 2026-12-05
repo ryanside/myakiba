@@ -8,7 +8,14 @@ import * as z from "zod";
 import type { PutObjectCommand } from "@aws-sdk/client-s3";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
 import * as authSchema from "@myakiba/db/schema/auth";
-import { entry, entry_to_item, item, item_release } from "@myakiba/db/schema/figure";
+import {
+  collection,
+  entry,
+  entry_to_item,
+  item,
+  item_release,
+  order,
+} from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
 import { replaySafePictureLedger } from "../../../test/replay-safe-picture-ledger";
 
@@ -87,6 +94,14 @@ const derivedSharedEntriesPage = edit(
   illustrator + sculptor,
 );
 const derivedWrongItemPage = edit(page98777, "/item/98777", "/item/98778");
+const RETITLED = "Hello, Good-bye - Yukishiro May - 1/7 (Orchid Seed) Re-release";
+const derivedRetitledPage = edit(page98777, "(Orchid Seed)</h1>", "(Orchid Seed) Re-release</h1>");
+const derivedSlippedPage = edit(page98777, ">11/15/2018<", ">12/20/2018<");
+const derivedTwoReleasesPage = edit(
+  page98777,
+  field("Materials"),
+  `<div class="data-field"><div class="data-value"><a href="/?_tb=item" class="time">03/20/2019</a> <small class="light">as <em>Limited (Japan)</em></small><br/>16,000 <small>JPY</small> &bull; 4582292609999</div></div>${field("Materials")}`,
+);
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 
@@ -354,12 +369,17 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
     expect(store.objects.size).toBe(1);
   });
 
-  test("an existing item answers existing even when the page would not parse", async () => {
-    await upload({ mfcItemId: 98_777, page: page98777 });
+  test("a page that would not parse answers 400 for an Item already held and leaves it as it was", async () => {
+    await upload({ mfcItemId: 98_777, page: page98777, picture: JPEG });
+    const rows = await itemRows(98_777);
 
     expect(
       await upload({ mfcItemId: 98_777, page: await fixture("derived-challenge.html") }),
-    ).toMatchObject({ status: 200, body: { saved: "existing", mfcItemId: 98_777 } });
+    ).toEqual({
+      status: 400,
+      body: "MyFigureCollection showed a security check instead of the item",
+    });
+    expect(await itemRows(98_777)).toEqual(rows);
   });
 
   test("two concurrent uploads of 98777 end with one item and its seven links", async () => {
@@ -849,5 +869,174 @@ describe("POST /api/mfc-items holds at most 20,000 Items per account", () => {
       status: 200,
       body: { saved: "existing", itemId: saved(first).itemId, mfcItemId: 98_777 },
     });
+  });
+
+  test("a changed page refreshes an Item the full account already holds", async () => {
+    await holdItems(19_999);
+    const first = await upload({ mfcItemId: 98_777, page: page98777 });
+
+    expect(await upload({ mfcItemId: 98_777, page: derivedRetitledPage })).toMatchObject({
+      status: 200,
+      body: { saved: "refreshed", itemId: saved(first).itemId },
+    });
+    const { item: held } = await itemRows(98_777);
+    expect(held?.title).toBe(RETITLED);
+  });
+});
+
+describe("POST /api/mfc-items refreshes an Item its sender already holds", () => {
+  const LIMITED_98777 = {
+    date: "2019-03-20",
+    type: "Limited (Japan)",
+    price: 1_600_000,
+    priceCurrency: "JPY",
+    barcode: "4582292609999",
+  };
+
+  const hold = async (page: string, picture?: Uint8Array) =>
+    saved(await upload({ mfcItemId: 98_777, page, picture })).itemId;
+
+  const refreshed = (itemId: string, picture: string, moved = 0, cleared = 0) => ({
+    status: 200,
+    body: {
+      saved: "refreshed",
+      itemId,
+      mfcItemId: 98_777,
+      picture,
+      selections: { moved, cleared },
+    },
+  });
+
+  async function selectEveryRelease(itemId: string, releaseDate: string) {
+    const [placed] = await db
+      .insert(order)
+      .values({ userId, title: "Preorder", releaseDate })
+      .returning({ id: order.id });
+    if (!placed) throw new Error("order was not saved");
+    const releases = await db
+      .select({ id: item_release.id })
+      .from(item_release)
+      .where(eq(item_release.itemId, itemId));
+    await db
+      .insert(collection)
+      .values(
+        releases.map((release) => ({ userId, itemId, orderId: placed.id, releaseId: release.id })),
+      );
+    return placed.id;
+  }
+
+  async function selectedDates() {
+    const rows = await db
+      .select({ date: item_release.date })
+      .from(collection)
+      .leftJoin(item_release, eq(item_release.id, collection.releaseId));
+    return rows.map((row) => row.date).toSorted();
+  }
+
+  const releasesByDate = async () => {
+    const { releases } = await itemRows(98_777);
+    return releases.toSorted((a, b) => a.date.localeCompare(b.date));
+  };
+
+  test("a page with a new title renames the Item and answers refreshed", async () => {
+    const itemId = await hold(page98777);
+
+    expect(await upload({ mfcItemId: 98_777, page: derivedRetitledPage })).toEqual(
+      refreshed(itemId, "absent"),
+    );
+
+    const { item: held } = await itemRows(98_777);
+    expect(held?.title).toBe(RETITLED);
+    expect(await counts()).toEqual({ items: 1, entries: 7, links: 7, releases: 1 });
+  });
+
+  test("a page with a new release adds it and keeps the release already stored", async () => {
+    const itemId = await hold(page98777);
+    const stored = await releasesByDate();
+
+    expect(await upload({ mfcItemId: 98_777, page: derivedTwoReleasesPage })).toEqual(
+      refreshed(itemId, "absent"),
+    );
+
+    expect(await releasesByDate()).toEqual([
+      ...stored,
+      { id: expect.any(String), ...LIMITED_98777 },
+    ]);
+  });
+
+  test("a page whose release moved to a new date moves its selection there and advances the Order's date", async () => {
+    const itemId = await hold(page98777);
+    const orderId = await selectEveryRelease(itemId, "2018-11-15");
+
+    expect(await upload({ mfcItemId: 98_777, page: derivedSlippedPage })).toEqual(
+      refreshed(itemId, "absent", 1, 0),
+    );
+
+    expect(await releasesByDate()).toEqual([
+      { id: expect.any(String), ...RELEASE_98777, date: "2018-12-20" },
+    ]);
+    expect(await selectedDates()).toEqual(["2018-12-20"]);
+    const [placed] = await db
+      .select({ releaseDate: order.releaseDate })
+      .from(order)
+      .where(eq(order.id, orderId));
+    expect(placed?.releaseDate).toBe("2018-12-20");
+  });
+
+  test("a page that no longer lists a selected release clears that selection and counts it", async () => {
+    const itemId = await hold(derivedTwoReleasesPage);
+    await selectEveryRelease(itemId, "2019-03-20");
+
+    expect(await upload({ mfcItemId: 98_777, page: page98777 })).toEqual(
+      refreshed(itemId, "absent", 0, 1),
+    );
+
+    expect(await releasesByDate()).toEqual([{ id: expect.any(String), ...RELEASE_98777 }]);
+    expect(await selectedDates()).toEqual(["2018-11-15", null]);
+  });
+
+  test("a new picture under the quota replaces the Item's picture", async () => {
+    const itemId = await hold(page98777, JPEG);
+
+    expect(await upload({ mfcItemId: 98_777, page: page98777, picture: PNG })).toEqual(
+      refreshed(itemId, "stored"),
+    );
+
+    const { item: held } = await itemRows(98_777);
+    expect(held).toMatchObject({ legacyImageUrl: null, imageKey: keyOf(PNG, "png") });
+    expect([...store.objects.keys()].toSorted()).toEqual(
+      [keyOf(JPEG, "jpg"), keyOf(PNG, "png")].toSorted(),
+    );
+    expect(await ledgerOf()).toContainEqual({ key: keyOf(PNG, "png"), bytes: PNG.byteLength });
+  });
+
+  test("a new picture over the quota keeps the Item's picture, and is not recorded or stored", async () => {
+    const itemId = await hold(page98777, JPEG);
+    await recordPictures(QUOTA - JPEG.byteLength);
+
+    expect(await upload({ mfcItemId: 98_777, page: derivedRetitledPage, picture: PNG })).toEqual(
+      refreshed(itemId, "over_quota"),
+    );
+
+    const { item: held } = await itemRows(98_777);
+    expect(held).toMatchObject({ title: RETITLED, imageKey: keyOf(JPEG, "jpg") });
+    expect(await ledgerOf()).not.toContainEqual(
+      expect.objectContaining({ key: keyOf(PNG, "png") }),
+    );
+    expect(store.puts()).toBe(1);
+  });
+
+  test("an unchanged page whose new picture is over the quota answers existing and changes nothing", async () => {
+    const itemId = await hold(page98777, JPEG);
+    await recordPictures(QUOTA - JPEG.byteLength);
+    const rows = await itemRows(98_777);
+
+    expect(await upload({ mfcItemId: 98_777, page: page98777, picture: PNG })).toEqual({
+      status: 200,
+      body: { saved: "existing", itemId, mfcItemId: 98_777 },
+    });
+
+    expect(await itemRows(98_777)).toEqual(rows);
+    expect(store.puts()).toBe(1);
   });
 });

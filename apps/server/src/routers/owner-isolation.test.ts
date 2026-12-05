@@ -804,6 +804,23 @@ test("Bob's Item Refresh renames only his own Item Entries", async () => {
   expect(bobs.entries.map((shown) => shown.id)).not.toContain(held.entryId);
 });
 
+test("Bob's pick of an MFC id they both hold refreshes only his own Item", async () => {
+  const held = await aliceHolds();
+  const bobs = await ingest(BOB);
+  const before = await aliceSees(held);
+
+  expect(await call(BOB, "POST", "/mfc-items", pageForm(forgedPage, MFC_ID))).toMatchObject({
+    status: 200,
+    body: { saved: "refreshed", itemId: bobs.itemId },
+  });
+
+  expect(await aliceSees(held)).toEqual(before);
+  const { item: shown } = itemPageSchema.parse(await bodyOf(BOB, "GET", `/item/${MFC_ID}`));
+  expect(shown.title).toBe(FORGED_TITLE);
+  expect(shown.entries.map((linked) => linked.name)).toContain("Forged Sculptor");
+  expect(shown.entries.map((linked) => linked.id)).not.toContain(held.entryId);
+});
+
 test("the item database search shows each user only their own Items", async () => {
   const held = await aliceHolds();
   const { itemId } = await ingest(BOB);
