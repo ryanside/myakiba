@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { useDataGrid } from "@/components/reui/data-grid/data-grid";
+import { columnTitle, useDataGrid } from "@/components/reui/data-grid/data-grid";
 import type { Column } from "@tanstack/react-table";
 import type { HTMLAttributes, ReactNode } from "react";
 
@@ -38,7 +38,6 @@ const SORT_ICONS = { asc: SortAscendingIcon, desc: SortDescendingIcon } as const
 
 interface DataGridColumnHeaderProps<TData, TValue> extends HTMLAttributes<HTMLDivElement> {
   column: Column<TData, TValue>;
-  title?: string;
   icon?: ReactNode;
   pinnable?: boolean;
   filter?: ReactNode;
@@ -47,13 +46,13 @@ interface DataGridColumnHeaderProps<TData, TValue> extends HTMLAttributes<HTMLDi
 
 function DataGridColumnHeaderInner<TData, TValue>({
   column,
-  title = "",
   icon,
   className,
   filter,
   visibility = false,
 }: DataGridColumnHeaderProps<TData, TValue>) {
   const { isLoading, table, props, recordCount } = useDataGrid();
+  const title = columnTitle(column);
 
   const columnOrder = table.getState().columnOrder;
   const columnVisibility = table.getState().columnVisibility;
@@ -297,9 +296,8 @@ function DataGridColumnHeaderInner<TData, TValue>({
                   checked={columnVisibility[col.id] ?? col.getIsVisible()}
                   onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => col.toggleVisibility(!!value)}
-                  className="capitalize"
                 >
-                  {col.columnDef.meta?.headerTitle || col.id}
+                  {columnTitle(col)}
                 </DropdownMenuCheckboxItem>
               ))}
           </DropdownMenuSubContent>

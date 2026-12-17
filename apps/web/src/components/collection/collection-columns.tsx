@@ -244,9 +244,7 @@ export function createCollectionColumns({
     {
       accessorKey: "itemTitle",
       id: "itemTitle",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Item" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -265,15 +263,14 @@ export function createCollectionColumns({
       enableResizing: true,
       size: 280,
       meta: {
+        headerTitle: "Item",
         skeleton: <Skeleton className="h-6 my-1.5 w-2/3" />,
       },
     },
     {
       accessorKey: "itemScale",
       id: "itemScale",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Scale" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: (info) => {
         const scale = info.getValue() as string | null;
         return scale && scale !== NO_SCALE ? scale : <EmptyValue />;
@@ -283,15 +280,14 @@ export function createCollectionColumns({
       enableResizing: true,
       size: 72,
       meta: {
+        headerTitle: "Scale",
         skeleton: <Skeleton className="h-6 w-1/2" />,
       },
     },
     {
       accessorKey: "count",
       id: "count",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Count" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("count", (item, edit) => (
         <InlineCountCell label="Count" value={item.count} {...edit} />
       )),
@@ -301,15 +297,14 @@ export function createCollectionColumns({
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
+        headerTitle: "Count",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "score",
       id: "score",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Score" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("score", (item, edit) => <PopoverRatingCell value={item.score} {...edit} />),
       enableSorting: true,
       enableHiding: true,
@@ -317,15 +312,14 @@ export function createCollectionColumns({
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
+        headerTitle: "Score",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "shop",
       id: "shop",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Shop" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("shop", (item, edit) => (
         <InlineShopCell value={item.shop} {...edit} previewClassName="text-sm" />
       )),
@@ -334,15 +328,14 @@ export function createCollectionColumns({
       enableResizing: true,
       size: 168,
       meta: {
+        headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "orderTitle",
       id: "orderTitle",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Order" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const { orderId, orderTitle } = row.original;
         return orderId !== null && orderTitle !== null ? (
@@ -370,9 +363,7 @@ export function createCollectionColumns({
       accessorKey: "price",
       accessorFn: (row) => Number(row.price),
       id: "price",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Price" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("price", (item, edit) => (
         <InlineCurrencyCell
           label="Price"
@@ -389,15 +380,14 @@ export function createCollectionColumns({
       size: 100,
       meta: {
         ...NUMERIC_COLUMN_META,
+        headerTitle: "Price",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "releaseDate",
       id: "releaseDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Release" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("releaseId", (item, edit) => (
         <InlineReleaseCell
           releaseId={item.releaseId}
@@ -426,9 +416,7 @@ export function createCollectionColumns({
     {
       accessorKey: "orderDate",
       id: "orderDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Order Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("orderDate", (item, edit) => (
         <PopoverDatePickerCell value={item.orderDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -444,9 +432,7 @@ export function createCollectionColumns({
     {
       accessorKey: "paymentDate",
       id: "paymentDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Payment Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("paymentDate", (item, edit) => (
         <PopoverDatePickerCell value={item.paymentDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -462,9 +448,7 @@ export function createCollectionColumns({
     {
       accessorKey: "shippingDate",
       id: "shippingDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Shipping Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("shippingDate", (item, edit) => (
         <PopoverDatePickerCell value={item.shippingDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -480,9 +464,7 @@ export function createCollectionColumns({
     {
       accessorKey: "collectionDate",
       id: "collectionDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Collected" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("collectionDate", (item, edit) => (
         <PopoverDatePickerCell value={item.collectionDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -491,7 +473,7 @@ export function createCollectionColumns({
       enableResizing: true,
       size: 108,
       meta: {
-        headerTitle: "Collection Date",
+        headerTitle: "Collected",
         skeleton: <Skeleton className="h-6" />,
       },
     },

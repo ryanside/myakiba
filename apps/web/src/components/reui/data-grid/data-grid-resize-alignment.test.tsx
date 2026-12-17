@@ -16,12 +16,13 @@ type Item = { name: string; price: number };
 const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => <DataGridColumnHeader title="Name" visibility column={column} />,
+    header: ({ column }) => <DataGridColumnHeader visibility column={column} />,
+    meta: { headerTitle: "Name" },
   },
   {
     accessorKey: "price",
-    header: ({ column }) => <DataGridColumnHeader title="Price" visibility column={column} />,
-    meta: NUMERIC_COLUMN_META,
+    header: ({ column }) => <DataGridColumnHeader visibility column={column} />,
+    meta: { ...NUMERIC_COLUMN_META, headerTitle: "Price" },
   },
 ];
 

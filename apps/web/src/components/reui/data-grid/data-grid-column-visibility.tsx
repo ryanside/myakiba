@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { Table } from "@tanstack/react-table";
 
+import { columnTitle } from "@/components/reui/data-grid/data-grid";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -30,12 +31,11 @@ function DataGridColumnVisibility<TData>({
               return (
                 <DropdownMenuCheckboxItem
                   key={column.id}
-                  className="capitalize"
                   checked={column.getIsVisible()}
                   onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}
                 >
-                  {column.columnDef.meta?.headerTitle || column.id}
+                  {columnTitle(column)}
                 </DropdownMenuCheckboxItem>
               );
             })}
