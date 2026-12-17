@@ -65,12 +65,14 @@ export function projectCollectionDashboard({
   summary,
   categories,
   series,
+  undatedSpend,
 }: {
   filters: ExpenseFilters;
   bucket: ExpenseBucket;
   summary: CollectionSummaryRow;
   categories: readonly CollectionCategoryRow[];
   series: readonly ItemSeriesRow[];
+  undatedSpend: number;
 }): ExpensesCollectionResponse {
   const byBucket = new Map(series.map((row) => [row.bucket, row]));
   const buckets = getPeriodBuckets({
@@ -109,6 +111,7 @@ export function projectCollectionDashboard({
   return {
     summary: {
       spend: summary.spend,
+      undatedSpend,
       orderLinked: {
         spend: summary.orderLinkedSpend,
         percentage: summary.spend > 0 ? (summary.orderLinkedSpend / summary.spend) * 100 : 0,
@@ -143,12 +146,14 @@ export function projectOrdersDashboard({
   total,
   series,
   unpaid,
+  undatedSpend,
 }: {
   filters: ExpenseFilters;
   bucket: ExpenseBucket;
   total: OrderTotalRow;
   series: readonly OrderSeriesRow[];
   unpaid: UnpaidCostsRow;
+  undatedSpend: number;
 }): ExpensesOrdersResponse {
   const totalFees =
     total.shippingSpend +
@@ -229,6 +234,7 @@ export function projectOrdersDashboard({
   return {
     summary: {
       spend: total.orderSpend,
+      undatedSpend,
       orderItems: {
         spend: total.orderItemSpend,
         percentage: total.orderSpend > 0 ? (total.orderItemSpend / total.orderSpend) * 100 : 0,
@@ -263,12 +269,14 @@ export function projectShippingDashboard({
   methodTotals,
   series,
   bundleRows,
+  undatedSpend,
 }: {
   filters: ExpenseFilters;
   bucket: ExpenseBucket;
   methodTotals: readonly ShippingMethodTotalRow[];
   series: readonly ShippingSeriesRow[];
   bundleRows: readonly BundleEfficiencyRow[];
+  undatedSpend: number;
 }): ExpensesShippingResponse {
   const shippingSpend = methodTotals.reduce((sum, row) => sum + row.shippingSpend, 0);
   const paidOrderCount = methodTotals.reduce((sum, row) => sum + row.orderCount, 0);
@@ -431,7 +439,7 @@ export function projectShippingDashboard({
     });
 
   return {
-    summary: { spend: shippingSpend },
+    summary: { spend: shippingSpend, undatedSpend },
     kpis: {
       methodCount: methodTotals.filter((row) => row.shippingMethod !== "n/a").length,
       chargedOrderCount,

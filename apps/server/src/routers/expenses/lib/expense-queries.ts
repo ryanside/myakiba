@@ -1,13 +1,15 @@
 import type { Category, ShippingMethod } from "@myakiba/contracts/shared/types";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
+import type { ExpenseScope } from "@myakiba/contracts/expenses/schema";
 import type { ReadTx } from "@myakiba/db/tx";
 import { collection, item, order } from "@myakiba/db/schema/figure";
-import { and, count, desc, eq, gte, inArray, isNotNull, lte, sql, sum } from "drizzle-orm";
-import type { AnyColumn, SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql, sum } from "drizzle-orm";
+import type { AnyColumn, SQL, SQLWrapper } from "drizzle-orm";
 import {
   itemOrderJoin,
   orderFees,
   orderIsPaid,
+  orderTotal,
   paidItemCount,
   paidItemPrice,
   selectUnpaidCosts,
@@ -113,6 +115,18 @@ export function realizedOrderDateWithPrecisionSql() {
   END`;
 }
 
+/** "undated" keeps only rows with no Realized Expense Date and ignores the range. */
+type DateMode = "total" | "series" | "undated";
+
+function dateWhere(dateSql: ReturnType<typeof sql>, filters: ExpenseFilters, mode: DateMode) {
+  if (mode === "undated") return isNull(dateSql);
+  return and(
+    mode === "series" ? isNotNull(dateSql) : undefined,
+    filters.dateStart ? gte(dateSql, filters.dateStart) : undefined,
+    filters.dateEnd ? lte(dateSql, filters.dateEnd) : undefined,
+  );
+}
+
 function realizedItemDateSql(): ReturnType<typeof sql> {
   return sql`COALESCE(${collection.paymentDate}, ${collection.collectionDate}, ${collection.shippingDate}, ${collection.orderDate}, ${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
 }
@@ -186,33 +200,25 @@ function bucketSql(
 export function collectionWhere(
   userId: string,
   filters: ExpenseFilters,
-  mode: "total" | "series",
+  mode: DateMode,
 ): ReturnType<typeof and> {
-  const dateSql = realizedItemDateSql();
-
   return and(
     eq(collection.userId, userId),
     eq(collection.status, "Owned"),
     filters.shop && filters.shop.length > 0 ? inArray(collection.shop, filters.shop) : undefined,
-    mode === "series" ? isNotNull(dateSql) : undefined,
-    filters.dateStart ? gte(dateSql, filters.dateStart) : undefined,
-    filters.dateEnd ? lte(dateSql, filters.dateEnd) : undefined,
+    dateWhere(realizedItemDateSql(), filters, mode),
   );
 }
 
 function matchingOrderWhere(
   userId: string,
   filters: ExpenseFilters,
-  mode: "total" | "series",
+  mode: DateMode,
 ): ReturnType<typeof and> {
-  const dateSql = realizedOrderDateSql();
-
   return and(
     eq(order.userId, userId),
     shopWhere(filters.shop),
-    mode === "series" ? isNotNull(dateSql) : undefined,
-    filters.dateStart ? gte(dateSql, filters.dateStart) : undefined,
-    filters.dateEnd ? lte(dateSql, filters.dateEnd) : undefined,
+    dateWhere(realizedOrderDateSql(), filters, mode),
   );
 }
 
@@ -223,7 +229,7 @@ function shopWhere(shop: ExpenseFilters["shop"]): ReturnType<typeof inArray> | u
 export function paidOrderWhere(
   userId: string,
   filters: ExpenseFilters,
-  mode: "total" | "series",
+  mode: DateMode,
 ): ReturnType<typeof and> {
   return and(matchingOrderWhere(userId, filters, mode), orderIsPaid);
 }
@@ -343,6 +349,41 @@ export function getOrderAggregates(
     .from(order)
     .leftJoin(orderItems, eq(order.id, orderItems.orderId))
     .where(paidOrderWhere(userId, filters, "total"));
+}
+
+/** The paid Spend a date range leaves out because it has no date; 0 when no range applies. */
+export async function getUndatedSpend(
+  tx: ReadTx,
+  userId: string,
+  filters: ExpenseFilters,
+  scope: ExpenseScope,
+): Promise<number> {
+  if (!filters.dateStart && !filters.dateEnd) return 0;
+
+  const total = (value: SQLWrapper) => sql<number>`COALESCE(SUM(${value}), 0)::double precision`;
+  let rows: { spend: number }[];
+  if (scope === "collection") {
+    rows = await tx
+      .select({ spend: total(paidItemPrice) })
+      .from(collection)
+      .leftJoin(...itemOrderJoin)
+      .where(collectionWhere(userId, filters, "undated"));
+  } else if (scope === "orders") {
+    const byOrder = tx
+      .select({ spend: orderTotal.as("spend") })
+      .from(order)
+      .leftJoin(collection, eq(order.id, collection.orderId))
+      .where(paidOrderWhere(userId, filters, "undated"))
+      .groupBy(order.id)
+      .as("undated_orders");
+    rows = await tx.select({ spend: total(byOrder.spend) }).from(byOrder);
+  } else {
+    rows = await tx
+      .select({ spend: total(order.shippingFee) })
+      .from(order)
+      .where(paidOrderWhere(userId, filters, "undated"));
+  }
+  return rows[0]?.spend ?? 0;
 }
 
 export async function getUnpaidCosts(

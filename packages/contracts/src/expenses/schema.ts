@@ -94,6 +94,7 @@ const shippingMethodBreakdownEntrySchema = z.object({
 export const expensesCollectionResponseSchema = z.object({
   summary: z.object({
     spend: z.number(),
+    undatedSpend: z.number(),
     orderLinked: contributionSchema,
     standalone: contributionSchema,
   }),
@@ -112,6 +113,7 @@ export const expensesCollectionResponseSchema = z.object({
 export const expensesOrdersResponseSchema = z.object({
   summary: z.object({
     spend: z.number(),
+    undatedSpend: z.number(),
     orderItems: contributionSchema.omit({ count: true }),
     fees: contributionSchema.omit({ count: true }),
   }),
@@ -131,6 +133,7 @@ export const expensesOrdersResponseSchema = z.object({
 export const expensesShippingResponseSchema = z.object({
   summary: z.object({
     spend: z.number(),
+    undatedSpend: z.number(),
   }),
   kpis: z.object({
     methodCount: z.number(),

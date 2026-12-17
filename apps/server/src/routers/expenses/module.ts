@@ -18,6 +18,7 @@ import {
   getOwnedItemSeries,
   getShippingMethodTotals,
   getShippingSeries,
+  getUndatedSpend,
   getUnpaidCosts,
 } from "./lib/expense-queries";
 import { getScopedShopRows, loadScopedShopExpansion } from "./lib/shop-aggregates";
@@ -59,14 +60,15 @@ export const Expenses = {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
       const bucket = getBucket(filters);
-      const [summary, categories, series] = await Promise.all([
+      const [summary, categories, series, undatedSpend] = await Promise.all([
         getCollectionSummary(scope.tx, userId, filters),
         getCollectionCategoryRows(scope.tx, userId, filters),
         getOwnedItemSeries(scope.tx, userId, filters, bucket),
+        getUndatedSpend(scope.tx, userId, filters, "collection"),
       ]);
 
       return Result.ok(
-        projectCollectionDashboard({ filters, bucket, summary, categories, series }),
+        projectCollectionDashboard({ filters, bucket, summary, categories, series, undatedSpend }),
       );
     },
   ),
@@ -85,10 +87,11 @@ export const Expenses = {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
       const bucket = getBucket(filters);
-      const [totals, series, unpaid] = await Promise.all([
+      const [totals, series, unpaid, undatedSpend] = await Promise.all([
         getOrderAggregates(scope.tx, userId, filters),
         getOrderAggregates(scope.tx, userId, filters, { bucket }),
         getUnpaidCosts(scope.tx, userId, filters.shop),
+        getUndatedSpend(scope.tx, userId, filters, "orders"),
       ]);
 
       return Result.ok(
@@ -98,6 +101,7 @@ export const Expenses = {
           total: totals[0] ?? EMPTY_ORDER_TOTAL,
           series,
           unpaid,
+          undatedSpend,
         }),
       );
     },
@@ -109,14 +113,22 @@ export const Expenses = {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
       const bucket = getBucket(filters);
-      const [methodTotals, series, bundleRows] = await Promise.all([
+      const [methodTotals, series, bundleRows, undatedSpend] = await Promise.all([
         getShippingMethodTotals(scope.tx, userId, filters),
         getShippingSeries(scope.tx, userId, filters, bucket),
         getBundleEfficiencyRows(scope.tx, userId, filters),
+        getUndatedSpend(scope.tx, userId, filters, "shipping"),
       ]);
 
       return Result.ok(
-        projectShippingDashboard({ filters, bucket, methodTotals, series, bundleRows }),
+        projectShippingDashboard({
+          filters,
+          bucket,
+          methodTotals,
+          series,
+          bundleRows,
+          undatedSpend,
+        }),
       );
     },
   ),
