@@ -20,10 +20,12 @@ type Release = NonNullable<AddItem["latestRelease"]>;
 
 /**
  * The release each row saves with: its choice once that has loaded, else the Item's latest. Only a
- * row with a choice reads anything, so a hundred untouched rows make no request. A choice its
- * Item's releases no longer hold, as after an Item Refresh, is dropped through `drop`.
+ * row with a choice reads anything, so a hundred untouched rows make no request.
  */
-export function useRowReleases(rows: readonly DraftRow[], drop: (itemId: string) => void) {
+export function useRowReleases(
+  rows: readonly DraftRow[],
+  dropStaleChoice: (itemId: string) => void,
+) {
   const chosen = rows.filter((row) => row.overrides.releaseId !== undefined);
   const reads = useReads(
     items.releases,
@@ -39,7 +41,7 @@ export function useRowReleases(rows: readonly DraftRow[], drop: (itemId: string)
   });
   useEffect(() => {
     for (const { itemId, releases, release } of found) {
-      if (releases !== undefined && release === undefined) drop(itemId);
+      if (releases !== undefined && release === undefined) dropStaleChoice(itemId);
     }
   });
   const loaded = new Map(found.map(({ itemId, release }) => [itemId, release]));

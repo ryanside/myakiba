@@ -51,7 +51,6 @@ beforeEach(() => {
   const { itemId: _itemId, ...latestRelease } = latest;
   seedItems(item(ITEM_ID, { title: "Hatsune Miku", externalId: MFC_ID, latestRelease }));
   seedDraft([{ itemId: ITEM_ID, overrides: { releaseId: GONE_RELEASE }, selected: true }]);
-  // The server's own rule: a chosen release must be one of its Item's.
   const { commitAnswer } = server;
   server.commitAnswer = async (body) =>
     body.rows.every(
