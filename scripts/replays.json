@@ -6129,6 +6129,37 @@
       "bug": "The Release cell's month list on the Orders table had no accessible name, so a screen reader announced only a combobox and could read nothing but its placeholder.",
       "test": "apps/web/src/components/cells/popover-release-date-cell.test.tsx",
       "fixed": ["a screen reader names the month list Month"]
+    },
+    {
+      "fix": "6786905087fcff5caa70e8c247a6f7676ae0042d",
+      "bug": "A pick of an MFC Item page the collector had already saved answered the saved Item untouched, so a new title, a new release, a changed date or a new picture on the picked page never reached the Item.",
+      "test": "apps/server/src/routers/mfc-items/routes.test.ts",
+      "fixed": [
+        "POST /api/mfc-items saves an MFC item page as a new item > a page that would not parse answers 400 for an Item already held and leaves it as it was",
+        "POST /api/mfc-items holds at most 20,000 Items per account > a changed page refreshes an Item the full account already holds",
+        "POST /api/mfc-items refreshes an Item its sender already holds > a page with a new title renames the Item and answers refreshed",
+        "POST /api/mfc-items refreshes an Item its sender already holds > a page with a new release adds it and keeps the release already stored",
+        "POST /api/mfc-items refreshes an Item its sender already holds > a page whose release moved to a new date moves its selection there and advances the Order's date",
+        "POST /api/mfc-items refreshes an Item its sender already holds > a page that no longer lists a selected release clears that selection and counts it",
+        "POST /api/mfc-items refreshes an Item its sender already holds > a new picture under the quota replaces the Item's picture",
+        "POST /api/mfc-items refreshes an Item its sender already holds > a new picture over the quota keeps the Item's picture, and is not recorded or stored"
+      ]
+    },
+    {
+      "fix": "6786905087fcff5caa70e8c247a6f7676ae0042d",
+      "bug": "A pick of an MFC Item page the collector had already saved answered the saved Item untouched, so a new title, a new release, a changed date or a new picture on the picked page never reached the Item.",
+      "test": "apps/server/src/routers/owner-isolation.test.ts",
+      "fixed": ["Bob's pick of an MFC id they both hold refreshes only his own Item"]
+    },
+    {
+      "fix": "2c9a0eebe36ae6316ae62255bd8c00352d6eacae",
+      "bug": "The Add page treated a pick that refreshed an Item like any other save: it refetched only the Item Database, so the row's release picker could offer a release the refresh had deleted, and it said nothing when the refresh cleared a release choice or left out a picture over the quota.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "a pick of an Item already saved > that refreshed it refetches what an Item Refresh refetches, and shows no toast",
+        "a pick of an Item already saved > a refresh that cleared a release choice says so as the Item page's Refresh does",
+        "a pick of an Item already saved > a refresh over the picture quota says the new picture was left out"
+      ]
     }
   ],
   "lint": [
