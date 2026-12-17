@@ -5,6 +5,7 @@ import {
   entry_to_item,
   item,
   item_release,
+  list,
   order,
 } from "@myakiba/db/schema/figure";
 import type {
@@ -24,11 +25,13 @@ import { Result } from "better-result";
 import { paginateBy, prepared, query } from "@/domain/kernel";
 import {
   SEARCH_COLLECTION_RESULT_LIMIT,
+  SEARCH_LIST_RESULT_LIMIT,
   SEARCH_ORDER_RESULT_LIMIT,
   SUGGESTED_ENTRY_LIMIT,
 } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { releaseDateOf } from "@/lib/release-date";
+import { listOrder } from "@/routers/lists/module";
 
 const latestOwnedAt = sql<Date>`max(${collection.createdAt})`;
 
@@ -79,24 +82,37 @@ const orderResultsRead = prepared("search_orders", (pool) =>
     .limit(SEARCH_ORDER_RESULT_LIMIT),
 );
 
+const listResultsRead = prepared("search_lists", (pool) =>
+  pool
+    .select({ listId: list.id, listTitle: list.title })
+    .from(list)
+    .where(
+      and(ilike(list.title, sql.placeholder("search")), eq(list.userId, sql.placeholder("userId"))),
+    )
+    .orderBy(...listOrder)
+    .limit(SEARCH_LIST_RESULT_LIMIT),
+);
+
 export const Search = {
   command: query(
     { action: "search.command", failure: "Failed to search" },
     async (scope, input: { readonly search: string }) => {
       scope.log.set({ search: { query: input.search } });
       const values = { search: `%${input.search}%`, userId: scope.viewer.userId };
-      const [collectionResults, orderResults] = await Promise.all([
+      const [collectionResults, orderResults, listResults] = await Promise.all([
         scope.read(collectionResultsRead, values),
         scope.read(orderResultsRead, values),
+        scope.read(listResultsRead, values),
       ]);
 
-      const searchData: SearchCommandData = { collectionResults, orderResults };
+      const searchData: SearchCommandData = { collectionResults, orderResults, listResults };
       const result = { searchData };
       scope.log.set({
         search: {
-          resultCount: collectionResults.length + orderResults.length,
+          resultCount: collectionResults.length + orderResults.length + listResults.length,
           collectionCount: collectionResults.length,
           orderCount: orderResults.length,
+          listCount: listResults.length,
         },
       });
       return Result.ok(result);

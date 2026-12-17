@@ -11,7 +11,8 @@ import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
 import { SUGGESTED_ENTRY_LIMIT } from "./model";
 
-const { collection, entry, entry_to_item, item, item_release, order, wishlistItem } = figureSchema;
+const { collection, entry, entry_to_item, item, item_release, list, order, wishlistItem } =
+  figureSchema;
 
 initLogger({ enabled: false });
 
@@ -120,6 +121,54 @@ describe("each search route answers as before", () => {
             },
           ],
           orderResults: [{ orderId: "order-1", orderTitle: "Miku preorder", itemImages: [] }],
+          listResults: [],
+        },
+      },
+    });
+  });
+
+  test("command search finds only the viewer's Lists, in the order the viewer arranged them", async () => {
+    await db.insert(list).values([
+      { id: "list-second", userId, title: "Miku shelf", position: 1 },
+      { id: "list-first", userId, title: "Best of MIKU", position: 0 },
+      { id: "list-rin", userId, title: "Rin shelf", position: 2 },
+      { id: "list-other", userId: "user-2", title: "Other user's Miku shelf", position: 0 },
+    ]);
+
+    expect(await call("/command?search=miku")).toMatchObject({
+      status: 200,
+      body: {
+        searchData: {
+          listResults: [
+            { listId: "list-first", listTitle: "Best of MIKU" },
+            { listId: "list-second", listTitle: "Miku shelf" },
+          ],
+        },
+      },
+    });
+  });
+
+  test("command search stops at 5 Lists", async () => {
+    await db.insert(list).values(
+      Array.from({ length: 6 }, (_, position) => ({
+        id: `list-${position}`,
+        userId,
+        title: `Miku ${position}`,
+        position,
+      })),
+    );
+
+    expect(await call("/command?search=miku")).toMatchObject({
+      status: 200,
+      body: {
+        searchData: {
+          listResults: [
+            { listId: "list-0" },
+            { listId: "list-1" },
+            { listId: "list-2" },
+            { listId: "list-3" },
+            { listId: "list-4" },
+          ],
         },
       },
     });

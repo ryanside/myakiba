@@ -22,6 +22,7 @@ export type OrderCommandMatch = {
 export type CommandSearchResults = {
   readonly orderMatches: readonly OrderCommandMatch[];
   readonly itemMatches: readonly SearchCommandCollectionResult[];
+  readonly listMatches: readonly { readonly id: string; readonly title: string }[];
 };
 
 export function searchCommandResults(
@@ -38,6 +39,10 @@ export function searchCommandResults(
         itemImages: order.itemImages,
       })),
       itemMatches: data.searchData.collectionResults,
+      listMatches: data.searchData.listResults.map((list) => ({
+        id: list.listId,
+        title: list.listTitle,
+      })),
     })),
   );
 }

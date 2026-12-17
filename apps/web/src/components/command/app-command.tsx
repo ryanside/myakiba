@@ -1,5 +1,6 @@
 import {
   Add01Icon,
+  Folder01Icon,
   LibraryIcon,
   Loading03Icon,
   PackageIcon,
@@ -30,6 +31,13 @@ import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import type { AppNavigationItem, AppNavigationTarget } from "@/lib/app-navigation";
 import type { CommandSearchResults } from "@/queries/search";
 import { recordDestination } from "@/components/record-link";
+import {
+  SETTINGS,
+  SETTINGS_SECTIONS,
+  searchSettings,
+  settingAnchor,
+} from "@/components/settings/settings-registry";
+import type { SettingId } from "@/components/settings/settings-registry";
 import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
 
@@ -49,6 +57,7 @@ const ADD_ITEMS_KEYWORDS = [
 const EMPTY_RESULTS: CommandSearchResults = {
   orderMatches: [],
   itemMatches: [],
+  listMatches: [],
 };
 
 function getTerms(value: string): readonly string[] {
@@ -163,9 +172,10 @@ export function AppCommand(): React.JSX.Element {
   }, [query]);
 
   const showAddItems = matchesQuery("Add items", ADD_ITEMS_KEYWORDS, query);
+  const settingMatches = searchSettings(query).flatMap((group) => group.settings);
 
   const {
-    data: { orderMatches, itemMatches } = EMPTY_RESULTS,
+    data: { orderMatches, itemMatches, listMatches } = EMPTY_RESULTS,
     isLoading: isSearchLoading,
     error: searchError,
   } = useRead(searches.command, debouncedQuery, { enabled: debouncedQuery.length > 0 });
@@ -186,6 +196,21 @@ export function AppCommand(): React.JSX.Element {
   const handleNavigate = (to: AppNavigationTarget | "/add"): void => {
     closeCommand();
     void navigate({ to });
+  };
+
+  const handleSettingOpen = (setting: SettingId): void => {
+    closeCommand();
+    void navigate({
+      to: "/settings",
+      search: { section: SETTINGS[setting].section },
+      hash: settingAnchor(setting),
+      hashScrollIntoView: { block: "center" },
+    });
+  };
+
+  const handleListOpen = (listId: string): void => {
+    closeCommand();
+    void navigate(recordDestination({ kind: "list", id: listId }));
   };
 
   const handleOrderOpen = (orderId: string): void => {
@@ -246,6 +271,8 @@ export function AppCommand(): React.JSX.Element {
   }, [open]);
 
   const showNavigationGroup = visibleNavigationItems.length > 0;
+  const showSettingsGroup = settingMatches.length > 0;
+  const showListsGroup = !isSearchPending && listMatches.length > 0;
   const showSearchGroups = query.length > 0;
   const hasVisibleResults = showNavigationGroup || showAddItems || showSearchGroups;
 
@@ -302,6 +329,38 @@ export function AppCommand(): React.JSX.Element {
                   leading={<CommandLeadIcon icon={Add01Icon} />}
                   onSelect={() => handleNavigate("/add")}
                 />
+              </CommandGroup>
+            ) : null}
+
+            {showSettingsGroup ? (
+              <CommandGroup heading="Settings">
+                {settingMatches.map((setting) => {
+                  const section = SETTINGS_SECTIONS[SETTINGS[setting].section];
+                  return (
+                    <ActionCommandItem
+                      key={setting}
+                      value={`setting-${setting}`}
+                      title={SETTINGS[setting].title}
+                      subtitle={section.label}
+                      leading={<CommandLeadIcon icon={section.icon} />}
+                      onSelect={() => handleSettingOpen(setting)}
+                    />
+                  );
+                })}
+              </CommandGroup>
+            ) : null}
+
+            {showListsGroup ? (
+              <CommandGroup heading="Lists">
+                {listMatches.map((list) => (
+                  <ActionCommandItem
+                    key={list.id}
+                    value={`list-${list.id}`}
+                    title={list.title}
+                    leading={<CommandLeadIcon icon={Folder01Icon} />}
+                    onSelect={() => handleListOpen(list.id)}
+                  />
+                ))}
               </CommandGroup>
             ) : null}
 

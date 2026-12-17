@@ -30,6 +30,7 @@ const detailKey = (listId: string) => ["lists", "detail", listId] as const;
 const membersKey = (listId: string) => [...detailKey(listId), "members"] as const;
 const anyTargetOptions = { queryKey: ["lists", "target-options"] } as const;
 const overview = { queryKey: overviewKey, exact: true } as const;
+const commandSearch = { queryKey: ["app-command"] } as const;
 
 export const lists = {
   overview: rootedInfiniteRead("lists", {
@@ -135,8 +136,8 @@ export const listMembersMove = (listId: string) =>
   });
 
 const createListSpec = {
-  invalidates: ["lists"],
-  refetchKeys: () => [overview, anyTargetOptions],
+  invalidates: ["lists", "commandSearch"],
+  refetchKeys: () => [overview, anyTargetOptions, commandSearch],
   persist: createList,
 } as const;
 
@@ -149,11 +150,12 @@ export const createListCommand = defineCommand({
 export const createListQuietlyCommand = defineCommand(createListSpec);
 
 export const updateListCommand = defineCommand({
-  invalidates: ["lists"],
+  invalidates: ["lists", "commandSearch"],
   refetchKeys: ({ listId }) => [
     overview,
     { queryKey: detailKey(listId), exact: true },
     anyTargetOptions,
+    commandSearch,
   ],
   persist: ({ listId, ...input }: { readonly listId: string } & ListInput) =>
     updateList(listId, input),
@@ -162,8 +164,8 @@ export const updateListCommand = defineCommand({
 });
 
 export const deleteListsCommand = defineCommand({
-  invalidates: ["lists"],
-  refetchKeys: () => [overview, anyTargetOptions],
+  invalidates: ["lists", "commandSearch"],
+  refetchKeys: () => [overview, anyTargetOptions, commandSearch],
   persist: (listIds: readonly string[]) => deleteLists(listIds),
   saved: async (queryClient, listIds) => {
     for (const listId of listIds) {
