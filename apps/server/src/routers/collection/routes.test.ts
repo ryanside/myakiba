@@ -94,7 +94,7 @@ type SentEdit = CollectionUpdateType & {
 
 const call = async (method: string, body?: SentEdit) => {
   const response = await app.handle(
-    new Request("http://localhost/api/collection/c-1", {
+    new Request("http://localhost/api/collection/c-1?today=2026-06-15", {
       method,
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body: body && JSON.stringify(body),
@@ -286,7 +286,11 @@ test("a delete answers its row with ISO timestamp strings", async () => {
 
 test("the edit and delete operations return strings, so Eden types them as strings", async () => {
   const caller = { viewer, log: createRequestLogger() };
-  const updated = await serve(caller, Collection.update, { id: "c-1", update: edit });
+  const updated = await serve(caller, Collection.update, {
+    id: "c-1",
+    update: edit,
+    today: "2026-06-15",
+  });
   const deleted = await serve(caller, Collection.remove, { id: "c-1" });
   if (updated instanceof ElysiaCustomStatusResponse || !updated.update) {
     throw new Error("expected the edit to succeed");
@@ -356,7 +360,7 @@ test("a bulk delete of an empty list answers 404 and deletes nothing", async () 
 
 const fill = async (ids: string[]) => {
   const response = await app.handle(
-    new Request("http://localhost/api/collection/fill", {
+    new Request("http://localhost/api/collection/fill?today=2026-06-15", {
       method: "PUT",
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body: JSON.stringify({ ids, fill: { field: "notes", value: "Filled" } }),

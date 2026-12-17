@@ -125,13 +125,15 @@ type OrderField =
   | readonly never[]
   | { readonly start: string; readonly precision: string };
 
+const today = "2026-06-15";
+
 const put = (
   edited: Readonly<Record<string, OrderField>>,
   cascadeOptions: readonly string[],
   topLevel: Readonly<Record<string, string>> = {},
 ) =>
   app.handle(
-    new Request("http://localhost/api/orders/order-1", {
+    new Request(`http://localhost/api/orders/order-1?today=${today}`, {
       method: "PUT",
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body: JSON.stringify({ order: edited, cascadeOptions, ...topLevel }),
@@ -201,7 +203,12 @@ describe("an Order edit writes each shape the app sends", () => {
       createdAt: before.order.createdAt,
       updatedAt: expect.any(Date),
     });
-    expect(after.item).toEqual({ ...before.item, status: "Shipped", shop: "HLJ" });
+    expect(after.item).toEqual({
+      ...before.item,
+      status: "Shipped",
+      shop: "HLJ",
+      shippingDate: today,
+    });
   });
 
   test("a status change sets the Order's status and copies it to its items", async () => {
@@ -214,9 +221,10 @@ describe("an Order edit writes each shape the app sends", () => {
     expect(after.order).toEqual({
       ...before.order,
       status: "Shipped",
+      shippingDate: today,
       updatedAt: expect.any(Date),
     });
-    expect(after.item).toEqual({ ...before.item, status: "Shipped" });
+    expect(after.item).toEqual({ ...before.item, status: "Shipped", shippingDate: today });
   });
 
   test("a Paid change sets the Order's Paid and leaves its items alone", async () => {
@@ -226,7 +234,12 @@ describe("an Order edit writes each shape the app sends", () => {
 
     expect(response.status).toBe(200);
     const after = await readState();
-    expect(after.order).toEqual({ ...before.order, paid: true, updatedAt: expect.any(Date) });
+    expect(after.order).toEqual({
+      ...before.order,
+      paid: true,
+      paymentDate: today,
+      updatedAt: expect.any(Date),
+    });
     expect(after.item).toEqual(before.item);
   });
 
@@ -263,9 +276,10 @@ describe("an Order edit writes each shape the app sends", () => {
     expect(after.order).toEqual({
       ...before.order,
       status: "Shipped",
+      shippingDate: today,
       updatedAt: expect.any(Date),
     });
-    expect(after.item).toEqual({ ...before.item, status: "Shipped" });
+    expect(after.item).toEqual({ ...before.item, status: "Shipped", shippingDate: today });
   });
 });
 
@@ -350,7 +364,13 @@ describe("an Order edit copies to its items only what it changed", () => {
 
     expect(response.status).toBe(200);
     expect(await readItems()).toEqual([
-      { ...following, status: "Shipped", shop: "Mandarake", paymentDate: "2026-03-01" },
+      {
+        ...following,
+        status: "Shipped",
+        shop: "Mandarake",
+        paymentDate: "2026-03-01",
+        shippingDate: today,
+      },
       own,
     ]);
   });

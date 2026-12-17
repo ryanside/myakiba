@@ -2,6 +2,7 @@ import { Result } from "better-result";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { call } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
+import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { cascadeToItems } from "@/lib/order-cascade";
@@ -115,13 +116,9 @@ export function splitOrders(values: NewOrder, collectionIds: ReadonlySet<string>
 }
 
 export function editOrder({ orderId, ...edited }: EditedOrder, cascadeOptions: CascadeOptions) {
-  return call(
-    app.api.orders({ orderId }).put({
-      order: edited,
-      cascadeOptions,
-    }),
-    { fallback: "Failed to edit order" },
-  );
+  return call(app.api.orders({ orderId }).put({ order: edited, cascadeOptions }, onToday()), {
+    fallback: "Failed to edit order",
+  });
 }
 
 export function deleteOrders(orderIds: Set<string>) {
@@ -134,7 +131,7 @@ export function deleteOrders(orderIds: Set<string>) {
 }
 
 export function fillOrders(orderIds: readonly string[], fill: OrderFill) {
-  return call(app.api.orders.fill.put({ orderIds: [...orderIds], fill }), {
+  return call(app.api.orders.fill.put({ orderIds: [...orderIds], fill }, onToday()), {
     fallback: "Failed to fill orders",
   });
 }
@@ -187,19 +184,19 @@ export function getOrder(orderId: string): Promise<Result<Order, ApiFailure>> {
 
 export function updateOrderStatus(orderId: string, status: OrderStatus) {
   return call(
-    app.api.orders({ orderId }).put({
-      order: {
-        status,
-      },
-      cascadeOptions: cascadeToItems(["status"]),
-    }),
+    app.api
+      .orders({ orderId })
+      .put({ order: { status }, cascadeOptions: cascadeToItems(["status"]) }, onToday()),
     { fallback: "Failed to update order status. Please try again." },
   );
 }
 
 export function fillOrderPaid(orderId: string, paid: boolean) {
   return call(
-    app.api.orders.fill.put({ orderIds: [orderId], fill: { field: "paid", value: paid } }),
+    app.api.orders.fill.put(
+      { orderIds: [orderId], fill: { field: "paid", value: paid } },
+      onToday(),
+    ),
     {
       fallback: "Failed to update Paid. Please try again.",
     },
@@ -219,13 +216,16 @@ export type OrderDateChange =
 
 export function updateOrderDate(orderId: string, change: OrderDateChange) {
   return call(
-    app.api.orders({ orderId }).put({
-      order:
-        change.field === "releaseDate"
-          ? { releaseDate: change.date }
-          : { [change.field]: change.date },
-      cascadeOptions: cascadeToItems([change.field]),
-    }),
+    app.api.orders({ orderId }).put(
+      {
+        order:
+          change.field === "releaseDate"
+            ? { releaseDate: change.date }
+            : { [change.field]: change.date },
+        cascadeOptions: cascadeToItems([change.field]),
+      },
+      onToday(),
+    ),
     { fallback: "Failed to update order date" },
   );
 }
