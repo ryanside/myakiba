@@ -6216,6 +6216,16 @@
         "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
       ]
+    },
+    {
+      "fix": "fdef58312bdb79c2d95f47ea8d8503dd6f2f257d",
+      "bug": "The Columns menus of the Collection, Orders and Order items tables listed columns by internal ids such as itemTitle and itemCount, and named Collected and Shipping as Collection Date and Shipping Method, unlike their headers.",
+      "test": "apps/web/src/components/ui/data-grid-column-combobox.test.tsx",
+      "fixed": [
+        "the Collection table's Columns menus name every column as its header does",
+        "the Orders table's Columns menus name every column as its header does",
+        "an Order's items table's Columns menus name every column as its header does"
+      ]
     }
   ],
   "lint": [
