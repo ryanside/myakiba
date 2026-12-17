@@ -27,9 +27,7 @@ function Grid<TData extends object>({ columns }: { readonly columns: ColumnDef<T
 }
 
 function headerOf(columnId: string | undefined): string {
-  const header = screen
-    .getAllByRole("columnheader")
-    .find((cell) => cell.dataset.col === columnId);
+  const header = screen.getAllByRole("columnheader").find((cell) => cell.dataset.col === columnId);
   return header?.textContent ?? `no header for ${columnId}`;
 }
 
