@@ -5,6 +5,7 @@ import type { Category, CollectionStatus, Condition, ShippingMethod } from "../s
 export type CollectionItem = {
   id: string;
   orderId: string | null;
+  orderTitle: string | null;
   itemId: string;
   itemExternalId: number | null;
   itemTitle: string;
@@ -36,7 +37,7 @@ export type CollectionItem = {
 
 export type CollectionItemFormValues = Omit<
   CollectionItem,
-  "createdAt" | "updatedAt" | "itemCategory" | "itemScale"
+  "createdAt" | "updatedAt" | "itemCategory" | "itemScale" | "orderTitle"
 >;
 
 export type CollectionStats = {

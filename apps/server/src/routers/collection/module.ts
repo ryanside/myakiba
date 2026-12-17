@@ -1,6 +1,6 @@
 import { and, arrayContains, asc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
-import { collection, entry_to_item, item, item_release } from "@myakiba/db/schema/figure";
+import { collection, entry_to_item, item, item_release, order } from "@myakiba/db/schema/figure";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -71,6 +71,7 @@ export const Collection = {
       const select = {
         id: collection.id,
         orderId: collection.orderId,
+        orderTitle: order.title,
         itemId: item.id,
         itemExternalId: item.externalId,
         itemTitle: item.title,

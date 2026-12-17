@@ -16,6 +16,7 @@ function pendingViewItem(id: string): CollectionItem {
   return {
     id,
     orderId: null,
+    orderTitle: null,
     itemId: `item-${id}`,
     itemExternalId: null,
     itemTitle: id,

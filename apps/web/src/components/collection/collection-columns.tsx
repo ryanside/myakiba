@@ -263,7 +263,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 420,
+      size: 280,
       meta: {
         skeleton: <Skeleton className="h-6 my-1.5 w-2/3" />,
       },
@@ -334,6 +334,35 @@ export function createCollectionColumns({
       enableResizing: true,
       size: 168,
       meta: {
+        skeleton: <Skeleton className="h-6" />,
+      },
+    },
+    {
+      accessorKey: "orderTitle",
+      id: "orderTitle",
+      header: ({ column }) => (
+        <DataGridColumnHeader title="Order" visibility={true} column={column} />
+      ),
+      cell: ({ row }) => {
+        const { orderId, orderTitle } = row.original;
+        return orderId !== null && orderTitle !== null ? (
+          <RecordLink
+            record={{ kind: "order", id: orderId }}
+            title={orderTitle}
+            className="block w-fit max-w-full truncate hover:underline"
+          >
+            {orderTitle}
+          </RecordLink>
+        ) : (
+          <EmptyValue />
+        );
+      },
+      enableSorting: false,
+      enableHiding: true,
+      enableResizing: true,
+      size: 140,
+      meta: {
+        headerTitle: "Order",
         skeleton: <Skeleton className="h-6" />,
       },
     },

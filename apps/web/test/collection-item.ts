@@ -4,6 +4,7 @@ export function collectionItem(overrides: Partial<CollectionItem> = {}): Collect
   return {
     id: "collection-1",
     orderId: null,
+    orderTitle: null,
     itemId: "item-1",
     itemExternalId: null,
     itemTitle: "Hatsune Miku",
