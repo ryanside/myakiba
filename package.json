@@ -70,12 +70,7 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     },
-    "cheerio-select@2": {
-      "css-what": "8.1.0"
-    },
-    "css-select@5": {
-      "css-what": "8.1.0"
-    }
+    "css-what": "8.1.0"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
