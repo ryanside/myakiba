@@ -1,7 +1,13 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { useState } from "react";
+import { createContext, use, useState } from "react";
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
+
+/**
+ * The popup a suggest input sits in. Its suggestions then open outside that popup, above one that
+ * opens up and below any other, so they cover nothing inside it.
+ */
+export const SuggestionsHost = createContext<HTMLElement | null>(null);
 
 type SuggestInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange"> & {
   value: string;
@@ -25,6 +31,7 @@ export function SuggestInput({
 }: SuggestInputProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
+  const host = use(SuggestionsHost);
   const shown = open && suggestions.some((suggestion) => suggestion !== value.trim());
 
   return (
@@ -60,7 +67,14 @@ export function SuggestInput({
         }}
       />
       <Autocomplete.Portal>
-        <Autocomplete.Positioner align="start" sideOffset={4} className="isolate z-50">
+        <Autocomplete.Positioner
+          anchor={host}
+          side={host?.dataset.side === "top" ? "top" : "bottom"}
+          collisionAvoidance={host ? { side: "none" } : undefined}
+          align="start"
+          sideOffset={4}
+          className="isolate z-50"
+        >
           <Autocomplete.Popup className="max-h-(--available-height) w-(--anchor-width) min-w-36 popup-motion overflow-x-hidden overflow-y-auto overscroll-contain rounded-(--radius-outer) bg-popover p-(--inset) [--inset:--spacing(1)] [--radius-outer:var(--radius-lg)] text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden">
             <Autocomplete.List>
               {(suggestion: string) => (

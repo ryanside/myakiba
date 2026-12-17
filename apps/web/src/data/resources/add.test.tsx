@@ -566,6 +566,102 @@ describe("an account's limits", () => {
   });
 });
 
+describe("a pick of an Item already saved", () => {
+  const refreshed = (picture: string, cleared: number) => async (mfcItemId: number) =>
+    ok({
+      saved: "refreshed",
+      itemId: `item-${mfcItemId}`,
+      mfcItemId,
+      picture,
+      selections: { moved: 0, cleared },
+    });
+
+  const cached = {
+    itemDatabase: ["item-database-items", "add", ["item-1"]],
+    releases: ["itemReleases", "item-1"],
+    item: ["item", 1],
+    orders: ["orders", {}],
+    version: ["version"],
+  } as const;
+
+  async function refetchedAfterPick() {
+    loadExtension([fakePick(1)]);
+    const queryClient = new QueryClient();
+    for (const key of Object.values(cached)) queryClient.setQueryData(key, {});
+    const { draft } = renderIntake({ queryClient });
+    await waitFor(() => expect(draft).toEqual(["item-1"]));
+    return Object.fromEntries(
+      Object.entries(cached).map(([name, key]) => [
+        name,
+        queryClient.getQueryState(key)?.isInvalidated,
+      ]),
+    );
+  }
+
+  test("that refreshed it refetches what an Item Refresh refetches, and shows no toast", async () => {
+    server.uploadAnswer = refreshed("stored", 0);
+
+    expect(await refetchedAfterPick()).toEqual({
+      itemDatabase: true,
+      releases: true,
+      item: true,
+      orders: true,
+      version: false,
+    });
+    expect(toastAdd.mock.calls).toEqual([]);
+  });
+
+  test("that changed nothing refetches only the Item Database", async () => {
+    server.uploadAnswer = async (mfcItemId) =>
+      ok({ saved: "existing", itemId: `item-${mfcItemId}`, mfcItemId });
+
+    expect(await refetchedAfterPick()).toEqual({
+      itemDatabase: true,
+      releases: false,
+      item: false,
+      orders: false,
+      version: false,
+    });
+  });
+
+  test("a refresh that cleared a release choice says so as the Item page's Refresh does", async () => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = refreshed("absent", 1);
+
+    const { draft } = renderIntake();
+
+    await waitFor(() => expect(draft).toEqual(["item-1"]));
+    expect(toastAdd.mock.calls).toEqual([
+      [
+        {
+          type: "warning",
+          title: "Item details refreshed",
+          description:
+            "Release date cleared on 1 item in your collection. Edit it to select a release.",
+        },
+      ],
+    ]);
+  });
+
+  test("a refresh over the picture quota says the new picture was left out", async () => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = refreshed("over_quota", 0);
+
+    const { draft } = renderIntake();
+
+    await waitFor(() => expect(draft).toEqual(["item-1"]));
+    expect(toastAdd.mock.calls).toEqual([
+      [
+        {
+          type: "warning",
+          title: "Item details refreshed without the new picture",
+          description: "Your pictures already take the 2 GB one account can store.",
+        },
+      ],
+    ]);
+  });
+});
+
 describe("pick failure copy", () => {
   test.each([
     "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item",

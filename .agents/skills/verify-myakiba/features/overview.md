@@ -37,7 +37,7 @@ Preconditions:
 
 ## Gotchas
 
-- The command palette searches Orders and Collection Items, not the Item Database. An Item that is only in the Item Database reads `No items matched`, and that option is disabled.
+- The command palette searches Orders, Collection Items, the user's Lists and Settings rows, not the Item Database. An Item that is only in the Item Database reads `No items matched`, and that option is disabled.
 - An Item page is addressed by the MFC id. The item's own id, such as `verifyitem2`, appears only in Add links and wishlist routes.
 - An Item page for an owned Item replaces the two Add links with `Edit collection item`, `Add collection item to List`, `Assign order` and `Delete collection item`.
 - The calendar's month and year live in the URL as `?month=12&year=2026`.

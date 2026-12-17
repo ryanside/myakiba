@@ -380,6 +380,14 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       { status: 200, body: { entries: [] } },
     ],
     [
+      "the command search for her List's and Order's titles",
+      () => call(BOB, "GET", "/search/command?search=Alice"),
+      {
+        status: 200,
+        body: { searchData: { collectionResults: [], orderResults: [], listResults: [] } },
+      },
+    ],
+    [
       "a Collection filter by her Item Entry",
       (held) => call(BOB, "GET", `/collection?entries=${held.entryId}`),
       { status: 200, body: { items: [], totalCount: 0 } },
@@ -802,6 +810,23 @@ test("Bob's Item Refresh renames only his own Item Entries", async () => {
   const { item: bobs } = itemPageSchema.parse(await bodyOf(BOB, "GET", `/item/${MFC_ID}`));
   expect(bobs.entries.map((shown) => shown.name)).toContain("Forged Sculptor");
   expect(bobs.entries.map((shown) => shown.id)).not.toContain(held.entryId);
+});
+
+test("Bob's pick of an MFC id they both hold refreshes only his own Item", async () => {
+  const held = await aliceHolds();
+  const bobs = await ingest(BOB);
+  const before = await aliceSees(held);
+
+  expect(await call(BOB, "POST", "/mfc-items", pageForm(forgedPage, MFC_ID))).toMatchObject({
+    status: 200,
+    body: { saved: "refreshed", itemId: bobs.itemId },
+  });
+
+  expect(await aliceSees(held)).toEqual(before);
+  const { item: shown } = itemPageSchema.parse(await bodyOf(BOB, "GET", `/item/${MFC_ID}`));
+  expect(shown.title).toBe(FORGED_TITLE);
+  expect(shown.entries.map((linked) => linked.name)).toContain("Forged Sculptor");
+  expect(shown.entries.map((linked) => linked.id)).not.toContain(held.entryId);
 });
 
 test("the item database search shows each user only their own Items", async () => {

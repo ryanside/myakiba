@@ -64,7 +64,7 @@ function createSectionColumns({
       cell: ({ getValue }) => getValue() ?? "—",
       size: 150,
       sortDescFirst: false,
-      meta: { headerClassName: "max-[440px]:w-[32.7%]" },
+      meta: { headerClassName: "max-[440px]:w-[32.7%]", cellClassName: "wrap-break-word" },
     },
     {
       id: "itemCount",

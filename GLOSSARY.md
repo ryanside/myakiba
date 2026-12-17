@@ -166,7 +166,7 @@ The part of Order Spend that comes from Order Fees.
 The part of Fee Spend that comes from Shipping Fees on Paid Orders. Paid Orders with free shipping still count when myakiba calculates the number of Orders and any average based on that number.
 
 **Unpaid Costs**:
-The Order Total of each Unpaid Order: its Order Fees and the saved price of each of its Order Items. They are what is still owed, so a date range does not narrow them, and they do not count as Order Spend or Shipping Spend.
+The Order Total of each Unpaid Order: its Order Fees and the saved price of each of its Order Items. They are what is still owed and do not count as Order Spend or Shipping Spend. They include every Unpaid Order on the Dashboard's Overview tab and on Expenses, where a Shop filter narrows them and a date range does not; on the Orders page they include only the Unpaid Orders that the page's filters list, date filters included, and on the Dashboard's Monthly tab they include only the Unpaid Orders whose Order Release Date falls in the month shown.
 _Avoid_: Unpaid commitments, Unpaid
 
 **Scoped Shop Spend**:
@@ -210,7 +210,7 @@ Choosing the MyFigureCollection Item page you are viewing with the Browser Exten
 _Avoid_: Import, bookmark
 
 **Add to item database**:
-Saving a Pick: myakiba reads the picked page and adds its Item to your Item Database, or reuses your Item already there. It never reuses or changes another user's Item for the same page, and it creates no Collection Item.
+Saving a Pick: myakiba reads the picked page and adds its Item to your Item Database, or updates your Item already there as an Item Refresh. It never reuses or changes another user's Item for the same page, and it creates no Collection Item.
 _Avoid_: Sync Items, Add to collection when only Items are being added to the Item Database
 
 **Add to collection**:
