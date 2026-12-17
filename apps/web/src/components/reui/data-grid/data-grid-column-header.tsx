@@ -296,6 +296,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
                   checked={columnVisibility[col.id] ?? col.getIsVisible()}
                   onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => col.toggleVisibility(!!value)}
+                  className="capitalize"
                 >
                   {columnTitle(col)}
                 </DropdownMenuCheckboxItem>

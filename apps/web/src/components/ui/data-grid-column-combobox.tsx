@@ -72,6 +72,7 @@ export function DataGridColumnCombobox<TData>({
                     onSelect={() => {
                       column.toggleVisibility(!isVisible);
                     }}
+                    className="capitalize"
                   >
                     <HugeiconsIcon
                       icon={Tick02Icon}
