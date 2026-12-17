@@ -149,7 +149,7 @@ const answers = [
   [
     "update",
     "PUT",
-    "/order-1",
+    "/order-1?today=2026-06-15",
     { order: { title: "Renamed" }, cascadeOptions: [] },
     200,
     "Order updated successfully",
@@ -157,7 +157,7 @@ const answers = [
   [
     "update another user's order",
     "PUT",
-    "/order-3",
+    "/order-3?today=2026-06-15",
     { order: { title: "x" }, cascadeOptions: [] },
     404,
     "Order not found",
@@ -165,7 +165,7 @@ const answers = [
   [
     "fill",
     "PUT",
-    "/fill",
+    "/fill?today=2026-06-15",
     { orderIds: ["order-1"], fill: { field: "status", value: "Shipped" } },
     200,
     "Orders filled successfully",
@@ -173,7 +173,7 @@ const answers = [
   [
     "fill another user's order",
     "PUT",
-    "/fill",
+    "/fill?today=2026-06-15",
     { orderIds: ["order-3"], fill: { field: "status", value: "Shipped" } },
     404,
     "One or more orders not found",
@@ -303,14 +303,14 @@ const foreignIdWrites = [
   [
     "fill an own and another user's order",
     "PUT",
-    "/fill",
+    "/fill?today=2026-06-15",
     { orderIds: ["order-1", "order-3"], fill: { field: "paid", value: true } },
     "One or more orders not found",
   ],
   [
     "fill only another user's order",
     "PUT",
-    "/fill",
+    "/fill?today=2026-06-15",
     { orderIds: ["order-3"], fill: { field: "paid", value: true } },
     "One or more orders not found",
   ],
@@ -410,7 +410,7 @@ const repeatedIdWrites = [
   [
     "fill",
     "PUT",
-    "/fill",
+    "/fill?today=2026-06-15",
     { orderIds: ["order-2", "order-2"], fill: { field: "paid", value: true } },
     "Orders filled successfully",
     { orders: ["order-1", "order-2", "order-3"], items: fixtureItems },
@@ -471,7 +471,7 @@ const emptyListWrites = [
   [
     "fill",
     "PUT",
-    "/fill",
+    "/fill?today=2026-06-15",
     { orderIds: [], fill: { field: "paid", value: true } },
     "One or more orders not found",
   ],
@@ -531,11 +531,15 @@ describe("Paid on an Order", () => {
     return body as T;
   };
   const setPaid = (orderId: string, paid: boolean, cascadeOptions: string[]) =>
-    call("PUT", `/${orderId}`, JSON.stringify({ order: { paid }, cascadeOptions }));
+    call(
+      "PUT",
+      `/${orderId}?today=2026-06-15`,
+      JSON.stringify({ order: { paid }, cascadeOptions }),
+    );
   const fillPaid = (orderId: string, paid: boolean) =>
     call(
       "PUT",
-      "/fill",
+      "/fill?today=2026-06-15",
       JSON.stringify({ orderIds: [orderId], fill: { field: "paid", value: paid } }),
     );
 

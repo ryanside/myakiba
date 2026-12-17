@@ -90,17 +90,21 @@ describe("a kanban Paid write", () => {
   }
 
   test("sets Paid on the Order and every Order Item through an Order fill", async () => {
-    const sent: { url: string; method: string; body: unknown }[] = [];
+    const sent: { path: string; method: string; body: unknown }[] = [];
     answerWith(async (...args: Parameters<typeof fetch>) => {
       const request = new Request(...args);
-      sent.push({ url: request.url, method: request.method, body: await request.json() });
+      sent.push({
+        path: new URL(request.url).pathname,
+        method: request.method,
+        body: await request.json(),
+      });
       return Response.json("Order updated successfully");
     });
 
     expect(await markPaid(true)).toEqual([]);
     expect(sent).toEqual([
       {
-        url: expect.stringMatching(/\/api\/orders\/fill$/),
+        path: "/api/orders/fill",
         method: "PUT",
         body: { orderIds: ["od-alpha"], fill: { field: "paid", value: true } },
       },

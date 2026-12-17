@@ -9,6 +9,7 @@ import {
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
+import { todayQuerySchema } from "@/lib/reached-dates";
 import {
   mergeDraftBodySchema,
   newOrderDraftBodySchema,
@@ -52,14 +53,22 @@ const ordersRouter = privateApi("/orders")
       orderIds: idListSchema.optional(),
     }),
   })
-  .put("/fill", (ctx) => serve(ctx, Orders.fill, ctx.body), { body: fillOrdersBodySchema })
-  .put("/:orderId", (ctx) => serve(ctx, Orders.update, { ...ctx.params, ...ctx.body }), {
-    params: orderIdParamSchema,
-    body: z.strictObject({
-      order: orderEditSchema,
-      cascadeOptions: cascadeOptionsSchema,
-    }),
+  .put("/fill", (ctx) => serve(ctx, Orders.fill, { ...ctx.body, ...ctx.query }), {
+    body: fillOrdersBodySchema,
+    query: todayQuerySchema,
   })
+  .put(
+    "/:orderId",
+    (ctx) => serve(ctx, Orders.update, { ...ctx.params, ...ctx.body, ...ctx.query }),
+    {
+      params: orderIdParamSchema,
+      query: todayQuerySchema,
+      body: z.strictObject({
+        order: orderEditSchema,
+        cascadeOptions: cascadeOptionsSchema,
+      }),
+    },
+  )
   .delete("/", (ctx) => serve(ctx, Orders.remove, ctx.body), {
     body: z.object({ orderIds: idListSchema }),
   })
