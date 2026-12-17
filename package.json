@@ -69,6 +69,12 @@
     "@better-auth/core": "1.7.16",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
+    },
+    "cheerio-select@2": {
+      "css-what": "8.1.0"
+    },
+    "css-select@5": {
+      "css-what": "8.1.0"
     }
   },
   "lint-staged": {
