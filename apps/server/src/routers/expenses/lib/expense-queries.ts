@@ -115,7 +115,6 @@ export function realizedOrderDateWithPrecisionSql() {
   END`;
 }
 
-/** "undated" keeps only rows with no Realized Expense Date and ignores the range. */
 type DateMode = "total" | "series" | "undated";
 
 function dateWhere(dateSql: ReturnType<typeof sql>, filters: ExpenseFilters, mode: DateMode) {
@@ -351,7 +350,6 @@ export function getOrderAggregates(
     .where(paidOrderWhere(userId, filters, "total"));
 }
 
-/** The paid Spend a date range leaves out because it has no date; 0 when no range applies. */
 export async function getUndatedSpend(
   tx: ReadTx,
   userId: string,
