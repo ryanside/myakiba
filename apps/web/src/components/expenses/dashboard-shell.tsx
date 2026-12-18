@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { Currency } from "@myakiba/contracts/shared/types";
+import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,6 +51,23 @@ export function ExpensePanel({
       </FrameHeader>
       <FramePanel className={panelClassName}>{children}</FramePanel>
     </Frame>
+  );
+}
+
+export function UndatedSpendNote({
+  amount,
+  currency,
+  locale,
+}: {
+  readonly amount: number;
+  readonly currency: Currency;
+  readonly locale: string;
+}): ReactNode {
+  if (amount <= 0) return null;
+  return (
+    <p className="animate-data-in text-xs text-muted-foreground tabular-nums">
+      {formatCurrencyFromMinorUnits(amount, currency, locale)} not included (no date)
+    </p>
   );
 }
 
