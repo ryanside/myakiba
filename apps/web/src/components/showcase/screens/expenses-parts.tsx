@@ -99,14 +99,16 @@ function ticksUpTo(max: number): number[] {
 export function MonthlyBars({
   months,
   maxLabels,
+  now,
 }: {
   readonly months: readonly MonthSpend[];
   readonly maxLabels: number;
+  readonly now: Date;
 }) {
   const ticks = ticksUpTo(Math.max(...months.map((m) => m.spend)));
   const top = ticks.at(-1) ?? 1;
   const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
-  const firstYear = new Date().getFullYear() - 2;
+  const firstYear = now.getFullYear() - 2;
   const every = Math.ceil(months.length / maxLabels);
   return (
     <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-2 pt-1.5 text-xs text-muted-foreground tabular-nums">

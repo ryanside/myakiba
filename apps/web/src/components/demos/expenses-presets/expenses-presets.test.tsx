@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { ExpensesFilters } from "@/components/expenses/filters";
 import { Screen } from "@/components/showcase/screens/expenses";
@@ -11,10 +11,7 @@ Object.defineProperty(document, "fonts", {
   value: { status: "loaded", ready: Promise.resolve() },
 });
 
-afterEach(() => {
-  cleanup();
-  setSystemTime();
-});
+afterEach(cleanup);
 
 function pagePresets(): string[] {
   render(
@@ -38,7 +35,6 @@ function shownPresets(container: HTMLElement): string[] {
 }
 
 test("the demo and the Expenses screen show the page's presets and its monthly bars, and ask the server nothing", () => {
-  setSystemTime(new Date(2031, 5, 15));
   const fetchSpy = spyOn(globalThis, "fetch");
   const presets = pagePresets();
   expect(presets).toEqual(["This year", "Last year", "All time"]);
@@ -48,7 +44,7 @@ test("the demo and the Expenses screen show the page's presets and its monthly b
   expect(demo.container.querySelectorAll("[data-bar]").length).toBe(12);
   cleanup();
 
-  const page = render(<Screen />);
+  const page = render(<Screen now={new Date(2031, 5, 15)} />);
   expect(shownPresets(page.container)).toEqual(presets);
   expect(page.container.querySelectorAll("[data-bar]").length).toBe(36);
   expect(page.container.textContent).toContain("Feb 29");

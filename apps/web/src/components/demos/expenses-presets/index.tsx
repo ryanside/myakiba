@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point } from "@/components/stageshow/kit";
 import {
@@ -42,6 +43,7 @@ async function script(a: Act<S>): Promise<void> {
 }
 
 export function ExpensesPresetsDemo({ theme }: DemoProps) {
+  const now = useMemo(() => new Date(), []);
   return (
     <Stage<S>
       width={960}
@@ -65,6 +67,7 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
                 key={s.range}
                 months={MONTHS_IN[s.range]}
                 maxLabels={layout === "wide" ? 12 : COMPACT_MAX_LABELS[s.range]}
+                now={now}
               />
             </div>
           </div>

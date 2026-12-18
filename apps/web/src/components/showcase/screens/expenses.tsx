@@ -60,7 +60,7 @@ function KpiStrip() {
 }
 
 /** The page the app shows at /expenses, under the app frame. */
-export function Screen() {
+export function Screen({ now }: { readonly now: Date }) {
   return (
     <div className="mx-auto flex max-w-[88rem] flex-col gap-8">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -79,7 +79,7 @@ export function Screen() {
         <KpiStrip />
         <div className="relative -mx-3 flex h-[280px] flex-col">
           <div className={cn("relative grow overflow-hidden rounded-2xl p-3", DATA_LAYER)}>
-            <MonthlyBars months={MONTHS_IN[RANGE]} maxLabels={18} />
+            <MonthlyBars months={MONTHS_IN[RANGE]} maxLabels={18} now={now} />
           </div>
         </div>
         <ShopsAndCategories />
