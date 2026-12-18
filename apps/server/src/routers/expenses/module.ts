@@ -54,11 +54,7 @@ export const Expenses = {
   ),
 
   collection: query(
-    {
-      action: "get_expenses_collection",
-      failure: "Failed to get collection expenses",
-      snapshot: true,
-    },
+    { action: "get_expenses_collection", failure: "Failed to get collection expenses" },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
@@ -82,7 +78,7 @@ export const Expenses = {
   ),
 
   orders: query(
-    { action: "get_expenses_orders", failure: "Failed to get order expenses", snapshot: true },
+    { action: "get_expenses_orders", failure: "Failed to get order expenses" },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
@@ -106,7 +102,7 @@ export const Expenses = {
   ),
 
   shipping: query(
-    { action: "get_expenses_shipping", failure: "Failed to get expenses shipping", snapshot: true },
+    { action: "get_expenses_shipping", failure: "Failed to get expenses shipping" },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
