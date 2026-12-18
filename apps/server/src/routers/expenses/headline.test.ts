@@ -123,6 +123,7 @@ beforeAll(async () => {
 type Tab = "collection" | "orders" | "shipping";
 type Body = {
   readonly headline: { readonly spend: number };
+  readonly breakdown: readonly { readonly key?: string; readonly value?: number }[];
   readonly summary: { readonly spend: number };
   readonly months: readonly { readonly month: string; readonly spend: number }[];
 };
@@ -168,6 +169,19 @@ describe("one Spend headline across a year boundary", () => {
         orders.headline.spend,
       );
       expect(shipping.summary.spend).toBeLessThanOrEqual(orders.summary.spend);
+    }
+  });
+
+  test("an Order Item counts in its Order's year, so Collection, Fee Spend and paid Order Items not yet Owned make the headline", async () => {
+    const paidNotOwned = { lastYear: 0, thisYear: 22_000, allTime: 22_000 };
+    for (const [preset, query] of Object.entries(PRESETS)) {
+      const { collection: collectionTab, orders } = await tabs(query);
+      const feeSpend = orders.breakdown
+        .filter((row) => row.key !== "orderItems")
+        .reduce((total, row) => total + (row.value ?? 0), 0);
+      expect(
+        collectionTab.summary.spend + feeSpend + paidNotOwned[preset as keyof typeof paidNotOwned],
+      ).toBe(orders.headline.spend);
     }
   });
 

@@ -85,7 +85,7 @@ function ownItemDateSql(): SQL<string | null> {
 }
 
 function realizedItemDateSql(): SQL {
-  return sql`COALESCE(${collection.paymentDate}, ${collection.collectionDate}, ${collection.shippingDate}, ${collection.orderDate}, ${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
+  return sql`CASE WHEN ${collection.orderId} IS NULL THEN ${ownItemDateSql()} ELSE ${realizedOrderDateSql()} END`;
 }
 
 function inRange(day: SQL, filters: ExpenseFilters): SQL | undefined {

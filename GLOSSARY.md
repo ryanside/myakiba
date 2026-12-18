@@ -173,7 +173,7 @@ _Avoid_: Unpaid commitments, Unpaid
 Spend assigned to a Shop in one Expense Scope. Collection uses the Collection Item's Shop; Orders and Shipping use the Order's Shop, and a blank Shop is shown as Unassigned.
 
 **Realized Expense Date**:
-For an Order, the Realized Expense Date is the first available Payment Date, Collection Date, Shipping Date, Order Date, or Order Release Date, checked in that order. A Collection Item checks its own first four dates in the same order, then all five dates on its linked Order.
+For an Order, the Realized Expense Date is the first available Payment Date, Collection Date, Shipping Date, Order Date, or Order Release Date, checked in that order. A Collection Item outside an Order checks its own Payment Date, Collection Date, Shipping Date, and Order Date in that order. An Order Item takes its Order's Realized Expense Date because Paid belongs to the Order, so its Spend counts on the same day as the Order's.
 _Avoid_: Transaction date
 
 **Undated Spend**:
