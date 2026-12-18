@@ -1,0 +1,58 @@
+.mk-expenses-presets .ss-stage {
+  overflow: hidden;
+  background: transparent;
+}
+
+.mk-expenses-presets .mk-expenses-presets-win {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 880px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-win {
+  top: 32px;
+  left: 24px;
+  width: 310px;
+}
+
+.mk-expenses-presets .mk-expenses-presets-body {
+  min-height: 480px;
+  padding: 20px 28px;
+  font-family: var(--font-sans);
+}
+
+.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-body {
+  min-height: 420px;
+  padding: 18px;
+}
+
+.mk-expenses-presets .mk-expenses-presets-chart {
+  height: 200px;
+}
+
+.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-chart {
+  height: 180px;
+}
+
+.mk-expenses-presets
+  .ss-stage[data-layout="compact"]
+  .mk-expenses-presets-chart
+  > div
+  > div:last-child
+  > span:last-child {
+  justify-content: flex-end;
+}
+
+.mk-expenses-presets [data-bar] {
+  transform-origin: bottom;
+  animation: mk-expenses-presets-grow 500ms cubic-bezier(0, 0.7, 0.5, 1) backwards;
+  animation-delay: calc(var(--i) * 50ms);
+}
+
+@keyframes mk-expenses-presets-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
