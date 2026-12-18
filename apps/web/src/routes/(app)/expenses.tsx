@@ -76,11 +76,11 @@ function RouteComponent(): ReactNode {
   );
   const clearFilters = useCallback((): void => {
     navigate({
-      search: { tab: tab === "collection" ? undefined : tab },
+      search: { range: search.range, tab: tab === "collection" ? undefined : tab },
       replace: true,
       resetScroll: false,
     });
-  }, [navigate, tab]);
+  }, [navigate, search.range, tab]);
   const setTab = useCallback(
     (nextTab: ExpenseScope): void => {
       navigate({

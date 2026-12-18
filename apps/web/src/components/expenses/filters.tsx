@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-export const EXPENSE_RANGES = ["this-year", "last-year", "all-time"] as const;
+const EXPENSE_RANGES = ["this-year", "last-year", "all-time"] as const;
 export type ExpenseRange = (typeof EXPENSE_RANGES)[number];
 
 const RANGE_LABELS = {
@@ -74,7 +74,7 @@ export function ExpensesFilters({
   onClear,
 }: ExpensesFiltersProps): ReactNode {
   const selectedShops = new Set(filters.shop);
-  const hasActiveFilters = Boolean(filters.range || filters.shop?.length);
+  const hasShops = Boolean(filters.shop?.length);
 
   const handleRangeChange = (values: string[]): void => {
     const range = EXPENSE_RANGES.find((item) => item === values.at(-1));
@@ -144,7 +144,7 @@ export function ExpensesFilters({
           </DropdownMenuContent>
         </DropdownMenu>
       </Field>
-      {hasActiveFilters ? (
+      {hasShops ? (
         <Button type="button" variant="ghost" onClick={onClear} className="text-muted-foreground">
           <HugeiconsIcon icon={FilterResetIcon} data-icon="inline-start" />
           <span className="max-md:sr-only">Reset Filters</span>
