@@ -6216,6 +6216,15 @@
         "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
       ]
+    },
+    {
+      "fix": "6961843293a9e7a9c44bba488337da635617b4b9",
+      "bug": "An Add page row kept a release it had chosen after an Item Refresh deleted that release, so every save of the row was refused with ReleaseNotOfItem until the collector chose again or removed the row.",
+      "test": "apps/web/src/components/add/row-release.test.tsx",
+      "fixed": [
+        "a row drops a chosen release its Item no longer has, and saves as a fresh row does",
+        "a row drops its chosen release when a pick refreshes its Item and deletes that release"
+      ]
     }
   ],
   "lint": [
