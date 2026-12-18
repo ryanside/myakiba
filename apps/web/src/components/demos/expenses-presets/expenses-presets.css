@@ -40,7 +40,7 @@
   .ss-stage[data-layout="compact"]
   .mk-expenses-presets-chart
   > div
-  > div:last-child
+  > div:last-child:not([data-by-year])
   > span:last-child {
   justify-content: flex-end;
 }

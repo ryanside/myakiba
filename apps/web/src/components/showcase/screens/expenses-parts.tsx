@@ -156,7 +156,7 @@ export function MonthlyBars({
         </div>
       </div>
       <div />
-      <div className="flex">
+      <div className="flex" data-by-year={byYear || undefined}>
         {bars.map((bar, i) => (
           <span key={bar.key} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
             {(bars.length - 1 - i) % every === 0 ? bar.label : null}
