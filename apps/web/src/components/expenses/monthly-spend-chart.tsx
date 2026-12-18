@@ -43,7 +43,6 @@ export function MonthlySpendChart({
   readonly locale: string;
 }): ReactNode {
   const isEmpty = !isLoading && months.every((month) => month.spend === 0);
-  const oneYear = new Set(months.map((month) => month.month.slice(0, 4))).size <= 1;
   const bars = byYear
     ? spendByYear(months)
     : months.map(({ month, spend }) => ({ period: month, spend }));
@@ -62,7 +61,7 @@ export function MonthlySpendChart({
             <EvilBarChart.Grid />
             <EvilBarChart.XAxis
               dataKey="period"
-              tickFormatter={(period: string) => periodLabel(period, oneYear ? "MMM" : "MMM yy")}
+              tickFormatter={(period: string) => periodLabel(period, "MMM")}
             />
             <EvilBarChart.YAxis tickFormatter={(value) => money(Number(value), true)} />
             {isLoading ? null : (

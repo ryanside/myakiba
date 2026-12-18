@@ -108,7 +108,6 @@ export function MonthlyBars({
   readonly now: Date;
 }) {
   const firstYear = now.getFullYear() - 2;
-  const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
   const bars = byYear
     ? [...Map.groupBy(months, (m) => Math.floor(m.index / 12))].map(([year, inYear]) => ({
         key: year,
@@ -118,10 +117,7 @@ export function MonthlyBars({
     : months.map((m) => ({
         key: m.index,
         spend: m.spend,
-        label: format(
-          new Date(firstYear + Math.floor(m.index / 12), m.index % 12),
-          oneYear ? "MMM" : "MMM yy",
-        ),
+        label: format(new Date(firstYear + Math.floor(m.index / 12), m.index % 12), "MMM"),
       }));
   const ticks = ticksUpTo(Math.max(...bars.map((bar) => bar.spend)));
   const top = ticks.at(-1) ?? 1;
