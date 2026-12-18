@@ -4,23 +4,10 @@ import type { ExpenseFilters, ExpensesOrdersResponse } from "@myakiba/contracts/
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
-import type { ChartOption } from "@/components/expenses/dashboard-shell";
-import { ChartSelector, KpiStrip } from "@/components/expenses/dashboard-shell";
+import { KpiStrip } from "@/components/expenses/dashboard-shell";
+import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
 import { Breakdown } from "./breakdown";
-import { OrderSummary } from "./order-summary";
-import { OrderSpendingByPeriod } from "./charts/order-spending-by-period";
-import { CumulativeOrderSpending } from "./charts/cumulative-order-spending";
-import { AverageOrderCostsByPeriod } from "./charts/average-order-costs-by-period";
-import { AverageOrderCostsToDate } from "./charts/average-order-costs-to-date";
-
-const options = [
-  { value: "cumulative", label: "Cumulative" },
-  { value: "period", label: "Spending by Period" },
-  { value: "average-period", label: "Average Costs by Period" },
-  { value: "average-to-date", label: "Average Costs to Date" },
-] as const satisfies readonly ChartOption<string>[];
-export type OrdersChart = (typeof options)[number]["value"];
 
 export default function OrdersTab({
   data,
@@ -30,8 +17,6 @@ export default function OrdersTab({
   currency,
   locale,
   dateFormat,
-  chart,
-  onChartChange,
 }: {
   readonly data: ExpensesOrdersResponse | undefined;
   readonly isLoading: boolean;
@@ -40,61 +25,7 @@ export default function OrdersTab({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
-  readonly chart: OrdersChart;
-  readonly onChartChange: (chart: OrdersChart) => void;
 }): ReactNode {
-  const selector = <ChartSelector value={chart} options={options} onValueChange={onChartChange} />;
-  let chartNode: ReactNode;
-  switch (chart) {
-    case "period":
-      chartNode = (
-        <OrderSpendingByPeriod
-          data={data?.spendingByPeriod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    case "cumulative":
-      chartNode = (
-        <CumulativeOrderSpending
-          data={data?.cumulativeSpending ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    case "average-period":
-      chartNode = (
-        <AverageOrderCostsByPeriod
-          data={data?.averageCostsByPeriod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    case "average-to-date":
-      chartNode = (
-        <AverageOrderCostsToDate
-          data={data?.averageCostsToDate ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    default: {
-      const exhaustive: never = chart;
-      chartNode = exhaustive;
-    }
-  }
   const unpaidValue = formatCurrencyFromMinorUnits(data?.kpis.unpaidCosts ?? 0, currency, locale);
   const paidOrdersSearch = {
     paid: true,
@@ -115,13 +46,13 @@ export default function OrdersTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid items-stretch gap-x-10 gap-y-6 lg:grid-cols-3">
-        <OrderSummary data={data} isLoading={isLoading} currency={currency} locale={locale} />
-        <div className="min-w-0 lg:col-span-2">{chartNode}</div>
-      </div>
       <KpiStrip
         isLoading={isLoading}
         items={[
+          {
+            title: "Order Spend",
+            value: formatCurrencyFromMinorUnits(data?.summary.spend ?? 0, currency, locale),
+          },
           {
             title: "Paid Orders",
             value: (
@@ -155,6 +86,14 @@ export default function OrdersTab({
             ),
           },
         ]}
+      />
+      <MonthlySpendChart
+        label="Order Spend by month"
+        months={data?.months ?? []}
+        isLoading={isLoading}
+        emptyMessage="No dated Order Spend."
+        currency={currency}
+        locale={locale}
       />
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

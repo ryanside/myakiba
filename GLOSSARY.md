@@ -146,7 +146,7 @@ A Wishlist Release Filter for Items whose latest Item Release has a released-fro
 One of three expense views: Collection, Orders, or Shipping. Each has its own rules for what counts, which Shop to use, and how averages work, so totals from different views can overlap.
 
 **Spend**:
-Money that an Expense Scope counts as spent, which is money paid. Unpaid Costs are shown separately and never count as Spend.
+Money paid: the Order Total of each Paid Order plus the saved price of each Collection Item outside an Order, so each paid amount counts once. The Expenses page shows this total as one Spend headline. When no Shop is chosen, its Collection, Orders, and Shipping tabs each show one Expense Scope's part of Spend (Collection Spend, Order Spend, and Shipping Spend); with a Shop chosen, each tab keeps its own Scoped Shop Spend rule, so Collection Spend need not be part of the headline. Unpaid Costs are shown separately and never count as Spend.
 _Avoid_: Cost, Spending, Total Spent when referring to this exact number
 
 **Collection Spend**:
@@ -173,7 +173,7 @@ _Avoid_: Unpaid commitments, Unpaid
 Spend assigned to a Shop in one Expense Scope. Collection uses the Collection Item's Shop; Orders and Shipping use the Order's Shop, and a blank Shop is shown as Unassigned.
 
 **Realized Expense Date**:
-For an Order, the Realized Expense Date is the first available Payment Date, Collection Date, Shipping Date, Order Date, or Order Release Date, checked in that order. A Collection Item checks its own first four dates in the same order, then all five dates on its linked Order.
+For an Order, the Realized Expense Date is the first available Payment Date, Collection Date, Shipping Date, Order Date, or Order Release Date, checked in that order. A Collection Item outside an Order checks its own Payment Date, Collection Date, Shipping Date, and Order Date in that order. An Order Item takes its Order's Realized Expense Date because Paid belongs to the Order, so its Spend counts on the same day as the Order's.
 _Avoid_: Transaction date
 
 **Undated Spend**:

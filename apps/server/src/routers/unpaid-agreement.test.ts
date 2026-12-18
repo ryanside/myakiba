@@ -265,16 +265,11 @@ type Dashboard = {
 };
 type CollectionList = { readonly totalValue: number; readonly paidItemCount: number };
 type ExpensesCollection = {
-  readonly summary: {
-    readonly spend: number;
-    readonly orderLinked: { readonly spend: number };
-    readonly standalone: { readonly spend: number };
-  };
+  readonly headline: { readonly spend: number };
+  readonly summary: { readonly spend: number };
   readonly kpis: { readonly averageItemCost: number };
   readonly breakdown: readonly { readonly spend: number }[];
-  readonly spendingByPeriod: readonly { readonly collectionItems: number }[];
-  readonly averageCostByPeriod: readonly { readonly collectionItems: number }[];
-  readonly averageCostToDate: readonly { readonly collectionItems: number }[];
+  readonly months: readonly { readonly spend: number }[];
 };
 type AnalyticsOverview = {
   readonly analytics: {
@@ -298,11 +293,9 @@ type OrdersList = {
   readonly unpaidCosts: number;
 };
 type ExpensesOrders = {
-  readonly summary: {
-    readonly spend: number;
-    readonly orderItems: { readonly spend: number };
-    readonly fees: { readonly spend: number };
-  };
+  readonly headline: { readonly spend: number };
+  readonly summary: { readonly spend: number };
+  readonly breakdown: readonly { readonly key: string; readonly value: number }[];
   readonly kpis: {
     readonly paidOrderCount: number;
     readonly orderItemCount: number;
@@ -358,11 +351,15 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   test("Expenses counts the Paid Order's items and fees as Order Spend, and one Paid Order and one Unpaid Order", async () => {
     const orders = await get<OrdersList>(mixed, "/orders?limit=10");
     const expenses = await get<ExpensesOrders>(mixed, "/expenses/orders");
+    const costOf = (keep: (key: string) => boolean) =>
+      expenses.breakdown
+        .filter((row) => keep(row.key))
+        .reduce((total, row) => total + row.value, 0);
 
     expect({
       orderSpend: expenses.summary.spend,
-      orderItemSpend: expenses.summary.orderItems.spend,
-      feeSpend: expenses.summary.fees.spend,
+      orderItemSpend: costOf((key) => key === "orderItems"),
+      feeSpend: costOf((key) => key !== "orderItems"),
       orderItemCount: expenses.kpis.orderItemCount,
       paidOrderCount: expenses.kpis.paidOrderCount,
       unpaidOrderCount: expenses.kpis.unpaidOrderCount,
@@ -494,8 +491,8 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
     const { analytics: origins } = await get<AnalyticsSection>(ownedUnpaid, "/analytics/origins");
     const { analytics: shops } = await get<AnalyticsSection>(ownedUnpaid, "/analytics/shops");
     const { analytics: scales } = await get<AnalyticsSection>(ownedUnpaid, "/analytics/scales");
-    const sum = (rows: readonly { readonly collectionItems: number }[]) =>
-      rows.reduce((total, row) => total + row.collectionItems, 0);
+    const sum = (rows: readonly { readonly spend: number }[]) =>
+      rows.reduce((total, row) => total + row.spend, 0);
 
     expect({
       collectionPage: collectionPage.totalValue,
@@ -503,9 +500,8 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
       dashboardUnpaidCosts: dashboard.unpaidCosts,
       dashboardTotalSpent: dashboard.collectionStats.totalSpent,
       expenses: expenses.summary.spend,
-      expensesOrderLinked: expenses.summary.orderLinked.spend,
-      expensesStandalone: expenses.summary.standalone.spend,
-      expensesByPeriod: sum(expenses.spendingByPeriod),
+      expensesHeadline: expenses.headline.spend,
+      expensesByMonth: sum(expenses.months),
       expensesByCategory: expenses.breakdown.map((row) => row.spend),
       expenseShops: expenseShops.items.map((row) => row.spend),
       analyticsOrigins: analytics.entries
@@ -522,9 +518,8 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
       dashboardUnpaidCosts: 30_500,
       dashboardTotalSpent: 8000,
       expenses: 8000,
-      expensesOrderLinked: 0,
-      expensesStandalone: 8000,
-      expensesByPeriod: 8000,
+      expensesHeadline: 8000,
+      expensesByMonth: 8000,
       expensesByCategory: [8000],
       expenseShops: [8000],
       analyticsOrigins: [8000],
@@ -545,11 +540,7 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
     expect(orderTotal).toBe(30_500);
     expect(orders.totalSpent + orders.unpaidCosts).toBe(orderTotal);
     expect(orderExpenses.summary.spend + orderExpenses.kpis.unpaidCosts).toBe(orderTotal);
-    expect(
-      collectionExpenses.summary.orderLinked.spend +
-        orderExpenses.summary.fees.spend +
-        orderExpenses.kpis.unpaidCosts,
-    ).toBe(orderTotal);
+    expect(collectionExpenses.headline.spend).toBe(orderExpenses.summary.spend + 8000);
   });
 
   test("averages divide Collection Spend by the paid items it sums", async () => {
@@ -561,21 +552,15 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
         get<AnalyticsSection>(ownedUnpaid, `/analytics/${name}`),
       ),
     );
-    const nonZero = (rows: readonly { readonly collectionItems: number }[]) =>
-      rows.map((row) => row.collectionItems).filter((value) => value > 0);
 
     expect({
       collectionPagePaidItems: collectionPage.paidItemCount,
       expenses: expenses.kpis.averageItemCost,
-      expensesByPeriod: nonZero(expenses.averageCostByPeriod),
-      expensesToDate: nonZero(expenses.averageCostToDate),
       expenseShops: expenseShops.items.map((row) => row.averageItemCost),
       analyticsSections: sections.map(({ analytics }) => analytics.kpis.averageSpent),
     }).toEqual({
       collectionPagePaidItems: 1,
       expenses: 8000,
-      expensesByPeriod: [8000],
-      expensesToDate: [8000],
       expenseShops: [8000],
       analyticsSections: [8000, 8000, 8000],
     });

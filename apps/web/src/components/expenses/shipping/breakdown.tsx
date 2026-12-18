@@ -29,21 +29,8 @@ export function Breakdown({
         label: entry.method,
         color:
           EXPENSE_CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ?? EXPENSE_CHART_COLORS[0],
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{entry.method}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {formatCurrencyFromMinorUnits(entry.spend, currency, locale)}
-              </span>
-              <span className="tabular-nums text-background/70">
-                {entry.percentage.toFixed(1)}%
-              </span>
-            </p>
-          </div>
-        ),
       })),
-    [currency, data?.breakdown, locale],
+    [data?.breakdown],
   );
   return (
     <ExpensePanel title="Spend by method" className="min-h-80" panelClassName="flex flex-col gap-3">

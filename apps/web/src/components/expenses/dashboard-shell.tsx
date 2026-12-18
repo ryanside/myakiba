@@ -2,28 +2,8 @@ import type { ReactNode } from "react";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-
-export interface ChartOption<TValue extends string> {
-  readonly label: string;
-  readonly value: TValue;
-}
-
-interface ChartLegendItem<TKey extends string> {
-  readonly color: string;
-  readonly key: TKey;
-  readonly label: string;
-}
 
 export function ExpensePanel({
   title,
@@ -54,7 +34,33 @@ export function ExpensePanel({
   );
 }
 
-export function UndatedSpendNote({
+export function SpendHeadline({
+  headline,
+  isLoading,
+  currency,
+  locale,
+}: {
+  readonly headline: { readonly spend: number; readonly undatedSpend: number } | undefined;
+  readonly isLoading: boolean;
+  readonly currency: Currency;
+  readonly locale: string;
+}): ReactNode {
+  return (
+    <div className="flex flex-col gap-1" aria-busy={isLoading}>
+      <p className="eyebrow">Spend</p>
+      {isLoading ? (
+        <Skeleton className="my-1 h-9 w-48" />
+      ) : (
+        <p className="display animate-data-in text-4xl font-medium tabular-nums">
+          {formatCurrencyFromMinorUnits(headline?.spend ?? 0, currency, locale)}
+        </p>
+      )}
+      <UndatedSpendNote amount={headline?.undatedSpend ?? 0} currency={currency} locale={locale} />
+    </div>
+  );
+}
+
+function UndatedSpendNote({
   amount,
   currency,
   locale,
@@ -94,123 +100,6 @@ export function KpiStrip({
             )}
           </div>
         ))}
-      </FramePanel>
-    </Frame>
-  );
-}
-
-export function ChartSelector<TValue extends string>({
-  value,
-  options,
-  onValueChange,
-}: {
-  readonly value: TValue;
-  readonly options: readonly ChartOption<TValue>[];
-  readonly onValueChange: (value: TValue) => void;
-}): ReactNode {
-  return (
-    <Select
-      value={value}
-      onValueChange={(nextValue) => {
-        if (nextValue !== null) onValueChange(nextValue);
-      }}
-    >
-      <SelectTrigger className="w-full sm:w-44" aria-label="Select chart">
-        <SelectValue>{options.find((option) => option.value === value)?.label}</SelectValue>
-      </SelectTrigger>
-      <SelectContent align="end">
-        <SelectGroup>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-}
-
-export function ChartSeriesLegend<TKey extends string>({
-  items,
-  visibleKeys,
-  onToggle,
-}: {
-  readonly items: readonly ChartLegendItem<TKey>[];
-  readonly visibleKeys?: ReadonlySet<TKey>;
-  readonly onToggle?: (key: TKey) => void;
-}): ReactNode {
-  return (
-    <div className="flex flex-wrap items-center gap-1" aria-label="Chart series">
-      {items.map((item) => {
-        const visible = visibleKeys?.has(item.key) ?? true;
-        const content = (
-          <>
-            <span
-              aria-hidden
-              className="size-1.5 rounded-full"
-              style={{ backgroundColor: item.color }}
-            />
-            {item.label}
-          </>
-        );
-        const className = cn(
-          "animate-data-in text-xs font-medium",
-          visible ? "text-foreground" : "text-muted-foreground opacity-45",
-        );
-
-        return onToggle ? (
-          <Button
-            key={item.key}
-            type="button"
-            variant="ghost"
-            size="xs"
-            aria-pressed={visible}
-            onClick={() => onToggle(item.key)}
-            className={className}
-          >
-            {content}
-          </Button>
-        ) : (
-          <span key={item.key} className={cn("flex h-6 items-center gap-1 px-2", className)}>
-            {content}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-export function ChartSection({
-  title,
-  selector,
-  legend,
-  children,
-  isEmpty,
-  emptyMessage,
-}: {
-  readonly title: string;
-  readonly selector: ReactNode;
-  readonly legend?: ReactNode;
-  readonly children: ReactNode;
-  readonly isEmpty: boolean;
-  readonly emptyMessage: string;
-}): ReactNode {
-  return (
-    <Frame spacing="sm" className="h-[340px]">
-      <FrameHeader className="gap-2 py-1 sm:flex-row sm:items-center sm:justify-between">
-        <FrameTitle className="text-base">{title}</FrameTitle>
-        {selector}
-      </FrameHeader>
-      <FramePanel className="flex min-h-0 flex-1 flex-col gap-1">
-        {isEmpty ? (
-          <p className="m-auto text-sm text-muted-foreground">{emptyMessage}</p>
-        ) : (
-          <>
-            <div className="flex min-h-6 shrink-0 justify-end empty:hidden">{legend}</div>
-            <div className="min-h-0 w-full flex-1">{children}</div>
-          </>
-        )}
       </FramePanel>
     </Frame>
   );

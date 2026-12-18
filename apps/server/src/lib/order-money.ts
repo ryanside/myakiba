@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { collection, order } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
@@ -29,6 +29,40 @@ export const orderSpend = sql<number>`CASE WHEN ${orderIsPaid} THEN ${orderTotal
 export const orderUnpaidCosts = sql<number>`CASE WHEN ${orderIsUnpaid} THEN ${orderTotal} ELSE 0 END`;
 
 export const orderPaidItemCount = sql<number>`CASE WHEN ${orderIsPaid} THEN COUNT(${collection.id}) ELSE 0 END`;
+
+interface SpendSource {
+  readonly where: SQL | undefined;
+  readonly day: SQL<string | null>;
+}
+
+export function selectSpend(
+  tx: ReadTx,
+  { orders, items }: { readonly orders: SpendSource; readonly items: SpendSource },
+  inRange: (day: SQL) => SQL | undefined,
+) {
+  const paidOrders = tx
+    .select({ day: sql`${orders.day}`.as("day"), amount: orderTotal.as("amount") })
+    .from(order)
+    .leftJoin(collection, eq(order.id, collection.orderId))
+    .where(and(orders.where, orderIsPaid))
+    .groupBy(order.id);
+  const itemsOutsideOrders = tx
+    .select({ day: sql`${items.day}`.as("day"), amount: sql`${collection.price}`.as("amount") })
+    .from(collection)
+    .where(and(items.where, isNull(collection.orderId)));
+  const day = sql`spend_rows.day`;
+  const amount = sql`spend_rows.amount`;
+  const range = inRange(day);
+  const sumWhere = (keep: SQL) =>
+    sql<number>`COALESCE(SUM(${amount}) FILTER (WHERE ${keep}), 0)`.mapWith(Number);
+
+  return tx
+    .select({
+      spend: range ? sumWhere(range) : sumWhere(sql`TRUE`),
+      undatedSpend: range ? sumWhere(sql`${day} IS NULL`) : sql<number>`0`.mapWith(Number),
+    })
+    .from(sql`(${paidOrders} UNION ALL ${itemsOutsideOrders}) AS spend_rows`);
+}
 
 export function selectUnpaidCosts(tx: ReadTx, where: SQL | undefined) {
   const byOrder = tx

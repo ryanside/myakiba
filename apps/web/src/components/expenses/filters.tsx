@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
-import { format, subMonths } from "date-fns";
+import { endOfYear, format, startOfYear, subYears } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FilterResetIcon } from "@hugeicons/core-free-icons";
 import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import { Button } from "@/components/ui/button";
 import { FieldTrigger } from "@/components/ui/field-trigger";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -17,21 +16,37 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-const DATE_PRESETS = [
-  { label: "3M", months: 3, value: "3m" },
-  { label: "6M", months: 6, value: "6m" },
-  { label: "12M", months: 12, value: "12m" },
-  { label: "24M", months: 24, value: "24m" },
-  { label: "All time", months: null, value: "all" },
-] as const;
+const EXPENSE_RANGES = ["this-year", "last-year", "all-time"] as const;
+export type ExpenseRange = (typeof EXPENSE_RANGES)[number];
 
-type DatePresetValue = (typeof DATE_PRESETS)[number]["value"];
+const RANGE_LABELS = {
+  "this-year": "This year",
+  "last-year": "Last year",
+  "all-time": "All time",
+} satisfies Record<ExpenseRange, string>;
+
+export function rangeDates(
+  range: ExpenseRange,
+  today: Date = new Date(),
+): Pick<ExpenseFilters, "dateStart" | "dateEnd"> {
+  if (range === "all-time") return {};
+  const year = range === "last-year" ? subYears(today, 1) : today;
+  return {
+    dateStart: format(startOfYear(year), "yyyy-MM-dd"),
+    dateEnd: format(endOfYear(year), "yyyy-MM-dd"),
+  };
+}
+
+export interface ExpensesView {
+  readonly range?: Exclude<ExpenseRange, "this-year">;
+  readonly shop?: string[];
+}
 
 interface ExpensesFiltersProps {
-  readonly filters: ExpenseFilters;
+  readonly filters: ExpensesView;
   readonly isLoading: boolean;
   readonly shopOptions: readonly string[];
-  readonly onChange: (filters: ExpenseFilters) => void;
+  readonly onChange: (filters: ExpensesView) => void;
   readonly onClear: () => void;
 }
 
@@ -50,33 +65,6 @@ function toggleValue<T extends string>(
   return checked ? [...current, item] : current.filter((value) => value !== item);
 }
 
-function presetRange(months: number): Pick<ExpenseFilters, "dateStart" | "dateEnd"> {
-  const end = new Date();
-
-  return {
-    dateStart: format(subMonths(end, months), "yyyy-MM-dd"),
-    dateEnd: format(end, "yyyy-MM-dd"),
-  };
-}
-
-function activeDatePreset(filters: ExpenseFilters): DatePresetValue | null {
-  for (const preset of DATE_PRESETS) {
-    if (preset.months === null) {
-      if (!filters.dateStart && !filters.dateEnd) {
-        return preset.value;
-      }
-      continue;
-    }
-
-    const expected = presetRange(preset.months);
-    if (filters.dateStart === expected.dateStart && filters.dateEnd === expected.dateEnd) {
-      return preset.value;
-    }
-  }
-
-  return null;
-}
-
 export function ExpensesFilters({
   filters,
   isLoading,
@@ -84,27 +72,13 @@ export function ExpensesFilters({
   onChange,
   onClear,
 }: ExpensesFiltersProps): ReactNode {
-  const selectedPreset = activeDatePreset(filters);
   const selectedShops = new Set(filters.shop);
-  const hasActiveFilters = Boolean(filters.dateStart || filters.dateEnd || filters.shop?.length);
+  const hasShops = Boolean(filters.shop?.length);
 
-  const handlePresetChange = (values: string[]): void => {
-    if (values.length === 0) {
-      return;
-    }
-
-    const value = values.at(-1);
-    const preset = DATE_PRESETS.find((item) => item.value === value);
-    if (!preset) {
-      return;
-    }
-
-    if (preset.months === null) {
-      onChange({ ...filters, dateStart: undefined, dateEnd: undefined });
-      return;
-    }
-
-    onChange({ ...filters, ...presetRange(preset.months) });
+  const handleRangeChange = (values: string[]): void => {
+    const range = EXPENSE_RANGES.find((item) => item === values.at(-1));
+    if (!range) return;
+    onChange({ ...filters, range: range === "this-year" ? undefined : range });
   };
 
   let shopOptionsContent: ReactNode;
@@ -146,32 +120,17 @@ export function ExpensesFilters({
         <ToggleGroup
           variant="segmented"
           spacing={0.5}
-          value={selectedPreset ? [selectedPreset] : []}
-          onValueChange={handlePresetChange}
+          value={[filters.range ?? "this-year"]}
+          onValueChange={handleRangeChange}
           aria-label="Date range"
         >
-          {DATE_PRESETS.map((preset) => (
-            <ToggleGroupItem key={preset.value} value={preset.value}>
-              {preset.label}
+          {EXPENSE_RANGES.map((range) => (
+            <ToggleGroupItem key={range} value={range}>
+              {RANGE_LABELS[range]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </Field>
-      <Field className="w-36 shrink-0">
-        <DatePicker
-          value={filters.dateStart ?? ""}
-          onChange={(value) => onChange({ ...filters, dateStart: value || undefined })}
-          placeholder="Start date"
-        />
-      </Field>
-      <Field className="w-36 shrink-0">
-        <DatePicker
-          value={filters.dateEnd ?? ""}
-          onChange={(value) => onChange({ ...filters, dateEnd: value || undefined })}
-          placeholder="End date"
-        />
-      </Field>
-
       <Field className="w-36 shrink-0">
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -184,7 +143,7 @@ export function ExpensesFilters({
           </DropdownMenuContent>
         </DropdownMenu>
       </Field>
-      {hasActiveFilters ? (
+      {hasShops ? (
         <Button type="button" variant="ghost" onClick={onClear} className="text-muted-foreground">
           <HugeiconsIcon icon={FilterResetIcon} data-icon="inline-start" />
           <span className="max-md:sr-only">Reset Filters</span>

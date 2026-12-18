@@ -35,21 +35,8 @@ export function Breakdown({
         ...entry,
         id: entry.key,
         color: COST_COLORS[entry.key],
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{entry.label}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {formatCurrencyFromMinorUnits(entry.value, currency, locale)}
-              </span>
-              <span className="tabular-nums text-background/70">
-                {entry.percentage.toFixed(1)}%
-              </span>
-            </p>
-          </div>
-        ),
       })),
-    [currency, data?.breakdown, locale],
+    [data?.breakdown],
   );
   return (
     <ExpensePanel
