@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { cn } from "@/lib/utils";
 import { usd } from "./expenses-panel";
@@ -18,17 +18,14 @@ const RANGE_LABELS = {
 
 const SCOPES = ["Collection", "Orders", "Shipping"] as const;
 
-// Collection Spend per month in cents, January 2024 to December 2026
+// Collection Spend per month in cents, from January two years back to this December
 const COLLECTION_SPEND = [
   25_564, 34_139, 21_370, 59_728, 29_884, 38_459, 25_592, 46_973, 34_107, 55_488, 38_450, 68_271,
   38_427, 42_732, 29_866, 72_591, 34_112, 46_955, 29_917, 59_738, 42_700, 63_984, 42_677, 93_939,
   42_654, 51_229, 38_460, 102_431, 42_705, 55_452, 38_414, 76_869, 51_197, 81_115, 55_540, 111_023,
 ];
 
-const MONTHS = COLLECTION_SPEND.map((spend, i) => ({
-  month: `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`,
-  spend,
-}));
+const MONTHS = COLLECTION_SPEND.map((spend, index) => ({ index, spend }));
 
 type MonthSpend = (typeof MONTHS)[number];
 
@@ -123,7 +120,8 @@ export function MonthlyBars({
 }) {
   const ticks = ticksUpTo(Math.max(...months.map((m) => m.spend)));
   const top = ticks.at(-1) ?? 1;
-  const oneYear = new Set(months.map((m) => m.month.slice(0, 4))).size <= 1;
+  const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
+  const firstYear = new Date().getFullYear() - 2;
   const every = Math.ceil(months.length / labels);
   return (
     <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-2 pt-1.5 text-xs text-muted-foreground tabular-nums">
@@ -144,7 +142,7 @@ export function MonthlyBars({
         ))}
         <div className="absolute inset-0 flex items-end [mask-image:linear-gradient(to_bottom,#000_20%,transparent_90%)]">
           {months.map((m, i) => (
-            <div key={m.month} className="flex h-full flex-1 items-end justify-center">
+            <div key={m.index} className="flex h-full flex-1 items-end justify-center">
               <div
                 data-bar
                 className="w-4/5 rounded-t-[2px] bg-(--chart-1)"
@@ -157,9 +155,12 @@ export function MonthlyBars({
       <div />
       <div className="flex">
         {months.map((m, i) => (
-          <span key={m.month} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
+          <span key={m.index} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
             {(months.length - 1 - i) % every === 0
-              ? format(parseISO(`${m.month}-01`), oneYear ? "MMM" : "MMM yy")
+              ? format(
+                  new Date(firstYear + Math.floor(m.index / 12), m.index % 12),
+                  oneYear ? "MMM" : "MMM yy",
+                )
               : null}
           </span>
         ))}
