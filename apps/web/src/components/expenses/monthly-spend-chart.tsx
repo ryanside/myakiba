@@ -80,7 +80,7 @@ export function MonthlySpendChart({
             <EvilBarChart.Bar
               dataKey="spend"
               variant="gradient"
-              barProps={byYear ? { maxBarSize: 64 } : undefined}
+              barProps={byYear ? { maxBarSize: 96 } : undefined}
             />
           </EvilBarChart>
         )}

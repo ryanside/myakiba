@@ -148,7 +148,7 @@ export function MonthlyBars({
             <div key={bar.key} className="flex h-full flex-1 items-end justify-center">
               <div
                 data-bar
-                className={cn("w-4/5 rounded-t-[2px] bg-(--chart-1)", byYear && "max-w-16")}
+                className={cn("w-4/5 rounded-t-[2px] bg-(--chart-1)", byYear && "max-w-24")}
                 style={{ height: `${(bar.spend / top) * 100}%`, "--i": i } as CSSProperties}
               />
             </div>
