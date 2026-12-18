@@ -65,23 +65,21 @@ type Row = { readonly id: string; readonly shop: string };
 const COLUMNS: ColumnDef<Row>[] = [
   {
     id: "status",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Status" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => <SelectCell label="Status" value="Owned" options={STATUSES} onSubmit={saved} />,
     size: 140,
+    meta: { headerTitle: "Status" },
   },
   {
     id: "shop",
-    header: ({ column }) => <DataGridColumnHeader title="Shop" visibility={true} column={column} />,
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: ({ row }) => <InlineTextCell label="Shop" value={row.original.shop} onSubmit={saved} />,
     size: 168,
+    meta: { headerTitle: "Shop" },
   },
   {
     id: "price",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Price" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <InlineCurrencyCell
         label="Price"
@@ -92,20 +90,18 @@ const COLUMNS: ColumnDef<Row>[] = [
       />
     ),
     size: 120,
-    meta: NUMERIC_COLUMN_META,
+    meta: { ...NUMERIC_COLUMN_META, headerTitle: "Price" },
   },
   {
     id: "count",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Count" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => <InlineCountCell label="Count" value={1} onSubmit={saved} />,
     size: 88,
-    meta: NUMERIC_COLUMN_META,
+    meta: { ...NUMERIC_COLUMN_META, headerTitle: "Count" },
   },
   {
     id: "fees",
-    header: ({ column }) => <DataGridColumnHeader title="Fees" visibility={true} column={column} />,
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <PopoverMultiInputCell
         inputs={[{ title: "Shipping", type: "currency", value: 1200, name: "shippingFee" }]}
@@ -116,29 +112,25 @@ const COLUMNS: ColumnDef<Row>[] = [
       />
     ),
     size: 110,
-    meta: NUMERIC_COLUMN_META,
+    meta: { ...NUMERIC_COLUMN_META, headerTitle: "Fees" },
   },
   {
     id: "score",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Score" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => <PopoverRatingCell value="7.5" onSubmit={saved} />,
     size: 88,
+    meta: { headerTitle: "Score" },
   },
   {
     id: "ordered",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Ordered" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => <PopoverDatePickerCell value="2026-03-14" onSubmit={saved} />,
     size: 130,
+    meta: { headerTitle: "Ordered" },
   },
   {
     id: "release",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Release" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <InlineReleaseCell
         releaseId={null}
@@ -149,14 +141,14 @@ const COLUMNS: ColumnDef<Row>[] = [
       />
     ),
     size: 150,
+    meta: { headerTitle: "Release" },
   },
   {
     id: "releaseDate",
-    header: ({ column }) => (
-      <DataGridColumnHeader title="Release date" visibility={true} column={column} />
-    ),
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => <PopoverReleaseDateCell value={null} orderId="order0000001" onSubmit={saved} />,
     size: 140,
+    meta: { headerTitle: "Release date" },
   },
 ];
 

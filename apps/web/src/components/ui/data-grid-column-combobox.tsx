@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/command";
 import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
 import { TOOLBAR_LABEL_CLASS } from "@/components/ui/data-toolbar";
+import { columnTitle } from "@/components/reui/data-grid/data-grid";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface DataGridColumnComboboxProps<TData> {
@@ -62,12 +63,12 @@ export function DataGridColumnCombobox<TData>({
             <CommandGroup>
               {columns.map((column) => {
                 const isVisible = column.getIsVisible();
-                const columnName = column.columnDef.meta?.headerTitle || column.id;
 
                 return (
                   <CommandItem
                     key={column.id}
                     value={column.id}
+                    keywords={[columnTitle(column)]}
                     onSelect={() => {
                       column.toggleVisibility(!isVisible);
                     }}
@@ -80,7 +81,7 @@ export function DataGridColumnCombobox<TData>({
                         isVisible ? "opacity-100" : "opacity-0",
                       )}
                     />
-                    {columnName}
+                    {columnTitle(column)}
                   </CommandItem>
                 );
               })}

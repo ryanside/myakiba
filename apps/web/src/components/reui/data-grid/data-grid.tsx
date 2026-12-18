@@ -2,7 +2,13 @@
 
 import { createContext, useContext, useMemo } from "react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
-import type { ColumnFiltersState, RowData, SortingState, Table } from "@tanstack/react-table";
+import type {
+  Column,
+  ColumnFiltersState,
+  RowData,
+  SortingState,
+  Table,
+} from "@tanstack/react-table";
 
 import { cn } from "@/lib/utils";
 
@@ -197,4 +203,15 @@ const NUMERIC_COLUMN_META = {
   cellClassName: "pe-6 text-right tabular-nums [&_button]:justify-end [&_input]:text-right",
 } as const;
 
-export { useDataGrid, DataGridProvider, DataGrid, DataGridContainer, NUMERIC_COLUMN_META };
+function columnTitle<TData, TValue>(column: Column<TData, TValue>): string {
+  return column.columnDef.meta?.headerTitle ?? column.id;
+}
+
+export {
+  useDataGrid,
+  DataGridProvider,
+  DataGrid,
+  DataGridContainer,
+  NUMERIC_COLUMN_META,
+  columnTitle,
+};

@@ -150,9 +150,7 @@ export function createOrdersColumns({
     {
       accessorKey: "title",
       id: "title",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Order" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("title", (order, edit) => (
         <div className="flex items-center gap-3 pe-4">
           <RecordLink
@@ -197,30 +195,28 @@ export function createOrdersColumns({
       enableResizing: true,
       size: 224,
       meta: {
+        headerTitle: "Order",
         skeleton: <Skeleton className="h-6 my-1" />,
       },
     },
     {
       accessorKey: "shop",
       id: "shop",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Shop" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shop", (order, edit) => <InlineShopCell value={order.shop} {...edit} />),
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
       size: 140,
       meta: {
+        headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "shippingMethod",
       id: "shippingMethod",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Shipping" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shippingMethod", (order, { disabled, onSubmit }) => (
         <div className="space-y-px">
           <SelectCell
@@ -237,16 +233,14 @@ export function createOrdersColumns({
       enableResizing: true,
       size: 115,
       meta: {
-        headerTitle: "Shipping Method",
+        headerTitle: "Shipping",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "releaseDate",
       id: "releaseDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Release" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("releaseDate", (order, edit) => (
         <PopoverReleaseDateCell
           value={order.releaseDate}
@@ -261,15 +255,14 @@ export function createOrdersColumns({
       enableResizing: true,
       size: 95,
       meta: {
+        headerTitle: "Release",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "orderDate",
       id: "orderDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Order Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("orderDate", (order, edit) => (
         <PopoverDatePickerCell value={order.orderDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -285,9 +278,7 @@ export function createOrdersColumns({
     {
       accessorKey: "paymentDate",
       id: "paymentDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Payment Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("paymentDate", (order, edit) => (
         <PopoverDatePickerCell value={order.paymentDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -303,9 +294,7 @@ export function createOrdersColumns({
     {
       accessorKey: "shippingDate",
       id: "shippingDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Shipping Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shippingDate", (order, edit) => (
         <PopoverDatePickerCell value={order.shippingDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -321,9 +310,7 @@ export function createOrdersColumns({
     {
       accessorKey: "collectionDate",
       id: "collectionDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Collection Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("collectionDate", (order, edit) => (
         <PopoverDatePickerCell value={order.collectionDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -339,9 +326,7 @@ export function createOrdersColumns({
     {
       accessorKey: "itemCount",
       id: "itemCount",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Items" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => <OrderItemCountCell row={row} />,
       enableSorting: true,
       enableHiding: true,
@@ -349,15 +334,14 @@ export function createOrdersColumns({
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
+        headerTitle: "Items",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "total",
       id: "total",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Total" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: withOrderPending(({ row }, isPending) => {
         const order = row.original;
         const inputs = [
@@ -424,9 +408,7 @@ export function createOrdersColumns({
       accessorKey: "shippingFee",
       accessorFn: (row) => Number(row.shippingFee),
       id: "shippingFee",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Shipping Fee" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shippingFee", (order, edit) => (
         <InlineCurrencyCell
           label="Shipping fee"
@@ -450,9 +432,7 @@ export function createOrdersColumns({
       accessorKey: "taxes",
       accessorFn: (row) => Number(row.taxes),
       id: "taxes",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Taxes" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("taxes", (order, edit) => (
         <InlineCurrencyCell
           label="Taxes"
@@ -476,9 +456,7 @@ export function createOrdersColumns({
       accessorKey: "duties",
       accessorFn: (row) => Number(row.duties),
       id: "duties",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Duties" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("duties", (order, edit) => (
         <InlineCurrencyCell
           label="Duties"
@@ -502,9 +480,7 @@ export function createOrdersColumns({
       accessorKey: "tariffs",
       accessorFn: (row) => Number(row.tariffs),
       id: "tariffs",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Tariffs" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("tariffs", (order, edit) => (
         <InlineCurrencyCell
           label="Tariffs"
@@ -528,9 +504,7 @@ export function createOrdersColumns({
       accessorKey: "miscFees",
       accessorFn: (row) => Number(row.miscFees),
       id: "miscFees",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Misc Fees" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("miscFees", (order, edit) => (
         <InlineCurrencyCell
           label="Other fees"
@@ -553,9 +527,7 @@ export function createOrdersColumns({
     {
       accessorKey: "status",
       id: "status",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Status" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("status", (order, { disabled, onSubmit }) => (
         <SelectCell
           label="Status"
@@ -571,15 +543,14 @@ export function createOrdersColumns({
       enableResizing: true,
       size: 136,
       meta: {
+        headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "paid",
       id: "paid",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Paid" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: setPaid("paid", (order, { disabled, onSubmit }) => (
         <PaidCheckbox
           label={`${order.title} paid`}
@@ -593,6 +564,7 @@ export function createOrdersColumns({
       enableResizing: true,
       size: 56,
       meta: {
+        headerTitle: "Paid",
         skeleton: <Skeleton className="size-4" />,
       },
     },

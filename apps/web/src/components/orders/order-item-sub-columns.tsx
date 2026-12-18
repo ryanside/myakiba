@@ -186,9 +186,7 @@ export function createOrderItemSubColumns({
     {
       accessorKey: "title",
       accessorFn: (row) => row.itemTitle,
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Item" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -207,6 +205,7 @@ export function createOrderItemSubColumns({
       enableResizing: true,
       size: 300,
       meta: {
+        headerTitle: "Item",
         skeleton: (
           <div className="flex items-center gap-3">
             <Skeleton className="size-8 rounded-md" />
@@ -220,9 +219,7 @@ export function createOrderItemSubColumns({
     },
     {
       accessorKey: "orderDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Order Date" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("orderDate", (item, edit) => (
         <PopoverDatePickerCell value={item.orderDate} dateFormat={dateFormat} {...edit} />
       )),
@@ -231,14 +228,13 @@ export function createOrderItemSubColumns({
       enableResizing: true,
       size: 100,
       meta: {
+        headerTitle: "Order Date",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "releaseDate",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Release" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("releaseId", (item, edit) => (
         <InlineReleaseCell
           releaseId={item.releaseId}
@@ -260,14 +256,13 @@ export function createOrderItemSubColumns({
       enableResizing: true,
       size: 136,
       meta: {
+        headerTitle: "Release",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "count",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Count" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("count", (item, edit) => (
         <InlineCountCell label="Count" value={item.count} {...edit} />
       )),
@@ -277,14 +272,13 @@ export function createOrderItemSubColumns({
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
+        headerTitle: "Count",
         skeleton: <Skeleton className="h-6 w-10" />,
       },
     },
     {
       accessorKey: "status",
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Status" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("status", (item, { disabled, onSubmit }) => (
         <SelectCell
           label="Status"
@@ -300,15 +294,14 @@ export function createOrderItemSubColumns({
       enableResizing: true,
       size: 136,
       meta: {
+        headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,
       },
     },
     {
       accessorKey: "price",
       accessorFn: (row) => Number(row.price),
-      header: ({ column }) => (
-        <DataGridColumnHeader title="Price" visibility={true} column={column} />
-      ),
+      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("price", (item, edit) => (
         <InlineCurrencyCell
           label="Price"
@@ -325,6 +318,7 @@ export function createOrderItemSubColumns({
       size: 95,
       meta: {
         ...NUMERIC_COLUMN_META,
+        headerTitle: "Price",
         skeleton: <Skeleton className="h-6" />,
       },
     },
