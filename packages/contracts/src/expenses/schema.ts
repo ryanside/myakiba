@@ -62,7 +62,6 @@ const shippingMethodBreakdownEntrySchema = z.object({
   method: z.enum(SHIPPING_METHODS),
   spend: z.number(),
   percentage: z.number(),
-  orderCount: z.number(),
 });
 
 export const expensesCollectionResponseSchema = z.object({
@@ -179,7 +178,11 @@ const ordersShopExpansionSchema = z.object({
 
 const shippingShopExpansionSchema = z.object({
   scope: z.literal("shipping"),
-  methods: z.array(shippingMethodBreakdownEntrySchema.omit({ percentage: true })),
+  methods: z.array(
+    shippingMethodBreakdownEntrySchema
+      .omit({ percentage: true })
+      .extend({ orderCount: z.number() }),
+  ),
   topOrders: z.array(expenseOrderSchema),
 });
 
