@@ -34,9 +34,7 @@ function pagePresets(): string[] {
 }
 
 function shownPresets(container: HTMLElement): string[] {
-  return ["this-year", "last-year", "all-time"].map(
-    (range) => container.querySelector(`[data-target="${range}"]`)?.textContent ?? "",
-  );
+  return [...container.querySelectorAll("[data-target]")].map((preset) => preset.textContent ?? "");
 }
 
 test("the demo and the Expenses screen show the page's presets and its monthly bars, and ask the server nothing", () => {
