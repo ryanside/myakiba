@@ -5,19 +5,21 @@ import { preload, preloadPage, useRead } from "@/data/client";
 import { expenses, shopTableInput } from "@/data/resources/expenses";
 import * as z from "zod";
 import { EXPENSE_SCOPES, expenseFiltersSchema } from "@myakiba/contracts/expenses/schema";
-import type { ExpenseFilters, ExpenseScope } from "@myakiba/contracts/expenses/schema";
+import type { ExpenseScope } from "@myakiba/contracts/expenses/schema";
 import CollectionTab from "@/components/expenses/collection/collection-tab";
 import OrdersTab from "@/components/expenses/orders/orders-tab";
 import ShippingTab from "@/components/expenses/shipping/shipping-tab";
 import { SpendHeadline } from "@/components/expenses/dashboard-shell";
-import { ExpensesFilters } from "@/components/expenses/filters";
+import type { ExpensesView } from "@/components/expenses/filters";
+import { ExpensesFilters, rangeDates } from "@/components/expenses/filters";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
 import { LoadError } from "@/components/page-states";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 
-const expensesSearchSchema = expenseFiltersSchema.extend({
+const expensesSearchSchema = expenseFiltersSchema.pick({ shop: true }).extend({
   tab: z.enum(EXPENSE_SCOPES).optional(),
+  range: z.enum(["last-year", "all-time"]).optional(),
 });
 const TAB_LABELS = {
   collection: "Collection",
@@ -28,7 +30,7 @@ const TAB_LABELS = {
 function expensesViewOf(search: z.infer<typeof expensesSearchSchema>) {
   return {
     tab: search.tab ?? "collection",
-    filters: { dateStart: search.dateStart, dateEnd: search.dateEnd, shop: search.shop },
+    filters: { ...rangeDates(search.range ?? "this-year"), shop: search.shop },
   };
 }
 
@@ -63,7 +65,7 @@ function RouteComponent(): ReactNode {
   }[tab];
 
   const setFilters = useCallback(
-    (next: ExpenseFilters): void => {
+    (next: ExpensesView): void => {
       navigate({
         search: { ...next, tab: tab === "collection" ? undefined : tab },
         replace: true,
@@ -83,15 +85,14 @@ function RouteComponent(): ReactNode {
     (nextTab: ExpenseScope): void => {
       navigate({
         search: {
-          dateStart: search.dateStart,
-          dateEnd: search.dateEnd,
+          range: search.range,
           shop: search.shop,
           tab: nextTab === "collection" ? undefined : nextTab,
         },
         resetScroll: false,
       });
     },
-    [navigate, search.dateStart, search.dateEnd, search.shop],
+    [navigate, search.range, search.shop],
   );
 
   return (
@@ -104,7 +105,7 @@ function RouteComponent(): ReactNode {
 
       <div className="flex flex-col gap-6">
         <ExpensesFilters
-          filters={filters}
+          filters={{ range: search.range, shop: search.shop }}
           isLoading={filterOptionsQuery.isPending}
           shopOptions={filterOptionsQuery.data?.shopOptions ?? []}
           onChange={setFilters}

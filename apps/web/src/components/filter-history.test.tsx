@@ -167,9 +167,9 @@ describe("changing a page's own search state leaves Back pointing at the previou
 
   test("Expenses date preset, then browser Back", async () => {
     const opened = await openFromStart("/expenses");
-    await opened.user.click(await screen.findByRole("button", { name: "3M" }));
+    await opened.user.click(await screen.findByRole("button", { name: "Last year" }));
     await waitFor(() => {
-      expect(opened.router.state.location.search).toHaveProperty("dateStart");
+      expect(opened.router.state.location.search).toMatchObject({ range: "last-year" });
     });
 
     await pressBrowserBack(opened);
