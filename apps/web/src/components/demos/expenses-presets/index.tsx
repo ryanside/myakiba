@@ -15,12 +15,6 @@ import "./expenses-presets.css";
 
 type S = { readonly range: Range };
 
-const COMPACT_MAX_LABELS = {
-  "this-year": 6,
-  "last-year": 6,
-  "all-time": 3,
-} satisfies Record<Range, number>;
-
 const OFFSTAGE_CURSOR = {
   wide: { x: 480, y: 560 },
   compact: { x: 180, y: 500 },
@@ -66,7 +60,8 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
               <MonthlyBars
                 key={s.range}
                 months={MONTHS_IN[s.range]}
-                maxLabels={layout === "wide" ? 12 : COMPACT_MAX_LABELS[s.range]}
+                byYear={s.range === "all-time"}
+                maxLabels={layout === "wide" ? 12 : 6}
                 now={now}
               />
             </div>

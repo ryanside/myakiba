@@ -98,18 +98,34 @@ function ticksUpTo(max: number): number[] {
 
 export function MonthlyBars({
   months,
+  byYear = false,
   maxLabels,
   now,
 }: {
   readonly months: readonly MonthSpend[];
+  readonly byYear?: boolean;
   readonly maxLabels: number;
   readonly now: Date;
 }) {
-  const ticks = ticksUpTo(Math.max(...months.map((m) => m.spend)));
-  const top = ticks.at(-1) ?? 1;
-  const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
   const firstYear = now.getFullYear() - 2;
-  const every = Math.ceil(months.length / maxLabels);
+  const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
+  const bars = byYear
+    ? [...Map.groupBy(months, (m) => Math.floor(m.index / 12))].map(([year, inYear]) => ({
+        key: year,
+        spend: inYear.reduce((sum, m) => sum + m.spend, 0),
+        label: String(firstYear + year),
+      }))
+    : months.map((m) => ({
+        key: m.index,
+        spend: m.spend,
+        label: format(
+          new Date(firstYear + Math.floor(m.index / 12), m.index % 12),
+          oneYear ? "MMM" : "MMM yy",
+        ),
+      }));
+  const ticks = ticksUpTo(Math.max(...bars.map((bar) => bar.spend)));
+  const top = ticks.at(-1) ?? 1;
+  const every = Math.ceil(bars.length / maxLabels);
   return (
     <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-2 pt-1.5 text-xs text-muted-foreground tabular-nums">
       <div className="flex flex-col-reverse justify-between">
@@ -128,12 +144,12 @@ export function MonthlyBars({
           />
         ))}
         <div className="absolute inset-0 flex items-end [mask-image:linear-gradient(to_bottom,#000_20%,transparent_105%)]">
-          {months.map((m, i) => (
-            <div key={m.index} className="flex h-full flex-1 items-end justify-center">
+          {bars.map((bar, i) => (
+            <div key={bar.key} className="flex h-full flex-1 items-end justify-center">
               <div
                 data-bar
-                className="w-4/5 rounded-t-[2px] bg-(--chart-1)"
-                style={{ height: `${(m.spend / top) * 100}%`, "--i": i } as CSSProperties}
+                className={cn("w-4/5 rounded-t-[2px] bg-(--chart-1)", byYear && "max-w-16")}
+                style={{ height: `${(bar.spend / top) * 100}%`, "--i": i } as CSSProperties}
               />
             </div>
           ))}
@@ -141,14 +157,9 @@ export function MonthlyBars({
       </div>
       <div />
       <div className="flex">
-        {months.map((m, i) => (
-          <span key={m.index} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
-            {(months.length - 1 - i) % every === 0
-              ? format(
-                  new Date(firstYear + Math.floor(m.index / 12), m.index % 12),
-                  oneYear ? "MMM" : "MMM yy",
-                )
-              : null}
+        {bars.map((bar, i) => (
+          <span key={bar.key} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
+            {(bars.length - 1 - i) % every === 0 ? bar.label : null}
           </span>
         ))}
       </div>

@@ -88,8 +88,9 @@ export default function OrdersTab({
         ]}
       />
       <MonthlySpendChart
-        label="Order Spend by month"
+        label={filters.dateStart ? "Order Spend by month" : "Order Spend by year"}
         months={data?.months ?? []}
+        byYear={!filters.dateStart}
         isLoading={isLoading}
         emptyMessage="No dated Order Spend."
         currency={currency}
