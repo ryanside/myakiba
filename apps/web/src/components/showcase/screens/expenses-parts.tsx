@@ -81,7 +81,6 @@ export function ScopeTabs() {
   );
 }
 
-/** The page's one Spend headline. */
 export function SpendHeadline({
   spend,
   className,
