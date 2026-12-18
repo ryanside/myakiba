@@ -146,7 +146,7 @@ A Wishlist Release Filter for Items whose latest Item Release has a released-fro
 One of three expense views: Collection, Orders, or Shipping. Each has its own rules for what counts, which Shop to use, and how averages work, so totals from different views can overlap.
 
 **Spend**:
-Money that an Expense Scope counts as spent, which is money paid. Unpaid Costs are shown separately and never count as Spend.
+Money paid: the Order Total of each Paid Order plus the saved price of each Collection Item outside an Order, so each paid amount counts once. The Expenses page shows this total as one Spend headline. Its Collection, Orders, and Shipping tabs each show one Expense Scope's part of Spend: Collection Spend, Order Spend, and Shipping Spend. Unpaid Costs are shown separately and never count as Spend.
 _Avoid_: Cost, Spending, Total Spent when referring to this exact number
 
 **Collection Spend**:
