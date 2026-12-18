@@ -1,6 +1,3 @@
-/* Expenses: the date range presets and the monthly bars. The window is pinned
-   40px in from the left and top and runs off the bottom; on a phone it sits
-   24px in from both sides so every month shows. The page is the ground. */
 .mk-expenses-presets .ss-stage {
   overflow: hidden;
   background: transparent;
@@ -39,7 +36,6 @@
   height: 180px;
 }
 
-/* The bars grow in left to right, as the page's chart does after each load */
 .mk-expenses-presets [data-bar] {
   transform-origin: bottom;
   animation: mk-expenses-presets-grow 500ms cubic-bezier(0, 0.7, 0.5, 1) backwards;

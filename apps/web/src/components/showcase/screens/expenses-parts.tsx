@@ -4,9 +4,6 @@ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { cn } from "@/lib/utils";
 import { usd } from "./expenses-panel";
 
-// The Expenses page's controls and its monthly Spend chart, drawn by hand for
-// the homepage's Expenses screen and Expenses demo, so the two cannot differ.
-
 const RANGES = ["this-year", "last-year", "all-time"] as const;
 export type Range = (typeof RANGES)[number];
 
@@ -18,14 +15,13 @@ const RANGE_LABELS = {
 
 const SCOPES = ["Collection", "Orders", "Shipping"] as const;
 
-// Collection Spend per month in cents, from January two years back to this December
-const COLLECTION_SPEND = [
+const COLLECTION_CENTS_BY_MONTH = [
   25_564, 34_139, 21_370, 59_728, 29_884, 38_459, 25_592, 46_973, 34_107, 55_488, 38_450, 68_271,
   38_427, 42_732, 29_866, 72_591, 34_112, 46_955, 29_917, 59_738, 42_700, 63_984, 42_677, 93_939,
   42_654, 51_229, 38_460, 102_431, 42_705, 55_452, 38_414, 76_869, 51_197, 81_115, 55_540, 111_023,
 ];
 
-const MONTHS = COLLECTION_SPEND.map((spend, index) => ({ index, spend }));
+const MONTHS = COLLECTION_CENTS_BY_MONTH.map((spend, index) => ({ index, spend }));
 
 type MonthSpend = (typeof MONTHS)[number];
 
@@ -35,14 +31,12 @@ export const MONTHS_IN = {
   "all-time": MONTHS,
 } satisfies Record<Range, readonly MonthSpend[]>;
 
-/** Spend in cents: every Paid Order's Order Total and every item outside an Order, so above Collection Spend. */
 export const SPEND_IN = {
   "this-year": 931_642,
   "last-year": 745_219,
   "all-time": 2_272_827,
 } satisfies Record<Range, number>;
 
-/** The date range presets, as the app's segmented ToggleGroup draws them. */
 export function RangePresets({ active }: { readonly active: Range }) {
   return (
     <div className="flex w-fit flex-row items-center gap-0.5 rounded-full bg-muted p-0.5">
@@ -62,7 +56,6 @@ export function RangePresets({ active }: { readonly active: Range }) {
   );
 }
 
-/** The Expense Scope tabs, as the app's TabsList draws them, with Collection on. */
 export function ScopeTabs() {
   return (
     <div className="inline-flex h-8 w-fit items-center justify-center rounded-full bg-muted p-[3px] text-muted-foreground">
@@ -96,7 +89,6 @@ export function SpendHeadline({
   );
 }
 
-// Recharts' nice ticks for a zero-based axis of five ticks
 function ticksUpTo(max: number): number[] {
   const rough = max / 4;
   const magnitude = 10 ** Math.floor(Math.log10(rough));
@@ -104,24 +96,18 @@ function ticksUpTo(max: number): number[] {
   return [0, 1, 2, 3, 4].map((i) => i * step);
 }
 
-/**
- * The page's monthly Spend bar chart: dashed grid, compact currency ticks,
- * month labels ("Jan", or "Jan 24" over several years) and bars that fade
- * toward the axis. `labels` caps how many month labels fit; the last month
- * always keeps its label. Each bar carries data-bar and its index as --i.
- */
 export function MonthlyBars({
   months,
-  labels,
+  maxLabels,
 }: {
   readonly months: readonly MonthSpend[];
-  readonly labels: number;
+  readonly maxLabels: number;
 }) {
   const ticks = ticksUpTo(Math.max(...months.map((m) => m.spend)));
   const top = ticks.at(-1) ?? 1;
   const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
   const firstYear = new Date().getFullYear() - 2;
-  const every = Math.ceil(months.length / labels);
+  const every = Math.ceil(months.length / maxLabels);
   return (
     <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-2 pt-1.5 text-xs text-muted-foreground tabular-nums">
       <div className="flex flex-col-reverse justify-between">
@@ -139,7 +125,7 @@ export function MonthlyBars({
             style={{ bottom: `${(tick / top) * 100}%` }}
           />
         ))}
-        <div className="absolute inset-0 flex items-end [mask-image:linear-gradient(to_bottom,#000_20%,transparent_90%)]">
+        <div className="absolute inset-0 flex items-end [mask-image:linear-gradient(to_bottom,#000_20%,transparent_105%)]">
           {months.map((m, i) => (
             <div key={m.index} className="flex h-full flex-1 items-end justify-center">
               <div

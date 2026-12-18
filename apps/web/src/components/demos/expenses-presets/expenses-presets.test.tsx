@@ -2,6 +2,7 @@ import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { ExpensesFilters } from "@/components/expenses/filters";
 import { Screen } from "@/components/showcase/screens/expenses";
+import { MONTHS_IN, SPEND_IN } from "@/components/showcase/screens/expenses-parts";
 import { ExpensesPresetsDemo } from ".";
 
 // happy-dom has no font loading; the stage waits for fonts before it measures.
@@ -57,4 +58,11 @@ test("the demo and the Expenses screen show the page's presets and its monthly b
 
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
+});
+
+test("each range's Spend headline is at least the Collection Spend its bars add up to", () => {
+  for (const range of ["this-year", "last-year", "all-time"] as const) {
+    const collectionSpend = MONTHS_IN[range].reduce((sum, month) => sum + month.spend, 0);
+    expect(SPEND_IN[range]).toBeGreaterThanOrEqual(collectionSpend);
+  }
 });
