@@ -32,15 +32,9 @@ export const orderPaidItemCount = sql<number>`CASE WHEN ${orderIsPaid} THEN COUN
 
 interface SpendSource {
   readonly where: SQL | undefined;
-  /** The date each row's money counts on; NULL when it has none. */
-  readonly day: SQL;
+  readonly day: SQL<string | null>;
 }
 
-/**
- * All Spend, each dollar once: the Order Total of each Paid Order and the price of each
- * Collection Item outside an Order. `spend` sums the rows `inRange` keeps, and `undatedSpend` the
- * rows with no date.
- */
 export function selectSpend(
   tx: ReadTx,
   { orders, items }: { readonly orders: SpendSource; readonly items: SpendSource },
@@ -58,16 +52,14 @@ export function selectSpend(
     .where(and(items.where, isNull(collection.orderId)));
   const day = sql`spend_rows.day`;
   const amount = sql`spend_rows.amount`;
+  const range = inRange(day);
+  const sumWhere = (keep: SQL) =>
+    sql<number>`COALESCE(SUM(${amount}) FILTER (WHERE ${keep}), 0)`.mapWith(Number);
 
   return tx
     .select({
-      spend:
-        sql<number>`COALESCE(SUM(${amount}) FILTER (WHERE ${inRange(day) ?? sql`TRUE`}), 0)`.mapWith(
-          Number,
-        ),
-      undatedSpend: sql<number>`COALESCE(SUM(${amount}) FILTER (WHERE ${day} IS NULL), 0)`.mapWith(
-        Number,
-      ),
+      spend: range ? sumWhere(range) : sumWhere(sql`TRUE`),
+      undatedSpend: range ? sumWhere(sql`${day} IS NULL`) : sql<number>`0`.mapWith(Number),
     })
     .from(sql`(${paidOrders} UNION ALL ${itemsOutsideOrders}) AS spend_rows`);
 }

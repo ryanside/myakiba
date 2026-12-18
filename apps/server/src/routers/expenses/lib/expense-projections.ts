@@ -15,10 +15,6 @@ import type {
   UnpaidCostsRow,
 } from "./expense-queries";
 
-/**
- * Every month of the range, or of the first to the last dated month when there is no range,
- * with the months that have no Spend as 0.
- */
 function fillMonths(filters: ExpenseFilters, rows: readonly MonthRow[]): MonthRow[] {
   const byMonth = new Map(rows.map((row) => [row.month, row.spend]));
   const first = filters.dateStart ?? (rows[0] ? `${rows[0].month}-01` : undefined);
@@ -29,12 +25,6 @@ function fillMonths(filters: ExpenseFilters, rows: readonly MonthRow[]): MonthRo
     const month = format(date, "yyyy-MM");
     return { month, spend: byMonth.get(month) ?? 0 };
   });
-}
-
-/** The page's Spend, with the undated line only under a range: All time already holds it. */
-function headline(filters: ExpenseFilters, spend: SpendRow): SpendRow {
-  const ranged = Boolean(filters.dateStart || filters.dateEnd);
-  return { spend: spend.spend, undatedSpend: ranged ? spend.undatedSpend : 0 };
 }
 
 export function projectCollectionDashboard({
@@ -52,7 +42,7 @@ export function projectCollectionDashboard({
 }): ExpensesCollectionResponse {
   const categorizedItemCount = categories.reduce((total, category) => total + category.count, 0);
   return {
-    headline: headline(filters, spend),
+    headline: spend,
     summary: { spend: summary.spend },
     kpis: {
       itemCount: summary.itemCount,
@@ -91,7 +81,7 @@ export function projectOrdersDashboard({
   ] as const;
 
   return {
-    headline: headline(filters, spend),
+    headline: spend,
     summary: { spend: total.orderSpend },
     kpis: {
       paidOrderCount: total.paidOrderCount,
@@ -129,7 +119,7 @@ export function projectShippingDashboard({
     .toSorted((left, right) => right.shippingSpend - left.shippingSpend);
 
   return {
-    headline: headline(filters, spend),
+    headline: spend,
     summary: { spend: shippingSpend },
     kpis: {
       chargedOrderCount,

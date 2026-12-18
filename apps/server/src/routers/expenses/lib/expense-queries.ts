@@ -63,8 +63,10 @@ export interface UnpaidCostsRow {
   readonly unpaidCosts: number;
 }
 
-function realizedOrderDateSql(): SQL {
-  return sql`COALESCE(${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
+function realizedOrderDateSql(): SQL<string | null> {
+  return sql<
+    string | null
+  >`COALESCE(${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
 }
 
 export function realizedOrderDateWithPrecisionSql() {
@@ -76,8 +78,10 @@ export function realizedOrderDateWithPrecisionSql() {
   END`;
 }
 
-function ownItemDateSql(): SQL {
-  return sql`COALESCE(${collection.paymentDate}, ${collection.collectionDate}, ${collection.shippingDate}, ${collection.orderDate})`;
+function ownItemDateSql(): SQL<string | null> {
+  return sql<
+    string | null
+  >`COALESCE(${collection.paymentDate}, ${collection.collectionDate}, ${collection.shippingDate}, ${collection.orderDate})`;
 }
 
 function realizedItemDateSql(): SQL {
@@ -109,7 +113,6 @@ function shopWhere(shop: ExpenseFilters["shop"]): SQL | undefined {
   return shop && shop.length > 0 ? inArray(order.shop, shop) : undefined;
 }
 
-/** Spend in the range and Spend with no date, read in one statement. */
 export async function getSpend(
   tx: ReadTx,
   userId: string,

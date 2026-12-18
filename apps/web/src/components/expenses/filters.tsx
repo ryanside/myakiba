@@ -25,7 +25,6 @@ const RANGE_LABELS = {
   "all-time": "All time",
 } satisfies Record<ExpenseRange, string>;
 
-/** The range's days in the browser's calendar: a whole year, or no bounds for All time. */
 export function rangeDates(
   range: ExpenseRange,
   today: Date = new Date(),
