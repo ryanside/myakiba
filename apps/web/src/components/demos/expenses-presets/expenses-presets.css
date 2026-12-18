@@ -1,0 +1,53 @@
+/* Expenses: the date range presets and the monthly bars. The window is pinned
+   40px in from the left and top and runs off the bottom; on a phone it sits
+   24px in from both sides so every month shows. The page is the ground. */
+.mk-expenses-presets .ss-stage {
+  overflow: hidden;
+  background: transparent;
+}
+
+.mk-expenses-presets .mk-expenses-presets-win {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 880px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-win {
+  top: 32px;
+  left: 24px;
+  width: 310px;
+}
+
+.mk-expenses-presets .mk-expenses-presets-body {
+  min-height: 480px;
+  padding: 20px 28px;
+  font-family: var(--font-sans);
+}
+
+.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-body {
+  min-height: 420px;
+  padding: 18px;
+}
+
+.mk-expenses-presets .mk-expenses-presets-chart {
+  height: 200px;
+}
+
+.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-chart {
+  height: 180px;
+}
+
+/* The bars grow in left to right, as the page's chart does after each load */
+.mk-expenses-presets [data-bar] {
+  transform-origin: bottom;
+  animation: mk-expenses-presets-grow 500ms cubic-bezier(0, 0.7, 0.5, 1) backwards;
+  animation-delay: calc(var(--i) * 50ms);
+}
+
+@keyframes mk-expenses-presets-grow {
+  from {
+    transform: scaleY(0);
+  }
+}

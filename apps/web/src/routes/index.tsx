@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AnalyticsExpandDemo } from "@/components/demos/analytics-expand";
 import { CollectionLayoutsDemo } from "@/components/demos/collection-layouts";
 import { CustomsFeesDemo } from "@/components/demos/customs-fees";
-import { ExpensesScrubDemo } from "@/components/demos/expenses-scrub";
+import { ExpensesPresetsDemo } from "@/components/demos/expenses-presets";
 import { OrderCascadeDemo } from "@/components/demos/order-cascade";
 import { OrderLifecycleDemo } from "@/components/demos/order-lifecycle";
 import { ScoreCloseupDemo } from "@/components/demos/score-closeup";
@@ -86,7 +86,7 @@ function HomeComponent() {
           cards={[
             {
               layout: "wide",
-              Demo: ExpensesScrubDemo,
+              Demo: ExpensesPresetsDemo,
               title: "See where your money has gone",
               caption: "By month, shop, category and shipping method.",
             },
