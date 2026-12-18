@@ -33,19 +33,6 @@ export function Breakdown({
         id: entry.category,
         label: entry.category,
         color: getCategoryColor(entry.category),
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{entry.category}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {entry.count} {entry.count === 1 ? "item" : "items"}
-              </span>
-              <span className="tabular-nums text-background/70">
-                {entry.percentage.toFixed(1)}%
-              </span>
-            </p>
-          </div>
-        ),
       })),
     [data?.breakdown],
   );

@@ -2944,12 +2944,6 @@
     },
     {
       "fix": "327e6264",
-      "bug": "a one-method shipping chart hid its method name",
-      "test": "apps/web/src/components/expenses/dashboard-shell.test.tsx",
-      "fixed": ["a one-method shipping legend shows its method label"]
-    },
-    {
-      "fix": "327e6264",
       "bug": "completed order timeline steps without recorded dates said Pending",
       "test": "apps/web/src/components/orders/order-summary.test.tsx",
       "fixed": [
@@ -3058,15 +3052,6 @@
       "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
       "fixed": [
         "DataGridPagination at an offset that is not a page start > a short result at an offset can return to its first row"
-      ]
-    },
-    {
-      "fix": "05a0158f",
-      "bug": "the two average collection cost charts showed a redundant one-item legend their siblings omit",
-      "test": "apps/web/src/components/expenses/collection/charts/collection-legends.test.tsx",
-      "fixed": [
-        "AverageCollectionItemCostByPeriod omits the redundant single-series legend",
-        "AverageCollectionItemCostToDate omits the redundant single-series legend"
       ]
     },
     {

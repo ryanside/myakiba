@@ -10,7 +10,7 @@ export interface BreakdownChartData {
   readonly label: string;
   readonly color: string;
   readonly percentage: number;
-  readonly tooltip: ReactNode;
+  readonly tooltip?: ReactNode;
 }
 
 interface BreakdownChartRenderState<TData extends BreakdownChartData> {
@@ -168,22 +168,22 @@ export function BreakdownChart<TData extends BreakdownChartData>({
         <div className="animate-data-in flex h-2.5 w-full overflow-hidden rounded-sm">
           {items.map((item) => {
             const isOtherHovered = hoveredItemId !== null && hoveredItemId !== item.id;
+            const segment = (
+              <div
+                className="cursor-default transition-opacity duration-200 first:rounded-l-sm last:rounded-r-sm"
+                style={{
+                  width: `${item.percentage > 0 && item.percentage < MIN_VISIBLE_SEGMENT_PERCENTAGE ? MIN_VISIBLE_SEGMENT_PERCENTAGE : item.percentage}%`,
+                  backgroundColor: item.color,
+                  opacity: isOtherHovered ? 0.3 : 1,
+                }}
+                onMouseEnter={() => setHoveredItemId(item.id)}
+                onMouseLeave={() => setHoveredItemId(null)}
+              />
+            );
+            if (item.tooltip === undefined) return <Fragment key={item.id}>{segment}</Fragment>;
             return (
               <Tooltip key={item.id} open={hoveredItemId === item.id}>
-                <TooltipTrigger
-                  render={
-                    <div
-                      className="cursor-default transition-opacity duration-200 first:rounded-l-sm last:rounded-r-sm"
-                      style={{
-                        width: `${item.percentage > 0 && item.percentage < MIN_VISIBLE_SEGMENT_PERCENTAGE ? MIN_VISIBLE_SEGMENT_PERCENTAGE : item.percentage}%`,
-                        backgroundColor: item.color,
-                        opacity: isOtherHovered ? 0.3 : 1,
-                      }}
-                      onMouseEnter={() => setHoveredItemId(item.id)}
-                      onMouseLeave={() => setHoveredItemId(null)}
-                    />
-                  }
-                />
+                <TooltipTrigger render={segment} />
                 <TooltipContent side="top">{item.tooltip}</TooltipContent>
               </Tooltip>
             );

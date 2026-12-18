@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
@@ -6,12 +6,10 @@ import { expenses, shopTableInput } from "@/data/resources/expenses";
 import * as z from "zod";
 import { EXPENSE_SCOPES, expenseFiltersSchema } from "@myakiba/contracts/expenses/schema";
 import type { ExpenseFilters, ExpenseScope } from "@myakiba/contracts/expenses/schema";
-import type { CollectionChart } from "@/components/expenses/collection/collection-tab";
 import CollectionTab from "@/components/expenses/collection/collection-tab";
-import type { OrdersChart } from "@/components/expenses/orders/orders-tab";
 import OrdersTab from "@/components/expenses/orders/orders-tab";
-import type { ShippingChart } from "@/components/expenses/shipping/shipping-tab";
 import ShippingTab from "@/components/expenses/shipping/shipping-tab";
+import { SpendHeadline } from "@/components/expenses/dashboard-shell";
 import { ExpensesFilters } from "@/components/expenses/filters";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
@@ -54,9 +52,6 @@ function RouteComponent(): ReactNode {
   const { currency, dateFormat, locale } = useUserPreferences();
   const search = Route.useSearch();
   const { tab, filters } = expensesViewOf(search);
-  const [collectionChart, setCollectionChart] = useState<CollectionChart>("cumulative");
-  const [ordersChart, setOrdersChart] = useState<OrdersChart>("cumulative");
-  const [shippingChart, setShippingChart] = useState<ShippingChart>("period");
   const filterOptionsQuery = useRead(expenses.filterOptions);
   const collectionQuery = useRead(expenses.collection, filters, { enabled: tab === "collection" });
   const ordersQuery = useRead(expenses.orders, filters, { enabled: tab === "orders" });
@@ -107,23 +102,32 @@ function RouteComponent(): ReactNode {
 
       <PageHeader title="Expenses" />
 
-      <Tabs value={tab} onValueChange={setTab} className="gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <TabsList className="w-full lg:w-fit">
-            {EXPENSE_SCOPES.map((item) => (
-              <TabsTrigger key={item} value={item}>
-                {TAB_LABELS[item]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <ExpensesFilters
-            filters={filters}
-            isLoading={filterOptionsQuery.isPending}
-            shopOptions={filterOptionsQuery.data?.shopOptions ?? []}
-            onChange={setFilters}
-            onClear={clearFilters}
+      <div className="flex flex-col gap-6">
+        <ExpensesFilters
+          filters={filters}
+          isLoading={filterOptionsQuery.isPending}
+          shopOptions={filterOptionsQuery.data?.shopOptions ?? []}
+          onChange={setFilters}
+          onClear={clearFilters}
+        />
+        {activeQuery.error ? null : (
+          <SpendHeadline
+            headline={activeQuery.data?.headline}
+            isLoading={activeQuery.isPending}
+            currency={currency}
+            locale={locale}
           />
-        </div>
+        )}
+      </div>
+
+      <Tabs value={tab} onValueChange={setTab} className="gap-4">
+        <TabsList className="w-full lg:w-fit">
+          {EXPENSE_SCOPES.map((item) => (
+            <TabsTrigger key={item} value={item}>
+              {TAB_LABELS[item]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
         {activeQuery.error ? (
           <LoadError
@@ -142,8 +146,6 @@ function RouteComponent(): ReactNode {
                   currency={currency}
                   locale={locale}
                   dateFormat={dateFormat}
-                  chart={collectionChart}
-                  onChartChange={setCollectionChart}
                 />
               ) : null}
             </TabsContent>
@@ -157,8 +159,6 @@ function RouteComponent(): ReactNode {
                   currency={currency}
                   locale={locale}
                   dateFormat={dateFormat}
-                  chart={ordersChart}
-                  onChartChange={setOrdersChart}
                 />
               ) : null}
             </TabsContent>
@@ -172,8 +172,6 @@ function RouteComponent(): ReactNode {
                   currency={currency}
                   locale={locale}
                   dateFormat={dateFormat}
-                  chart={shippingChart}
-                  onChartChange={setShippingChart}
                 />
               ) : null}
             </TabsContent>

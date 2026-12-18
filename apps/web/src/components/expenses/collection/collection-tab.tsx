@@ -7,23 +7,10 @@ import type {
 } from "@myakiba/contracts/expenses/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
-import type { ChartOption } from "@/components/expenses/dashboard-shell";
-import { ChartSelector, KpiStrip } from "@/components/expenses/dashboard-shell";
+import { KpiStrip } from "@/components/expenses/dashboard-shell";
+import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
 import { Breakdown } from "./breakdown";
-import { CollectionSummary } from "./collection-summary";
-import { CollectionSpendingByPeriod } from "./charts/collection-spending-by-period";
-import { CumulativeCollectionSpending } from "./charts/cumulative-collection-spending";
-import { AverageCollectionItemCostByPeriod } from "./charts/average-collection-item-cost-by-period";
-import { AverageCollectionItemCostToDate } from "./charts/average-collection-item-cost-to-date";
-
-const options = [
-  { value: "cumulative", label: "Cumulative" },
-  { value: "period", label: "Spending by Period" },
-  { value: "average-period", label: "Average Cost by Period" },
-  { value: "average-to-date", label: "Average Cost to Date" },
-] as const satisfies readonly ChartOption<string>[];
-export type CollectionChart = (typeof options)[number]["value"];
 
 export default function CollectionTab({
   data,
@@ -33,8 +20,6 @@ export default function CollectionTab({
   currency,
   locale,
   dateFormat,
-  chart,
-  onChartChange,
 }: {
   readonly data: ExpensesCollectionResponse | undefined;
   readonly isLoading: boolean;
@@ -43,61 +28,7 @@ export default function CollectionTab({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
-  readonly chart: CollectionChart;
-  readonly onChartChange: (chart: CollectionChart) => void;
 }): ReactNode {
-  const selector = <ChartSelector value={chart} options={options} onValueChange={onChartChange} />;
-  let chartNode: ReactNode;
-  switch (chart) {
-    case "period":
-      chartNode = (
-        <CollectionSpendingByPeriod
-          data={data?.spendingByPeriod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    case "cumulative":
-      chartNode = (
-        <CumulativeCollectionSpending
-          data={data?.cumulativeSpending ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    case "average-period":
-      chartNode = (
-        <AverageCollectionItemCostByPeriod
-          data={data?.averageCostByPeriod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    case "average-to-date":
-      chartNode = (
-        <AverageCollectionItemCostToDate
-          data={data?.averageCostToDate ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-        />
-      );
-      break;
-    default: {
-      const exhaustive: never = chart;
-      chartNode = exhaustive;
-    }
-  }
   const collectionSearch = {
     shop: filters.shop,
     payDateStart: filters.dateStart,
@@ -106,13 +37,13 @@ export default function CollectionTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid items-stretch gap-x-10 gap-y-6 lg:grid-cols-3">
-        <CollectionSummary data={data} isLoading={isLoading} currency={currency} locale={locale} />
-        <div className="min-w-0 lg:col-span-2">{chartNode}</div>
-      </div>
       <KpiStrip
         isLoading={isLoading}
         items={[
+          {
+            title: "Collection Spend",
+            value: formatCurrencyFromMinorUnits(data?.summary.spend ?? 0, currency, locale),
+          },
           {
             title: "Collection Items",
             value: (
@@ -138,6 +69,14 @@ export default function CollectionTab({
             ),
           },
         ]}
+      />
+      <MonthlySpendChart
+        label="Collection Spend by month"
+        months={data?.months ?? []}
+        isLoading={isLoading}
+        emptyMessage="No dated Collection Spend."
+        currency={currency}
+        locale={locale}
       />
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

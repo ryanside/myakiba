@@ -10,15 +10,14 @@ import {
 } from "./lib/expense-projections";
 import {
   EMPTY_ORDER_TOTAL,
-  getBucket,
-  getBundleEfficiencyRows,
   getCollectionCategoryRows,
   getCollectionSummary,
-  getOrderAggregates,
-  getOwnedItemSeries,
+  getOrderMonths,
+  getOrderTotals,
+  getOwnedItemMonths,
   getShippingMethodTotals,
-  getShippingSeries,
-  getUndatedSpend,
+  getShippingMonths,
+  getSpend,
   getUnpaidCosts,
 } from "./lib/expense-queries";
 import { getScopedShopRows, loadScopedShopExpansion } from "./lib/shop-aggregates";
@@ -55,21 +54,22 @@ export const Expenses = {
   ),
 
   collection: query(
-    { action: "get_expenses_collection", failure: "Failed to get collection expenses" },
+    {
+      action: "get_expenses_collection",
+      failure: "Failed to get collection expenses",
+      snapshot: true,
+    },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
-      const bucket = getBucket(filters);
-      const [summary, categories, series, undatedSpend] = await Promise.all([
+      const [spend, summary, categories, months] = await Promise.all([
+        getSpend(scope.tx, userId, filters),
         getCollectionSummary(scope.tx, userId, filters),
         getCollectionCategoryRows(scope.tx, userId, filters),
-        getOwnedItemSeries(scope.tx, userId, filters, bucket),
-        getUndatedSpend(scope.tx, userId, filters, "collection"),
+        getOwnedItemMonths(scope.tx, userId, filters),
       ]);
 
-      return Result.ok(
-        projectCollectionDashboard({ filters, bucket, summary, categories, series, undatedSpend }),
-      );
+      return Result.ok(projectCollectionDashboard({ filters, spend, summary, categories, months }));
     },
   ),
 
@@ -82,54 +82,41 @@ export const Expenses = {
   ),
 
   orders: query(
-    { action: "get_expenses_orders", failure: "Failed to get order expenses" },
+    { action: "get_expenses_orders", failure: "Failed to get order expenses", snapshot: true },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
-      const bucket = getBucket(filters);
-      const [totals, series, unpaid, undatedSpend] = await Promise.all([
-        getOrderAggregates(scope.tx, userId, filters),
-        getOrderAggregates(scope.tx, userId, filters, { bucket }),
+      const [spend, totals, months, unpaid] = await Promise.all([
+        getSpend(scope.tx, userId, filters),
+        getOrderTotals(scope.tx, userId, filters),
+        getOrderMonths(scope.tx, userId, filters),
         getUnpaidCosts(scope.tx, userId, filters.shop),
-        getUndatedSpend(scope.tx, userId, filters, "orders"),
       ]);
 
       return Result.ok(
         projectOrdersDashboard({
           filters,
-          bucket,
+          spend,
           total: totals[0] ?? EMPTY_ORDER_TOTAL,
-          series,
+          months,
           unpaid,
-          undatedSpend,
         }),
       );
     },
   ),
 
   shipping: query(
-    { action: "get_expenses_shipping", failure: "Failed to get expenses shipping" },
+    { action: "get_expenses_shipping", failure: "Failed to get expenses shipping", snapshot: true },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
-      const bucket = getBucket(filters);
-      const [methodTotals, series, bundleRows, undatedSpend] = await Promise.all([
+      const [spend, methodTotals, months] = await Promise.all([
+        getSpend(scope.tx, userId, filters),
         getShippingMethodTotals(scope.tx, userId, filters),
-        getShippingSeries(scope.tx, userId, filters, bucket),
-        getBundleEfficiencyRows(scope.tx, userId, filters),
-        getUndatedSpend(scope.tx, userId, filters, "shipping"),
+        getShippingMonths(scope.tx, userId, filters),
       ]);
 
-      return Result.ok(
-        projectShippingDashboard({
-          filters,
-          bucket,
-          methodTotals,
-          series,
-          bundleRows,
-          undatedSpend,
-        }),
-      );
+      return Result.ok(projectShippingDashboard({ filters, spend, methodTotals, months }));
     },
   ),
 

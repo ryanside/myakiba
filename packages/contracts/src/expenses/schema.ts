@@ -3,7 +3,6 @@ import { releaseDateSchema } from "../shared/release-date";
 import { CATEGORIES, SHIPPING_METHODS } from "../shared/constants";
 import { paginationLimitSchema, paginationOffsetSchema } from "../shared/pagination";
 
-const EXPENSE_BUCKETS = ["month", "year"] as const;
 export const EXPENSE_SCOPES = ["collection", "orders", "shipping"] as const;
 const EXPENSE_BREAKDOWN_KEYS = [
   "orderItems",
@@ -35,39 +34,14 @@ export const expenseFilterOptionsSchema = z.object({
   shopOptions: z.array(z.string()),
 });
 
-const contributionSchema = z.object({
+const spendHeadlineSchema = z.object({
   spend: z.number(),
-  percentage: z.number(),
-  count: z.number(),
+  undatedSpend: z.number(),
 });
 
-const collectionPeriodPointSchema = z.object({
-  bucket: z.string(),
-  collectionItems: z.number(),
-});
-
-const orderSpendPointSchema = z.object({
-  bucket: z.string(),
-  total: z.number(),
-  orderItems: z.number(),
-  fees: z.number(),
-});
-
-const orderAveragePointSchema = z.object({
-  bucket: z.string(),
-  orderTotal: z.number(),
-  orderItem: z.number(),
-  feesPerOrder: z.number(),
-});
-
-const shippingMethodPointSchema = z.object({
-  bucket: z.string(),
-  values: z.record(z.enum(SHIPPING_METHODS), z.number()),
-});
-
-const shippingItemCountPointSchema = z.object({
-  itemCount: z.number(),
-  values: z.record(z.enum(SHIPPING_METHODS), z.number()),
+const monthSpendSchema = z.object({
+  month: z.string(),
+  spend: z.number(),
 });
 
 const categoryBreakdownEntrySchema = z.object({
@@ -92,31 +66,20 @@ const shippingMethodBreakdownEntrySchema = z.object({
 });
 
 export const expensesCollectionResponseSchema = z.object({
-  summary: z.object({
-    spend: z.number(),
-    undatedSpend: z.number(),
-    orderLinked: contributionSchema,
-    standalone: contributionSchema,
-  }),
+  headline: spendHeadlineSchema,
+  summary: z.object({ spend: z.number() }),
   kpis: z.object({
     itemCount: z.number(),
     averageItemCost: z.number(),
     shopCount: z.number(),
   }),
   breakdown: z.array(categoryBreakdownEntrySchema),
-  spendingByPeriod: z.array(collectionPeriodPointSchema),
-  cumulativeSpending: z.array(collectionPeriodPointSchema),
-  averageCostByPeriod: z.array(collectionPeriodPointSchema),
-  averageCostToDate: z.array(collectionPeriodPointSchema),
+  months: z.array(monthSpendSchema),
 });
 
 export const expensesOrdersResponseSchema = z.object({
-  summary: z.object({
-    spend: z.number(),
-    undatedSpend: z.number(),
-    orderItems: contributionSchema.omit({ count: true }),
-    fees: contributionSchema.omit({ count: true }),
-  }),
+  headline: spendHeadlineSchema,
+  summary: z.object({ spend: z.number() }),
   kpis: z.object({
     paidOrderCount: z.number(),
     orderItemCount: z.number(),
@@ -124,29 +87,19 @@ export const expensesOrdersResponseSchema = z.object({
     unpaidCosts: z.number(),
   }),
   breakdown: z.array(costBreakdownEntrySchema),
-  spendingByPeriod: z.array(orderSpendPointSchema),
-  cumulativeSpending: z.array(orderSpendPointSchema),
-  averageCostsByPeriod: z.array(orderAveragePointSchema),
-  averageCostsToDate: z.array(orderAveragePointSchema),
+  months: z.array(monthSpendSchema),
 });
 
 export const expensesShippingResponseSchema = z.object({
-  summary: z.object({
-    spend: z.number(),
-    undatedSpend: z.number(),
-  }),
+  headline: spendHeadlineSchema,
+  summary: z.object({ spend: z.number() }),
   kpis: z.object({
-    methodCount: z.number(),
     chargedOrderCount: z.number(),
     freeOrderCount: z.number(),
     averageShipping: z.number(),
   }),
   breakdown: z.array(shippingMethodBreakdownEntrySchema),
-  spendByMethodAndPeriod: z.array(shippingMethodPointSchema),
-  cumulativeSpendByMethod: z.array(shippingMethodPointSchema),
-  averageCostByMethodAndPeriod: z.array(shippingMethodPointSchema),
-  averageCostByMethodToDate: z.array(shippingMethodPointSchema),
-  averageCostByItemCount: z.array(shippingItemCountPointSchema),
+  months: z.array(monthSpendSchema),
 });
 
 const baseShopRowSchema = z.object({
@@ -240,12 +193,6 @@ export type ExpenseScope = (typeof EXPENSE_SCOPES)[number];
 export type ExpenseFilters = z.infer<typeof expenseFiltersSchema>;
 export type ExpenseShopFilters = z.infer<typeof expenseShopFiltersSchema>;
 export type ExpenseFilterOptions = z.infer<typeof expenseFilterOptionsSchema>;
-export type ExpenseBucket = (typeof EXPENSE_BUCKETS)[number];
-export type CollectionPeriodPoint = z.infer<typeof collectionPeriodPointSchema>;
-export type OrderSpendPoint = z.infer<typeof orderSpendPointSchema>;
-export type OrderAveragePoint = z.infer<typeof orderAveragePointSchema>;
-export type ShippingMethodPoint = z.infer<typeof shippingMethodPointSchema>;
-export type ShippingItemCountPoint = z.infer<typeof shippingItemCountPointSchema>;
 export type ExpenseShopRow = z.infer<typeof expenseShopRowSchema>;
 export type ExpenseShopsResponse = z.infer<typeof expenseShopsResponseSchema>;
 export type ExpenseOrder = z.infer<typeof expenseOrderSchema>;

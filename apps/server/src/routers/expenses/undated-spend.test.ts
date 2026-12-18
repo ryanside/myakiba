@@ -128,74 +128,51 @@ beforeAll(async () => {
   ]);
 });
 
-type Summary = { readonly summary: { readonly spend: number; readonly undatedSpend: number } };
+type Headline = { readonly headline: { readonly spend: number; readonly undatedSpend: number } };
 type Tab = "collection" | "orders" | "shipping";
 
-const summary = async (tab: Tab, query: string) => {
+const headline = async (tab: Tab, query: string) => {
   const response = await app.handle(
     new Request(`http://localhost/api/expenses/${tab}?${query}`, {
       headers: { "x-test-user": collector },
     }),
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as Summary;
-  return { spend: body.summary.spend, undatedSpend: body.summary.undatedSpend };
+  const body = (await response.json()) as Headline;
+  return body.headline;
 };
 
-const undated = async (tab: Tab, query: string) => {
-  const { undatedSpend } = await summary(tab, query);
+const undated = async (query: string) => {
+  const { undatedSpend } = await headline("orders", query);
   return undatedSpend;
 };
 
-const spend = async (tab: Tab, query: string) => {
-  const { spend: value } = await summary(tab, query);
-  return value;
-};
-
 describe("paid Spend with no date under a date range", () => {
-  test("each tab answers the paid Spend the range leaves out for having no date", async () => {
+  test("the headline answers the paid Spend the range leaves out for having no date, the same on every tab", async () => {
+    const inRange = { spend: 1300 + 600, undatedSpend: 3000 + 800 };
     expect({
-      collection: await summary("collection", RANGE),
-      orders: await summary("orders", RANGE),
-      shipping: await summary("shipping", RANGE),
-    }).toEqual({
-      collection: { spend: 1600, undatedSpend: 2800 },
-      orders: { spend: 1300, undatedSpend: 3000 },
-      shipping: { spend: 300, undatedSpend: 400 },
-    });
+      collection: await headline("collection", RANGE),
+      orders: await headline("orders", RANGE),
+      shipping: await headline("shipping", RANGE),
+    }).toEqual({ collection: inRange, orders: inRange, shipping: inRange });
   });
 
   test("all time holds the range's Spend, the undated Spend and the Spend dated outside the range", async () => {
-    expect({
-      collection: await spend("collection", ""),
-      orders: await spend("orders", ""),
-      shipping: await spend("shipping", ""),
-    }).toEqual({
-      collection: 1600 + 2800,
-      orders: 1300 + 3000 + 120,
-      shipping: 300 + 400 + 50,
+    expect(await headline("collection", "")).toEqual({
+      spend: 1900 + 3800 + 120,
+      undatedSpend: 0,
     });
   });
 
   test("one bound alone is a range", async () => {
-    expect(await undated("orders", "dateStart=2024-01-01")).toBe(3000);
-    expect(await undated("orders", "dateEnd=2024-12-31")).toBe(3000);
+    expect(await undated("dateStart=2024-01-01")).toBe(3800);
+    expect(await undated("dateEnd=2024-12-31")).toBe(3800);
   });
 
   test("a Shop filter narrows it as it narrows the Spend", async () => {
     expect({
-      hlj: await undated("collection", `${RANGE}&shop=HLJ`),
-      mandarake: await undated("collection", `${RANGE}&shop=Mandarake`),
-      hljOrders: await undated("orders", `${RANGE}&shop=HLJ`),
-      mandarakeOrders: await undated("orders", `${RANGE}&shop=Mandarake`),
-    }).toEqual({ hlj: 2000, mandarake: 800, hljOrders: 3000, mandarakeOrders: 0 });
-  });
-
-  test("with no range every tab answers 0, since its Spend already holds it", async () => {
-    expect({
-      collection: await undated("collection", ""),
-      orders: await undated("orders", ""),
-      shipping: await undated("shipping", ""),
-    }).toEqual({ collection: 0, orders: 0, shipping: 0 });
+      hlj: await undated(`${RANGE}&shop=HLJ`),
+      mandarake: await undated(`${RANGE}&shop=Mandarake`),
+    }).toEqual({ hlj: 3000, mandarake: 800 });
   });
 });

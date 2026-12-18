@@ -1,29 +1,13 @@
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ExpenseFilters, ExpensesShippingResponse } from "@myakiba/contracts/expenses/schema";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
-import type { ChartOption } from "@/components/expenses/dashboard-shell";
-import { ChartSelector, KpiStrip } from "@/components/expenses/dashboard-shell";
+import { KpiStrip } from "@/components/expenses/dashboard-shell";
+import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
 import { Breakdown } from "./breakdown";
-import { ShippingSummary } from "./shipping-summary";
-import { ShippingSpendByMethodAndPeriod } from "./charts/shipping-spend-by-method-and-period";
-import { CumulativeShippingSpendByMethod } from "./charts/cumulative-shipping-spend-by-method";
-import { AverageShippingCostByMethodAndPeriod } from "./charts/average-shipping-cost-by-method-and-period";
-import { AverageShippingCostByMethodToDate } from "./charts/average-shipping-cost-by-method-to-date";
-import { AverageShippingCostByItemCount } from "./charts/average-shipping-cost-by-item-count";
-
-const options = [
-  { value: "period", label: "Spend by Method and Period" },
-  { value: "cumulative", label: "Cumulative Spend by Method" },
-  { value: "average-period", label: "Average Cost by Method and Period" },
-  { value: "average-to-date", label: "Average Cost by Method to Date" },
-  { value: "item-count", label: "Average Cost by Item Count" },
-] as const satisfies readonly ChartOption<string>[];
-export type ShippingChart = (typeof options)[number]["value"];
 
 export default function ShippingTab({
   data,
@@ -33,8 +17,6 @@ export default function ShippingTab({
   currency,
   locale,
   dateFormat,
-  chart,
-  onChartChange,
 }: {
   readonly data: ExpensesShippingResponse | undefined;
   readonly isLoading: boolean;
@@ -43,81 +25,7 @@ export default function ShippingTab({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
-  readonly chart: ShippingChart;
-  readonly onChartChange: (chart: ShippingChart) => void;
 }): ReactNode {
-  const selector = <ChartSelector value={chart} options={options} onValueChange={onChartChange} />;
-  const rankedMethods = useMemo(
-    () => data?.breakdown.map((entry) => entry.method) ?? [],
-    [data?.breakdown],
-  );
-  let chartNode: ReactNode;
-  switch (chart) {
-    case "period":
-      chartNode = (
-        <ShippingSpendByMethodAndPeriod
-          data={data?.spendByMethodAndPeriod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-          rankedMethods={rankedMethods}
-        />
-      );
-      break;
-    case "cumulative":
-      chartNode = (
-        <CumulativeShippingSpendByMethod
-          data={data?.cumulativeSpendByMethod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-          rankedMethods={rankedMethods}
-        />
-      );
-      break;
-    case "average-period":
-      chartNode = (
-        <AverageShippingCostByMethodAndPeriod
-          data={data?.averageCostByMethodAndPeriod ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-          rankedMethods={rankedMethods}
-        />
-      );
-      break;
-    case "average-to-date":
-      chartNode = (
-        <AverageShippingCostByMethodToDate
-          data={data?.averageCostByMethodToDate ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-          rankedMethods={rankedMethods}
-        />
-      );
-      break;
-    case "item-count":
-      chartNode = (
-        <AverageShippingCostByItemCount
-          data={data?.averageCostByItemCount ?? []}
-          isLoading={isLoading}
-          currency={currency}
-          locale={locale}
-          selector={selector}
-          rankedMethods={rankedMethods}
-        />
-      );
-      break;
-    default: {
-      const exhaustive: never = chart;
-      chartNode = exhaustive;
-    }
-  }
   const paidOrdersSearch = {
     paid: true,
     shop: filters.shop,
@@ -127,20 +35,12 @@ export default function ShippingTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid items-stretch gap-x-10 gap-y-6 lg:grid-cols-3">
-        <ShippingSummary data={data} isLoading={isLoading} currency={currency} locale={locale} />
-        <div className="min-w-0 lg:col-span-2">{chartNode}</div>
-      </div>
       <KpiStrip
         isLoading={isLoading}
         items={[
           {
-            title: "Shipping Methods",
-            value: (
-              <Link to="/orders" search={paidOrdersSearch} className="hover:underline">
-                {data?.kpis.methodCount ?? 0}
-              </Link>
-            ),
+            title: "Shipping Spend",
+            value: formatCurrencyFromMinorUnits(data?.summary.spend ?? 0, currency, locale),
           },
           {
             title: "Paid Shipping",
@@ -175,6 +75,14 @@ export default function ShippingTab({
             ),
           },
         ]}
+      />
+      <MonthlySpendChart
+        label="Shipping Spend by month"
+        months={data?.months ?? []}
+        isLoading={isLoading}
+        emptyMessage="No dated Shipping Spend."
+        currency={currency}
+        locale={locale}
       />
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
