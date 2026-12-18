@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { ExpensesShippingResponse } from "@myakiba/contracts/expenses/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
-import { ExpensePanel } from "@/components/expenses/dashboard-shell";
+import { ExpensePanel, UndatedSpendNote } from "@/components/expenses/dashboard-shell";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -65,6 +65,11 @@ export function ShippingSummary({
               {formatCurrencyFromMinorUnits(data?.summary.spend ?? 0, currency, locale)}
             </p>
           )}
+          <UndatedSpendNote
+            amount={data?.summary.undatedSpend ?? 0}
+            currency={currency}
+            locale={locale}
+          />
         </div>
         <div className="flex flex-col gap-3.5">{methodsContent}</div>
       </div>
