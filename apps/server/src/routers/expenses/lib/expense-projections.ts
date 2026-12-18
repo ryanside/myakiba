@@ -130,6 +130,8 @@ export function projectShippingDashboard({
       method: row.shippingMethod,
       spend: row.shippingSpend,
       percentage: shippingSpend > 0 ? (row.shippingSpend / shippingSpend) * 100 : 0,
+      orderCount: row.orderCount,
+      averageShipping: Math.round(row.shippingSpend / row.orderCount),
     })),
     months: fillMonths(filters, months),
   };
