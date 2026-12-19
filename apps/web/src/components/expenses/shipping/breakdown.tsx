@@ -7,6 +7,7 @@ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { BreakdownChart } from "@/components/breakdown-chart";
 import { EXPENSE_CHART_COLORS } from "@/components/expenses/chart-utils";
 import { ExpensePanel } from "@/components/expenses/dashboard-shell";
+import { cn } from "@/lib/utils";
 
 export function Breakdown({
   data,
@@ -42,12 +43,21 @@ export function Breakdown({
         variant="scrollable"
       >
         {({ item, rowProps, markerProps }) => (
-          <div {...rowProps}>
-            <div {...markerProps} />
-            <span className="truncate text-sm">{item.label}</span>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {item.percentage.toFixed(1)}%
-            </span>
+          <div {...rowProps} className={cn(rowProps.className, "items-start")}>
+            <div {...markerProps} className={cn(markerProps.className, "mt-0.5")} />
+            <div className="flex min-w-0 flex-col">
+              <div className="flex items-center gap-2.5">
+                <span className="truncate text-sm">{item.label}</span>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {item.percentage.toFixed(1)}%
+                </span>
+              </div>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {item.orderCount === 1
+                  ? "1 order"
+                  : `${item.orderCount} orders, ${formatCurrencyFromMinorUnits(item.averageShipping, currency, locale)} per order`}
+              </span>
+            </div>
             <span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
               {formatCurrencyFromMinorUnits(item.spend, currency, locale)}
             </span>
