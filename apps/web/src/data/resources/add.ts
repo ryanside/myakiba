@@ -1,6 +1,8 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
-import { useEffect, useEffectEvent, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import { ApiRejected } from "@/lib/errors/api-rejected";
@@ -140,6 +142,25 @@ const savePickCommand = defineCommand({
       : undefined,
 });
 
+/**
+ * Each app's intake, kept with its QueryClient, which lives as long as the tab. So the picks a tab
+ * holds stay its own while the user is on another page, and the Add page shows them on return.
+ */
+const intakes = new WeakMap<QueryClient, ReturnType<typeof createPickIntake>>();
+
+function intakeOf(queryClient: QueryClient) {
+  const kept = intakes.get(queryClient);
+  if (kept !== undefined) return kept;
+  const intake = createPickIntake({
+    bridge: extensionBridge,
+    // Browsers leave Web Locks out of insecure contexts.
+    locks: navigator.locks ?? undefined,
+    visible: () => document.visibilityState === "visible",
+  });
+  intakes.set(queryClient, intake);
+  return intake;
+}
+
 /** Pulls the extension's picks while this tab shows and saves each into the Item Database. */
 export function usePickIntake({
   emailVerified,
@@ -150,16 +171,7 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const intake = useMemo(
-    () =>
-      createPickIntake({
-        bridge: extensionBridge,
-        // Browsers leave Web Locks out of insecure contexts.
-        locks: navigator.locks ?? undefined,
-        visible: () => document.visibilityState === "visible",
-      }),
-    [],
-  );
+  const intake = intakeOf(useQueryClient());
   const context: PickContext = {
     emailVerified,
     onSaved,
