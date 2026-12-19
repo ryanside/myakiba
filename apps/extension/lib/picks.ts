@@ -265,8 +265,10 @@ export function createPicks(deps: {
         });
       }),
 
-    forgetPrivate: () =>
+    /** Asks whether a private window is open inside the queue, so a pick queued before the answer is judged by it. */
+    forgetPrivate: (privateWindowOpen: () => Promise<boolean>) =>
       serialized(async (): Promise<Result<void, PickStorageFailed>> => {
+        if (await privateWindowOpen()) return Result.ok();
         const read = await attempt("session", "read", () => areas.session.get(null));
         if (read.isErr()) return Result.err(read.error);
         const keys = Object.keys(read.value).filter((key) => key.startsWith(PICK_PREFIX));
@@ -280,11 +282,12 @@ export type WindowList = {
 };
 
 /** A private window's picks last only as long as its private session, so they go when the last one closes. */
-export async function forgetPrivatePicksOnceClosed(
+export function forgetPrivatePicksOnceClosed(
   windows: WindowList,
   picks: Pick<Picks, "forgetPrivate">,
 ): Promise<Result<void, PickStorageFailed>> {
-  const open = await windows.getAll();
-  if (open.some((window) => window.incognito === true)) return Result.ok();
-  return picks.forgetPrivate();
+  return picks.forgetPrivate(async () => {
+    const open = await windows.getAll();
+    return open.some((window) => window.incognito === true);
+  });
 }
