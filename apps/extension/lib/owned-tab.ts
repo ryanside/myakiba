@@ -324,6 +324,24 @@ export function ownedTab(deps: {
       return forget(tabId);
     },
 
+    /**
+     * Storage forgets the tab before the browser shows it, so a worker stopped meanwhile leaves it to the user. A show
+     * the browser refuses keeps the tab the extension's, to close once it can.
+     */
+    async show(
+      tabId: number,
+    ): Promise<Result<Tab | undefined, TabEditRefused | SessionStorageUnavailable>> {
+      await record.ready();
+      const forgotten = await forget(tabId);
+      const shown = await tabs.update(tabId, { active: true });
+      if (shown.isOk()) {
+        claimed.add(tabId);
+        return forgotten.map(() => shown.value);
+      }
+      if (!claimed.has(tabId)) await record.set({ state: "landed", tabId });
+      return shown;
+    },
+
     release,
   };
 }
