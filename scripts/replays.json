@@ -5221,6 +5221,50 @@
       ]
     },
     {
+      "fix": "bb923ed185e9f4f245e71595b50799cca424d4e1",
+      "bug": "A move among Lists, List Members or Wishlist Items that already shared a position gave the moved row a position it tied with its neighbour, so the re-read's tie-break, not the move, decided their order, and the row read back near where it was.",
+      "test": "apps/server/src/routers/lists/routes.test.ts",
+      "fixed": ["moving a List among Lists that share a position reads back in the order asked"]
+    },
+    {
+      "fix": "a6a05e74d9b63feb2b3dd7d0cf5009bea6db94a1",
+      "bug": "parseDateOnly built its Date with the Date constructor, which reads a year below 100 as 19xx, so a date-only value in year 50 read as 1950.",
+      "test": "packages/utils/src/date-only.test.ts",
+      "fixed": ["parseDateOnly reads a year below 100 as that year, not as 19xx"]
+    },
+    {
+      "fix": "a6a05e74d9b63feb2b3dd7d0cf5009bea6db94a1",
+      "bug": "formatReleaseDate read a release date in a year below 100 as 19xx, so 0050-06-18 showed as 06/18/1950 and a year-only 0050 as 1950.",
+      "test": "apps/web/src/lib/date-display.test.ts",
+      "fixed": [
+        "formatReleaseDate shows only what is known of a release date > a year below 100 reads as that year, not as 19xx"
+      ]
+    },
+    {
+      "fix": "d433c2e4c7e80f1982ca0fc35f267249dd118788",
+      "bug": "The date display helpers turned a date-only value into local midnight, which does not exist on a day the time zone skipped, so in Pacific/Kiritimati 1994-12-31 showed as 01/01/1995 and December 1994 ended on January 1, and in Pacific/Apia 2011-12-30 showed as December 31.",
+      "test": "apps/web/src/lib/date-display.test.ts",
+      "fixed": [
+        "a date-only value reads as its own day in every time zone > Pacific/Kiritimati, which skipped 1994-12-31, still shows that day and ends December on it",
+        "a date-only value reads as its own day in every time zone > Pacific/Apia, which skipped 2011-12-30, still shows that day"
+      ]
+    },
+    {
+      "fix": "d433c2e4c7e80f1982ca0fc35f267249dd118788",
+      "bug": "The Calendar month grid counted days in local time, so in Pacific/Kiritimati December 1994 showed only days 1 to 3, and in Pacific/Apia December 2011 showed the 31st twice and no 30th.",
+      "test": "apps/web/src/components/calendar/calendar-release-list.test.tsx",
+      "fixed": [
+        "the month grid in a time zone that skipped a day > shows every day of December 1994 once in Pacific/Kiritimati, which skipped the 31st",
+        "the month grid in a time zone that skipped a day > shows every day of December 2011 once in Pacific/Apia, which skipped the 30th"
+      ]
+    },
+    {
+      "fix": "023642555b3d126507af9140d2747d06cedb30d9",
+      "bug": "beginTestRun recorded a new test report namespace only after lstat named it, so an lstat that failed right after mkdir left that namespace behind instead of rolling it back.",
+      "test": "scripts/test-run.test.ts",
+      "fixed": ["a namespace whose lstat fails right after it is made is rolled back"]
+    },
+    {
       "fix": "faec711a1df445f17b95add2b01ddb940fe151c1",
       "bug": "The web app's fallback for deep links answered 404 to a request whose Accept was */* or missing, so link checkers such as the Chrome Web Store's privacy policy check could not reach /privacy or any page but /.",
       "test": "apps/server/src/html-headers.test.ts",
