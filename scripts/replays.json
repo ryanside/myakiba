@@ -919,6 +919,23 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
     {
+      "fix": "99c1c325630e60f411c618e77dfd2643e5343a44",
+      "bug": "an Add tab uploaded a pick another tab showed failed or was discarding, so a discarded pick could be saved and a saved Item stay shown failed, and a tab uploaded a pick it had saved again when its saved report was lost or a take read before Retry's report answered, showing the saved Item failed when that upload failed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > reports a saved pick again when the extension missed its report, and never uploads it again",
+        "a failed pick > a pull whose take was read before Retry saved the pick does not upload it again",
+        "several Add tabs > a tab leaves a pick another tab shows failed for that tab's Retry",
+        "several Add tabs > a tab never shows a pick failed once any tab saved its Item, and its own Retry saves it",
+        "several Add tabs > a tab saves nothing another tab is discarding",
+        "several Add tabs > a take read before another tab's discard settled saves nothing when it arrives",
+        "several Add tabs > a tab leaves a pick another tab saved while the extension has yet to drop it",
+        "several Add tabs > a tab keeps a re-pick it failed to save after its Retry saved the earlier capture",
+        "several Add tabs > a tab keeps a re-pick it saved while the extension has yet to drop it, after its Retry saved the earlier capture",
+        "several Add tabs > a pick lock the browser refuses ends the pull, logs the defect and uploads nothing"
+      ]
+    },
+    {
       "fix": "9d8845a0f8b06c20147d168dfd4bca764ccdae57",
       "bug": "the item search pager kept Next enabled on a page past the end",
       "test": "apps/web/src/components/data-table/data-table-pagination.test.tsx",
