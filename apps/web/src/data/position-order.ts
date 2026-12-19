@@ -24,12 +24,8 @@ type OrderedItems = OrderedPages["pages"][number]["items"];
 
 type PendingMove = { readonly intent: PositionOrderInput; saving: boolean };
 
-/**
- * The moves of one list from start to settle, over the list as the server last answered it with
- * each saved move applied. The screen shows that list with every move still saving applied.
- */
 type ListMoves = {
-  server: OrderedPages | undefined;
+  savedOrder: OrderedPages | undefined;
   readonly moves: PendingMove[];
   readonly stopWatching: () => void;
 };
@@ -45,7 +41,6 @@ function listMovesOf(queryClient: QueryClient) {
   return listMoves;
 }
 
-/** The items after a move, or undefined when they no longer hold what the move names. */
 function applyMove(items: OrderedItems, intent: PositionOrderInput): OrderedItems | undefined {
   const movedIdSet = new Set(intent.movedIds);
   const movedItems = items.filter((item) => movedIdSet.has(item.id));
@@ -89,9 +84,9 @@ type PositionOrderMove = Command<PositionOrderInput, unknown, ApiFailure | Stale
 
 /**
  * A move of items within one ordered list. It patches the list's cache at once, and the list
- * refetches once no move of it is still saving, saved or failed. Until then the list shows what the server
- * answered with every move still saving applied, through a refetch or another move's failure.
- * When the cache removes or resets the list, as at sign-out, its moves stop drawing it.
+ * refetches once every move of it has saved or failed. Until then the list shows the server's
+ * order with every move still saving applied, through a refetch, a page load or another move's
+ * failure. A list the cache removes or resets, as at sign-out, is no longer drawn by its moves.
  */
 export function positionOrderCommand<const F extends WritableFamily>({
   family,
@@ -112,30 +107,33 @@ export function positionOrderCommand<const F extends WritableFamily>({
     ...additionalInvalidations,
   ];
   const show = (queryClient: QueryClient, list: ListMoves) => {
-    if (list.server)
-      queryClient.setQueryData(queryKey, withMoves(list.server, savingIntents(list)));
+    if (list.savedOrder)
+      queryClient.setQueryData(queryKey, withMoves(list.savedOrder, savingIntents(list)));
   };
   const watch = (queryClient: QueryClient) => {
     const list: ListMoves = {
-      server: undefined,
+      savedOrder: undefined,
       moves: [],
       stopWatching: queryClient.getQueryCache().subscribe((event) => {
         if (event.query.queryHash !== moveKey) return;
         if (event.type === "removed" || event.query.state.data === undefined) {
-          list.server = undefined;
+          list.savedOrder = undefined;
           list.stopWatching();
           listMovesOf(queryClient).delete(moveKey);
           return;
         }
-        if (event.type !== "updated") return;
-        if (event.action.type !== "success" || event.action.manual) return;
+        if (event.type !== "updated" || event.action.type !== "success" || event.action.manual)
+          return;
         const answered = queryClient.getQueryData<OrderedPages>(queryKey);
         // A page load keeps the pages on screen, moves still saving included, and adds the next.
-        list.server =
-          list.server && answered && event.query.state.fetchMeta?.fetchMore
+        list.savedOrder =
+          list.savedOrder && answered && event.query.state.fetchMeta?.fetchMore
             ? {
                 ...answered,
-                pages: [...list.server.pages, ...answered.pages.slice(list.server.pages.length)],
+                pages: [
+                  ...list.savedOrder.pages,
+                  ...answered.pages.slice(list.savedOrder.pages.length),
+                ],
               }
             : answered;
         if (savingIntents(list).length > 0) show(queryClient, list);
@@ -155,7 +153,7 @@ export function positionOrderCommand<const F extends WritableFamily>({
       await queryClient.cancelQueries({ queryKey, exact: true });
       const current = queryClient.getQueryData<OrderedPages>(queryKey);
       if (!current) return stale();
-      if (savingIntents(list).length === 0) list.server = current;
+      if (savingIntents(list).length === 0) list.savedOrder = current;
       if (
         !applyMove(
           current.pages.flatMap((page) => page.items),
@@ -175,9 +173,9 @@ export function positionOrderCommand<const F extends WritableFamily>({
     saved: async (queryClient, intent) => {
       const list = listMovesOf(queryClient).get(moveKey);
       const move = list?.moves.find((pending) => pending.intent === intent && pending.saving);
-      if (list?.server && move) {
+      if (list?.savedOrder && move) {
         move.saving = false;
-        list.server = withMoves(list.server, [intent]);
+        list.savedOrder = withMoves(list.savedOrder, [intent]);
         show(queryClient, list);
       }
       await Promise.all(invalidatedBySave.map((filter) => queryClient.invalidateQueries(filter)));

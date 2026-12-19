@@ -140,7 +140,6 @@ const FLAGS_KEY = ["resource", "wishlist", "flags"] as const;
 
 afterEach(cleanup);
 
-/** A server of two flags whose writes wait for the test, and a screen that reads them. */
 function flagServer() {
   let server: Flags = { c1: false, c2: false };
   const held: ((outcome: "saved" | "failed") => void)[] = [];

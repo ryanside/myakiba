@@ -606,7 +606,6 @@ describe("wishlist reorder across accounts", () => {
     return <WishlistTab tab="all" />;
   }
 
-  /** What `AuthRouterProvider` does to the cache when the account signs out. */
   function SignedOut() {
     const clearServerData = useClearServerData();
     useEffect(() => {
@@ -615,7 +614,6 @@ describe("wishlist reorder across accounts", () => {
     return null;
   }
 
-  /** What `AuthRouterProvider` does to the cache when another account replaces this one. */
   function NextAccountSignsIn() {
     const resetServerData = useResetServerData();
     useEffect(() => {

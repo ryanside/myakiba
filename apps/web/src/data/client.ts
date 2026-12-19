@@ -376,7 +376,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
    * Patches the cache before the write and returns what puts it back if the write fails, or null
    * when it patched nothing. Its failure stops the write as a declared failure, and a throw is a
    * defect. A failed write refetches every invalidated family after its rollback, unless its
-   * caller refetches, because a rollback cannot undo a patch made by another write in flight.
+   * caller refetches.
    */
   readonly optimistic?: (
     queryClient: QueryClient,
