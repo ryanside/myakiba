@@ -11,21 +11,20 @@ import {
   SPEND_IN,
   SpendHeadline,
 } from "./expenses-parts";
-import { ShopsAndCategories } from "./expenses-shops";
+import { ITEM_COUNT, ShopsAndCategories } from "./expenses-shops";
 
 /** Pictures the screen shows. */
 export const images: readonly string[] = [];
 
-const RANGE = "all-time";
+const RANGE = "this-year";
 
 const COLLECTION_SPEND = MONTHS_IN[RANGE].reduce((sum, month) => sum + month.spend, 0);
-const ITEM_COUNT = 237;
 
 const KPIS = [
   { title: "Collection Spend", value: usd(COLLECTION_SPEND) },
   { title: "Collection Items", value: String(ITEM_COUNT) },
   { title: "Average Item Cost", value: usd(Math.round(COLLECTION_SPEND / ITEM_COUNT)) },
-  { title: "Shops", value: "20" },
+  { title: "Shops", value: "12" },
 ] as const;
 
 function Filters() {
@@ -79,7 +78,7 @@ export function Screen({ now }: { readonly now: Date }) {
         <KpiStrip />
         <div className="relative -mx-3 flex h-[280px] flex-col">
           <div className={cn("relative grow overflow-hidden rounded-2xl p-3", DATA_LAYER)}>
-            <MonthlyBars months={MONTHS_IN[RANGE]} maxLabels={18} now={now} />
+            <MonthlyBars months={MONTHS_IN[RANGE]} maxLabels={12} now={now} />
           </div>
         </div>
         <ShopsAndCategories />
