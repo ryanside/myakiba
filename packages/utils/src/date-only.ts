@@ -148,5 +148,8 @@ export function parseDateOnly(value: string | Date | null | undefined): Date | u
   const parts = getValidDateOnlyParts(value);
   if (!parts) return undefined;
 
-  return new Date(parts.year, parts.month - 1, parts.day);
+  // The Date constructor reads a year below 100 as 19xx, and setFullYear does not.
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(parts.year, parts.month - 1, parts.day);
+  return date;
 }
