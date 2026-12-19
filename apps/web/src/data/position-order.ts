@@ -91,6 +91,7 @@ type PositionOrderMove = Command<PositionOrderInput, unknown, ApiFailure | Stale
  * A move of items within one ordered list. It patches the list's cache at once, and the list
  * refetches once no move of it is still saving, saved or failed. Until then the list shows what the server
  * answered with every move still saving applied, through a refetch or another move's failure.
+ * When the cache removes or resets the list, as at sign-out, its moves stop drawing it.
  */
 export function positionOrderCommand<const F extends WritableFamily>({
   family,
@@ -119,7 +120,14 @@ export function positionOrderCommand<const F extends WritableFamily>({
       server: undefined,
       moves: [],
       stopWatching: queryClient.getQueryCache().subscribe((event) => {
-        if (event.type !== "updated" || event.query.queryHash !== moveKey) return;
+        if (event.query.queryHash !== moveKey) return;
+        if (event.type === "removed" || event.query.state.data === undefined) {
+          list.server = undefined;
+          list.stopWatching();
+          listMovesOf(queryClient).delete(moveKey);
+          return;
+        }
+        if (event.type !== "updated") return;
         if (event.action.type !== "success" || event.action.manual) return;
         list.server = queryClient.getQueryData<OrderedPages>(queryKey);
         if (savingIntents(list).length > 0) show(queryClient, list);
