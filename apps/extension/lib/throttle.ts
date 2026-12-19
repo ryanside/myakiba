@@ -194,9 +194,10 @@ export function createThrottle(deps: {
         );
       };
       const stopped = new MfcLoadTimedOut({ timeoutMs });
+      // A work that throws before it returns a promise fails its load as a rejection does, so the turn still ends.
       const running: Promise<Result<T, E | MfcLoadTimedOut>> = signal.aborted
         ? Promise.resolve(Result.err(stopped))
-        : work(timeout, holdUntil);
+        : Promise.try(() => work(timeout, holdUntil));
       // The next turn waits for this load to end, not for its end to be booked. A defect at the end is reported here,
       // once, so it fails no later load and is never left unhandled.
       const settled = (async () => {
