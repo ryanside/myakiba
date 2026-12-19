@@ -28,6 +28,13 @@ interface CalendarMonthGridProps {
   readonly onToggleDay?: (day: number) => void;
 }
 
+/** A day at midnight UTC, which skips no day, so a day the local time zone skipped keeps its cell. */
+function utcDay(year: number, monthIndex: number, day: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date;
+}
+
 export function CalendarMonthGrid({
   month,
   year,
@@ -62,21 +69,18 @@ export function CalendarMonthGrid({
   }, []);
 
   const grid = useMemo(() => {
-    const firstOfMonth = new Date(year, month - 1, 1);
-    const leadingDays = firstOfMonth.getDay();
-    const gridStart = new Date(year, month - 1, 1 - leadingDays);
+    const leadingDays = utcDay(year, month - 1, 1).getUTCDay();
 
-    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysInMonth = utcDay(year, month, 0).getUTCDate();
     const cellCount = Math.ceil((leadingDays + daysInMonth) / 7) * 7;
     const cells = Array.from({ length: cellCount }, (_, idx) => {
-      const date = new Date(gridStart);
-      date.setDate(gridStart.getDate() + idx);
-      const y = String(date.getFullYear()).padStart(4, "0");
-      const m = String(date.getMonth() + 1).padStart(2, "0");
-      const d = String(date.getDate()).padStart(2, "0");
+      const date = utcDay(year, month - 1, 1 - leadingDays + idx);
+      const y = String(date.getUTCFullYear()).padStart(4, "0");
+      const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(date.getUTCDate()).padStart(2, "0");
       return {
         date: `${y}-${m}-${d}`,
-        inMonth: date.getMonth() === month - 1,
+        inMonth: date.getUTCMonth() === month - 1,
       };
     });
 
