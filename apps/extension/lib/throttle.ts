@@ -255,10 +255,15 @@ export function createThrottle(deps: {
 
 export type Throttle = ReturnType<typeof createThrottle>;
 
+/** The latest time a Date can hold. A longer Retry-After halts until then, since the throttle can book no later time. */
+const LATEST_TIME = 8.64e15;
+
 export function parseRetryAfter(header: string | null, now: number): number | null {
   if (header === null) return null;
   const seconds = Number(header);
-  if (header.trim() !== "" && Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  if (header.trim() !== "" && Number.isFinite(seconds)) {
+    return Math.max(0, Math.min(seconds * 1000, LATEST_TIME - now));
+  }
   const date = Date.parse(header);
   return Number.isNaN(date) ? null : Math.max(0, date - now);
 }
