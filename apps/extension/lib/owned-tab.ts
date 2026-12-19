@@ -12,6 +12,7 @@ import type { Requester, TabContext } from "./queue";
 import { remembered } from "./session-value";
 import type { SessionValue } from "./session-value";
 import type { Tab, Tabs } from "./tabs";
+import { THROTTLE } from "./throttle";
 import type { HoldTurn, Throttle, TurnFailure } from "./throttle";
 
 /**
@@ -31,8 +32,6 @@ export type OwnedTab = z.output<typeof ownedTabSchema>;
 const POLL_MS = 50;
 /** Firefox may call a tab complete on the page it showed before, for a moment before its load starts. */
 const LOAD_START_MS = 2000;
-/** The extension cannot stop a load in a tab the user took, so the turn waits for it, up to this long after it started. */
-const CLAIMED_LOAD_MS = 2 * 60_000;
 
 export function inContext(tab: Tab, context: TabContext): boolean {
   return (
@@ -243,7 +242,8 @@ export function ownedTab(deps: {
     ended: (tab: Tab) => boolean,
     holdUntil: HoldTurn,
   ): Promise<void> {
-    const until = startedAt + CLAIMED_LOAD_MS;
+    // The extension cannot stop a load in a tab the user took, so the turn waits for it, as long as the throttle booked.
+    const until = startedAt + THROTTLE.heldLoadMs;
     const stillLoading = async () => {
       const tab = await tabs.get(tabId);
       return tab.isOk() && !ended(tab.value);

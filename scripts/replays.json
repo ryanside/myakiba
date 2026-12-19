@@ -3166,6 +3166,31 @@
       ]
     },
     {
+      "fix": "4dd73722dd7d054b40a67456099cb2108678600a",
+      "bug": "a Retry-After of 1e13 booked a halt past what a Date holds, so every later MFC load threw RangeError, and one of 1e308 booked Infinity, which storage.session saves as null, so a restarted worker loaded during the halt",
+      "test": "apps/extension/lib/throttle.test.ts",
+      "fixed": [
+        "parseRetryAfter > \"1e13\" halts every later load, in this worker and in a restarted one",
+        "parseRetryAfter > \"1e308\" halts every later load, in this worker and in a restarted one"
+      ]
+    },
+    {
+      "fix": "63b6343b0425750a786630b37e01d32426c6b760",
+      "bug": "a throttle turn whose work threw before it returned a promise never ended, so every later MFC load waited until its caller gave up",
+      "test": "apps/extension/lib/throttle.test.ts",
+      "fixed": [
+        "a throttle turn > whose work throws before it returns a promise answers that error and lets the next load run"
+      ]
+    },
+    {
+      "fix": "88a4c0fcc04a61563a4a0158702883b6a540bb36",
+      "bug": "a worker stopped mid-load before it held the turn for a load it could not stop left only the timeout's booking, so the next worker loaded MFC beside that load",
+      "test": "apps/extension/lib/throttle.test.ts",
+      "fixed": [
+        "a throttle turn > left by a worker that stopped mid-load keeps the next worker waiting out a load it could hold"
+      ]
+    },
+    {
       "fix": "0dc2bd69",
       "bug": "a Reset shown only for deferred search text unmounted on pointerdown, so its click never ran and focus fell to the page",
       "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
