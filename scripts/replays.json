@@ -4162,6 +4162,22 @@
       ]
     },
     {
+      "fix": "dfeb32457c23d5a0a6625989fbf23e67f5e7e8ff",
+      "bug": "A challenge's show checked the run's cancel before storage forgot the tab, so a refresh cancelled during that write still brought the tab forward and focused its window.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "a challenge > cancelled while storage forgets its tab shows nothing and closes the tab"
+      ]
+    },
+    {
+      "fix": "aeaefb3ffd70badcecc16b7bd044e635e820999d",
+      "bug": "A challenge show the browser refused, whose tab storage then would not keep as the extension's, answered the browser's refusal and dropped the storage failure that can leave the tab to a restarted worker.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "the developer log > names storage when it will not keep a challenge tab the browser refused to show, which still closes"
+      ]
+    },
+    {
       "fix": "cfbcc5d00fc23d4a4337e49d280e559049296d7e",
       "bug": "A password reset left the account's other sessions signed in.",
       "test": "packages/auth/src/reset-sessions.test.ts",
