@@ -109,7 +109,6 @@ async function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly str
     .for("update");
 }
 
-/** The List Members of the selected items that are not Owned, which a delete of those items deletes. */
 function membersOfDoomedItems(tx: Tx, userId: string, selected: SQL | undefined) {
   return and(
     eq(listMember.userId, userId),
@@ -123,10 +122,7 @@ function membersOfDoomedItems(tx: Tx, userId: string, selected: SQL | undefined)
   );
 }
 
-/**
- * Detaches the Owned items and deletes the rest. Returns how many rows it touched. It locks them
- * all in id order first, so the detach and the delete do not take them in status order.
- */
+/** Detaches the Owned items and deletes the rest. Returns how many rows it touched. */
 async function removeItems(
   tx: Tx,
   userId: string,

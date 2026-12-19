@@ -71,7 +71,6 @@ const send = async (method: string, path: string, body: string) => {
   return response.status;
 };
 
-/** Holds a Collection Item, so a rename stops partway through its rows. */
 async function holding(write: (tx: Tx) => PromiseLike<object>) {
   const locked = Promise.withResolvers<null>();
   const commit = Promise.withResolvers<null>();
