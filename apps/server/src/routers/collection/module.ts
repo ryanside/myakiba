@@ -1,6 +1,16 @@
 import { and, arrayContains, asc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
-import { collection, entry_to_item, item, item_release, order } from "@myakiba/db/schema/figure";
+import {
+  advanceOrderReleaseDatesForCollectionItems,
+  lockCollectionItemsAfterTheirOrders,
+} from "@myakiba/db/order-release-date";
+import {
+  collection,
+  entry_to_item,
+  item,
+  item_release,
+  listMember,
+  order,
+} from "@myakiba/db/schema/figure";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -11,6 +21,7 @@ import { fillColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
 import { reachedDates } from "@/lib/reached-dates";
 import { guardedWrite } from "@/lib/owner-guard";
+import { lockListMembers } from "@/lib/list-members";
 import { CollectionItemNotFound } from "./errors/collection-item-not-found";
 import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
 import { CollectionItemsNotFound } from "./errors/collection-items-not-found";
@@ -214,6 +225,7 @@ export const Collection = {
     ) => {
       scope.log.set({ collection: { id: input.id } });
       const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
+      await lockCollectionItemsAfterTheirOrders(scope.tx, selected);
       const [existing] = await scope.tx
         .select({
           itemId: collection.itemId,
@@ -318,10 +330,13 @@ export const Collection = {
     { action: "collection.delete", failure: "Failed to delete collection item" },
     async (scope, input: { readonly id: string }) => {
       scope.log.set({ collection: { id: input.id } });
-      const [deleted] = await scope.tx
-        .delete(collection)
-        .where(and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id)))
-        .returning();
+      const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
+      await scope.tx.select({ id: collection.id }).from(collection).where(selected).for("update");
+      await lockListMembers(
+        scope.tx,
+        and(eq(listMember.userId, scope.viewer.userId), eq(listMember.collectionId, input.id)),
+      );
+      const [deleted] = await scope.tx.delete(collection).where(selected).returning();
       if (!deleted) return Result.err(new CollectionItemNotFound());
 
       return Result.ok({ deleted: withTimestampStrings(deleted) });
@@ -332,10 +347,24 @@ export const Collection = {
     { action: "collection.bulkDelete", failure: "Failed to delete collection item(s)" },
     async (scope, input: { readonly ids: string[] }) => {
       scope.log.set({ collection: { itemCount: input.ids.length } });
-      const deleted = await scope.tx
-        .delete(collection)
-        .where(and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, input.ids)))
-        .returning();
+      const selected = and(
+        eq(collection.userId, scope.viewer.userId),
+        inArray(collection.id, input.ids),
+      );
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(selected)
+        .orderBy(asc(collection.id))
+        .for("update");
+      await lockListMembers(
+        scope.tx,
+        and(
+          eq(listMember.userId, scope.viewer.userId),
+          inArray(listMember.collectionId, input.ids),
+        ),
+      );
+      const deleted = await scope.tx.delete(collection).where(selected).returning();
       if (deleted.length === 0 || deleted.length < new Set(input.ids).size) {
         return Result.err(new CollectionItemsNotFound());
       }

@@ -1,12 +1,12 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
 
-const { collection, item, order } = figureSchema;
+const { collection, item, item_release, order } = figureSchema;
 
 initLogger({ enabled: false });
 
@@ -23,9 +23,14 @@ await mock.module("@myakiba/auth/server", () => ({
 }));
 
 const db = await createTestDatabase();
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const { default: ordersRouter } = await import("./index");
 const { default: vocabularyRouter } = await import("../vocabulary/index");
-const app = new Elysia({ prefix: "/api" }).use(ordersRouter).use(vocabularyRouter);
+const { default: collectionRouter } = await import("../collection/index");
+const app = new Elysia({ prefix: "/api" })
+  .use(ordersRouter)
+  .use(vocabularyRouter)
+  .use(collectionRouter);
 
 const userId = "user-1";
 
@@ -57,7 +62,7 @@ beforeEach(async () => {
 
 const send = async (method: string, path: string, body: string) => {
   const response = await app.handle(
-    new Request(`http://localhost/api${path}`, {
+    new Request(`http://localhost/api${path}?today=2026-06-15`, {
       method,
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body,
@@ -66,16 +71,11 @@ const send = async (method: string, path: string, body: string) => {
   return response.status;
 };
 
-/** Locks the item outside any Order, so a rename stops partway through its rows. */
-async function holdingTheShelfItem() {
+async function holding(write: (tx: Tx) => PromiseLike<object>) {
   const locked = Promise.withResolvers<null>();
   const commit = Promise.withResolvers<null>();
   const open = db.transaction(async (tx) => {
-    await tx
-      .select({ id: collection.id })
-      .from(collection)
-      .where(eq(collection.id, "c-shelf"))
-      .for("no key update");
+    await write(tx);
     locked.resolve(null);
     await commit.promise;
   });
@@ -85,6 +85,13 @@ async function holdingTheShelfItem() {
     await open;
   };
 }
+const locking = (id: string) => (tx: Tx) =>
+  tx
+    .select({ id: collection.id })
+    .from(collection)
+    .where(eq(collection.id, id))
+    .for("no key update");
+const holdingTheShelfItem = () => holding(locking("c-shelf"));
 
 async function waitForLockWaits(count: number) {
   for (;;) {
@@ -97,28 +104,29 @@ async function waitForLockWaits(count: number) {
   }
 }
 
-const mergeBody = JSON.stringify({
-  orderIds: ["order-1", "order-2"],
-  newOrder: {
-    status: "Ordered",
-    paid: false,
-    title: "Combined shipment",
-    shop: "HLJ",
-    orderDate: null,
-    releaseDate: null,
-    paymentDate: null,
-    shippingDate: null,
-    collectionDate: null,
-    shippingMethod: "EMS",
-    shippingFee: 0,
-    taxes: 0,
-    duties: 0,
-    tariffs: 0,
-    miscFees: 0,
-    notes: "",
-  },
-  cascadeOptions: [],
-});
+const mergeOf = (orderIds: string[]) =>
+  JSON.stringify({
+    orderIds,
+    newOrder: {
+      status: "Ordered",
+      paid: false,
+      title: "Combined shipment",
+      shop: "HLJ",
+      orderDate: null,
+      releaseDate: null,
+      paymentDate: null,
+      shippingDate: null,
+      collectionDate: null,
+      shippingMethod: "EMS",
+      shippingFee: 0,
+      taxes: 0,
+      duties: 0,
+      tariffs: 0,
+      miscFees: 0,
+      notes: "",
+    },
+    cascadeOptions: [],
+  });
 
 test.each([
   {
@@ -128,7 +136,7 @@ test.each([
   },
   {
     write: "a merge of an Order from that shop",
-    call: () => send("POST", "/orders/merge", mergeBody),
+    call: () => send("POST", "/orders/merge", mergeOf(["order-1", "order-2"])),
     left: [
       { id: "c-ordered", shop: "Amiami JP" },
       { id: "c-shelf", shop: "Amiami JP" },
@@ -157,4 +165,109 @@ test.each([
       .from(collection)
       .orderBy(asc(collection.id)),
   ).toEqual([...left]);
+});
+
+const LATER = "00000000-0000-0000-0000-000000000001";
+const renameAmiAmi = () =>
+  send("POST", "/vocabulary/shops/rename", JSON.stringify({ from: ["AmiAmi"], to: "Amiami JP" }));
+const orderOne = async () => {
+  const [found] = await db
+    .select({ shop: order.shop, releaseDate: order.releaseDate })
+    .from(order)
+    .where(eq(order.id, "order-1"));
+  return found;
+};
+
+describe("a shop rename holds that shop's Orders while it waits for its items", () => {
+  beforeEach(async () => {
+    await db
+      .insert(item_release)
+      .values({ id: LATER, itemId: "item-1", date: "2027-06-01", datePrecision: "day" });
+  });
+
+  test("a move of an item with a later release into one of them finishes too", async () => {
+    await db.update(collection).set({ releaseId: LATER }).where(eq(collection.id, "c-shelf"));
+    const commit = await holding(locking("c-ordered"));
+
+    const renamed = renameAmiAmi();
+    await waitForLockWaits(1);
+    const moved = send(
+      "PUT",
+      "/orders/move-items",
+      JSON.stringify({ targetOrderId: "order-1", collectionIds: ["c-shelf"] }),
+    );
+    await waitForLockWaits(2);
+    await commit();
+
+    expect({ renamed: await renamed, moved: await moved }).toEqual({ renamed: 200, moved: 200 });
+    expect(await orderOne()).toEqual({ shop: "Amiami JP", releaseDate: "2027-06-01" });
+  });
+
+  test("an edit of an item moved into one of them meanwhile finishes too", async () => {
+    const commit = await holding((tx) =>
+      tx.update(collection).set({ orderId: "order-1" }).where(eq(collection.id, "c-shelf")),
+    );
+
+    const edited = send(
+      "PUT",
+      "/collection/c-shelf",
+      JSON.stringify({
+        status: "Owned",
+        count: 1,
+        score: "0",
+        price: 0,
+        shop: "Amiami JP",
+        orderDate: null,
+        paymentDate: null,
+        shippingDate: null,
+        collectionDate: null,
+        shippingMethod: "EMS",
+        tags: [],
+        notes: "Moved",
+        releaseId: LATER,
+        condition: "New",
+      }),
+    );
+    await waitForLockWaits(1);
+    const renamed = renameAmiAmi();
+    await waitForLockWaits(2);
+    await commit();
+
+    expect({ renamed: await renamed, edited: await edited }).toEqual({ renamed: 200, edited: 200 });
+    expect(await orderOne()).toEqual({ shop: "Amiami JP", releaseDate: "2027-06-01" });
+  });
+});
+
+test("a shop rename of Order Items alone and a merge of their Orders at once both finish", async () => {
+  await db.insert(order).values({ id: "order-3", userId, title: "HLJ restock", shop: "HLJ" });
+  // c-b lies first in the table, so a statement that reads the rows in table order meets it first.
+  for (const id of ["c-b", "c-a"]) {
+    await db.insert(collection).values({
+      id,
+      userId,
+      itemId: "item-1",
+      orderId: "order-2",
+      status: "Ordered",
+      shop: "AmiAmi",
+    });
+  }
+  const commit = await holding(locking("c-b"));
+
+  const merged = send("POST", "/orders/merge", mergeOf(["order-2", "order-3"]));
+  await waitForLockWaits(1);
+  const renamed = renameAmiAmi();
+  await waitForLockWaits(2);
+  await commit();
+
+  expect({ renamed: await renamed, merged: await merged }).toEqual({ renamed: 200, merged: 200 });
+  expect(
+    await db
+      .select({ id: collection.id, shop: collection.shop })
+      .from(collection)
+      .where(inArray(collection.id, ["c-a", "c-b"]))
+      .orderBy(asc(collection.id)),
+  ).toEqual([
+    { id: "c-a", shop: "Amiami JP" },
+    { id: "c-b", shop: "Amiami JP" },
+  ]);
 });
