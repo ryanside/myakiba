@@ -154,6 +154,25 @@ test("on All time each year's label is a door named by the year alone, opened by
   expect(opened).toEqual(["2024 by keyboard", "2025 by keyboard", "2023"]);
 });
 
+test("with more years than labels fit, every year stays a door and the drawn labels never touch", () => {
+  const { opened } = doorChart(series("2007-01", 240), true);
+  const doors = screen.getAllByRole("button");
+  const drawn = doors.filter((door) => door.dataset.undrawn === undefined);
+  const centres = drawn.map((door) => Number(door.querySelector("text")?.getAttribute("x")));
+  const gaps = centres.slice(1).map((centre, index) => centre - (centres[index] ?? 0));
+
+  expect(doors.map((door) => door.textContent)).toEqual(
+    Array.from({ length: 20 }, (_, index) => String(2007 + index)),
+  );
+  expect(drawn.map((door) => door.textContent)).toEqual(
+    Array.from({ length: 10 }, (_, index) => String(2008 + 2 * index)),
+  );
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(44);
+  fireEvent.keyDown(screen.getByRole("button", { name: "2007" }), { key: "Enter" });
+
+  expect(opened).toEqual(["2007 by keyboard"]);
+});
+
 test("on All time a click anywhere in a year's column opens that year, with no hover first", () => {
   const { opened, wrapper } = doorChart(series("2023-01", 36), true);
 

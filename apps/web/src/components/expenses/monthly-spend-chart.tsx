@@ -7,6 +7,7 @@ import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart"
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { ChartTooltip, ChartTooltipContent } from "@/components/evilcharts/ui/recharts-tooltip";
 import { Frame, FramePanel } from "@/components/reui/frame";
+import { cn } from "@/lib/utils";
 
 const config = {
   spend: { label: "Spend", colors: { light: ["var(--chart-1)"] } },
@@ -43,21 +44,32 @@ export function spendChart(months: readonly MonthSpend[], allTime: boolean) {
 
 export type OpenYear = (year: number, how: { readonly keyboard: boolean }) => void;
 
+const DOOR_WIDTH = 44;
+
 function YearDoor({
   payload,
+  index = 0,
+  visibleTicksCount = 1,
   onOpen,
   ...label
 }: ComponentProps<typeof Text> & {
   readonly payload?: { readonly value: string };
+  readonly index?: number;
+  readonly visibleTicksCount?: number;
   readonly onOpen: OpenYear;
 }): ReactNode {
   const year = payload?.value ?? "";
   const x = Number(label.x);
   const y = Number(label.y);
+  const step = Math.ceil(DOOR_WIDTH / (Number(label.width) / visibleTicksCount)) || 1;
+  // Too many years to label: draw the latest and every step-th before it, so drawn labels never touch.
+  // An undrawn year keeps its door and shows its label only while focused.
+  const undrawn = (visibleTicksCount - 1 - index) % step !== 0;
   return (
     <g
       role="button"
       tabIndex={0}
+      data-undrawn={undrawn || undefined}
       className="group/year cursor-pointer outline-none"
       onClick={(event) => {
         event.stopPropagation();
@@ -70,15 +82,24 @@ function YearDoor({
       }}
     >
       <rect
-        x={x - 22}
+        x={x - DOOR_WIDTH / 2}
         y={y - 7}
-        width={44}
+        width={DOOR_WIDTH}
         height={22}
         rx={6}
         strokeWidth={2}
         className="fill-none stroke-none group-focus-visible/year:stroke-foreground"
       />
-      <Text {...label}>{year}</Text>
+      <Text
+        {...label}
+        className={cn(
+          label.className,
+          undrawn && "opacity-0",
+          "group-focus-visible/year:opacity-100!",
+        )}
+      >
+        {year}
+      </Text>
     </g>
   );
 }
@@ -111,7 +132,7 @@ export function MonthlySpendChart({
   return (
     <Frame
       spacing="sm"
-      className="h-[280px]"
+      className="h-[280px] [&:has([data-undrawn]:focus-visible)_[role=button]_text]:opacity-0"
       aria-label={`${subject} by ${byYear ? "year" : "month"}`}
       role="figure"
     >
