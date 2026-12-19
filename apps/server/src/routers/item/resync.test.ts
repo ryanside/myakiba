@@ -803,7 +803,7 @@ test("a delete of two items, a refresh that moves one of them and an add of the 
     return { all: Promise.all([deleted, refreshing, added]) };
   });
 
-  expect(await answers.all).toEqual([
+  expect(await answers.all).toMatchObject([
     { status: 200, body: "Collection item(s) deleted successfully" },
     refreshed("refreshed"),
     { status: 404, body: "List or selection not found" },

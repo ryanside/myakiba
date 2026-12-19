@@ -62,15 +62,22 @@ export async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly s
 }
 
 /**
- * Takes KEY SHARE on the viewer's targets, Orders, then Collection Items, then Items, each in id
- * order, the order a delete of them takes, answering whether the viewer owns every one. Inserting
- * a List Member takes the same lock on its target, but in the order the targets were sent.
+ * Takes KEY SHARE on the viewer's targets, Items, then Orders, then Collection Items, each in id
+ * order, the order an Item Refresh and a delete of them take, answering whether the viewer owns
+ * every one. Inserting a List Member takes the same lock on its target, but in the order the
+ * targets were sent.
  */
 async function lockOwnedTargets(
   tx: Tx,
   userId: string,
   { itemIds, collectionIds, orderIds }: ReturnType<typeof splitTargets>,
 ) {
+  const itemRows = await tx
+    .select({ id: item.id })
+    .from(item)
+    .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
+    .orderBy(asc(item.id))
+    .for("key share");
   const orderRows = await tx
     .select({ id: order.id })
     .from(order)
@@ -83,16 +90,10 @@ async function lockOwnedTargets(
     .where(and(eq(collection.userId, userId), inArray(collection.id, collectionIds)))
     .orderBy(asc(collection.id))
     .for("key share");
-  const itemRows = await tx
-    .select({ id: item.id })
-    .from(item)
-    .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
-    .orderBy(asc(item.id))
-    .for("key share");
   return (
+    itemRows.length === itemIds.length &&
     orderRows.length === orderIds.length &&
-    collectionRows.length === collectionIds.length &&
-    itemRows.length === itemIds.length
+    collectionRows.length === collectionIds.length
   );
 }
 
