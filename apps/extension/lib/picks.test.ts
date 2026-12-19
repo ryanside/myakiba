@@ -226,6 +226,25 @@ describe("browsing contexts", () => {
     await ok(forgetPrivatePicksOnceClosed(list, picks));
     expect(await ids(PRIVATE)).toEqual([]);
   });
+
+  test("a pick from a private window opened while the browser lists the windows stays", async () => {
+    const { picks, ids } = store();
+    const windows = [{ incognito: false }];
+    const picked: ReturnType<typeof picks.add>[] = [];
+    const list = {
+      getAll: async () => {
+        const answer = windows.map((window) => ({ ...window }));
+        windows.push({ incognito: true });
+        picked.push(picks.add(PRIVATE, capture(7)));
+        return answer;
+      },
+    };
+
+    await ok(forgetPrivatePicksOnceClosed(list, picks));
+    await Promise.all(picked.map(ok));
+
+    expect(await ids(PRIVATE)).toEqual([itemId(7)]);
+  });
 });
 
 describe("the byte cap", () => {
