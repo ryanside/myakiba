@@ -336,10 +336,17 @@ export const Collection = {
     { action: "collection.bulkDelete", failure: "Failed to delete collection item(s)" },
     async (scope, input: { readonly ids: string[] }) => {
       scope.log.set({ collection: { itemCount: input.ids.length } });
-      const deleted = await scope.tx
-        .delete(collection)
-        .where(and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, input.ids)))
-        .returning();
+      const selected = and(
+        eq(collection.userId, scope.viewer.userId),
+        inArray(collection.id, input.ids),
+      );
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(selected)
+        .orderBy(asc(collection.id))
+        .for("update");
+      const deleted = await scope.tx.delete(collection).where(selected).returning();
       if (deleted.length === 0 || deleted.length < new Set(input.ids).size) {
         return Result.err(new CollectionItemsNotFound());
       }

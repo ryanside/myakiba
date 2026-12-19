@@ -455,6 +455,13 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ merge: { orderCount: input.orderIds.length } });
       await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+      const items = and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds));
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(items)
+        .orderBy(asc(collection.id))
+        .for("no key update");
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -467,7 +474,7 @@ export const Orders = {
       const moved = await scope.tx
         .update(collection)
         .set({ orderId: inserted.id })
-        .where(and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds)))
+        .where(items)
         .returning({ id: collection.id });
       if (moved.length === 0) return Result.err(new OrderItemsNotFound());
 
@@ -499,6 +506,13 @@ export const Orders = {
     ) => {
       const userId = scope.viewer.userId;
       scope.log.set({ split: { itemCount: input.collectionIds.length } });
+      const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(items)
+        .orderBy(asc(collection.id))
+        .for("no key update");
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -511,7 +525,7 @@ export const Orders = {
       const moved = await scope.tx
         .update(collection)
         .set({ orderId: inserted.id })
-        .where(and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds)))
+        .where(items)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
         return Result.err(new OrderItemsNotFound());
