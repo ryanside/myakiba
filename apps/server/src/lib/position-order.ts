@@ -33,9 +33,15 @@ export function planPositionOrderMove(
     ...movedRows,
     ...remainingRows.slice(insertionIndex),
   ];
+  // Each row takes its slot's position, raised past the row before it, so rows that shared a
+  // position read back in the order asked whatever breaks the tie.
+  let previousPosition = Number.NEGATIVE_INFINITY;
   const updates = reorderedRows.flatMap((row, index) => {
     const slot = currentRows[index];
-    return slot && slot.id !== row.id ? [{ id: row.id, position: slot.position }] : [];
+    if (!slot) return [];
+    const position = Math.max(slot.position, previousPosition + 1);
+    previousPosition = position;
+    return position === row.position ? [] : [{ id: row.id, position }];
   });
 
   return { kind: "moved", updates } as const;

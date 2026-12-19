@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { $ } from "bun";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 
 type Mode = "partial" | "reuse";
@@ -146,3 +146,51 @@ for (const mode of ["partial", "reuse"] as const) {
     30_000,
   );
 }
+
+test("a namespace whose lstat fails right after it is made is rolled back", async () => {
+  const root = await mkdtemp(path.join(import.meta.dir, "../node_modules/test-run-"));
+  try {
+    await Bun.write(
+      path.join(root, "package.json"),
+      JSON.stringify({ workspaces: { packages: [] } }),
+    );
+    await Bun.write(
+      path.join(root, "lstat-fault.ts"),
+      `
+      import * as fs from "node:fs/promises";
+      import {mock} from "bun:test";
+      const original=fs.lstat;
+      let failed=false;
+      const replacement={...fs,lstat:async(target,...args)=>{
+        if(!failed && typeof target==="string" && /\\/\\.test-results\\/[0-9a-f-]{36}$/u.test(target)){
+          failed=true;
+          throw new Error("lstat blocked");
+        }
+        return original(target,...args);
+      }};
+      mock.module("node:fs/promises",()=>replacement);
+    `,
+    );
+    await Bun.write(
+      path.join(root, "begin.ts"),
+      `
+      import {beginTestRun} from ${JSON.stringify(path.join(import.meta.dir, "test-run.ts"))};
+      await beginTestRun(process.cwd(),["tooling"]).catch((error)=>console.error(error.message));
+    `,
+    );
+    const child = Bun.spawn([process.execPath, "--preload", "./lstat-fault.ts", "begin.ts"], {
+      cwd: root,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    expect(stdout + stderr).toContain("lstat blocked");
+    expect(await readdir(path.join(root, ".test-results"))).toEqual([]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
