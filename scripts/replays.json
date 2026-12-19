@@ -82,6 +82,37 @@
       ]
     },
     {
+      "fix": "35103edee6555c1499db567b1c3087f5f7f86d76",
+      "bug": "A delete of Collection Items, Orders or Lists deleted their List Members in the order its plan visited them, the Lists routes deleted or moved List Members by plan or by position, and an add of targets to a List took KEY SHARE on them in the order sent while a delete of Orders deleted its items in plan order, so two such writes at once deadlocked and one answered 500.",
+      "test": "apps/server/src/routers/lists/routes.test.ts",
+      "fixed": [
+        "a delete of Collection Items and a removal of those targets from the List at once both finish",
+        "a delete of Collection Items and a removal of those members from the List at once both finish",
+        "a delete of Collection Items and a move of those members in the List at once both finish",
+        "a delete of Collection Items and a delete of their Lists at once both finish",
+        "a removal of Order Items and a removal of those targets from the List at once both finish",
+        "a removal of Order Items and a removal of those members from the List at once both finish",
+        "a removal of Order Items and a move of those members in the List at once both finish",
+        "a removal of Order Items and a delete of their Lists at once both finish",
+        "a delete of their Order and a removal of those targets from the List at once both finish",
+        "a delete of their Order and a removal of those members from the List at once both finish",
+        "a delete of their Order and a move of those members in the List at once both finish",
+        "a delete of their Order and a delete of their Lists at once both finish",
+        "a merge of Orders and a removal of those targets from the List at once both finish",
+        "a merge of Orders and a removal of those members from the List at once both finish",
+        "a merge of Orders and a move of those members in the List at once both finish",
+        "a merge of Orders and a delete of their Lists at once both finish",
+        "a delete of a Collection Item and a delete of two Lists it is in at once both finish",
+        "a removal of an Order Item and a delete of two Lists it is in at once both finish",
+        "a delete of Collection Items and an add of those targets to a List at once both finish",
+        "a removal of Order Items and an add of those targets to a List at once both finish",
+        "a delete of their Order, given its items in id order and an add of those targets to a List at once both finish",
+        "a delete of an Order, given one of its items first and an add of those targets to a List at once both finish",
+        "a delete of Orders and an add of those targets to a List at once both finish",
+        "a merge of Orders and an add of those targets to a List at once both finish"
+      ]
+    },
+    {
       "fix": "ad5283a57b0732628d6fe1706d103eab820030d6",
       "bug": "The barcode reader read only text after a bullet, so a barcode link with no bullet before it, as on a release with no price, stored no barcode where the old pattern read it.",
       "test": "packages/mfc/src/parse.test.ts",
