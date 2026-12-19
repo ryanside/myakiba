@@ -5154,6 +5154,17 @@
       ]
     },
     {
+      "fix": "7d5ba9e5b03691bb6e07cb55cedb5e32e0271926",
+      "bug": "A stored pick index that no longer fit its schema, as after an update that changes an index field, read as empty, so the next reconcile deleted every stored pick page.",
+      "test": "apps/extension/lib/picks.test.ts",
+      "fixed": [
+        "an index that no longer fits its schema, as after an update > keeps every context's picks in both areas, rebuilt from their pages",
+        "an index that no longer fits its schema, as after an update > deletes a page that fails its own schema and keeps its neighbours",
+        "an index that no longer fits its schema, as after an update > still deletes the picks older than 14 days",
+        "an index that no longer fits its schema, as after an update > still counts the kept pages against the byte cap"
+      ]
+    },
+    {
       "fix": "7313dadb1a3c1a24130b765768854cc743fc0f14",
       "bug": "A late picks acknowledgment named only Items, so the extension deleted whatever capture of each Item it held, including a re-pick the user made while the earlier capture uploaded.",
       "test": "apps/extension/lib/picks.test.ts",
