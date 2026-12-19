@@ -108,9 +108,9 @@ export function MonthlyBars({
   const firstYear = now.getFullYear() - 2;
   const byYear = months.length > 12;
   const bars = byYear
-    ? [...Map.groupBy(months, (m) => Math.floor(m.index / 12))].map(([year, inYear]) => ({
+    ? Array.from({ length: months.length / 12 }, (_, year) => ({
         key: year,
-        spend: inYear.reduce((sum, m) => sum + m.spend, 0),
+        spend: months.slice(year * 12, year * 12 + 12).reduce((sum, m) => sum + m.spend, 0),
         label: String(firstYear + year),
       }))
     : months.map((m) => ({
