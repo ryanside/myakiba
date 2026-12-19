@@ -2282,6 +2282,37 @@ describe("the developer log", () => {
     },
   );
 
+  test("names storage when it will not keep a challenge tab the browser refused to show, which still closes", async () => {
+    const stored = memoryValue<OwnedTab>(null);
+    let forgotten = false;
+    const challenge = challengeOn([7]);
+    const extension = fakeExtension({
+      pages: (request) => {
+        extension.tabs.drag(extension.myakiba.tabId, true);
+        return challenge.pages(request);
+      },
+      ownedTab: {
+        load: stored.load,
+        save: async (next) => {
+          if (forgotten && next !== null) {
+            const cause = new Error("QuotaExceededError");
+            return Result.err(new SessionStorageUnavailable({ key: "mfcTab", op: "set", cause }));
+          }
+          forgotten ||= next === null;
+          return stored.save(next);
+        },
+      },
+    });
+    const run = extension.run([7]);
+    await extension.clock.runUntil(run.done);
+    extension.tabs.drag(extension.myakiba.tabId, false);
+    await extension.settle();
+
+    expect(run.results()).toEqual([{ ok: false, error: "challenge_unsolved" }]);
+    expect(warned()).toEqual([expect.stringContaining("storage.session would not set mfcTab")]);
+    expect(extension.tabs.has(101)).toBe(false);
+  });
+
   test("names a new tab whose load ended off MFC's origin", async () => {
     const extension = fakeExtension({
       pages: itemPages(),
