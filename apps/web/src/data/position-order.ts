@@ -129,7 +129,15 @@ export function positionOrderCommand<const F extends WritableFamily>({
         }
         if (event.type !== "updated") return;
         if (event.action.type !== "success" || event.action.manual) return;
-        list.server = queryClient.getQueryData<OrderedPages>(queryKey);
+        const answered = queryClient.getQueryData<OrderedPages>(queryKey);
+        // A page load keeps the pages on screen, moves still saving included, and adds the next.
+        list.server =
+          list.server && answered && event.query.state.fetchMeta?.fetchMore
+            ? {
+                ...answered,
+                pages: [...list.server.pages, ...answered.pages.slice(list.server.pages.length)],
+              }
+            : answered;
         if (savingIntents(list).length > 0) show(queryClient, list);
       }),
     };
