@@ -108,7 +108,10 @@ async function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly str
     .for("update");
 }
 
-/** Detaches the Owned items and deletes the rest. Returns how many rows it touched. */
+/**
+ * Detaches the Owned items and deletes the rest. Returns how many rows it touched. It locks them
+ * all in id order first, so the detach and the delete do not take them in status order.
+ */
 async function removeItems(
   tx: Tx,
   userId: string,
@@ -121,6 +124,12 @@ async function removeItems(
     orderId === undefined ? undefined : eq(collection.orderId, orderId),
   );
 
+  await tx
+    .select({ id: collection.id })
+    .from(collection)
+    .where(selected)
+    .orderBy(asc(collection.id))
+    .for("update");
   const detached = await tx
     .update(collection)
     .set({ orderId: null })
@@ -446,6 +455,13 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ merge: { orderCount: input.orderIds.length } });
       await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+      const items = and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds));
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(items)
+        .orderBy(asc(collection.id))
+        .for("no key update");
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -458,7 +474,7 @@ export const Orders = {
       const moved = await scope.tx
         .update(collection)
         .set({ orderId: inserted.id })
-        .where(and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds)))
+        .where(items)
         .returning({ id: collection.id });
       if (moved.length === 0) return Result.err(new OrderItemsNotFound());
 
@@ -490,6 +506,13 @@ export const Orders = {
     ) => {
       const userId = scope.viewer.userId;
       scope.log.set({ split: { itemCount: input.collectionIds.length } });
+      const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(items)
+        .orderBy(asc(collection.id))
+        .for("no key update");
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -502,7 +525,7 @@ export const Orders = {
       const moved = await scope.tx
         .update(collection)
         .set({ orderId: inserted.id })
-        .where(and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds)))
+        .where(items)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
         return Result.err(new OrderItemsNotFound());
@@ -538,21 +561,27 @@ export const Orders = {
         .select({ id: order.id })
         .from(order)
         .where(and(eq(order.id, input.targetOrderId), eq(order.userId, userId)))
-        .limit(1);
+        .limit(1)
+        .for("no key update");
       if (!target) return Result.err(new OrderNotFound());
 
+      const movable = and(
+        eq(collection.userId, userId),
+        inArray(collection.id, input.collectionIds),
+        input.orderIds && input.orderIds.length > 0
+          ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
+          : undefined,
+      );
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(movable)
+        .orderBy(asc(collection.id))
+        .for("no key update");
       const moved = await scope.tx
         .update(collection)
         .set({ orderId: input.targetOrderId })
-        .where(
-          and(
-            eq(collection.userId, userId),
-            inArray(collection.id, input.collectionIds),
-            input.orderIds && input.orderIds.length > 0
-              ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
-              : undefined,
-          ),
-        )
+        .where(movable)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
         return Result.err(new OrderItemsNotFound());
