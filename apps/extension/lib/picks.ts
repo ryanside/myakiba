@@ -63,6 +63,16 @@ function pickKey(key: string, mfcItemId: MfcItemId): string {
   return `${PICK_PREFIX}${key}:${mfcItemId}`;
 }
 
+function rebuiltIndex(items: z.output<typeof storedItemsSchema>): Index {
+  return Object.entries(items).flatMap(([key, value]) => {
+    const pick = storedPickSchema.safeParse(value).data;
+    if (!pick || !key.startsWith(PICK_PREFIX) || !key.endsWith(`:${pick.mfcItemId}`)) return [];
+    const { captureId, mfcItemId, pickedAt } = pick;
+    const owner = key.slice(PICK_PREFIX.length, key.lastIndexOf(":"));
+    return [{ contextKey: owner, mfcItemId, captureId, pickedAt, bytes: storedBytes(key, pick) }];
+  });
+}
+
 /** The bytes the area's picks take: each pick's page and the index that names them. */
 const totalBytes = (index: Index) =>
   index.reduce((sum, entry) => sum + entry.bytes, storedBytes(INDEX_KEY, index));
@@ -131,7 +141,9 @@ export function createPicks(deps: {
     const read = await attempt(area, "read", () => areas[area].get(null));
     if (read.isErr()) return Result.err(read.error);
     const items = storedItemsSchema.safeParse(read.value).data ?? {};
-    const index = indexSchema.safeParse(items).data?.[INDEX_KEY] ?? [];
+    const parsed = indexSchema.safeParse(items).data?.[INDEX_KEY];
+    const unreadable = parsed === undefined && INDEX_KEY in items;
+    const index = parsed ?? (unreadable ? rebuiltIndex(items) : []);
     const kept = index.flatMap((entry) => {
       const key = pickKey(entry.contextKey, entry.mfcItemId);
       const pick = storedPickSchema.safeParse(items[key]).data;
@@ -150,7 +162,7 @@ export function createPicks(deps: {
     const unnamed = Object.keys(items).filter(
       (key) => key.startsWith(PICK_PREFIX) && !named.has(key),
     );
-    if (unnamed.length === 0 && JSON.stringify(kept) === JSON.stringify(index)) {
+    if (!unreadable && unnamed.length === 0 && JSON.stringify(kept) === JSON.stringify(index)) {
       return Result.ok();
     }
     return save(area, kept, unnamed);
@@ -165,7 +177,6 @@ export function createPicks(deps: {
     }
     const read = await attempt(area, "read", () => areas[area].get([INDEX_KEY]));
     if (read.isErr()) return Result.err(read.error);
-    // An index that no longer fits its schema, as after an update, reads as no picks.
     const index = indexSchema.safeParse(read.value).data?.[INDEX_KEY] ?? [];
     const oldest = deps.clock.now() - PICK_TTL_MS;
     const kept = index.filter((entry) => entry.pickedAt >= oldest);
