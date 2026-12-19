@@ -197,11 +197,16 @@ export function createPickIntake(deps: PickIntakeDeps) {
     }
   };
 
+  /** Whether this tab's pull uploads the pick. It runs under the picks lock. */
   const waiting = async (pick: TakenPick) => {
     if (settled.get(pick.captureId) !== undefined) return false;
     const row = held.get(pick.mfcItemId)?.row;
     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
-    return own(pick.mfcItemId);
+    if (!(await own(pick.mfcItemId))) return false;
+    // The tab that held the Item may have settled the capture and closed while the lock was asked for.
+    if (settled.get(pick.captureId) === undefined) return true;
+    release(pick.mfcItemId);
+    return false;
   };
 
   /**
