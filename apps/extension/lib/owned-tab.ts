@@ -327,7 +327,7 @@ export function ownedTab(deps: {
     /**
      * Storage forgets the tab before the browser shows it, so a worker stopped meanwhile leaves it to the user. A show
      * the browser refuses, or one stopped while storage forgot the tab, keeps the tab the extension's, to close once it
-     * can.
+     * can. A failure to keep it replaces the show's own.
      */
     async show(
       tabId: number,
@@ -344,8 +344,9 @@ export function ownedTab(deps: {
         claimed.add(tabId);
         return forgotten.map(() => shown.value);
       }
-      if (!claimed.has(tabId)) await record.set({ state: "landed", tabId });
-      return shown;
+      if (claimed.has(tabId)) return shown;
+      const kept = await record.set({ state: "landed", tabId });
+      return kept.andThen(() => shown);
     },
 
     release,
