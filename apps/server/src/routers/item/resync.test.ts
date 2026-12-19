@@ -13,6 +13,7 @@ import {
   entry_to_item,
   item,
   item_release,
+  list,
   order,
 } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
@@ -63,7 +64,15 @@ const db = await createTestDatabase();
 
 const { default: itemRouter } = await import("./index");
 const { default: mfcItemsRouter } = await import("../mfc-items/index");
-const app = new Elysia({ prefix: "/api" }).use(itemRouter).use(mfcItemsRouter);
+const { default: ordersRouter } = await import("../orders/index");
+const { default: collectionRouter } = await import("../collection/index");
+const { default: listsRouter } = await import("../lists/index");
+const app = new Elysia({ prefix: "/api" })
+  .use(itemRouter)
+  .use(mfcItemsRouter)
+  .use(ordersRouter)
+  .use(collectionRouter)
+  .use(listsRouter);
 
 const fixtures = path.join(import.meta.dir, "../../../../../packages/mfc/fixtures");
 const fixture = (name: string) => Bun.file(path.join(fixtures, name)).text();
@@ -705,6 +714,102 @@ describe("Item Refresh has no cooldown", () => {
   });
 });
 
+test("an Order fill and a refresh that moves one of its items to a later release at once both finish", async () => {
+  const itemId = await upload(page98777);
+  const [stored] = await db.select({ id: item_release.id }).from(item_release);
+  await db
+    .insert(order)
+    .values({ id: "order-1", userId, title: "Preorder", releaseDate: "2018-11-15" });
+  await db.insert(collection).values([
+    { id: "c-1", userId, itemId, orderId: "order-1", status: "Ordered" },
+    { id: "c-2", userId, itemId, orderId: "order-1", status: "Ordered", releaseId: stored?.id },
+  ]);
+
+  const answers = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: collection.id })
+      .from(collection)
+      .where(eq(collection.id, "c-1"))
+      .for("update");
+    const filled = app.handle(
+      new Request("http://localhost/api/orders/fill?today=2026-06-15", {
+        method: "PUT",
+        headers: { "x-test-user": userId, "content-type": "application/json" },
+        body: JSON.stringify({
+          orderIds: ["order-1"],
+          fill: { field: "shippingMethod", value: "DHL" },
+        }),
+      }),
+    );
+    await requestsWaitingOnLocks(1);
+    const refreshing = resync(derivedRescheduledPage);
+    await requestsWaitingOnLocks(2);
+    return { both: Promise.all([filled.then(answer), refreshing]) };
+  });
+
+  expect(await answers.both).toMatchObject([
+    { status: 200, body: "Orders filled successfully" },
+    refreshed("refreshed"),
+  ]);
+  expect(await orderReleaseDate("order-1")).toBe("2018-12-20");
+  expect(await selectedDates()).toEqual({ "c-1": null, "c-2": "2018-12-20" });
+});
+
+test("a delete of two items, a refresh that moves one of them and an add of the other and their Item to a List at once all finish", async () => {
+  const itemId = await upload(page98777);
+  const [stored] = await db.select({ id: item_release.id }).from(item_release);
+  await db
+    .insert(order)
+    .values({ id: "order-1", userId, title: "Preorder", releaseDate: "2018-11-15" });
+  await db.insert(collection).values([
+    { id: "c-1", userId, itemId, orderId: "order-1", status: "Ordered" },
+    { id: "c-2", userId, itemId, orderId: "order-1", status: "Ordered", releaseId: stored?.id },
+  ]);
+  await db.insert(list).values({ id: "list-1", userId, title: "Shelf" });
+  const write = (method: string, route: string, body: string) =>
+    app
+      .handle(
+        new Request(`http://localhost/api${route}`, {
+          method,
+          headers: { "x-test-user": userId, "content-type": "application/json" },
+          body,
+        }),
+      )
+      .then(answer);
+
+  const answers = await db.transaction(async (tx) => {
+    // KEY SHARE, as a List Member's insert takes on its target, holds back a delete of c-2 but not an add of it.
+    await tx
+      .select({ id: collection.id })
+      .from(collection)
+      .where(eq(collection.id, "c-2"))
+      .for("key share");
+    const deleted = write("DELETE", "/collection", JSON.stringify({ ids: ["c-1", "c-2"] }));
+    await requestsWaitingOnLocks(1);
+    const refreshing = resync(derivedRescheduledPage);
+    await requestsWaitingOnLocks(2);
+    const added = write(
+      "PUT",
+      "/lists/targets",
+      JSON.stringify({
+        listIds: ["list-1"],
+        targets: [
+          { type: "collectionItem", id: "c-2" },
+          { type: "item", id: itemId },
+        ],
+      }),
+    );
+    await requestsWaitingOnLocks(3);
+    return { all: Promise.all([deleted, refreshing, added]) };
+  });
+
+  expect(await answers.all).toMatchObject([
+    { status: 200, body: "Collection item(s) deleted successfully" },
+    refreshed("refreshed"),
+    { status: 404, body: "List or selection not found" },
+  ]);
+});
+
 describe("who may refresh an Item", () => {
   test("an account without a verified email gets 403 and refreshes nothing", async () => {
     await upload(page98777, JPEG);
@@ -840,6 +945,32 @@ describe("Item Refresh stores pictures only while the owner's ledger is under 2 
       sql`SELECT sum(bytes)::bigint AS bytes FROM picture WHERE owner_id = ${userId}`,
     );
     expect(Number(used?.bytes)).toBe(QUOTA);
+  });
+
+  test("a refresh that fails after storing its picture keeps the picture's ledger row and object", async () => {
+    await upload(page98777, JPEG);
+    const { item: imported } = await itemRows();
+    const key = `items/${new Bun.CryptoHasher("sha256").update(PNG).digest("hex")}.png`;
+    await db.execute(
+      "CREATE FUNCTION fail_item_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected Item update failure'; END $$",
+    );
+    await db.execute(
+      "CREATE TRIGGER fail_item_update BEFORE UPDATE ON item FOR EACH ROW EXECUTE FUNCTION fail_item_update()",
+    );
+    try {
+      expect(await resync(derivedRetitledPage, PNG)).toEqual({
+        status: 500,
+        body: "Failed to request item refresh",
+      });
+    } finally {
+      await db.execute("DROP TRIGGER fail_item_update ON item");
+      await db.execute("DROP FUNCTION fail_item_update()");
+    }
+
+    expect(await ledger.rowsOf(userId)).toContainEqual({ key, bytes: PNG.byteLength });
+    expect(store.objects.has(key)).toBe(true);
+    const { item: row } = await itemRows();
+    expect(row).toMatchObject({ title: imported?.title, imageKey: imported?.imageKey });
   });
 
   test("an over-quota refresh keeps the Item's picture", async () => {

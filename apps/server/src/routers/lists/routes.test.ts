@@ -1,7 +1,7 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase, writeUnguarded } from "../../../test/database";
@@ -167,3 +167,297 @@ test("moving a List among Lists that share a position reads back in the order as
   const { items } = (await response.json()) as { items: { id: string }[] };
   expect(items.map(({ id }) => id)).toEqual(["c", "a", "b", "d"]);
 });
+
+const { order } = figureSchema;
+const { default: collectionRouter } = await import("../collection/index");
+const { default: ordersRouter } = await import("../orders/index");
+const writers = new Elysia({ prefix: "/api" }).use(collectionRouter).use(ordersRouter);
+
+type Json = string | number | boolean | null | readonly Json[] | JsonObject;
+type JsonObject = { readonly [key: string]: Json };
+
+const send = async (method: string, path: string, body: JsonObject) => {
+  const response = await (path.startsWith("/lists") ? app : writers).handle(
+    new Request(`http://localhost/api${path}`, {
+      method,
+      headers: { "x-test-user": userId, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  return { status: response.status, body: await response.text() };
+};
+
+const newOrder = {
+  status: "Ordered",
+  paid: false,
+  title: "Combined shipment",
+  shop: "HLJ",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
+
+type Target = { collectionId: string } | { orderId: string };
+type Member = { id: string; listId: string; target: Target };
+
+async function holding(table: "list_member" | "collection" | "order", id: string) {
+  const locked = Promise.withResolvers<null>();
+  const release = Promise.withResolvers<null>();
+  const held = db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR KEY SHARE`);
+    locked.resolve(null);
+    await release.promise;
+  });
+  await locked.promise;
+  return async () => {
+    release.resolve(null);
+    await held;
+  };
+}
+
+async function waitForLockWaits(count: number, finished = () => false) {
+  for (;;) {
+    const [waiting] = await db.execute<{ count: number }>(
+      sql`SELECT count(*)::int AS count FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+    );
+    if (finished() || (waiting && waiting.count >= count)) return;
+    await Bun.sleep(10);
+  }
+}
+
+const c1 = { collectionId: "c-1" };
+const c2 = { collectionId: "c-2" };
+const oa = { orderId: "order-a" };
+const ob = { orderId: "order-b" };
+/**
+ * A target write meets t1's members, then t2's: it takes q, then waits for z, which the test holds.
+ * A List write meets p before q, so it takes p and waits for q. No List write here touches z.
+ */
+const oneList = (t1: Target, t2: Target): Member[] => [
+  { id: "member-z", listId: "list-z", target: t2 },
+  { id: "member-p", listId: "list-a", target: t2 },
+  { id: "member-q", listId: "list-a", target: t1 },
+];
+const twoLists = (t1: Target, t2: Target): Member[] => [
+  { id: "member-z", listId: "list-z", target: t2 },
+  { id: "member-p", listId: "list-a", target: t2 },
+  { id: "member-q", listId: "list-b", target: t1 },
+];
+
+const targetWrites = {
+  "a delete of Collection Items": {
+    targets: [c2, c1],
+    call: () => send("DELETE", "/collection", { ids: ["c-1", "c-2"] }),
+  },
+  "a removal of Order Items": {
+    targets: [c2, c1],
+    call: () => send("DELETE", "/orders/items", { collectionIds: ["c-1", "c-2"] }),
+  },
+  "a delete of their Order": {
+    targets: [c2, c1],
+    call: () => send("DELETE", "/orders", { orderIds: ["order-a"] }),
+  },
+  "a merge of Orders": {
+    targets: [ob, oa],
+    call: () => send("POST", "/orders/merge", { orderIds: ["order-a", "order-b"], newOrder }),
+  },
+} as const;
+
+const listWrites = {
+  "a removal of those targets from the List": {
+    layout: oneList,
+    answer: { status: 200, body: JSON.stringify({ listId: "list-a", removedCount: 0 }) },
+    call: (targets: readonly Target[]) =>
+      send("DELETE", "/lists/targets", {
+        listId: "list-a",
+        targets: targets.map((target) =>
+          "orderId" in target
+            ? { type: "order", id: target.orderId }
+            : { type: "collectionItem", id: target.collectionId },
+        ),
+      }),
+  },
+  "a removal of those members from the List": {
+    layout: oneList,
+    answer: { status: 404, body: "Selection not found" },
+    call: () => send("DELETE", "/lists/list-a/members", { memberIds: ["member-p", "member-q"] }),
+  },
+  "a move of those members in the List": {
+    layout: oneList,
+    answer: { status: 404, body: "List or selection not found" },
+    call: () =>
+      send("PATCH", "/lists/list-a/members/order", {
+        movedIds: ["member-q"],
+        anchorId: "member-p",
+        placement: "before",
+      }),
+  },
+  "a delete of their Lists": {
+    layout: twoLists,
+    answer: { status: 200, body: JSON.stringify({ deletedCount: 2 }) },
+    call: () => send("DELETE", "/lists", { listIds: ["list-a", "list-b"] }),
+  },
+} as const;
+
+async function seedTargets() {
+  // A delete meets c-2 and order-b first, whether it reads rows by Item, in table order or newest
+  // first, while a read in id order meets c-1 and order-a first.
+  await db.insert(order).values([
+    { id: "order-a", userId, title: "AmiAmi preorder", createdAt: new Date("2026-01-01") },
+    { id: "order-b", userId, title: "HLJ preorder", createdAt: new Date("2026-01-02") },
+  ]);
+  for (const [id, itemId] of [
+    ["c-2", "item-1"],
+    ["c-1", "item-2"],
+  ] as const) {
+    await db
+      .insert(collection)
+      .values({ id, userId, itemId, orderId: "order-a", status: "Ordered" });
+  }
+  await db.insert(list).values([
+    { id: "list-a", userId, title: "Shelf", position: 2 },
+    { id: "list-b", userId, title: "Desk", position: 3 },
+    { id: "list-z", userId, title: "Sold", position: 4 },
+  ]);
+}
+
+async function seedMembers(members: readonly Member[]) {
+  for (const [position, { id, listId, target }] of members.entries()) {
+    await db.insert(listMember).values({ id, listId, userId, position, ...target });
+  }
+}
+
+/** Holds one row until the first write waits for it and the second waits for the first, or is done. */
+async function race(
+  held: Parameters<typeof holding>,
+  first: () => Promise<{ status: number; body: string }>,
+  second: () => Promise<{ status: number; body: string }>,
+) {
+  const release = await holding(...held);
+  const firstAnswer = first();
+  await waitForLockWaits(1);
+  let secondFinished = false;
+  const secondAnswer = second().finally(() => {
+    secondFinished = true;
+  });
+  await waitForLockWaits(2, () => secondFinished);
+  await release();
+  return { first: await firstAnswer, second: await secondAnswer };
+}
+
+const pairs = Object.entries(targetWrites).flatMap(([targetWrite, target]) =>
+  Object.entries(listWrites).map(([listWrite, listRoute]) => ({
+    targetWrite,
+    listWrite,
+    target,
+    listRoute,
+  })),
+);
+
+test.each(pairs)(
+  "$targetWrite and $listWrite at once both finish",
+  async ({ target, listRoute }) => {
+    await seedTargets();
+    const [t1, t2] = target.targets;
+    await seedMembers(listRoute.layout(t1, t2));
+
+    const { first, second } = await race(["list_member", "member-z"], target.call, () =>
+      listRoute.call(target.targets),
+    );
+    expect({ first: first.status, second }).toEqual({ first: 200, second: listRoute.answer });
+  },
+);
+
+test.each([
+  {
+    write: "a delete of a Collection Item",
+    remove: () => send("DELETE", "/collection/c-1", {}),
+  },
+  {
+    write: "a removal of an Order Item",
+    remove: () => send("DELETE", "/orders/order-a/items/c-1", {}),
+  },
+])("$write and a delete of two Lists it is in at once both finish", async ({ remove }) => {
+  await seedTargets();
+  await seedMembers([
+    { id: "member-q", listId: "list-b", target: c1 },
+    { id: "member-z", listId: "list-z", target: c1 },
+    { id: "member-p", listId: "list-a", target: c1 },
+  ]);
+
+  const { first, second } = await race(["list_member", "member-z"], remove, () =>
+    send("DELETE", "/lists", { listIds: ["list-a", "list-b"] }),
+  );
+  expect({ first: first.status, second }).toEqual({
+    first: 200,
+    second: { status: 200, body: JSON.stringify({ deletedCount: 2 }) },
+  });
+});
+
+const addTargets = (targets: { type: string; id: string }[]) =>
+  send("PUT", "/lists/targets", { listIds: ["list-a"], targets });
+const anItem = (id: string) => ({ type: "collectionItem", id });
+const anOrder = (id: string) => ({ type: "order", id });
+
+test.each([
+  {
+    write: "a delete of Collection Items",
+    held: ["collection", "c-2"],
+    remove: targetWrites["a delete of Collection Items"].call,
+    targets: [anItem("c-2"), anItem("c-1")],
+    answer: { status: 404, body: "List or selection not found" },
+  },
+  {
+    write: "a removal of Order Items",
+    held: ["collection", "c-2"],
+    remove: targetWrites["a removal of Order Items"].call,
+    targets: [anItem("c-2"), anItem("c-1")],
+    answer: { status: 404, body: "List or selection not found" },
+  },
+  {
+    write: "a delete of their Order, given its items in id order",
+    held: ["collection", "c-1"],
+    remove: targetWrites["a delete of their Order"].call,
+    targets: [anItem("c-1"), anItem("c-2")],
+    answer: { status: 200, body: JSON.stringify({ listIds: ["list-a"], addedCount: 2 }) },
+  },
+  {
+    write: "a delete of an Order, given one of its items first",
+    held: ["collection", "c-2"],
+    remove: targetWrites["a delete of their Order"].call,
+    targets: [anItem("c-2"), anOrder("order-a")],
+    answer: { status: 404, body: "List or selection not found" },
+  },
+  {
+    write: "a delete of Orders",
+    held: ["order", "order-b"],
+    remove: () => send("DELETE", "/orders", { orderIds: ["order-a", "order-b"] }),
+    targets: [anOrder("order-b"), anOrder("order-a")],
+    answer: { status: 404, body: "List or selection not found" },
+  },
+  {
+    write: "a merge of Orders",
+    held: ["order", "order-b"],
+    remove: targetWrites["a merge of Orders"].call,
+    targets: [anOrder("order-b"), anOrder("order-a")],
+    answer: { status: 404, body: "List or selection not found" },
+  },
+] as const)(
+  "$write and an add of those targets to a List at once both finish",
+  async ({ held, remove, targets, answer }) => {
+    await seedTargets();
+
+    const { first, second } = await race([...held], remove, () => addTargets([...targets]));
+    expect({ first: first.status, second }).toEqual({ first: 200, second: answer });
+  },
+);

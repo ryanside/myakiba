@@ -1090,6 +1090,53 @@ describe("a challenge", () => {
     expect(extension.tabs.has(101)).toBe(false);
   });
 
+  test("whose tab is shown as the worker stops stays open for the user under the next worker", async () => {
+    let stopped = false;
+    const extension: FakeExtension = fakeExtension({
+      pages: challengeOn([7]).pages,
+      onTabsAnswer: () => {
+        if (stopped || extension.tabs.shownByExtension.length === 0) return;
+        stopped = true;
+        extension.restart();
+      },
+    });
+    extension.run([7]);
+    await extension.settle();
+
+    expect(extension.tabs.log).toEqual([
+      `create inactive ${ORIGINS.mfc}/`,
+      `update 101 ${ORIGINS.mfc}/item/7`,
+      "update 101 active",
+    ]);
+    expect(extension.tabs.has(101)).toBe(true);
+  });
+
+  test("cancelled while storage forgets its tab shows nothing and closes the tab", async () => {
+    const stored = memoryValue<OwnedTab>(null);
+    let cancel = () => {};
+    const extension = fakeExtension({
+      pages: challengeOn([7]).pages,
+      ownedTab: {
+        load: stored.load,
+        save: async (next) => {
+          if (next === null) cancel();
+          return stored.save(next);
+        },
+      },
+    });
+    const run = extension.run([7]);
+    cancel = () => extension.fetcher.cancel(run.key);
+    await extension.settle();
+
+    expect(extension.tabs.log).toEqual([
+      `create inactive ${ORIGINS.mfc}/`,
+      `update 101 ${ORIGINS.mfc}/item/7`,
+      "remove 101",
+    ]);
+    expect(extension.tabs.focused).toEqual([]);
+    expect(run.events.at(-1)).toEqual({ type: "done", reason: "cancelled" });
+  });
+
   test("left unsolved fails every queued item without opening another challenge", async () => {
     const extension = fakeExtension({ pages: challengeOn([7, 8, 9]).pages });
     const first = extension.run([7, 8]);
@@ -2231,6 +2278,37 @@ describe("the developer log", () => {
       expect(warned()[0]).toContain(`as ${reason},`);
     },
   );
+
+  test("names storage when it will not keep a challenge tab the browser refused to show, which still closes", async () => {
+    const stored = memoryValue<OwnedTab>(null);
+    let forgotten = false;
+    const challenge = challengeOn([7]);
+    const extension = fakeExtension({
+      pages: (request) => {
+        extension.tabs.drag(extension.myakiba.tabId, true);
+        return challenge.pages(request);
+      },
+      ownedTab: {
+        load: stored.load,
+        save: async (next) => {
+          if (forgotten && next !== null) {
+            const cause = new Error("QuotaExceededError");
+            return Result.err(new SessionStorageUnavailable({ key: "mfcTab", op: "set", cause }));
+          }
+          forgotten ||= next === null;
+          return stored.save(next);
+        },
+      },
+    });
+    const run = extension.run([7]);
+    await extension.clock.runUntil(run.done);
+    extension.tabs.drag(extension.myakiba.tabId, false);
+    await extension.settle();
+
+    expect(run.results()).toEqual([{ ok: false, error: "challenge_unsolved" }]);
+    expect(warned()).toEqual([expect.stringContaining("storage.session would not set mfcTab")]);
+    expect(extension.tabs.has(101)).toBe(false);
+  });
 
   test("names a new tab whose load ended off MFC's origin", async () => {
     const extension = fakeExtension({
