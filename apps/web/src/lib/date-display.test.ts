@@ -30,6 +30,12 @@ describe("formatReleaseDate shows only what is known of a release date", () => {
     expect(formatReleaseDate(YEAR, "weekday")).toBe("2026");
   });
 
+  test("a year below 100 reads as that year, not as 19xx", () => {
+    expect(formatReleaseDate({ start: "0050-06-18", precision: "day" })).toBe("06/18/0050");
+    expect(formatReleaseDate({ start: "0050-06-01", precision: "month" })).toBe("Jun 0050");
+    expect(formatReleaseDate({ start: "0050-01-01", precision: "year" })).toBe("0050");
+  });
+
   test("no date reads n/a", () => {
     expect(formatReleaseDate(null)).toBe("n/a");
   });
