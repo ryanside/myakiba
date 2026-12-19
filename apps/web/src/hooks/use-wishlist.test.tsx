@@ -7,7 +7,15 @@ import {
   setSystemTime,
   test,
 } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { Result } from "better-result";
@@ -58,7 +66,12 @@ function wishlistPage(query: WishlistQuery) {
   const items = server.items
     .filter((item) => isInReleaseStatus(item, query))
     .map((item) => ({ ...item, latestRelease: { date: item.releaseDate } }));
-  return { items, totalCount: items.length, limit: query.limit, offset: query.offset };
+  return {
+    items: items.slice(query.offset, query.offset + query.limit),
+    totalCount: items.length,
+    limit: query.limit,
+    offset: query.offset,
+  };
 }
 
 const fakeApp = {
@@ -120,6 +133,7 @@ await mock.module("@tanstack/react-router", () => ({
 const { useMoveWishlistItemsMutation, useWishlistItemsQuery } = await import("./use-wishlist");
 const { refreshItemCommand } = await import("@/data/resources/item");
 const { useResourceMutation } = await import("@/data/client");
+const { useClearServerData, useResetServerData } = await import("@/data/resources/session");
 
 afterEach(() => {
   cleanup();
@@ -143,6 +157,15 @@ function WishlistTab({ tab }: { tab: "all" | "upcoming" | "released" }) {
         <li key={title}>{title}</li>
       ))}
     </ul>
+  );
+}
+
+function LoadMore() {
+  const { fetchNextPage } = useWishlistItemsQuery("all");
+  return (
+    <button type="button" onClick={() => fetchNextPage()}>
+      Load more
+    </button>
   );
 }
 
@@ -531,4 +554,154 @@ describe("wishlist reorder", () => {
       ]),
     );
   });
+
+  test("a move that fails after another page loaded leaves the screen before the list refetches", async () => {
+    const figures = Array.from({ length: 26 }, (_, index) => ({
+      id: `f${index + 1}`,
+      title: `Figure ${index + 1}`,
+      releaseDate: "2026-11-01",
+    }));
+    server.items = figures;
+    const move = renderReorderableAll(<LoadMore />);
+    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(25));
+
+    server.holdOrderPatch = true;
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = move({ movedIds: ["f3"], anchorId: "f1", placement: "before" });
+    });
+    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(26));
+    server.holdWishlist = true;
+    await act(async () => server.heldOrderPatch[0]?.("failed"));
+    await waitFor(() => expect(server.heldWishlist).toHaveLength(1));
+    const whileRefetching = shownIn("wishlist all");
+    server.holdWishlist = false;
+    await act(async () => {
+      server.heldWishlist[0]?.();
+      await saving;
+    });
+    await fetchesSettled();
+
+    expect(whileRefetching).toEqual(figures.map((figure) => figure.title));
+  });
+});
+
+describe("wishlist reorder across accounts", () => {
+  const KAGAMINE_RIN = { id: "w2", title: "Kagamine Rin", releaseDate: "2026-11-01" };
+  const KAGAMINE_LEN = { id: "w3", title: "Kagamine Len", releaseDate: "2026-12-01" };
+  const NEXT_ACCOUNTS_ITEM = { id: "n1", title: "Next account's Saber", releaseDate: "2026-11-01" };
+  const lenFirst: PositionOrderInput = { movedIds: ["w3"], anchorId: "w1", placement: "before" };
+
+  let move: (intent: PositionOrderInput) => Promise<void> = async () => {};
+
+  function ReorderableAll() {
+    const moveOrder = useMoveWishlistItemsMutation().move;
+    useEffect(() => {
+      move = async (intent) => {
+        await moveOrder(intent);
+      };
+    }, [moveOrder]);
+    return <WishlistTab tab="all" />;
+  }
+
+  /** What `AuthRouterProvider` does to the cache when the account signs out. */
+  function SignedOut() {
+    const clearServerData = useClearServerData();
+    useEffect(() => {
+      clearServerData();
+    }, [clearServerData]);
+    return null;
+  }
+
+  /** What `AuthRouterProvider` does to the cache when another account replaces this one. */
+  function NextAccountSignsIn() {
+    const resetServerData = useResetServerData();
+    useEffect(() => {
+      void resetServerData();
+    }, [resetServerData]);
+    return null;
+  }
+
+  const shownWhileLoading = () =>
+    screen.queryByText("Loading wishlist") ? "loading" : shownIn("wishlist all");
+
+  test.each(["saved", "failed"] as const)(
+    "a move %s after sign-out shows the next account to sign in nothing of the last account's list",
+    async (outcome) => {
+      const queryClient = new QueryClient();
+      server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
+      renderWithClient(<ReorderableAll />, queryClient);
+      await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
+
+      server.holdOrderPatch = true;
+      let saving: Promise<void> = Promise.resolve();
+      act(() => {
+        saving = move(lenFirst);
+      });
+      await waitFor(() => expect(server.heldOrderPatch).toHaveLength(1));
+      cleanup();
+      renderWithClient(<SignedOut />, queryClient);
+      await act(async () => {
+        server.heldOrderPatch[0]?.(outcome === "failed" ? "failed" : undefined);
+        await saving;
+      });
+      cleanup();
+
+      server.items = [NEXT_ACCOUNTS_ITEM];
+      server.holdWishlist = true;
+      renderWithClient(<WishlistTab tab="all" />, queryClient);
+      await waitFor(() => expect(server.heldWishlist).toHaveLength(1));
+      const whileLoading = shownWhileLoading();
+      server.holdWishlist = false;
+      await act(async () => server.heldWishlist[0]?.());
+      await waitFor(() => expect(shownIn("wishlist all")).toEqual(["Next account's Saber"]));
+
+      expect(whileLoading).toBe("loading");
+    },
+  );
+
+  test.each(["saved", "failed"] as const)(
+    "a move %s after another account signs in shows that account nothing of the last account's list",
+    async (outcome) => {
+      const queryClient = new QueryClient();
+      server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
+      renderWithClient(<ReorderableAll />, queryClient);
+      await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
+
+      server.holdOrderPatch = true;
+      let saving: Promise<void> = Promise.resolve();
+      act(() => {
+        saving = move(lenFirst);
+      });
+      await waitFor(() => expect(server.heldOrderPatch).toHaveLength(1));
+      server.items = [NEXT_ACCOUNTS_ITEM];
+      server.holdWishlist = true;
+      render(
+        <QueryClientProvider client={queryClient}>
+          <NextAccountSignsIn />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(server.heldWishlist).toHaveLength(1));
+      await act(async () => {
+        server.heldOrderPatch[0]?.(outcome === "failed" ? "failed" : undefined);
+        await saving;
+      });
+      await act(
+        () =>
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, 0);
+          }),
+      );
+      const whileLoading = shownWhileLoading();
+      server.holdWishlist = false;
+      await act(async () => {
+        for (const release of server.heldWishlist) release();
+      });
+      await waitFor(() => expect(shownIn("wishlist all")).toEqual(["Next account's Saber"]));
+
+      expect(whileLoading).toBe("loading");
+    },
+  );
 });
