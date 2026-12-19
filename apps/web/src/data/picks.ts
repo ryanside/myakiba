@@ -215,8 +215,9 @@ export function createPickIntake(deps: PickIntakeDeps) {
   async function takeAndSave(context: PickContext): Promise<void> {
     if (!deps.visible()) return;
     const taken = await deps.bridge.takePicks();
-    if (stopped !== taken.isErr() || !answered) {
-      stopped = taken.isErr();
+    const stops = taken.isErr() || (taken.value === null && stopped);
+    if (stopped !== stops || !answered) {
+      stopped = stops;
       answered = true;
       changed();
     }
@@ -287,9 +288,9 @@ export function createPickIntake(deps: PickIntakeDeps) {
       };
     },
     rows: () => rows,
-    /** Whether the extension's last answer to a take said it stopped. */
+    /** Whether the extension's last answer to a take said it stopped. A take it never answers changes nothing. */
     stopped: () => stopped,
-    /** Whether the extension has answered a take yet, so the page knows what picks it holds. */
+    /** Whether a take has been answered or timed out yet, so the page stops waiting for picks. */
     answered: () => answered,
   };
 }
