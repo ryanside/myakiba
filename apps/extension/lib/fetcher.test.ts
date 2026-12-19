@@ -1125,10 +1125,7 @@ describe("a challenge", () => {
       },
     });
     const run = extension.run([7]);
-    cancel = () => {
-      cancel = () => {};
-      extension.fetcher.cancel(run.key);
-    };
+    cancel = () => extension.fetcher.cancel(run.key);
     await extension.settle();
 
     expect(extension.tabs.log).toEqual([
