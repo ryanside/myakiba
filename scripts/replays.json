@@ -1979,6 +1979,25 @@
       ]
     },
     {
+      "fix": "43aad6f70ef46e13a50229267992078a12981c49",
+      "bug": "A Wishlist or List move that saved or failed after sign-out wrote the signed-out account's list back into the cleared cache, and one that finished after another account signed in wrote it over that account's loading list, so the next account saw the last account's items until its own list loaded.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder across accounts > a move saved after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move saved after another account signs in shows that account nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after another account signs in shows that account nothing of the last account's list"
+      ]
+    },
+    {
+      "fix": "160b996162982ba850225cd599613390cb71b7d2",
+      "bug": "Loading another page while a move was saving took the pages on screen, that move included, as the server's order, so the move stayed on screen after it failed until the list refetched.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a move that fails after another page loaded leaves the screen before the list refetches"
+      ]
+    },
+    {
       "fix": "04b7cfe1",
       "bug": "gallery image links in Collection, Orders and Analytics had no accessible name, or a name that was not the title, when a picture was missing or several were shown",
       "test": "apps/web/src/components/gallery-links.test.tsx",
