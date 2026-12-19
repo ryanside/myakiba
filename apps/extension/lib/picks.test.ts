@@ -447,7 +447,6 @@ describe("the store", () => {
 
 describe("an index that no longer fits its schema, as after an update", () => {
   const STORE_WITH_COLON: TabContext = { incognito: false, cookieStoreId: "store:1" };
-  /** An index whose entries carry a field this version does not know, as an update that renamed one leaves it. */
   const OUTDATED_INDEX = [
     {
       contextKey: "n:default",

@@ -63,7 +63,6 @@ function pickKey(key: string, mfcItemId: MfcItemId): string {
   return `${PICK_PREFIX}${key}:${mfcItemId}`;
 }
 
-/** The index of the area's readable pages. A page's key ends in its own Item's id, so what comes before is its context. */
 function rebuiltIndex(items: z.output<typeof storedItemsSchema>): Index {
   return Object.entries(items).flatMap(([key, value]) => {
     const pick = storedPickSchema.safeParse(value).data;
@@ -137,7 +136,6 @@ export function createPicks(deps: {
   /**
    * Makes the area's pages match its index from what is stored, so it converges wherever an earlier call stopped. An
    * entry keeps only a page that is there, at that page's own size and time, and every other `pick:` key is deleted.
-   * An index that no longer fits its schema, as after an update, is rebuilt from the readable pages.
    */
   async function reconcile(area: AreaName): Promise<Result<void, PickStorageFailed>> {
     const read = await attempt(area, "read", () => areas[area].get(null));
