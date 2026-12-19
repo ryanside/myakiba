@@ -113,6 +113,14 @@
       ]
     },
     {
+      "fix": "2a1fd25df9e0b463f512189d8dd8e415b91f9bcf",
+      "bug": "An add of targets to a List took KEY SHARE on Items after Collection Items, while an Item Refresh locks its Item before the Item's Collection Items, so with a delete of those items the three requests deadlocked and one answered 500.",
+      "test": "apps/server/src/routers/item/resync.test.ts",
+      "fixed": [
+        "a delete of two items, a refresh that moves one of them and an add of the other and their Item to a List at once all finish"
+      ]
+    },
+    {
       "fix": "ad5283a57b0732628d6fe1706d103eab820030d6",
       "bug": "The barcode reader read only text after a bullet, so a barcode link with no bullet before it, as on a release with no price, stored no barcode where the old pattern read it.",
       "test": "packages/mfc/src/parse.test.ts",
