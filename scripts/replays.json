@@ -4171,6 +4171,38 @@
       ]
     },
     {
+      "fix": "efb1c37b7a4ef1e8e5decee79b495137b56114ca",
+      "bug": "A worker stopped after the browser showed a challenge's tab, and before its claim reached storage, left a record that made the next worker close the tab the user was looking at.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "a challenge > whose tab is shown as the worker stops stays open for the user under the next worker"
+      ]
+    },
+    {
+      "fix": "0b3e7c74db51d9677d8c4caed96de24223745a54",
+      "bug": "Forgetting private picks once the last private window closed checked the open windows outside the pick queue, so a pick from a private window opened while the browser answered was deleted.",
+      "test": "apps/extension/lib/picks.test.ts",
+      "fixed": [
+        "browsing contexts > a pick from a private window opened while the browser lists the windows stays"
+      ]
+    },
+    {
+      "fix": "dfeb32457c23d5a0a6625989fbf23e67f5e7e8ff",
+      "bug": "A challenge's show checked the run's cancel before storage forgot the tab, so a refresh cancelled during that write still brought the tab forward and focused its window.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "a challenge > cancelled while storage forgets its tab shows nothing and closes the tab"
+      ]
+    },
+    {
+      "fix": "aeaefb3ffd70badcecc16b7bd044e635e820999d",
+      "bug": "A challenge show the browser refused, whose tab storage then would not keep as the extension's, answered the browser's refusal and dropped the storage failure that can leave the tab to a restarted worker.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "the developer log > names storage when it will not keep a challenge tab the browser refused to show, which still closes"
+      ]
+    },
+    {
       "fix": "cfbcc5d00fc23d4a4337e49d280e559049296d7e",
       "bug": "A password reset left the account's other sessions signed in.",
       "test": "packages/auth/src/reset-sessions.test.ts",
