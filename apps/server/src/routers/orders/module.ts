@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
-import { collection, item, item_release, order } from "@myakiba/db/schema/figure";
+import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
 import type {
   CascadeOptions,
@@ -14,6 +14,7 @@ import type { Order } from "@myakiba/contracts/orders/types";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
+import { lockListMembers } from "@/lib/list-members";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { reachedDates } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
@@ -108,6 +109,20 @@ async function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly str
     .for("update");
 }
 
+/** The List Members of the selected items that are not Owned, which a delete of those items deletes. */
+function membersOfDoomedItems(tx: Tx, userId: string, selected: SQL | undefined) {
+  return and(
+    eq(listMember.userId, userId),
+    inArray(
+      listMember.collectionId,
+      tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(and(selected, ne(collection.status, "Owned"))),
+    ),
+  );
+}
+
 /**
  * Detaches the Owned items and deletes the rest. Returns how many rows it touched. It locks them
  * all in id order first, so the detach and the delete do not take them in status order.
@@ -130,6 +145,7 @@ async function removeItems(
     .where(selected)
     .orderBy(asc(collection.id))
     .for("update");
+  await lockListMembers(tx, membersOfDoomedItems(tx, userId, selected));
   const detached = await tx
     .update(collection)
     .set({ orderId: null })
@@ -462,6 +478,10 @@ export const Orders = {
         .where(items)
         .orderBy(asc(collection.id))
         .for("no key update");
+      await lockListMembers(
+        scope.tx,
+        and(eq(listMember.userId, userId), inArray(listMember.orderId, input.orderIds)),
+      );
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -713,7 +733,14 @@ export const Orders = {
         .from(collection)
         .where(items)
         .orderBy(asc(collection.id))
-        .for("no key update");
+        .for("update");
+      await lockListMembers(
+        scope.tx,
+        or(
+          membersOfDoomedItems(scope.tx, userId, items),
+          and(eq(listMember.userId, userId), inArray(listMember.orderId, input.orderIds)),
+        ),
+      );
       await scope.tx.delete(collection).where(and(items, ne(collection.status, "Owned")));
       const deleted = await scope.tx
         .delete(order)

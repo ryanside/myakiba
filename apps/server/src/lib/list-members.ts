@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { Result } from "better-result";
 import { collection, item, list, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
@@ -60,17 +61,63 @@ export async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly s
   return owned.length === listIds.length;
 }
 
+/**
+ * Takes KEY SHARE on the viewer's targets, Orders, then Collection Items, then Items, each in id
+ * order, the order a delete of them takes, answering whether the viewer owns every one. Inserting
+ * a List Member takes the same lock on its target, but in the order the targets were sent.
+ */
+async function lockOwnedTargets(
+  tx: Tx,
+  userId: string,
+  { itemIds, collectionIds, orderIds }: ReturnType<typeof splitTargets>,
+) {
+  const orderRows = await tx
+    .select({ id: order.id })
+    .from(order)
+    .where(and(eq(order.userId, userId), inArray(order.id, orderIds)))
+    .orderBy(asc(order.id))
+    .for("key share");
+  const collectionRows = await tx
+    .select({ id: collection.id })
+    .from(collection)
+    .where(and(eq(collection.userId, userId), inArray(collection.id, collectionIds)))
+    .orderBy(asc(collection.id))
+    .for("key share");
+  const itemRows = await tx
+    .select({ id: item.id })
+    .from(item)
+    .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
+    .orderBy(asc(item.id))
+    .for("key share");
+  return (
+    orderRows.length === orderIds.length &&
+    collectionRows.length === collectionIds.length &&
+    itemRows.length === itemIds.length
+  );
+}
+
+/**
+ * Locks List Members in id order, after the Lists or the targets they belong to. Every write that
+ * deletes or moves several List Members takes it first, also a delete of a List, Collection Item
+ * or Order, whose cascade would otherwise lock them in whatever order its plan visits them.
+ */
+export async function lockListMembers(tx: Tx, members: SQL | undefined) {
+  await tx
+    .select({ id: listMember.id })
+    .from(listMember)
+    .where(members)
+    .orderBy(asc(listMember.id))
+    .for("update");
+}
+
 export async function addListMembers(
   tx: Tx,
   userId: string,
   targets: readonly ListTarget[],
   listIds: readonly string[],
 ): Promise<Result<{ addedCount: number }, ListOrSelectionNotFound>> {
-  const [found, ownsLists] = await Promise.all([
-    canTarget(tx, userId, splitTargets(targets)),
-    lockOwnedLists(tx, userId, listIds),
-  ]);
-  if (!found || !ownsLists) {
+  const ownsLists = await lockOwnedLists(tx, userId, listIds);
+  if (!ownsLists || !(await lockOwnedTargets(tx, userId, splitTargets(targets)))) {
     return Result.err(new ListOrSelectionNotFound());
   }
 
