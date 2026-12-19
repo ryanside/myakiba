@@ -55,18 +55,50 @@ export type PickContext = {
 const UNVERIFIED: PickFailure = { kind: "unverified" };
 const STOPPED: PickStopped = { kind: "stopped" };
 
+const SAVED_CAPTURE = "myakiba:saved-capture:";
+
+/**
+ * The captures the server saved from this tab or from any Add tab of this origin, so a take that
+ * still lists one never uploads it, even after the tab that saved it closed. Each has its own key
+ * in `localStorage`, kept until a take no longer lists it, so two tabs writing at once lose nothing.
+ * A storage that refuses still keeps this tab's.
+ */
+function savedCaptures() {
+  const here = new Set<string>();
+  return {
+    has: (captureId: string) =>
+      here.has(captureId) ||
+      Result.try(() => localStorage.getItem(`${SAVED_CAPTURE}${captureId}`) !== null).unwrapOr(
+        false,
+      ),
+    add: (captureId: string) => {
+      here.add(captureId);
+      Result.try(() => localStorage.setItem(`${SAVED_CAPTURE}${captureId}`, ""));
+    },
+    keepOnly: (captureIds: ReadonlySet<string>) => {
+      const keys = Result.try(() =>
+        Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)),
+      ).unwrapOr([]);
+      for (const key of keys) {
+        if (!key?.startsWith(SAVED_CAPTURE) || captureIds.has(key.slice(SAVED_CAPTURE.length))) {
+          continue;
+        }
+        Result.try(() => localStorage.removeItem(key));
+      }
+    },
+  };
+}
+
 /**
  * Takes the extension's picks into the Item Database. The extension keeps each pick until this
  * reports it saved, after the server saved its Item, or discarded, after the user discarded it.
  * A pick that failed waits for the user's Retry, except one that waited for a verified email.
- * A pick belongs to the tab that took it until the extension drops it or that tab closes.
+ * A pick belongs to the tab that took it until that tab saves or discards it, the extension drops
+ * it, or the tab closes, and no tab uploads a capture any tab saved.
  */
 export function createPickIntake(deps: PickIntakeDeps) {
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
-  /** Every capture the server saved from this tab, so a take that still lists one never uploads it. */
-  const savedCaptures = new Set<string>();
-  /** Saved captures the extension has yet to confirm it dropped, with their Items. */
-  const unreported = new Map<string, MfcItemId>();
+  const saves = savedCaptures();
   /** The Items whose picks are this tab's, each with the release of its Web Lock. */
   const owned = new Map<MfcItemId, () => void>();
   const listeners = new Set<() => void>();
@@ -106,11 +138,11 @@ export function createPickIntake(deps: PickIntakeDeps) {
     show(pick, { mfcItemId, title, state: "saving" });
     const saved = await context.save(pick);
     if (saved.isErr()) return fail(pick, saved.error);
+    saves.add(pick.captureId);
     held.delete(mfcItemId);
-    savedCaptures.add(pick.captureId);
-    unreported.set(pick.captureId, mfcItemId);
     changed();
     context.onSaved([saved.value.itemId]);
+    void disown(mfcItemId);
     return Result.ok();
   }
 
@@ -139,14 +171,14 @@ export function createPickIntake(deps: PickIntakeDeps) {
   };
 
   /**
-   * Lets other tabs take the Item's picks once this tab shows no row for it and the extension
-   * confirmed every capture of it this tab saved. A take another tab read before the pick settled
-   * may still be on its way, so the release waits for the picks lock. It never rejects.
+   * Lets other tabs take the Item's picks once this tab shows no row for it. A take another tab read
+   * before the pick settled may still be on its way, so the release waits for the picks lock. It
+   * never rejects.
    */
   const disown = async (mfcItemId: MfcItemId): Promise<void> => {
     try {
       await deps.locks?.request(PICKS_LOCK, async () => {
-        if (held.has(mfcItemId) || [...unreported.values()].includes(mfcItemId)) return;
+        if (held.has(mfcItemId)) return;
         owned.get(mfcItemId)?.();
         owned.delete(mfcItemId);
       });
@@ -155,36 +187,29 @@ export function createPickIntake(deps: PickIntakeDeps) {
     }
   };
 
-  /** Reports saved captures. One the extension does not confirm is reported again by the next pull. */
+  /** Reports saved captures. One the extension does not drop is reported again by the next pull. */
   async function report(captureIds: readonly string[]): Promise<void> {
     const [first, ...rest] = captureIds;
-    if (first === undefined) return;
-    const dropped = await deps.bridge.picksSaved([first, ...rest]);
-    if (dropped.isErr()) return;
-    for (const captureId of captureIds) {
-      const mfcItemId = unreported.get(captureId);
-      if (mfcItemId === undefined) continue;
-      unreported.delete(captureId);
-      void disown(mfcItemId);
-    }
+    if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
   }
 
   /**
-   * Never a pick this tab saved, a shown one only once it waited for a verified email, and a new
-   * one only when no other tab holds it.
+   * Never a pick any tab saved, a shown one only once it waited for a verified email, and a new one
+   * only when no other tab holds it.
    */
   const waiting = async (pick: TakenPick) => {
-    if (savedCaptures.has(pick.captureId)) return false;
+    if (saves.has(pick.captureId)) return false;
     const row = held.get(pick.mfcItemId)?.row;
     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
     return own(pick.mfcItemId);
   };
 
   /**
-   * Drops the failed rows of Items the extension no longer holds, as after an unpick, and lets those
-   * Items go. Only a take the extension answered says what it no longer holds.
+   * Forgets what the extension no longer holds: saved captures, and the failed rows of the Items it
+   * dropped, as after an unpick, letting those Items go. Only an answered take says what it holds.
    */
   const forgetDropped = (picks: readonly TakenPick[]) => {
+    saves.keepOnly(new Set(picks.map((pick) => pick.captureId)));
     const listed = new Set(picks.map((pick) => pick.mfcItemId));
     const dropped = [...held.keys()].filter(
       (mfcItemId) => held.get(mfcItemId)?.row.state === "failed" && !listed.has(mfcItemId),
@@ -215,7 +240,9 @@ export function createPickIntake(deps: PickIntakeDeps) {
         if (await waiting(pick)) await save(pick, context);
       }),
     );
-    await report([...unreported.keys()]);
+    await report(
+      taken.value.filter((pick) => saves.has(pick.captureId)).map((pick) => pick.captureId),
+    );
   }
 
   return {

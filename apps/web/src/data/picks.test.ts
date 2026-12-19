@@ -397,6 +397,23 @@ describe("pulling picks", () => {
     expect(extension.picks()).toEqual([]);
   });
 
+  test("reports a saved pick and never uploads it again when the browser stores nothing", async () => {
+    const full = new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    const refused = spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw full;
+    });
+    const extension = picked(fakePick(1));
+    const { intake, uploads } = tab({ extension });
+
+    await intake.pull();
+    await intake.pull();
+    refused.mockRestore();
+
+    expect(uploads).toEqual([1]);
+    expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
+    expect(extension.picks()).toEqual([]);
+  });
+
   test("tells subscribers each time the rows change", async () => {
     const extension = picked(fakePick(1));
     const { intake } = tab({ extension });
