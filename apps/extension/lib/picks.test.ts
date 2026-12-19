@@ -3,6 +3,7 @@ import { Result } from "better-result";
 import { MAX_PICK_STORE_BYTES, PICK_TTL_MS } from "@myakiba/contracts/add/constants";
 import { fakeStorageArea, ok, itemId } from "../test/fake-browser";
 import { createPicks, forgetPrivatePicksOnceClosed } from "./picks";
+import type { Picks } from "./picks";
 import type { TabContext } from "./queue";
 import { storedBytes } from "./stored-bytes";
 
@@ -20,6 +21,11 @@ function capture(id: number, html = `<html>${id}</html>`) {
   return { mfcItemId: itemId(id), title: `Item ${id}`, html, picture: PICTURE };
 }
 
+async function idsIn(picks: Picks, context: TabContext) {
+  const read = await ok(picks.read(context));
+  return read.map((pick) => pick.mfcItemId);
+}
+
 function store(options: { localQuota?: number; now?: number } = {}) {
   let now = options.now ?? 1_000_000;
   const local = fakeStorageArea(options.localQuota);
@@ -31,10 +37,7 @@ function store(options: { localQuota?: number; now?: number } = {}) {
       clock: { now: () => now },
     });
   const picks = open();
-  const ids = async (context: TabContext) => {
-    const read = await ok(picks.read(context));
-    return read.map((pick) => pick.mfcItemId);
-  };
+  const ids = (context: TabContext) => idsIn(picks, context);
   return {
     picks,
     local,
@@ -439,5 +442,87 @@ describe("the store", () => {
       count: 0,
       full: false,
     });
+  });
+});
+
+describe("an index that no longer fits its schema, as after an update", () => {
+  const STORE_WITH_COLON: TabContext = { incognito: false, cookieStoreId: "store:1" };
+  /** An index whose entries carry a field this version does not know, as an update that renamed one leaves it. */
+  const OUTDATED_INDEX = [
+    {
+      contextKey: "n:default",
+      mfcItemId: 1,
+      captureId: CAPTURE_ID,
+      pickedAt: 1_000_000,
+      size: 100,
+    },
+  ];
+
+  test("keeps every context's picks in both areas, rebuilt from their pages", async () => {
+    const { picks, local, session, restart } = store();
+    await ok(picks.add(NORMAL, capture(1)));
+    await ok(picks.add(NORMAL, capture(2)));
+    await ok(picks.add(STORE_WITH_COLON, capture(1)));
+    await ok(picks.add(PRIVATE, capture(3)));
+    local.put("picks", OUTDATED_INDEX);
+    session.put("picks", OUTDATED_INDEX);
+
+    const restarted = restart();
+    expect(await idsIn(restarted, NORMAL)).toEqual([itemId(1), itemId(2)]);
+    expect(await idsIn(restarted, STORE_WITH_COLON)).toEqual([itemId(1)]);
+    expect(await idsIn(restarted, PRIVATE)).toEqual([itemId(3)]);
+    expect(await ok(restarted.state(NORMAL, itemId(2)))).toEqual({
+      picked: true,
+      count: 2,
+      full: false,
+    });
+  });
+
+  test("deletes a page that fails its own schema and keeps its neighbours", async () => {
+    const { picks, local, restart } = store();
+    await ok(picks.add(NORMAL, capture(1)));
+    await ok(picks.add(NORMAL, capture(2)));
+    local.put("pick:n:default:3", { ...capture(3), pickedAt: "yesterday" });
+    local.put("picks", OUTDATED_INDEX);
+
+    const restarted = restart();
+    expect(await idsIn(restarted, NORMAL)).toEqual([itemId(1), itemId(2)]);
+    expect(local.keys()).toEqual(["pick:n:default:1", "pick:n:default:2", "picks"]);
+  });
+
+  test("still deletes the picks older than 14 days", async () => {
+    const { picks, local, advance, restart } = store();
+    await ok(picks.add(NORMAL, capture(1)));
+    advance(PICK_TTL_MS - 10);
+    await ok(picks.add(NORMAL, capture(2)));
+    local.put("picks", OUTDATED_INDEX);
+    advance(11);
+
+    const restarted = restart();
+    expect(await idsIn(restarted, NORMAL)).toEqual([itemId(2)]);
+    expect(local.keys()).toEqual(["pick:n:default:2", "picks"]);
+  });
+
+  test("still counts the kept pages against the byte cap", async () => {
+    const { picks, local, restart } = store();
+    await ok(picks.add(NORMAL, capture(1, "a".repeat(6 * MIB))));
+    local.put("picks", OUTDATED_INDEX);
+
+    const refused = await restart().add(CONTAINER, capture(2, "a".repeat(3 * MIB)));
+
+    expect(refused.isErr() && refused.error._tag).toBe("PickStoreFull");
+    expect(local.keys()).toEqual(["pick:n:default:1", "picks"]);
+  });
+});
+
+describe("pages with no index at all, as a forget of private picks stopped partway leaves them", () => {
+  test("are deleted, so a forgotten private pick never comes back", async () => {
+    const { picks, session, restart } = store();
+    await ok(picks.add(PRIVATE, capture(1)));
+    await session.area.remove(["picks"]);
+
+    const restarted = restart();
+    expect(await ok(restarted.read(PRIVATE))).toEqual([]);
+    expect(session.keys()).toEqual(["picks"]);
   });
 });
