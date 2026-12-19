@@ -142,7 +142,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     held.delete(mfcItemId);
     changed();
     context.onSaved([saved.value.itemId]);
-    void disown(mfcItemId);
     return Result.ok();
   }
 
@@ -171,17 +170,20 @@ export function createPickIntake(deps: PickIntakeDeps) {
   };
 
   /**
-   * Lets other tabs take the Item's picks once this tab shows no row for it. A take another tab read
-   * before the pick settled may still be on its way, so the release waits for the picks lock. It
-   * never rejects.
+   * Lets other tabs take the Item's picks once this tab shows no row for it. Call it while holding
+   * the picks lock, as this tab's pull does, so no take another tab read before the pick settled is
+   * still on its way.
    */
+  const release = (mfcItemId: MfcItemId) => {
+    if (held.has(mfcItemId)) return;
+    owned.get(mfcItemId)?.();
+    owned.delete(mfcItemId);
+  };
+
+  /** Releases the Item once this tab holds the picks lock, outside its pull. It never rejects. */
   const disown = async (mfcItemId: MfcItemId): Promise<void> => {
     try {
-      await deps.locks?.request(PICKS_LOCK, async () => {
-        if (held.has(mfcItemId)) return;
-        owned.get(mfcItemId)?.();
-        owned.delete(mfcItemId);
-      });
+      await deps.locks?.request(PICKS_LOCK, async () => release(mfcItemId));
     } catch (error) {
       reportDefect(error);
     }
@@ -207,7 +209,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     if (dropped.length === 0) return;
     for (const mfcItemId of dropped) {
       held.delete(mfcItemId);
-      void disown(mfcItemId);
+      release(mfcItemId);
     }
     changed();
   };
@@ -228,7 +230,9 @@ export function createPickIntake(deps: PickIntakeDeps) {
       for (const pick of taken.value) recapture(pick);
       await Promise.all(
         taken.value.map(async (pick) => {
-          if (await waiting(pick)) await save(pick, context);
+          if (!(await waiting(pick))) return;
+          await save(pick, context);
+          release(pick.mfcItemId);
         }),
       );
     }
@@ -265,6 +269,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       const entry = held.get(mfcItemId);
       if (entry === undefined || entry.row.state !== "failed") return Result.ok();
       const saved = await save(entry.pick, context);
+      void disown(mfcItemId);
       if (saved.isOk()) await deps.bridge.picksSaved([entry.pick.captureId]);
       return saved;
     },
