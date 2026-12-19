@@ -1,6 +1,9 @@
 import { Result, panic } from "better-result";
 import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
+import {
+  advanceOrderReleaseDatesForCollectionItems,
+  lockCollectionItemsAfterTheirOrders,
+} from "@myakiba/db/order-release-date";
 import {
   collection,
   entry,
@@ -323,6 +326,9 @@ async function applyReleases(
   const inserts = rows.flatMap(({ row }) => (added.has(row.id) ? [row] : []));
   if (inserts.length > 0) await tx.insert(item_release).values(inserts);
 
+  if (plan.moves.length > 0 || plan.staleReleaseIds.length > 0) {
+    await lockCollectionItemsAfterTheirOrders(tx, eq(collection.itemId, itemId));
+  }
   const moved: string[] = [];
   for (const { from, to } of plan.moves) {
     const remapped = await tx

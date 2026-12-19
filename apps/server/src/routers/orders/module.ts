@@ -538,21 +538,27 @@ export const Orders = {
         .select({ id: order.id })
         .from(order)
         .where(and(eq(order.id, input.targetOrderId), eq(order.userId, userId)))
-        .limit(1);
+        .limit(1)
+        .for("no key update");
       if (!target) return Result.err(new OrderNotFound());
 
+      const movable = and(
+        eq(collection.userId, userId),
+        inArray(collection.id, input.collectionIds),
+        input.orderIds && input.orderIds.length > 0
+          ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
+          : undefined,
+      );
+      await scope.tx
+        .select({ id: collection.id })
+        .from(collection)
+        .where(movable)
+        .orderBy(asc(collection.id))
+        .for("no key update");
       const moved = await scope.tx
         .update(collection)
         .set({ orderId: input.targetOrderId })
-        .where(
-          and(
-            eq(collection.userId, userId),
-            inArray(collection.id, input.collectionIds),
-            input.orderIds && input.orderIds.length > 0
-              ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
-              : undefined,
-          ),
-        )
+        .where(movable)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
         return Result.err(new OrderItemsNotFound());
