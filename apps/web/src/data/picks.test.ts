@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { mfcItemId } from "@myakiba/mfc/page";
 import type { MfcItemId } from "@myakiba/mfc/page";
 import { Result } from "better-result";
@@ -21,23 +21,53 @@ const savedAs = (pick: TakenPick): Saved => Result.ok({ itemId: `item-${pick.mfc
 
 type Granted = (lock: Lock | null) => Promise<void>;
 
-/** One lock, like `navigator.locks`: a request waits its turn unless it asks `ifAvailable`. */
+/**
+ * Named locks shared by every tab, like `navigator.locks`: a request waits its turn unless it asks
+ * `ifAvailable`, and a closed tab holds nothing and is granted nothing.
+ */
 function fakeLocks() {
-  let last: Promise<void> = Promise.resolve();
-  let holders = 0;
+  const holders = new Map<string, object>();
+  const waiting: { readonly name: string; readonly owner: object; readonly grant: () => void }[] =
+    [];
+  const free = (name: string) => {
+    holders.delete(name);
+    const next = waiting.findIndex((queued) => queued.name === name);
+    if (next !== -1) waiting.splice(next, 1)[0]?.grant();
+  };
   return {
-    request: async (
-      name: string,
-      ...args: [Granted] | [{ readonly ifAvailable: true }, Granted]
-    ): Promise<void> => {
-      const granted = args.length === 1 ? args[0] : args[1];
-      if (args.length === 2 && holders > 0) return granted(null);
-      holders += 1;
-      const turn = last.then(() => granted({ name, mode: "exclusive" }));
-      last = turn.finally(() => {
-        holders -= 1;
-      });
-      return turn;
+    /** One tab's `navigator.locks`. */
+    tab: () => {
+      const owner = {};
+      let closed = false;
+      const request = (
+        name: string,
+        ...args: [Granted] | [{ readonly ifAvailable: true }, Granted]
+      ): Promise<void> => {
+        const granted = args.length === 1 ? args[0] : args[1];
+        if (closed) return new Promise(() => {});
+        const busy = holders.has(name) || waiting.some((queued) => queued.name === name);
+        if (args.length === 2 && busy) return granted(null);
+        return new Promise((resolve, reject) => {
+          const grant = () => {
+            holders.set(name, owner);
+            granted({ name, mode: "exclusive" })
+              .then(resolve, reject)
+              .finally(() => {
+                if (holders.get(name) === owner) free(name);
+              });
+          };
+          if (busy) waiting.push({ name, owner, grant });
+          else grant();
+        });
+      };
+      const close = () => {
+        closed = true;
+        const mine = waiting.filter((queued) => queued.owner === owner);
+        for (const queued of mine) waiting.splice(waiting.indexOf(queued), 1);
+        const held = [...holders].filter(([, holder]) => holder === owner);
+        for (const [name] of held) free(name);
+      };
+      return { request, close };
     },
   };
 }
@@ -68,26 +98,35 @@ function tab({
   locks = fakeLocks(),
   save = async (pick: TakenPick) => savedAs(pick),
   discardSent = Promise.resolve(),
+  takeDelivered = () => Promise.resolve(true),
 }: {
   readonly extension: ReturnType<typeof fakeExtension>;
   readonly locks?: ReturnType<typeof fakeLocks> | undefined;
   readonly save?: (pick: TakenPick) => Promise<Saved>;
   /** Holds each discard on its way to the extension until it resolves. */
   readonly discardSent?: Promise<unknown>;
+  /** Holds each take's answer on its way to the page, after the extension read its picks. */
+  readonly takeDelivered?: () => Promise<true>;
 }) {
   const shown = { visible: true, verified: true };
   const uploads: number[] = [];
   const draft: string[] = [];
   const bridge = createExtensionBridge(extension.window, { picksAnswerMs: 50 });
+  const tabLocks = locks?.tab();
   const intake = createPickIntake({
     bridge: {
       ...bridge,
+      takePicks: async () => {
+        const taken = await bridge.takePicks();
+        await takeDelivered();
+        return taken;
+      },
       picksDiscarded: async (captureIds) => {
         await discardSent;
         return bridge.picksDiscarded(captureIds);
       },
     },
-    locks,
+    locks: tabLocks,
     visible: () => shown.visible,
   });
   const context = () => ({
@@ -107,6 +146,8 @@ function tab({
     shown,
     uploads,
     draft,
+    /** Closes the tab: the browser drops its locks, and its work never finishes. */
+    close: () => tabLocks?.close(),
   };
 }
 
@@ -376,6 +417,36 @@ describe("pulling picks", () => {
     expect(seen).toEqual([true]);
   });
 
+  test("reports a saved pick again when the extension missed its report, and never uploads it again", async () => {
+    const extension = picked(fakePick(1));
+    let saves = 0;
+    const { intake, uploads, draft } = tab({
+      extension,
+      save: async (pick) => {
+        saves += 1;
+        if (saves > 1) return Result.err({ kind: "busy" } as const);
+        // The report that follows this save never reaches the extension.
+        extension.setInstalled(false);
+        return savedAs(pick);
+      },
+    });
+
+    await intake.pull();
+    const reportMissed = {
+      kept: extension.picks().length,
+      acknowledged: [...extension.acknowledged],
+    };
+    extension.setInstalled(true);
+    await intake.pull();
+
+    expect(reportMissed).toEqual({ kept: 1, acknowledged: [] });
+    expect(intake.rows()).toEqual([]);
+    expect(uploads).toEqual([1]);
+    expect(draft).toEqual(["item-1"]);
+    expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
+    expect(extension.picks()).toEqual([]);
+  });
+
   test("tells subscribers each time the rows change", async () => {
     const extension = picked(fakePick(1));
     const { intake } = tab({ extension });
@@ -482,6 +553,36 @@ describe("a failed pick", () => {
     expect(draft).toEqual(["item-1"]);
     expect(intake.rows()).toEqual([]);
     expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
+  });
+
+  test("a pull whose take was read before Retry saved the pick does not upload it again", async () => {
+    const extension = picked(fakePick(1));
+    let saves = 0;
+    let delivered = Promise.resolve(true as const);
+    const held = deferred<true>();
+    const { intake, uploads, draft } = tab({
+      extension,
+      // The first save fails, Retry's is saved, and any later one fails.
+      save: async (pick) => {
+        saves += 1;
+        return saves === 2 ? savedAs(pick) : Result.err({ kind: "busy" } as const);
+      },
+      takeDelivered: () => delivered,
+    });
+    await intake.pull();
+
+    delivered = held.promise;
+    const pulling = intake.pull();
+    await until(() => extension.takes() === 2);
+    const retried = await intake.retry(id(1));
+    held.resolve(true);
+    await pulling;
+
+    expect(retried.isOk()).toBe(true);
+    expect(intake.rows()).toEqual([]);
+    expect(uploads).toEqual([1, 1]);
+    expect(draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
   });
 
   test("Retry reports the capture it uploaded, the one taken last", async () => {
@@ -691,5 +792,286 @@ describe("a failed pick", () => {
     expect(whileSaving).toEqual([{ mfcItemId: id(1), title: "Item 1", state: "saving" }]);
     expect(draft).toEqual(["item-1"]);
     expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
+  });
+});
+
+describe("several Add tabs", () => {
+  const busy = async () => Result.err({ kind: "busy" } as const);
+
+  test("a tab leaves a pick another tab shows failed for that tab's Retry", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({ extension, locks, save: busy });
+    const second = tab({ extension, locks });
+
+    await first.intake.pull();
+    await second.intake.pull();
+
+    expect(second.uploads).toEqual([]);
+    expect(second.intake.rows()).toEqual([]);
+    expect(first.intake.rows()).toEqual([
+      { mfcItemId: id(1), title: "Item 1", state: "failed", reason: { kind: "busy" } },
+    ]);
+    expect(extension.picks().map((pick) => pick.mfcItemId)).toEqual([1]);
+  });
+
+  test("a tab never shows a pick failed once any tab saved its Item, and its own Retry saves it", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    let failing = true;
+    const first = tab({
+      extension,
+      locks,
+      save: async (pick) => (failing ? Result.err({ kind: "busy" } as const) : savedAs(pick)),
+    });
+    const second = tab({ extension, locks });
+    const failedButSaved = () => {
+      const saved = new Set([...first.draft, ...second.draft]);
+      return first.intake.rows().filter((row) => saved.has(`item-${row.mfcItemId}`));
+    };
+
+    await first.intake.pull();
+    await second.intake.pull();
+    await first.intake.pull();
+    const afterPulls = failedButSaved();
+    failing = false;
+    await first.intake.retry(id(1));
+
+    expect(afterPulls).toEqual([]);
+    expect(first.intake.rows()).toEqual([]);
+    expect([...first.draft, ...second.draft]).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a tab saves nothing another tab is discarding", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const sending = deferred<true>();
+    const first = tab({ extension, locks, save: busy, discardSent: sending.promise });
+    const second = tab({ extension, locks });
+    await first.intake.pull();
+
+    const discarding = first.intake.discard(id(1));
+    await second.intake.pull();
+    sending.resolve(true);
+    const discarded = await discarding;
+
+    expect(discarded.isOk()).toBe(true);
+    expect(second.uploads).toEqual([]);
+    expect(second.draft).toEqual([]);
+    expect(extension.acknowledged).toEqual([
+      { type: "picks-discarded", captureIds: [captureIdOf(1)] },
+    ]);
+    expect(first.intake.rows()).toEqual([]);
+  });
+
+  test("a take read before another tab's discard settled saves nothing when it arrives", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const held = deferred<true>();
+    const first = tab({ extension, locks, save: busy });
+    const second = tab({ extension, locks, takeDelivered: () => held.promise });
+    await first.intake.pull();
+
+    const pulling = second.intake.pull();
+    await until(() => extension.takes() === 2);
+    const discarded = await first.intake.discard(id(1));
+    held.resolve(true);
+    await pulling;
+
+    expect(discarded.isOk()).toBe(true);
+    expect(second.uploads).toEqual([]);
+    expect(second.draft).toEqual([]);
+    expect(extension.acknowledged).toEqual([
+      { type: "picks-discarded", captureIds: [captureIdOf(1)] },
+    ]);
+  });
+
+  test("a tab leaves a pick another tab saved while the extension has yet to drop it", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({
+      extension,
+      locks,
+      save: async (pick) => {
+        // The report that follows this save never reaches the extension.
+        extension.setInstalled(false);
+        return savedAs(pick);
+      },
+    });
+    const second = tab({ extension, locks, save: busy });
+    await first.intake.pull();
+    extension.setInstalled(true);
+
+    await second.intake.pull();
+    const secondRows = second.intake.rows();
+    await first.intake.pull();
+
+    expect(second.uploads).toEqual([]);
+    expect(secondRows).toEqual([]);
+    expect(first.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a tab keeps a re-pick it failed to save after its Retry saved the earlier capture", async () => {
+    const original = fakePick(1);
+    const extension = picked(original);
+    const locks = fakeLocks();
+    let saves = 0;
+    let delivered = Promise.resolve(true as const);
+    const held = deferred<true>();
+    const first = tab({
+      extension,
+      locks,
+      // The first save fails, Retry's is saved, and the re-pick's fails.
+      save: async (pick) => {
+        saves += 1;
+        return saves === 2 ? savedAs(pick) : Result.err({ kind: "busy" } as const);
+      },
+      takeDelivered: () => delivered,
+    });
+    const second = tab({ extension, locks });
+    await first.intake.pull();
+    extension.setPicks([repick(original, "<html>again</html>")]);
+
+    delivered = held.promise;
+    const pulling = first.intake.pull();
+    await until(() => extension.takes() === 2);
+    await first.intake.retry(id(1));
+    held.resolve(true);
+    await pulling;
+    await second.intake.pull();
+
+    expect(first.uploads).toEqual([1, 1, 1]);
+    expect(first.intake.rows().map((row) => row.state)).toEqual(["failed"]);
+    expect(second.uploads).toEqual([]);
+  });
+
+  test("a tab keeps a re-pick it saved while the extension has yet to drop it, after its Retry saved the earlier capture", async () => {
+    const original = fakePick(1);
+    const extension = picked(original);
+    const locks = fakeLocks();
+    let saves = 0;
+    let delivered = Promise.resolve(true as const);
+    const held = deferred<true>();
+    const first = tab({
+      extension,
+      locks,
+      // The first save fails, Retry's is saved, and the re-pick's is saved but never reported.
+      save: async (pick) => {
+        saves += 1;
+        if (saves === 1) return Result.err({ kind: "busy" } as const);
+        if (saves === 3) extension.setInstalled(false);
+        return savedAs(pick);
+      },
+      takeDelivered: () => delivered,
+    });
+    const second = tab({ extension, locks, save: busy });
+    await first.intake.pull();
+    extension.setPicks([repick(original, "<html>again</html>")]);
+
+    delivered = held.promise;
+    const pulling = first.intake.pull();
+    await until(() => extension.takes() === 2);
+    await first.intake.retry(id(1));
+    held.resolve(true);
+    await pulling;
+    extension.setInstalled(true);
+    await second.intake.pull();
+
+    expect(first.draft).toEqual(["item-1", "item-1"]);
+    expect(second.intake.rows()).toEqual([]);
+    expect(second.uploads).toEqual([]);
+  });
+
+  test("a tab lets go of a pick it discarded, so another tab takes the Item's next pick", async () => {
+    const original = fakePick(1);
+    const extension = picked(original);
+    const locks = fakeLocks();
+    const first = tab({ extension, locks, save: busy });
+    const second = tab({ extension, locks });
+    await first.intake.pull();
+    await first.intake.discard(id(1));
+
+    extension.setPicks([repick(original, "<html>again</html>")]);
+    await second.intake.pull();
+
+    expect(second.uploads).toEqual([1]);
+    expect(second.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a tab lets go of a pick it saved, so another tab takes the Item's next pick", async () => {
+    const original = fakePick(1);
+    const extension = picked(original);
+    const locks = fakeLocks();
+    const first = tab({ extension, locks });
+    const second = tab({ extension, locks });
+    await first.intake.pull();
+
+    extension.setPicks([repick(original, "<html>again</html>")]);
+    await second.intake.pull();
+
+    expect(first.draft).toEqual(["item-1"]);
+    expect(second.uploads).toEqual([1]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a pick lock the browser refuses ends the pull, logs the defect and uploads nothing", async () => {
+    const extension = picked(fakePick(1));
+    const refused = new DOMException("The document is not fully active", "InvalidStateError");
+    const { intake, uploads } = tab({
+      extension,
+      locks: {
+        tab: () => ({
+          request: async (name: string, ...args: [Granted] | [{ ifAvailable: true }, Granted]) => {
+            if (args.length === 2) throw refused;
+            return args[0]({ name, mode: "exclusive" });
+          },
+          close: () => {},
+        }),
+      },
+    });
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+
+    await intake.pull();
+    const reported = logged.mock.calls.filter((call) => call.includes(refused));
+    logged.mockRestore();
+
+    expect(reported).toHaveLength(1);
+    expect(uploads).toEqual([]);
+    expect(intake.rows()).toEqual([]);
+    expect(extension.picks().map((pick) => pick.mfcItemId)).toEqual([1]);
+  });
+
+  test("a tab closed while it uploads a pick leaves the pick for the next tab", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({ extension, locks, save: () => new Promise<Saved>(() => {}) });
+    const second = tab({ extension, locks });
+
+    void first.intake.pull();
+    await until(() => first.uploads.length === 1);
+    first.close();
+    await second.intake.pull();
+
+    expect(second.uploads).toEqual([1]);
+    expect(second.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a tab closed while it shows a failed pick leaves the pick for the next tab", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({ extension, locks, save: busy });
+    const second = tab({ extension, locks });
+
+    await first.intake.pull();
+    first.close();
+    await second.intake.pull();
+
+    expect(second.uploads).toEqual([1]);
+    expect(second.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
   });
 });

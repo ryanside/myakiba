@@ -29,7 +29,12 @@ export type PickRow =
 type PickStopped = Extract<PickFailure, { kind: "stopped" }>;
 
 type PickLocks = {
-  readonly request: (name: string, granted: () => Promise<void>) => Promise<void>;
+  readonly request: ((name: string, granted: () => Promise<void>) => Promise<void>) &
+    ((
+      name: string,
+      options: { readonly ifAvailable: true },
+      granted: (lock: Lock | null) => Promise<void>,
+    ) => Promise<void>);
 };
 
 type PickIntakeDeps = {
@@ -54,9 +59,16 @@ const STOPPED: PickStopped = { kind: "stopped" };
  * Takes the extension's picks into the Item Database. The extension keeps each pick until this
  * reports it saved, after the server saved its Item, or discarded, after the user discarded it.
  * A pick that failed waits for the user's Retry, except one that waited for a verified email.
+ * A pick belongs to the tab that took it until the extension drops it or that tab closes.
  */
 export function createPickIntake(deps: PickIntakeDeps) {
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
+  /** Every capture the server saved from this tab, so a take that still lists one never uploads it. */
+  const savedCaptures = new Set<string>();
+  /** Saved captures the extension has yet to confirm it dropped, with their Items. */
+  const unreported = new Map<string, MfcItemId>();
+  /** The Items whose picks are this tab's, each with the release of its Web Lock. */
+  const owned = new Map<MfcItemId, () => void>();
   const listeners = new Set<() => void>();
   let rows: readonly PickRow[] = [];
   let pulling = false;
@@ -95,14 +107,77 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const saved = await context.save(pick);
     if (saved.isErr()) return fail(pick, saved.error);
     held.delete(mfcItemId);
+    savedCaptures.add(pick.captureId);
+    unreported.set(pick.captureId, mfcItemId);
     changed();
     context.onSaved([saved.value.itemId]);
     return Result.ok();
   }
 
-  const waiting = (pick: TakenPick) => {
+  /** Whether no other Add tab holds the Item's pick, which then stays this tab's. */
+  const own = (mfcItemId: MfcItemId): Promise<boolean> => {
+    const { locks } = deps;
+    if (locks === undefined || owned.has(mfcItemId)) return Promise.resolve(true);
+    const granted = Promise.withResolvers<boolean>();
+    // Holds the lock until `disown` releases it or the tab closes. It never rejects.
+    const hold = async () => {
+      try {
+        await locks.request(`${PICKS_LOCK}:${mfcItemId}`, { ifAvailable: true }, async (lock) => {
+          granted.resolve(lock !== null);
+          if (lock === null) return;
+          await new Promise<void>((resolve) => {
+            owned.set(mfcItemId, resolve);
+          });
+        });
+      } catch (error) {
+        granted.resolve(false);
+        reportDefect(error);
+      }
+    };
+    void hold();
+    return granted.promise;
+  };
+
+  /**
+   * Lets other tabs take the Item's picks once this tab shows no row for it and the extension
+   * confirmed every capture of it this tab saved. A take another tab read before the pick settled
+   * may still be on its way, so the release waits for the picks lock. It never rejects.
+   */
+  const disown = async (mfcItemId: MfcItemId): Promise<void> => {
+    try {
+      await deps.locks?.request(PICKS_LOCK, async () => {
+        if (held.has(mfcItemId) || [...unreported.values()].includes(mfcItemId)) return;
+        owned.get(mfcItemId)?.();
+        owned.delete(mfcItemId);
+      });
+    } catch (error) {
+      reportDefect(error);
+    }
+  };
+
+  /** Reports saved captures. One the extension does not confirm is reported again by the next pull. */
+  async function report(captureIds: readonly string[]): Promise<void> {
+    const [first, ...rest] = captureIds;
+    if (first === undefined) return;
+    const dropped = await deps.bridge.picksSaved([first, ...rest]);
+    if (dropped.isErr()) return;
+    for (const captureId of captureIds) {
+      const mfcItemId = unreported.get(captureId);
+      if (mfcItemId === undefined) continue;
+      unreported.delete(captureId);
+      void disown(mfcItemId);
+    }
+  }
+
+  /**
+   * Never a pick this tab saved, a shown one only once it waited for a verified email, and a new
+   * one only when no other tab holds it.
+   */
+  const waiting = async (pick: TakenPick) => {
+    if (savedCaptures.has(pick.captureId)) return false;
     const row = held.get(pick.mfcItemId)?.row;
-    return row === undefined || (row.state === "failed" && row.reason.kind === "unverified");
+    if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
+    return own(pick.mfcItemId);
   };
 
   async function takeAndSave(context: PickContext): Promise<void> {
@@ -116,20 +191,19 @@ export function createPickIntake(deps: PickIntakeDeps) {
     // Taking deletes nothing, so picks a tab hid too late to upload wait for the tab now showing.
     if (taken.isErr() || !deps.visible()) return;
     for (const pick of taken.value) recapture(pick);
-    const settled = await Promise.all(
-      taken.value.filter(waiting).map(async (pick) => ({ pick, saved: await save(pick, context) })),
+    await Promise.all(
+      taken.value.map(async (pick) => {
+        if (await waiting(pick)) await save(pick, context);
+      }),
     );
-    const [first, ...rest] = settled
-      .filter(({ saved }) => saved.isOk())
-      .map(({ pick }) => pick.captureId);
-    // A report that does not arrive is harmless: the next pull uploads again and the server answers `existing`.
-    if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
+    await report([...unreported.keys()]);
   }
 
   return {
     /**
      * Runs on load and whenever the tab shows again. A hidden tab does nothing, and a second Add tab
-     * waits for the first to finish, so it finds only the picks the first left.
+     * waits for the first to finish, so it finds only the picks the first left, and leaves any pick
+     * another tab still holds.
      * It never rejects: a defect is reported here, so a listener can start it without waiting.
      */
     pull: async (context: PickContext): Promise<void> => {
@@ -151,7 +225,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       const entry = held.get(mfcItemId);
       if (entry === undefined || entry.row.state !== "failed") return Result.ok();
       const saved = await save(entry.pick, context);
-      if (saved.isOk()) await deps.bridge.picksSaved([entry.pick.captureId]);
+      if (saved.isOk()) await report([entry.pick.captureId]);
       return saved;
     },
     discard: async (mfcItemId: MfcItemId): Promise<Result<void, PickStopped>> => {
@@ -165,6 +239,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       }
       held.delete(mfcItemId);
       changed();
+      void disown(mfcItemId);
       return Result.ok();
     },
     subscribe: (listener: () => void) => {
