@@ -224,13 +224,14 @@ export function createPickIntake(deps: PickIntakeDeps) {
     if (taken.isErr() || taken.value === null) return;
     forgetDropped(taken.value);
     // Taking deletes nothing, so picks a tab hid too late to upload wait for the tab now showing.
-    if (!deps.visible()) return;
-    for (const pick of taken.value) recapture(pick);
-    await Promise.all(
-      taken.value.map(async (pick) => {
-        if (await waiting(pick)) await save(pick, context);
-      }),
-    );
+    if (deps.visible()) {
+      for (const pick of taken.value) recapture(pick);
+      await Promise.all(
+        taken.value.map(async (pick) => {
+          if (await waiting(pick)) await save(pick, context);
+        }),
+      );
+    }
     const [first, ...rest] = taken.value
       .filter((pick) => saves.has(pick.captureId))
       .map((pick) => pick.captureId);
