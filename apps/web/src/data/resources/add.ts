@@ -1,6 +1,8 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
-import { useEffect, useEffectEvent, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import { ApiRejected } from "@/lib/errors/api-rejected";
@@ -140,6 +142,54 @@ const savePickCommand = defineCommand({
       : undefined,
 });
 
+/**
+ * Hands each saved Item to the Add page showing now, whichever page started its save, and keeps
+ * the Items saved while no Add page shows for the next one.
+ */
+function savedItems() {
+  let draft: ((itemIds: readonly string[]) => void) | undefined;
+  const unsent: string[] = [];
+  return {
+    send: (itemIds: readonly string[]) => {
+      if (draft === undefined) unsent.push(...itemIds);
+      else draft(itemIds);
+    },
+    receive: (onSaved: (itemIds: readonly string[]) => void) => {
+      draft = onSaved;
+      if (unsent.length > 0) onSaved(unsent.splice(0));
+      return () => {
+        if (draft === onSaved) draft = undefined;
+      };
+    },
+  };
+}
+
+/**
+ * Each app's intake, kept with its QueryClient, which lives as long as the tab. So the picks a tab
+ * holds stay its own while the user is on another page, and the Add page shows them on return.
+ */
+const intakes = new WeakMap<
+  QueryClient,
+  {
+    readonly intake: ReturnType<typeof createPickIntake>;
+    readonly toDraft: ReturnType<typeof savedItems>;
+  }
+>();
+
+function intakeOf(queryClient: QueryClient) {
+  const kept = intakes.get(queryClient);
+  if (kept !== undefined) return kept;
+  const intake = createPickIntake({
+    bridge: extensionBridge,
+    // Browsers leave Web Locks out of insecure contexts.
+    locks: navigator.locks ?? undefined,
+    visible: () => document.visibilityState === "visible",
+  });
+  const made = { intake, toDraft: savedItems() };
+  intakes.set(queryClient, made);
+  return made;
+}
+
 /** Pulls the extension's picks while this tab shows and saves each into the Item Database. */
 export function usePickIntake({
   emailVerified,
@@ -150,24 +200,17 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const intake = useMemo(
-    () =>
-      createPickIntake({
-        bridge: extensionBridge,
-        // Browsers leave Web Locks out of insecure contexts.
-        locks: navigator.locks ?? undefined,
-        visible: () => document.visibilityState === "visible",
-      }),
-    [],
-  );
+  const { intake, toDraft } = intakeOf(useQueryClient());
   const context: PickContext = {
     emailVerified,
-    onSaved,
+    onSaved: toDraft.send,
     save: async (pick) => {
       const saved = await savePick.run(pick);
       return saved.mapError((failed) => pickFailureOf(failed.cause));
     },
   };
+  const addToDraft = useEffectEvent(onSaved);
+  useEffect(() => toDraft.receive((itemIds) => addToDraft(itemIds)), [toDraft]);
   // A pull never rejects, so starting it from a listener loses nothing.
   const pull = useEffectEvent(() => {
     void intake.pull(context);

@@ -25,7 +25,8 @@ await mock.module("@myakiba/auth/server", () => ({
 
 const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");
-const app = new Elysia({ prefix: "/api" }).use(collectionRouter);
+const { default: ordersRouter } = await import("../orders/index");
+const app = new Elysia({ prefix: "/api" }).use(collectionRouter).use(ordersRouter);
 
 const userId = "user-1";
 const createdAt = new Date("2026-01-05T10:20:30.456Z");
@@ -81,16 +82,17 @@ const ownedToday = (
     ? { collectionDate: row.collectionDate ?? today }
     : {};
 
-const fill = async (body: JsonObject) => {
+const send = async (method: string, path: string, body: JsonObject) => {
   const response = await app.handle(
-    new Request(`http://localhost/api/collection/fill?today=${today}`, {
-      method: "PUT",
+    new Request(`http://localhost/api${path}?today=${today}`, {
+      method,
       headers: { "x-test-user": userId, "content-type": "application/json" },
       body: JSON.stringify(body),
     }),
   );
   return { status: response.status, body: await response.text() };
 };
+const fill = (body: JsonObject) => send("PUT", "/collection/fill", body);
 
 const readItems = () => db.select().from(collection).orderBy(asc(collection.id));
 const readOrders = () => db.select().from(order).orderBy(asc(order.id));
@@ -302,7 +304,7 @@ async function waitForLockWaits(count: number) {
   for (;;) {
     const [waiting] = await db.execute<{ count: number }>(
       sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND query ILIKE 'select%for no key update%'`,
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
     );
     if (waiting && waiting.count >= count) return;
     await Bun.sleep(10);
@@ -325,3 +327,76 @@ test("two fills of the same rows given in reverse order both finish", async () =
     ]);
   }
 });
+
+const newOrder = {
+  status: "Ordered",
+  paid: false,
+  title: "Combined shipment",
+  shop: "HLJ",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
+
+test.each([
+  {
+    write: "a delete of them",
+    call: () => send("DELETE", "/collection", { ids: ["m-a", "m-b"] }),
+    written: { status: 200, body: "Collection item(s) deleted successfully" },
+    filled: { status: 404, body: "Collection item(s) not found" },
+  },
+  {
+    write: "a split of them into a new Order",
+    call: () => send("POST", "/orders/split", { collectionIds: ["m-a", "m-b"], newOrder }),
+    written: { status: 200, body: "Items split successfully" },
+    filled: FILLED,
+  },
+  {
+    write: "a move of them to another Order",
+    call: () =>
+      send("PUT", "/orders/move-items", {
+        targetOrderId: "order-n",
+        collectionIds: ["m-a", "m-b"],
+      }),
+    written: { status: 200, body: "Items moved successfully" },
+    filled: FILLED,
+  },
+  {
+    write: "a merge of their Order",
+    call: () => send("POST", "/orders/merge", { orderIds: ["order-m", "order-n"], newOrder }),
+    written: { status: 200, body: "Orders merged successfully" },
+    filled: FILLED,
+  },
+])(
+  "a fill of two Order Items and $write, whose rows lie in the reverse of id order, both finish",
+  async ({ call, written, filled }) => {
+    await db.insert(order).values([
+      { id: "order-m", userId, title: "Mandarake preorder" },
+      { id: "order-n", userId, title: "HLJ preorder" },
+    ]);
+    // m-b lies first in the table, so a statement that reads the rows in table order meets it first.
+    for (const id of ["m-b", "m-a"]) {
+      await db
+        .insert(collection)
+        .values({ id, userId, itemId: "item-1", orderId: "order-m", status: "Ordered" });
+    }
+    const release = await holdingALockOn("m-b");
+
+    const write = call();
+    await waitForLockWaits(1);
+    const filling = fill({ ids: ["m-a", "m-b"], fill: { field: "notes", value: "Checked" } });
+    await waitForLockWaits(2);
+    await release();
+
+    expect({ written: await write, filled: await filling }).toEqual({ written, filled });
+  },
+);

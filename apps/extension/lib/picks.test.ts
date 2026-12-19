@@ -198,7 +198,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(NORMAL, capture(1)));
     await ok(picks.add(PRIVATE, capture(2)));
 
-    await ok(picks.forgetPrivate());
+    await ok(picks.forgetPrivate(async () => false));
 
     expect(await ids(PRIVATE)).toEqual([]);
     expect(await ids(NORMAL)).toEqual([itemId(1)]);
@@ -211,7 +211,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(PRIVATE, capture(1)));
     session.put("pick:p:default:2", { ...capture(2), captureId: CAPTURE_ID, pickedAt: 1_000_000 });
 
-    await ok(picks.forgetPrivate());
+    await ok(picks.forgetPrivate(async () => false));
 
     expect(session.keys()).toEqual([]);
   });
@@ -228,6 +228,25 @@ describe("browsing contexts", () => {
     windows.pop();
     await ok(forgetPrivatePicksOnceClosed(list, picks));
     expect(await ids(PRIVATE)).toEqual([]);
+  });
+
+  test("a pick from a private window opened while the browser lists the windows stays", async () => {
+    const { picks, ids } = store();
+    const windows = [{ incognito: false }];
+    const picked: ReturnType<typeof picks.add>[] = [];
+    const list = {
+      getAll: async () => {
+        const answer = windows.map((window) => ({ ...window }));
+        windows.push({ incognito: true });
+        picked.push(picks.add(PRIVATE, capture(7)));
+        return answer;
+      },
+    };
+
+    await ok(forgetPrivatePicksOnceClosed(list, picks));
+    await Promise.all(picked.map(ok));
+
+    expect(await ids(PRIVATE)).toEqual([itemId(7)]);
   });
 });
 

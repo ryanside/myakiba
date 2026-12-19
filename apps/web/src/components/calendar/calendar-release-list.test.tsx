@@ -116,3 +116,30 @@ describe("a release known only to its month", () => {
     );
   });
 });
+
+describe("the month grid in a time zone that skipped a day", () => {
+  const realTimeZone = process.env.TZ;
+  afterEach(() => {
+    if (realTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = realTimeZone;
+  });
+
+  const monthDays = () =>
+    screen
+      .getAllByRole("button")
+      .map((cell) => /\d{4}-\d{2}-\d{2}/u.exec(cell.getAttribute("aria-label") ?? "")?.[0]);
+  const december = (year: number) =>
+    Array.from({ length: 31 }, (_, index) => `${year}-12-${String(index + 1).padStart(2, "0")}`);
+
+  test("shows every day of December 1994 once in Pacific/Kiritimati, which skipped the 31st", () => {
+    process.env.TZ = "Pacific/Kiritimati";
+    render(<CalendarMonthGrid month={12} year={1994} data={undefined} onToggleDay={() => {}} />);
+    expect(monthDays()).toEqual(december(1994));
+  });
+
+  test("shows every day of December 2011 once in Pacific/Apia, which skipped the 30th", () => {
+    process.env.TZ = "Pacific/Apia";
+    render(<CalendarMonthGrid month={12} year={2011} data={undefined} onToggleDay={() => {}} />);
+    expect(monthDays()).toEqual(december(2011));
+  });
+});

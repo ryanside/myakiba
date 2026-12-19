@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
-import { lstat, mkdir, open, rm } from "node:fs/promises";
+import { lstat, mkdir, open, rm, rmdir } from "node:fs/promises";
 import path from "node:path";
 
 const identity = Symbol("full test run");
@@ -92,8 +92,18 @@ export async function beginTestRun(
       const report = path.join(directory, reportFile);
       const namespace = path.dirname(report);
       await mkdir(namespace);
-      const { dev, ino } = await lstat(namespace);
-      created.push({ directory: namespace, dev, ino });
+      try {
+        const { dev, ino } = await lstat(namespace);
+        created.push({ directory: namespace, dev, ino });
+      } catch (error) {
+        // Until lstat names it, the namespace is not in created, so roll it back here while it is empty.
+        try {
+          await rmdir(namespace);
+        } catch (cleanupError) {
+          console.error("Failed to roll back test report namespaces:", cleanupError);
+        }
+        throw error;
+      }
       reports.set(directory, report);
     }
   } catch (error) {

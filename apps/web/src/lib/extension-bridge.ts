@@ -62,8 +62,8 @@ export type ExtensionBridge = {
     mfcItemIds: readonly MfcItemId[],
     options: { readonly signal: AbortSignal },
   ) => AsyncIterable<ExtensionFetchEvent>;
-  /** The picks kept for this browser context. No answer within 5 s reads as no picks. */
-  readonly takePicks: () => Promise<Result<readonly TakenPick[], ExtensionStopped>>;
+  /** The picks kept for this browser context, or null when no answer comes within 5 s. */
+  readonly takePicks: () => Promise<Result<readonly TakenPick[] | null, ExtensionStopped>>;
   /** Each names the captures it settles, so the extension keeps any later capture of the same Item. */
   readonly picksSaved: (captureIds: CaptureIds) => Promise<Result<void, ExtensionStopped>>;
   readonly picksDiscarded: (captureIds: CaptureIds) => Promise<Result<void, ExtensionStopped>>;
@@ -303,12 +303,12 @@ export function createExtensionBridge(
     takePicks: () =>
       ask(
         { type: "take-picks" },
-        (event): Result<readonly TakenPick[], ExtensionStopped> | undefined => {
+        (event): Result<readonly TakenPick[] | null, ExtensionStopped> | undefined => {
           if (event.type === "picks") return Result.ok(event.picks.map(takenPick));
           if (event.type === "done") return Result.err(new ExtensionStopped());
           return undefined;
         },
-        Result.ok([]),
+        Result.ok(null),
       ),
     picksSaved: (captureIds) => acknowledge("picks-saved", captureIds),
     picksDiscarded: (captureIds) => acknowledge("picks-discarded", captureIds),

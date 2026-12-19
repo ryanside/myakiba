@@ -87,8 +87,7 @@ export function createMfcTabs(deps: {
         );
         // A run that stopped waiting while its tab loaded gets nothing shown.
         if (signal.aborted) return Result.err(new MfcLoadTimedOut({ timeoutMs: PAGE_TIMEOUT_MS }));
-        const shown = yield* Result.await(tabs.update(tabId, { active: true }));
-        yield* Result.await(own.claim(tabId));
+        const shown = yield* Result.await(own.show(tabId, signal));
         if (shown?.windowId !== undefined) yield* Result.await(tabs.focusWindow(shown.windowId));
         return Result.ok(tabId);
       });

@@ -10,6 +10,7 @@ import {
   fakePick,
 } from "../../../test/fake-extension";
 import type { FakePick } from "../../../test/fake-extension";
+import { fakeLocks } from "../../../test/fake-locks";
 import type { AddChoices } from "./add";
 
 type Answer =
@@ -359,11 +360,11 @@ function renderIntake({
 }: { readonly emailVerified?: boolean; readonly queryClient?: QueryClient } = {}) {
   const draft: string[] = [];
   const { wrapper } = withClient(queryClient);
-  const { result } = renderHook(
+  const { result, unmount } = renderHook(
     () => usePickIntake({ emailVerified, onSaved: (itemIds) => draft.push(...itemIds) }),
     { wrapper },
   );
-  return { result, draft };
+  return { result, draft, unmount };
 }
 
 describe("pick intake", () => {
@@ -492,6 +493,123 @@ describe("pick intake", () => {
     extension.stopTakes(false);
     window.dispatchEvent(new Event("focus"));
     await waitFor(() => expect(result.current.stopped).toBe(false));
+  });
+
+  test("a failed pick stays the tab's when the user leaves the Add page and comes back, and Retry saves it", async () => {
+    Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks().tab() });
+    try {
+      loadExtension([fakePick(1)]);
+      server.uploadAnswer = async () => refused(500, "boom");
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(left.result.current.rows[0]?.state).toBe("failed"));
+      left.unmount();
+
+      server.uploadAnswer = async (mfcItemId) =>
+        ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
+      const { result, draft } = renderIntake({ queryClient });
+      await waitFor(() => expect(extension.takes()).toBe(2));
+      await waitFor(() => expect(result.current.rows[0]?.state).toBe("failed"));
+      const [failed] = result.current.rows;
+      if (!failed) throw new Error("expected the failed pick");
+      const retried = await act(() => result.current.retry(failed.mfcItemId));
+
+      expect(retried.isOk()).toBe(true);
+      expect(draft).toEqual(["item-1"]);
+      expect(result.current.rows).toEqual([]);
+      expect(server.uploads.map((upload) => upload.mfcItemId)).toEqual([1, 1]);
+      expect(extension.picks()).toEqual([]);
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
+  });
+
+  describe("a save that lands after the user left the Add page", () => {
+    let held = Promise.withResolvers<true>();
+    beforeEach(() => {
+      held = Promise.withResolvers<true>();
+      Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks().tab() });
+    });
+    afterEach(() => {
+      held.resolve(true);
+      Reflect.deleteProperty(navigator, "locks");
+    });
+
+    /** Holds every later upload until the returned `finish` runs, then answers it saved. */
+    const holdUploads = () => {
+      server.uploadAnswer = async (mfcItemId) => {
+        await held.promise;
+        return ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
+      };
+      return () => act(async () => held.resolve(true));
+    };
+
+    const failedPick = async (queryClient: QueryClient) => {
+      server.uploadAnswer = async () => refused(500, "boom");
+      const page = renderIntake({ queryClient });
+      await waitFor(() => expect(page.result.current.rows[0]?.state).toBe("failed"));
+      const [failed] = page.result.current.rows;
+      if (!failed) throw new Error("expected the failed pick");
+      return { ...page, failed: failed.mfcItemId };
+    };
+
+    test("a Retry still saving when the user comes back adds its Item to the page now showing", async () => {
+      loadExtension([fakePick(1)]);
+      const queryClient = new QueryClient();
+      const left = await failedPick(queryClient);
+      const finish = holdUploads();
+      const retrying = left.result.current.retry(left.failed);
+      await waitFor(() => expect(server.uploads).toHaveLength(2));
+      left.unmount();
+
+      const { result, draft } = renderIntake({ queryClient });
+      await waitFor(() => expect(result.current.rows[0]?.state).toBe("saving"));
+      await finish();
+      await retrying;
+
+      await waitFor(() => expect(extension.picks()).toEqual([]));
+      expect(draft).toEqual(["item-1"]);
+      expect(left.draft).toEqual([]);
+      expect(result.current.rows).toEqual([]);
+    });
+
+    test("a pull still saving when the user comes back adds its Item to the page now showing", async () => {
+      loadExtension([fakePick(1)]);
+      const finish = holdUploads();
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(server.uploads).toHaveLength(1));
+      left.unmount();
+
+      const { result, draft } = renderIntake({ queryClient });
+      await finish();
+
+      await waitFor(() => expect(extension.picks()).toEqual([]));
+      expect(draft).toEqual(["item-1"]);
+      expect(left.draft).toEqual([]);
+      expect(result.current.rows).toEqual([]);
+    });
+
+    test("a Retry that saves while the user is on another page adds its Item when the Add page shows again", async () => {
+      loadExtension([fakePick(1)]);
+      const queryClient = new QueryClient();
+      const left = await failedPick(queryClient);
+      const finish = holdUploads();
+      const retrying = left.result.current.retry(left.failed);
+      await waitFor(() => expect(server.uploads).toHaveLength(2));
+      left.unmount();
+      await finish();
+      await retrying;
+      await waitFor(() => expect(extension.picks()).toEqual([]));
+
+      const { result, draft } = renderIntake({ queryClient });
+      await waitFor(() => expect(extension.takes()).toBe(2));
+
+      expect(draft).toEqual(["item-1"]);
+      expect(left.draft).toEqual([]);
+      expect(result.current.rows).toEqual([]);
+      expect(server.uploads).toHaveLength(2);
+    });
   });
 
   test("Retry and Discard act on a failed pick", async () => {

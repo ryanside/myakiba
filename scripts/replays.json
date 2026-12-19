@@ -25,6 +25,102 @@
       "fixed": ["rows past the limit wait, oldest first, and join as rows leave"]
     },
     {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "A Collection edit that gave an item a later release locked the item before its Order, so a fill of that Order at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/orders/fill.test.ts",
+      "fixed": [
+        "an Order fill and an edit that gives one of its items a later release at once both finish"
+      ]
+    },
+    {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "A move and a Collection edit locked an item before its Order, so a shop rename holding that Order deadlocked with them and answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "a shop rename holds that shop's Orders while it waits for its items > a move of an item with a later release into one of them finishes too",
+        "a shop rename holds that shop's Orders while it waits for its items > an edit of an item moved into one of them meanwhile finishes too"
+      ]
+    },
+    {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "An Item Refresh that moved an item to a later release locked the item before its Order, so a fill of that Order at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/item/resync.test.ts",
+      "fixed": [
+        "an Order fill and a refresh that moves one of its items to a later release at once both finish"
+      ]
+    },
+    {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "A move wrote its items in the order the plan visited them and locked the target Order after them, so a fill of those items at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/collection/fill.test.ts",
+      "fixed": [
+        "a fill of two Order Items and a move of them to another Order, whose rows lie in the reverse of id order, both finish"
+      ]
+    },
+    {
+      "fix": "bed2d0c7b98bf6cdaa6a2a7ff1d171121c486e95",
+      "bug": "Removing items from an Order detached the Owned ones before it deleted the rest, so it locked them out of id order and deadlocked with a fill of the same items.",
+      "test": "apps/server/src/routers/orders/remove-items.test.ts",
+      "fixed": ["removing an Owned and an Ordered item and a fill of both at once both finish"]
+    },
+    {
+      "fix": "810d165007d660dc6a8952ea7efa4ce03b1a8940",
+      "bug": "A delete of Collection Items, a split and a merge wrote their items in the order the plan visited them, so a fill of the same items at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/collection/fill.test.ts",
+      "fixed": [
+        "a fill of two Order Items and a delete of them, whose rows lie in the reverse of id order, both finish",
+        "a fill of two Order Items and a split of them into a new Order, whose rows lie in the reverse of id order, both finish",
+        "a fill of two Order Items and a merge of their Order, whose rows lie in the reverse of id order, both finish"
+      ]
+    },
+    {
+      "fix": "810d165007d660dc6a8952ea7efa4ce03b1a8940",
+      "bug": "A merge wrote its Orders' items in the order the plan visited them, so a shop rename of those items at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "a shop rename of Order Items alone and a merge of their Orders at once both finish"
+      ]
+    },
+    {
+      "fix": "35103edee6555c1499db567b1c3087f5f7f86d76",
+      "bug": "A delete of Collection Items, Orders or Lists deleted their List Members in the order its plan visited them, the Lists routes deleted or moved List Members by plan or by position, and an add of targets to a List took KEY SHARE on them in the order sent while a delete of Orders deleted its items in plan order, so two such writes at once deadlocked and one answered 500.",
+      "test": "apps/server/src/routers/lists/routes.test.ts",
+      "fixed": [
+        "a delete of Collection Items and a removal of those targets from the List at once both finish",
+        "a delete of Collection Items and a removal of those members from the List at once both finish",
+        "a delete of Collection Items and a move of those members in the List at once both finish",
+        "a delete of Collection Items and a delete of their Lists at once both finish",
+        "a removal of Order Items and a removal of those targets from the List at once both finish",
+        "a removal of Order Items and a removal of those members from the List at once both finish",
+        "a removal of Order Items and a move of those members in the List at once both finish",
+        "a removal of Order Items and a delete of their Lists at once both finish",
+        "a delete of their Order and a removal of those targets from the List at once both finish",
+        "a delete of their Order and a removal of those members from the List at once both finish",
+        "a delete of their Order and a move of those members in the List at once both finish",
+        "a delete of their Order and a delete of their Lists at once both finish",
+        "a merge of Orders and a removal of those targets from the List at once both finish",
+        "a merge of Orders and a removal of those members from the List at once both finish",
+        "a merge of Orders and a move of those members in the List at once both finish",
+        "a merge of Orders and a delete of their Lists at once both finish",
+        "a delete of a Collection Item and a delete of two Lists it is in at once both finish",
+        "a removal of an Order Item and a delete of two Lists it is in at once both finish",
+        "a delete of Collection Items and an add of those targets to a List at once both finish",
+        "a removal of Order Items and an add of those targets to a List at once both finish",
+        "a delete of their Order, given its items in id order and an add of those targets to a List at once both finish",
+        "a delete of an Order, given one of its items first and an add of those targets to a List at once both finish",
+        "a delete of Orders and an add of those targets to a List at once both finish",
+        "a merge of Orders and an add of those targets to a List at once both finish"
+      ]
+    },
+    {
+      "fix": "2a1fd25df9e0b463f512189d8dd8e415b91f9bcf",
+      "bug": "An add of targets to a List took KEY SHARE on Items after Collection Items, while an Item Refresh locks its Item before the Item's Collection Items, so with a delete of those items the three requests deadlocked and one answered 500.",
+      "test": "apps/server/src/routers/item/resync.test.ts",
+      "fixed": [
+        "a delete of two items, a refresh that moves one of them and an add of the other and their Item to a List at once all finish"
+      ]
+    },
+    {
       "fix": "ad5283a57b0732628d6fe1706d103eab820030d6",
       "bug": "The barcode reader read only text after a bullet, so a barcode link with no bullet before it, as on a release with no price, stored no barcode where the old pattern read it.",
       "test": "packages/mfc/src/parse.test.ts",
@@ -917,6 +1013,117 @@
       "fixed": ["a delete committed while a page is read leaves its rows and totals in agreement"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+    },
+    {
+      "fix": "99c1c325630e60f411c618e77dfd2643e5343a44",
+      "bug": "an Add tab uploaded a pick another tab showed failed or was discarding, so a discarded pick could be saved and a saved Item stay shown failed, and a tab uploaded a pick it had saved again when its saved report was lost or a take read before Retry's report answered, showing the saved Item failed when that upload failed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > reports a saved pick again when the extension missed its report, and never uploads it again",
+        "a failed pick > a pull whose take was read before Retry saved the pick does not upload it again",
+        "several Add tabs > a tab leaves a pick another tab shows failed for that tab's Retry",
+        "several Add tabs > a tab never shows a pick failed once any tab saved its Item, and its own Retry saves it",
+        "several Add tabs > a tab saves nothing another tab is discarding",
+        "several Add tabs > a take read before another tab's discard settled saves nothing when it arrives",
+        "several Add tabs > a tab leaves a pick another tab saved while the extension has yet to drop it",
+        "several Add tabs > a tab keeps a re-pick it failed to save after its Retry saved the earlier capture",
+        "several Add tabs > a tab keeps a re-pick it saved while the extension has yet to drop it, after its Retry saved the earlier capture",
+        "several Add tabs > a pick lock the browser refuses ends the pull, logs the defect and uploads nothing"
+      ]
+    },
+    {
+      "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+      "bug": "a take the extension never answered read as one that listed no picks, so the Add page could not tell a silent extension from one that dropped its picks",
+      "test": "apps/web/src/lib/extension-bridge.test.ts",
+      "fixed": [
+        "picks > takePicks tells an extension that stays silent from one that holds no picks",
+        "picks > takePicks reads a picks event it cannot parse as no answer"
+      ]
+    },
+    {
+      "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+      "bug": "an Add tab kept showing a failed pick the extension no longer held, as after an unpick, so its Retry uploaded the unpicked page and its Web Lock kept every other tab from the Item's next pick",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > a pull forgets a failed pick the extension no longer holds, so Retry uploads nothing after an unpick",
+        "several Add tabs > a tab lets go of a failed pick the extension no longer holds, so another tab takes the Item's next pick"
+      ]
+    },
+    {
+      "fix": "7bbcdae27cd97a5e82adbc1de68e952da776ce45",
+      "bug": "a tab that saved a pick and closed before the extension dropped it left the next tab to upload it again, which showed a failed row for a saved Item when that upload failed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab closed after it saved a pick the extension has yet to drop leaves the next tab to report it, never to upload it"
+      ]
+    },
+    {
+      "fix": "22aa7878f7152a86b6a3562f99a20cc5e3a4d26c",
+      "bug": "the Add page made a new pick intake on each visit, so a failed pick's Web Lock stayed with the intake the page left, and no tab, this one included, showed or saved that pick until the tab reloaded",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a failed pick stays the tab's when the user leaves the Add page and comes back, and Retry saves it"
+      ]
+    },
+    {
+      "fix": "317507b26016cd2626aaff7b496eb6c51d5d802a",
+      "bug": "a take the extension never answered cleared the Add page's notice that the extension stopped, though no answer says nothing",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > a take the extension never answers leaves the stopped notice as the last answer set it"
+      ]
+    },
+    {
+      "fix": "76ced4929b089f9ebe04d9463ab1e22acdc3af01",
+      "bug": "an Add tab hidden while its take was on its way returned before reporting the saved picks that take listed, so the extension kept a saved pick until a later pull",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > a tab hidden while its take is on its way still reports a pick another tab saved"
+      ]
+    },
+    {
+      "fix": "97666fd6def44dcba2dd5783418712f828ed19a9",
+      "bug": "an Add tab's pull let go of an Item it saved or forgot only after the picks lock came back to it, so another tab's pull already queued for that lock skipped the Item's next pick",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab lets go of a failed pick the extension no longer holds before another tab's queued pull takes the Item's next pick",
+        "several Add tabs > a tab that saved a pick lets go of its Item before another tab's queued pull takes the Item's next pick"
+      ]
+    },
+    {
+      "fix": "9b50f0e3e50ec554e90eda3c75c7b364fdf1b54a",
+      "bug": "a discard left no record, so a take read before it settled uploaded and saved the discarded pick, in the same tab or in another once the discarding tab closed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > a pull whose take was read before Discard settled leaves the discarded pick alone",
+        "several Add tabs > a take read before another tab's discard settled saves nothing when that tab closed meanwhile"
+      ]
+    },
+    {
+      "fix": "d1e336345b30cf394aa430f8ea6b76e0fae47543",
+      "bug": "an Add tab read the saved record only before it asked for an Item's lock, so a save and close by the tab holding it while the lock was asked for left the asking tab to upload the saved pick again",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab that waited for an Item's lock while another tab's Retry saved the pick reports it and never uploads it"
+      ]
+    },
+    {
+      "fix": "e5efdac8f7cc606ca7ec9453f4b7c2a6a94f0f60",
+      "bug": "a pick unpicked while its Retry saved came back as a failed row when that save failed, and its Web Lock kept every other tab from the Item's next pick until the tab's next answered take",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > an unpick while Retry saves, then a failed save, drops the row and lets another tab take the Item's next pick"
+      ]
+    },
+    {
+      "fix": "fa8e0d7eee47b3561b1a4b77d5cd8984f344d92a",
+      "bug": "a pick saved after the user left the Add page went to the draft of the page that started the save, so the Item never joined the draft of the Add page the user saw next",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a save that lands after the user left the Add page > a Retry still saving when the user comes back adds its Item to the page now showing",
+        "pick intake > a save that lands after the user left the Add page > a pull still saving when the user comes back adds its Item to the page now showing",
+        "pick intake > a save that lands after the user left the Add page > a Retry that saves while the user is on another page adds its Item when the Add page shows again"
+      ]
     },
     {
       "fix": "9d8845a0f8b06c20147d168dfd4bca764ccdae57",
@@ -1950,6 +2157,77 @@
       "bug": "a drag label wider than two columns excluded neighboring tile centers from keyboard moves",
       "test": "apps/web/src/hooks/use-sortable-items.test.tsx",
       "fixed": ["a label wider than two columns moves one slot left and right"]
+    },
+    {
+      "fix": "98099472b1a426fa90396b396d9c8d88c9a3f42d",
+      "bug": "During quick consecutive drags, a move still saving left the screen when a window-focus refetch landed after an earlier move saved, or when an earlier move failed and restored the whole list as it first read it.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a second move still saving stays in place when the list refetches on focus after the first save",
+        "wishlist reorder > a second move still saving stays in place when the first save fails"
+      ]
+    },
+    {
+      "fix": "98099472b1a426fa90396b396d9c8d88c9a3f42d",
+      "bug": "A failed List member move restored the whole list as it first read it, which erased a later move still saving until that move saved and the list refetched.",
+      "test": "apps/web/src/hooks/use-lists.test.tsx",
+      "fixed": [
+        "position order saves > a save that fails while another save is pending does not hide the order that saved"
+      ]
+    },
+    {
+      "fix": "a82c6a45f9cbc5a7759f9a273110d5c64e4c8cb5",
+      "bug": "A failed optimistic write whose command did not refetch once it settled kept another overlapping write's patch or its own half-made patch, and a throw from the failure toast skipped the refetch and the settled hook.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": [
+        "two optimistic writes that overlap and both fail leave what the server has",
+        "an optimistic patch that throws halfway leaves what the server has",
+        "a failure toast that throws still refetches and settles each write"
+      ]
+    },
+    {
+      "fix": "43aad6f70ef46e13a50229267992078a12981c49",
+      "bug": "A Wishlist or List move that saved or failed after sign-out wrote the signed-out account's list back into the cleared cache, and one that finished after another account signed in wrote it over that account's loading list, so the next account saw the last account's items until its own list loaded.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder across accounts > a move saved after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move saved after another account signs in shows that account nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after another account signs in shows that account nothing of the last account's list"
+      ]
+    },
+    {
+      "fix": "160b996162982ba850225cd599613390cb71b7d2",
+      "bug": "Loading another page while a move was saving took the pages on screen, that move included, as the server's order, so the move stayed on screen after it failed until the list refetched.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a move that fails after another page loaded leaves the screen before the list refetches"
+      ]
+    },
+    {
+      "fix": "41785a890026d5b503fc793de9e62cbb884a4090",
+      "bug": "A failed optimistic write whose failure refetch threw, such as from a cache listener that throws on invalidate, skipped its settled hook, so a List or Wishlist move never finished.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": ["a failure refetch that throws still settles the write"]
+    },
+    {
+      "fix": "2d40b10d4af31f3daeecee8942790b8385b16bd5",
+      "bug": "While a List or Wishlist move was unsettled, a fetch that landed was taken as the saved order, so a refetch torn across a save showed a row twice, an older answer dropped a saved move, an answer that already held the moves applied them twice, and saved moves folded in the order their answers came; a page load put a failed move back or showed a row twice; a fetch in flight when the last move settled off screen brought a failed move back as fresh; a move settling after an account switch cancelled the next account's page load; a reset while a move started let it write the old list after sign-out; and one move object run twice never finished.",
+      "test": "apps/web/src/data/position-order.test.ts",
+      "fixed": [
+        "position order moves > a page load that lands after a move failed off screen does not bring the move back",
+        "position order moves > a refetch that read before a move saved, and lands after the list was left, does not stay as the saved order",
+        "position order moves > a refetch torn across a save shows every row once while another move saves",
+        "position order moves > a refetch that read before a move saved, and lands after, does not undo it while another move saves",
+        "position order moves > a refetch that already holds the moves still saving does not apply them twice",
+        "position order moves > moves keep the order they were made in when the later one's answer comes first",
+        "position order moves > a page load that lands after a move failed, while a saved move still waits, does not put the failed move back",
+        "position order moves > a move that fails after another account signed in leaves that account's page load alone",
+        "position order moves > a move whose list resets while it starts writes nothing after sign-out",
+        "position order moves > one move run twice settles, so a later refetch shows the server's order",
+        "position order moves > a page load never shows a row twice",
+        "random moves, saves, failures, refetches and page loads keep the list on the model"
+      ]
     },
     {
       "fix": "04b7cfe1",
@@ -3166,6 +3444,31 @@
       ]
     },
     {
+      "fix": "4dd73722dd7d054b40a67456099cb2108678600a",
+      "bug": "a Retry-After of 1e13 booked a halt past what a Date holds, so every later MFC load threw RangeError, and one of 1e308 booked Infinity, which storage.session saves as null, so a restarted worker loaded during the halt",
+      "test": "apps/extension/lib/throttle.test.ts",
+      "fixed": [
+        "parseRetryAfter > \"1e13\" halts every later load, in this worker and in a restarted one",
+        "parseRetryAfter > \"1e308\" halts every later load, in this worker and in a restarted one"
+      ]
+    },
+    {
+      "fix": "63b6343b0425750a786630b37e01d32426c6b760",
+      "bug": "a throttle turn whose work threw before it returned a promise never ended, so every later MFC load waited until its caller gave up",
+      "test": "apps/extension/lib/throttle.test.ts",
+      "fixed": [
+        "a throttle turn > whose work throws before it returns a promise answers that error and lets the next load run"
+      ]
+    },
+    {
+      "fix": "88a4c0fcc04a61563a4a0158702883b6a540bb36",
+      "bug": "a worker stopped mid-load before it held the turn for a load it could not stop left only the timeout's booking, so the next worker loaded MFC beside that load",
+      "test": "apps/extension/lib/throttle.test.ts",
+      "fixed": [
+        "a throttle turn > left by a worker that stopped mid-load keeps the next worker waiting out a load it could hold"
+      ]
+    },
+    {
       "fix": "0dc2bd69",
       "bug": "a Reset shown only for deferred search text unmounted on pointerdown, so its click never ran and focus fell to the page",
       "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
@@ -4146,6 +4449,38 @@
       ]
     },
     {
+      "fix": "efb1c37b7a4ef1e8e5decee79b495137b56114ca",
+      "bug": "A worker stopped after the browser showed a challenge's tab, and before its claim reached storage, left a record that made the next worker close the tab the user was looking at.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "a challenge > whose tab is shown as the worker stops stays open for the user under the next worker"
+      ]
+    },
+    {
+      "fix": "0b3e7c74db51d9677d8c4caed96de24223745a54",
+      "bug": "Forgetting private picks once the last private window closed checked the open windows outside the pick queue, so a pick from a private window opened while the browser answered was deleted.",
+      "test": "apps/extension/lib/picks.test.ts",
+      "fixed": [
+        "browsing contexts > a pick from a private window opened while the browser lists the windows stays"
+      ]
+    },
+    {
+      "fix": "dfeb32457c23d5a0a6625989fbf23e67f5e7e8ff",
+      "bug": "A challenge's show checked the run's cancel before storage forgot the tab, so a refresh cancelled during that write still brought the tab forward and focused its window.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "a challenge > cancelled while storage forgets its tab shows nothing and closes the tab"
+      ]
+    },
+    {
+      "fix": "aeaefb3ffd70badcecc16b7bd044e635e820999d",
+      "bug": "A challenge show the browser refused, whose tab storage then would not keep as the extension's, answered the browser's refusal and dropped the storage failure that can leave the tab to a restarted worker.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "the developer log > names storage when it will not keep a challenge tab the browser refused to show, which still closes"
+      ]
+    },
+    {
       "fix": "cfbcc5d00fc23d4a4337e49d280e559049296d7e",
       "bug": "A password reset left the account's other sessions signed in.",
       "test": "packages/auth/src/reset-sessions.test.ts",
@@ -4861,6 +5196,8 @@
       "fix": "7313dadb1a3c1a24130b765768854cc743fc0f14",
       "bug": "The Add page acknowledged a saved or discarded pick by its Item, so the extension deleted a re-pick of that Item the page had not uploaded.",
       "test": "apps/web/src/data/picks.test.ts",
+      "testAt": "7313dadb1a3c1a24130b765768854cc743fc0f14",
+      "reason": "Later tests in this file, from the Add tab ownership fixes, expect picks reported by capture, so they also flip at this fix; the replay takes this revision's test file.",
       "fixed": [
         "pulling picks > reports only the capture it uploaded, so a re-pick made during the upload stays in the extension",
         "a failed pick > Retry reports the capture it uploaded, the one taken last",
@@ -5230,6 +5567,50 @@
         "a shop rename and a delete of an Order from that shop at once both finish",
         "a shop rename and a merge of an Order from that shop at once both finish"
       ]
+    },
+    {
+      "fix": "bb923ed185e9f4f245e71595b50799cca424d4e1",
+      "bug": "A move among Lists, List Members or Wishlist Items that already shared a position gave the moved row a position it tied with its neighbour, so the re-read's tie-break, not the move, decided their order, and the row read back near where it was.",
+      "test": "apps/server/src/routers/lists/routes.test.ts",
+      "fixed": ["moving a List among Lists that share a position reads back in the order asked"]
+    },
+    {
+      "fix": "a6a05e74d9b63feb2b3dd7d0cf5009bea6db94a1",
+      "bug": "parseDateOnly built its Date with the Date constructor, which reads a year below 100 as 19xx, so a date-only value in year 50 read as 1950.",
+      "test": "packages/utils/src/date-only.test.ts",
+      "fixed": ["parseDateOnly reads a year below 100 as that year, not as 19xx"]
+    },
+    {
+      "fix": "a6a05e74d9b63feb2b3dd7d0cf5009bea6db94a1",
+      "bug": "formatReleaseDate read a release date in a year below 100 as 19xx, so 0050-06-18 showed as 06/18/1950 and a year-only 0050 as 1950.",
+      "test": "apps/web/src/lib/date-display.test.ts",
+      "fixed": [
+        "formatReleaseDate shows only what is known of a release date > a year below 100 reads as that year, not as 19xx"
+      ]
+    },
+    {
+      "fix": "d433c2e4c7e80f1982ca0fc35f267249dd118788",
+      "bug": "The date display helpers turned a date-only value into local midnight, which does not exist on a day the time zone skipped, so in Pacific/Kiritimati 1994-12-31 showed as 01/01/1995 and December 1994 ended on January 1, and in Pacific/Apia 2011-12-30 showed as December 31.",
+      "test": "apps/web/src/lib/date-display.test.ts",
+      "fixed": [
+        "a date-only value reads as its own day in every time zone > Pacific/Kiritimati, which skipped 1994-12-31, still shows that day and ends December on it",
+        "a date-only value reads as its own day in every time zone > Pacific/Apia, which skipped 2011-12-30, still shows that day"
+      ]
+    },
+    {
+      "fix": "d433c2e4c7e80f1982ca0fc35f267249dd118788",
+      "bug": "The Calendar month grid counted days in local time, so in Pacific/Kiritimati December 1994 showed only days 1 to 3, and in Pacific/Apia December 2011 showed the 31st twice and no 30th.",
+      "test": "apps/web/src/components/calendar/calendar-release-list.test.tsx",
+      "fixed": [
+        "the month grid in a time zone that skipped a day > shows every day of December 1994 once in Pacific/Kiritimati, which skipped the 31st",
+        "the month grid in a time zone that skipped a day > shows every day of December 2011 once in Pacific/Apia, which skipped the 30th"
+      ]
+    },
+    {
+      "fix": "023642555b3d126507af9140d2747d06cedb30d9",
+      "bug": "beginTestRun recorded a new test report namespace only after lstat named it, so an lstat that failed right after mkdir left that namespace behind instead of rolling it back.",
+      "test": "scripts/test-run.test.ts",
+      "fixed": ["a namespace whose lstat fails right after it is made is rolled back"]
     },
     {
       "fix": "faec711a1df445f17b95add2b01ddb940fe151c1",

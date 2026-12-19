@@ -3,7 +3,13 @@ import { collection, item, list, listMember, order } from "@myakiba/db/schema/fi
 import type { Tx } from "@myakiba/db/tx";
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { addListMembers, lockOwnedLists, splitTargets, canTarget } from "@/lib/list-members";
+import {
+  addListMembers,
+  canTarget,
+  lockListMembers,
+  lockOwnedLists,
+  splitTargets,
+} from "@/lib/list-members";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { planPositionOrderMove, POSITION_UPDATE_CHUNK_SIZE } from "@/lib/position-order";
 import { Result, panic } from "better-result";
@@ -271,9 +277,11 @@ export const Lists = {
         scope.log.set({ removedCount: 0 });
         return Result.ok({ listId, removedCount: 0 });
       }
+      const members = and(eq(listMember.listId, listId), targetFilter);
+      await lockListMembers(scope.tx, members);
       const removedMembers = await scope.tx
         .delete(listMember)
-        .where(and(eq(listMember.listId, listId), targetFilter))
+        .where(members)
         .returning({ id: listMember.id });
 
       scope.log.set({ removedCount: removedMembers.length });
@@ -338,6 +346,10 @@ export const Lists = {
       scope.log.set({ listCount: input.listIds.length });
       await lockLists(scope.tx, userId);
       await lockOwnedLists(scope.tx, userId, input.listIds);
+      await lockListMembers(
+        scope.tx,
+        and(eq(listMember.userId, userId), inArray(listMember.listId, input.listIds)),
+      );
       const deleted = await scope.tx
         .delete(list)
         .where(and(eq(list.userId, userId), inArray(list.id, input.listIds)))
@@ -357,9 +369,11 @@ export const Lists = {
         return Result.err(new SelectionNotFound());
       }
 
+      const members = and(eq(listMember.listId, listId), inArray(listMember.id, memberIds));
+      await lockListMembers(scope.tx, members);
       const deletedMembers = await scope.tx
         .delete(listMember)
-        .where(and(eq(listMember.listId, listId), inArray(listMember.id, memberIds)))
+        .where(members)
         .returning({ id: listMember.id });
       if (deletedMembers.length !== memberIds.length) {
         return Result.err(new SelectionNotFound());
@@ -525,12 +539,12 @@ export const Lists = {
         return Result.err(new ListOrSelectionNotFound());
       }
 
+      await lockListMembers(scope.tx, eq(listMember.listId, listId));
       const currentMembers = await scope.tx
         .select({ id: listMember.id, position: listMember.position })
         .from(listMember)
         .where(eq(listMember.listId, listId))
-        .orderBy(asc(listMember.position), asc(listMember.id))
-        .for("update");
+        .orderBy(asc(listMember.position), asc(listMember.id));
 
       const plan = planPositionOrderMove(currentMembers, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new ListOrSelectionNotFound());

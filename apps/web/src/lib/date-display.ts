@@ -1,5 +1,6 @@
 import { format as formatDateFns, lastDayOfMonth, lastDayOfYear, parseISO } from "date-fns";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { UTCDate } from "@date-fns/utc";
+import { getValidDateOnlyParts } from "@myakiba/utils/date-only";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { RELEASE_DATE_PRECISIONS } from "@myakiba/contracts/shared/constants";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
@@ -23,6 +24,15 @@ const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat("en-US", {
   style: "narrow",
 });
 
+function parseDateOnlyInUtc(value: string): UTCDate | undefined {
+  const parts = getValidDateOnlyParts(value);
+  if (!parts) return undefined;
+
+  const date = new UTCDate(0);
+  date.setFullYear(parts.year, parts.month - 1, parts.day);
+  return date;
+}
+
 function parseTimestampValue(value: string | Date): Date | null {
   const date = value instanceof Date ? new Date(value) : parseISO(value);
   return Number.isNaN(date.getTime()) ? null : date;
@@ -34,7 +44,7 @@ export function formatDateOnlyForDisplay(
 ): string {
   if (!value) return "n/a";
 
-  const date = value instanceof Date ? value : parseDateOnly(value);
+  const date = value instanceof Date ? value : parseDateOnlyInUtc(value);
   if (!date) return "Invalid date";
 
   return formatDateFns(date, DATE_PATTERN_BY_FORMAT[format]);
@@ -46,6 +56,7 @@ const RELEASE_PATTERN_BY_PRECISION = {
 } satisfies Readonly<Record<Exclude<ReleaseDate["precision"], "day">, string>>;
 
 const WEEKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
   weekday: "short",
   month: "short",
   day: "numeric",
@@ -58,7 +69,7 @@ export function formatReleaseDate(
   dayStyle: ReleaseDayStyle = "MM/DD/YYYY",
 ): string {
   if (!value) return "n/a";
-  const date = parseDateOnly(value.start);
+  const date = parseDateOnlyInUtc(value.start);
   if (!date) return "Invalid date";
   if (value.precision !== "day") {
     return formatDateFns(date, RELEASE_PATTERN_BY_PRECISION[value.precision]);
@@ -74,7 +85,7 @@ export function formatReleaseDate(
 }
 
 export function releasePeriodEnd({ start, precision }: ReleaseDate): string {
-  const date = parseDateOnly(start);
+  const date = parseDateOnlyInUtc(start);
   if (!date || precision === "day") return start;
   const end = precision === "month" ? lastDayOfMonth(date) : lastDayOfYear(date);
   return formatDateFns(end, "yyyy-MM-dd");
