@@ -1998,6 +1998,31 @@
       ]
     },
     {
+      "fix": "41785a890026d5b503fc793de9e62cbb884a4090",
+      "bug": "A failed optimistic write whose failure refetch threw, such as from a cache listener that throws on invalidate, skipped its settled hook, so a List or Wishlist move never finished.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": ["a failure refetch that throws still settles the write"]
+    },
+    {
+      "fix": "2d40b10d4af31f3daeecee8942790b8385b16bd5",
+      "bug": "While a List or Wishlist move was unsettled, a fetch that landed was taken as the saved order, so a refetch torn across a save showed a row twice, an older answer dropped a saved move, an answer that already held the moves applied them twice, and saved moves folded in the order their answers came; a page load put a failed move back or showed a row twice; a fetch in flight when the last move settled off screen brought a failed move back as fresh; a move settling after an account switch cancelled the next account's page load; a reset while a move started let it write the old list after sign-out; and one move object run twice never finished.",
+      "test": "apps/web/src/data/position-order.test.ts",
+      "fixed": [
+        "position order moves > a page load that lands after a move failed off screen does not bring the move back",
+        "position order moves > a refetch that read before a move saved, and lands after the list was left, does not stay as the saved order",
+        "position order moves > a refetch torn across a save shows every row once while another move saves",
+        "position order moves > a refetch that read before a move saved, and lands after, does not undo it while another move saves",
+        "position order moves > a refetch that already holds the moves still saving does not apply them twice",
+        "position order moves > moves keep the order they were made in when the later one's answer comes first",
+        "position order moves > a page load that lands after a move failed, while a saved move still waits, does not put the failed move back",
+        "position order moves > a move that fails after another account signed in leaves that account's page load alone",
+        "position order moves > a move whose list resets while it starts writes nothing after sign-out",
+        "position order moves > one move run twice settles, so a later refetch shows the server's order",
+        "position order moves > a page load never shows a row twice",
+        "random moves, saves, failures, refetches and page loads keep the list on the model"
+      ]
+    },
+    {
       "fix": "04b7cfe1",
       "bug": "gallery image links in Collection, Orders and Analytics had no accessible name, or a name that was not the title, when a picture was missing or several were shown",
       "test": "apps/web/src/components/gallery-links.test.tsx",
