@@ -63,7 +63,8 @@ const db = await createTestDatabase();
 
 const { default: itemRouter } = await import("./index");
 const { default: mfcItemsRouter } = await import("../mfc-items/index");
-const app = new Elysia({ prefix: "/api" }).use(itemRouter).use(mfcItemsRouter);
+const { default: ordersRouter } = await import("../orders/index");
+const app = new Elysia({ prefix: "/api" }).use(itemRouter).use(mfcItemsRouter).use(ordersRouter);
 
 const fixtures = path.join(import.meta.dir, "../../../../../packages/mfc/fixtures");
 const fixture = (name: string) => Bun.file(path.join(fixtures, name)).text();
@@ -703,6 +704,47 @@ describe("Item Refresh has no cooldown", () => {
 
     expect(await itemRows()).toEqual(before);
   });
+});
+
+test("an Order fill and a refresh that moves one of its items to a later release at once both finish", async () => {
+  const itemId = await upload(page98777);
+  const [stored] = await db.select({ id: item_release.id }).from(item_release);
+  await db
+    .insert(order)
+    .values({ id: "order-1", userId, title: "Preorder", releaseDate: "2018-11-15" });
+  await db.insert(collection).values([
+    { id: "c-1", userId, itemId, orderId: "order-1", status: "Ordered" },
+    { id: "c-2", userId, itemId, orderId: "order-1", status: "Ordered", releaseId: stored?.id },
+  ]);
+
+  const answers = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: collection.id })
+      .from(collection)
+      .where(eq(collection.id, "c-1"))
+      .for("update");
+    const filled = app.handle(
+      new Request("http://localhost/api/orders/fill?today=2026-06-15", {
+        method: "PUT",
+        headers: { "x-test-user": userId, "content-type": "application/json" },
+        body: JSON.stringify({
+          orderIds: ["order-1"],
+          fill: { field: "shippingMethod", value: "DHL" },
+        }),
+      }),
+    );
+    await requestsWaitingOnLocks(1);
+    const refreshing = resync(derivedRescheduledPage);
+    await requestsWaitingOnLocks(2);
+    return { both: Promise.all([filled.then(answer), refreshing]) };
+  });
+
+  expect(await answers.both).toMatchObject([
+    { status: 200, body: "Orders filled successfully" },
+    refreshed("refreshed"),
+  ]);
+  expect(await orderReleaseDate("order-1")).toBe("2018-12-20");
+  expect(await selectedDates()).toEqual({ "c-1": null, "c-2": "2018-12-20" });
 });
 
 describe("who may refresh an Item", () => {

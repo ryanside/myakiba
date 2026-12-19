@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { SQL } from "bun";
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -40,7 +40,8 @@ const disarmTrigger =
 
 const { db } = await import("@myakiba/db/client");
 const { default: ordersRouter } = await import("./index");
-const app = new Elysia({ prefix: "/api" }).use(ordersRouter);
+const { default: collectionRouter } = await import("../collection/index");
+const app = new Elysia({ prefix: "/api" }).use(ordersRouter).use(collectionRouter);
 
 const removeItems = (collectionIds: string[]) =>
   app.handle(
@@ -155,4 +156,56 @@ describe("removing items from an order", () => {
       { id: "other-owned", orderId: "order-2" },
     ]);
   });
+});
+
+async function waitForLockWaits(count: number, finished = () => false) {
+  for (;;) {
+    const [waiting] = await db.execute<{ count: number }>(
+      sql`SELECT count(*)::int AS count FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+    );
+    if (finished() || (waiting && waiting.count >= count)) return;
+    await Bun.sleep(10);
+  }
+}
+
+test("removing an Owned and an Ordered item and a fill of both at once both finish", async () => {
+  const locked = Promise.withResolvers<null>();
+  const commit = Promise.withResolvers<null>();
+  // KEY SHARE, as a foreign key check takes, holds back a delete of the Ordered item but no fill.
+  const holding = db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM collection WHERE id = ${orderedId} FOR KEY SHARE`);
+    locked.resolve(null);
+    await commit.promise;
+  });
+  await locked.promise;
+
+  const removed = removeItems([ownedId, orderedId]);
+  await waitForLockWaits(1);
+  let fillFinished = false;
+  const filled = app
+    .handle(
+      new Request("http://localhost/api/collection/fill?today=2026-06-15", {
+        method: "PUT",
+        headers: { "x-test-user": userId, "content-type": "application/json" },
+        body: JSON.stringify({
+          ids: [orderedId, ownedId],
+          fill: { field: "notes", value: "Checked" },
+        }),
+      }),
+    )
+    .finally(() => {
+      fillFinished = true;
+    });
+  // The fill waits for the removal, or, holding nothing it needs, finishes first.
+  await waitForLockWaits(2, () => fillFinished);
+  commit.resolve(null);
+  await holding;
+
+  const [removedResponse, filledResponse] = await Promise.all([removed, filled]);
+  expect({ removed: removedResponse.status, filled: filledResponse.status }).toEqual({
+    removed: 200,
+    filled: 200,
+  });
+  expect(await readCollection()).toEqual([{ id: ownedId, orderId: null }]);
 });
