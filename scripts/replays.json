@@ -1952,6 +1952,77 @@
       "fixed": ["a label wider than two columns moves one slot left and right"]
     },
     {
+      "fix": "98099472b1a426fa90396b396d9c8d88c9a3f42d",
+      "bug": "During quick consecutive drags, a move still saving left the screen when a window-focus refetch landed after an earlier move saved, or when an earlier move failed and restored the whole list as it first read it.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a second move still saving stays in place when the list refetches on focus after the first save",
+        "wishlist reorder > a second move still saving stays in place when the first save fails"
+      ]
+    },
+    {
+      "fix": "98099472b1a426fa90396b396d9c8d88c9a3f42d",
+      "bug": "A failed List member move restored the whole list as it first read it, which erased a later move still saving until that move saved and the list refetched.",
+      "test": "apps/web/src/hooks/use-lists.test.tsx",
+      "fixed": [
+        "position order saves > a save that fails while another save is pending does not hide the order that saved"
+      ]
+    },
+    {
+      "fix": "a82c6a45f9cbc5a7759f9a273110d5c64e4c8cb5",
+      "bug": "A failed optimistic write whose command did not refetch once it settled kept another overlapping write's patch or its own half-made patch, and a throw from the failure toast skipped the refetch and the settled hook.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": [
+        "two optimistic writes that overlap and both fail leave what the server has",
+        "an optimistic patch that throws halfway leaves what the server has",
+        "a failure toast that throws still refetches and settles each write"
+      ]
+    },
+    {
+      "fix": "43aad6f70ef46e13a50229267992078a12981c49",
+      "bug": "A Wishlist or List move that saved or failed after sign-out wrote the signed-out account's list back into the cleared cache, and one that finished after another account signed in wrote it over that account's loading list, so the next account saw the last account's items until its own list loaded.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder across accounts > a move saved after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move saved after another account signs in shows that account nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after another account signs in shows that account nothing of the last account's list"
+      ]
+    },
+    {
+      "fix": "160b996162982ba850225cd599613390cb71b7d2",
+      "bug": "Loading another page while a move was saving took the pages on screen, that move included, as the server's order, so the move stayed on screen after it failed until the list refetched.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a move that fails after another page loaded leaves the screen before the list refetches"
+      ]
+    },
+    {
+      "fix": "41785a890026d5b503fc793de9e62cbb884a4090",
+      "bug": "A failed optimistic write whose failure refetch threw, such as from a cache listener that throws on invalidate, skipped its settled hook, so a List or Wishlist move never finished.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": ["a failure refetch that throws still settles the write"]
+    },
+    {
+      "fix": "2d40b10d4af31f3daeecee8942790b8385b16bd5",
+      "bug": "While a List or Wishlist move was unsettled, a fetch that landed was taken as the saved order, so a refetch torn across a save showed a row twice, an older answer dropped a saved move, an answer that already held the moves applied them twice, and saved moves folded in the order their answers came; a page load put a failed move back or showed a row twice; a fetch in flight when the last move settled off screen brought a failed move back as fresh; a move settling after an account switch cancelled the next account's page load; a reset while a move started let it write the old list after sign-out; and one move object run twice never finished.",
+      "test": "apps/web/src/data/position-order.test.ts",
+      "fixed": [
+        "position order moves > a page load that lands after a move failed off screen does not bring the move back",
+        "position order moves > a refetch that read before a move saved, and lands after the list was left, does not stay as the saved order",
+        "position order moves > a refetch torn across a save shows every row once while another move saves",
+        "position order moves > a refetch that read before a move saved, and lands after, does not undo it while another move saves",
+        "position order moves > a refetch that already holds the moves still saving does not apply them twice",
+        "position order moves > moves keep the order they were made in when the later one's answer comes first",
+        "position order moves > a page load that lands after a move failed, while a saved move still waits, does not put the failed move back",
+        "position order moves > a move that fails after another account signed in leaves that account's page load alone",
+        "position order moves > a move whose list resets while it starts writes nothing after sign-out",
+        "position order moves > one move run twice settles, so a later refetch shows the server's order",
+        "position order moves > a page load never shows a row twice",
+        "random moves, saves, failures, refetches and page loads keep the list on the model"
+      ]
+    },
+    {
       "fix": "04b7cfe1",
       "bug": "gallery image links in Collection, Orders and Analytics had no accessible name, or a name that was not the title, when a picture was missing or several were shown",
       "test": "apps/web/src/components/gallery-links.test.tsx",
