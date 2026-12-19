@@ -25,6 +25,63 @@
       "fixed": ["rows past the limit wait, oldest first, and join as rows leave"]
     },
     {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "A Collection edit that gave an item a later release locked the item before its Order, so a fill of that Order at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/orders/fill.test.ts",
+      "fixed": [
+        "an Order fill and an edit that gives one of its items a later release at once both finish"
+      ]
+    },
+    {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "A move and a Collection edit locked an item before its Order, so a shop rename holding that Order deadlocked with them and answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "a shop rename holds that shop's Orders while it waits for its items > a move of an item with a later release into one of them finishes too",
+        "a shop rename holds that shop's Orders while it waits for its items > an edit of an item moved into one of them meanwhile finishes too"
+      ]
+    },
+    {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "An Item Refresh that moved an item to a later release locked the item before its Order, so a fill of that Order at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/item/resync.test.ts",
+      "fixed": [
+        "an Order fill and a refresh that moves one of its items to a later release at once both finish"
+      ]
+    },
+    {
+      "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+      "bug": "A move wrote its items in the order the plan visited them and locked the target Order after them, so a fill of those items at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/collection/fill.test.ts",
+      "fixed": [
+        "a fill of two Order Items and a move of them to another Order, whose rows lie in the reverse of id order, both finish"
+      ]
+    },
+    {
+      "fix": "bed2d0c7b98bf6cdaa6a2a7ff1d171121c486e95",
+      "bug": "Removing items from an Order detached the Owned ones before it deleted the rest, so it locked them out of id order and deadlocked with a fill of the same items.",
+      "test": "apps/server/src/routers/orders/remove-items.test.ts",
+      "fixed": ["removing an Owned and an Ordered item and a fill of both at once both finish"]
+    },
+    {
+      "fix": "810d165007d660dc6a8952ea7efa4ce03b1a8940",
+      "bug": "A delete of Collection Items, a split and a merge wrote their items in the order the plan visited them, so a fill of the same items at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/collection/fill.test.ts",
+      "fixed": [
+        "a fill of two Order Items and a delete of them, whose rows lie in the reverse of id order, both finish",
+        "a fill of two Order Items and a split of them into a new Order, whose rows lie in the reverse of id order, both finish",
+        "a fill of two Order Items and a merge of their Order, whose rows lie in the reverse of id order, both finish"
+      ]
+    },
+    {
+      "fix": "810d165007d660dc6a8952ea7efa4ce03b1a8940",
+      "bug": "A merge wrote its Orders' items in the order the plan visited them, so a shop rename of those items at once deadlocked and answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "a shop rename of Order Items alone and a merge of their Orders at once both finish"
+      ]
+    },
+    {
       "fix": "ad5283a57b0732628d6fe1706d103eab820030d6",
       "bug": "The barcode reader read only text after a bullet, so a barcode link with no bullet before it, as on a release with no price, stored no barcode where the old pattern read it.",
       "test": "packages/mfc/src/parse.test.ts",
