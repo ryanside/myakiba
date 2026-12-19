@@ -1952,6 +1952,52 @@
       "fixed": ["a label wider than two columns moves one slot left and right"]
     },
     {
+      "fix": "98099472b1a426fa90396b396d9c8d88c9a3f42d",
+      "bug": "During quick consecutive drags, a move still saving left the screen when a window-focus refetch landed after an earlier move saved, or when an earlier move failed and restored the whole list as it first read it.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a second move still saving stays in place when the list refetches on focus after the first save",
+        "wishlist reorder > a second move still saving stays in place when the first save fails"
+      ]
+    },
+    {
+      "fix": "98099472b1a426fa90396b396d9c8d88c9a3f42d",
+      "bug": "A failed List member move restored the whole list as it first read it, which erased a later move still saving until that move saved and the list refetched.",
+      "test": "apps/web/src/hooks/use-lists.test.tsx",
+      "fixed": [
+        "position order saves > a save that fails while another save is pending does not hide the order that saved"
+      ]
+    },
+    {
+      "fix": "a82c6a45f9cbc5a7759f9a273110d5c64e4c8cb5",
+      "bug": "A failed optimistic write whose command did not refetch once it settled kept another overlapping write's patch or its own half-made patch, and a throw from the failure toast skipped the refetch and the settled hook.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": [
+        "two optimistic writes that overlap and both fail leave what the server has",
+        "an optimistic patch that throws halfway leaves what the server has",
+        "a failure toast that throws still refetches and settles each write"
+      ]
+    },
+    {
+      "fix": "43aad6f70ef46e13a50229267992078a12981c49",
+      "bug": "A Wishlist or List move that saved or failed after sign-out wrote the signed-out account's list back into the cleared cache, and one that finished after another account signed in wrote it over that account's loading list, so the next account saw the last account's items until its own list loaded.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder across accounts > a move saved after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after sign-out shows the next account to sign in nothing of the last account's list",
+        "wishlist reorder across accounts > a move saved after another account signs in shows that account nothing of the last account's list",
+        "wishlist reorder across accounts > a move failed after another account signs in shows that account nothing of the last account's list"
+      ]
+    },
+    {
+      "fix": "160b996162982ba850225cd599613390cb71b7d2",
+      "bug": "Loading another page while a move was saving took the pages on screen, that move included, as the server's order, so the move stayed on screen after it failed until the list refetched.",
+      "test": "apps/web/src/hooks/use-wishlist.test.tsx",
+      "fixed": [
+        "wishlist reorder > a move that fails after another page loaded leaves the screen before the list refetches"
+      ]
+    },
+    {
       "fix": "04b7cfe1",
       "bug": "gallery image links in Collection, Orders and Analytics had no accessible name, or a name that was not the title, when a picture was missing or several were shown",
       "test": "apps/web/src/components/gallery-links.test.tsx",

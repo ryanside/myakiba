@@ -375,7 +375,8 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   /**
    * Patches the cache before the write and returns what puts it back if the write fails, or null
    * when it patched nothing. Its failure stops the write as a declared failure, and a throw is a
-   * defect.
+   * defect. A failed write refetches every invalidated family after its rollback, unless its
+   * caller refetches.
    */
   readonly optimistic?: (
     queryClient: QueryClient,
@@ -446,7 +447,8 @@ function familiesOf(spec: {
 /**
  * One write from start to end: the optimistic patch, the write, then the success feedback and
  * refetch, or the rollback, failure toast and failure refetch. A throw in a success step fails
- * the write like a defect in the write itself, and a throw while failing replaces the failure.
+ * the write like a defect in the write itself, and a throw while failing replaces the failure
+ * after the refetch and `settled` still run.
  */
 async function runCommand<Input, Output, Failure extends Error>(
   spec: CommandSpec<Input, Output, Failure, WritableFamily>,
@@ -488,19 +490,23 @@ async function runCommand<Input, Output, Failure extends Error>(
     return saved;
   });
 
-  if (written.isErr()) {
-    const failure = written.error;
-    rollback?.();
-    const declared = Panic.is(failure) ? null : failure;
-    const failureToast = spec.failureToast?.(input, declared);
-    if (failureToast !== undefined) {
-      const shown = { ...failureToast, ...(declared === null && { description: DEFECT_TEXT }) };
-      if (onFailed) onFailed(input, shown);
-      else toast.add({ type: "error", ...shown });
+  try {
+    if (written.isErr()) {
+      const failure = written.error;
+      rollback?.();
+      const declared = Panic.is(failure) ? null : failure;
+      const failureToast = spec.failureToast?.(input, declared);
+      if (failureToast !== undefined) {
+        const shown = { ...failureToast, ...(declared === null && { description: DEFECT_TEXT }) };
+        if (onFailed) onFailed(input, shown);
+        else toast.add({ type: "error", ...shown });
+      }
     }
+  } finally {
+    const failedPatch = written.isErr() && spec.optimistic && spec.refetchBy !== "caller";
+    if (spec.refetchBy === "settled" || failedPatch) await refetchFamilies();
+    spec.settled?.(queryClient, input);
   }
-  if (spec.refetchBy === "settled") await refetchFamilies();
-  spec.settled?.(queryClient, input);
   return written;
 }
 
