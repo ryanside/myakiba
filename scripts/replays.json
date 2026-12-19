@@ -1015,6 +1015,117 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
     {
+      "fix": "99c1c325630e60f411c618e77dfd2643e5343a44",
+      "bug": "an Add tab uploaded a pick another tab showed failed or was discarding, so a discarded pick could be saved and a saved Item stay shown failed, and a tab uploaded a pick it had saved again when its saved report was lost or a take read before Retry's report answered, showing the saved Item failed when that upload failed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > reports a saved pick again when the extension missed its report, and never uploads it again",
+        "a failed pick > a pull whose take was read before Retry saved the pick does not upload it again",
+        "several Add tabs > a tab leaves a pick another tab shows failed for that tab's Retry",
+        "several Add tabs > a tab never shows a pick failed once any tab saved its Item, and its own Retry saves it",
+        "several Add tabs > a tab saves nothing another tab is discarding",
+        "several Add tabs > a take read before another tab's discard settled saves nothing when it arrives",
+        "several Add tabs > a tab leaves a pick another tab saved while the extension has yet to drop it",
+        "several Add tabs > a tab keeps a re-pick it failed to save after its Retry saved the earlier capture",
+        "several Add tabs > a tab keeps a re-pick it saved while the extension has yet to drop it, after its Retry saved the earlier capture",
+        "several Add tabs > a pick lock the browser refuses ends the pull, logs the defect and uploads nothing"
+      ]
+    },
+    {
+      "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+      "bug": "a take the extension never answered read as one that listed no picks, so the Add page could not tell a silent extension from one that dropped its picks",
+      "test": "apps/web/src/lib/extension-bridge.test.ts",
+      "fixed": [
+        "picks > takePicks tells an extension that stays silent from one that holds no picks",
+        "picks > takePicks reads a picks event it cannot parse as no answer"
+      ]
+    },
+    {
+      "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+      "bug": "an Add tab kept showing a failed pick the extension no longer held, as after an unpick, so its Retry uploaded the unpicked page and its Web Lock kept every other tab from the Item's next pick",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > a pull forgets a failed pick the extension no longer holds, so Retry uploads nothing after an unpick",
+        "several Add tabs > a tab lets go of a failed pick the extension no longer holds, so another tab takes the Item's next pick"
+      ]
+    },
+    {
+      "fix": "7bbcdae27cd97a5e82adbc1de68e952da776ce45",
+      "bug": "a tab that saved a pick and closed before the extension dropped it left the next tab to upload it again, which showed a failed row for a saved Item when that upload failed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab closed after it saved a pick the extension has yet to drop leaves the next tab to report it, never to upload it"
+      ]
+    },
+    {
+      "fix": "22aa7878f7152a86b6a3562f99a20cc5e3a4d26c",
+      "bug": "the Add page made a new pick intake on each visit, so a failed pick's Web Lock stayed with the intake the page left, and no tab, this one included, showed or saved that pick until the tab reloaded",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a failed pick stays the tab's when the user leaves the Add page and comes back, and Retry saves it"
+      ]
+    },
+    {
+      "fix": "317507b26016cd2626aaff7b496eb6c51d5d802a",
+      "bug": "a take the extension never answered cleared the Add page's notice that the extension stopped, though no answer says nothing",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > a take the extension never answers leaves the stopped notice as the last answer set it"
+      ]
+    },
+    {
+      "fix": "76ced4929b089f9ebe04d9463ab1e22acdc3af01",
+      "bug": "an Add tab hidden while its take was on its way returned before reporting the saved picks that take listed, so the extension kept a saved pick until a later pull",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > a tab hidden while its take is on its way still reports a pick another tab saved"
+      ]
+    },
+    {
+      "fix": "97666fd6def44dcba2dd5783418712f828ed19a9",
+      "bug": "an Add tab's pull let go of an Item it saved or forgot only after the picks lock came back to it, so another tab's pull already queued for that lock skipped the Item's next pick",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab lets go of a failed pick the extension no longer holds before another tab's queued pull takes the Item's next pick",
+        "several Add tabs > a tab that saved a pick lets go of its Item before another tab's queued pull takes the Item's next pick"
+      ]
+    },
+    {
+      "fix": "9b50f0e3e50ec554e90eda3c75c7b364fdf1b54a",
+      "bug": "a discard left no record, so a take read before it settled uploaded and saved the discarded pick, in the same tab or in another once the discarding tab closed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > a pull whose take was read before Discard settled leaves the discarded pick alone",
+        "several Add tabs > a take read before another tab's discard settled saves nothing when that tab closed meanwhile"
+      ]
+    },
+    {
+      "fix": "d1e336345b30cf394aa430f8ea6b76e0fae47543",
+      "bug": "an Add tab read the saved record only before it asked for an Item's lock, so a save and close by the tab holding it while the lock was asked for left the asking tab to upload the saved pick again",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab that waited for an Item's lock while another tab's Retry saved the pick reports it and never uploads it"
+      ]
+    },
+    {
+      "fix": "e5efdac8f7cc606ca7ec9453f4b7c2a6a94f0f60",
+      "bug": "a pick unpicked while its Retry saved came back as a failed row when that save failed, and its Web Lock kept every other tab from the Item's next pick until the tab's next answered take",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > an unpick while Retry saves, then a failed save, drops the row and lets another tab take the Item's next pick"
+      ]
+    },
+    {
+      "fix": "fa8e0d7eee47b3561b1a4b77d5cd8984f344d92a",
+      "bug": "a pick saved after the user left the Add page went to the draft of the page that started the save, so the Item never joined the draft of the Add page the user saw next",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a save that lands after the user left the Add page > a Retry still saving when the user comes back adds its Item to the page now showing",
+        "pick intake > a save that lands after the user left the Add page > a pull still saving when the user comes back adds its Item to the page now showing",
+        "pick intake > a save that lands after the user left the Add page > a Retry that saves while the user is on another page adds its Item when the Add page shows again"
+      ]
+    },
+    {
       "fix": "9d8845a0f8b06c20147d168dfd4bca764ccdae57",
       "bug": "the item search pager kept Next enabled on a page past the end",
       "test": "apps/web/src/components/data-table/data-table-pagination.test.tsx",
@@ -5074,6 +5185,8 @@
       "fix": "7313dadb1a3c1a24130b765768854cc743fc0f14",
       "bug": "The Add page acknowledged a saved or discarded pick by its Item, so the extension deleted a re-pick of that Item the page had not uploaded.",
       "test": "apps/web/src/data/picks.test.ts",
+      "testAt": "7313dadb1a3c1a24130b765768854cc743fc0f14",
+      "reason": "Later tests in this file, from the Add tab ownership fixes, expect picks reported by capture, so they also flip at this fix; the replay takes this revision's test file.",
       "fixed": [
         "pulling picks > reports only the capture it uploaded, so a re-pick made during the upload stays in the extension",
         "a failed pick > Retry reports the capture it uploaded, the one taken last",
