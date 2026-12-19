@@ -4146,6 +4146,22 @@
       ]
     },
     {
+      "fix": "efb1c37b7a4ef1e8e5decee79b495137b56114ca",
+      "bug": "A worker stopped after the browser showed a challenge's tab, and before its claim reached storage, left a record that made the next worker close the tab the user was looking at.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "a challenge > whose tab is shown as the worker stops stays open for the user under the next worker"
+      ]
+    },
+    {
+      "fix": "0b3e7c74db51d9677d8c4caed96de24223745a54",
+      "bug": "Forgetting private picks once the last private window closed checked the open windows outside the pick queue, so a pick from a private window opened while the browser answered was deleted.",
+      "test": "apps/extension/lib/picks.test.ts",
+      "fixed": [
+        "browsing contexts > a pick from a private window opened while the browser lists the windows stays"
+      ]
+    },
+    {
       "fix": "cfbcc5d00fc23d4a4337e49d280e559049296d7e",
       "bug": "A password reset left the account's other sessions signed in.",
       "test": "packages/auth/src/reset-sessions.test.ts",
