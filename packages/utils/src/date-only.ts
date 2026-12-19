@@ -1,4 +1,3 @@
-import { UTCDate } from "@date-fns/utc";
 import * as z from "zod";
 
 type DateOnlyParts = Readonly<{
@@ -39,7 +38,7 @@ function extractDateOnlyParts(value: string | Date): DateOnlyParts | null {
   return result.success ? result.data : null;
 }
 
-function getValidDateOnlyParts(value: string | Date): DateOnlyParts | null {
+export function getValidDateOnlyParts(value: string | Date): DateOnlyParts | null {
   const parts = extractDateOnlyParts(value);
   if (!parts) return null;
   const isoDate = `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
@@ -151,22 +150,6 @@ export function parseDateOnly(value: string | Date | null | undefined): Date | u
 
   // The Date constructor reads a year below 100 as 19xx, and setFullYear does not.
   const date = new Date(2000, 0, 1);
-  date.setFullYear(parts.year, parts.month - 1, parts.day);
-  return date;
-}
-
-/**
- * Parses a date-only value into that day at midnight UTC, whose date-fns fields read the
- * same day in every time zone. Use it to display a date-only value: a zone can skip a
- * day, as Pacific/Kiritimati skipped 1994-12-31, and then no local Date holds that day.
- */
-export function parseDateOnlyInUtc(value: string | Date | null | undefined): UTCDate | undefined {
-  if (!value) return undefined;
-
-  const parts = getValidDateOnlyParts(value);
-  if (!parts) return undefined;
-
-  const date = new UTCDate(0);
   date.setFullYear(parts.year, parts.month - 1, parts.day);
   return date;
 }

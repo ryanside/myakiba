@@ -1,5 +1,6 @@
 import { format as formatDateFns, lastDayOfMonth, lastDayOfYear, parseISO } from "date-fns";
-import { parseDateOnlyInUtc } from "@myakiba/utils/date-only";
+import { UTCDate } from "@date-fns/utc";
+import { getValidDateOnlyParts } from "@myakiba/utils/date-only";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { RELEASE_DATE_PRECISIONS } from "@myakiba/contracts/shared/constants";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
@@ -22,6 +23,15 @@ const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat("en-US", {
   numeric: "auto",
   style: "narrow",
 });
+
+function parseDateOnlyInUtc(value: string): UTCDate | undefined {
+  const parts = getValidDateOnlyParts(value);
+  if (!parts) return undefined;
+
+  const date = new UTCDate(0);
+  date.setFullYear(parts.year, parts.month - 1, parts.day);
+  return date;
+}
 
 function parseTimestampValue(value: string | Date): Date | null {
   const date = value instanceof Date ? new Date(value) : parseISO(value);
