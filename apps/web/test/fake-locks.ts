@@ -14,7 +14,6 @@ export function fakeLocks() {
     if (next !== -1) waiting.splice(next, 1)[0]?.grant();
   };
   return {
-    /** One tab's `navigator.locks`. */
     tab: () => {
       const owner = {};
       let closed = false;

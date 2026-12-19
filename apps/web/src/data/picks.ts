@@ -187,16 +187,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     }
   };
 
-  /** Reports saved captures. One the extension does not drop is reported again by the next pull. */
-  async function report(captureIds: readonly string[]): Promise<void> {
-    const [first, ...rest] = captureIds;
-    if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
-  }
-
-  /**
-   * Never a pick any tab saved, a shown one only once it waited for a verified email, and a new one
-   * only when no other tab holds it.
-   */
   const waiting = async (pick: TakenPick) => {
     if (saves.has(pick.captureId)) return false;
     const row = held.get(pick.mfcItemId)?.row;
@@ -240,9 +230,11 @@ export function createPickIntake(deps: PickIntakeDeps) {
         if (await waiting(pick)) await save(pick, context);
       }),
     );
-    await report(
-      taken.value.filter((pick) => saves.has(pick.captureId)).map((pick) => pick.captureId),
-    );
+    const [first, ...rest] = taken.value
+      .filter((pick) => saves.has(pick.captureId))
+      .map((pick) => pick.captureId);
+    // A report that does not arrive is harmless: the next pull reports it again.
+    if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
   }
 
   return {
@@ -271,7 +263,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       const entry = held.get(mfcItemId);
       if (entry === undefined || entry.row.state !== "failed") return Result.ok();
       const saved = await save(entry.pick, context);
-      if (saved.isOk()) await report([entry.pick.captureId]);
+      if (saved.isOk()) await deps.bridge.picksSaved([entry.pick.captureId]);
       return saved;
     },
     discard: async (mfcItemId: MfcItemId): Promise<Result<void, PickStopped>> => {
