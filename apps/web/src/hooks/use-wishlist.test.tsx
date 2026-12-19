@@ -32,7 +32,7 @@ const server = {
   holdWishlist: false,
   heldWishlist: [] as (() => void)[],
   holdOrderPatch: false,
-  heldOrderPatch: [] as (() => void)[],
+  heldOrderPatch: [] as ((outcome?: "failed") => void)[],
   finishRefresh: () => {},
 };
 
@@ -77,9 +77,10 @@ const fakeApp = {
         patch: async (intent: PositionOrderInput) => {
           server.orderPatches.push(intent);
           if (server.holdOrderPatch) {
-            await new Promise<void>((resolve) => {
-              server.heldOrderPatch.push(resolve);
+            const outcome = await new Promise<"saved" | "failed">((resolve) => {
+              server.heldOrderPatch.push((failed) => resolve(failed ?? "saved"));
             });
+            if (outcome === "failed") return { data: null, error: { status: 500, value: "boom" } };
           }
           applyMove(intent);
           return { data: null, error: null };
@@ -337,6 +338,68 @@ describe("wishlist reorder", () => {
     expect({ afterFirstSave, afterBothSaves: shownIn("wishlist all") }).toEqual({
       afterFirstSave: ["Kagamine Len", "Kagamine Rin", "Miku (title before refresh)"],
       afterBothSaves: ["Kagamine Len", "Kagamine Rin", "Miku (title before refresh)"],
+    });
+  });
+
+  test("a second move still saving stays in place when the list refetches on focus after the first save", async () => {
+    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
+    const move = renderReorderableAll();
+    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
+
+    server.holdOrderPatch = true;
+    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
+    let savingBoth: Promise<unknown> = Promise.resolve();
+    act(() => {
+      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
+    });
+    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
+    await act(async () => server.heldOrderPatch[0]?.());
+    await fetchesSettled();
+    const requestsBeforeFocus = server.wishlistRequests.length;
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() =>
+      expect(server.wishlistRequests.length).toBeGreaterThan(requestsBeforeFocus),
+    );
+    await fetchesSettled();
+    const afterFocusRefetch = shownIn("wishlist all");
+    await act(async () => {
+      server.heldOrderPatch[1]?.();
+      await savingBoth;
+    });
+
+    expect(afterFocusRefetch).toEqual([
+      "Kagamine Len",
+      "Kagamine Rin",
+      "Miku (title before refresh)",
+    ]);
+  });
+
+  test("a second move still saving stays in place when the first save fails", async () => {
+    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
+    const move = renderReorderableAll();
+    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
+
+    server.holdOrderPatch = true;
+    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
+    let savingBoth: Promise<unknown> = Promise.resolve();
+    act(() => {
+      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
+    });
+    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
+    await act(async () => server.heldOrderPatch[0]?.("failed"));
+    await fetchesSettled();
+    const afterFirstFails = shownIn("wishlist all");
+    await act(async () => {
+      server.heldOrderPatch[1]?.();
+      await savingBoth;
+    });
+    await fetchesSettled();
+
+    expect({ afterFirstFails, afterSecondSaves: shownIn("wishlist all") }).toEqual({
+      afterFirstFails: ["Kagamine Rin", "Miku (title before refresh)", "Kagamine Len"],
+      afterSecondSaves: ["Kagamine Rin", "Miku (title before refresh)", "Kagamine Len"],
     });
   });
 
