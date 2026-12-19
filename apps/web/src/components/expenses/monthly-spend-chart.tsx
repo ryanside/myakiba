@@ -45,6 +45,7 @@ export function spendChart(months: readonly MonthSpend[], allTime: boolean) {
 export type OpenYear = (year: number, how: { readonly keyboard: boolean }) => void;
 
 const DOOR_WIDTH = 44;
+const CHART_MARGIN = 5;
 
 function YearDoor({
   payload,
@@ -61,10 +62,14 @@ function YearDoor({
   const year = payload?.value ?? "";
   const x = Number(label.x);
   const y = Number(label.y);
-  const step = Math.ceil(DOOR_WIDTH / (Number(label.width) / visibleTicksCount)) || 1;
+  const pitch = Number(label.width) / visibleTicksCount;
+  const step = Math.ceil(DOOR_WIDTH / pitch) || 1;
   // Too many years to label: draw the latest and every step-th before it, so drawn labels never touch.
   // An undrawn year keeps its door and shows its label only while focused.
   const undrawn = (visibleTicksCount - 1 - index) % step !== 0;
+  // The chart clips at its edges: near one, the label and its ring move inward together, so the ring stays whole.
+  const roomRight = pitch * (visibleTicksCount - index - 0.5) + CHART_MARGIN - 1;
+  const centre = Math.max(DOOR_WIDTH / 2 + 1, Math.min(x, x + roomRight - DOOR_WIDTH / 2));
   return (
     <g
       role="button"
@@ -82,7 +87,7 @@ function YearDoor({
       }}
     >
       <rect
-        x={x - DOOR_WIDTH / 2}
+        x={centre - DOOR_WIDTH / 2}
         y={y - 7}
         width={DOOR_WIDTH}
         height={22}
@@ -92,6 +97,7 @@ function YearDoor({
       />
       <Text
         {...label}
+        x={centre}
         className={cn(
           label.className,
           undrawn && "opacity-0",
@@ -147,6 +153,12 @@ export function MonthlySpendChart({
             className="h-full"
             chartProps={
               openYear && {
+                margin: {
+                  top: CHART_MARGIN,
+                  right: CHART_MARGIN,
+                  bottom: CHART_MARGIN,
+                  left: CHART_MARGIN,
+                },
                 style: { cursor: "pointer" },
                 // A tap sends its mousemove and click together, so the click must not wait a frame for the column.
                 throttledEvents: ["touchmove", "pointermove", "scroll", "wheel"],

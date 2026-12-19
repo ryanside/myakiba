@@ -173,6 +173,25 @@ test("with more years than labels fit, every year stays a door and the drawn lab
   expect(opened).toEqual(["2007 by keyboard"]);
 });
 
+test("every year's focus ring, stroke included, stays inside the chart and centred on its label", () => {
+  const { wrapper } = doorChart(series("2007-01", 240), true);
+  const chartWidth = Number(wrapper.querySelector("svg")?.getAttribute("width"));
+  const rings = screen.getAllByRole("button").map((door) => {
+    const ring = door.querySelector("rect");
+    const left = Number(ring?.getAttribute("x"));
+    const width = Number(ring?.getAttribute("width"));
+    return {
+      left: left - 1,
+      right: left + width + 1,
+      offCentre: Math.abs(left + width / 2 - Number(door.querySelector("text")?.getAttribute("x"))),
+    };
+  });
+
+  expect(Math.min(...rings.map(({ left }) => left))).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...rings.map(({ right }) => right))).toBeLessThanOrEqual(chartWidth + 0.01);
+  expect(Math.max(...rings.map(({ offCentre }) => offCentre))).toBeLessThan(0.01);
+});
+
 test("on All time a click anywhere in a year's column opens that year, with no hover first", () => {
   const { opened, wrapper } = doorChart(series("2023-01", 36), true);
 
