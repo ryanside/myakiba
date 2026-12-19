@@ -181,3 +181,28 @@ test("monthly bars are not doors", () => {
     cleanup();
   }
 });
+
+test("a year opened with the pointer still over the chart redraws as months without failing", () => {
+  const chart = (months: ReturnType<typeof series>, allTime: boolean, isLoading: boolean) => (
+    <MonthlySpendChart
+      subject="Collection Spend"
+      months={months}
+      allTime={allTime}
+      isLoading={isLoading}
+      emptyMessage="No dated Spend."
+      currency="USD"
+      locale="en-US"
+      onOpenYear={() => {}}
+    />
+  );
+  const { container, rerender } = render(chart(series("2023-01", 36), true, false));
+  const wrapper = container.querySelector<HTMLElement>(".recharts-wrapper");
+  if (!wrapper) throw new Error("Missing chart");
+  fireEvent.mouseMove(wrapper, { clientX: 120, clientY: 150 });
+  fireEvent.click(wrapper, { clientX: 120, clientY: 150 });
+
+  rerender(chart([], false, true));
+  rerender(chart(series("2023-01", 12), false, false));
+
+  expect(screen.getByRole("figure").getAttribute("aria-label")).toBe("Collection Spend by month");
+});
