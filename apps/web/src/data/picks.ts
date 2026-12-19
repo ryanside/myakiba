@@ -109,6 +109,8 @@ export function createPickIntake(deps: PickIntakeDeps) {
   const settled = settledCaptures();
   /** The Items whose picks are this tab's, each with the release of its Web Lock. */
   const owned = new Map<MfcItemId, () => void>();
+  /** The Items whose pick was saving when an answered take left them out, as after an unpick. */
+  const unlisted = new Set<MfcItemId>();
   const listeners = new Set<() => void>();
   let rows: readonly PickRow[] = [];
   let pulling = false;
@@ -145,6 +147,12 @@ export function createPickIntake(deps: PickIntakeDeps) {
     if (!context.emailVerified) return fail(pick, UNVERIFIED);
     show(pick, { mfcItemId, title, state: "saving" });
     const saved = await context.save(pick);
+    const unpicked = unlisted.delete(mfcItemId);
+    if (saved.isErr() && unpicked) {
+      held.delete(mfcItemId);
+      changed();
+      return Result.err(saved.error);
+    }
     if (saved.isErr()) return fail(pick, saved.error);
     settled.add(pick.captureId, "saved");
     held.delete(mfcItemId);
@@ -211,14 +219,18 @@ export function createPickIntake(deps: PickIntakeDeps) {
 
   /**
    * Forgets what the extension no longer holds: settled captures, and the failed rows of the Items it
-   * dropped, as after an unpick, letting those Items go. Only an answered take says what it holds.
+   * dropped, as after an unpick, letting those Items go. A row still saving goes if its save fails.
+   * Only an answered take says what it holds.
    */
   const forgetDropped = (picks: readonly TakenPick[]) => {
     settled.keepOnly(new Set(picks.map((pick) => pick.captureId)));
     const listed = new Set(picks.map((pick) => pick.mfcItemId));
-    const dropped = [...held.keys()].filter(
-      (mfcItemId) => held.get(mfcItemId)?.row.state === "failed" && !listed.has(mfcItemId),
-    );
+    const dropped: MfcItemId[] = [];
+    for (const [mfcItemId, { row }] of held) {
+      if (listed.has(mfcItemId)) unlisted.delete(mfcItemId);
+      else if (row.state === "saving") unlisted.add(mfcItemId);
+      else if (row.state === "failed") dropped.push(mfcItemId);
+    }
     if (dropped.length === 0) return;
     for (const mfcItemId of dropped) {
       held.delete(mfcItemId);
