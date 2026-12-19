@@ -55,19 +55,12 @@ const after = (id: string, anchorId: string): PositionOrderInput => ({
   placement: "after",
 });
 
-/**
- * One ordered list on a fake server, paged by offset, with a second query that a saved move also
- * refetches. The server reads a page when its request arrives, and every answer and save waits
- * until the test lets it through. The real command and the real write runner run on it.
- */
 function reorderWorld(ids: readonly string[], pageSize: number) {
   let order = [...ids];
   const world = {
     holdList: false,
     holdOther: false,
-    /** The server commits a move when its request arrives, and answers it later. */
     commitOnArrival: false,
-    /** A list answer that is not held lands within the same task instead of on the next one. */
     listAnswersAtOnce: false,
     heldList: [] as (() => void)[],
     heldOther: [] as (() => void)[],
@@ -231,7 +224,6 @@ describe("position order moves", () => {
     await settle();
     expect(list.shown()).toEqual(["f", "a", "c", "b", "d", "e"]);
 
-    // The first page reads a, b, c. The second page reads after the first move saved.
     list.world.holdList = true;
     void list.refetch();
     await settle();
@@ -491,8 +483,7 @@ describe("position order moves", () => {
   });
 });
 
-/** Park and Miller's minimal standard generator, so a seed replays the same steps. */
-function random(seed: number) {
+function seededRandom(seed: number) {
   let state = seed;
   return () => {
     state = (state * 16_807) % 2_147_483_647;
@@ -511,15 +502,8 @@ function paged(ids: readonly string[], like: readonly (readonly string[])[]) {
   });
 }
 
-/**
- * The model: with no move unsettled, the list is the last answer that landed. The first move
- * keeps that list as its base. Until every move settles, a page load adds its new rows to the
- * base, a full refetch changes nothing, and the list is the base with every move that has not
- * failed applied in the order made. The last move to settle leaves that list, then the refetch
- * it starts lands.
- */
 async function interleave(seed: number, withSlowOtherQuery: boolean) {
-  const draw = random(seed);
+  const draw = seededRandom(seed);
   const pick = (count: number) => Math.floor(draw() * count);
   const list = reorderWorld(["a", "b", "c", "d", "e", "f", "g", "h"], 3);
   type Run = { readonly intent: PositionOrderInput; failed: boolean; settled: boolean };
