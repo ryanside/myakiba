@@ -10,6 +10,7 @@ import {
   fakePick,
 } from "../../../test/fake-extension";
 import type { FakePick } from "../../../test/fake-extension";
+import { fakeLocks } from "../../../test/fake-locks";
 import type { AddChoices } from "./add";
 
 type Answer =
@@ -359,11 +360,11 @@ function renderIntake({
 }: { readonly emailVerified?: boolean; readonly queryClient?: QueryClient } = {}) {
   const draft: string[] = [];
   const { wrapper } = withClient(queryClient);
-  const { result } = renderHook(
+  const { result, unmount } = renderHook(
     () => usePickIntake({ emailVerified, onSaved: (itemIds) => draft.push(...itemIds) }),
     { wrapper },
   );
-  return { result, draft };
+  return { result, draft, unmount };
 }
 
 describe("pick intake", () => {
@@ -492,6 +493,35 @@ describe("pick intake", () => {
     extension.stopTakes(false);
     window.dispatchEvent(new Event("focus"));
     await waitFor(() => expect(result.current.stopped).toBe(false));
+  });
+
+  test("a failed pick stays the tab's when the user leaves the Add page and comes back, and Retry saves it", async () => {
+    Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks().tab() });
+    try {
+      loadExtension([fakePick(1)]);
+      server.uploadAnswer = async () => refused(500, "boom");
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(left.result.current.rows[0]?.state).toBe("failed"));
+      left.unmount();
+
+      server.uploadAnswer = async (mfcItemId) =>
+        ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
+      const { result, draft } = renderIntake({ queryClient });
+      await waitFor(() => expect(extension.takes()).toBe(2));
+      await waitFor(() => expect(result.current.rows[0]?.state).toBe("failed"));
+      const [failed] = result.current.rows;
+      if (!failed) throw new Error("expected the failed pick");
+      const retried = await act(() => result.current.retry(failed.mfcItemId));
+
+      expect(retried.isOk()).toBe(true);
+      expect(draft).toEqual(["item-1"]);
+      expect(result.current.rows).toEqual([]);
+      expect(server.uploads.map((upload) => upload.mfcItemId)).toEqual([1, 1]);
+      expect(extension.picks()).toEqual([]);
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
   });
 
   test("Retry and Discard act on a failed pick", async () => {

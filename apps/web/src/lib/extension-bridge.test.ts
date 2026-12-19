@@ -347,15 +347,18 @@ describe("picks", () => {
     expect(second?.picture).toBeNull();
   });
 
-  test("takePicks reads an extension that stays silent as no picks", async () => {
-    const extension = fakeExtension({ picks: [fakePick(1)], answersPicks: false });
+  test("takePicks tells an extension that stays silent from one that holds no picks", async () => {
+    const silent = fakeExtension({ picks: [fakePick(1)], answersPicks: false });
+    const empty = fakeExtension({ picks: [] });
 
-    const taken = await createExtensionBridge(extension.window, QUICK).takePicks();
+    const fromSilent = await createExtensionBridge(silent.window, QUICK).takePicks();
+    const fromEmpty = await createExtensionBridge(empty.window, QUICK).takePicks();
 
-    expect(taken.unwrap()).toEqual([]);
+    expect(fromSilent.unwrap()).toBeNull();
+    expect(fromEmpty.unwrap()).toEqual([]);
   });
 
-  test("takePicks reads a picks event it cannot parse as no picks", async () => {
+  test("takePicks reads a picks event it cannot parse as no answer", async () => {
     const extension = fakeExtension({ answersPicks: false });
     const bridge = createExtensionBridge(extension.window, QUICK);
 
@@ -367,7 +370,7 @@ describe("picks", () => {
     } as never);
 
     const taken = await taking;
-    expect(taken.unwrap()).toEqual([]);
+    expect(taken.unwrap()).toBeNull();
   });
 
   test("takePicks ends as ExtensionStopped when the request ends without picks", async () => {

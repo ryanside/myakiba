@@ -7,6 +7,7 @@ import type { TakenPick } from "@/lib/extension-bridge";
 import type { PickFailure } from "@/lib/pick-failure";
 import { fakeExtension, captureIdOf, fakePick } from "../../test/fake-extension";
 import type { FakePick } from "../../test/fake-extension";
+import { fakeLocks } from "../../test/fake-locks";
 import { createPickIntake } from "./picks";
 
 type Saved = Result<{ readonly itemId: string }, PickFailure>;
@@ -20,57 +21,6 @@ function id(value: number): MfcItemId {
 const savedAs = (pick: TakenPick): Saved => Result.ok({ itemId: `item-${pick.mfcItemId}` });
 
 type Granted = (lock: Lock | null) => Promise<void>;
-
-/**
- * Named locks shared by every tab, like `navigator.locks`: a request waits its turn unless it asks
- * `ifAvailable`, and a closed tab holds nothing and is granted nothing.
- */
-function fakeLocks() {
-  const holders = new Map<string, object>();
-  const waiting: { readonly name: string; readonly owner: object; readonly grant: () => void }[] =
-    [];
-  const free = (name: string) => {
-    holders.delete(name);
-    const next = waiting.findIndex((queued) => queued.name === name);
-    if (next !== -1) waiting.splice(next, 1)[0]?.grant();
-  };
-  return {
-    /** One tab's `navigator.locks`. */
-    tab: () => {
-      const owner = {};
-      let closed = false;
-      const request = (
-        name: string,
-        ...args: [Granted] | [{ readonly ifAvailable: true }, Granted]
-      ): Promise<void> => {
-        const granted = args.length === 1 ? args[0] : args[1];
-        if (closed) return new Promise(() => {});
-        const busy = holders.has(name) || waiting.some((queued) => queued.name === name);
-        if (args.length === 2 && busy) return granted(null);
-        return new Promise((resolve, reject) => {
-          const grant = () => {
-            holders.set(name, owner);
-            granted({ name, mode: "exclusive" })
-              .then(resolve, reject)
-              .finally(() => {
-                if (holders.get(name) === owner) free(name);
-              });
-          };
-          if (busy) waiting.push({ name, owner, grant });
-          else grant();
-        });
-      };
-      const close = () => {
-        closed = true;
-        const mine = waiting.filter((queued) => queued.owner === owner);
-        for (const queued of mine) waiting.splice(waiting.indexOf(queued), 1);
-        const held = [...holders].filter(([, holder]) => holder === owner);
-        for (const [name] of held) free(name);
-      };
-      return { request, close };
-    },
-  };
-}
 
 function deferred<Value>() {
   let release: (value: Value) => void = () => {};
@@ -585,6 +535,46 @@ describe("a failed pick", () => {
     expect(extension.picks()).toEqual([]);
   });
 
+  test("a pull forgets a failed pick the extension no longer holds, so Retry uploads nothing after an unpick", async () => {
+    const extension = picked(fakePick(1));
+    const { intake, uploads, draft } = tab({
+      extension,
+      save: async () => Result.err({ kind: "busy" } as const),
+    });
+    await intake.pull();
+    extension.setPicks([]);
+
+    await intake.pull();
+    const retried = await intake.retry(id(1));
+
+    expect(intake.rows()).toEqual([]);
+    expect(retried.isOk()).toBe(true);
+    expect(uploads).toEqual([1]);
+    expect(draft).toEqual([]);
+  });
+
+  test("a take the extension never answers keeps a failed pick for Retry", async () => {
+    const extension = picked(fakePick(1));
+    let failing = true;
+    const { intake, draft } = tab({
+      extension,
+      save: async (pick) => (failing ? Result.err({ kind: "busy" } as const) : savedAs(pick)),
+    });
+    await intake.pull();
+    extension.setInstalled(false);
+
+    await intake.pull();
+    const afterSilence = intake.rows();
+    extension.setInstalled(true);
+    failing = false;
+    await intake.retry(id(1));
+
+    expect(afterSilence).toEqual([
+      { mfcItemId: id(1), title: "Item 1", state: "failed", reason: { kind: "busy" } },
+    ]);
+    expect(draft).toEqual(["item-1"]);
+  });
+
   test("Retry reports the capture it uploaded, the one taken last", async () => {
     const original = fakePick(1);
     const extension = picked(original);
@@ -998,6 +988,51 @@ describe("several Add tabs", () => {
 
     expect(second.uploads).toEqual([1]);
     expect(second.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a tab lets go of a failed pick the extension no longer holds, so another tab takes the Item's next pick", async () => {
+    const original = fakePick(1);
+    const extension = picked(original);
+    const locks = fakeLocks();
+    const first = tab({ extension, locks, save: busy });
+    const second = tab({ extension, locks });
+    await first.intake.pull();
+    extension.setPicks([]);
+    await first.intake.pull();
+
+    extension.setPicks([repick(original, "<html>again</html>")]);
+    await second.intake.pull();
+
+    expect(first.intake.rows()).toEqual([]);
+    expect(second.uploads).toEqual([1]);
+    expect(second.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+
+  test("a tab closed after it saved a pick the extension has yet to drop leaves the next tab to report it, never to upload it", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({
+      extension,
+      locks,
+      save: async (pick) => {
+        // The report that follows this save never reaches the extension.
+        extension.setInstalled(false);
+        return savedAs(pick);
+      },
+    });
+    const second = tab({ extension, locks, save: busy });
+    await first.intake.pull();
+    first.close();
+    extension.setInstalled(true);
+
+    await second.intake.pull();
+
+    expect(first.draft).toEqual(["item-1"]);
+    expect(second.uploads).toEqual([]);
+    expect(second.intake.rows()).toEqual([]);
+    expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
     expect(extension.picks()).toEqual([]);
   });
 
