@@ -71,9 +71,9 @@ export default function CollectionTab({
         ]}
       />
       <MonthlySpendChart
-        label={filters.dateStart ? "Collection Spend by month" : "Collection Spend by year"}
+        subject="Collection Spend"
         months={data?.months ?? []}
-        byYear={!filters.dateStart}
+        allTime={!filters.dateStart}
         isLoading={isLoading}
         emptyMessage="No dated Collection Spend."
         currency={currency}
