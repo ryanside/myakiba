@@ -22,10 +22,10 @@ type OrderedPages = InfiniteData<
 
 type OrderedItems = OrderedPages["pages"][number]["items"];
 
-type PendingMove = { readonly intent: PositionOrderInput; saving: boolean };
+type PendingMove = { readonly intent: PositionOrderInput; applied: boolean; settled: boolean };
 
 type ListMoves = {
-  savedOrder: OrderedPages | undefined;
+  base: OrderedPages | undefined;
   readonly moves: PendingMove[];
   readonly stopWatching: () => void;
 };
@@ -77,16 +77,29 @@ function withMoves(list: OrderedPages, intents: readonly PositionOrderInput[]): 
   };
 }
 
-const savingIntents = (list: ListMoves) =>
-  list.moves.filter((move) => move.saving).map((move) => move.intent);
+function withPagesLoaded(base: OrderedPages, answered: OrderedPages): OrderedPages {
+  const shownIds = new Set(base.pages.flatMap((page) => page.items.map((item) => item.id)));
+  return {
+    ...answered,
+    pages: [
+      ...base.pages,
+      ...answered.pages.slice(base.pages.length).map((page) => ({
+        ...page,
+        items: page.items.filter((item) => !shownIds.has(item.id)),
+      })),
+    ],
+  };
+}
 
 type PositionOrderMove = Command<PositionOrderInput, unknown, ApiFailure | StalePositionOrder>;
 
 /**
- * A move of items within one ordered list. It patches the list's cache at once, and the list
- * refetches once every move of it has saved or failed. Until then the list shows the server's
- * order with every move still saving applied, through a refetch, a page load or another move's
- * failure. A list the cache removes or resets, as at sign-out, is no longer drawn by its moves.
+ * A move of items within one ordered list. It patches the list's cache at once. Until every move
+ * of the list has settled, the list shows what it held when the first of them started, with the
+ * rows each page load adds, and every move that has not failed applied in the order made. No
+ * fetch can tell which of those moves it already holds, so a refetch that lands meanwhile is
+ * drawn over. The last move to settle cancels any fetch in flight and refetches the list. A list
+ * the cache removes or resets, as at sign-out, is no longer drawn by its moves.
  */
 export function positionOrderCommand<const F extends WritableFamily>({
   family,
@@ -107,36 +120,35 @@ export function positionOrderCommand<const F extends WritableFamily>({
     ...additionalInvalidations,
   ];
   const show = (queryClient: QueryClient, list: ListMoves) => {
-    if (list.savedOrder)
-      queryClient.setQueryData(queryKey, withMoves(list.savedOrder, savingIntents(list)));
+    if (!list.base) return;
+    const applied = list.moves.filter((move) => move.applied).map((move) => move.intent);
+    queryClient.setQueryData(queryKey, withMoves(list.base, applied));
+  };
+  const forget = (queryClient: QueryClient, list: ListMoves) => {
+    list.base = undefined;
+    list.stopWatching();
+    listMovesOf(queryClient).delete(moveKey);
+  };
+  const refetchAfterCancel = async (queryClient: QueryClient) => {
+    await queryClient.cancelQueries({ queryKey, exact: true });
+    await queryClient.invalidateQueries({ queryKey, exact: true });
   };
   const watch = (queryClient: QueryClient) => {
     const list: ListMoves = {
-      savedOrder: undefined,
+      base: undefined,
       moves: [],
       stopWatching: queryClient.getQueryCache().subscribe((event) => {
         if (event.query.queryHash !== moveKey) return;
         if (event.type === "removed" || event.query.state.data === undefined) {
-          list.savedOrder = undefined;
-          list.stopWatching();
-          listMovesOf(queryClient).delete(moveKey);
+          forget(queryClient, list);
           return;
         }
-        if (event.type !== "updated" || event.action.type !== "success" || event.action.manual)
-          return;
+        if (!list.base || event.type !== "updated") return;
+        if (event.action.type !== "success" || event.action.manual) return;
         const answered = queryClient.getQueryData<OrderedPages>(queryKey);
-        // A page load keeps the pages on screen, moves still saving included, and adds the next.
-        list.savedOrder =
-          list.savedOrder && answered && event.query.state.fetchMeta?.fetchMore
-            ? {
-                ...answered,
-                pages: [
-                  ...list.savedOrder.pages,
-                  ...answered.pages.slice(list.savedOrder.pages.length),
-                ],
-              }
-            : answered;
-        if (savingIntents(list).length > 0) show(queryClient, list);
+        if (answered && event.query.state.fetchMeta?.fetchMore)
+          list.base = withPagesLoaded(list.base, answered);
+        show(queryClient, list);
       }),
     };
     listMovesOf(queryClient).set(moveKey, list);
@@ -148,12 +160,12 @@ export function positionOrderCommand<const F extends WritableFamily>({
     persist,
     optimistic: async (queryClient, intent) => {
       const list = listMovesOf(queryClient).get(moveKey) ?? watch(queryClient);
-      const move: PendingMove = { intent, saving: false };
+      const move: PendingMove = { intent, applied: false, settled: false };
       list.moves.push(move);
       await queryClient.cancelQueries({ queryKey, exact: true });
       const current = queryClient.getQueryData<OrderedPages>(queryKey);
-      if (!current) return stale();
-      if (savingIntents(list).length === 0) list.savedOrder = current;
+      if (!current || listMovesOf(queryClient).get(moveKey) !== list) return stale();
+      list.base ??= current;
       if (
         !applyMove(
           current.pages.flatMap((page) => page.items),
@@ -161,38 +173,25 @@ export function positionOrderCommand<const F extends WritableFamily>({
         )
       )
         return stale();
-      move.saving = true;
+      move.applied = true;
       show(queryClient, list);
       return Result.ok(() => {
-        if (!move.saving) return;
-        move.saving = false;
+        move.applied = false;
         show(queryClient, list);
       });
     },
     failureToast: () => ({ title: failureTitle }),
-    saved: async (queryClient, intent) => {
-      const list = listMovesOf(queryClient).get(moveKey);
-      const move = list?.moves.find((pending) => pending.intent === intent && pending.saving);
-      if (list?.savedOrder && move) {
-        move.saving = false;
-        list.savedOrder = withMoves(list.savedOrder, [intent]);
-        show(queryClient, list);
-      }
+    saved: async (queryClient) => {
       await Promise.all(invalidatedBySave.map((filter) => queryClient.invalidateQueries(filter)));
     },
     settled: (queryClient, intent) => {
-      const listMoves = listMovesOf(queryClient);
-      const list = listMoves.get(moveKey);
-      if (list) {
-        const settledAt = list.moves.findIndex(
-          (pending) => pending.intent === intent && !pending.saving,
-        );
-        if (settledAt !== -1) list.moves.splice(settledAt, 1);
-        if (list.moves.length > 0) return;
-        list.stopWatching();
-        listMoves.delete(moveKey);
-      }
-      void queryClient.invalidateQueries({ queryKey, exact: true });
+      const list = listMovesOf(queryClient).get(moveKey);
+      const move = list?.moves.find((pending) => pending.intent === intent && !pending.settled);
+      if (!list || !move) return;
+      move.settled = true;
+      if (list.moves.some((pending) => !pending.settled)) return;
+      forget(queryClient, list);
+      void refetchAfterCancel(queryClient);
     },
   });
 }
