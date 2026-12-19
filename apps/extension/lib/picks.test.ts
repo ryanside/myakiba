@@ -195,7 +195,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(NORMAL, capture(1)));
     await ok(picks.add(PRIVATE, capture(2)));
 
-    await ok(picks.forgetPrivate());
+    await ok(picks.forgetPrivate(async () => false));
 
     expect(await ids(PRIVATE)).toEqual([]);
     expect(await ids(NORMAL)).toEqual([itemId(1)]);
@@ -208,7 +208,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(PRIVATE, capture(1)));
     session.put("pick:p:default:2", { ...capture(2), captureId: CAPTURE_ID, pickedAt: 1_000_000 });
 
-    await ok(picks.forgetPrivate());
+    await ok(picks.forgetPrivate(async () => false));
 
     expect(session.keys()).toEqual([]);
   });
