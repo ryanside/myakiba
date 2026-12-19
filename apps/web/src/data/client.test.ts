@@ -265,3 +265,39 @@ test("a failure toast that throws still refetches and settles each write", async
     settled: ["c1", "c2"],
   });
 });
+
+test("a failure refetch that throws still settles the write", async () => {
+  const quiet = spyOn(console, "error").mockImplementation(() => {});
+  const flags = flagServer();
+  const settled: Flag[] = [];
+  const writer = flags.writer(
+    defineCommand({
+      invalidates: ["wishlist"],
+      persist: flags.persist,
+      optimistic: flags.patch,
+      settled: (_client: QueryClient, flag: Flag) => {
+        settled.push(flag);
+      },
+    }),
+  );
+  await waitFor(() => expect(flags.shown()).toEqual({ c1: false, c2: false }));
+  const stopBreaking = flags.queryClient.getQueryCache().subscribe((event) => {
+    if (event.type === "updated" && event.action.type === "invalidate")
+      throw new Error("A cache listener broke.");
+  });
+
+  let saving: Promise<Result<null, Error>> = Promise.resolve(Result.ok(null));
+  act(() => {
+    saving = writer.current.run("c1");
+  });
+  await waitFor(() => expect(flags.held).toHaveLength(1));
+  let saved: Result<null, Error> = Result.ok(null);
+  await act(async () => {
+    flags.held[0]?.("failed");
+    saved = await saving;
+  });
+  stopBreaking();
+  quiet.mockRestore();
+
+  expect({ failed: saved.isErr(), settled }).toEqual({ failed: true, settled: ["c1"] });
+});
