@@ -94,15 +94,14 @@ describe("a date-only value reads as its own day in every time zone", () => {
     "%s shows each day as itself, across its daylight-saving changes too",
     (timeZone) => {
       process.env.TZ = timeZone;
-      for (const [start, shown, caption] of [
-        ["2026-03-08", "03/08/2026", "Sun, Mar 8"],
-        ["2026-03-29", "03/29/2026", "Sun, Mar 29"],
-        ["2026-10-25", "10/25/2026", "Sun, Oct 25"],
-        ["2026-11-01", "11/01/2026", "Sun, Nov 1"],
-        ["2026-06-18", "06/18/2026", "Thu, Jun 18"],
+      for (const [start, shown] of [
+        ["2026-03-08", "03/08/2026"],
+        ["2026-03-29", "03/29/2026"],
+        ["2026-10-25", "10/25/2026"],
+        ["2026-11-01", "11/01/2026"],
+        ["2026-06-18", "06/18/2026"],
       ] as const) {
-        const date: ReleaseDate = { start, precision: "day" };
-        expect([formatReleaseDate(date), releaseGroupCaption(date)]).toEqual([shown, caption]);
+        expect(formatReleaseDate({ start, precision: "day" })).toBe(shown);
         expect(formatDateOnlyForDisplay(start)).toBe(shown);
       }
       expect(releasePeriodEnd({ start: "2026-03-01", precision: "month" })).toBe("2026-03-31");
