@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { usd } from "./expenses-panel";
 
 const RANGES = ["this-year", "last-year", "all-time"] as const;
-export type Range = (typeof RANGES)[number];
+type Range = (typeof RANGES)[number];
 
 const RANGE_LABELS = {
   "this-year": "This year",
@@ -16,7 +16,6 @@ const RANGE_LABELS = {
 const SCOPES = ["Collection", "Orders", "Shipping"] as const;
 
 const COLLECTION_CENTS_BY_MONTH = [
-  25_564, 34_139, 21_370, 59_728, 29_884, 38_459, 25_592, 46_973, 34_107, 55_488, 38_450, 68_271,
   38_427, 42_732, 29_866, 72_591, 34_112, 46_955, 29_917, 59_738, 42_700, 63_984, 42_677, 93_939,
   42_654, 51_229, 38_460, 102_431, 42_705, 55_452, 38_414, 76_869, 51_197, 81_115, 55_540, 111_023,
 ];
@@ -26,16 +25,14 @@ const MONTHS = COLLECTION_CENTS_BY_MONTH.map((spend, index) => ({ index, spend }
 type MonthSpend = (typeof MONTHS)[number];
 
 export const MONTHS_IN = {
-  "this-year": MONTHS.slice(24),
-  "last-year": MONTHS.slice(12, 24),
-  "all-time": MONTHS,
-} satisfies Record<Range, readonly MonthSpend[]>;
+  "this-year": MONTHS.slice(12),
+  "last-year": MONTHS.slice(0, 12),
+} satisfies Partial<Record<Range, readonly MonthSpend[]>>;
 
 export const SPEND_IN = {
   "this-year": 931_642,
   "last-year": 745_219,
-  "all-time": 2_272_827,
-} satisfies Record<Range, number>;
+} satisfies Record<keyof typeof MONTHS_IN, number>;
 
 export function RangePresets({ active }: { readonly active: Range }) {
   return (
@@ -107,8 +104,7 @@ export function MonthlyBars({
 }) {
   const ticks = ticksUpTo(Math.max(...months.map((m) => m.spend)));
   const top = ticks.at(-1) ?? 1;
-  const oneYear = new Set(months.map((m) => Math.floor(m.index / 12))).size <= 1;
-  const firstYear = now.getFullYear() - 2;
+  const firstYear = now.getFullYear() - 1;
   const every = Math.ceil(months.length / maxLabels);
   return (
     <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-2 pt-1.5 text-xs text-muted-foreground tabular-nums">
@@ -144,10 +140,7 @@ export function MonthlyBars({
         {months.map((m, i) => (
           <span key={m.index} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
             {(months.length - 1 - i) % every === 0
-              ? format(
-                  new Date(firstYear + Math.floor(m.index / 12), m.index % 12),
-                  oneYear ? "MMM" : "MMM yy",
-                )
+              ? format(new Date(firstYear + Math.floor(m.index / 12), m.index % 12), "MMM")
               : null}
           </span>
         ))}

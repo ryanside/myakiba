@@ -20,27 +20,27 @@ type CategoryRow = {
   readonly spend: number;
 };
 
-const ITEM_COUNT = 237;
+export const ITEM_COUNT = 95;
 
-const SHOPS: readonly ShopRow[] = [
-  { shop: "AmiAmi", spend: 823_686, share: 45.2, items: 88, average: 9360 },
-  { shop: "HobbyLink Japan", spend: 203_214, share: 11.1, items: 27, average: 7526 },
-  { shop: "Plaza Japan", spend: 165_895, share: 9.1, items: 15, average: 11_060 },
-  { shop: "Solaris Japan", spend: 145_021, share: 8, items: 17, average: 8531 },
-  { shop: "Good Smile Online Shop", spend: 126_666, share: 6.9, items: 14, average: 9048 },
-  { shop: "Nin-Nin-Game", spend: 100_385, share: 5.5, items: 11, average: 9126 },
+export const SHOPS: readonly ShopRow[] = [
+  { shop: "AmiAmi", spend: 327_412, share: 43.8, items: 35, average: 9355 },
+  { shop: "HobbyLink Japan", spend: 84_326, share: 11.3, items: 11, average: 7666 },
+  { shop: "Plaza Japan", spend: 67_140, share: 9, items: 6, average: 11_190 },
+  { shop: "Solaris Japan", spend: 60_215, share: 8.1, items: 7, average: 8602 },
+  { shop: "Good Smile Online Shop", spend: 52_488, share: 7, items: 6, average: 8748 },
+  { shop: "Nin-Nin-Game", spend: 37_920, share: 5.1, items: 4, average: 9480 },
 ];
 
-const CATEGORIES: readonly CategoryRow[] = [
-  { category: "Prepainted", color: "var(--category-prepainted)", count: 145, spend: 1_549_076 },
-  { category: "Plushes", color: "var(--category-plushes)", count: 23, spend: 62_704 },
-  { category: "Books", color: "var(--category-books)", count: 20, spend: 56_403 },
-  { category: "Trading", color: "var(--category-trading)", count: 19, spend: 18_302 },
-  { category: "Action/Dolls", color: "var(--category-action-dolls)", count: 9, spend: 63_776 },
-  { category: "Model Kits", color: "var(--category-model-kits)", count: 8, spend: 36_332 },
-  { category: "Misc", color: "var(--category-misc)", count: 6, spend: 10_320 },
-  { category: "Hanged up", color: "var(--category-hanged-up)", count: 3, spend: 9465 },
-  { category: "Linens", color: "var(--category-linens)", count: 3, spend: 13_980 },
+export const CATEGORIES: readonly CategoryRow[] = [
+  { category: "Prepainted", color: "var(--category-prepainted)", count: 58, spend: 635_837 },
+  { category: "Plushes", color: "var(--category-plushes)", count: 9, spend: 24_618 },
+  { category: "Books", color: "var(--category-books)", count: 8, spend: 22_391 },
+  { category: "Trading", color: "var(--category-trading)", count: 7, spend: 6812 },
+  { category: "Action/Dolls", color: "var(--category-action-dolls)", count: 4, spend: 28_457 },
+  { category: "Model Kits", color: "var(--category-model-kits)", count: 3, spend: 13_540 },
+  { category: "Misc", color: "var(--category-misc)", count: 3, spend: 5215 },
+  { category: "Hanged up", color: "var(--category-hanged-up)", count: 1, spend: 3120 },
+  { category: "Linens", color: "var(--category-linens)", count: 1, spend: 4705 },
   { category: "Music", color: "var(--category-music)", count: 1, spend: 2394 },
 ];
 

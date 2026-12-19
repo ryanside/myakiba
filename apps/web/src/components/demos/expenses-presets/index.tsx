@@ -9,26 +9,19 @@ import {
   SPEND_IN,
   SpendHeadline,
 } from "@/components/showcase/screens/expenses-parts";
-import type { Range } from "@/components/showcase/screens/expenses-parts";
 import type { DemoProps } from "../demo-props";
 import "./expenses-presets.css";
 
-type S = { readonly range: Range };
-
-const COMPACT_MAX_LABELS = {
-  "this-year": 6,
-  "last-year": 6,
-  "all-time": 3,
-} satisfies Record<Range, number>;
+type S = { readonly range: keyof typeof MONTHS_IN };
 
 const OFFSTAGE_CURSOR = {
   wide: { x: 480, y: 560 },
   compact: { x: 180, y: 500 },
 } as const satisfies Record<Layout, Point>;
 
-const CLICKS = ["last-year", "all-time", "this-year"] as const satisfies readonly Range[];
+const CLICKS = ["last-year", "this-year"] as const satisfies readonly S["range"][];
 
-async function script(a: Act<S>): Promise<void> {
+export async function script(a: Act<S>): Promise<void> {
   await a.wait(1800);
   for (const range of CLICKS) {
     const at = { at: range, x: 0.5, y: 0.6 };
@@ -36,7 +29,7 @@ async function script(a: Act<S>): Promise<void> {
     await a.wait(160);
     await a.click(at);
     await a.set({ range });
-    await a.wait(range === "all-time" ? 3400 : 2600);
+    await a.wait(2600);
   }
   await a.moveCursor(OFFSTAGE_CURSOR[a.layout], { duration: 700 });
   await a.wait(600);
@@ -66,7 +59,7 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
               <MonthlyBars
                 key={s.range}
                 months={MONTHS_IN[s.range]}
-                maxLabels={layout === "wide" ? 12 : COMPACT_MAX_LABELS[s.range]}
+                maxLabels={layout === "wide" ? 12 : 6}
                 now={now}
               />
             </div>
