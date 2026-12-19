@@ -108,7 +108,10 @@ async function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly str
     .for("update");
 }
 
-/** Detaches the Owned items and deletes the rest. Returns how many rows it touched. */
+/**
+ * Detaches the Owned items and deletes the rest. Returns how many rows it touched. It locks them
+ * all in id order first, so the detach and the delete do not take them in status order.
+ */
 async function removeItems(
   tx: Tx,
   userId: string,
@@ -121,6 +124,12 @@ async function removeItems(
     orderId === undefined ? undefined : eq(collection.orderId, orderId),
   );
 
+  await tx
+    .select({ id: collection.id })
+    .from(collection)
+    .where(selected)
+    .orderBy(asc(collection.id))
+    .for("update");
   const detached = await tx
     .update(collection)
     .set({ orderId: null })
