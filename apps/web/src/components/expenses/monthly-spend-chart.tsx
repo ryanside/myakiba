@@ -25,44 +25,57 @@ export function spendByYear(months: readonly MonthSpend[]): PeriodSpend[] {
   return [...years].map(([period, spend]) => ({ period, spend }));
 }
 
+export function spendChart(months: readonly MonthSpend[], allTime: boolean) {
+  const byYear = allTime && months.length > 12;
+  const oneYear = new Set(months.map(({ month }) => month.slice(0, 4))).size <= 1;
+  const periodLabel = (period: string, pattern: string) =>
+    byYear ? period : format(monthDate(period), pattern);
+  return {
+    byYear,
+    bars: byYear
+      ? spendByYear(months)
+      : months.map(({ month, spend }) => ({ period: month, spend })),
+    tick: (period: string) => periodLabel(period, oneYear ? "MMM" : "MMM yy"),
+    tooltipLabel: (period: string) => periodLabel(period, "MMM yyyy"),
+  };
+}
+
 export function MonthlySpendChart({
-  label,
+  subject,
   months,
-  byYear,
+  allTime,
   isLoading,
   emptyMessage,
   currency,
   locale,
 }: {
-  readonly label: string;
+  readonly subject: string;
   readonly months: readonly MonthSpend[];
-  readonly byYear: boolean;
+  readonly allTime: boolean;
   readonly isLoading: boolean;
   readonly emptyMessage: string;
   readonly currency: Currency;
   readonly locale: string;
 }): ReactNode {
   const isEmpty = !isLoading && months.every((month) => month.spend === 0);
-  const bars = byYear
-    ? spendByYear(months)
-    : months.map(({ month, spend }) => ({ period: month, spend }));
-  const periodLabel = (period: string, pattern: string) =>
-    byYear ? period : format(monthDate(period), pattern);
+  const { byYear, bars, tick, tooltipLabel } = spendChart(months, allTime);
   const money = (value: number, compact = false) =>
     formatCurrencyFromMinorUnits(value, currency, locale, { compact });
 
   return (
-    <Frame spacing="sm" className="h-[280px]" aria-label={label} role="figure">
+    <Frame
+      spacing="sm"
+      className="h-[280px]"
+      aria-label={`${subject} by ${byYear ? "year" : "month"}`}
+      role="figure"
+    >
       <FramePanel className="flex min-h-0 flex-1 flex-col">
         {isEmpty ? (
           <p className="animate-data-in m-auto text-sm text-muted-foreground">{emptyMessage}</p>
         ) : (
           <EvilBarChart data={bars} config={config} isLoading={isLoading} className="h-full">
             <EvilBarChart.Grid />
-            <EvilBarChart.XAxis
-              dataKey="period"
-              tickFormatter={(period: string) => periodLabel(period, "MMM")}
-            />
+            <EvilBarChart.XAxis dataKey="period" tickFormatter={tick} />
             <EvilBarChart.YAxis tickFormatter={(value) => money(Number(value), true)} />
             {isLoading ? null : (
               <ChartTooltip
@@ -70,7 +83,7 @@ export function MonthlySpendChart({
                 content={
                   <ChartTooltipContent
                     hideIndicator
-                    labelFormatter={(period) => periodLabel(String(period), "MMM yyyy")}
+                    labelFormatter={(period) => tooltipLabel(String(period))}
                     formatter={(value) => money(Number(value))}
                   />
                 }
