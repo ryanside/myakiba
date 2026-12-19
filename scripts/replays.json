@@ -936,6 +936,40 @@
       ]
     },
     {
+      "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+      "bug": "a take the extension never answered read as one that listed no picks, so the Add page could not tell a silent extension from one that dropped its picks",
+      "test": "apps/web/src/lib/extension-bridge.test.ts",
+      "fixed": [
+        "picks > takePicks tells an extension that stays silent from one that holds no picks",
+        "picks > takePicks reads a picks event it cannot parse as no answer"
+      ]
+    },
+    {
+      "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+      "bug": "an Add tab kept showing a failed pick the extension no longer held, as after an unpick, so its Retry uploaded the unpicked page and its Web Lock kept every other tab from the Item's next pick",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > a pull forgets a failed pick the extension no longer holds, so Retry uploads nothing after an unpick",
+        "several Add tabs > a tab lets go of a failed pick the extension no longer holds, so another tab takes the Item's next pick"
+      ]
+    },
+    {
+      "fix": "7bbcdae27cd97a5e82adbc1de68e952da776ce45",
+      "bug": "a tab that saved a pick and closed before the extension dropped it left the next tab to upload it again, which showed a failed row for a saved Item when that upload failed",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "several Add tabs > a tab closed after it saved a pick the extension has yet to drop leaves the next tab to report it, never to upload it"
+      ]
+    },
+    {
+      "fix": "22aa7878f7152a86b6a3562f99a20cc5e3a4d26c",
+      "bug": "the Add page made a new pick intake on each visit, so a failed pick's Web Lock stayed with the intake the page left, and no tab, this one included, showed or saved that pick until the tab reloaded",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a failed pick stays the tab's when the user leaves the Add page and comes back, and Retry saves it"
+      ]
+    },
+    {
       "fix": "9d8845a0f8b06c20147d168dfd4bca764ccdae57",
       "bug": "the item search pager kept Next enabled on a page past the end",
       "test": "apps/web/src/components/data-table/data-table-pagination.test.tsx",
@@ -4867,6 +4901,8 @@
       "fix": "7313dadb1a3c1a24130b765768854cc743fc0f14",
       "bug": "The Add page acknowledged a saved or discarded pick by its Item, so the extension deleted a re-pick of that Item the page had not uploaded.",
       "test": "apps/web/src/data/picks.test.ts",
+      "testAt": "7313dadb1a3c1a24130b765768854cc743fc0f14",
+      "reason": "Later tests in this file, from the Add tab ownership fixes, expect picks reported by capture, so they also flip at this fix; the replay takes this revision's test file.",
       "fixed": [
         "pulling picks > reports only the capture it uploaded, so a re-pick made during the upload stays in the extension",
         "a failed pick > Retry reports the capture it uploaded, the one taken last",
