@@ -1090,6 +1090,27 @@ describe("a challenge", () => {
     expect(extension.tabs.has(101)).toBe(false);
   });
 
+  test("whose tab is shown as the worker stops stays open for the user under the next worker", async () => {
+    let stopped = false;
+    const extension: FakeExtension = fakeExtension({
+      pages: challengeOn([7]).pages,
+      onTabsAnswer: () => {
+        if (stopped || extension.tabs.shownByExtension.length === 0) return;
+        stopped = true;
+        extension.restart();
+      },
+    });
+    extension.run([7]);
+    await extension.settle();
+
+    expect(extension.tabs.log).toEqual([
+      `create inactive ${ORIGINS.mfc}/`,
+      `update 101 ${ORIGINS.mfc}/item/7`,
+      "update 101 active",
+    ]);
+    expect(extension.tabs.has(101)).toBe(true);
+  });
+
   test("left unsolved fails every queued item without opening another challenge", async () => {
     const extension = fakeExtension({ pages: challengeOn([7, 8, 9]).pages });
     const first = extension.run([7, 8]);
