@@ -50,7 +50,11 @@ beforeEach(async () => {
   ]);
 });
 
-const call = async (method: string, path: string, body?: Record<string, string[]>) => {
+const call = async (
+  method: string,
+  path: string,
+  body?: Record<string, string[] | string | null>,
+) => {
   const response = await app.handle(
     new Request(`http://localhost/api/lists${path}`, {
       method,
@@ -142,4 +146,24 @@ test("a List preview shows no picture of an Item another user owns", async () =>
 
   expect(status).toBe(200);
   expect(body).not.toContain("a".repeat(64));
+});
+
+test("moving a List among Lists that share a position reads back in the order asked", async () => {
+  await db.delete(list).where(eq(list.userId, userId));
+  await db.insert(list).values([
+    { id: "a", userId, title: "A", position: 0, createdAt: new Date("2026-01-01T00:00:00Z") },
+    { id: "b", userId, title: "B", position: 0, createdAt: new Date("2026-01-02T00:00:00Z") },
+    { id: "c", userId, title: "C", position: 1, createdAt: new Date("2026-01-03T00:00:00Z") },
+    { id: "d", userId, title: "D", position: 2, createdAt: new Date("2026-01-04T00:00:00Z") },
+  ]);
+
+  expect(
+    await call("PATCH", "/order", { movedIds: ["c"], anchorId: null, placement: "before" }),
+  ).toEqual({ status: 200, body: "List order saved" });
+
+  const response = await app.handle(
+    new Request("http://localhost/api/lists", { headers: { "x-test-user": userId } }),
+  );
+  const { items } = (await response.json()) as { items: { id: string }[] };
+  expect(items.map(({ id }) => id)).toEqual(["c", "a", "b", "d"]);
 });
