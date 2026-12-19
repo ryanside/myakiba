@@ -504,8 +504,11 @@ async function runCommand<Input, Output, Failure extends Error>(
     }
   } finally {
     const failedPatch = written.isErr() && spec.optimistic && spec.refetchBy !== "caller";
-    if (spec.refetchBy === "settled" || failedPatch) await refetchFamilies();
-    spec.settled?.(queryClient, input);
+    try {
+      if (spec.refetchBy === "settled" || failedPatch) await refetchFamilies();
+    } finally {
+      spec.settled?.(queryClient, input);
+    }
   }
   return written;
 }
