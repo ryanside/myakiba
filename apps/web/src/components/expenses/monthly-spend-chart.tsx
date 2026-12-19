@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { format, parseISO } from "date-fns";
+import { Text } from "recharts";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
@@ -40,6 +41,48 @@ export function spendChart(months: readonly MonthSpend[], allTime: boolean) {
   };
 }
 
+export type OpenYear = (year: number, how: { readonly keyboard: boolean }) => void;
+
+function YearDoor({
+  payload,
+  onOpen,
+  ...label
+}: ComponentProps<typeof Text> & {
+  readonly payload?: { readonly value: string };
+  readonly onOpen: OpenYear;
+}): ReactNode {
+  const year = payload?.value ?? "";
+  const x = Number(label.x);
+  const y = Number(label.y);
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      className="group/year cursor-pointer outline-none"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen(Number(year), { keyboard: false });
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onOpen(Number(year), { keyboard: true });
+      }}
+    >
+      <rect
+        x={x - 22}
+        y={y - 3}
+        width={44}
+        height={22}
+        rx={6}
+        strokeWidth={2}
+        className="fill-none stroke-none group-focus-visible/year:stroke-foreground"
+      />
+      <Text {...label}>{year}</Text>
+    </g>
+  );
+}
+
 export function MonthlySpendChart({
   subject,
   months,
@@ -48,6 +91,7 @@ export function MonthlySpendChart({
   emptyMessage,
   currency,
   locale,
+  onOpenYear,
 }: {
   readonly subject: string;
   readonly months: readonly MonthSpend[];
@@ -56,11 +100,13 @@ export function MonthlySpendChart({
   readonly emptyMessage: string;
   readonly currency: Currency;
   readonly locale: string;
+  readonly onOpenYear?: OpenYear;
 }): ReactNode {
   const isEmpty = !isLoading && months.every((month) => month.spend === 0);
   const { byYear, bars, tick, tooltipLabel } = spendChart(months, allTime);
   const money = (value: number, compact = false) =>
     formatCurrencyFromMinorUnits(value, currency, locale, { compact });
+  const openYear = byYear ? onOpenYear : undefined;
 
   return (
     <Frame
@@ -73,9 +119,29 @@ export function MonthlySpendChart({
         {isEmpty ? (
           <p className="animate-data-in m-auto text-sm text-muted-foreground">{emptyMessage}</p>
         ) : (
-          <EvilBarChart data={bars} config={config} isLoading={isLoading} className="h-full">
+          <EvilBarChart
+            data={bars}
+            config={config}
+            isLoading={isLoading}
+            className="h-full"
+            chartProps={
+              openYear && {
+                style: { cursor: "pointer" },
+                // A tap sends its mousemove and click together, so the click must not wait a frame for the column.
+                throttledEvents: ["touchmove", "pointermove", "scroll", "wheel"],
+                onClick: ({ activeLabel }) => {
+                  if (activeLabel != null) openYear(Number(activeLabel), { keyboard: false });
+                },
+              }
+            }
+          >
             <EvilBarChart.Grid />
-            <EvilBarChart.XAxis dataKey="period" tickFormatter={tick} />
+            <EvilBarChart.XAxis
+              dataKey="period"
+              tickFormatter={tick}
+              tick={openYear && <YearDoor onOpen={openYear} />}
+              interval={openYear ? 0 : undefined}
+            />
             <EvilBarChart.YAxis tickFormatter={(value) => money(Number(value), true)} />
             {isLoading ? null : (
               <ChartTooltip

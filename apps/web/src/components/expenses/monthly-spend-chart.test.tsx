@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MonthlySpendChart, spendByYear, spendChart } from "./monthly-spend-chart";
 
 afterEach(cleanup);
@@ -111,5 +111,73 @@ test("each tab's chart is named by the bars it draws", () => {
     expect(chartName(subject, series("2025-11", 12), true)).toBe(`${subject} by month`);
     expect(chartName(subject, series("2025-11", 13), true)).toBe(`${subject} by year`);
     expect(chartName(subject, series("2025-01", 12), false)).toBe(`${subject} by month`);
+  }
+});
+
+// The chart lays out in a 700 by 200 box, and each axis label measures like a short word.
+spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+  return this instanceof SVGElement ? new DOMRect(0, 0, 30, 12) : new DOMRect(0, 0, 700, 200);
+});
+
+const doorChart = (months: ReturnType<typeof series>, allTime: boolean) => {
+  const opened: string[] = [];
+  const { container } = render(
+    <MonthlySpendChart
+      subject="Order Spend"
+      months={months}
+      allTime={allTime}
+      isLoading={false}
+      emptyMessage="No dated Spend."
+      currency="USD"
+      locale="en-US"
+      onOpenYear={(year, { keyboard }) => opened.push(`${year}${keyboard ? " by keyboard" : ""}`)}
+    />,
+  );
+  const wrapper = container.querySelector<HTMLElement>(".recharts-wrapper");
+  if (!wrapper) throw new Error("Missing chart");
+  return { opened, wrapper };
+};
+
+test("on All time each year's label is a door named by the year alone, opened by Enter, Space or a click", () => {
+  const { opened } = doorChart(series("2023-01", 36), true);
+
+  expect(screen.getAllByRole("button").map((door) => door.textContent)).toEqual([
+    "2023",
+    "2024",
+    "2025",
+  ]);
+  fireEvent.keyDown(screen.getByRole("button", { name: "2024" }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: "2025" }), { key: " " });
+  fireEvent.keyDown(screen.getByRole("button", { name: "2025" }), { key: "a" });
+  fireEvent.click(screen.getByRole("button", { name: "2023" }));
+
+  expect(opened).toEqual(["2024 by keyboard", "2025 by keyboard", "2023"]);
+});
+
+test("on All time a click anywhere in a year's column opens that year, with no hover first", () => {
+  const { opened, wrapper } = doorChart(series("2023-01", 36), true);
+
+  expect(wrapper.style.cursor).toBe("pointer");
+  fireEvent.mouseMove(wrapper, { clientX: 660, clientY: 20 });
+  fireEvent.click(wrapper, { clientX: 660, clientY: 20 });
+  fireEvent.mouseMove(wrapper, { clientX: 120, clientY: 150 });
+  fireEvent.click(wrapper, { clientX: 120, clientY: 150 });
+
+  expect(opened).toEqual(["2025", "2023"]);
+});
+
+test("monthly bars are not doors", () => {
+  for (const [months, allTime] of [
+    [series("2025-11", 12), true],
+    [series("2025-01", 12), false],
+  ] as const) {
+    const { opened, wrapper } = doorChart(months, allTime);
+
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(wrapper.style.cursor).not.toBe("pointer");
+    fireEvent.mouseMove(wrapper, { clientX: 660, clientY: 20 });
+    fireEvent.click(wrapper, { clientX: 660, clientY: 20 });
+    expect(opened).toEqual([]);
+    cleanup();
   }
 });
