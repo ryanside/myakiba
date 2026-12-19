@@ -13,6 +13,7 @@
     "test": "bun test --isolate"
   },
   "dependencies": {
+    "@date-fns/utc": "^2.1.1",
     "better-result": "catalog:",
     "zod": "catalog:"
   },
