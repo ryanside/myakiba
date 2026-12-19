@@ -29,7 +29,7 @@ test("each method row shows its paid Orders and its average per Order", () => {
   );
 
   const text = container.textContent ?? "";
-  expect(text).toContain("5 orders, $20.07 per order");
+  expect(text).toContain("5 orders, $20.07 average");
   expect(text).toContain("1 order");
-  expect(text).not.toContain("$42.50 per order");
+  expect(text).not.toContain("$42.50 average");
 });

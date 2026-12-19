@@ -55,7 +55,7 @@ export function Breakdown({
               <span className="text-xs tabular-nums text-muted-foreground">
                 {item.orderCount === 1
                   ? "1 order"
-                  : `${item.orderCount} orders, ${formatCurrencyFromMinorUnits(item.averageShipping, currency, locale)} per order`}
+                  : `${item.orderCount} orders, ${formatCurrencyFromMinorUnits(item.averageShipping, currency, locale)} average`}
               </span>
             </div>
             <span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
