@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { format, parseISO } from "date-fns";
 import { Text } from "recharts";
+import * as z from "zod";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
@@ -17,6 +18,8 @@ type MonthSpend = { readonly month: string; readonly spend: number };
 type PeriodSpend = { readonly period: string; readonly spend: number };
 
 const monthDate = (month: string) => parseISO(`${month}-01`);
+const YearPeriod = z.string().regex(/^\d{4}$/);
+const MonthPeriod = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 export function spendByYear(months: readonly MonthSpend[]): PeriodSpend[] {
   const years = new Map<string, number>();
@@ -38,7 +41,11 @@ export function spendChart(months: readonly MonthSpend[], allTime: boolean) {
       ? spendByYear(months)
       : months.map(({ month, spend }) => ({ period: month, spend })),
     tick: (period: string) => periodLabel(period, oneYear ? "MMM" : "MMM yy"),
-    tooltipLabel: (period: string) => periodLabel(period, "MMM yyyy"),
+    // The tooltip can hand a label that is not a period, such as the series name: show nothing for it.
+    tooltipLabel: (label: ReactNode) => {
+      const period = (byYear ? YearPeriod : MonthPeriod).safeParse(label);
+      return period.success ? periodLabel(period.data, "MMM yyyy") : "";
+    },
   };
 }
 
@@ -182,9 +189,7 @@ export function MonthlySpendChart({
                 content={
                   <ChartTooltipContent
                     hideIndicator
-                    labelFormatter={(period) =>
-                      period == null ? null : tooltipLabel(String(period))
-                    }
+                    labelFormatter={tooltipLabel}
                     formatter={(value) => money(Number(value))}
                   />
                 }

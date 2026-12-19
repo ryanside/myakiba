@@ -74,6 +74,19 @@ test("All time draws a bar per year once the history passes twelve months", () =
   expect(chart.tooltipLabel("2026")).toBe("2026");
 });
 
+test("a tooltip label that is not a period shows nothing instead of failing", () => {
+  const months = spendChart(series("2024-01", 12), false);
+  const years = spendChart(series("2015-01", 30), true);
+
+  // The tooltip hands the series name ("Spend") when its label is not a string.
+  for (const label of ["Spend", "", "2024-13", undefined, null, 2024]) {
+    expect(months.tooltipLabel(label)).toBe("");
+    expect(years.tooltipLabel(label)).toBe("");
+  }
+  expect(months.tooltipLabel("2024-03")).toBe("Mar 2024");
+  expect(years.tooltipLabel("2024")).toBe("2024");
+});
+
 test("All time draws an empty series and a single month as months", () => {
   expect(spendChart([], true).bars).toEqual([]);
 
