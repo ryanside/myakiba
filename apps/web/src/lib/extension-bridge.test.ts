@@ -331,6 +331,7 @@ describe("picks", () => {
 
     const takePicks = await bridge.takePicks();
     const taken = takePicks.unwrap();
+    if (taken === null) throw new Error("expected the extension's picks");
 
     expect(requestsOf(extension)).toEqual([{ type: "take-picks" }]);
     expect(taken.map(({ mfcItemId: pickId, title }) => [Number(pickId), title])).toEqual([

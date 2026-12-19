@@ -180,6 +180,23 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return own(pick.mfcItemId);
   };
 
+  /**
+   * Drops the failed rows of Items the extension no longer holds, as after an unpick, and lets those
+   * Items go. Only a take the extension answered says what it no longer holds.
+   */
+  const forgetDropped = (picks: readonly TakenPick[]) => {
+    const listed = new Set(picks.map((pick) => pick.mfcItemId));
+    const dropped = [...held.keys()].filter(
+      (mfcItemId) => held.get(mfcItemId)?.row.state === "failed" && !listed.has(mfcItemId),
+    );
+    if (dropped.length === 0) return;
+    for (const mfcItemId of dropped) {
+      held.delete(mfcItemId);
+      void disown(mfcItemId);
+    }
+    changed();
+  };
+
   async function takeAndSave(context: PickContext): Promise<void> {
     if (!deps.visible()) return;
     const taken = await deps.bridge.takePicks();
@@ -188,8 +205,10 @@ export function createPickIntake(deps: PickIntakeDeps) {
       answered = true;
       changed();
     }
+    if (taken.isErr() || taken.value === null) return;
+    forgetDropped(taken.value);
     // Taking deletes nothing, so picks a tab hid too late to upload wait for the tab now showing.
-    if (taken.isErr() || !deps.visible()) return;
+    if (!deps.visible()) return;
     for (const pick of taken.value) recapture(pick);
     await Promise.all(
       taken.value.map(async (pick) => {
