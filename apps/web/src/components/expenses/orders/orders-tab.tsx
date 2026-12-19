@@ -6,6 +6,7 @@ import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { KpiStrip } from "@/components/expenses/dashboard-shell";
 import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
+import type { OpenYear } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
 import { Breakdown } from "./breakdown";
 
@@ -17,6 +18,7 @@ export default function OrdersTab({
   currency,
   locale,
   dateFormat,
+  onOpenYear,
 }: {
   readonly data: ExpensesOrdersResponse | undefined;
   readonly isLoading: boolean;
@@ -25,6 +27,7 @@ export default function OrdersTab({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
+  readonly onOpenYear: OpenYear;
 }): ReactNode {
   const unpaidValue = formatCurrencyFromMinorUnits(data?.kpis.unpaidCosts ?? 0, currency, locale);
   const paidOrdersSearch = {
@@ -95,6 +98,7 @@ export default function OrdersTab({
         emptyMessage="No dated Order Spend."
         currency={currency}
         locale={locale}
+        onOpenYear={onOpenYear}
       />
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

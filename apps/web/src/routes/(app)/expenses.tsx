@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
@@ -11,15 +11,27 @@ import OrdersTab from "@/components/expenses/orders/orders-tab";
 import ShippingTab from "@/components/expenses/shipping/shipping-tab";
 import { SpendHeadline } from "@/components/expenses/dashboard-shell";
 import type { ExpensesView } from "@/components/expenses/filters";
-import { ExpensesFilters, rangeDates } from "@/components/expenses/filters";
+import { ExpensesFilters, rangeDates, rangeOfYear } from "@/components/expenses/filters";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
 import { LoadError } from "@/components/page-states";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 
+const rangeSearch = z.union([
+  z.enum(["last-year", "all-time"]),
+  z
+    .number()
+    .int()
+    .min(1000)
+    .max(9999)
+    .transform((year) => rangeOfYear(year)),
+]);
 const expensesSearchSchema = expenseFiltersSchema.pick({ shop: true }).extend({
   tab: z.enum(EXPENSE_SCOPES).optional(),
-  range: z.enum(["last-year", "all-time"]).optional(),
+  range: z
+    .unknown()
+    .transform((value) => rangeSearch.safeParse(value).data)
+    .optional(),
 });
 const TAB_LABELS = {
   collection: "Collection",
@@ -35,7 +47,8 @@ function expensesViewOf(search: z.infer<typeof expensesSearchSchema>) {
 }
 
 export const Route = createFileRoute("/(app)/expenses")({
-  validateSearch: expensesSearchSchema,
+  // A function keeps links typed by the parsed range, not by the unknown value it accepts.
+  validateSearch: expensesSearchSchema.parse,
   loaderDeps: ({ search }) => expensesViewOf(search),
   loader: ({ context: { queryClient }, cause, deps: { tab, filters } }) =>
     preloadPage(cause, () => [
@@ -54,6 +67,7 @@ function RouteComponent(): ReactNode {
   const { currency, dateFormat, locale } = useUserPreferences();
   const search = Route.useSearch();
   const { tab, filters } = expensesViewOf(search);
+  const { range } = search;
   const filterOptionsQuery = useRead(expenses.filterOptions);
   const collectionQuery = useRead(expenses.collection, filters, { enabled: tab === "collection" });
   const ordersQuery = useRead(expenses.orders, filters, { enabled: tab === "orders" });
@@ -76,27 +90,48 @@ function RouteComponent(): ReactNode {
   );
   const clearFilters = useCallback((): void => {
     navigate({
-      search: { range: search.range, tab: tab === "collection" ? undefined : tab },
+      search: { range, tab: tab === "collection" ? undefined : tab },
       replace: true,
       resetScroll: false,
     });
-  }, [navigate, search.range, tab]);
+  }, [navigate, range, tab]);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const rangeToFocus = useRef<{ readonly range: ExpensesView["range"] } | null>(null);
+  const openYear = useCallback(
+    (year: number, { keyboard }: { readonly keyboard: boolean }): void => {
+      const opened = rangeOfYear(year);
+      rangeToFocus.current = keyboard ? { range: opened } : null;
+      setFilters({ range: opened, shop: search.shop });
+    },
+    [setFilters, search.shop],
+  );
+  useEffect(() => {
+    if (!rangeToFocus.current || rangeToFocus.current.range !== range) return;
+    rangeToFocus.current = null;
+    pageRef.current
+      ?.querySelector<HTMLElement>('[aria-label="Date range"] [aria-pressed="true"]')
+      ?.focus();
+  }, [range]);
   const setTab = useCallback(
     (nextTab: ExpenseScope): void => {
       navigate({
         search: {
-          range: search.range,
+          range,
           shop: search.shop,
           tab: nextTab === "collection" ? undefined : nextTab,
         },
         resetScroll: false,
       });
     },
-    [navigate, search.range, search.shop],
+    [navigate, range, search.shop],
   );
 
   return (
-    <div className="mx-auto flex max-w-[88rem] flex-col gap-8" aria-busy={activeQuery.isPending}>
+    <div
+      ref={pageRef}
+      className="mx-auto flex max-w-[88rem] flex-col gap-8"
+      aria-busy={activeQuery.isPending}
+    >
       <output className="sr-only" aria-live="polite">
         {activeQuery.isPending ? `Loading ${TAB_LABELS[tab]} expenses` : ""}
       </output>
@@ -105,7 +140,7 @@ function RouteComponent(): ReactNode {
 
       <div className="flex flex-col gap-6">
         <ExpensesFilters
-          filters={{ range: search.range, shop: search.shop }}
+          filters={{ range, shop: search.shop }}
           isLoading={filterOptionsQuery.isPending}
           shopOptions={filterOptionsQuery.data?.shopOptions ?? []}
           onChange={setFilters}
@@ -147,6 +182,7 @@ function RouteComponent(): ReactNode {
                   currency={currency}
                   locale={locale}
                   dateFormat={dateFormat}
+                  onOpenYear={openYear}
                 />
               ) : null}
             </TabsContent>
@@ -160,6 +196,7 @@ function RouteComponent(): ReactNode {
                   currency={currency}
                   locale={locale}
                   dateFormat={dateFormat}
+                  onOpenYear={openYear}
                 />
               ) : null}
             </TabsContent>
@@ -173,6 +210,7 @@ function RouteComponent(): ReactNode {
                   currency={currency}
                   locale={locale}
                   dateFormat={dateFormat}
+                  onOpenYear={openYear}
                 />
               ) : null}
             </TabsContent>

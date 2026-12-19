@@ -6,6 +6,7 @@ import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { KpiStrip } from "@/components/expenses/dashboard-shell";
 import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
+import type { OpenYear } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
 import { Breakdown } from "./breakdown";
 
@@ -17,6 +18,7 @@ export default function ShippingTab({
   currency,
   locale,
   dateFormat,
+  onOpenYear,
 }: {
   readonly data: ExpensesShippingResponse | undefined;
   readonly isLoading: boolean;
@@ -25,6 +27,7 @@ export default function ShippingTab({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
+  readonly onOpenYear: OpenYear;
 }): ReactNode {
   const paidOrdersSearch = {
     paid: true,
@@ -84,6 +87,7 @@ export default function ShippingTab({
         emptyMessage="No dated Shipping Spend."
         currency={currency}
         locale={locale}
+        onOpenYear={onOpenYear}
       />
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

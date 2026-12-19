@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { endOfYear, format, startOfYear, subYears } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -26,20 +27,32 @@ const RANGE_LABELS = {
 } satisfies Record<ExpenseRange, string>;
 
 export function rangeDates(
-  range: ExpenseRange,
+  range: ExpenseRange | number,
   today: Date = new Date(),
 ): Pick<ExpenseFilters, "dateStart" | "dateEnd"> {
   if (range === "all-time") return {};
-  const year = range === "last-year" ? subYears(today, 1) : today;
+  const year = yearOf(range, today);
   return {
     dateStart: format(startOfYear(year), "yyyy-MM-dd"),
     dateEnd: format(endOfYear(year), "yyyy-MM-dd"),
   };
 }
 
+function yearOf(range: Exclude<ExpenseRange, "all-time"> | number, today: Date): Date {
+  if (range === "this-year") return today;
+  if (range === "last-year") return subYears(today, 1);
+  return new Date(range, 0, 1);
+}
+
 export interface ExpensesView {
-  readonly range?: Exclude<ExpenseRange, "this-year">;
+  readonly range?: Exclude<ExpenseRange, "this-year"> | number;
   readonly shop?: string[];
+}
+
+export function rangeOfYear(year: number, today: Date = new Date()): ExpensesView["range"] {
+  if (year === today.getFullYear()) return undefined;
+  if (year === today.getFullYear() - 1) return "last-year";
+  return year;
 }
 
 interface ExpensesFiltersProps {
@@ -73,6 +86,8 @@ export function ExpensesFilters({
   onClear,
 }: ExpensesFiltersProps): ReactNode {
   const selectedShops = new Set(filters.shop);
+  const preset = EXPENSE_RANGES.find((range) => range === (filters.range ?? "this-year"));
+  const openedYear = preset ? undefined : String(filters.range);
   const hasShops = Boolean(filters.shop?.length);
 
   const handleRangeChange = (values: string[]): void => {
@@ -120,14 +135,17 @@ export function ExpensesFilters({
         <ToggleGroup
           variant="segmented"
           spacing={0.5}
-          value={[filters.range ?? "this-year"]}
+          value={[preset ?? String(filters.range)]}
           onValueChange={handleRangeChange}
           aria-label="Date range"
         >
           {EXPENSE_RANGES.map((range) => (
-            <ToggleGroupItem key={range} value={range}>
-              {RANGE_LABELS[range]}
-            </ToggleGroupItem>
+            <Fragment key={range}>
+              {range === "all-time" && openedYear ? (
+                <ToggleGroupItem value={openedYear}>{openedYear}</ToggleGroupItem>
+              ) : null}
+              <ToggleGroupItem value={range}>{RANGE_LABELS[range]}</ToggleGroupItem>
+            </Fragment>
           ))}
         </ToggleGroup>
       </Field>
