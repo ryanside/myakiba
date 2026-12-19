@@ -1111,6 +1111,35 @@ describe("a challenge", () => {
     expect(extension.tabs.has(101)).toBe(true);
   });
 
+  test("cancelled while storage forgets its tab shows nothing and closes the tab", async () => {
+    const stored = memoryValue<OwnedTab>(null);
+    let cancel = () => {};
+    const extension = fakeExtension({
+      pages: challengeOn([7]).pages,
+      ownedTab: {
+        load: stored.load,
+        save: async (next) => {
+          if (next === null) cancel();
+          return stored.save(next);
+        },
+      },
+    });
+    const run = extension.run([7]);
+    cancel = () => {
+      cancel = () => {};
+      extension.fetcher.cancel(run.key);
+    };
+    await extension.settle();
+
+    expect(extension.tabs.log).toEqual([
+      `create inactive ${ORIGINS.mfc}/`,
+      `update 101 ${ORIGINS.mfc}/item/7`,
+      "remove 101",
+    ]);
+    expect(extension.tabs.focused).toEqual([]);
+    expect(run.events.at(-1)).toEqual({ type: "done", reason: "cancelled" });
+  });
+
   test("left unsolved fails every queued item without opening another challenge", async () => {
     const extension = fakeExtension({ pages: challengeOn([7, 8, 9]).pages });
     const first = extension.run([7, 8]);
