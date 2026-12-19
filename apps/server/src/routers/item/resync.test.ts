@@ -13,6 +13,7 @@ import {
   entry_to_item,
   item,
   item_release,
+  list,
   order,
 } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
@@ -64,7 +65,14 @@ const db = await createTestDatabase();
 const { default: itemRouter } = await import("./index");
 const { default: mfcItemsRouter } = await import("../mfc-items/index");
 const { default: ordersRouter } = await import("../orders/index");
-const app = new Elysia({ prefix: "/api" }).use(itemRouter).use(mfcItemsRouter).use(ordersRouter);
+const { default: collectionRouter } = await import("../collection/index");
+const { default: listsRouter } = await import("../lists/index");
+const app = new Elysia({ prefix: "/api" })
+  .use(itemRouter)
+  .use(mfcItemsRouter)
+  .use(ordersRouter)
+  .use(collectionRouter)
+  .use(listsRouter);
 
 const fixtures = path.join(import.meta.dir, "../../../../../packages/mfc/fixtures");
 const fixture = (name: string) => Bun.file(path.join(fixtures, name)).text();
@@ -745,6 +753,61 @@ test("an Order fill and a refresh that moves one of its items to a later release
   ]);
   expect(await orderReleaseDate("order-1")).toBe("2018-12-20");
   expect(await selectedDates()).toEqual({ "c-1": null, "c-2": "2018-12-20" });
+});
+
+test("a delete of two items, a refresh that moves one of them and an add of the other and their Item to a List at once all finish", async () => {
+  const itemId = await upload(page98777);
+  const [stored] = await db.select({ id: item_release.id }).from(item_release);
+  await db
+    .insert(order)
+    .values({ id: "order-1", userId, title: "Preorder", releaseDate: "2018-11-15" });
+  await db.insert(collection).values([
+    { id: "c-1", userId, itemId, orderId: "order-1", status: "Ordered" },
+    { id: "c-2", userId, itemId, orderId: "order-1", status: "Ordered", releaseId: stored?.id },
+  ]);
+  await db.insert(list).values({ id: "list-1", userId, title: "Shelf" });
+  const write = (method: string, route: string, body: string) =>
+    app
+      .handle(
+        new Request(`http://localhost/api${route}`, {
+          method,
+          headers: { "x-test-user": userId, "content-type": "application/json" },
+          body,
+        }),
+      )
+      .then(answer);
+
+  const answers = await db.transaction(async (tx) => {
+    // KEY SHARE, as a List Member's insert takes on its target, holds back a delete of c-2 but not an add of it.
+    await tx
+      .select({ id: collection.id })
+      .from(collection)
+      .where(eq(collection.id, "c-2"))
+      .for("key share");
+    const deleted = write("DELETE", "/collection", JSON.stringify({ ids: ["c-1", "c-2"] }));
+    await requestsWaitingOnLocks(1);
+    const refreshing = resync(derivedRescheduledPage);
+    await requestsWaitingOnLocks(2);
+    const added = write(
+      "PUT",
+      "/lists/targets",
+      JSON.stringify({
+        listIds: ["list-1"],
+        targets: [
+          { type: "collectionItem", id: "c-2" },
+          { type: "item", id: itemId },
+        ],
+      }),
+    );
+    await requestsWaitingOnLocks(3);
+    return { all: Promise.all([deleted, refreshing, added]) };
+  });
+
+  expect(await answers.all).toEqual([
+    { status: 200, body: "Collection item(s) deleted successfully" },
+    refreshed("refreshed"),
+    { status: 404, body: "List or selection not found" },
+  ]);
 });
 
 describe("who may refresh an Item", () => {
