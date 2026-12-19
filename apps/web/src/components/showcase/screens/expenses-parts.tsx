@@ -16,6 +16,7 @@ const RANGE_LABELS = {
 const SCOPES = ["Collection", "Orders", "Shipping"] as const;
 
 const COLLECTION_CENTS_BY_MONTH = [
+  25_564, 34_139, 21_370, 59_728, 29_884, 38_459, 25_592, 46_973, 34_107, 55_488, 38_450, 68_271,
   38_427, 42_732, 29_866, 72_591, 34_112, 46_955, 29_917, 59_738, 42_700, 63_984, 42_677, 93_939,
   42_654, 51_229, 38_460, 102_431, 42_705, 55_452, 38_414, 76_869, 51_197, 81_115, 55_540, 111_023,
 ];
@@ -25,14 +26,16 @@ const MONTHS = COLLECTION_CENTS_BY_MONTH.map((spend, index) => ({ index, spend }
 type MonthSpend = (typeof MONTHS)[number];
 
 export const MONTHS_IN = {
-  "this-year": MONTHS.slice(12),
-  "last-year": MONTHS.slice(0, 12),
-} satisfies Partial<Record<Range, readonly MonthSpend[]>>;
+  "this-year": MONTHS.slice(24),
+  "last-year": MONTHS.slice(12, 24),
+  "all-time": MONTHS,
+} satisfies Record<Range, readonly MonthSpend[]>;
 
 export const SPEND_IN = {
   "this-year": 931_642,
   "last-year": 745_219,
-} satisfies Record<keyof typeof MONTHS_IN, number>;
+  "all-time": 2_272_827,
+} satisfies Record<Range, number>;
 
 export function RangePresets({ active }: { readonly active: Range }) {
   return (
@@ -102,10 +105,22 @@ export function MonthlyBars({
   readonly maxLabels: number;
   readonly now: Date;
 }) {
-  const ticks = ticksUpTo(Math.max(...months.map((m) => m.spend)));
+  const firstYear = now.getFullYear() - 2;
+  const byYear = months.length > 12;
+  const bars = byYear
+    ? [...Map.groupBy(months, (m) => Math.floor(m.index / 12))].map(([year, inYear]) => ({
+        key: year,
+        spend: inYear.reduce((sum, m) => sum + m.spend, 0),
+        label: String(firstYear + year),
+      }))
+    : months.map((m) => ({
+        key: m.index,
+        spend: m.spend,
+        label: format(new Date(firstYear + Math.floor(m.index / 12), m.index % 12), "MMM"),
+      }));
+  const ticks = ticksUpTo(Math.max(...bars.map((bar) => bar.spend)));
   const top = ticks.at(-1) ?? 1;
-  const firstYear = now.getFullYear() - 1;
-  const every = Math.ceil(months.length / maxLabels);
+  const every = Math.ceil(bars.length / maxLabels);
   return (
     <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-2 pt-1.5 text-xs text-muted-foreground tabular-nums">
       <div className="flex flex-col-reverse justify-between">
@@ -124,12 +139,12 @@ export function MonthlyBars({
           />
         ))}
         <div className="absolute inset-0 flex items-end [mask-image:linear-gradient(to_bottom,#000_20%,transparent_105%)]">
-          {months.map((m, i) => (
-            <div key={m.index} className="flex h-full flex-1 items-end justify-center">
+          {bars.map((bar, i) => (
+            <div key={bar.key} className="flex h-full flex-1 items-end justify-center">
               <div
                 data-bar
-                className="w-4/5 rounded-t-[2px] bg-(--chart-1)"
-                style={{ height: `${(m.spend / top) * 100}%`, "--i": i } as CSSProperties}
+                className={cn("w-4/5 rounded-t-[2px] bg-(--chart-1)", byYear && "max-w-24")}
+                style={{ height: `${(bar.spend / top) * 100}%`, "--i": i } as CSSProperties}
               />
             </div>
           ))}
@@ -137,11 +152,9 @@ export function MonthlyBars({
       </div>
       <div />
       <div className="flex">
-        {months.map((m, i) => (
-          <span key={m.index} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
-            {(months.length - 1 - i) % every === 0
-              ? format(new Date(firstYear + Math.floor(m.index / 12), m.index % 12), "MMM")
-              : null}
+        {bars.map((bar, i) => (
+          <span key={bar.key} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
+            {(bars.length - 1 - i) % every === 0 ? bar.label : null}
           </span>
         ))}
       </div>
