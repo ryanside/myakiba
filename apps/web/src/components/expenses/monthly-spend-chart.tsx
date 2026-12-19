@@ -71,7 +71,7 @@ function YearDoor({
     >
       <rect
         x={x - 22}
-        y={y - 3}
+        y={y - 7}
         width={44}
         height={22}
         rx={6}
