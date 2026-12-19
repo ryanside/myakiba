@@ -79,7 +79,7 @@ export function Screen({ now }: { readonly now: Date }) {
         <KpiStrip />
         <div className="relative -mx-3 flex h-[280px] flex-col">
           <div className={cn("relative grow overflow-hidden rounded-2xl p-3", DATA_LAYER)}>
-            <MonthlyBars months={MONTHS_IN[RANGE]} byYear maxLabels={18} now={now} />
+            <MonthlyBars months={MONTHS_IN[RANGE]} maxLabels={18} now={now} />
           </div>
         </div>
         <ShopsAndCategories />

@@ -34,7 +34,7 @@ function shownPresets(container: HTMLElement): string[] {
   return [...container.querySelectorAll("[data-target]")].map((preset) => preset.textContent ?? "");
 }
 
-test("the demo and the Expenses screen show the page's presets, monthly bars on This year and yearly bars on All time, and ask the server nothing", () => {
+test("the demo and the Expenses screen show the page's presets and its monthly bars, and ask the server nothing", () => {
   const fetchSpy = spyOn(globalThis, "fetch");
   const presets = pagePresets();
   expect(presets).toEqual(["This year", "Last year", "All time"]);
@@ -46,10 +46,9 @@ test("the demo and the Expenses screen show the page's presets, monthly bars on 
 
   const page = render(<Screen now={new Date(2031, 5, 15)} />);
   expect(shownPresets(page.container)).toEqual(presets);
-  expect(page.container.querySelectorAll("[data-bar]").length).toBe(3);
-  for (const year of ["2029", "2030", "2031"]) {
-    expect(page.container.textContent).toContain(year);
-  }
+  expect(page.container.querySelectorAll("[data-bar]").length).toBe(36);
+  expect(page.container.textContent).toContain("Feb 29");
+  expect(page.container.textContent).toContain("Dec 31");
 
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
