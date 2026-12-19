@@ -89,7 +89,7 @@ type PositionOrderMove = Command<PositionOrderInput, unknown, ApiFailure | Stale
 
 /**
  * A move of items within one ordered list. It patches the list's cache at once, and the list
- * refetches once no move of it is still saving. Until then the list shows what the server
+ * refetches once no move of it is still saving, saved or failed. Until then the list shows what the server
  * answered with every move still saving applied, through a refetch or another move's failure.
  */
 export function positionOrderCommand<const F extends WritableFamily>({
@@ -106,6 +106,10 @@ export function positionOrderCommand<const F extends WritableFamily>({
   readonly failureTitle: string;
 }): PositionOrderMove {
   const moveKey = hashKey(queryKey);
+  const invalidatedBySave: readonly RefetchKey<F>[] = [
+    { queryKey, exact: true, refetchType: "none" },
+    ...additionalInvalidations,
+  ];
   const show = (queryClient: QueryClient, list: ListMoves) => {
     if (list.server)
       queryClient.setQueryData(queryKey, withMoves(list.server, savingIntents(list)));
@@ -126,7 +130,7 @@ export function positionOrderCommand<const F extends WritableFamily>({
   };
   return defineCommand<PositionOrderInput, unknown, ApiFailure | StalePositionOrder, F>({
     invalidates: [family],
-    refetchKeys: () => [{ queryKey, exact: true, refetchType: "none" }, ...additionalInvalidations],
+    refetchBy: "caller",
     persist,
     optimistic: async (queryClient, intent) => {
       const list = listMovesOf(queryClient).get(moveKey) ?? watch(queryClient);
@@ -155,10 +159,12 @@ export function positionOrderCommand<const F extends WritableFamily>({
     saved: async (queryClient, intent) => {
       const list = listMovesOf(queryClient).get(moveKey);
       const move = list?.moves.find((pending) => pending.intent === intent && pending.saving);
-      if (!list?.server || !move) return;
-      move.saving = false;
-      list.server = withMoves(list.server, [intent]);
-      show(queryClient, list);
+      if (list?.server && move) {
+        move.saving = false;
+        list.server = withMoves(list.server, [intent]);
+        show(queryClient, list);
+      }
+      await Promise.all(invalidatedBySave.map((filter) => queryClient.invalidateQueries(filter)));
     },
     settled: (queryClient, intent) => {
       const listMoves = listMovesOf(queryClient);
