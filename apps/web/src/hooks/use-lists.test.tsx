@@ -466,7 +466,7 @@ describe("position order saves", () => {
     act(() => {
       server.heldSaves[0]?.();
     });
-    await waitFor(() => expect(shownIn("first")).toEqual(["a", "b", "c"]));
+    await waitFor(() => expect(shownIn("first")).toEqual(["b", "a", "c"]));
     server.failSaves = false;
     await act(async () => {
       server.heldSaves[1]?.();

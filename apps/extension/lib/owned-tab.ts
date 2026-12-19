@@ -12,6 +12,7 @@ import type { Requester, TabContext } from "./queue";
 import { remembered } from "./session-value";
 import type { SessionValue } from "./session-value";
 import type { Tab, Tabs } from "./tabs";
+import { THROTTLE } from "./throttle";
 import type { HoldTurn, Throttle, TurnFailure } from "./throttle";
 
 /**
@@ -31,8 +32,6 @@ export type OwnedTab = z.output<typeof ownedTabSchema>;
 const POLL_MS = 50;
 /** Firefox may call a tab complete on the page it showed before, for a moment before its load starts. */
 const LOAD_START_MS = 2000;
-/** The extension cannot stop a load in a tab the user took, so the turn waits for it, up to this long after it started. */
-const CLAIMED_LOAD_MS = 2 * 60_000;
 
 export function inContext(tab: Tab, context: TabContext): boolean {
   return (
@@ -243,7 +242,8 @@ export function ownedTab(deps: {
     ended: (tab: Tab) => boolean,
     holdUntil: HoldTurn,
   ): Promise<void> {
-    const until = startedAt + CLAIMED_LOAD_MS;
+    // The extension cannot stop a load in a tab the user took, so the turn waits for it, as long as the throttle booked.
+    const until = startedAt + THROTTLE.heldLoadMs;
     const stillLoading = async () => {
       const tab = await tabs.get(tabId);
       return tab.isOk() && !ended(tab.value);
@@ -322,6 +322,31 @@ export function ownedTab(deps: {
       claimed.add(tabId);
       await record.ready();
       return forget(tabId);
+    },
+
+    /**
+     * Storage forgets the tab before the browser shows it, so a worker stopped meanwhile leaves it to the user. A show
+     * the browser refuses, or one stopped while storage forgot the tab, keeps the tab the extension's, to close once it
+     * can. A failure to keep it replaces the show's own.
+     */
+    async show(
+      tabId: number,
+      signal: AbortSignal,
+    ): Promise<
+      Result<Tab | undefined, TabEditRefused | MfcLoadTimedOut | SessionStorageUnavailable>
+    > {
+      await record.ready();
+      const forgotten = await forget(tabId);
+      const shown = signal.aborted
+        ? Result.err(stopped())
+        : await tabs.update(tabId, { active: true });
+      if (shown.isOk()) {
+        claimed.add(tabId);
+        return forgotten.map(() => shown.value);
+      }
+      if (claimed.has(tabId)) return shown;
+      const kept = await record.set({ state: "landed", tabId });
+      return kept.andThen(() => shown);
     },
 
     release,

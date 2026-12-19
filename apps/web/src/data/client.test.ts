@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
-import { QueryClient } from "@tanstack/react-query";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Result } from "better-result";
-import { defineCommand, preload, preloadPage, rootedRead } from "./client";
+import { createElement } from "react";
+import type { ReactNode } from "react";
+import { defineCommand, preload, preloadPage, rootedRead, useResourceMutation } from "./client";
+import type { Command } from "./client";
 import { orders } from "./resources/orders";
 import { wishlist } from "./resources/wishlist";
 
@@ -128,4 +132,172 @@ test("a route waits for its preloads on a hover, starts them on a navigation and
   finishLoad();
   await hover;
   expect(hoverSettled).toBe(true);
+});
+
+type Flags = { readonly c1: boolean; readonly c2: boolean };
+type Flag = keyof Flags;
+const FLAGS_KEY = ["resource", "wishlist", "flags"] as const;
+
+afterEach(cleanup);
+
+function flagServer() {
+  let server: Flags = { c1: false, c2: false };
+  const held: ((outcome: "saved" | "failed") => void)[] = [];
+  const queryClient = new QueryClient();
+  new QueryObserver(queryClient, {
+    queryKey: FLAGS_KEY,
+    queryFn: async () => server,
+  }).subscribe(() => {});
+  return {
+    queryClient,
+    held,
+    shown: () => queryClient.getQueryData<Flags>(FLAGS_KEY),
+    server: () => server,
+    persist: async (flag: Flag): Promise<Result<null, Error>> => {
+      const outcome = await new Promise<"saved" | "failed">((resolve) => {
+        held.push(resolve);
+      });
+      if (outcome === "failed") return Result.err(new Error("The server refused the write."));
+      server = { ...server, [flag]: true };
+      return Result.ok(null);
+    },
+    patch: async (client: QueryClient, flag: Flag) => {
+      await client.cancelQueries({ queryKey: FLAGS_KEY, exact: true });
+      const previous = client.getQueryData<Flags>(FLAGS_KEY);
+      client.setQueryData<Flags>(FLAGS_KEY, (old) => old && { ...old, [flag]: true });
+      return Result.ok(() => {
+        client.setQueryData(FLAGS_KEY, previous);
+      });
+    },
+    writer: <Failure extends Error>(command: Command<Flag, null, Failure>) =>
+      renderHook(() => useResourceMutation(command), {
+        wrapper: ({ children }: { readonly children: ReactNode }) =>
+          createElement(QueryClientProvider, { client: queryClient }, children),
+      }).result,
+  };
+}
+
+async function failBoth(
+  flags: ReturnType<typeof flagServer>,
+  run: (flag: Flag) => Promise<Result<null, Error>>,
+) {
+  await waitFor(() => expect(flags.shown()).toEqual({ c1: false, c2: false }));
+  let both: Promise<Result<null, Error>[]> = Promise.resolve([]);
+  act(() => {
+    both = Promise.all([run("c1"), run("c2")]);
+  });
+  await waitFor(() => expect(flags.held).toHaveLength(2));
+  let saved: Result<null, Error>[] = [];
+  await act(async () => {
+    flags.held[0]?.("failed");
+    flags.held[1]?.("failed");
+    saved = await both;
+  });
+  return saved.map((result) => (result.isOk() ? "saved" : "failed"));
+}
+
+test("two optimistic writes that overlap and both fail leave what the server has", async () => {
+  const flags = flagServer();
+  const writer = flags.writer(
+    defineCommand({ invalidates: ["wishlist"], persist: flags.persist, optimistic: flags.patch }),
+  );
+
+  const saved = await failBoth(flags, (flag) => writer.current.run(flag));
+
+  expect({ saved, shown: flags.shown() }).toEqual({
+    saved: ["failed", "failed"],
+    shown: flags.server(),
+  });
+});
+
+test("an optimistic patch that throws halfway leaves what the server has", async () => {
+  const quiet = spyOn(console, "error").mockImplementation(() => {});
+  const flags = flagServer();
+  const writer = flags.writer(
+    defineCommand({
+      invalidates: ["wishlist"],
+      persist: flags.persist,
+      optimistic: async (client: QueryClient, flag: Flag) => {
+        client.setQueryData<Flags>(FLAGS_KEY, (old) => old && { ...old, [flag]: true });
+        throw new Error("The patch broke halfway.");
+      },
+    }),
+  );
+  await waitFor(() => expect(flags.shown()).toEqual({ c1: false, c2: false }));
+
+  let saved: Result<null, Error> = Result.ok(null);
+  await act(async () => {
+    saved = await writer.current.run("c1");
+  });
+  quiet.mockRestore();
+
+  expect({ failed: saved.isErr(), shown: flags.shown() }).toEqual({
+    failed: true,
+    shown: flags.server(),
+  });
+});
+
+test("a failure toast that throws still refetches and settles each write", async () => {
+  const quiet = spyOn(console, "error").mockImplementation(() => {});
+  const flags = flagServer();
+  const settled: Flag[] = [];
+  const writer = flags.writer(
+    defineCommand({
+      invalidates: ["wishlist"],
+      refetchBy: "settled",
+      persist: flags.persist,
+      optimistic: flags.patch,
+      failureToast: () => {
+        throw new Error("The toast broke.");
+      },
+      settled: (_client: QueryClient, flag: Flag) => {
+        settled.push(flag);
+      },
+    }),
+  );
+
+  const saved = await failBoth(flags, (flag) => writer.current.run(flag));
+  quiet.mockRestore();
+
+  expect({ saved, shown: flags.shown(), settled: settled.toSorted() }).toEqual({
+    saved: ["failed", "failed"],
+    shown: flags.server(),
+    settled: ["c1", "c2"],
+  });
+});
+
+test("a failure refetch that throws still settles the write", async () => {
+  const quiet = spyOn(console, "error").mockImplementation(() => {});
+  const flags = flagServer();
+  const settled: Flag[] = [];
+  const writer = flags.writer(
+    defineCommand({
+      invalidates: ["wishlist"],
+      persist: flags.persist,
+      optimistic: flags.patch,
+      settled: (_client: QueryClient, flag: Flag) => {
+        settled.push(flag);
+      },
+    }),
+  );
+  await waitFor(() => expect(flags.shown()).toEqual({ c1: false, c2: false }));
+  const stopBreaking = flags.queryClient.getQueryCache().subscribe((event) => {
+    if (event.type === "updated" && event.action.type === "invalidate")
+      throw new Error("A cache listener broke.");
+  });
+
+  let saving: Promise<Result<null, Error>> = Promise.resolve(Result.ok(null));
+  act(() => {
+    saving = writer.current.run("c1");
+  });
+  await waitFor(() => expect(flags.held).toHaveLength(1));
+  let saved: Result<null, Error> = Result.ok(null);
+  await act(async () => {
+    flags.held[0]?.("failed");
+    saved = await saving;
+  });
+  stopBreaking();
+  quiet.mockRestore();
+
+  expect({ failed: saved.isErr(), settled }).toEqual({ failed: true, settled: ["c1"] });
 });

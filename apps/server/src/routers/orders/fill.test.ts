@@ -7,7 +7,7 @@ import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
 
-const { collection, item, order } = figureSchema;
+const { collection, item, item_release, order } = figureSchema;
 
 initLogger({ enabled: false });
 
@@ -210,22 +210,30 @@ async function waitForLockWaits(count: number) {
   for (;;) {
     const [waiting] = await db.execute<{ count: number }>(
       sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND query ILIKE 'select%for no key update%'`,
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
     );
     if (waiting && waiting.count >= count) return;
     await Bun.sleep(10);
   }
 }
 
-test("an Order fill and a fill of its items, each given in reverse id order, both finish", async () => {
+async function holdingALockOn(id: string) {
   const locked = Promise.withResolvers<null>();
   const release = Promise.withResolvers<null>();
   const holding = db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM collection WHERE id = 'c-2' FOR UPDATE`);
+    await tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`);
     locked.resolve(null);
     await release.promise;
   });
   await locked.promise;
+  return async () => {
+    release.resolve(null);
+    await holding;
+  };
+}
+
+test("an Order fill and a fill of its items, each given in reverse id order, both finish", async () => {
+  const release = await holdingALockOn("c-2");
 
   const orders = fill({
     orderIds: ["order-2", "order-1"],
@@ -236,8 +244,7 @@ test("an Order fill and a fill of its items, each given in reverse id order, bot
     fill: { field: "notes", value: "Checked" },
   });
   await waitForLockWaits(2);
-  release.resolve(null);
-  await holding;
+  await release();
 
   expect(await Promise.all([orders, items])).toEqual([
     FILLED,
@@ -252,5 +259,49 @@ test("an Order fill and a fill of its items, each given in reverse id order, bot
     { id: "c-1", shippingMethod: "DHL", notes: "Checked" },
     { id: "c-2", shippingMethod: "DHL", notes: "Checked" },
     { id: "c-3", shippingMethod: "DHL", notes: "Checked" },
+  ]);
+});
+
+test("an Order fill and an edit that gives one of its items a later release at once both finish", async () => {
+  const later = "00000000-0000-0000-0000-000000000001";
+  await db
+    .insert(item_release)
+    .values({ id: later, itemId: "item-1", date: "2027-06-01", datePrecision: "day" });
+  const release = await holdingALockOn("c-1");
+
+  const orders = fill({ orderIds: ["order-1"], fill: { field: "shippingMethod", value: "DHL" } });
+  await waitForLockWaits(1);
+  const edited = put("/collection/c-2", {
+    status: "Shipped",
+    count: 1,
+    score: "0",
+    price: 0,
+    shop: "",
+    orderDate: null,
+    paymentDate: null,
+    shippingDate: null,
+    collectionDate: null,
+    shippingMethod: "DHL",
+    tags: [],
+    notes: "",
+    releaseId: later,
+    condition: "New",
+  });
+  await waitForLockWaits(2);
+  await release();
+
+  expect({ orders: await orders, edited: await edited }).toMatchObject({
+    orders: FILLED,
+    edited: { status: 200 },
+  });
+  const { orders: orderRows, items } = await readState();
+  expect(orderRows.find(({ id }) => id === "order-1")?.releaseDate).toBe("2027-06-01");
+  expect(
+    items
+      .filter(({ orderId }) => orderId === "order-1")
+      .map(({ id, shippingMethod, releaseId }) => ({ id, shippingMethod, releaseId })),
+  ).toEqual([
+    { id: "c-1", shippingMethod: "DHL", releaseId: null },
+    { id: "c-2", shippingMethod: "DHL", releaseId: later },
   ]);
 });
