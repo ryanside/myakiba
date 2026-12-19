@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { ExpensesFilters } from "@/components/expenses/filters";
 import { Screen } from "@/components/showcase/screens/expenses";
 import { usd } from "@/components/showcase/screens/expenses-panel";
-import { MONTHS_IN, SPEND_IN } from "@/components/showcase/screens/expenses-parts";
+import { MonthlyBars, MONTHS_IN, SPEND_IN } from "@/components/showcase/screens/expenses-parts";
 import { CATEGORIES, ITEM_COUNT, SHOPS } from "@/components/showcase/screens/expenses-shops";
 import { isAnchor } from "@/components/stageshow/kit/measure";
 import { ExpensesPresetsDemo, script } from ".";
@@ -42,7 +42,17 @@ function monthLabels(container: HTMLElement): string[] {
   return [...(chart?.lastElementChild?.children ?? [])].map((label) => label.textContent ?? "");
 }
 
-const THIS_YEAR_SPEND = MONTHS_IN["this-year"].reduce((sum, month) => sum + month.spend, 0);
+function barHeights(container: HTMLElement): number[] {
+  return [...container.querySelectorAll<HTMLElement>("[data-bar]")].map((bar) =>
+    Number.parseFloat(bar.style.height),
+  );
+}
+
+function spendOf(months: readonly { readonly spend: number }[]): number {
+  return months.reduce((sum, month) => sum + month.spend, 0);
+}
+
+const THIS_YEAR_SPEND = spendOf(MONTHS_IN["this-year"]);
 
 test("the demo and the Expenses screen show the page's presets and its monthly bars, and ask the server nothing", () => {
   const fetchSpy = spyOn(globalThis, "fetch");
@@ -76,20 +86,23 @@ test("the demo and the Expenses screen show the page's presets and its monthly b
   fetchSpy.mockRestore();
 });
 
-test("the demo rests on This year and its cursor clicks Last year, then This year, never All time", async () => {
+async function clicksOf(layout: "wide" | "compact"): Promise<{
+  readonly clicked: (string | undefined)[];
+  readonly selected: (string | undefined)[];
+}> {
   const demo = render(<ExpensesPresetsDemo theme="dark" />);
-  expect(demo.container.textContent).toContain(usd(SPEND_IN["this-year"]));
   const labelOf = new Map(
     [...demo.container.querySelectorAll<HTMLElement>("[data-target]")].map((preset) => [
       preset.dataset.target,
       preset.textContent ?? "",
     ]),
   );
+  cleanup();
 
   const clicked: (string | undefined)[] = [];
   const selected: (string | undefined)[] = [];
   const act: Parameters<typeof script>[0] = {
-    layout: "wide",
+    layout,
     signal: new AbortController().signal,
     wait: async () => {},
     moveCursor: async () => {},
@@ -110,14 +123,62 @@ test("the demo rests on This year and its cursor clicks Last year, then This yea
     place: () => {},
   };
   await script(act);
+  return { clicked, selected };
+}
 
-  expect(clicked).toEqual(["Last year", "This year"]);
-  expect(selected).toEqual(clicked);
+test("the demo rests on This year and its cursor clicks Last year, then All time, then This year", async () => {
+  const demo = render(<ExpensesPresetsDemo theme="dark" />);
+  expect(demo.container.textContent).toContain(usd(SPEND_IN["this-year"]));
+  expect(demo.container.querySelectorAll("[data-bar]").length).toBe(12);
+  cleanup();
+
+  for (const layout of ["wide", "compact"] as const) {
+    const { clicked, selected } = await clicksOf(layout);
+    expect(clicked).toEqual(["Last year", "All time", "This year"]);
+    expect(selected).toEqual(clicked);
+  }
+});
+
+test("under reduced motion the demo holds still on This year", () => {
+  localStorage.setItem("appearance:reduceMotion", "true");
+  try {
+    const demo = render(<ExpensesPresetsDemo theme="dark" />);
+    expect(demo.container.textContent).toContain(usd(SPEND_IN["this-year"]));
+    expect(demo.container.querySelectorAll("[data-bar]").length).toBe(12);
+  } finally {
+    localStorage.removeItem("appearance:reduceMotion");
+  }
+});
+
+test("All time draws one bar per year, and its last two years are the This year and Last year bars added up", () => {
+  const thisYear = spendOf(MONTHS_IN["this-year"]);
+  const lastYear = spendOf(MONTHS_IN["last-year"]);
+  const firstYear = spendOf(MONTHS_IN["all-time"]) - thisYear - lastYear;
+
+  for (const maxLabels of [12, 6]) {
+    const chart = render(
+      <MonthlyBars
+        months={MONTHS_IN["all-time"]}
+        maxLabels={maxLabels}
+        now={new Date(2031, 5, 15)}
+      />,
+    );
+    expect(monthLabels(chart.container)).toEqual(["2029", "2030", "2031"]);
+    const [first = 0, last = 0, current = 0] = barHeights(chart.container);
+    expect(current / last).toBeCloseTo(thisYear / lastYear, 9);
+    expect(first / last).toBeCloseTo(firstYear / lastYear, 9);
+    cleanup();
+  }
+
+  expect(SPEND_IN["all-time"]).toBeGreaterThanOrEqual(firstYear + lastYear + thisYear);
+  expect(SPEND_IN["all-time"]).toBeGreaterThanOrEqual(
+    SPEND_IN["this-year"] + SPEND_IN["last-year"],
+  );
 });
 
 test("each range's Spend headline is at least the Collection Spend its bars add up to", () => {
-  for (const range of ["this-year", "last-year"] as const) {
-    const collectionSpend = MONTHS_IN[range].reduce((sum, month) => sum + month.spend, 0);
+  for (const range of ["this-year", "last-year", "all-time"] as const) {
+    const collectionSpend = spendOf(MONTHS_IN[range]);
     expect(SPEND_IN[range]).toBeGreaterThanOrEqual(collectionSpend);
   }
 });

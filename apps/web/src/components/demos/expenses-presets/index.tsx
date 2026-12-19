@@ -19,7 +19,7 @@ const OFFSTAGE_CURSOR = {
   compact: { x: 180, y: 500 },
 } as const satisfies Record<Layout, Point>;
 
-const CLICKS = ["last-year", "this-year"] as const satisfies readonly S["range"][];
+const CLICKS = ["last-year", "all-time", "this-year"] as const satisfies readonly S["range"][];
 
 export async function script(a: Act<S>): Promise<void> {
   await a.wait(1800);
