@@ -209,9 +209,7 @@ export function usePickIntake({
       return saved.mapError((failed) => pickFailureOf(failed.cause));
     },
   };
-  const addToDraft = useEffectEvent((itemIds: readonly string[]) => {
-    onSaved(itemIds);
-  });
+  const addToDraft = useEffectEvent(onSaved);
   useEffect(() => toDraft.receive((itemIds) => addToDraft(itemIds)), [toDraft]);
   // A pull never rejects, so starting it from a listener loses nothing.
   const pull = useEffectEvent(() => {

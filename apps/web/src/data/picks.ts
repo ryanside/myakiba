@@ -166,7 +166,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const { locks } = deps;
     if (locks === undefined || owned.has(mfcItemId)) return Promise.resolve(true);
     const granted = Promise.withResolvers<boolean>();
-    // Holds the lock until `disown` releases it or the tab closes. It never rejects.
+    // Holds the lock until `release` lets it go or the tab closes. It never rejects.
     const hold = async () => {
       try {
         await locks.request(`${PICKS_LOCK}:${mfcItemId}`, { ifAvailable: true }, async (lock) => {
@@ -211,7 +211,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const row = held.get(pick.mfcItemId)?.row;
     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
     if (!(await own(pick.mfcItemId))) return false;
-    // The tab that held the Item may have settled the capture and closed while the lock was asked for.
     if (settled.get(pick.captureId) === undefined) return true;
     release(pick.mfcItemId);
     return false;
@@ -320,7 +319,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       };
     },
     rows: () => rows,
-    /** Whether the extension's last answer to a take said it stopped. A take it never answers changes nothing. */
+    /** Whether the extension's last answer to a take said it stopped. */
     stopped: () => stopped,
     /** Whether a take has been answered or timed out yet, so the page stops waiting for picks. */
     answered: () => answered,
