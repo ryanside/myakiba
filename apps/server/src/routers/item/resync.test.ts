@@ -884,6 +884,32 @@ describe("Item Refresh stores pictures only while the owner's ledger is under 2 
     expect(Number(used?.bytes)).toBe(QUOTA);
   });
 
+  test("a refresh that fails after storing its picture keeps the picture's ledger row and object", async () => {
+    await upload(page98777, JPEG);
+    const { item: imported } = await itemRows();
+    const key = `items/${new Bun.CryptoHasher("sha256").update(PNG).digest("hex")}.png`;
+    await db.execute(
+      "CREATE FUNCTION fail_item_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected Item update failure'; END $$",
+    );
+    await db.execute(
+      "CREATE TRIGGER fail_item_update BEFORE UPDATE ON item FOR EACH ROW EXECUTE FUNCTION fail_item_update()",
+    );
+    try {
+      expect(await resync(derivedRetitledPage, PNG)).toEqual({
+        status: 500,
+        body: "Failed to request item refresh",
+      });
+    } finally {
+      await db.execute("DROP TRIGGER fail_item_update ON item");
+      await db.execute("DROP FUNCTION fail_item_update()");
+    }
+
+    expect(await ledger.rowsOf(userId)).toContainEqual({ key, bytes: PNG.byteLength });
+    expect(store.objects.has(key)).toBe(true);
+    const { item: row } = await itemRows();
+    expect(row).toMatchObject({ title: imported?.title, imageKey: imported?.imageKey });
+  });
+
   test("an over-quota refresh keeps the Item's picture", async () => {
     await upload(page98777, JPEG);
     const { item: imported } = await itemRows();
