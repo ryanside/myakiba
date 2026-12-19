@@ -17,6 +17,11 @@ export const THROTTLE = {
   maxPauseMs: 5 * 60_000,
   /** How long a load may still run in its tab after it timed out, since the tab hears of it last. */
   graceMs: 5000,
+  /**
+   * How long after it starts a load in a tab the extension can no longer stop may run: one the user took, or any a stopped
+   * worker left loading. It must cover the longest a turn's work holds it.
+   */
+  heldLoadMs: 2 * 60_000,
   inRowMs: 10 * 60_000,
 } as const;
 
@@ -109,9 +114,13 @@ export function createThrottle(deps: {
       }
       const untilFree = Math.max(current.nextPageAt, current.pausedUntil) - now;
       if (untilFree <= 0) {
-        // Booked to the latest this load can end, so a worker that stops mid-load leaves the next one waiting it out.
+        // Booked to the latest this load can end, as one that starts by its timeout and then cannot be stopped, so a
+        // worker that stops mid-load leaves the next one waiting it out. The end of the turn books its real end.
         await bookTurn(
-          (latest, at) => ({ ...latest, nextPageAt: gapAfter(at + timeoutMs + THROTTLE.graceMs) }),
+          (latest, at) => ({
+            ...latest,
+            nextPageAt: gapAfter(at + timeoutMs + THROTTLE.heldLoadMs),
+          }),
           "the start of an MFC page load",
         );
         return Result.ok();
@@ -194,9 +203,10 @@ export function createThrottle(deps: {
         );
       };
       const stopped = new MfcLoadTimedOut({ timeoutMs });
+      // A work that throws before it returns a promise fails its load as a rejection does, so the turn still ends.
       const running: Promise<Result<T, E | MfcLoadTimedOut>> = signal.aborted
         ? Promise.resolve(Result.err(stopped))
-        : work(timeout, holdUntil);
+        : Promise.try(() => work(timeout, holdUntil));
       // The next turn waits for this load to end, not for its end to be booked. A defect at the end is reported here,
       // once, so it fails no later load and is never left unhandled.
       const settled = (async () => {
@@ -255,10 +265,15 @@ export function createThrottle(deps: {
 
 export type Throttle = ReturnType<typeof createThrottle>;
 
+/** The latest time a Date can hold. A longer Retry-After halts until then, since the throttle can book no later time. */
+const LATEST_TIME = 8.64e15;
+
 export function parseRetryAfter(header: string | null, now: number): number | null {
   if (header === null) return null;
   const seconds = Number(header);
-  if (header.trim() !== "" && Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  if (header.trim() !== "" && Number.isFinite(seconds)) {
+    return Math.max(0, Math.min(seconds * 1000, LATEST_TIME - now));
+  }
   const date = Date.parse(header);
   return Number.isNaN(date) ? null : Math.max(0, date - now);
 }

@@ -3,8 +3,15 @@ import { Panic, Result } from "better-result";
 import { fakeClock, memoryValue } from "../test/fake-browser";
 import { MfcQueueHalted } from "./errors/mfc-queue-halted";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
-import { OPEN_THROTTLE, THROTTLE, createThrottle, parseRetryAfter } from "./throttle";
-import type { Throttle, TurnFailure } from "./throttle";
+import { sessionValue } from "./session-value";
+import {
+  OPEN_THROTTLE,
+  THROTTLE,
+  createThrottle,
+  parseRetryAfter,
+  throttleStateSchema,
+} from "./throttle";
+import type { Throttle, ThrottleState, TurnFailure } from "./throttle";
 
 const START = 1_000_000;
 const MINUTE = 60_000;
@@ -315,6 +322,65 @@ describe("a throttle turn", () => {
     expect(answer).toMatchObject({ status: "ok", value: 7 });
   });
 
+  test("whose work throws before it returns a promise answers that error and lets the next load run", async () => {
+    const { clock, throttle } = turns();
+    const broke = new Error("the work broke");
+
+    await expect(
+      throttle.load(
+        new AbortController().signal,
+        () => {
+          throw broke;
+        },
+        1000,
+      ),
+    ).rejects.toBe(broke);
+
+    let answer: Result<number, TurnFailure> | null = null;
+    void throttle
+      .load(new AbortController().signal, async () => Result.ok(7), 1000)
+      .then((turn) => {
+        answer = turn;
+      });
+    await clock.runUntil(() => answer !== null);
+
+    expect(answer).toMatchObject({ status: "ok", value: 7 });
+  });
+
+  test("left by a worker that stopped mid-load keeps the next worker waiting out a load it could hold", async () => {
+    const state = memoryValue(OPEN_THROTTLE);
+    const stopped = fakeClock(START);
+    let loading = false;
+    void createThrottle({ clock: stopped, random: () => 0.5, state }).load(
+      new AbortController().signal,
+      // As a tab the user took: once the timeout fires, the load runs on and holds the turn up to two minutes.
+      (timeout, holdUntil) =>
+        new Promise<Result<never, never>>(() => {
+          loading = true;
+          timeout.addEventListener("abort", () => {
+            void holdUntil(START + 2 * MINUTE);
+          });
+        }),
+      1000,
+    );
+    // The worker stops before the timeout fires: its clock never moves again, so it never holds the turn.
+    await stopped.runUntil(() => loading);
+
+    const clock = fakeClock(START + 1000);
+    let startedAt: number | null = null;
+    void createThrottle({ clock, random: () => 0.5, state }).load(
+      new AbortController().signal,
+      async () => {
+        startedAt = clock.now();
+        return Result.ok(null);
+      },
+      1000,
+    );
+    await clock.runUntil(() => startedAt !== null);
+
+    expect(startedAt).toBeGreaterThanOrEqual(START + 2 * MINUTE + THROTTLE.minGapMs);
+  });
+
   // bun fails the test on an unhandled rejection, so these loads also prove the defect is never left unhandled.
   test("whose end of turn panics while it is booked reports it once and lets the next loads run", async () => {
     const { clock } = turns();
@@ -397,4 +463,38 @@ describe("parseRetryAfter", () => {
   ])("%p is %p ms", (header, expected) => {
     expect(parseRetryAfter(header, now)).toBe(expected);
   });
+
+  /** Chrome's storage.session keeps values as JSON, which has no Infinity. It answers them untyped, as Response.json does. */
+  function jsonArea() {
+    let stored = "{}";
+    return {
+      get: () => new Response(stored).json(),
+      set: async (items: Record<string, ThrottleState>) => {
+        stored = JSON.stringify(items);
+      },
+    };
+  }
+
+  test.each(["1e13", "1e308"])(
+    "%p halts every later load, in this worker and in a restarted one",
+    async (header) => {
+      const clock = fakeClock(START);
+      const state = sessionValue(jsonArea(), "throttle", throttleStateSchema);
+      const start = () => createThrottle({ clock, random: () => 0.5, state });
+      const limited = start();
+      const pauseMs = parseRetryAfter(header, clock.now());
+      await limited.rateLimited(clock.now() + (pauseMs ?? THROTTLE.defaultPauseMs));
+
+      for (const throttle of [limited, start()]) {
+        let ran = false;
+        const turn = await throttle.load(new AbortController().signal, async () => {
+          ran = true;
+          return Result.ok(null);
+        });
+
+        expect(ran).toBe(false);
+        expect(turn.isErr() && MfcQueueHalted.is(turn.error)).toBe(true);
+      }
+    },
+  );
 });
