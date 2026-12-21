@@ -11,13 +11,13 @@ This zip holds the files of the myakiba monorepo that the browser extension's bu
 
 ## Build
 
-1. Unzip the sources: `unzip myakiba-1.0.0-sources.zip -d myakiba`.
+1. Unzip the sources: `unzip myakiba-1.0.1-sources.zip -d myakiba`.
 2. Go to the repo root: `cd myakiba`.
 3. Install the dependencies: `bun install --frozen-lockfile`.
 4. Go to the extension: `cd apps/extension`.
 5. Build and zip it: `bun run zip`.
 
-The Firefox package is `apps/extension/.output/myakiba-1.0.0-firefox.zip`, and its unpacked files are in `apps/extension/.output/firefox-mv3/`. The same command also writes the Chrome package and this sources zip. Each zip is byte for byte the same as the one submitted.
+The Firefox package is `apps/extension/.output/myakiba-1.0.1-firefox.zip`, and its unpacked files are in `apps/extension/.output/firefox-mv3/`. The same command also writes the Chrome package and this sources zip. Each zip is byte for byte the same as the one submitted.
 
 ## What the build changes
 
@@ -32,5 +32,5 @@ The icons in `public/` are copied as they are. `scripts/icons.ts` draws them fro
 
 ## Linter warnings
 
-- "The Function constructor is eval" appears once in each script. It is zod 4.6.7's check in `zod/v4/core/util.js`, which calls `Function("")` to learn whether the page allows `eval`. When it does, zod builds parser functions from the extension's own schemas. No text from a web page or the network reaches it.
+- "The Function constructor is eval" appears once in each script. It is zod 4.6.7's check in `zod/v4/core/util.js`, which calls `Function("")` to learn whether the page allows `eval`. The code is in each script, but the extension never runs it. `wxt.config.ts` starts each script with `globalThis.__zod_globalConfig = { jitless: true }`, before zod loads. With `jitless` set, zod skips the check and builds no parser functions.
 - "Manifest key not supported by the specified minimum Firefox for Android version" refers to `data_collection_permissions`. The extension is for Firefox on desktop only, because it opens and focuses tabs and windows with `browser.windows`, which Firefox for Android does not have.
