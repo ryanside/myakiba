@@ -7,9 +7,9 @@ This file holds what the Chrome Web Store and Firefox Add-ons (AMO) ask for when
 Run these from `apps/extension` with Bun 1.4.4 and Node 24, and with no `WXT_*` variable set:
 
 1. `bun run zip` builds both browsers and writes three files to `apps/extension/.output/`:
-   - `myakiba-1.0.0-chrome.zip`, which you upload to the Chrome Web Store.
-   - `myakiba-1.0.0-firefox.zip`, which you upload to AMO.
-   - `myakiba-1.0.0-sources.zip`, which you upload to AMO as the source code.
+   - `myakiba-1.0.1-chrome.zip`, which you upload to the Chrome Web Store.
+   - `myakiba-1.0.1-firefox.zip`, which you upload to AMO.
+   - `myakiba-1.0.1-sources.zip`, which you upload to AMO as the source code.
 2. `bun run verify-sources` unzips the sources zip into a temporary directory, installs and builds there, and checks that all three zips come out byte for byte the same. AMO's reviewers rebuild the extension the same way.
 
 A release build needs no environment variables. `packages/env/src/extension.ts` holds the production origins as defaults, and `lib/release-profile.ts` stops any build except `--mode e2e` and `wxt dev` that points at another origin.
@@ -124,11 +124,11 @@ The store listing and the Privacy tab carry what this text leaves out.
 
 ### AMO: Notes to Reviewer
 
-AMO's field takes 3,000 characters. This text, source code paragraph included, is about 2,870 before the password.
+AMO's field takes 3,000 characters. This text, source code paragraph included, is about 2,910 before the password.
 
 ```text
 What it does
-myakiba (https://myakiba.app) is a collection manager for collectibles. On a MyFigureCollection (MFC) item page the extension adds a "Pick for myakiba" button. A click reads that page and the item's picture and keeps them in the browser until myakiba's Add page collects them through the content script on myakiba.app. When the user clicks "Refresh item details" in myakiba, the extension reads that item's MFC page in an MFC tab. It never calls myakiba's server itself and has no popup, options page or toolbar button. Loading an MFC page makes no network request; the content script only asks the background script for the pick count.
+myakiba is a collection manager for collectibles. On a MyFigureCollection (MFC) item page the extension adds a "Pick for myakiba" button. A click reads that page and the item's picture and keeps them in the browser until myakiba's Add page collects them through the content script on myakiba.app. When the user clicks "Refresh item details" in myakiba, the extension reads that item's MFC page in an MFC tab. It never calls myakiba's server itself and has no popup, options page or toolbar button. Loading an MFC page makes no network request; the content script only asks the background script for the pick count.
 
 Test account
 Sign in at https://myakiba.app/login
@@ -152,13 +152,21 @@ Data
 Pages and pictures go only to the myakiba page, which uploads them to myakiba's server. The extension drops everything but the item's details first, including the MFC username, notes and collection status. Privacy policy: https://myakiba.app/privacy
 
 Source code
-Bundled and minified by WXT (Vite). Build steps are in apps/extension/SOURCE_CODE_REVIEW.md in the sources zip: Bun 1.4.4 and Node 24, then "bun install --frozen-lockfile" at the root and "bun run zip" in apps/extension, which writes apps/extension/.output/myakiba-1.0.0-firefox.zip. The "Function constructor" warnings are zod 4's eval check, which the extension turns off before zod loads. The Android warning is expected: the add-on is desktop-only. SOURCE_CODE_REVIEW.md explains both.
+Bundled and minified by WXT (Vite). Build steps are in apps/extension/SOURCE_CODE_REVIEW.md in the sources zip: Bun 1.4.4 and Node 24, then "bun install --frozen-lockfile" at the root and "bun run zip" in apps/extension, which writes apps/extension/.output/myakiba-1.0.1-firefox.zip. It also explains the 5 expected linter warnings: zod 4's eval check, turned off before zod loads, and Android, which is unsupported.
+
+Changes since 1.0.0
+Background script fixes (stored picks, MFC pacing, Cloudflare check tab) and a newer Vite. No new permissions or data.
 ```
 
 ### Version notes (AMO)
 
 ```text
-First release. Pick MyFigureCollection items on their item pages and add them to myakiba, and refresh an item's details from MyFigureCollection on request.
+Fixes for picks and refreshes. No new permissions.
+
+- If the extension cannot read its list of picks, it rebuilds the list from the saved pages instead of deleting your picks.
+- A pick made in a private window you just opened is no longer lost when another private window closes.
+- A MyFigureCollection tab opened for a Cloudflare check stays open while you complete it, even if the browser restarts the extension in the background.
+- When MyFigureCollection asks for a pause between page loads, the extension keeps to it for any length of pause and after a restart.
 ```
 
 ## Screenshots, promo tiles and video
@@ -192,14 +200,30 @@ The repo's end-to-end tests run against a mock myakiba page and a mock MFC site 
 
 The Chrome listing's video is a 22-second, 1920x1080 recording of the real flow with item 1618468, framed over the same Akihabara street. It picks the item on MFC, opens "Review in myakiba", chooses Collection, clicks "Add 1 to collection", then clicks the toast's View and ends on the collection showing the item just added. Upload it to YouTube and paste the link in the Chrome listing. AMO has no video field.
 
-## Release checklist
+## Release an update
+
+Both stores list the extension. For each new version:
+
+1. Set the version in `apps/extension/package.json`, and run `bun install` to update `bun.lock`. Replace the old version in this file and in `SOURCE_CODE_REVIEW.md`. Rewrite the version notes and the "Changes since" lines of the AMO reviewer notes.
+2. If the extension's data handling changed, update the privacy page first, as Privacy policy says. If a permission changed, update the permission justifications in both stores.
+3. Commit, because the sources zip holds this file and `SOURCE_CODE_REVIEW.md`. Then, in `apps/extension`, run `bun run zip`, `bun run check-manifest` and `bun run verify-sources`.
+4. Optionally, lint the Firefox zip as step 3 of First submission says.
+5. Merge the pull request, then upload the zips built from its last commit.
+6. Empty the reviewer test account: on myakiba.app, delete its Orders, then its Collection Items, and clear its Wishlist and Lists. Its Item Database keeps its Items, which cannot be deleted. That is fine, because picking a saved Item again refreshes it.
+7. Chrome Web Store, at https://chrome.google.com/webstore/devconsole: open myakiba, choose **Package**, then **Upload new package**, and upload the Chrome zip. Check that **Test instructions** still holds the account and the Chrome text from Reviewer notes. Choose **Submit for review**. The listing and privacy answers carry over.
+8. Firefox Add-ons, at https://addons.mozilla.org/developers/addon/myakiba/versions: choose **Upload a New Version**, upload the Firefox zip, and select Firefox only. Paste the version notes into **Release Notes** and the AMO text from Reviewer notes into **Notes to Reviewer**, which AMO leaves empty on each new version. Answer yes to the source code question and upload the sources zip.
+9. When a store approves the version, check that its listing shows it. The web app needs no change.
+
+## First submission
+
+Use this list only to submit the extension from scratch.
 
 1. Make sure https://myakiba.app/privacy is live in production.
 2. In `apps/extension`, run `bun run zip`, then `bun run check-manifest`, then `bun run verify-sources`.
-3. Optionally, lint the Firefox zip from a temporary directory: `bunx addons-linter apps/extension/.output/myakiba-1.0.0-firefox.zip`. Expect 0 errors and the 5 warnings that `SOURCE_CODE_REVIEW.md` explains.
+3. Optionally, lint the Firefox zip from a temporary directory: `bunx addons-linter apps/extension/.output/myakiba-1.0.1-firefox.zip`. Expect 0 errors and the 5 warnings that `SOURCE_CODE_REVIEW.md` explains.
 4. Chrome Web Store, at https://chrome.google.com/webstore/devconsole:
    1. Register as a developer and pay the one-time registration fee. On the Settings page, set the publisher contact email (support@myakiba.app) and verify it; Chrome refuses to submit without it.
-   2. Choose **New item** and upload `myakiba-1.0.0-chrome.zip`.
+   2. Choose **New item** and upload `myakiba-1.0.1-chrome.zip`.
    3. **Store listing.** Paste the description, pick a category and language, upload the five screenshots and the two promo tiles from `store-assets/`, and paste the demo video's YouTube link. Upload `apps/extension/public/icon-128.png` as the store icon; the listing does not take it from the package.
    4. **Privacy.** Fill in the single purpose, each permission justification, "No" to remote code, Website content only, all three certifications, and the privacy policy URL.
    5. **Distribution.** Free, public, and the regions you want.
@@ -208,8 +232,8 @@ The Chrome listing's video is a 22-second, 1920x1080 recording of the real flow 
 5. Firefox Add-ons, at https://addons.mozilla.org/developers/:
    1. Sign in with a Mozilla account and choose **Submit a New Add-on**.
    2. Choose **On this site**.
-   3. Upload `myakiba-1.0.0-firefox.zip`, and select Firefox only, not Firefox for Android.
-   4. Answer yes to the source code question and upload `myakiba-1.0.0-sources.zip`.
+   3. Upload `myakiba-1.0.1-firefox.zip`, and select Firefox only, not Firefox for Android.
+   4. Answer yes to the source code question and upload `myakiba-1.0.1-sources.zip`.
    5. Fill in the name, summary, description, categories, support email and site, license and privacy policy text. AMO's validation shows the 5 warnings that `SOURCE_CODE_REVIEW.md` explains; they are expected.
    6. Paste the AMO text from Reviewer notes into **Notes to Reviewer**, and the version notes when asked.
    7. After the version is submitted, open the listing's **Images** and upload `apps/extension/public/icon-128.png` as the add-on icon, which AMO shows as a puzzle piece until then, and the five screenshots with their captions from the Screenshots table.
@@ -230,6 +254,11 @@ The requirements above come from these pages, read on 2026-10-26:
 - Firefox built-in data consent: https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/
 - `browser_specific_settings`: https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/browser_specific_settings
 - WXT publishing: https://wxt.dev/guide/essentials/publishing
+
+The update steps come from these pages, read on 2026-12-21:
+
+- Chrome updates: https://developer.chrome.com/docs/webstore/update
+- AMO's version form: https://github.com/mozilla/addons-server/blob/master/src/olympia/devhub/templates/devhub/addons/submit/describe_minimal.html
 
 The screenshot, promo tile and video requirements come from these pages, read on 2026-11-09:
 
