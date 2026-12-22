@@ -7,7 +7,7 @@ export const VARIANTS = {
     { key: "a", name: "A · Corner in the rain", ready: true },
     { key: "b", name: "B · Wide skyline", ready: false },
     { key: "c", name: "C · Drawn skyline", ready: true },
-    { key: "d", name: "D · Baseline, finished", ready: false },
+    { key: "d", name: "D · Baseline, finished", ready: true },
   ],
   footer: [
     { key: "a", name: "A · Shops close", ready: true },
