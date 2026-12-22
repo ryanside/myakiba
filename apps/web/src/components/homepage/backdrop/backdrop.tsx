@@ -26,7 +26,7 @@ const BACKDROPS = {
   crossing: {
     label: "Sunday crossing",
     View: lazy(() => import("./crossing")),
-    closingRoom: "max(34vw, 22rem)",
+    closingRoom: "max(40vw, 26rem)",
   },
   train: {
     label: "Sobu line",
