@@ -3,8 +3,9 @@ import { AddSentence } from "@/components/homepage/add-sentence";
 import { Backdrop } from "@/components/homepage/backdrop/backdrop";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
+import { useVariant } from "@/components/homepage/variants";
 
-/** Temporary: `?hero=a` to `?hero=d` shows a candidate until one is chosen. */
+/** Temporary: the variant picker shows one of these until one is chosen. */
 const CANDIDATES = {
   a: lazy(() => import("@/components/homepage/backdrop/skyline-a")),
   b: lazy(() => import("@/components/homepage/backdrop/skyline-b")),
@@ -13,20 +14,16 @@ const CANDIDATES = {
   street: lazy(() => import("@/components/homepage/backdrop/street")),
 };
 
-const isCandidate = (name: string): name is keyof typeof CANDIDATES =>
-  Object.hasOwn(CANDIDATES, name);
-const asked = new URLSearchParams(window.location.search).get("hero") ?? "";
-const chosen = isCandidate(asked) ? asked : "street";
-const Scene = CANDIDATES[chosen];
-
 export function Hero() {
+  const chosen = useVariant("hero");
+  const Scene = CANDIDATES[chosen];
   return (
     <section
       aria-labelledby="hero-title"
       data-hero={chosen}
       className="relative isolate -mt-13 overflow-hidden pt-28 pb-16 sm:pt-32 md:pb-24"
     >
-      <Backdrop>
+      <Backdrop key={chosen}>
         <Scene />
       </Backdrop>
       <div
