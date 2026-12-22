@@ -1,10 +1,6 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
-/** Where a scene stands: behind the hero, behind a section, or behind the closing words. */
-export type BackdropPlace = "hero" | "section" | "closing";
-export type BackdropProps = { readonly place: BackdropPlace };
-
 /** The hero's Add sentence sends this on `window` each time it puts figures away. */
 export const ADD_EVENT = "home:add";
 export type AddDetail = { readonly figures: readonly string[] };
