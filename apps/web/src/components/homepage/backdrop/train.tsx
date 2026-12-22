@@ -1,9 +1,12 @@
 import { useCallback, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
+import { useVariant } from "../variants";
 import type { Notice } from "./train/board";
 import { DOOR, TRAIN_HEIGHT } from "./train/car";
 import { TRAIN_LENGTH, Train } from "./train/consist";
 import { Crowd } from "./train/crowd";
+import { hangLamps } from "./train/lamps";
+import type { StationLamps } from "./train/lamps";
 import { paletteFor } from "./train/palette";
 import type { Palette } from "./train/palette";
 import { sized } from "./train/pixels";
@@ -26,6 +29,8 @@ type Scene = {
   readonly people: Pen;
   open: number;
   notice: Notice | undefined;
+  /** The mix's lamp board, on a page with room for one. */
+  readonly lamps: StationLamps | undefined;
 };
 
 /** Where the stopped train's nose stands, as a share of the page's width. */
@@ -56,11 +61,13 @@ function measureRoom(root: HTMLElement): Room & { readonly scale: number } {
 
 export default function Station() {
   const { reduce } = useMotionPreference();
+  const mix = useVariant("effect") === "mix";
   const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLCanvasElement>(null);
   const trainRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
+  const lampsRef = useRef<HTMLCanvasElement>(null);
   const peopleRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const timeRef = useRef(OPENING);
@@ -76,7 +83,8 @@ export default function Station() {
     slideTo(element, (stop + offset * run) * scale);
     crowd.draw(scene.people, time, roundRef.current);
     const notice = time > ARRIVE && offset === 0 ? "doors" : "coming";
-    if (notice !== scene.notice) drawNotice(scene.front, palette, platform, notice);
+    if (scene.lamps) scene.lamps.show(time, notice);
+    else if (notice !== scene.notice) drawNotice(scene.front, palette, platform, notice);
     scene.notice = notice;
     const open = doorsAt(time);
     if (open === scene.open) return;
@@ -106,6 +114,9 @@ export default function Station() {
       .map((door) => stop + door + DOOR / 2)
       .toSorted((left, right) => right - left);
     const strip = edge - HEADROOM;
+    const pen = sized(front, width, height);
+    drawPlatform(pen, palette, platform);
+    const lamps = lampsRef.current;
     const scene: Scene = {
       palette,
       platform,
@@ -113,16 +124,16 @@ export default function Station() {
       stop,
       train: drawn,
       crowd: new Crowd(platform, new Wardrobe(palette), doors),
-      front: sized(front, width, height),
+      front: pen,
       people: sized(people, width, height - strip),
       open: 0,
       notice: undefined,
+      lamps: lamps ? hangLamps(lamps, pen, palette, platform, scale) : undefined,
     };
     scene.people.translate(0, -strip);
     sceneRef.current = scene;
     drawTrack(sized(track, width, height), palette, platform);
     drawn.paint(sized(train, TRAIN_LENGTH, TRAIN_HEIGHT), palette);
-    drawPlatform(scene.front, palette, platform);
     for (const canvas of [track, train, front, people]) {
       canvas.style.width = `${canvas.width * scale}px`;
       canvas.style.height = `${canvas.height * scale}px`;
@@ -152,6 +163,7 @@ export default function Station() {
       <canvas ref={trackRef} className="absolute top-0 left-0" />
       <canvas ref={trainRef} className="absolute left-0 will-change-transform" />
       <canvas ref={frontRef} className="absolute top-0 left-0" />
+      {mix ? <canvas ref={lampsRef} className="absolute" /> : null}
       <canvas ref={peopleRef} className="absolute left-0" />
     </div>
   );

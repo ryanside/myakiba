@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
+import { useVariant } from "../../variants";
 import { sized } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { useDark, useFrames, useMeasured } from "../train/stage";
+import { CloseUp } from "./close-up";
 import { layHall } from "./layout";
 import type { Room } from "./layout";
 import { paletteFor } from "./palette";
@@ -14,7 +16,13 @@ const STEP = 1 / 20;
 /** The page's own width where the section's padding grows for three-pixel dots. */
 const LARGE = "(width >= 1024px)";
 
-type Scene = { readonly show: Show; readonly pen: Pen; readonly scale: number };
+type Scene = {
+  readonly show: Show;
+  readonly pen: Pen;
+  readonly scale: number;
+  /** The mix's monitors. */
+  readonly closeUp: CloseUp | undefined;
+};
 
 function measureRoom(root: HTMLElement, scale: number): Room {
   const host = root.getBoundingClientRect();
@@ -35,9 +43,11 @@ function measureRoom(root: HTMLElement, scale: number): Room {
 /** A game centre: a row of machines under the app window, and their light on the floor. */
 export default function Arcade() {
   const { reduce } = useMotionPreference();
+  const mix = useVariant("effect") === "mix";
   const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
   const hallRef = useRef<HTMLCanvasElement>(null);
+  const closeUpRef = useRef<HTMLCanvasElement>(null);
   const showRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const waitRef = useRef(0);
@@ -50,8 +60,10 @@ export default function Arcade() {
     const show = new Show(hall, paletteFor(dark));
     show.drawStill(sized(still, hall.width, hall.height));
     const pen = sized(moving, hall.width, hall.height - hall.base + STAGE);
-    show.draw(pen);
-    sceneRef.current = { show, pen, scale };
+    const near = closeUpRef.current;
+    const closeUp = near ? new CloseUp(near, hall.width, scale, hall.base - STAGE) : undefined;
+    show.draw(pen, closeUp);
+    sceneRef.current = { show, pen, scale, closeUp };
     for (const canvas of [still, moving]) {
       canvas.style.width = `${canvas.width * scale}px`;
       canvas.style.height = `${canvas.height * scale}px`;
@@ -65,7 +77,7 @@ export default function Arcade() {
     if (!scene || waitRef.current < STEP) return;
     waitRef.current %= STEP;
     scene.show.tick(STEP);
-    scene.show.draw(scene.pen);
+    scene.show.draw(scene.pen, scene.closeUp);
   }, []);
 
   useEffect(() => {
@@ -103,6 +115,7 @@ export default function Arcade() {
   return (
     <div ref={rootRef} className="absolute inset-0 [&>canvas]:[image-rendering:pixelated]">
       <canvas ref={hallRef} className="absolute top-0 left-0" />
+      {mix ? <canvas ref={closeUpRef} className="absolute left-0" /> : null}
       <canvas ref={showRef} className="absolute left-0" />
     </div>
   );

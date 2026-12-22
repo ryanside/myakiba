@@ -11,6 +11,7 @@ import type { Palette } from "./palette";
 import { pileOf } from "./round";
 import type { Moment, Trip } from "./round";
 import { BAG, DISPLAY, bagPictures, drawDisplay, drawPointCard, drawTill, drawTray } from "./till";
+import type { DisplayLamps } from "./till";
 
 type Seen = {
   readonly name: GoodName;
@@ -109,6 +110,7 @@ export function drawStage(
   moment: Moment,
   round: number,
   { look, blink }: Watch,
+  lamps?: DisplayLamps,
 ) {
   pen.clearRect(0, 0, shop.width, shop.height);
   const seen = seenIn(shop, round, moment.trips);
@@ -128,7 +130,9 @@ export function drawStage(
     paper: moment.paper,
     pole: shop.display.top + DISPLAY.height,
   });
-  drawDisplay(pen, palette, shop.display.left, shop.display.top, moment);
+  const { left, top } = shop.display;
+  if (lamps) lamps.draw(pen, palette, left, top, moment);
+  else drawDisplay(pen, palette, left, top, moment);
   drawArm(pen, palette, at, pose, "right");
   if (moment.take === 0) drawArm(pen, palette, at, pose, "left");
   const waiting = seen.filter(({ trip }) => trip.toBag === 0);
