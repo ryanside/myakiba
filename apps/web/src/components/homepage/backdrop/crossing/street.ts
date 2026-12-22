@@ -33,7 +33,7 @@ export type Street = {
   /** CSS pixels per art pixel. */
   readonly scale: number;
   readonly crosswalks: readonly Crosswalk[];
-  /** The lane lines and the stop line that lead down to the far crossing. */
+  /** The stop line above the far crossing. */
   readonly bars: readonly Box[];
   readonly lanes: readonly Lane[];
   /** Ground pixels between two people in a lane. */
@@ -54,8 +54,6 @@ const BODY = { side: 14, tall: 37, entry: 30 } as const;
 
 /** The crossing behind the window, and how far apart its two lanes keep. */
 const FAR = { half: 100, side: 60 } as const;
-/** The width of one lane of cars. */
-const LANE = 210;
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -85,21 +83,6 @@ const lanesOn = (on: Crosswalk, side: number): readonly Lane[] => [
   { on, v: -side, way: 1 },
   { on, v: side, way: -1 },
 ];
-
-/** Dashed lane lines run down both sides of the words and end at a stop line. */
-function lanePaint(width: number, stop: number, building: Box, scale: number): readonly Box[] {
-  const bars: Box[] = [{ left: 0, top: stop - 5 * scale, right: width, bottom: stop }];
-  const dash = 20 * scale;
-  const inset = Math.min(64, building.left * 0.4);
-  for (let out = inset; out < building.left; out += LANE) {
-    for (const x of [building.left - out, building.right + out]) {
-      for (let bottom = stop - dash; bottom > 0; bottom -= dash * 2) {
-        bars.push({ left: x - 2 * scale, top: bottom - dash, right: x + 2 * scale, bottom });
-      }
-    }
-  }
-  return bars;
-}
 
 /**
  * A scramble lies open below the window, its lanes low enough that the window never cuts a head
@@ -134,7 +117,7 @@ export function layStreet(width: number, height: number, building: Box): Street 
     building,
     gap: Math.max(155 * scale, (down.reach * 2) / 5),
     crosswalks: phone ? [down, up] : [down, up, far],
-    bars: phone ? [] : lanePaint(width, stop, building, scale),
+    bars: phone ? [] : [{ left: 0, top: stop - 5 * scale, right: width, bottom: stop }],
     lanes: [...lanesOn(down, side), ...lanesOn(up, side), ...(phone ? [] : lanesOn(far, FAR.side))],
     name: { x: centre, y: (free + height) / 2, size },
   };
