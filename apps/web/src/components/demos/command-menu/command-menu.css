@@ -246,7 +246,7 @@
     gap: 10px;
   }
 
-  & .mk-command-menu-costs > :first-child {
+  & .mk-command-menu-costs > .ss-bar:first-child {
     margin-bottom: 2px;
   }
 

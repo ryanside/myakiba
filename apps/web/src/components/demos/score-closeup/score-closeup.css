@@ -152,6 +152,13 @@
     text-overflow: ellipsis;
   }
 
+  /* A placeholder title keeps the real lines' air, not their pitch */
+  & .mk-score-closeup-lines[data-filler] .mk-score-closeup-title {
+    align-items: flex-end;
+    padding-bottom: 3px;
+    box-sizing: border-box;
+  }
+
   /* Under the title: the MFC number, then the category, 8px apart */
   & .mk-score-closeup-sub {
     display: flex;
@@ -164,10 +171,6 @@
     color: var(--category-prepainted);
     font-size: 12px;
     line-height: 16px;
-  }
-
-  & .mk-score-closeup-category[data-category="Plushes"] {
-    color: var(--category-plushes);
   }
 
   /* The Score cell: the app's ghost button, the cell's width and 8px past
@@ -359,7 +362,6 @@
     }
 
     & .mk-score-closeup-cell-check,
-    & .mk-score-closeup-mfc,
     & .mk-score-closeup-col-scale,
     & .mk-score-closeup-col-count,
     & .mk-score-closeup-col-shop {

@@ -1,5 +1,5 @@
 import { AddSentence, useAddSentence } from "@/components/homepage/add-sentence";
-import { HeroWindow } from "@/components/homepage/hero-window";
+import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
 import "./hero.css";
 
@@ -18,7 +18,7 @@ export function Hero() {
         <div className="hero-slab">
           <AddSentence state={sentence} className="hero-slab-sentence" />
           <div className="home-window hero-slab-window">
-            <HeroWindow destination={sentence.destination} added={sentence.added} />
+            <FramedScreen name="dashboard" className="hero-screen" />
           </div>
         </div>
       </div>

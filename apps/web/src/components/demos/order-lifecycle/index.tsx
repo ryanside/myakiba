@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon, Cancel01Icon, Edit03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Count, Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
+import { Bar, Count, Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";
-import { DemoSidebar } from "../demo-sidebar";
 import type { DemoProps } from "../demo-props";
-import { Words } from "../words";
 import "./order-lifecycle.css";
 
 type S = {
@@ -232,8 +230,8 @@ function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           ) : (
             <span>{ORDER.shop}</span>
           )}
-          {compact ? null : <span>EMS</span>}
-          {compact ? null : <span>1 item</span>}
+          {compact ? null : <Bar w={38} h={6} tone={2} />}
+          {compact ? null : <Bar w={64} h={6} tone={2} />}
         </div>
       </div>
       <div className="mk-order-lifecycle-actions">
@@ -319,11 +317,9 @@ function Items({ s }: { readonly s: S }) {
       <div className="mk-order-lifecycle-item">
         <img className="mk-order-lifecycle-item-thumb" src={ORDER.image} alt="" draggable={false} />
         <span className="mk-order-lifecycle-item-text">
-          <Words size={14} ink strong>
-            {ORDER.title}
-          </Words>
+          <Bar w={96} h={7} tone={3} />
           <span className="mk-order-lifecycle-item-meta">
-            <Words>1655102</Words>
+            <Bar w={12} h={6} tone={2} />
             <span className="mk-order-lifecycle-category">Prepainted</span>
           </span>
         </span>
@@ -335,6 +331,22 @@ function Items({ s }: { readonly s: S }) {
   );
 }
 
+function Sidebar() {
+  return (
+    <aside className="mk-order-lifecycle-sidebar">
+      <Bar w={84} h={12} r={3} tone={4} />
+      {[[52, 64, 70, 58], [46, 74, 54, 66, 60], [52]].map((group, g) => (
+        <div key={g} className="mk-order-lifecycle-nav">
+          <Bar w={40} h={5} tone={2} />
+          {group.map((w, i) => (
+            <Bar key={i} w={w} h={7} tone={g === 1 && i === 1 ? 4 : 2} />
+          ))}
+        </div>
+      ))}
+    </aside>
+  );
+}
+
 /* ---------- the Edit Order sheet ---------- */
 
 function Field({
@@ -342,17 +354,23 @@ function Field({
   head,
   target,
   children,
+  filler,
 }: {
   readonly label?: string;
   readonly head?: ReactNode;
   readonly target?: string;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
+  readonly filler?: readonly [number, number];
 }) {
   return (
     <div className="mk-order-lifecycle-field">
-      {head ?? <span className="mk-order-lifecycle-label">{label}</span>}
+      {head ?? (
+        <span className="mk-order-lifecycle-label">
+          {label ?? <Bar w={filler?.[0] ?? 48} h={6} tone={3} />}
+        </span>
+      )}
       <span className="mk-order-lifecycle-input" data-target={target}>
-        {children}
+        {children ?? <Bar w={filler?.[1] ?? 60} h={6} tone={2} />}
       </span>
     </div>
   );
@@ -409,7 +427,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
               <HugeiconsIcon icon={DisclosureIcon} size={16} strokeWidth={2} />
             </span>
           </Field>
-          <Field label="Shop">{ORDER.shop}</Field>
+          <Field filler={[30, 64]} />
         </div>
         {compact ? null : <Section title="Timeline" />}
         {compact ? null : (
@@ -417,7 +435,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
             <Field label="Order Date">
               <DateValue s={s} field="order" />
             </Field>
-            <Field label="Release Date">Aug 2026</Field>
+            <Field filler={[44, 58]} />
           </div>
         )}
         <div className="mk-order-lifecycle-pair">
@@ -432,7 +450,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           <Field label="Collection Date" target="f-owned">
             <DateValue s={s} field="collection" />
           </Field>
-          <Field label="Shipping Method">EMS</Field>
+          <Field filler={[70, 40]} />
         </div>
         {compact ? null : (
           <div className="mk-order-lifecycle-fade">
@@ -643,7 +661,7 @@ export function OrderLifecycleDemo({ theme }: DemoProps) {
             ) : (
               <Window className="mk-order-lifecycle-window">
                 <div className="mk-order-lifecycle-body">
-                  <DemoSidebar aside="mk-order-lifecycle-sidebar" nav="mk-order-lifecycle-nav" />
+                  <Sidebar />
                   {page}
                   <div className="mk-order-lifecycle-scrim" data-open={s.sheet || undefined} />
                   <Sheet s={s} compact={false} />

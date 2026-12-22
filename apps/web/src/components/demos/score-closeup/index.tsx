@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
+import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Point } from "@/components/stageshow/kit";
 import type { DemoProps } from "../demo-props";
-import { Words } from "../words";
 import "./score-closeup.css";
 
 // A close-up of the collection table: the collector opens one figure's Score
@@ -22,9 +21,10 @@ import "./score-closeup.css";
 // once and ends on the result.
 //
 // The Item cell is ItemTitleCell: the title over the MFC number and the
-// category.
+// category. The number is a quiet bar.
 //
-// Every cell carries words, so the table never reads as loading.
+// Real strings: Item and Score over the columns, the figure's title and
+// category, the popover's Score label, its value and the cell's value.
 
 type S = {
   readonly open: boolean;
@@ -41,54 +41,18 @@ const PICK = 9;
 
 const cls = (name: string) => `mk-score-closeup-${name}`;
 
-/** The rows around the scored one. */
-interface Figure {
+/** The rows around the scored one: a thumbnail and quiet bars. */
+interface Filler {
   readonly src: string;
-  readonly title: string;
-  readonly mfc: string;
-  readonly category: string;
-  readonly scale: string;
-  readonly score: string;
-  readonly shop: string;
+  /** Title, MFC number, category, scale, count, score and shop bar widths */
+  readonly bars: readonly [number, number, number, number, number, number, number];
 }
 
-const ABOVE: Figure = {
-  src: "/example-item5.webp",
-  title: "Akari Labcoat",
-  mfc: "1620418",
-  category: "Prepainted",
-  scale: "1/7",
-  score: "8.0",
-  shop: "Kumo Hobby",
-};
-const BELOW: readonly Figure[] = [
-  {
-    src: "/example-item6.webp",
-    title: "Luna Starling",
-    mfc: "1541930",
-    category: "Prepainted",
-    scale: "1/8",
-    score: "9.0",
-    shop: "Kumo Hobby",
-  },
-  {
-    src: "/example-item3.webp",
-    title: "Momo Plush",
-    mfc: "1493316",
-    category: "Plushes",
-    scale: "—",
-    score: "7.0",
-    shop: "Nagi Store",
-  },
-  {
-    src: "/example-item4.webp",
-    title: "Suiren: Plum Moon",
-    mfc: "1784203",
-    category: "Prepainted",
-    scale: "1/7",
-    score: "10.0",
-    shop: "Hoshi Figures",
-  },
+const ABOVE: Filler = { src: "/example-item5.webp", bars: [148, 56, 48, 24, 8, 22, 76] };
+const BELOW: readonly Filler[] = [
+  { src: "/example-item6.webp", bars: [168, 52, 40, 26, 8, 22, 64] },
+  { src: "/example-item3.webp", bars: [104, 56, 36, 0, 8, 0, 64] },
+  { src: "/example-item4.webp", bars: [136, 52, 44, 24, 8, 22, 84] },
 ];
 
 /** A star's hit area reaches this far past it on every side (after:-inset-0.5). */
@@ -165,26 +129,35 @@ function Check(): ReactNode {
   );
 }
 
-function FigureRow({ row }: { readonly row: Figure }): ReactNode {
+function FillerRow({ row }: { readonly row: Filler }): ReactNode {
+  const [title, mfc, category, scale, count, score, shop] = row.bars;
   return (
     <div className={cls("row")}>
       <Check />
       <span className={`${cls("cell")} ${cls("item")}`}>
         <Thumb src={row.src} />
-        <span className={cls("lines")}>
-          <span className={cls("title")}>{row.title}</span>
+        <span className={cls("lines")} data-filler>
+          <span className={cls("title")}>
+            <Bar w={title} h={7} r={3.5} tone={3} />
+          </span>
           <span className={cls("sub")}>
-            <Words className={cls("mfc")}>{row.mfc}</Words>
-            <span className={cls("category")} data-category={row.category}>
-              {row.category}
-            </span>
+            <Bar w={mfc} h={5} r={2.5} tone={2} />
+            <Bar w={category} h={5} r={2.5} tone={2} />
           </span>
         </span>
       </span>
-      <span className={`${cls("cell")} ${cls("col-scale")}`}>{row.scale}</span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>1</span>
-      <span className={`${cls("cell")} ${cls("num")}`}>{row.score}</span>
-      <span className={`${cls("cell")} ${cls("col-shop")}`}>{row.shop}</span>
+      <span className={`${cls("cell")} ${cls("col-scale")}`}>
+        {scale ? <Bar w={scale} h={6} r={3} tone={2} /> : null}
+      </span>
+      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
+        <Bar w={count} h={6} r={3} tone={2} />
+      </span>
+      <span className={`${cls("cell")} ${cls("num")}`}>
+        {score ? <Bar w={score} h={6} r={3} tone={2} /> : null}
+      </span>
+      <span className={`${cls("cell")} ${cls("col-shop")}`}>
+        <Bar w={shop} h={6} r={3} tone={2} />
+      </span>
     </div>
   );
 }
@@ -240,15 +213,19 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                     <div className={`${cls("row")} ${cls("head")}`}>
                       <Check />
                       <span className={cls("cell")}>Item</span>
-                      <span className={`${cls("cell")} ${cls("col-scale")}`}>Scale</span>
+                      <span className={`${cls("cell")} ${cls("col-scale")}`}>
+                        <Bar w={30} h={6} r={3} tone={2} />
+                      </span>
                       <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
-                        Count
+                        <Bar w={34} h={6} r={3} tone={2} />
                       </span>
                       <span className={`${cls("cell")} ${cls("num")}`}>Score</span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>Shop</span>
+                      <span className={`${cls("cell")} ${cls("col-shop")}`}>
+                        <Bar w={30} h={6} r={3} tone={2} />
+                      </span>
                     </div>
 
-                    <FigureRow row={ABOVE} />
+                    <FillerRow row={ABOVE} />
 
                     <div className={cls("row")} data-target="row">
                       <Check />
@@ -257,13 +234,17 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                         <span className={cls("lines")}>
                           <span className={cls("title")}>Sora 1/4 Scale</span>
                           <span className={cls("sub")}>
-                            <Words className={cls("mfc")}>1588207</Words>
+                            <Bar w={56} h={5} r={2.5} tone={2} />
                             <span className={cls("category")}>Prepainted</span>
                           </span>
                         </span>
                       </span>
-                      <span className={`${cls("cell")} ${cls("col-scale")}`}>1/4</span>
-                      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>1</span>
+                      <span className={`${cls("cell")} ${cls("col-scale")}`}>
+                        <Bar w={26} h={6} r={3} tone={2} />
+                      </span>
+                      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
+                        <Bar w={8} h={6} r={3} tone={2} />
+                      </span>
                       <span className={`${cls("cell")} ${cls("num")}`}>
                         <span
                           className={cls("trigger")}
@@ -273,11 +254,13 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                           <CellValue score={s.score} />
                         </span>
                       </span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>Hoshi Figures</span>
+                      <span className={`${cls("cell")} ${cls("col-shop")}`}>
+                        <Bar w={88} h={6} r={3} tone={2} />
+                      </span>
                     </div>
 
                     {BELOW.map((row) => (
-                      <FigureRow key={row.src} row={row} />
+                      <FillerRow key={row.src} row={row} />
                     ))}
                   </div>
                 </Window>

@@ -24,7 +24,7 @@
 }
 
 .hero {
-  padding-block: 6.25rem 20.5rem;
+  padding-block: 6.25rem 6rem;
   text-align: center;
 }
 
@@ -57,12 +57,11 @@
 /* The glass the sentence is written on. It holds the app. */
 .hero-slab {
   container-type: inline-size;
-  width: min(100%, 70rem);
-  margin: 5.5rem auto 0;
+  margin: 7.5rem auto 0;
   padding: 0 0.5rem 0.5rem;
   border-radius: 1.5rem;
   text-align: left;
-  background: oklch(0.965 0.018 265 / 0.9);
+  background: oklch(1 0 0 / 0.72);
   box-shadow:
     0 0 0 1px oklch(1 0 0 / 0.7),
     0 0 0 2px oklch(0.3 0.08 270 / 0.12),
@@ -70,7 +69,7 @@
   backdrop-filter: blur(18px);
 
   .dark & {
-    background: oklch(0.24 0.06 282 / 0.88);
+    background: oklch(0.22 0.02 280 / 0.8);
     box-shadow:
       0 0 0 1px oklch(1 0 0 / 0.16),
       0 24px 48px -16px oklch(0 0 0 / 0.8);
@@ -83,70 +82,7 @@
 }
 
 .hero-slab-window {
-  height: 34rem;
   border-radius: 1rem;
-}
-
-.hero-app {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  background: var(--background);
-}
-
-.hero-app-page {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  user-select: none;
-  pointer-events: none;
-
-  &[data-shown] {
-    visibility: visible;
-  }
-}
-
-/* The window is shorter than the app's own, so its sidebar ends with its links */
-.hero-app .bg-sidebar > :last-child {
-  display: none;
-}
-
-.hero-app-figures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem 2.5rem;
-}
-
-.hero-app-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--columns);
-  align-items: center;
-  column-gap: 1.5rem;
-}
-
-/* A row opens its own height as it arrives, tinted like the place that caught it */
-.hero-app-arrivals > div {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-
-  & > div {
-    min-height: 0;
-    overflow: hidden;
-  }
-}
-
-.hero-app-arrivals[data-added] > div {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows 420ms var(--ease-out) calc(var(--turn) * 40ms),
-    opacity 240ms var(--ease-out) calc(var(--turn) * 40ms + 60ms);
-  animation: hero-app-arrive 2200ms ease-out both;
-}
-
-.hero-app-counted {
-  animation: hero-app-count 1800ms ease-out both;
 }
 
 @keyframes hero-rise {
@@ -155,48 +91,9 @@
   }
 }
 
-@keyframes hero-app-arrive {
-  0%,
-  45% {
-    background: color-mix(in oklab, var(--success) 13%, transparent);
-  }
-}
-
-@keyframes hero-app-count {
-  0%,
-  50% {
-    color: var(--success-foreground);
-  }
-}
-
-:root[data-reduce-motion] :is(.hero-rise, .hero-app-arrivals > div, .hero-app-counted) {
+:root[data-reduce-motion] .hero-rise {
   animation: none;
   transition: none;
-}
-
-/* A narrower window keeps the names and the money, as the app does */
-@container (width < 64rem) {
-  .hero-app-figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .hero-app-row {
-    grid-template-columns: minmax(0, 1fr) var(--kept);
-
-    & > span:not(:first-child, [data-keeps]) {
-      display: none;
-    }
-  }
-}
-
-@container (width < 44rem) {
-  .hero-app-page {
-    left: -14rem;
-  }
-
-  .hero-app .px-8 {
-    padding-inline: 1.25rem;
-  }
 }
 
 @media (width < 800px) {
@@ -209,15 +106,15 @@
 
 @media (width < 600px) {
   .hero {
-    padding-block: 5.75rem 9rem;
+    padding-block: 5.75rem 4rem;
   }
 
   .hero-scene {
-    background-image: url("@/assets/homepage/sky-hero-phone-light.webp");
-    background-size: 600px auto;
+    background-image: url("@/assets/homepage/sky-hero-light.webp");
+    background-size: 960px auto;
 
     .dark & {
-      background-image: url("@/assets/homepage/sky-hero-phone-dark.webp");
+      background-image: url("@/assets/homepage/sky-hero-dark.webp");
     }
   }
 
@@ -233,7 +130,7 @@
   }
 
   .hero-slab {
-    margin-top: 8.25rem;
+    margin-top: 7rem;
     border-radius: 1.25rem;
   }
 
@@ -242,7 +139,27 @@
   }
 
   .hero-slab-window {
-    height: 30.5rem;
+    height: 31rem;
     border-radius: 0.8rem;
+  }
+
+  /* The dashboard lays its page out in one narrow column and the window shows that column alone,
+     from 236 to 710 of the screen's 1440 pixels */
+  .hero-screen {
+    width: calc(100% * 1440 / 474);
+    margin-left: calc(-100% * 236 / 474);
+
+    & [data-part="page"] {
+      max-width: 434px;
+      margin: 0;
+    }
+
+    & [data-part="kpis"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & [data-part="panels"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }

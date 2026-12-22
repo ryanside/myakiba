@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
+import { Bar, Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { DisclosureIcon, NextIcon, PreviousIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
@@ -12,8 +12,9 @@ import "./release-calendar.css";
 // group opens back in date order. The same two days clicked off again are the
 // reset, and the whole month's list returns.
 //
-// Real strings: the page title, the month and year, the weekday labels, and
-// every release's day, title, category and price.
+// Real strings: the page title, the month and year, the weekday labels, the
+// two selected days' labels, their release titles and prices. The other
+// days' rows are filler under their real thumbnails.
 
 type State = { readonly days: readonly number[] };
 
@@ -23,21 +24,17 @@ const poster: State = { days: [11, 20] };
 interface Release {
   readonly day: number;
   readonly image: string;
-  readonly title: string;
-  readonly category: "Prepainted" | "Plushes";
-  readonly price: string;
+  /** Only the selected days carry words; the rest are filler bars. */
+  readonly title?: string;
+  readonly category?: "Prepainted" | "Plushes";
+  readonly price?: string;
+  readonly bars?: readonly [number, number];
   /** Left out of the phone column, where the list has room for one row a day. */
   readonly wideOnly?: boolean;
 }
 
 const RELEASES: readonly Release[] = [
-  {
-    day: 5,
-    image: "/example-item5.webp",
-    title: "Akari Labcoat 1/7 Scale",
-    category: "Prepainted",
-    price: "$189.00",
-  },
+  { day: 5, image: "/example-item5.webp", bars: [128, 64] },
   {
     day: 11,
     image: "/example-item2.webp",
@@ -53,28 +50,9 @@ const RELEASES: readonly Release[] = [
     price: "$32.00",
     wideOnly: true,
   },
-  {
-    day: 13,
-    image: "/example-item4.webp",
-    title: "Suiren: Plum Moon Ver. 1/7",
-    category: "Prepainted",
-    price: "$214.99",
-  },
-  {
-    day: 17,
-    image: "/example-item7.webp",
-    title: "Rin Aokaze 1/7 Scale",
-    category: "Prepainted",
-    price: "$178.00",
-  },
-  {
-    day: 17,
-    image: "/example-item1.webp",
-    title: "Hoshizora Stage Ver. 1/7",
-    category: "Prepainted",
-    price: "$226.00",
-    wideOnly: true,
-  },
+  { day: 13, image: "/example-item4.webp", bars: [116, 60] },
+  { day: 17, image: "/example-item7.webp", bars: [104, 72] },
+  { day: 17, image: "/example-item1.webp", bars: [140, 56], wideOnly: true },
   {
     day: 20,
     image: "/example-item6.webp",
@@ -82,48 +60,19 @@ const RELEASES: readonly Release[] = [
     category: "Prepainted",
     price: "$264.00",
   },
-  {
-    day: 24,
-    image: "/example-item3.webp",
-    title: "Kiri Plush Winter Ver.",
-    category: "Plushes",
-    price: "$36.00",
-  },
-  {
-    day: 26,
-    image: "/example-item1.webp",
-    title: "Hoshizora Encore Ver. 1/7",
-    category: "Prepainted",
-    price: "$232.00",
-  },
-  {
-    day: 26,
-    image: "/example-item5.webp",
-    title: "Akari Labcoat Deluxe Ver.",
-    category: "Prepainted",
-    price: "$208.00",
-    wideOnly: true,
-  },
-  {
-    day: 26,
-    image: "/example-item7.webp",
-    title: "Rin Aokaze Yukata Ver. 1/7",
-    category: "Prepainted",
-    price: "$184.00",
-    wideOnly: true,
-  },
-  {
-    day: 28,
-    image: "/example-item4.webp",
-    title: "Suiren: Snow Moon Ver. 1/7",
-    category: "Prepainted",
-    price: "$219.99",
-  },
+  { day: 24, image: "/example-item3.webp", bars: [120, 58] },
+  { day: 26, image: "/example-item1.webp", bars: [96, 68] },
+  { day: 26, image: "/example-item5.webp", bars: [132, 52], wideOnly: true },
+  { day: 26, image: "/example-item7.webp", bars: [110, 64], wideOnly: true },
+  { day: 28, image: "/example-item4.webp", bars: [100, 66] },
 ];
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-// A day's group label, as the app formats it. November 2026 starts on a Sunday.
-const dayLabel = (day: number) => `${WEEKDAYS[(day - 1) % 7] ?? ""}, Nov ${day}`;
+// The selected days' group labels, as the app formats them; the rest are filler.
+const DAY_LABELS = new Map([
+  [11, "Wed, Nov 11"],
+  [20, "Fri, Nov 20"],
+]);
 
 // November 2026 starts on a Sunday: five whole weeks, the last ending in December.
 const CELLS: readonly { readonly day: number; readonly inMonth: boolean }[] = Array.from(
@@ -211,7 +160,7 @@ function DayCell({
       className="mk-release-calendar-cell"
       data-out={inMonth ? undefined : ""}
       data-selected={selected || undefined}
-      data-target={inMonth ? `day-${day}` : undefined}
+      data-target={inMonth && DAY_LABELS.has(day) ? `day-${day}` : undefined}
     >
       <span className="mk-release-calendar-cell-head">
         <span className="mk-release-calendar-day">{day}</span>
@@ -264,12 +213,19 @@ function ReleaseRow({
   readonly release: Release;
   readonly compact: boolean;
 }): ReactNode {
+  const real = release.title !== undefined;
   return (
     <Row
       pad={compact ? 4 : 6}
       className="mk-release-calendar-row"
       lead={<Thumb src={release.image} className="mk-release-calendar-thumb" />}
-      title={<span className="mk-release-calendar-title">{release.title}</span>}
+      title={
+        real ? (
+          <span className="mk-release-calendar-title">{release.title}</span>
+        ) : (
+          <Bar w={release.bars?.[0] ?? 120} h={8} r={4} tone={2} />
+        )
+      }
       meta={compact ? <ReleasePrice release={release} /> : undefined}
       subtitle={compact ? undefined : <ReleaseDetail release={release} />}
     />
@@ -278,6 +234,14 @@ function ReleaseRow({
 
 // The wide row's second line: the category in its color, then the price.
 function ReleaseDetail({ release }: { readonly release: Release }): ReactNode {
+  if (release.category === undefined) {
+    return (
+      <span className="mk-release-calendar-detail">
+        <Bar w={release.bars?.[1] ?? 60} h={6} r={3} tone={2} />
+        <Bar w={40} h={6} r={3} tone={2} />
+      </span>
+    );
+  }
   return (
     <span className="mk-release-calendar-detail">
       <span className="mk-release-calendar-category" data-category={release.category}>
@@ -290,7 +254,11 @@ function ReleaseDetail({ release }: { readonly release: Release }): ReactNode {
 
 // The phone column's one-line row keeps the price on the title's line.
 function ReleasePrice({ release }: { readonly release: Release }): ReactNode {
-  return <span className="mk-release-calendar-price">{release.price}</span>;
+  return release.price === undefined ? (
+    <Bar w={40} h={6} r={3} tone={2} />
+  ) : (
+    <span className="mk-release-calendar-price">{release.price}</span>
+  );
 }
 
 function ReleaseList({ state, layout }: { readonly state: State; readonly layout: Layout }) {
@@ -304,7 +272,7 @@ function ReleaseList({ state, layout }: { readonly state: State; readonly layout
             <div className="mk-release-calendar-group">
               <span className="mk-release-calendar-label" data-selected={selected || undefined}>
                 <span className="mk-release-calendar-label-dot" aria-hidden />
-                {dayLabel(day)}
+                {DAY_LABELS.get(day) ?? <Bar w={day % 2 === 0 ? 62 : 70} h={6} r={3} tone={2} />}
               </span>
               <div className="mk-release-calendar-rows">
                 {releases.map((release) => (

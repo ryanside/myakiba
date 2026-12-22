@@ -20,11 +20,10 @@ import {
   Settings01Icon,
   StarIcon,
 } from "@hugeicons/core-free-icons";
-import { Collapse, Stage, Window } from "@/components/stageshow/kit";
+import { Bar, Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
-import { Words } from "../words";
 import "./command-menu.css";
 
 // From the dashboard, Cmd+K opens the command menu and "spring" is typed.
@@ -38,7 +37,8 @@ import "./command-menu.css";
 // key and never shows with the results.
 //
 // Real strings: the placeholder, the query, the group headings, the Navigate
-// rows the typing filters, the results, and the order page's header.
+// rows the typing filters, the results, and the order page's header. The
+// dashboard behind and the order's summary are filler.
 
 type View = "dashboard" | "order";
 
@@ -164,10 +164,10 @@ async function script(a: Act<S>) {
   a.mark("type");
   await a.type("query", "spring", { interval: 130 });
   // The search waits out its 200ms debounce, then the results come back
-  await a.wait(120);
+  await a.wait(420);
   a.mark("results");
   await a.set({ searched: true });
-  await a.wait(1500);
+  await a.wait(1200);
   a.mark("up");
   await a.key("up");
   await a.set({ up: true });
@@ -223,60 +223,46 @@ const RELEASES = new Map([
 ]);
 const CHART = [44, 62, 38, 70, 52, 86, 58, 48] as const;
 const BREAKDOWN = [
-  ["Order Items", "$548.20"],
-  ["Shipping", "$96.40"],
-  ["Taxes", "$68.42"],
-  ["Duties", "$32.60"],
-] as const;
-const KPIS = [
-  ["Total Items", "237"],
-  ["Collection Spend", "$6,214.80"],
-  ["Active Orders", "9"],
-  ["Unpaid Costs", "$512.40"],
+  [78, 44],
+  [64, 40],
+  [86, 36],
+  [56, 42],
 ] as const;
 
-function Dashboard() {
+function Dashboard({ compact }: { readonly compact: boolean }) {
   return (
     <div className={cls("dashboard")}>
       <div className={cls("title-row")}>
-        <Words size={20} ink strong>
-          Dashboard
-        </Words>
+        <Bar w={compact ? 132 : 112} h={10} tone={4} r={3} />
         <span className={cls("tabs")}>
           <span className={cls("tab")} data-active>
-            <Words ink>Overview</Words>
+            <Bar w={46} h={5} tone={4} />
           </span>
           <span className={cls("tab")}>
-            <Words>Monthly</Words>
+            <Bar w={44} h={5} tone={2} />
           </span>
         </span>
       </div>
       <div className={cls("kpis")}>
-        {KPIS.map(([label, value]) => (
-          <span key={label} className={cls("kpi")}>
-            <Words>{label}</Words>
-            <Words size={18} ink strong>
-              {value}
-            </Words>
+        {[52, 60, 66, 58].map((w) => (
+          <span key={w} className={cls("kpi")}>
+            <Bar w={w} h={5} tone={2} />
+            <Bar w={w + 18} h={12} tone={4} r={3} />
           </span>
         ))}
       </div>
       <div className={cls("panels")}>
         <section className={cls("panel")}>
-          <Words size={13} ink strong>
-            Spend by cost type
-          </Words>
+          <Bar w={92} h={7} tone={3} />
           {BREAKDOWN.map(([label, value]) => (
             <span key={label} className={cls("line")}>
-              <Words>{label}</Words>
-              <Words ink>{value}</Words>
+              <Bar w={label} h={5} tone={2} />
+              <Bar w={value} h={5} tone={3} />
             </span>
           ))}
         </section>
         <section className={cls("panel")}>
-          <Words size={13} ink strong>
-            Monthly spend
-          </Words>
+          <Bar w={84} h={7} tone={3} />
           <span className={cls("chart")}>
             {CHART.map((h, i) => (
               <span key={`${h}-${String(i)}`} className={cls("column")} style={{ height: h }} />
@@ -284,9 +270,7 @@ function Dashboard() {
           </span>
         </section>
         <section className={cls("panel")}>
-          <Words size={13} ink strong>
-            Release calendar
-          </Words>
+          <Bar w={104} h={7} tone={3} />
           <span className={cls("calendar")}>
             {DAYS.map((day) => {
               const image = RELEASES.get(day);
@@ -320,15 +304,15 @@ function Thumbs({
 }
 
 const COSTS = [
-  ["Items", "$436.98"],
-  ["Shipping", "$28.50"],
-  ["Taxes", "$34.95"],
+  [40, 64],
+  [56, 48],
+  [36, 44],
 ] as const;
 
 const STEPS = [
-  { key: "ordered", state: "current", label: "Ordered" },
-  { key: "shipped", state: "todo", label: "Shipped" },
-  { key: "owned", state: "todo", label: "Owned" },
+  { key: "ordered", state: "current", w: 46 },
+  { key: "shipped", state: "todo", w: 50 },
+  { key: "owned", state: "todo", w: 42 },
 ] as const;
 
 function OrderPage({ compact }: { readonly compact: boolean }) {
@@ -373,27 +357,23 @@ function OrderPage({ compact }: { readonly compact: boolean }) {
       </div>
       <div className={cls("summary")}>
         <section className={cls("section")}>
-          <Words size={13} ink strong>
-            Progress
-          </Words>
+          <Bar w={68} h={7} tone={3} />
           <span className={cls("timeline")}>
             {STEPS.map((step) => (
               <span key={step.key} className={cls("step")} data-state={step.state}>
                 <span className={cls("step-mark")} />
-                <Words ink={step.state === "current"}>{step.label}</Words>
+                <Bar w={step.w} h={5} tone={step.state === "todo" ? 2 : 3} />
               </span>
             ))}
           </span>
         </section>
         {compact ? null : (
           <section className={`${cls("section")} ${cls("costs")}`}>
-            <Words size={13} ink strong>
-              Cost breakdown
-            </Words>
+            <Bar w={104} h={7} tone={3} />
             {COSTS.map(([label, value]) => (
               <span key={label} className={cls("line")}>
-                <Words>{label}</Words>
-                <Words ink>{value}</Words>
+                <Bar w={label} h={5} tone={2} />
+                <Bar w={value} h={5} tone={3} />
               </span>
             ))}
           </section>
@@ -616,7 +596,7 @@ export function CommandMenuDemo({ theme }: DemoProps) {
                 <AppHeader compact={compact} />
                 <div className={cls("pages")}>
                   <div className={cls("page")} data-show={s.view === "dashboard" || undefined}>
-                    <Dashboard />
+                    <Dashboard compact={compact} />
                   </div>
                   <div className={cls("page")} data-show={s.view === "order" || undefined}>
                     <OrderPage compact={compact} />
