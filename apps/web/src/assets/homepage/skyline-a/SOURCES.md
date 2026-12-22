@@ -5,6 +5,9 @@ photos were joined, cut out from their skies, regraded and reduced to 491 by 515
 and billboards were painted over with the site's own toys and plain Japanese shop words. The road
 and its reflections are drawn from the picture above them. `rain.webp` uses no photo.
 
+The `*-mix.webp` pictures come from the same joined photos, with flat tones in place of dither. The two
+`*-road-mix.webp` files hold only the drawn reflections and stripes.
+
 | Photo                                                                                                                                                                                                                                                                    | Used for                             | Author               | Licence                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ | -------------------- | --------------------------------------------------------------- |
 | [Illuminated buildings in Akihabara, west side of Sotokanda 1](<https://commons.wikimedia.org/wiki/File:Illuminated_buildings_in_Akihabara,_west_side_of_Sotokanda_1_(2015-04-13_03.22.59_by_IQRemix)-edited.jpg>)                                                       | Night: the corner                    | IQRemix              | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
