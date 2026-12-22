@@ -1,14 +1,21 @@
-import type { Ball } from "./physics";
+import type { Look } from "./sprite";
 
-type Spot = { readonly x: number; readonly y: number };
+/** Where a capsule is in the window, in canvas pixels. */
+type Spot = { readonly x: number; readonly y: number; readonly angle: number };
 
-/** The closing section's heap, as the machine under it sees it. Lengths are window pixels. */
+/** A capsule on its way from the machine into the heap. */
+export type Delivery = {
+  readonly stage: () => "falling" | "opening" | "open";
+  /** Where the capsule is, until it opens. */
+  readonly spot: () => Spot | null;
+};
+
+/** The closing section's heap, as the machine above it sees it. */
 export type Heap = {
-  /** The capsules lying over this stretch of the floor, lowest first. */
-  readonly offers: (from: number, to: number) => readonly Ball[];
-  readonly stir: (from: number, to: number) => void;
-  /** Lets a capsule fall through the floor and answers where it fell from. */
-  readonly release: (ball: Ball) => Spot | null;
+  /** Takes over a capsule that falls into the section. */
+  readonly receive: (look: Look, from: Spot) => Delivery;
+  /** Puts an open capsule on the heap at once. */
+  readonly place: (look: Look) => void;
 };
 
 let connected: Heap | null = null;

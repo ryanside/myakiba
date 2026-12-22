@@ -11,6 +11,15 @@ const fullShelf = TOYS.map((_, toy) => ({ toy, colour: 0 }));
 const play = (visit: Visit, offers: readonly Look[]) => finish(turn(visit, offers));
 
 describe("the capsule machine's limits", () => {
+  it("counts a capsule as won once it has opened, and never before", () => {
+    let visit = turn(startVisit([]), [capsule(3)]);
+    for (let part = 0; part < 2; part++) {
+      visit = advance(visit);
+      expect(visit.won).toEqual([]);
+    }
+    expect(advance(visit).won).toEqual([capsule(3)]);
+  });
+
   it("stops when the coins run out", () => {
     let visit = startVisit([]);
     for (let spent = 0; spent < COINS; spent++) visit = play(visit, everyToy);
@@ -48,5 +57,6 @@ describe("the capsule machine's limits", () => {
 
     expect(visit.phase).toMatchObject({ kind: "shown", again: true });
     expect(visit.shelf).toEqual(fullShelf);
+    expect(visit.won).toEqual([capsule(3)]);
   });
 });

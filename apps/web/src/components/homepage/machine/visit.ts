@@ -24,6 +24,7 @@ let visit: Visit = startVisit(readLocalStorage(SHELF_KEY, [], storedShelf));
 const listeners = new Set<() => void>();
 
 export const currentVisit = () => visit;
+export const capsulesWon = () => visit.won;
 
 export function updateVisit(change: (visit: Visit) => Visit): void {
   const next = change(visit);
