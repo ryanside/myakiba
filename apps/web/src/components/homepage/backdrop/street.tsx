@@ -6,8 +6,8 @@ import type { AddDetail } from "./backdrop";
 import { throwLight } from "./street/glow";
 import { layOut } from "./street/layout";
 import type { Fit } from "./street/layout";
-import { createNight, paintDay } from "./street/paint";
-import type { Night } from "./street/paint";
+import { createPainter } from "./street/paint";
+import type { Painter } from "./street/paint";
 import { loadPlate } from "./street/plate";
 import type { Plate } from "./street/plate";
 
@@ -19,18 +19,32 @@ function dotSize(width: number): number {
   return Math.round(ideal * ratio) / ratio;
 }
 
-const WORDS_HALF = 450;
+/** The headline changes as it plays, so the street keeps the same room for every line. */
+const HEADLINE_HALF = 400;
 
 function measure(section: HTMLElement, dot: number): Fit {
   const origin = section.getBoundingClientRect();
   const app = section.querySelector("[data-hero-window]")?.getBoundingClientRect();
-  const words = section.querySelector("[data-hero-words]")?.getBoundingClientRect();
-  const down = (y: number | undefined) => Math.round(((y ?? origin.top) - origin.top) / dot);
+  const middle = origin.left + origin.width / 2;
+  const words = [...section.querySelectorAll("[data-hero-words] :is(h1, p, a, button)")].map(
+    (element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { top, bottom, left, right } = range.getBoundingClientRect();
+      const half = element.tagName === "H1" ? HEADLINE_HALF : 0;
+      return {
+        left: (Math.min(left, middle - half) - origin.left) / dot,
+        right: (Math.max(right, middle + half) - origin.left) / dot,
+        top: (top - origin.top) / dot,
+        bottom: (bottom - origin.top) / dot,
+      };
+    },
+  );
   return {
     columns: Math.ceil(section.clientWidth / dot),
     rows: Math.ceil(section.clientHeight / dot),
-    ledge: down(app?.top),
-    words: { top: down(words?.top), bottom: down(words?.bottom), half: WORDS_HALF / dot },
+    ledge: Math.round(((app?.top ?? origin.top) - origin.top) / dot),
+    words,
   };
 }
 
@@ -48,19 +62,20 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, plate: Plate, st
 
   let frame = new ImageData(1, 1);
   let pixels = new Uint32Array(frame.data.buffer);
-  let night: Night | undefined;
-  let day: (() => void) | undefined;
+  let painter: Painter | undefined;
+  /** The picture on the canvas. A tube's stutter has few steps, so most frames change nothing. */
+  let shown = "";
   let request = 0;
 
   const draw = (now: number) => {
     request = 0;
-    if (root.classList.contains("dark")) {
-      night?.paint(pixels, (id) => {
-        const at = switched.get(id);
-        return at === undefined ? 1 : catchLevel(now - at);
-      });
-      if ([...switched.values()].some((at) => now - at < CATCH_MS)) wake();
-    } else day?.();
+    const hour = root.classList.contains("dark") ? "night" : "day";
+    const levels = new Map([...switched].map(([id, at]) => [id, catchLevel(now - at)]));
+    if ([...switched.values()].some((at) => now - at < CATCH_MS)) wake();
+    const look = `${hour} ${[...levels].join(" ")}`;
+    if (look === shown) return;
+    shown = look;
+    painter?.paint(pixels, hour, (id) => levels.get(id) ?? 1);
     context?.putImageData(frame, 0, 0);
   };
   const wake = () => {
@@ -77,8 +92,8 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, plate: Plate, st
     frame = new ImageData(street.columns, street.rows);
     pixels = new Uint32Array(frame.data.buffer);
     const { grid, all } = throwLight(street);
-    night = createNight(street, grid, all);
-    day = () => paintDay(street, pixels);
+    painter = createPainter(street, grid, all);
+    shown = "";
     draw(performance.now());
   };
 
@@ -90,7 +105,6 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, plate: Plate, st
 
   let turn = 0;
   const onAdd = (event: Event) => {
-    if (!root.classList.contains("dark")) return;
     const { figures } = (event as CustomEvent<AddDetail>).detail;
     for (const i of figures.keys()) {
       const id = RESTART[turn % RESTART.length];

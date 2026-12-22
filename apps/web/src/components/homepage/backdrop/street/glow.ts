@@ -1,5 +1,6 @@
 import { lightIds } from "./layout";
 import type { Street } from "./layout";
+import { PICTURE_BOARDS, SIGNS } from "./plate";
 
 /** Light spreads softly, so it is worked out on a grid this many pixels coarser. */
 export const CELL = 4;
@@ -51,9 +52,10 @@ function blur(cells: Float32Array, { columns, rows }: Glow, reachX: number, reac
 const NEAR = 2.1;
 const FAR = 1.5;
 const MIRROR = 1.5;
+/** A lit room keeps most of its light to itself. */
+const ROOM_SPILL = 0.5;
 
 /** Picture boards are lit from white tubes, so what they throw is closer to white than they are. */
-const PICTURE_BOARDS: ReadonlySet<number> = new Set([8, 9, 10, 14]);
 const PALE = 0.72;
 
 function paleLight(cells: Float32Array) {
@@ -94,15 +96,17 @@ export function throwLight(street: Street): Throw {
     const far = blur(cells, grid, 5, 5);
     const long = blur(cells, grid, 1, 4);
     const thrown = new Float32Array(size);
+    const spill = id > SIGNS ? ROOM_SPILL : 1;
     for (let y = 0; y < grid.rows; y++) {
       const mirrored = Math.round(kerb - (y - kerb) * 1.35);
       for (let i = 0; i < grid.columns * 3; i++) {
         const at = y * grid.columns * 3 + i;
         thrown[at] =
-          y > kerb
+          spill *
+          (y > kerb
             ? (far[at] ?? 0) * FAR +
               (mirrored >= 0 ? (long[mirrored * grid.columns * 3 + i] ?? 0) * MIRROR : 0)
-            : (near[at] ?? 0) * NEAR + (far[at] ?? 0) * FAR;
+            : (near[at] ?? 0) * NEAR + (far[at] ?? 0) * FAR);
       }
     }
     return [{ id, cells: thrown }];

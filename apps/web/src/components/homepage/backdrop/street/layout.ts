@@ -1,17 +1,25 @@
 import { LIGHTS, PHOTO_COLUMNS, PHOTO_ROWS, WINDOW_LIGHT, windowShine } from "./plate";
 import type { Plate } from "./plate";
 
+type Box = {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+};
+
 /** What the street has to fit, in its own pixels. */
 export type Fit = {
   readonly columns: number;
   readonly rows: number;
   /** The app window's top edge. */
   readonly ledge: number;
-  readonly words: { readonly top: number; readonly bottom: number; readonly half: number };
+  /** The lines of words, which the street keeps quiet behind. */
+  readonly words: readonly Box[];
 };
 
 export type Street = Fit & {
-  /** 0 is sky, 1 is city, 2 is road. */
+  /** 0 is sky, 1 is city, 2 is road, 3 is the far roofs. */
   readonly ground: Uint8Array;
   readonly surface: Float32Array;
   readonly light: Uint8Array;
@@ -25,9 +33,10 @@ export type Street = Fit & {
 export const SKY = 0;
 const CITY = 1;
 export const ROAD = 2;
+export const FAR = 3;
 
 /** Photo columns: the tower's block ends at one, the white block begins at the other. */
-const TOWER_END = 262;
+const TOWER_END = 270;
 const BLOCK_START = 282;
 /** The photo row of the street's edge, and the one the app window's top stands at. */
 const KERB = 253;
@@ -42,7 +51,7 @@ function placeBlocks(columns: number): Place {
     return (column) => first + column;
   }
   const middle = columns / 2;
-  const towerEnd = Math.round(middle - Math.min(middle * 0.5, 104));
+  const towerEnd = Math.round(middle - Math.min(middle * 0.48, 96));
   const blockStart = Math.max(
     Math.round(middle + Math.min(middle * 0.3, 62)),
     columns - (PHOTO_COLUMNS - BLOCK_START),
@@ -84,6 +93,19 @@ const smooth = (t: number) => {
   return held * held * (3 - 2 * held);
 };
 
+const HUSH_REACH = 15;
+
+/** 0 on the words, 1 clear of them. */
+function quietAt(x: number, y: number, words: readonly Box[]): number {
+  let nearest = HUSH_REACH;
+  for (const box of words) {
+    const aside = Math.max(0, box.left - x, x - box.right);
+    const above = Math.max(0, box.top - y, y - box.bottom);
+    nearest = Math.min(nearest, Math.hypot(aside, above));
+  }
+  return smooth(nearest / HUSH_REACH);
+}
+
 const HORIZON = KERB - 20;
 
 function roadTone(column: number, photoRow: number, columns: number, end: number): number {
@@ -122,9 +144,7 @@ export function layOut(plate: Plate, fit: Fit): Street {
     for (let y = 0; y < rows; y++) {
       const at = y * columns + x;
       const row = y + rise;
-      const aside = Math.max(0, Math.abs(x - columns / 2) - words.half);
-      const above = Math.max(0, words.top - y, y - words.bottom);
-      quiet[at] = smooth(Math.hypot(aside / 46, above / 22));
+      quiet[at] = quietAt(x, y, words);
 
       if (row >= KERB) {
         set(at, ROAD, roadTone(x, row, columns, end));
@@ -144,12 +164,15 @@ export function layOut(plate: Plate, fit: Fit): Street {
       }
       if (!roof || row < roof.top) continue;
       const [column, floor] = [x - roof.left, row - roof.top];
-      const pane = column % 4 > 0 && column % 4 < 3 && floor % 6 > 2 && floor % 6 < 5;
-      const room = roof.seed * 40 + Math.floor(column / 4) * 7 + Math.floor(floor / 6);
-      set(at, CITY, floor < 1 || column === 0 ? 215 : 150 + chance(roof.seed) * 40);
-      if (!pane || chance(room) > 0.3) continue;
+      const storey = roof.seed * 40 + Math.floor(floor / 5);
+      const pane = column % 3 > 0 && floor % 5 > 2 && x < roof.right - 1;
+      const reach = (column - 1) / (roof.right - roof.left);
+      const opens = chance(storey + 9) * 0.6;
+      set(at, FAR, chance(roof.seed) < 0.6 ? 212 : 176);
+      if (!pane || chance(storey) > 0.5 || reach < opens || reach > opens + 0.5) continue;
       light[at] = WINDOW_LIGHT;
-      for (let c = 0; c < 3; c++) shine[at * 3 + c] = windowShine(c, 0.45 + chance(room + 3) * 0.3);
+      for (let c = 0; c < 3; c++)
+        shine[at * 3 + c] = windowShine(c, 0.42 + chance(storey + 3) * 0.3);
     }
   }
   return { ...fit, ground, surface, light, shine, quiet, kerb: KERB - rise };
