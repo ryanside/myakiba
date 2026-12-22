@@ -20,7 +20,7 @@ export function Hero() {
         <StartActions className="animate-appear mt-6 [--appear-delay:120ms] sm:mt-7 sm:justify-center" />
       </div>
 
-      <div className="home-frame animate-appear mt-11 [--appear-delay:180ms] sm:mt-14">
+      <div className="home-frame animate-appear mt-28 [--appear-delay:180ms] sm:mt-44">
         <div className="rounded-2xl bg-background/45 p-1.5 ring-1 ring-foreground/8 backdrop-blur-sm md:rounded-[1.375rem] md:p-2 dark:bg-white/8 dark:ring-white/10">
           <div className="home-window home-hero-window rounded-[0.625rem] md:rounded-[0.875rem]">
             <FramedScreen name="dashboard" className="home-hero-screen" />

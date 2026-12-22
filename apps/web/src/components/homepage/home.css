@@ -1,5 +1,4 @@
-/* The homepage's frame, its tiles and its sky. The sky is drawn at one pixel to two CSS pixels:
-   whole in the hero and the closing, and only as a tint with a few dots in the tiles between. */
+/* The homepage's frame, its tiles, and the Akihabara street it opens and closes on. */
 
 .home-page {
   --home-gutter: 14px;
@@ -161,50 +160,43 @@
   }
 }
 
-/* One art pixel is one CSS pixel on a phone, one and a half on a tablet and two on a desktop. */
+/* The street from the app's own Akihabara photo, redrawn in the sky's colours, as wide as the page.
+   In the hero its rooftops, row 270 of 620, stand at --roofline however wide the page is. */
 .home-sky {
+  --wide: max(100vw, 960px);
+
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background-repeat: no-repeat;
+  background-size: var(--wide) auto;
   image-rendering: pixelated;
 }
 
 .home-sky-hero {
-  background-image: url("@/assets/homepage/sky-hero-light.webp");
-  background-position: 48% 0;
-  background-size: 960px auto;
+  --roofline: 22rem;
+
+  background-image: url("@/assets/homepage/akihabara-hero-light.webp");
+  background-position: 46% calc(var(--roofline) - 270 * var(--wide) / 720);
 
   .dark & {
-    background-image: url("@/assets/homepage/sky-hero-dark.webp");
+    background-image: url("@/assets/homepage/akihabara-hero-dark.webp");
   }
 }
 
 .home-sky-closing {
-  background-image: url("@/assets/homepage/sky-closing-light.webp");
-  background-position: 50% 100%;
-  background-size: 960px auto;
+  background-image: url("@/assets/homepage/akihabara-closing-light.webp");
+  background-position: 46% 100%;
 
   .dark & {
-    background-image: url("@/assets/homepage/sky-closing-dark.webp");
+    background-image: url("@/assets/homepage/akihabara-closing-dark.webp");
   }
 }
 
 @media (width >= 640px) {
-  .home-sky-hero,
-  .home-sky-closing {
-    background-size: max(100%, 1440px) auto;
-  }
-}
-
-@media (width >= 1100px) {
-  .home-sky-hero,
-  .home-sky-closing {
-    background-size: max(100%, 1920px) auto;
-  }
-
   .home-sky-hero {
-    background-position: 50% 0;
+    --wide: max(100vw, 1080px);
+    --roofline: 24rem;
   }
 }
