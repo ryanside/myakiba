@@ -19,7 +19,7 @@ function Row({
 }) {
   const chosen = useVariant(kind);
   return (
-    <fieldset className="flex flex-col gap-1">
+    <fieldset className="flex min-w-0 flex-col gap-1">
       <legend className="mb-1 px-3 text-xs text-muted-foreground">{label}</legend>
       {VARIANTS[kind].map(({ key, name, ready }) => (
         <button
@@ -47,14 +47,14 @@ const jump = (top: number) => () =>
 
 /** Temporary: switches the hero and the footer between their candidates. */
 export function VariantPicker() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <aside
       aria-label="Variant picker"
       className={cn(
         "fixed bottom-4 left-4 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/12",
-        open && "w-60",
+        open && "w-64",
       )}
     >
       {open ? (
