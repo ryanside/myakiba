@@ -1,10 +1,7 @@
-import { lazy } from "react";
 import { AddSentence } from "@/components/homepage/add-sentence";
-import { Backdrop } from "@/components/homepage/backdrop/backdrop";
+import { Street } from "@/components/homepage/backdrop/street";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
-
-const Street = lazy(() => import("@/components/homepage/backdrop/street"));
 
 export function Hero() {
   return (
@@ -12,13 +9,7 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="relative isolate -mt-13 overflow-hidden pt-28 pb-16 sm:pt-32 md:pb-24"
     >
-      <Backdrop>
-        <Street />
-      </Backdrop>
-      <div
-        data-hero-words
-        className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center"
-      >
+      <div className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center">
         <AddSentence className="animate-appear" />
         <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">
           <h1 id="hero-title" className="inline font-medium text-foreground">
@@ -28,13 +19,13 @@ export function Hero() {
         </div>
         <StartActions className="animate-appear mt-6 [--appear-delay:120ms] sm:mt-7 sm:justify-center" />
       </div>
+      <div className="relative">
+        <Street />
+      </div>
 
-      <div className="home-frame animate-appear mt-14 [--appear-delay:180ms] sm:mt-18">
+      <div className="home-frame animate-appear mt-28 [--appear-delay:180ms] sm:mt-34">
         <div className="rounded-2xl bg-background/70 p-1.5 ring-1 ring-foreground/8 backdrop-blur-sm md:rounded-[1.375rem] md:p-2 dark:bg-white/8 dark:ring-white/10">
-          <div
-            data-hero-window
-            className="home-window home-hero-window rounded-[0.625rem] md:rounded-[0.875rem]"
-          >
+          <div className="home-window home-hero-window rounded-[0.625rem] md:rounded-[0.875rem]">
             <FramedScreen name="dashboard" className="home-hero-screen" />
           </div>
         </div>

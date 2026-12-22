@@ -14,7 +14,7 @@ export const pack = (r: number, g: number, b: number, a: number) =>
 export const CATCH_MS = 620;
 
 /** A tube light's stutter: [share of the time gone, brightness from there on]. */
-const STUTTER = [
+export const STUTTER = [
   [0, 0.55],
   [0.12, 0.08],
   [0.26, 0.8],
