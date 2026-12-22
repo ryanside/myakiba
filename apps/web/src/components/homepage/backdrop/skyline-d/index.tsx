@@ -1,15 +1,11 @@
 import { useEffect, useRef } from "react";
 import { CATCH_MS, catchLevel } from "@/components/homepage/dither";
-import { mixed } from "@/components/homepage/mix";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
-import { throwLight } from "./glow";
 import { layOut } from "./layout";
 import type { Fit, Street } from "./layout";
-import { createMixDay, createMixNight } from "./mix";
-import { loadMixAssets } from "./mix/assets";
-import { createNight, paintDay } from "./paint";
+import { createDay, createNight } from "./paint";
 import type { Day, Night } from "./paint";
 import { loadAssets } from "./plate";
 import type { SkylineAssets, Theme } from "./plate";
@@ -60,7 +56,6 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   let street: Street | undefined;
   let frame = new ImageData(1, 1);
   let pixels = new Uint32Array(frame.data.buffer);
-  const mix = mixed();
   let night: Night | undefined;
   let day: Day | undefined;
   let request = 0;
@@ -75,7 +70,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
     if (gone || !street || !context) return;
     const theme = themeNow();
     if (theme !== loadedTheme) {
-      syncTheme();
+      void syncTheme();
       return;
     }
 
@@ -123,29 +118,23 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
     canvas.style.height = `${next.rows * dot}px`;
     frame = new ImageData(next.columns, next.rows);
     pixels = new Uint32Array(frame.data.buffer);
-    night = undefined;
-    day = undefined;
-    if (loadedTheme === "light") {
-      day = mix ? createMixDay(next) : (...args) => paintDay(next, ...args);
-    } else if (mix) {
-      night = createMixNight(next);
-    } else {
-      const { grid, all } = throwLight(next);
-      night = createNight(next, grid, all);
-    }
+    night = loadedTheme === "dark" ? createNight(next) : undefined;
+    day = loadedTheme === "light" ? createDay(next) : undefined;
     lastPaint = 0;
     paint(performance.now());
   };
 
-  const syncTheme = () => {
+  const syncTheme = async () => {
     const nextTheme = themeNow();
-    const load = mix ? loadMixAssets : loadAssets;
-    load(nextTheme, (loaded) => {
+    try {
+      const loaded = await loadAssets(nextTheme);
       if (gone || themeNow() !== nextTheme) return;
       assets = loaded;
       loadedTheme = nextTheme;
       fit();
-    });
+    } catch (error) {
+      reportError(error);
+    }
   };
 
   const onSize = () => {
@@ -175,7 +164,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
 
   const themes = new MutationObserver(() => {
     if (themeNow() === loadedTheme) wake();
-    else syncTheme();
+    else void syncTheme();
   });
   const sizes = new ResizeObserver(onSize);
   const sight = new IntersectionObserver(([entry]) => {
@@ -188,7 +177,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   sight.observe(section);
   document.addEventListener("visibilitychange", onVisibility);
   if (!still) window.addEventListener(ADD_EVENT, onAdd);
-  syncTheme();
+  void syncTheme();
 
   return () => {
     gone = true;

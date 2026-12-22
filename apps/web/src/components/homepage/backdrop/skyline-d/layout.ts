@@ -1,5 +1,6 @@
 import { MID_COLUMNS, MID_ROWS, PHOTO_COLUMNS, PHOTO_ROWS } from "./plate";
 import type { SkylineAssets, Theme } from "./plate";
+import { CITY, FAR_CITY, ROAD } from "./scene";
 
 export type Fit = {
   readonly columns: number;
@@ -27,11 +28,6 @@ export type Street = Fit & {
   readonly kerb: number;
   readonly viaduct: Viaduct;
 };
-
-export const SKY = 0;
-export const CITY = 1;
-export const ROAD = 2;
-export const MID_CITY = 3;
 
 /** Clean architectural right edge of Mulan + full billboard #14, and left edge of right block. */
 const TOWER_END = 274;
@@ -205,14 +201,14 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
             : Math.min(MID_ROWS - 1, MID_ROWS - 1 - ((y - midBottom) % 16));
         const mAt = my * MID_COLUMNS + mx;
         if (theme === "dark" && midDark && midDark.city[mAt] === 1) {
-          ground[at] = MID_CITY;
+          ground[at] = FAR_CITY;
           light[at] = midDark.light[mAt] ?? 0;
           for (let c = 0; c < 3; c++) {
             surface[at * 3 + c] = midDark.surface[mAt * 3 + c] ?? 0;
             shine[at * 3 + c] = midDark.shine[mAt * 3 + c] ?? 0;
           }
         } else if (theme === "light" && midLight && midLight.city[mAt] === 1) {
-          ground[at] = MID_CITY;
+          ground[at] = FAR_CITY;
           for (let c = 0; c < 3; c++) {
             surface[at * 3 + c] = midLight.surface[mAt * 3 + c] ?? 0;
           }

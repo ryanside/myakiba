@@ -1,6 +1,6 @@
 # Sources for Candidate D (`skyline-d`)
 
-1. **Foreground Akihabara corner (`surface.webp`, `plate.webp`)**
+1. **Foreground Akihabara corner (`corner.webp`, `plate.webp`)**
    - Source: `original.png` (owner's baseline Akihabara corner photo, same source as `apps/web/src/assets/backgrounds/11-akihabara-bright-bitgrain.webp`).
    - Brand text simplified at pixel scale; light-source mask cross-checked against `78.jpg` below.
 
@@ -22,5 +22,5 @@
    - Licence: CC BY-SA 2.0
    - Link: https://commons.wikimedia.org/wiki/File:Illuminated_buildings_in_Akihabara,_west_side_of_Sotokanda_1_(2015-04-13_03.22.59_by_IQRemix)-edited.jpg
 
-5. **The full mix (`mix*.webp`)**
-   - Drawn by hand as flat walls. The corner's walls are traced over `original.png`. The posters, their characters and the far town are our own drawings.
+5. **The drawing**
+   - Every picture here is drawn by hand as flat walls. The corner's walls are traced over `original.png`. The posters, their characters and the far town are our own drawings.

@@ -1,19 +1,21 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
+import dayRoad from "@/assets/homepage/skyline-a/day-road.webp";
 import day from "@/assets/homepage/skyline-a/day.webp";
 import nightOff from "@/assets/homepage/skyline-a/night-off.webp";
+import nightRoad from "@/assets/homepage/skyline-a/night-road.webp";
 import night from "@/assets/homepage/skyline-a/night.webp";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
-import { useVariant } from "../../variants";
-import { mixPictures, WetRoad } from "./wet-road";
 import "./skyline.css";
 
 const pictures = {
   "--day": `url(${day})`,
   "--night": `url(${night})`,
   "--off": `url(${nightOff})`,
+  "--day-road": `url(${dayRoad})`,
+  "--night-road": `url(${nightRoad})`,
 } as CSSProperties;
 
 /** Each sign's place in the switched-off picture, in dots: left, top, right, bottom. */
@@ -50,7 +52,6 @@ function strike(sign: Element | undefined, delay: number) {
 export default function Skyline() {
   const ref = useRef<HTMLDivElement>(null);
   const { reduce } = useMotionPreference();
-  const mix = useVariant("effect") === "mix";
 
   useLayoutEffect(() => {
     const section = ref.current?.closest("section");
@@ -87,18 +88,12 @@ export default function Skyline() {
   }, [reduce]);
 
   return (
-    <div ref={ref} className="corner" style={mix ? mixPictures : pictures}>
+    <div ref={ref} className="corner" style={pictures}>
       <div className="corner-picture" />
       {SIGNS.map(({ name, box }) => (
         <div key={name} className="corner-sign" style={{ clipPath: signClip(box) }} />
       ))}
-      {!reduce && mix && <WetRoad />}
-      {!reduce && !mix && (
-        <>
-          <div className="corner-shiver" />
-          <div className="corner-shiver" />
-        </>
-      )}
+      {!reduce && <div className="corner-road" />}
     </div>
   );
 }

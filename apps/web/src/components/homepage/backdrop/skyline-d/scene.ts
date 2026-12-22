@@ -2,6 +2,7 @@ export type Rgb = readonly [r: number, g: number, b: number];
 
 /** What a pixel of a street is. */
 export const SKY = 0;
+export const CITY = 1;
 export const ROAD = 2;
 export const FAR_CITY = 3;
 

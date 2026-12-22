@@ -42,7 +42,6 @@
 }
 
 .corner-picture,
-.corner-shiver,
 .corner-sign {
   position: absolute;
   inset: 0;
@@ -51,45 +50,6 @@
 
   .dark & {
     background-image: var(--night);
-  }
-}
-
-/* The wet road stirs: a few of its rows step one dot aside and back. */
-.corner-shiver {
-  top: calc(248 * var(--dot));
-  background-position: 0 100%;
-  background-size: 100% calc(515 * var(--dot));
-  mask: repeating-linear-gradient(
-    transparent 0 calc(3 * var(--dot)),
-    #000 calc(3 * var(--dot)) calc(5 * var(--dot)),
-    transparent calc(5 * var(--dot)) calc(11 * var(--dot))
-  );
-  animation: corner-shiver 1.9s infinite;
-
-  & + & {
-    mask-position: 0 calc(6 * var(--dot));
-    animation-duration: 2.7s;
-    animation-direction: reverse;
-  }
-}
-
-@keyframes corner-shiver {
-  0%,
-  100% {
-    transform: none;
-    animation-timing-function: step-end;
-  }
-  30% {
-    transform: translateX(var(--dot));
-    animation-timing-function: step-end;
-  }
-  55% {
-    transform: none;
-    animation-timing-function: step-end;
-  }
-  80% {
-    transform: translateX(calc(-1 * var(--dot)));
-    animation-timing-function: step-end;
   }
 }
 
@@ -106,6 +66,32 @@
   }
 }
 
-.corner[data-away] .corner-shiver {
+/* The signs' colours in the wet road flow toward you: eight instants of 491 by 280 dots, one below
+   the other. The picture behind holds the first of them, so a still page leaves this out. */
+.corner-road {
+  position: absolute;
+  top: calc(235 * var(--dot));
+  left: 0;
+  width: calc(491 * var(--dot));
+  height: calc(280 * var(--dot));
+  background: var(--day-road) 0 0 / 100% 800% no-repeat;
+  image-rendering: pixelated;
+  animation: corner-road-flow 3.6s steps(8, jump-none) infinite;
+
+  .dark & {
+    background-image: var(--night-road);
+  }
+}
+
+@keyframes corner-road-flow {
+  from {
+    background-position-y: 0;
+  }
+  to {
+    background-position-y: 100%;
+  }
+}
+
+.corner[data-away] .corner-road {
   animation-play-state: paused;
 }

@@ -1,8 +1,8 @@
+import cornerUrl from "@/assets/homepage/skyline-d/corner.webp";
 import midDarkUrl from "@/assets/homepage/skyline-d/mid-dark.webp";
 import midLightUrl from "@/assets/homepage/skyline-d/mid-light.webp";
 import midPlateUrl from "@/assets/homepage/skyline-d/mid-plate.webp";
 import plateUrl from "@/assets/homepage/skyline-d/plate.webp";
-import surfaceUrl from "@/assets/homepage/skyline-d/surface.webp";
 
 export const PHOTO_COLUMNS = 467;
 export const PHOTO_ROWS = 311;
@@ -11,28 +11,27 @@ export const MID_ROWS = 112;
 
 export const WINDOW_LIGHT = 25;
 export const BEACON_LIGHT = 26;
-const LIGHTS = 27;
 
 const LAMPLIGHT = [255, 206, 138] as const;
 const BEACON_RED = [255, 38, 28] as const;
 
 export type Theme = "dark" | "light";
 
-export type CorePlate = {
+type CorePlate = {
   readonly surface: Float32Array;
   readonly city: Uint8Array;
   readonly light: Uint8Array;
   readonly shine: Float32Array;
 };
 
-export type MidDark = {
+type MidDark = {
   readonly surface: Float32Array;
   readonly city: Uint8Array;
   readonly light: Uint8Array;
   readonly shine: Float32Array;
 };
 
-export type MidLight = {
+type MidLight = {
   readonly surface: Float32Array;
   readonly city: Uint8Array;
 };
@@ -43,48 +42,13 @@ export type SkylineAssets = {
   readonly midLight?: MidLight;
 };
 
-export function readImage(
-  image: HTMLImageElement,
-  width: number,
-  height: number,
-): Uint8ClampedArray {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return new Uint8ClampedArray(width * height * 4);
-  context.drawImage(image, 0, 0, width, height);
-  return context.getImageData(0, 0, width, height).data;
-}
-
-function loadBitmap(
-  src: string,
-  width: number,
-  height: number,
-  onDone: (data: Uint8ClampedArray) => void,
-) {
-  const image = new Image();
-  image.addEventListener(
-    "load",
-    () => {
-      onDone(readImage(image, width, height));
-    },
-    { once: true },
-  );
-  image.src = src;
-}
-
 function shineChannel(light: number, c: number, photo: number): number {
   if (light === WINDOW_LIGHT) return LAMPLIGHT[c] ?? 0;
   if (light === BEACON_LIGHT) return BEACON_RED[c] ?? 0;
   return photo;
 }
 
-let cachedCore: CorePlate | undefined;
-let cachedMidDark: MidDark | undefined;
-let cachedMidLight: MidLight | undefined;
-
-export function buildCore(photo: Uint8ClampedArray, plate: Uint8ClampedArray): CorePlate {
+function buildCore(photo: Uint8ClampedArray, plate: Uint8ClampedArray): CorePlate {
   const size = PHOTO_COLUMNS * PHOTO_ROWS;
   const surface = new Float32Array(size * 3);
   const city = new Uint8Array(size);
@@ -104,7 +68,7 @@ export function buildCore(photo: Uint8ClampedArray, plate: Uint8ClampedArray): C
   return { surface, city, light, shine };
 }
 
-export function buildMidDark(photo: Uint8ClampedArray, plate: Uint8ClampedArray): MidDark {
+function buildMidDark(photo: Uint8ClampedArray, plate: Uint8ClampedArray): MidDark {
   const size = MID_COLUMNS * MID_ROWS;
   const surface = new Float32Array(size * 3);
   const city = new Uint8Array(size);
@@ -124,7 +88,7 @@ export function buildMidDark(photo: Uint8ClampedArray, plate: Uint8ClampedArray)
   return { surface, city, light, shine };
 }
 
-export function buildMidLight(photo: Uint8ClampedArray): MidLight {
+function buildMidLight(photo: Uint8ClampedArray): MidLight {
   const size = MID_COLUMNS * MID_ROWS;
   const surface = new Float32Array(size * 3);
   const city = new Uint8Array(size);
@@ -135,88 +99,37 @@ export function buildMidLight(photo: Uint8ClampedArray): MidLight {
   return { surface, city };
 }
 
-function ensureCore(onReady: (core: CorePlate) => void) {
-  if (cachedCore) {
-    onReady(cachedCore);
-    return;
-  }
-  let photo: Uint8ClampedArray | undefined;
-  let plate: Uint8ClampedArray | undefined;
-  const finish = () => {
-    if (!photo || !plate) return;
-    cachedCore ??= buildCore(photo, plate);
-    onReady(cachedCore);
-  };
-  loadBitmap(surfaceUrl, PHOTO_COLUMNS, PHOTO_ROWS, (data) => {
-    photo = data;
-    finish();
-  });
-  loadBitmap(plateUrl, PHOTO_COLUMNS, PHOTO_ROWS, (data) => {
-    plate = data;
-    finish();
-  });
+async function read(src: string, width: number, height: number): Promise<Uint8ClampedArray> {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return new Uint8ClampedArray(width * height * 4);
+  context.drawImage(image, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height).data;
 }
 
-function ensureMidDark(onReady: (midDark: MidDark) => void) {
-  if (cachedMidDark) {
-    onReady(cachedMidDark);
-    return;
+const readPhoto = (src: string) => read(src, PHOTO_COLUMNS, PHOTO_ROWS);
+const readMid = (src: string) => read(src, MID_COLUMNS, MID_ROWS);
+
+async function build(theme: Theme): Promise<SkylineAssets> {
+  const corner = Promise.all([readPhoto(cornerUrl), readPhoto(plateUrl)]);
+  if (theme === "light") {
+    const [core, mid] = await Promise.all([corner, readMid(midLightUrl)]);
+    return { core: buildCore(...core), midLight: buildMidLight(mid) };
   }
-  let photo: Uint8ClampedArray | undefined;
-  let plate: Uint8ClampedArray | undefined;
-  const finish = () => {
-    if (!photo || !plate) return;
-    cachedMidDark ??= buildMidDark(photo, plate);
-    onReady(cachedMidDark);
-  };
-  loadBitmap(midDarkUrl, MID_COLUMNS, MID_ROWS, (data) => {
-    photo = data;
-    finish();
-  });
-  loadBitmap(midPlateUrl, MID_COLUMNS, MID_ROWS, (data) => {
-    plate = data;
-    finish();
-  });
+  const [core, mid, plate] = await Promise.all([corner, readMid(midDarkUrl), readMid(midPlateUrl)]);
+  return { core: buildCore(...core), midDark: buildMidDark(mid, plate) };
 }
 
-function ensureMidLight(onReady: (midLight: MidLight) => void) {
-  if (cachedMidLight) {
-    onReady(cachedMidLight);
-    return;
-  }
-  loadBitmap(midLightUrl, MID_COLUMNS, MID_ROWS, (data) => {
-    cachedMidLight ??= buildMidLight(data);
-    onReady(cachedMidLight);
-  });
+const built = new Map<Theme, Promise<SkylineAssets>>();
+
+/** The corner and the town behind it, sorted into a few flat colours per sign and wall. */
+export function loadAssets(theme: Theme): Promise<SkylineAssets> {
+  const assets = built.get(theme) ?? build(theme);
+  built.set(theme, assets);
+  return assets;
 }
-
-/** Loads only the shared core plate and the active theme's real mid-distance skyline. */
-export function loadAssets(theme: Theme, onReady: (assets: SkylineAssets) => void) {
-  let core: CorePlate | undefined;
-  let midDark: MidDark | undefined;
-  let midLight: MidLight | undefined;
-
-  const deliver = () => {
-    if (!core) return;
-    if (theme === "dark" && midDark) onReady({ core, midDark });
-    else if (theme === "light" && midLight) onReady({ core, midLight });
-  };
-
-  ensureCore((loaded) => {
-    core = loaded;
-    deliver();
-  });
-  if (theme === "dark") {
-    ensureMidDark((loaded) => {
-      midDark = loaded;
-      deliver();
-    });
-  } else {
-    ensureMidLight((loaded) => {
-      midLight = loaded;
-      deliver();
-    });
-  }
-}
-
-export const lightIds = Array.from({ length: LIGHTS - 1 }, (_, i) => i + 1);
