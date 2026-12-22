@@ -17,7 +17,7 @@ export function Analytics() {
         >
           Artists, characters, origins and companies, ranked by count and by spend.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-72 md:pb-80 lg:pb-96")}>
+        <div className={cn(INSET, "px-2 pb-[22.625rem] lg:pb-[34rem]")}>
           <PageWindow name="analytics" />
         </div>
       </HomeSection>
