@@ -1,19 +1,19 @@
+import { lazy } from "react";
 import { CollectionLayoutsDemo } from "@/components/demos/collection-layouts";
 import { ScoreCloseupDemo } from "@/components/demos/score-closeup";
-import {
-  DemoStage,
-  HEADING,
-  HomeSection,
-  SectionHead,
-  Split,
-  Tile,
-} from "@/components/homepage/kit";
+import { DemoStage, HEADING, HomeSection, SectionHead, Split } from "@/components/homepage/kit";
 import { cn } from "@/lib/utils";
+
+const Crossing = lazy(() => import("@/components/homepage/backdrop/crossing"));
 
 export function Collection() {
   return (
     <>
-      <HomeSection id="collection" labelledBy="collection-title">
+      <HomeSection
+        id="collection"
+        labelledBy="collection-title"
+        scene={<Crossing place="section" />}
+      >
         <SectionHead
           id="collection-title"
           title="Everything you own, priced and scored."
@@ -21,9 +21,7 @@ export function Collection() {
         >
           Switch from a compact table to a full table, grid or gallery view at any time.
         </SectionHead>
-        <Tile sign="red" className="md:px-6 lg:px-10 lg:pt-4">
-          <DemoStage Demo={CollectionLayoutsDemo} />
-        </Tile>
+        <DemoStage Demo={CollectionLayoutsDemo} className="md:px-6 lg:px-10" />
       </HomeSection>
       <HomeSection labelledBy="score-title">
         <Split sign="cyan" Demo={ScoreCloseupDemo} className="lg:h-[33rem]">

@@ -3,7 +3,7 @@ import photoUrl from "@/assets/backgrounds/11-akihabara-bright-bitgrain.webp";
 import plateUrl from "@/assets/homepage/street/plate.webp";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "./backdrop";
-import type { AddDetail, BackdropPlace, BackdropProps } from "./backdrop";
+import type { AddDetail, BackdropPlace } from "./backdrop";
 import { COLUMNS, ROWS, readPlate } from "./street/ink";
 import type { Plate } from "./street/ink";
 import { createLights } from "./street/lights";
@@ -56,7 +56,7 @@ const CLOSING: readonly Stand[] = [
   },
 ];
 
-const STANDS = { hero: HERO, closing: CLOSING } as const satisfies Record<
+const STANDS = { hero: HERO, section: HERO, closing: CLOSING } as const satisfies Record<
   BackdropPlace,
   readonly Stand[]
 >;
@@ -64,9 +64,10 @@ const STANDS = { hero: HERO, closing: CLOSING } as const satisfies Record<
 /** The order signs come on in, and the ones that are on from the start. */
 const ORDER = {
   hero: [4, 15, 3, 7, 9],
+  section: [],
   closing: [2, 12, 1, 7, 10, 3, 14, 6, 8, 11, 4, 15],
 } as const satisfies Record<BackdropPlace, readonly number[]>;
-const FIRST = { hero: [2, 1, 5, 9], closing: [5, 9] } as const satisfies Record<
+const FIRST = { hero: [2, 1, 5, 9], section: [], closing: [5, 9] } as const satisfies Record<
   BackdropPlace,
   readonly number[]
 >;
@@ -196,7 +197,8 @@ function start(host: HTMLElement, place: BackdropPlace, plate: Plate, still: boo
 }
 
 /** Akihabara's main street in ink. Its signs come on in their own colours. */
-export default function Street({ place }: BackdropProps) {
+export default function Street() {
+  const place = "hero";
   const ref = useRef<HTMLDivElement>(null);
   const { reduce } = useMotionPreference();
 

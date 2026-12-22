@@ -1,16 +1,19 @@
-import { Backdrop, useBackdrop } from "@/components/homepage/backdrop/backdrop";
+import { lazy } from "react";
+import { Backdrop } from "@/components/homepage/backdrop/backdrop";
 import { HEADING, StartActions } from "@/components/homepage/kit";
 import { cn } from "@/lib/utils";
 
+const Capsules = lazy(() => import("@/components/homepage/backdrop/capsules"));
+
 export function Closing() {
-  const { closingRoom } = useBackdrop();
   return (
     <section
-      style={{ paddingBottom: closingRoom }}
       aria-labelledby="closing-title"
-      className="home-section isolate overflow-hidden pt-20 md:pt-28"
+      className="home-section isolate overflow-hidden pt-20 pb-[clamp(22rem,30vw,34rem)] md:pt-28"
     >
-      <Backdrop place="closing" />
+      <Backdrop>
+        <Capsules place="closing" />
+      </Backdrop>
       <div className="flex flex-col items-center px-6 text-center">
         <h2
           id="closing-title"

@@ -1,7 +1,10 @@
+import { lazy } from "react";
 import { AddSentence } from "@/components/homepage/add-sentence";
 import { Backdrop } from "@/components/homepage/backdrop/backdrop";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
+
+const Street = lazy(() => import("@/components/homepage/backdrop/street"));
 
 export function Hero() {
   return (
@@ -9,7 +12,9 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="relative isolate -mt-13 overflow-hidden pt-28 pb-16 sm:pt-32 md:pb-24"
     >
-      <Backdrop place="hero" />
+      <Backdrop>
+        <Street />
+      </Backdrop>
       <div className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center">
         <AddSentence className="animate-appear" />
         <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">

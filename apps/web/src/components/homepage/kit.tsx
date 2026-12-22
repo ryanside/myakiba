@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import { PuzzleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
+import { Backdrop } from "@/components/homepage/backdrop/backdrop";
 import { useDemoTheme } from "@/components/demos/demo-props";
 import type { DemoProps } from "@/components/demos/demo-props";
 import { SignGround } from "@/components/homepage/sign-ground";
@@ -17,11 +18,14 @@ export const INSET = "px-5 md:px-10 lg:px-16";
 export function HomeSection({
   id,
   labelledBy,
+  scene,
   className,
   children,
 }: {
   readonly id?: string;
   readonly labelledBy: string;
+  /** What stands behind the whole section, from edge to edge. */
+  readonly scene?: ReactNode;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
@@ -29,8 +33,10 @@ export function HomeSection({
     <section
       id={id}
       aria-labelledby={labelledBy}
+      data-scene={scene === undefined ? undefined : ""}
       className={cn("home-section", id !== undefined && "scroll-mt-12")}
     >
+      {scene === undefined ? null : <Backdrop>{scene}</Backdrop>}
       <div className={cn("home-frame", className)}>{children}</div>
     </section>
   );

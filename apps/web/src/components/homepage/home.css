@@ -58,17 +58,27 @@
   }
 }
 
+/* A scene runs past the frame, so the frame's sides stop for it. */
+.home-section[data-scene] {
+  isolation: isolate;
+  clip-path: inset(-5px 0 0);
+
+  & > .home-frame {
+    border-inline-color: transparent;
+  }
+}
+
 .home-tile {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: var(--home-tile);
+}
 
-  /* The window's lights go quiet, so the content is what carries colour */
-  & .ss-window__dot {
-    background: var(--border);
-    box-shadow: none;
-  }
+/* The window's lights go quiet, so the content is what carries colour */
+.home-page .ss-window__dot {
+  background: var(--border);
+  box-shadow: none;
 }
 
 /* An app window or a crop of one */

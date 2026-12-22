@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { AnalyticsExpandDemo } from "@/components/demos/analytics-expand";
 import { ExpensesPresetsDemo } from "@/components/demos/expenses-presets";
 import { FramedScreen } from "@/components/homepage/framed-screen";
@@ -10,6 +11,8 @@ import {
   Tile,
 } from "@/components/homepage/kit";
 import { cn } from "@/lib/utils";
+
+const Capsules = lazy(() => import("@/components/homepage/backdrop/capsules"));
 
 export function Expenses() {
   return (
@@ -31,7 +34,7 @@ export function Expenses() {
 
 export function Analytics() {
   return (
-    <HomeSection id="analytics" labelledBy="analytics-title">
+    <HomeSection id="analytics" labelledBy="analytics-title" scene={<Capsules place="section" />}>
       <SectionHead
         id="analytics-title"
         title="See which artists and characters you own most."
