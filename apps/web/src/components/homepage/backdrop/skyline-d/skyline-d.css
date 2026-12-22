@@ -1,0 +1,22 @@
+/* Candidate D ("The baseline, finished"): subtle vertical breathing room so the real Akihabara
+   skyline outline sits cleanly above the app window without colliding with the words or leaving a gap. */
+
+[data-hero="d"] [data-hero-words] {
+  margin-top: -6px;
+}
+
+[data-hero="d"] [data-hero-app] {
+  margin-top: 5rem;
+}
+
+@media (width >= 640px) {
+  [data-hero="d"] [data-hero-app] {
+    margin-top: 6.75rem;
+  }
+}
+
+@media (width >= 1280px) {
+  [data-hero="d"] [data-hero-app] {
+    margin-top: 7.75rem;
+  }
+}
