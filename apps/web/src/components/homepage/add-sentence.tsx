@@ -1,130 +1,101 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import "./add-sentence.css";
 
-const SENTENCE =
-  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-[0.28em] sm:text-[2.5rem] md:text-5xl lg:text-[3.5rem]";
-
-const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
-
-const FIGURE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] bg-background/55 ring-1 ring-foreground/8 dark:bg-white/12";
-
-const PLACE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full bg-primary px-[0.5em] text-primary-foreground";
-
 type Pick = {
-  readonly figures: readonly string[];
+  readonly pictures: readonly string[];
   readonly label: string;
-  readonly destination: string;
+  readonly place: string;
 };
 
-const PICKS: readonly Pick[] = [
-  { figures: ["/example-item1.webp"], label: "an artbook", destination: "your collection" },
+const PICKS = [
   {
-    figures: ["/example-item2.webp", "/example-item4.webp", "/example-item5.webp"],
+    pictures: ["/example-item2.webp", "/example-item4.webp", "/example-item5.webp"],
     label: "3 figures",
-    destination: "one order",
+    place: "one order",
   },
-  { figures: ["/example-item3.webp"], label: "a plushie", destination: "your wishlist" },
   {
-    figures: ["/example-item6.webp", "/example-item7.webp"],
-    label: "2 scales",
-    destination: "a List",
+    pictures: ["/example-item1.webp"],
+    label: "an artbook",
+    place: "your collection",
   },
-];
+  {
+    pictures: ["/example-item3.webp"],
+    label: "a plushie",
+    place: "your wishlist",
+  },
+  {
+    pictures: ["/example-item6.webp", "/example-item7.webp"],
+    label: "2 scales",
+    place: "a List",
+  },
+] as const satisfies readonly [Pick, ...Pick[]];
 
-type Flyer = {
+/** One picture's flight, measured from the sentence: where it leaves and how far it goes. */
+type Flight = {
   readonly src: string;
   readonly left: number;
   readonly top: number;
   readonly size: number;
   readonly dx: number;
   readonly dy: number;
-  readonly peak: number;
-  readonly delay: number;
 };
 
+/** The pictures wait beside their name, fly, then stay with the place they were added to. */
 type Beat =
-  | { readonly phase: "shown"; readonly turn: number }
-  | {
-      readonly phase: "thrown" | "caught";
-      readonly turn: number;
-      readonly flyers: readonly Flyer[];
-    };
+  | { readonly phase: "waiting" | "added"; readonly turn: number }
+  | { readonly phase: "flying"; readonly turn: number; readonly flights: readonly Flight[] };
 
-const HOLD_MS = { shown: 1100, thrown: 590, caught: 1500 } as const;
+const HOLD_MS = { waiting: 1500, flying: 760, added: 2600 } as const;
 
-const FIRST_MS = 1300;
+const STAGGER_MS = 50;
 
-const THROW_STAGGER = [0, 55, 95] as const;
+const START: Beat = { phase: "waiting", turn: 0 };
 
-const POP_STAGGER = [0, 45, 80] as const;
+/** The one still for reduced motion: the order holds its figures. */
+const STILL: Beat = { phase: "added", turn: 0 };
 
-const START: Beat = { phase: "shown", turn: 0 };
-
-function advance(beat: Beat, measure: () => readonly Flyer[]): Beat {
+function advance(beat: Beat, measure: () => readonly Flight[]): Beat {
   switch (beat.phase) {
-    case "shown":
-      return { phase: "thrown", turn: beat.turn, flyers: measure() };
-    case "thrown":
-      return { phase: "caught", turn: beat.turn, flyers: beat.flyers };
-    case "caught":
-      return { phase: "shown", turn: beat.turn + 1 };
+    case "waiting":
+      return { phase: "flying", turn: beat.turn, flights: measure() };
+    case "flying":
+      return { phase: "added", turn: beat.turn };
+    case "added":
+      return { phase: "waiting", turn: beat.turn + 1 };
   }
 }
 
-function holdOf(beat: Beat): number {
-  return beat.phase === "shown" && beat.turn === 0 ? FIRST_MS : HOLD_MS[beat.phase];
+function pickAt(turn: number): Pick {
+  return PICKS[turn % PICKS.length] ?? PICKS[0];
 }
 
-function measureFlyers(root: HTMLElement): readonly Flyer[] {
-  const pill = root.querySelector("[data-destination]");
-  if (!pill) return [];
+/** From each waiting picture to its spot in the hidden copy of the finished sentence. */
+function measureFlights(root: HTMLElement): readonly Flight[] {
   const host = root.getBoundingClientRect();
-  const target = pill.getBoundingClientRect();
-  const fontSize = Number.parseFloat(getComputedStyle(root).fontSize);
-  const x = target.left + target.height * 0.62;
-  const y = target.top + target.height / 2;
-  const images = root.querySelectorAll<HTMLImageElement>("[data-figure][data-current] img");
-  return [...images].map((image, i) => {
-    const rect = image.getBoundingClientRect();
-    const dy = y - (rect.top + rect.height / 2);
+  const spots = root.querySelectorAll("[data-copy][data-current] [data-pictures] img");
+  return [...root.querySelectorAll<HTMLImageElement>("[data-waiting] img")].map((image, i) => {
+    const from = image.getBoundingClientRect();
+    const to = spots[i]?.getBoundingClientRect() ?? from;
     return {
       src: image.getAttribute("src") ?? "",
-      left: rect.left - host.left,
-      top: rect.top - host.top,
-      size: rect.width,
-      dx: x - (rect.left + rect.width / 2),
-      dy,
-      peak: Math.min(0, dy) - 1.3 * fontSize,
-      delay: THROW_STAGGER[i] ?? 0,
+      left: from.left - host.left,
+      top: from.top - host.top,
+      size: from.width,
+      dx: to.left - from.left,
+      dy: to.top - from.top,
     };
   });
 }
 
-type Widths = { readonly figure: number; readonly place: number };
-
-type Measured = {
-  readonly widths: readonly Widths[];
-  readonly height: number;
-};
-
-type Motion = {
-  readonly current: boolean;
-  readonly entering: boolean;
-  readonly dimmed: boolean;
-};
-
+/** Runs the sentence while it is on screen. */
 export function AddSentence({ className }: { readonly className?: string }) {
   const { reduce } = useMotionPreference();
   const [beat, setBeat] = useState<Beat>(START);
   const beatRef = useRef<Beat>(START);
   const rootRef = useRef<HTMLParagraphElement>(null);
-  const copiesRef = useRef<HTMLSpanElement>(null);
-  const [measured, setMeasured] = useState<Measured | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -135,18 +106,18 @@ export function AddSentence({ className }: { readonly className?: string }) {
       window.clearTimeout(timer);
       timer = undefined;
     };
-    const flying = () => beatRef.current.phase === "thrown" && timer !== undefined;
+    const inFlight = () => beatRef.current.phase === "flying" && timer !== undefined;
     const schedule = () => {
-      if (flying()) return;
+      if (inFlight()) return;
       stop();
       if (!onScreen || document.hidden) return;
       timer = window.setTimeout(() => {
         timer = undefined;
-        const next = advance(beatRef.current, () => measureFlyers(root));
+        const next = advance(beatRef.current, () => measureFlights(root));
         beatRef.current = next;
         setBeat(next);
         schedule();
-      }, holdOf(beatRef.current));
+      }, HOLD_MS[beatRef.current.phase]);
     };
     const observer = new IntersectionObserver(([entry]) => {
       onScreen = entry?.isIntersecting ?? false;
@@ -161,127 +132,88 @@ export function AddSentence({ className }: { readonly className?: string }) {
     };
   }, [reduce]);
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const root = copiesRef.current;
-      if (!root) return;
-      const copies = [...root.querySelectorAll<HTMLElement>("[data-copy]")];
-      const width = (copy: HTMLElement, part: string) =>
-        copy.querySelector(part)?.getBoundingClientRect().width ?? 0;
-      setMeasured({
-        widths: copies.map((copy) => ({
-          figure: width(copy, "[data-figure]"),
-          place: width(copy, "[data-place]"),
-        })),
-        height: Math.max(
-          0,
-          ...copies.map((copy) => Math.ceil(copy.getBoundingClientRect().height)),
-        ),
-      });
-    };
-    measure();
-    const afterFonts = async () => {
-      await document.fonts.ready;
-      measure();
-    };
-    void afterFonts();
-    const observer = new ResizeObserver(measure);
-    if (copiesRef.current) observer.observe(copiesRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const shown = reduce ? START : beat;
+  const shown = reduce ? STILL : beat;
   const index = shown.turn % PICKS.length;
-  const glides = shown.turn > 0;
-  const swapping = glides && shown.phase === "shown";
-  const caught = shown.phase === "caught";
-  const previous = (index + PICKS.length - 1) % PICKS.length;
-  const current = measured?.widths[index];
-  const before = measured?.widths[previous];
-  const style: CSSProperties | undefined = measured ? { minHeight: measured.height } : undefined;
-
-  const glide = (part: keyof Widths): CSSProperties | undefined => {
-    const to = current?.[part];
-    if (to === undefined) return undefined;
-    const from = before?.[part] ?? to;
-    return { width: to, transitionDelay: glides && to < from ? "60ms" : "0ms" };
-  };
-  const box = cn(
-    "relative grid overflow-x-clip",
-    glides && "transition-[width] duration-[240ms]",
-    "ease-out motion-reduce:transition-none",
-  );
-  const motion = (i: number): Motion => {
-    const leaving = swapping && i === previous;
-    return {
-      current: i === index,
-      entering: swapping && i === index,
-      dimmed: (i === index && shown.phase !== "shown") || leaving,
-    };
-  };
-  const cell = (i: number) =>
-    cn(
-      "col-start-1 row-start-1 w-max justify-self-start",
-      i !== index && (swapping && i === previous ? "mk-add-sentence-leave" : "opacity-0"),
-    );
+  const pick = pickAt(shown.turn);
 
   return (
     <p
       ref={rootRef}
       aria-hidden
       data-phase={shown.phase}
-      className={cn(SENTENCE, "relative w-full", className)}
-      style={style}
+      className={cn("mk-sentence relative", className)}
     >
-      <Words
-        figure={
-          <span className={box} style={glide("figure")}>
-            {PICKS.map((pick, i) => (
-              <PickFigure key={pick.label} pick={pick} className={cell(i)} motion={motion(i)} />
-            ))}
-          </span>
-        }
-        place={
-          <span
-            data-destination=""
-            data-caught={caught ? "" : undefined}
-            className={cn(
-              PLACE_PILL,
-              "mk-add-sentence-place relative transition-colors ease-out",
-              caught ? "bg-emerald-600 duration-[160ms] dark:bg-emerald-400" : "duration-[220ms]",
-            )}
-          >
-            <span className="mk-add-sentence-ring pointer-events-none absolute inset-0 rounded-[inherit]" />
-            <Check open={caught} />
-            <span className={box} style={glide("place")}>
-              {PICKS.map((pick, i) => (
-                <PickPlace
-                  key={pick.destination}
-                  pick={pick}
-                  className={cell(i)}
-                  entering={swapping && i === index}
-                />
-              ))}
-            </span>
-          </span>
-        }
-      />
+      <span>Add</span>
+      <span className="mk-sentence-pill mk-sentence-what">
+        <Pictures
+          key={`waiting-${shown.turn}`}
+          pick={pick}
+          state={shown.phase === "waiting" ? "waiting" : "gone"}
+          enters={shown.turn > 0}
+        />
+        <span key={shown.turn} data-label="" className={cn(shown.turn > 0 && "mk-sentence-rise")}>
+          {pick.label}
+        </span>
+      </span>
+      <span className="mk-sentence-break" />
+      <span>to</span>
+      <span
+        data-destination=""
+        data-added={shown.phase === "added" ? "" : undefined}
+        className="mk-sentence-pill mk-sentence-place"
+      >
+        <Pictures key={`added-${shown.turn}`} pick={pick} state={PLACE_PICTURES[shown.phase]} />
+        <span
+          key={`place-${shown.turn}`}
+          data-place=""
+          className={cn(shown.turn > 0 && "mk-sentence-rise")}
+        >
+          {pick.place}
+        </span>
+      </span>
 
-      {shown.phase !== "shown" &&
-        shown.flyers.map((flyer, i) => <ThrownFigure key={`${shown.turn}-${i}`} flyer={flyer} />)}
-
-      <span ref={copiesRef} className="pointer-events-none invisible absolute inset-x-0 top-0">
-        {PICKS.map((pick) => (
-          <span key={pick.label} data-copy className={cn(SENTENCE, "absolute inset-x-0 top-0")}>
-            <Words
-              figure={<PickFigure pick={pick} className="w-max" />}
-              place={
-                <span className={PLACE_PILL}>
-                  <Check open />
-                  <PickPlace pick={pick} className="w-max" />
-                </span>
+      {shown.phase === "flying"
+        ? shown.flights.map((flight, i) => (
+            <span
+              key={flight.src}
+              data-flyer=""
+              className="mk-sentence-flyer"
+              style={
+                {
+                  left: flight.left,
+                  top: flight.top,
+                  width: flight.size,
+                  height: flight.size,
+                  zIndex: 10 - i,
+                  "--dx": `${flight.dx}px`,
+                  "--dy": `${flight.dy}px`,
+                  "--delay": `${(shown.flights.length - 1 - i) * STAGGER_MS}ms`,
+                } as CSSProperties
               }
-            />
+            >
+              <img src={flight.src} alt="" draggable={false} className="mk-sentence-picture" />
+            </span>
+          ))
+        : null}
+
+      <span className="pointer-events-none invisible absolute inset-0">
+        {PICKS.map((copy, i) => (
+          <span
+            key={copy.label}
+            data-copy=""
+            data-current={i === index ? "" : undefined}
+            className="mk-sentence absolute inset-0"
+          >
+            <span>Add</span>
+            <span className="mk-sentence-pill mk-sentence-what">
+              <span>{copy.label}</span>
+            </span>
+            <span className="mk-sentence-break" />
+            <span>to</span>
+            <span className="mk-sentence-pill mk-sentence-place">
+              <Pictures pick={copy} state="copy" />
+              <span>{copy.place}</span>
+            </span>
           </span>
         ))}
       </span>
@@ -289,136 +221,47 @@ export function AddSentence({ className }: { readonly className?: string }) {
   );
 }
 
-function Check({ open }: { readonly open: boolean }) {
-  return (
-    <span
-      data-open={open ? "" : undefined}
-      className="mk-add-sentence-check relative inline-flex items-center overflow-hidden"
-    >
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          pathLength="1"
-          d="M5 12.6l4.6 4.6L19.2 7.6"
-          stroke="currentColor"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  );
-}
+type PicturesState = "waiting" | "gone" | "expected" | "added" | "copy";
 
-function Words({ figure, place }: { readonly figure: ReactNode; readonly place: ReactNode }) {
-  return (
-    <>
-      <span className={LINE}>
-        <span>Add</span>
-        <span className={FIGURE_PILL}>{figure}</span>
-      </span>
-      <span className={LINE}>
-        <span>to</span>
-        {place}
-      </span>
-    </>
-  );
-}
+/** The place opens its slot while the pictures are in the air. */
+const PLACE_PICTURES = {
+  waiting: "gone",
+  flying: "expected",
+  added: "added",
+} as const satisfies Record<Beat["phase"], PicturesState>;
 
-function PickPlace({
+/** A slot for a pick's pictures. It is as wide as they are, or shut. */
+function Pictures({
   pick,
-  className,
-  entering = false,
+  state,
+  enters = false,
 }: {
   readonly pick: Pick;
-  readonly className: string;
-  readonly entering?: boolean;
+  readonly state: PicturesState;
+  readonly enters?: boolean;
 }) {
   return (
     <span
-      data-place
-      className={cn(className, "whitespace-nowrap", entering && "mk-add-sentence-rise")}
-      style={entering ? { animationDelay: "90ms" } : undefined}
+      data-pictures=""
+      data-waiting={state === "waiting" ? "" : undefined}
+      data-open={state === "gone" ? undefined : ""}
+      className="mk-sentence-pictures"
+      style={{ "--count": pick.pictures.length } as CSSProperties}
     >
-      {pick.destination}
-    </span>
-  );
-}
-
-const AVATAR =
-  "shrink-0 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10 select-none dark:outline-white/10";
-
-const STILL: Motion = { current: false, entering: false, dimmed: false };
-
-function PickFigure({
-  pick,
-  className,
-  motion = STILL,
-}: {
-  readonly pick: Pick;
-  readonly className: string;
-  readonly motion?: Motion;
-}) {
-  return (
-    <span
-      data-figure=""
-      data-current={motion.current ? "" : undefined}
-      className={cn("flex items-center gap-[0.25em] whitespace-nowrap", className)}
-    >
-      <span className="flex">
-        {pick.figures.map((src, i) => (
-          <img
-            key={src}
-            src={src}
-            alt=""
-            width={64}
-            height={64}
-            decoding="async"
-            draggable={false}
-            className={cn(
-              AVATAR,
-              "size-[1.05em] transition-opacity duration-[120ms] ease-out",
-              i > 0 && "-ml-[0.42em] ring-[0.06em] ring-background",
-              motion.entering && "mk-add-sentence-pop",
-              motion.dimmed && "opacity-20",
-            )}
-            style={{
-              animationDelay: `${POP_STAGGER[i] ?? 0}ms`,
-              transitionDelay: `${THROW_STAGGER[i] ?? 0}ms`,
-            }}
-          />
-        ))}
-      </span>
-      <span
-        className={cn(motion.entering && "mk-add-sentence-rise")}
-        style={{ animationDelay: "40ms" }}
-      >
-        {pick.label}
-      </span>
-    </span>
-  );
-}
-
-function ThrownFigure({ flyer }: { readonly flyer: Flyer }) {
-  const style = {
-    left: flyer.left,
-    top: flyer.top,
-    width: flyer.size,
-    height: flyer.size,
-    "--dx": `${flyer.dx}px`,
-    "--dy": `${flyer.dy}px`,
-    "--peak": `${flyer.peak}px`,
-    "--delay": `${flyer.delay}ms`,
-  } as CSSProperties;
-  return (
-    <span data-flyer="" className="mk-add-sentence-flyer" style={style}>
-      <span className="mk-add-sentence-fly">
-        <img
-          src={flyer.src}
-          alt=""
-          draggable={false}
-          className={cn(AVATAR, "size-full ring-[0.06em] ring-background")}
-        />
-      </span>
+      {state === "gone" || state === "expected"
+        ? null
+        : pick.pictures.map((src, i) => (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              width={64}
+              height={64}
+              draggable={false}
+              className={cn("mk-sentence-picture", enters && "mk-sentence-pop")}
+              style={{ zIndex: 10 - i, animationDelay: `${i * STAGGER_MS}ms` }}
+            />
+          ))}
     </span>
   );
 }
