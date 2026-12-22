@@ -1,0 +1,139 @@
+/* The corner. One picture of 491 by 515 dots, set by the words above it: the tower's roof stands
+   just under the buttons, and the app window stands in front of the shops. */
+[data-hero="a"] {
+  --step: 1px;
+  --dot: round(up, 100vw / 491, var(--step));
+  --words: 278px;
+  --roof: calc(var(--words) + 20px);
+
+  @media (resolution >= 1.25dppx) {
+    --step: 0.8px;
+  }
+  @media (resolution >= 1.5dppx) {
+    --step: calc(2px / 3);
+  }
+  @media (resolution >= 2dppx) {
+    --step: 0.5px;
+  }
+  @media (resolution >= 3dppx) {
+    --step: calc(1px / 3);
+  }
+  @media (width < 640px) {
+    --dot: round(2.75px, var(--step));
+    --roof: calc(var(--words) + 34px);
+  }
+
+  & [data-hero-words] {
+    margin-top: -20px;
+  }
+
+  & [data-hero-app] {
+    margin-top: calc(20px + 80 * var(--dot));
+    margin-bottom: clamp(3rem, 8vw, 8rem);
+  }
+}
+
+.corner {
+  position: absolute;
+  top: round(var(--roof) - 96 * var(--dot), var(--step));
+  left: round((100vw - 491 * var(--dot)) / 2, var(--step));
+  width: calc(491 * var(--dot));
+  height: calc(515 * var(--dot));
+}
+
+.corner-picture,
+.corner-shiver,
+.corner-sign {
+  position: absolute;
+  inset: 0;
+  background: var(--day) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+
+  .dark & {
+    background-image: var(--night);
+  }
+}
+
+/* The wet road stirs: a few of its rows step one dot aside and back. */
+.corner-shiver {
+  top: calc(248 * var(--dot));
+  background-position: 0 100%;
+  background-size: 100% calc(515 * var(--dot));
+  mask: repeating-linear-gradient(
+    transparent 0 calc(3 * var(--dot)),
+    #000 calc(3 * var(--dot)) calc(5 * var(--dot)),
+    transparent calc(5 * var(--dot)) calc(11 * var(--dot))
+  );
+  animation: corner-shiver 1.9s infinite;
+
+  & + & {
+    mask-position: 0 calc(6 * var(--dot));
+    animation-duration: 2.7s;
+    animation-direction: reverse;
+  }
+}
+
+@keyframes corner-shiver {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: step-end;
+  }
+  30% {
+    transform: translateX(var(--dot));
+    animation-timing-function: step-end;
+  }
+  55% {
+    transform: none;
+    animation-timing-function: step-end;
+  }
+  80% {
+    transform: translateX(calc(-1 * var(--dot)));
+    animation-timing-function: step-end;
+  }
+}
+
+/* A sign seen switched off. It lies over the lit one and shows while the tube stutters. */
+.corner-sign {
+  display: none;
+  top: calc(78 * var(--dot));
+  height: calc(104 * var(--dot));
+  opacity: 0;
+
+  .dark & {
+    display: block;
+    background-image: var(--off);
+  }
+}
+
+.corner-rain {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask: linear-gradient(transparent calc(64 * var(--dot)), #000 calc(125 * var(--dot)));
+
+  .dark & {
+    display: block;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(-96 * var(--dot)) 0 0;
+    background: var(--rain) 0 0 / calc(128 * var(--dot)) calc(96 * var(--dot));
+    image-rendering: pixelated;
+    animation: corner-rain 0.8s steps(24) infinite;
+  }
+}
+
+@keyframes corner-rain {
+  to {
+    transform: translateY(calc(96 * var(--dot)));
+  }
+}
+
+.corner[data-away] .corner-shiver,
+.corner[data-away] .corner-rain::before {
+  animation-play-state: paused;
+}
