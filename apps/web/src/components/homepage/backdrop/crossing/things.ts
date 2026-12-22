@@ -116,7 +116,7 @@ const hang = (rows: string, inks: Thing["inks"]): Thing => ({
 const hug = (rows: string, inks: Thing["inks"]): Thing => ({
   hold: "hug",
   toward: { x: 13, y: 26, rows },
-  away: { x: 18, y: 26, rows },
+  away: { x: 18, y: 27, rows },
   inks,
 });
 

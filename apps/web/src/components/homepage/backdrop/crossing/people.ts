@@ -18,7 +18,6 @@ type Look = {
   readonly bottom: number;
   readonly shoes: number;
   readonly legs?: keyof typeof LEGS;
-  readonly small?: true;
   readonly extra?: "parasol" | "case" | "pack";
 };
 
@@ -131,30 +130,9 @@ const LOOKS = {
     shoes: 18,
     legs: "bare",
   },
-  child: {
-    head: "cap",
-    hair: 28,
-    hat: 246,
-    clothes: "jacket",
-    cloth: 238,
-    second: 90,
-    bottom: 44,
-    shoes: 30,
-    small: true,
-  },
-  sister: {
-    head: "bob",
-    hair: 38,
-    clothes: "coat",
-    cloth: 92,
-    bottom: 230,
-    shoes: 26,
-    small: true,
-  },
 } as const satisfies Record<string, Look>;
 
 export type LookName = keyof typeof LOOKS;
-export const LOOK_NAMES = Object.keys(LOOKS) as LookName[];
 
 /** Where a head sits when it is wider or taller than the rest. */
 function headShift(head: HeadName) {
@@ -162,16 +140,15 @@ function headShift(head: HeadName) {
   return { x: 0, y: head === "bun" ? -2 : 0 };
 }
 
-/** Which legs and arms each walking frame uses, then standing still. */
+/** Which legs and arms each walking frame uses. */
 const POSES = [
   { legs: 0, near: "out", far: "back" },
   { legs: 1, near: "down", far: "down" },
   { legs: 2, near: "back", far: "out" },
   { legs: 1, near: "down", far: "down" },
-  { legs: 1, near: "down", far: "down" },
 ] as const;
 
-export type Step = 0 | 1 | 2 | 3 | 4;
+export type Step = 0 | 1 | 2 | 3;
 
 const PACK = {
   toward: `
@@ -231,8 +208,6 @@ k
 k
 k`;
 
-const CROPPED = { clothes: [3, 5, 7, 9, 10], legs: [2, 4, 5] } as const;
-
 const clamp = (value: number) => Math.max(0, Math.min(255, value));
 
 /** At night dark cloth is lifted off the black road, so a black coat still has folds. */
@@ -273,10 +248,18 @@ const thingInks = (name: ThingName): Inks =>
 const X = FOOT.x - 6;
 const LEG_TOP = FOOT.y - 9;
 
-/** Draws one person once. Steps 0 to 3 walk and 4 stands still. */
+/** When a thing is drawn, so whatever someone carries stays in plain sight. */
+function layerOf(thing: ThingName, facing: Facing): "behind" | "chest" | "front" {
+  const { hold } = THINGS[thing];
+  if (thing === "badges") return "chest";
+  if (facing === "away" || hold === "hang") return "front";
+  return hold === "hug" ? "chest" : "behind";
+}
+
+/** Draws one person in one walking frame. */
 export function drawPerson(
   name: LookName,
-  thing: ThingName | undefined,
+  thing: ThingName,
   facing: Facing,
   step: Step,
   theme: Theme,
@@ -284,35 +267,31 @@ export function drawPerson(
   const look: Look = LOOKS[name];
   const sprite = new Sprite();
   const inks = inksOf(look, theme);
-  const hold = thing && THINGS[thing].hold;
-  const carried = thing && { ...THINGS[thing][facing], inks: thingInks(thing) };
+  const { hold } = THINGS[thing];
+  const layer = layerOf(thing, facing);
 
   const rise = step % 2 === 1 ? 1 : 0;
   const pose = POSES[step];
   const swings = hold !== "hug";
-  const short = look.small ? 3 : 0;
-  const top = LEG_TOP - 9 - rise + short + (look.small ? 4 : 0);
+  const top = LEG_TOP - 9 - rise;
   const legs = LEGS[look.legs ?? "trousers"][facing][pose.legs];
 
   const holdThing = () => {
-    if (!carried) return;
-    const drop = look.small ? 4 : 0;
+    const { rows, x, y } = THINGS[thing][facing];
     const sway = hold === "hang" && step === 2 ? 1 : 0;
-    sprite.put(carried.rows, carried.x + sway, carried.y - rise + drop, carried.inks);
+    sprite.put(rows, x + sway, y - rise, thingInks(thing));
   };
 
-  const behind = facing === "away" ? "hug" : "wear";
-  if (hold === behind && thing !== "badges") holdThing();
+  if (layer === "behind") holdThing();
   if (look.extra === "case") sprite.put(CASE, 4, FOOT.y - 13, inks);
   sprite.put(ARMS[swings ? pose.far : "bent"], X + 9, top + 2, inks);
-  sprite.put(legs, X, LEG_TOP + short, inks, look.small ? CROPPED.legs : []);
-  sprite.put(CLOTHES[look.clothes][facing], X, top, inks, look.small ? CROPPED.clothes : []);
+  sprite.put(legs, X, LEG_TOP, inks);
+  sprite.put(CLOTHES[look.clothes][facing], X, top, inks);
   if (look.extra === "pack") {
     if (facing === "away") sprite.put(PACK.away, X + 1, top + 1, inks);
     else sprite.put(PACK.toward, X + 2, top + 1, inks);
   }
-  if (facing === "toward" && hold === "hug") holdThing();
-  if (thing === "badges") holdThing();
+  if (layer === "chest") holdThing();
   const pulls = hold === "hang" || look.extra === "case";
   const free = swings ? pose.near : "bent";
   sprite.put(ARMS[pulls ? "down" : free], X - 1, top + 2, inks);
@@ -321,15 +300,7 @@ export function drawPerson(
   if (look.extra === "parasol") sprite.put(POLE, X + 11, top - 9, inks);
   sprite.put(HEADS[look.head][facing], X + 1 + shift.x, top - 10 + shift.y, inks);
   if (look.extra === "parasol") sprite.put(PARASOL, X - 5, top - 15, inks);
-  if (hold === "hang" || (thing === "poster" && facing === "away")) holdThing();
-  sprite.outline(theme === "light" ? 0.34 : 0.16);
-  return sprite;
-}
-
-/** Draws a thing on its own, in the top left corner. */
-export function drawThing(name: ThingName, theme: Theme): Sprite {
-  const sprite = new Sprite();
-  sprite.put(THINGS[name].toward.rows, 9, 8, thingInks(name));
+  if (layer === "front") holdThing();
   sprite.outline(theme === "light" ? 0.34 : 0.16);
   return sprite;
 }

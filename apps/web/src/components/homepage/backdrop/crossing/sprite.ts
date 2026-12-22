@@ -15,17 +15,16 @@ export const FOOT = { x: 16, y: 42 } as const;
 export class Sprite {
   readonly data = new Uint8ClampedArray(SPRITE_WIDTH * SPRITE_HEIGHT * 4);
 
-  put(rows: string, x: number, y: number, inks: Inks, without: readonly number[] = []): void {
+  put(rows: string, x: number, y: number, inks: Inks): void {
     const lines = rows.split("\n").slice(1);
     let top = y;
-    lines.forEach((line, index) => {
-      if (without.includes(index)) return;
+    for (const line of lines) {
       for (let column = 0; column < line.length; column++) {
         const ink = inks[line.charAt(column)];
         if (ink) this.dot(x + column, top, ink);
       }
       top += 1;
-    });
+    }
   }
 
   /** Rings the drawing with a darker shade of whatever each outline pixel touches. */
