@@ -1,0 +1,248 @@
+/* The hero: noon on the avenue. The claim stands in the sky between the towers, and the app stands
+   in the street under the sentence that fills it. */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: -3.25rem;
+}
+
+/* The street is drawn for these measures: the train runs along the top of the glass and the posts
+   under it reach the road. Two CSS pixels to one art pixel, and one to one on a phone. */
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("@/assets/homepage/sky-hero-light.webp") no-repeat 50% 0 / max(100%, 1920px) auto;
+  image-rendering: pixelated;
+
+  .dark & {
+    background-image: url("@/assets/homepage/sky-hero-dark.webp");
+  }
+}
+
+.hero {
+  padding-block: 6.25rem 20.5rem;
+  text-align: center;
+}
+
+/* The first frame is already the finished screen: the claim settles, and nothing fades in */
+.hero-rise {
+  animation: hero-rise 600ms var(--ease-out);
+}
+
+.hero-title {
+  max-width: 9.8em;
+  height: 2em;
+  margin-inline: auto;
+  font-size: 4.75rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+.hero-line {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  color: color-mix(in oklab, var(--foreground) 82%, transparent);
+}
+
+.hero-actions {
+  margin-top: 1.25rem;
+}
+
+/* The glass the sentence is written on. It holds the app. */
+.hero-slab {
+  container-type: inline-size;
+  width: min(100%, 70rem);
+  margin: 5.5rem auto 0;
+  padding: 0 0.5rem 0.5rem;
+  border-radius: 1.5rem;
+  text-align: left;
+  background: oklch(0.965 0.018 265 / 0.9);
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.7),
+    0 0 0 2px oklch(0.3 0.08 270 / 0.12),
+    0 24px 48px -16px oklch(0.3 0.1 275 / 0.45);
+  backdrop-filter: blur(18px);
+
+  .dark & {
+    background: oklch(0.24 0.06 282 / 0.88);
+    box-shadow:
+      0 0 0 1px oklch(1 0 0 / 0.16),
+      0 24px 48px -16px oklch(0 0 0 / 0.8);
+  }
+}
+
+.hero-slab-sentence {
+  height: 4.5rem;
+  font-size: min(2.125rem, 5.6cqw);
+}
+
+.hero-slab-window {
+  height: 34rem;
+  border-radius: 1rem;
+}
+
+.hero-app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.hero-app-page {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  user-select: none;
+  pointer-events: none;
+
+  &[data-shown] {
+    visibility: visible;
+  }
+}
+
+/* The window is shorter than the app's own, so its sidebar ends with its links */
+.hero-app .bg-sidebar > :last-child {
+  display: none;
+}
+
+.hero-app-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem 2.5rem;
+}
+
+.hero-app-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--columns);
+  align-items: center;
+  column-gap: 1.5rem;
+}
+
+/* A row opens its own height as it arrives, tinted like the place that caught it */
+.hero-app-arrivals > div {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+
+  & > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+.hero-app-arrivals[data-added] > div {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 420ms var(--ease-out) calc(var(--turn) * 40ms),
+    opacity 240ms var(--ease-out) calc(var(--turn) * 40ms + 60ms);
+  animation: hero-app-arrive 2200ms ease-out both;
+}
+
+.hero-app-counted {
+  animation: hero-app-count 1800ms ease-out both;
+}
+
+@keyframes hero-rise {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes hero-app-arrive {
+  0%,
+  45% {
+    background: color-mix(in oklab, var(--success) 13%, transparent);
+  }
+}
+
+@keyframes hero-app-count {
+  0%,
+  50% {
+    color: var(--success-foreground);
+  }
+}
+
+:root[data-reduce-motion] :is(.hero-rise, .hero-app-arrivals > div, .hero-app-counted) {
+  animation: none;
+  transition: none;
+}
+
+/* A narrower window keeps the names and the money, as the app does */
+@container (width < 64rem) {
+  .hero-app-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-app-row {
+    grid-template-columns: minmax(0, 1fr) var(--kept);
+
+    & > span:not(:first-child, [data-keeps]) {
+      display: none;
+    }
+  }
+}
+
+@container (width < 44rem) {
+  .hero-app-page {
+    left: -14rem;
+  }
+
+  .hero-app .px-8 {
+    padding-inline: 1.25rem;
+  }
+}
+
+@media (width < 800px) {
+  .hero-title {
+    height: 9.5rem;
+    padding-top: 1.5rem;
+    font-size: 3.5rem;
+  }
+}
+
+@media (width < 600px) {
+  .hero {
+    padding-block: 5.75rem 9rem;
+  }
+
+  .hero-scene {
+    background-image: url("@/assets/homepage/sky-hero-phone-light.webp");
+    background-size: 600px auto;
+
+    .dark & {
+      background-image: url("@/assets/homepage/sky-hero-phone-dark.webp");
+    }
+  }
+
+  .hero-title {
+    height: auto;
+    padding-top: 0;
+    font-size: min(2.875rem, 11.6vw);
+  }
+
+  .hero-line {
+    margin-top: 0.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .hero-slab {
+    margin-top: 8.25rem;
+    border-radius: 1.25rem;
+  }
+
+  .hero-slab-sentence {
+    height: 3.5rem;
+  }
+
+  .hero-slab-window {
+    height: 30.5rem;
+    border-radius: 0.8rem;
+  }
+}

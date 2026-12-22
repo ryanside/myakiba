@@ -135,32 +135,6 @@
   }
 }
 
-/* On a phone the dashboard lays its page out in one narrow column and the window shows that
-   column alone, from 236 to 710 of the screen's 1440 pixels. */
-@media (width < 640px) {
-  .home-hero-window {
-    height: 31rem;
-  }
-
-  .home-hero-screen {
-    width: calc(100% * 1440 / 474);
-    margin-left: calc(-100% * 236 / 474);
-
-    & [data-part="page"] {
-      max-width: 434px;
-      margin: 0;
-    }
-
-    & [data-part="kpis"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    & [data-part="panels"] {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-}
-
 /* One art pixel is one CSS pixel on a phone, one and a half on a tablet and two on a desktop. */
 .home-sky {
   position: absolute;
@@ -169,16 +143,6 @@
   pointer-events: none;
   background-repeat: no-repeat;
   image-rendering: pixelated;
-}
-
-.home-sky-hero {
-  background-image: url("@/assets/homepage/sky-hero-light.webp");
-  background-position: 48% 0;
-  background-size: 960px auto;
-
-  .dark & {
-    background-image: url("@/assets/homepage/sky-hero-dark.webp");
-  }
 }
 
 .home-sky-closing {
@@ -192,19 +156,13 @@
 }
 
 @media (width >= 640px) {
-  .home-sky-hero,
   .home-sky-closing {
     background-size: max(100%, 1440px) auto;
   }
 }
 
 @media (width >= 1100px) {
-  .home-sky-hero,
   .home-sky-closing {
     background-size: max(100%, 1920px) auto;
-  }
-
-  .home-sky-hero {
-    background-position: 50% 0;
   }
 }
