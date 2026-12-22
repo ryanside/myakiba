@@ -80,12 +80,18 @@ const AMBER = "#ffb020";
 const GREEN = "#3ddc68";
 export type Notice = "coming" | "doors";
 
-/** The lamp board that names the next train, its top left corner at `x`, `y`. */
-export function drawBoard(pen: Pen, frame: string, x: number, y: number, notice: Notice) {
+/** The board's housing, dark inside, its top left corner at `x`, `y`. */
+export function drawHousing(pen: Pen, frame: string, x: number, y: number) {
   const { width, height } = BOARD;
   box(pen, frame, x + 1, y, width - 2, height);
   box(pen, frame, x, y + 1, width, height - 2);
   box(pen, "#0c0c0c", x + 2, y + 2, width - 4, height - 4);
+}
+
+/** The lamp board that names the next train, its top left corner at `x`, `y`. */
+export function drawBoard(pen: Pen, frame: string, x: number, y: number, notice: Notice) {
+  const { width } = BOARD;
+  drawHousing(pen, frame, x, y);
   stamp(pen, LINE, { "#": "#ffd400" }, x + 8, y + 6);
   stamp(pen, BOUND, { "#": GREEN }, x + width - 8 - BOUND[0].length, y + 6);
   stamp(pen, notice === "coming" ? COMING : DOORS, { "#": AMBER }, x + 8, y + 25);
