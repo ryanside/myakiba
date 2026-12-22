@@ -15,7 +15,10 @@ export function Hero() {
       <Backdrop>
         <Street />
       </Backdrop>
-      <div className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center">
+      <div
+        data-hero-words
+        className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center"
+      >
         <AddSentence className="animate-appear" />
         <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">
           <h1 id="hero-title" className="inline font-medium text-foreground">

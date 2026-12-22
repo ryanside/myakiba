@@ -1,205 +1,123 @@
 import { useEffect, useRef } from "react";
-import photoUrl from "@/assets/backgrounds/11-akihabara-bright-bitgrain.webp";
-import plateUrl from "@/assets/homepage/street/plate.webp";
+import { CATCH_MS, catchLevel } from "@/components/homepage/dither";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "./backdrop";
-import type { AddDetail, BackdropPlace } from "./backdrop";
-import { COLUMNS, ROWS, readPlate } from "./street/ink";
-import type { Plate } from "./street/ink";
-import { createLights } from "./street/lights";
-import { createSheet } from "./street/sheet";
-import type { Stand } from "./street/sheet";
+import type { AddDetail } from "./backdrop";
+import { throwLight } from "./street/glow";
+import { layOut } from "./street/layout";
+import type { Fit } from "./street/layout";
+import { createNight, paintDay } from "./street/paint";
+import type { Night } from "./street/paint";
+import { loadPlate } from "./street/plate";
+import type { Plate } from "./street/plate";
 
-function windowTop(box: HTMLElement): number {
-  const app = box.closest("section")?.querySelector("[data-hero-window]");
-  return app ? app.getBoundingClientRect().top - box.getBoundingClientRect().top : 0;
+/** The dots stay square only when each one is a whole number of the screen's own pixels. */
+function dotSize(width: number): number {
+  const ratio = window.devicePixelRatio || 1;
+  const ideal =
+    width < 640 ? 2.75 : Math.max(Math.min(4.75, Math.max(3, width / 400)), width / 640);
+  return Math.round(ideal * ratio) / ratio;
 }
 
-const NARROW = 640;
+const WORDS_HALF = 450;
 
-/** The street parts for the app window: the yellow tower to its left, the white block to its right. */
-const HERO: readonly Stand[] = [
-  {
-    edges: { right: { solid: 258, gone: 292 }, bottom: { solid: 176, gone: 250 } },
-    place: (box, dot) => {
-      const narrow = box.clientWidth < NARROW;
-      const [column, roof, rise] = narrow ? [178, 51, 22] : [170, 51, 56];
-      return { left: -column * dot, top: windowTop(box) - (roof + rise) * dot };
-    },
-  },
-  {
-    edges: { left: { solid: 318, gone: 284 }, bottom: { solid: 176, gone: 250 } },
-    place: (box, dot) => {
-      const narrow = box.clientWidth < NARROW;
-      const [column, roof, rise] = narrow ? [420, 15, 44] : [434, 15, 66];
-      return { left: box.clientWidth - column * dot, top: windowTop(box) - (roof + rise) * dot };
-    },
-  },
-];
-
-const CLOSING_BOTTOM = { solid: 252, gone: 292 };
-
-const CLOSING: readonly Stand[] = [
-  {
-    edges: {
-      left: { solid: 40, gone: 0 },
-      right: { solid: COLUMNS - 41, gone: COLUMNS - 1 },
-      bottom: CLOSING_BOTTOM,
-    },
-    place: (box, dot) => {
-      const spare = COLUMNS * dot - box.clientWidth;
-      return {
-        left: -spare * (spare > 0 ? 0.6 : 0.5),
-        top: box.clientHeight - CLOSING_BOTTOM.gone * dot,
-      };
-    },
-  },
-];
-
-const STANDS = { hero: HERO, section: HERO, closing: CLOSING } as const satisfies Record<
-  BackdropPlace,
-  readonly Stand[]
->;
-
-/** The order signs come on in, and the ones that are on from the start. */
-const ORDER = {
-  hero: [4, 15, 3, 7, 9],
-  section: [],
-  closing: [2, 12, 1, 7, 10, 3, 14, 6, 8, 11, 4, 15],
-} as const satisfies Record<BackdropPlace, readonly number[]>;
-const FIRST = { hero: [2, 1, 5, 9], section: [], closing: [5, 9] } as const satisfies Record<
-  BackdropPlace,
-  readonly number[]
->;
-/** The hero's landmarks stay on. Of the rest, this many. */
-const LANDMARKS: ReadonlySet<number> = new Set([2, 1, 5]);
-const HERO_MOST = 3;
-
-let plates: Promise<Plate> | undefined;
-
-async function load(src: string): Promise<HTMLImageElement> {
-  const image = new Image();
-  image.src = src;
-  await image.decode();
-  return image;
+function measure(section: HTMLElement, dot: number): Fit {
+  const origin = section.getBoundingClientRect();
+  const app = section.querySelector("[data-hero-window]")?.getBoundingClientRect();
+  const words = section.querySelector("[data-hero-words]")?.getBoundingClientRect();
+  const down = (y: number | undefined) => Math.round(((y ?? origin.top) - origin.top) / dot);
+  return {
+    columns: Math.ceil(section.clientWidth / dot),
+    rows: Math.ceil(section.clientHeight / dot),
+    ledge: down(app?.top),
+    words: { top: down(words?.top), bottom: down(words?.bottom), half: WORDS_HALF / dot },
+  };
 }
 
-async function buildPlate(): Promise<Plate> {
-  const [photo, plate] = await Promise.all([load(photoUrl), load(plateUrl)]);
-  return readPlate(photo, plate);
-}
+/** Signs that are still dark when the page opens, in the order they come on. */
+const LATE = [2, 6, 1] as const;
+/** Signs that restart as items are added. These stay in sight at every width. */
+const RESTART = [1, 6, 2, 14, 8] as const;
 
-const loadPlate = () => (plates ??= buildPlate());
-
-function start(host: HTMLElement, place: BackdropPlace, plate: Plate, still: boolean) {
-  const box = host.parentElement ?? host;
+function start(canvas: HTMLCanvasElement, section: HTMLElement, plate: Plate, still: boolean) {
+  const context = canvas.getContext("2d");
   const root = document.documentElement;
-  const sheets = STANDS[place].flatMap((stand, i) => {
-    const canvas = host.children[i];
-    return canvas instanceof HTMLCanvasElement ? [createSheet(canvas, plate, stand)] : [];
-  });
-  const lights = createLights(still ? plate.signs.map(({ id }) => id) : FIRST[place]);
-  const torch = { x: 0, y: 0, strength: 0, wanted: 0 };
-  const timers = new Set<number>();
+  const switched = new Map<number, number>();
+  const opened = performance.now();
+  if (!still) for (const [i, id] of LATE.entries()) switched.set(id, opened + 500 + i * 260);
+
+  let frame = new ImageData(1, 1);
+  let pixels = new Uint32Array(frame.data.buffer);
+  let night: Night | undefined;
+  let day: (() => void) | undefined;
   let request = 0;
 
   const draw = (now: number) => {
     request = 0;
-    torch.strength += (torch.wanted - torch.strength) * 0.12;
-    if (Math.abs(torch.wanted - torch.strength) < 0.01) torch.strength = torch.wanted;
-    const dark = root.classList.contains("dark");
-    for (const sheet of sheets) sheet.draw(dark, (sign) => lights.level(sign, now), torch);
-    if (lights.moving(now) || torch.strength !== torch.wanted) wake();
+    if (root.classList.contains("dark")) {
+      night?.paint(pixels, (id) => {
+        const at = switched.get(id);
+        return at === undefined ? 1 : catchLevel(now - at);
+      });
+      if ([...switched.values()].some((at) => now - at < CATCH_MS)) wake();
+    } else day?.();
+    context?.putImageData(frame, 0, 0);
   };
   const wake = () => {
     request ||= requestAnimationFrame(draw);
   };
-  const later = (run: () => void, ms: number) => {
-    const timer = window.setTimeout(() => {
-      timers.delete(timer);
-      run();
-    }, ms);
-    timers.add(timer);
-  };
-  const light = (id: number) => {
-    lights.on(id, performance.now());
-    wake();
+
+  const fit = () => {
+    const dot = dotSize(section.clientWidth);
+    const street = layOut(plate, measure(section, dot));
+    canvas.width = street.columns;
+    canvas.height = street.rows;
+    canvas.style.width = `${street.columns * dot}px`;
+    canvas.style.height = `${street.rows * dot}px`;
+    frame = new ImageData(street.columns, street.rows);
+    pixels = new Uint32Array(frame.data.buffer);
+    const { grid, all } = throwLight(street);
+    night = createNight(street, grid, all);
+    day = () => paintDay(street, pixels);
+    draw(performance.now());
   };
 
-  const onMove = ({ clientX, clientY, pointerType }: PointerEvent) => {
-    if (pointerType === "touch") return;
-    const { top, bottom } = box.getBoundingClientRect();
-    torch.x = clientX;
-    torch.y = clientY;
-    torch.wanted = clientY > top && clientY < bottom ? 1 : 0;
-    if (torch.wanted > 0 || torch.strength > 0) wake();
-  };
-  const onLeave = () => {
-    torch.wanted = 0;
-    wake();
+  let sizing = 0;
+  const onSize = () => {
+    cancelAnimationFrame(sizing);
+    sizing = requestAnimationFrame(fit);
   };
 
   let turn = 0;
-  const lightNext = () => {
-    const lit = lights.lit();
-    const order = ORDER.hero;
-    const step = order.findIndex((_, i) => {
-      const id = order[(turn + i) % order.length];
-      return id !== undefined && !lit.includes(id);
-    });
-    const id = order[(turn + step) % order.length];
-    if (step === -1 || id === undefined) return;
-    turn += step + 1;
-    const passing = lit.filter((other) => !LANDMARKS.has(other));
-    const [oldest] = passing;
-    if (passing.length >= HERO_MOST && oldest !== undefined) lights.off(oldest, performance.now());
-    light(id);
-  };
   const onAdd = (event: Event) => {
+    if (!root.classList.contains("dark")) return;
     const { figures } = (event as CustomEvent<AddDetail>).detail;
-    for (const i of figures.keys()) later(lightNext, i * 170);
+    for (const i of figures.keys()) {
+      const id = RESTART[turn % RESTART.length];
+      if (id !== undefined) switched.set(id, performance.now() + i * 170);
+      turn++;
+    }
+    wake();
   };
 
-  const arrival = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return;
-      arrival.disconnect();
-      for (const [i, id] of ORDER.closing.entries()) later(() => light(id), 350 + i * 190);
-    },
-    { threshold: 0.35 },
-  );
   const themes = new MutationObserver(wake);
-  const sizes = new ResizeObserver(() => {
-    for (const sheet of sheets) sheet.measure();
-  });
+  const sizes = new ResizeObserver(onSize);
   themes.observe(root, { attributeFilter: ["class"] });
-  sizes.observe(box);
-  for (const sheet of sheets) sheet.measure();
-  draw(performance.now());
-
-  if (!still) {
-    window.addEventListener("pointermove", onMove, { passive: true });
-    root.addEventListener("pointerleave", onLeave);
-    if (place === "hero") window.addEventListener(ADD_EVENT, onAdd);
-    else arrival.observe(box);
-  }
-
+  sizes.observe(section);
+  if (!still) window.addEventListener(ADD_EVENT, onAdd);
   return () => {
     cancelAnimationFrame(request);
-    for (const timer of timers) window.clearTimeout(timer);
+    cancelAnimationFrame(sizing);
     themes.disconnect();
     sizes.disconnect();
-    arrival.disconnect();
-    window.removeEventListener("pointermove", onMove);
-    root.removeEventListener("pointerleave", onLeave);
     window.removeEventListener(ADD_EVENT, onAdd);
   };
 }
 
-/** Akihabara's main street in ink. Its signs come on in their own colours. */
+/** Akihabara's main street. At night its signs and windows are the light, and the walls and the
+    road only catch it. By day it is the same street in the sun. */
 export default function Street() {
-  const place = "hero";
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
   const { reduce } = useMotionPreference();
 
   useEffect(() => {
@@ -207,25 +125,17 @@ export default function Street() {
     let gone = false;
     const begin = async () => {
       const plate = await loadPlate();
-      if (!gone && ref.current) stop = start(ref.current, place, plate, reduce);
+      const section = ref.current?.closest("section");
+      if (!gone && ref.current && section) stop = start(ref.current, section, plate, reduce);
     };
     void begin();
     return () => {
       gone = true;
       stop?.();
     };
-  }, [place, reduce]);
+  }, [reduce]);
 
   return (
-    <div ref={ref} className="absolute inset-0">
-      {STANDS[place].map((_, i) => (
-        <canvas
-          key={i}
-          width={COLUMNS}
-          height={ROWS}
-          className="absolute max-w-none [image-rendering:pixelated]"
-        />
-      ))}
-    </div>
+    <canvas ref={ref} className="absolute top-0 left-0 max-w-none [image-rendering:pixelated]" />
   );
 }
