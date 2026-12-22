@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import "@/components/demos/look.css";
+import { BackdropSwitcher } from "@/components/homepage/backdrop/backdrop";
 import { Closing } from "@/components/homepage/closing";
 import { Collection } from "@/components/homepage/collection";
 import FAQsSection from "@/components/homepage/faqs";
@@ -34,6 +35,7 @@ function HomeComponent() {
         <Closing />
       </main>
       <HomeFooter />
+      <BackdropSwitcher />
     </div>
   );
 }

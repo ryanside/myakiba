@@ -1,36 +1,19 @@
-/* The homepage's frame, its tiles, and the Akihabara street it opens and closes on. */
+/* The homepage's frame and its plain tiles. The page is black and white; items, screens and the
+   backdrop bring the colour. */
 
 .home-page {
   --home-gutter: 14px;
   --home-frame: min(100% - 2 * var(--home-gutter), 1248px);
-  --home-rule: oklch(0.915 0.008 270);
-  --home-node: oklch(0.42 0.11 280);
-  --home-roof: #2b2a5c;
-
-  --tile-sky: oklch(0.957 0.02 252);
-  --tile-sky-ink: oklch(0.872 0.066 252);
-  --tile-lilac: oklch(0.956 0.019 292);
-  --tile-lilac-ink: oklch(0.875 0.06 292);
-  --tile-rose: oklch(0.962 0.018 350);
-  --tile-rose-ink: oklch(0.89 0.056 356);
-  --tile-peach: oklch(0.967 0.021 62);
-  --tile-peach-ink: oklch(0.905 0.062 56);
+  --home-rule: oklch(0.922 0 0);
+  --home-tile: oklch(0.97 0 0);
+  --home-node: oklch(0.3 0 0);
 }
 
 .dark .home-page {
-  --home-rule: oklch(0.265 0.016 280);
-  --home-node: oklch(0.74 0.09 290);
-  --home-roof: #0c0c18;
+  --home-rule: oklch(0.27 0 0);
+  --home-tile: oklch(0.205 0 0);
+  --home-node: oklch(0.8 0 0);
   --category-prepainted: oklch(0.7 0.16 148);
-
-  --tile-sky: oklch(0.225 0.034 262);
-  --tile-sky-ink: oklch(0.335 0.078 262);
-  --tile-lilac: oklch(0.225 0.036 288);
-  --tile-lilac-ink: oklch(0.34 0.084 290);
-  --tile-rose: oklch(0.222 0.026 322);
-  --tile-rose-ink: oklch(0.34 0.062 334);
-  --tile-peach: oklch(0.222 0.02 350);
-  --tile-peach-ink: oklch(0.35 0.056 8);
 }
 
 @media (width >= 768px) {
@@ -79,37 +62,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--tile);
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    z-index: -1;
-    height: 240px;
-    background: var(--tile-ink);
-    mask: url("@/assets/homepage/dither-fade.webp") repeat-x left bottom / 16px 240px;
-  }
-
-  &[data-tone="sky"] {
-    --tile: var(--tile-sky);
-    --tile-ink: var(--tile-sky-ink);
-  }
-
-  &[data-tone="lilac"] {
-    --tile: var(--tile-lilac);
-    --tile-ink: var(--tile-lilac-ink);
-  }
-
-  &[data-tone="rose"] {
-    --tile: var(--tile-rose);
-    --tile-ink: var(--tile-rose-ink);
-  }
-
-  &[data-tone="peach"] {
-    --tile: var(--tile-peach);
-    --tile-ink: var(--tile-peach-ink);
-  }
+  background: var(--home-tile);
 
   /* The window's lights go quiet, so the content is what carries colour */
   & .ss-window__dot {
@@ -123,9 +76,9 @@
   overflow: hidden;
   background: var(--background);
   box-shadow:
-    0 0 0 1px oklch(0.3 0.06 280 / 0.09),
-    0 2px 4px oklch(0.3 0.08 280 / 0.05),
-    0 28px 56px -16px oklch(0.35 0.11 280 / 0.24);
+    0 0 0 1px oklch(0 0 0 / 0.08),
+    0 2px 4px oklch(0 0 0 / 0.05),
+    0 28px 56px -16px oklch(0 0 0 / 0.2);
 
   .dark & {
     box-shadow:
@@ -157,46 +110,5 @@
     & [class*="minmax(0,1.25fr)"] {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
-}
-
-/* The street from the app's own Akihabara photo, redrawn in the sky's colours, as wide as the page.
-   In the hero its rooftops, row 270 of 620, stand at --roofline however wide the page is. */
-.home-sky {
-  --wide: max(100vw, 960px);
-
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-repeat: no-repeat;
-  background-size: var(--wide) auto;
-  image-rendering: pixelated;
-}
-
-.home-sky-hero {
-  --roofline: 22rem;
-
-  background-image: url("@/assets/homepage/akihabara-hero-light.webp");
-  background-position: 46% calc(var(--roofline) - 270 * var(--wide) / 720);
-
-  .dark & {
-    background-image: url("@/assets/homepage/akihabara-hero-dark.webp");
-  }
-}
-
-.home-sky-closing {
-  background-image: url("@/assets/homepage/akihabara-closing-light.webp");
-  background-position: 46% 100%;
-
-  .dark & {
-    background-image: url("@/assets/homepage/akihabara-closing-dark.webp");
-  }
-}
-
-@media (width >= 640px) {
-  .home-sky-hero {
-    --wide: max(100vw, 1080px);
-    --roofline: 24rem;
   }
 }

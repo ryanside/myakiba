@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { ADD_EVENT } from "@/components/homepage/backdrop/backdrop";
+import type { AddDetail } from "@/components/homepage/backdrop/backdrop";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import "./add-sentence.css";
@@ -10,7 +12,7 @@ const SENTENCE =
 const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
 
 const FIGURE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] bg-background/55 ring-1 ring-foreground/8 dark:bg-white/12";
+  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] bg-muted ring-1 ring-foreground/5 dark:bg-white/12";
 
 const PLACE_PILL =
   "inline-flex h-[1.3em] items-center rounded-full bg-primary px-[0.5em] text-primary-foreground";
@@ -145,6 +147,10 @@ export function AddSentence({ className }: { readonly className?: string }) {
         const next = advance(beatRef.current, () => measureFlyers(root));
         beatRef.current = next;
         setBeat(next);
+        if (next.phase === "caught") {
+          const figures = next.flyers.map((flyer) => flyer.src);
+          window.dispatchEvent(new CustomEvent<AddDetail>(ADD_EVENT, { detail: { figures } }));
+        }
         schedule();
       }, holdOf(beatRef.current));
     };

@@ -21,12 +21,12 @@ export function Collection() {
         >
           Switch from a compact table to a full table, grid or gallery view at any time.
         </SectionHead>
-        <Tile tone="lilac" className="md:px-6 lg:px-10 lg:pt-4">
+        <Tile className="md:px-6 lg:px-10 lg:pt-4">
           <DemoStage Demo={CollectionLayoutsDemo} />
         </Tile>
       </HomeSection>
       <HomeSection labelledBy="score-title">
-        <Split tone="sky" Demo={ScoreCloseupDemo} className="lg:h-[33rem]">
+        <Split Demo={ScoreCloseupDemo} className="lg:h-[33rem]">
           <h2 id="score-title" className={cn(HEADING, "max-w-sm")}>
             Edit details in place.
           </h2>

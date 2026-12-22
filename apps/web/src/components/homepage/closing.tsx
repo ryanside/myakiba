@@ -1,13 +1,16 @@
+import { Backdrop, useBackdrop } from "@/components/homepage/backdrop/backdrop";
 import { HEADING, StartActions } from "@/components/homepage/kit";
 import { cn } from "@/lib/utils";
 
 export function Closing() {
+  const { closingRoom } = useBackdrop();
   return (
     <section
+      style={{ paddingBottom: closingRoom }}
       aria-labelledby="closing-title"
-      className="home-section isolate overflow-hidden pt-20 pb-[max(52vw,29rem)] md:pt-28"
+      className="home-section isolate overflow-hidden pt-20 md:pt-28"
     >
-      <div aria-hidden className="home-sky home-sky-closing" />
+      <Backdrop place="closing" />
       <div className="flex flex-col items-center px-6 text-center">
         <h2
           id="closing-title"
