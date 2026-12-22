@@ -7,6 +7,8 @@ import rain from "@/assets/homepage/skyline-a/rain.webp";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
+import { useVariant } from "../../variants";
+import { mixPictures, WetRoad } from "./wet-road";
 import "./skyline.css";
 
 const pictures = {
@@ -50,6 +52,7 @@ function strike(sign: Element | undefined, delay: number) {
 export default function Skyline() {
   const ref = useRef<HTMLDivElement>(null);
   const { reduce } = useMotionPreference();
+  const mix = useVariant("effect") === "mix";
 
   useLayoutEffect(() => {
     const section = ref.current?.closest("section");
@@ -86,18 +89,19 @@ export default function Skyline() {
   }, [reduce]);
 
   return (
-    <div ref={ref} className="corner" style={pictures}>
+    <div ref={ref} className="corner" style={mix ? mixPictures : pictures}>
       <div className="corner-picture" />
       {SIGNS.map(({ name, box }) => (
         <div key={name} className="corner-sign" style={{ clipPath: signClip(box) }} />
       ))}
-      {!reduce && (
+      {!reduce && mix && <WetRoad />}
+      {!reduce && !mix && (
         <>
           <div className="corner-shiver" />
           <div className="corner-shiver" />
-          <div className="corner-rain" />
         </>
       )}
+      {!reduce && <div className="corner-rain" />}
     </div>
   );
 }
