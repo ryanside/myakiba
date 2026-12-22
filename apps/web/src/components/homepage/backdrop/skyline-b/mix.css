@@ -1,0 +1,10 @@
+/* The street falls to the page in five flat steps, each taller than the one before. */
+.skyline-b-foot.skyline-b-foot-mix {
+  mask: linear-gradient(
+    rgb(0 0 0 / 0.16) 12%,
+    rgb(0 0 0 / 0.36) 12% 27%,
+    rgb(0 0 0 / 0.57) 27% 45%,
+    rgb(0 0 0 / 0.76) 45% 67%,
+    rgb(0 0 0 / 0.9) 67%
+  );
+}
