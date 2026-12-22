@@ -21,6 +21,3 @@
    - Author: IQRemix (Canada), edited on Wikimedia Commons
    - Licence: CC BY-SA 2.0
    - Link: https://commons.wikimedia.org/wiki/File:Illuminated_buildings_in_Akihabara,_west_side_of_Sotokanda_1_(2015-04-13_03.22.59_by_IQRemix)-edited.jpg
-
-5. **The full mix (`mix*.webp` here and in `../street/`)**
-   - Drawn by hand as flat walls. The corner's walls are traced over `original.png`. The posters, their characters and the far town are our own drawings.

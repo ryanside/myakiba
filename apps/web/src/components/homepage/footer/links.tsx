@@ -8,7 +8,7 @@ const LINK = "py-1 text-sm text-muted-foreground color-motion hover:text-foregro
 
 type LogoProps = { readonly className?: string; readonly logoClassName?: string };
 
-export function HomeLogo({ className, logoClassName }: LogoProps) {
+function HomeLogo({ className, logoClassName }: LogoProps) {
   return (
     <Link to="/" aria-label="myakiba home" onClick={scrollToTop} className={className}>
       <MyAkibaLogo size="full" className={cn("my-0", logoClassName)} />

@@ -10,7 +10,6 @@ const CANDIDATES = {
   a: lazy(() => import("@/components/homepage/backdrop/skyline-a")),
   b: lazy(() => import("@/components/homepage/backdrop/skyline-b")),
   d: lazy(() => import("@/components/homepage/backdrop/skyline-d")),
-  street: lazy(() => import("@/components/homepage/backdrop/street")),
 };
 
 export function Hero() {

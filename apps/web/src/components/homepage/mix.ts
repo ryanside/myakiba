@@ -17,15 +17,6 @@ export function mixed(): boolean {
   return (known ??= variantNow("effect") === "mix");
 }
 
-/** The same row of numbers from 0 to 1 for the same seed. */
-export function dice(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 48_271) % 2_147_483_647;
-    return state / 2_147_483_647;
-  };
-}
-
 /** Flat bands, for light in the air: the limit everywhere, so a glow falls off in hard rings. */
 export const BAND = 0.5;
 

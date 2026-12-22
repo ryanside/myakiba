@@ -7,15 +7,13 @@ export const VARIANTS = {
     { key: "mix", short: "Mix", name: "Full mix (new)" },
   ],
   hero: [
-    { key: "street", short: "Base", name: "Baseline" },
-    { key: "a", short: "A", name: "A · Corner in the rain" },
+    { key: "a", short: "A", name: "A · Street corner" },
     { key: "b", short: "B", name: "B · Wide skyline" },
-    { key: "d", short: "D", name: "D · Baseline, finished" },
+    { key: "d", short: "D", name: "D · Main street" },
   ],
   footer: [
     { key: "a", short: "A", name: "A · Shops close" },
     { key: "b", short: "B", name: "B · Ray of rainbow" },
-    { key: "c", short: "C", name: "C · Last train" },
   ],
 } as const;
 

@@ -66,6 +66,7 @@ export function HowItWorks() {
         Item details come from MyFigureCollection (MFC), so you never type them in.
       </SectionHead>
       <Tile sign="yellow" className="md:p-6 lg:px-16 lg:pt-10 lg:pb-12">
+        <div aria-hidden className="home-paving" />
         <DemoStage Demo={PickToAddDemo} />
       </Tile>
       <ol className="grid border-t border-(--home-rule) max-md:divide-y md:grid-cols-3 md:divide-x">
