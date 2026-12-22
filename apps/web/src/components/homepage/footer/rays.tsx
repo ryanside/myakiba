@@ -2,15 +2,15 @@ import { bayer } from "@/components/homepage/dither";
 import { BigLogo, FooterNav, MadeBy } from "./links";
 import { Picture } from "./picture";
 import type { Compose } from "./picture";
+import { hangLight } from "./rays-light";
+import { composeMix } from "./rays-mix";
 import { packRgb } from "./stage";
-import type { Moment, Spot } from "./stage";
+import type { Spot } from "./stage";
 import { LETTER_COLORS, readWordmark } from "./wordmark";
-
-/** One crossing of the page by the light, there and back. */
-const DAY_MS = 26_000;
 
 /** The light hangs over the wordmark, and each letter throws its own colour down the page. */
 const compose: Compose = (surface, canvas) => {
+  if (surface.mix) return composeMix(surface, canvas);
   const { width, height, pixels, dark } = surface;
   const word = readWordmark(surface, canvas);
   if (!word) return () => false;
@@ -30,7 +30,7 @@ const compose: Compose = (surface, canvas) => {
   const body = dark ? packRgb([255, 255, 255]) : packRgb([0, 0, 0]);
   /** For every dot along the letters' feet: the letter its ray met last. */
   const met = new Int8Array(width);
-  let light: Spot | null = null;
+  const hang = hangLight(width, height, tall);
 
   /** How far up the ray from a dot to the light meets a letter, or -1. */
   const meet = (x: number, y: number, lamp: Spot): number => {
@@ -43,21 +43,8 @@ const compose: Compose = (surface, canvas) => {
     return -1;
   };
 
-  const target = ({ now, still, pointer }: Moment): Spot => {
-    const high = -tall * 1.6;
-    if (pointer) {
-      const lift = Math.max(0, Math.min(1, 1 - pointer.y / height));
-      return { x: pointer.x, y: high * (0.55 + lift * 0.45) };
-    }
-    const at = still ? 0.62 : 0.5 + 0.34 * Math.sin((now / DAY_MS) * Math.PI * 2);
-    return { x: width * at, y: high };
-  };
-
   return (moment) => {
-    const aim = target(moment);
-    light = light
-      ? { x: light.x + (aim.x - light.x) * 0.09, y: light.y + (aim.y - light.y) * 0.09 }
-      : aim;
+    const light = hang(moment);
     pixels.fill(0);
     for (let y = Math.max(0, Math.floor(word.top)); y < foot; y++) {
       const lean = y - light.y;
