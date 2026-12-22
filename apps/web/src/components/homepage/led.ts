@@ -22,7 +22,7 @@ function drawGaps({ width, height }: Size, cell: number, board: string): HTMLCan
   const gap = Math.max(1, Math.round(cell / 6));
   const radius = (cell - gap) / 2;
   // A lit lamp shines a little on the board beside it, and more so where it has no room for a gap.
-  pen.globalAlpha = cell < 3 ? 0.36 : 0.56;
+  pen.globalAlpha = cell < 4 ? 0.36 : 0.56;
   for (let y = 0; y < cell; y++) {
     for (let x = 0; x < cell; x++) {
       if (Math.hypot(x + 0.5 - radius, y + 0.5 - radius) <= radius + 0.25) continue;

@@ -102,7 +102,7 @@ const DOORS = [
 /** How far the lamps stand in from the board's edge, in the scene's pixels. */
 const RIM = 3;
 const FIELD = { width: BOARD.width - 2 * RIM, height: BOARD.height - 2 * RIM } as const;
-const GLASS = { board: "#0c0c0c", unlit: "#2b2723" } as const;
+const GLASS = { board: "#0c0c0c", unlit: "#1f1c19" } as const;
 const TOP = 3;
 const BELOW = 22;
 const LEFT = 5;
@@ -121,6 +121,12 @@ export function runAt(time: number): number {
   return Math.floor(Math.min(1, Math.max(0, share)) * LOOP) % LOOP;
 }
 
+/** Writes in strokes two lamps wide. At one lamp the words are half as bright and hard to read. */
+function write(lamps: Pen, rows: readonly string[], color: string, x: number, y: number): void {
+  stamp(lamps, rows, { "#": color }, x, y);
+  stamp(lamps, rows, { "#": color }, x + 1, y);
+}
+
 /** The station's lamp board, on a canvas of its own. */
 export class StationLamps {
   readonly #board: LampBoard;
@@ -132,16 +138,16 @@ export class StationLamps {
   show(time: number, notice: Notice): void {
     const run = notice === "coming" ? runAt(time) : 0;
     this.#board.show(`${notice} ${run}`, (lamps) => {
-      stamp(lamps, LINE, { "#": "#ffe11a" }, LEFT, TOP);
-      stamp(lamps, BOUND, { "#": "#4df57e" }, FIELD.width - LEFT - BOUND[0].length, TOP);
-      const amber = { "#": "#ffb62e" };
+      write(lamps, LINE, "#ffe11a", LEFT, TOP);
+      write(lamps, BOUND, "#4df57e", FIELD.width - LEFT - BOUND[0].length - 1, TOP);
+      const amber = "#ffb62e";
       if (notice === "doors") {
-        stamp(lamps, DOORS, amber, LEFT, BELOW);
+        write(lamps, DOORS, amber, LEFT, BELOW);
         return;
       }
-      stamp(lamps, COMING, amber, LEFT - run, BELOW);
-      stamp(lamps, BEHIND, amber, LEFT - run + COMING[0].length + GAP, BELOW);
-      stamp(lamps, COMING, amber, LEFT - run + LOOP, BELOW);
+      write(lamps, COMING, amber, LEFT - run, BELOW);
+      write(lamps, BEHIND, amber, LEFT - run + COMING[0].length + GAP, BELOW);
+      write(lamps, COMING, amber, LEFT - run + LOOP, BELOW);
     });
   }
 }
