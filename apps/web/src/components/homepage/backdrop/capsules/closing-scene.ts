@@ -3,6 +3,7 @@ import type { Ball, Solid, World } from "./physics";
 import { laneBeside, makeDispenser, seeded } from "./scene";
 import type { Layout, Pointer, Scene } from "./scene";
 
+/** How far the heap goes on past the page's sides, so a small change of width shows more of it. */
 const SPILL = 34;
 const HAND = 26;
 const HAND_SPEED = 620;
@@ -22,6 +23,7 @@ export function makeClosingScene(first: Layout): Scene {
   const world: World = { balls: [], solids: [] };
   const { balls } = world;
   let layout = first;
+  let slide = 0;
   let hand: (Pointer & { readonly vx: number; readonly vy: number }) | null = null;
   let grown = 0;
   let late = 0;
@@ -51,7 +53,7 @@ export function makeClosingScene(first: Layout): Scene {
   };
 
   const setSolids = () => {
-    const sides = [wallAt(-SPILL, 1), wallAt(layout.width + SPILL, -1)];
+    const sides = [wallAt(slide - SPILL, 1), wallAt(slide + first.width + SPILL, -1)];
     world.solids = [floorAt(layout.height), ...sides, pushing];
   };
 
@@ -114,10 +116,18 @@ export function makeClosingScene(first: Layout): Scene {
     },
     busy: () => late > 0 || isAwake(world),
     fit(next) {
+      const moved = Math.round((next.width - first.width) / 2) - slide;
+      const reach = slide + moved;
+      if (reach > SPILL || reach < -first.width / 8) return false;
       const fall = next.height - layout.height;
-      for (const ball of balls) ball.y += fall;
+      for (const ball of balls) {
+        ball.x += moved;
+        ball.y += fall;
+      }
+      slide = reach;
       layout = next;
       setSolids();
+      return true;
     },
     groundUnder: () => layout.height,
     greet() {

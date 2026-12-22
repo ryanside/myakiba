@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
-import type { BackdropProps } from "./backdrop";
 import { runStage } from "./capsules/stage";
+import type { CapsulesPlace } from "./capsules/stage";
 
-export default function Backdrop({ place }: BackdropProps) {
+export default function Capsules({ place }: { readonly place: CapsulesPlace }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { reduce } = useMotionPreference();
 
@@ -17,7 +17,7 @@ export default function Backdrop({ place }: BackdropProps) {
   return (
     <>
       <canvas ref={ref} className="absolute top-0 left-0 [image-rendering:pixelated]" />
-      {place === "closing" && <div className="absolute inset-x-0 bottom-0 h-px bg-foreground" />}
+      <div className="absolute inset-x-0 bottom-0 h-px bg-foreground" />
     </>
   );
 }
