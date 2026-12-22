@@ -2,7 +2,6 @@ import { box, seeded } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { CABINET, drawCabinet, screenAt } from "./cabinet";
 import { CHANGER, drawChanger } from "./changer";
-import type { CloseUp } from "./close-up";
 import { DANCE, DANCE_SCREEN, drawDance, drawStage } from "./dance";
 import { DANCER, drawDancer } from "./dancer";
 import { Coins } from "./coins";
@@ -128,10 +127,9 @@ export class Show {
   }
 
   /** `pen` starts `STAGE` above the floor line. With a close-up, that shows the screens. */
-  draw(pen: Pen, closeUp?: CloseUp): void {
+  draw(pen: Pen): void {
     const { dance, changer } = this.#hall;
-    const put = (screen: HTMLCanvasElement, x: number, y: number) =>
-      closeUp ? closeUp.put(screen, x, y) : pen.drawImage(screen, x, y);
+    const put = (screen: HTMLCanvasElement, x: number, y: number) => pen.drawImage(screen, x, y);
     pen.clearRect(0, 0, pen.canvas.width, pen.canvas.height);
     this.#floor.begin();
     for (const { seat, game, sign, screen, at } of this.#played) {

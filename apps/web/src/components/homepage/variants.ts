@@ -3,8 +3,11 @@ import { useSyncExternalStore } from "react";
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
   effect: [
-    { key: "dither", short: "Dither", name: "Dither (now)" },
-    { key: "mix", short: "Mix", name: "Full mix (new)" },
+    { key: "dither", short: "Dither", name: "Dither" },
+    { key: "led", short: "LED", name: "2 · LED board" },
+    { key: "zoom", short: "Zoom", name: "5 · Pixel zoom" },
+    { key: "screen", short: "Screen", name: "8 · Screen close-up" },
+    { key: "bands", short: "Bands", name: "9 · Flat bands" },
   ],
   hero: [
     { key: "a", short: "A", name: "A · Street corner" },

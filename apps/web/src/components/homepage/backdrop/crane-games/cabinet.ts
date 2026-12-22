@@ -1,4 +1,4 @@
-import { mixed } from "../../mix";
+import { effectNow } from "../../effect/settle";
 import { box, stamp } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Palette } from "./palette";
@@ -42,7 +42,7 @@ export function drawInside(pen: Pen, palette: Palette, { x, y, width }: Glass) {
     const from = Math.round((steps[i] ?? 0) * GLASS);
     const to = Math.round((steps[i + 1] ?? 1) * GLASS);
     box(pen, tone, x, y + from, width, to - from);
-    if (i === 0 || mixed()) continue;
+    if (i === 0 || effectNow() !== "dither") continue;
     for (let dot = x + (i % 2); dot < x + width; dot += 2) box(pen, tone, dot, y + from - 1, 1, 1);
     for (let dot = x; dot < x + width; dot += 4) box(pen, tone, dot, y + from - 3, 1, 1);
   }

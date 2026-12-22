@@ -127,8 +127,14 @@ function hang(pen: Pen, palette: Palette, left: number, right: number, from: num
 }
 
 /** Changes what the lamp board says. */
-export function drawNotice(pen: Pen, palette: Palette, { board, hung }: Platform, notice: Notice) {
-  if (board !== undefined) drawBoard(pen, palette.steelLine, board, hung, notice);
+export function drawNotice(
+  pen: Pen,
+  palette: Palette,
+  { board, hung }: Platform,
+  notice: Notice,
+  run: number,
+) {
+  if (board !== undefined) drawBoard(pen, palette.steelLine, [board, hung], notice, run);
 }
 
 /** What stands in front of the train: the platform's edge, the canopy and what hangs from it. */

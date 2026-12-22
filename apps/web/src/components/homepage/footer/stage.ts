@@ -1,4 +1,5 @@
 import { pack } from "@/components/homepage/dither";
+import { Finisher } from "@/components/homepage/effect/finisher";
 
 export type Rgb = readonly [r: number, g: number, b: number];
 
@@ -45,7 +46,8 @@ export function runStage(
   compose: (surface: Surface) => Paint,
 ): () => void {
   const root = document.documentElement;
-  const context = canvas.getContext("2d");
+  const finisher = new Finisher(canvas);
+  let context: CanvasRenderingContext2D | null = null;
   let frame = new ImageData(1, 1);
   let paint: Paint | null = null;
   let request = 0;
@@ -66,6 +68,7 @@ export function runStage(
     const age = still ? Infinity : now - (since ?? now);
     const moving = paint({ now, age, still, pointer: still ? null : pointer() });
     context?.putImageData(frame, 0, 0);
+    finisher.show(dot);
     if (moving && !still) wake();
   };
   const wake = () => {
@@ -77,8 +80,7 @@ export function runStage(
     dot = dotSize(canvas.clientWidth);
     const width = Math.ceil(canvas.clientWidth / dot);
     const height = Math.ceil(canvas.clientHeight / dot);
-    canvas.width = width;
-    canvas.height = height;
+    context = finisher.source(width, height).getContext("2d");
     frame = new ImageData(width, height);
     const pixels = new Uint32Array(frame.data.buffer);
     paint = compose({ width, height, dot, dark: root.classList.contains("dark"), pixels });

@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Backdrop } from "@/components/homepage/backdrop/backdrop";
 import { useDemoTheme } from "@/components/demos/demo-props";
 import type { DemoProps } from "@/components/demos/demo-props";
+import { useVariant } from "@/components/homepage/variants";
 import { SignGround } from "@/components/homepage/sign-ground";
 import type { SignColor } from "@/components/homepage/sign-ground";
 import { Button } from "@/components/ui/button";
@@ -97,9 +98,10 @@ export function Tile({
   readonly className?: string;
   readonly children: ReactNode;
 }) {
+  const effect = useVariant("effect");
   return (
     <div className={cn("home-tile", className)}>
-      <SignGround color={sign} />
+      <SignGround key={effect} color={sign} />
       {children}
     </div>
   );

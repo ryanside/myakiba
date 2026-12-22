@@ -1,7 +1,7 @@
 import { PLASTICS, ink } from "../backdrop/capsules/palette";
 import type { Ink, Theme } from "../backdrop/capsules/palette";
 import type { Box } from "../backdrop/capsules/scene";
-import { mixed } from "../mix";
+import { effectNow } from "../effect/settle";
 import { dot, facing, makeSprite, toneAt } from "../backdrop/capsules/surface";
 import type { Sprite } from "../backdrop/capsules/surface";
 import type { Plan } from "./plan";
@@ -140,7 +140,7 @@ function shine(front: Sprite, glass: Box, sheen: Ink): void {
   line(glass.left + 3, 0.12, 0.8, 1);
   line(glass.left + 4, 0.12, 0.8, 1);
   line(glass.left + 7, 0.12, 0.5, 1);
-  line(glass.right - 4, 0.3, 0.8, mixed() ? 1 : 2);
+  line(glass.right - 4, 0.3, 0.8, effectNow() === "dither" ? 2 : 1);
 }
 
 function paintSlot(front: Sprite, slot: Box, { shell, line }: Stuff): void {

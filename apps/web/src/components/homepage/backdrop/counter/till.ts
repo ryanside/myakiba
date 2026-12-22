@@ -1,4 +1,3 @@
-import { LampBoard } from "../../led";
 import { box, sheet, stamp } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { pictureOf } from "./figures";
@@ -50,8 +49,6 @@ const MESSAGES = { welcome: WELCOME, points: POINTS, thanks: THANKS } as const;
 
 const GLOW = "#4dffc3";
 const GHOST = "#0d2a22";
-/** The mix's lamps are small, so they shine brighter. */
-const LAMP = "#5cffcc";
 export const DISPLAY = { width: 74, height: 33 } as const;
 
 type Shown = { readonly message: Message; readonly total: number; readonly count: number };
@@ -59,32 +56,7 @@ type Shown = { readonly message: Message; readonly total: number; readonly count
 /** The display turned towards the customer. */
 export function drawDisplay(pen: Pen, palette: Palette, x: number, y: number, shown: Shown) {
   drawHousing(pen, palette, x, y);
-  printShown(pen, x, y, shown, GHOST);
-}
-
-/** How far the glass stands in from the display's edge. */
-const RIM = 3;
-
-/** The mix's display, lit by lamps on a canvas behind the stage. */
-export class DisplayLamps {
-  readonly #board: LampBoard;
-
-  constructor(canvas: HTMLCanvasElement, x: number, y: number, scale: number) {
-    const size = { width: DISPLAY.width - 2 * RIM, height: DISPLAY.height - 2 * RIM, scale };
-    this.#board = new LampBoard(canvas, size, { board: "#06100d", unlit: "#0f2b23" });
-    canvas.style.left = `${(x + RIM) * scale}px`;
-    canvas.style.top = `${(y + RIM) * scale}px`;
-  }
-
-  /** Draws the housing and leaves its glass open, so that the lamps show through. */
-  draw(pen: Pen, palette: Palette, x: number, y: number, shown: Shown): void {
-    const { width, height } = DISPLAY;
-    drawHousing(pen, palette, x, y);
-    pen.clearRect(x + RIM, y + RIM, width - 2 * RIM, height - 2 * RIM);
-    this.#board.show(`${shown.message} ${shown.total} ${shown.count}`, (lamps) =>
-      printShown(lamps, -RIM, -RIM, shown),
-    );
-  }
+  printShown(pen, x, y, shown);
 }
 
 function drawHousing(pen: Pen, palette: Palette, x: number, y: number) {
@@ -99,20 +71,18 @@ function drawHousing(pen: Pen, palette: Palette, x: number, y: number) {
   box(pen, "#06100d", x + 3, y + 3, width - 6, height - 6);
 }
 
-/** `ghost` is the colour of the digits that are off, on a display that shows them. */
-function printShown(pen: Pen, x: number, y: number, shown: Shown, ghost?: string) {
+function printShown(pen: Pen, x: number, y: number, shown: Shown) {
   const { width } = DISPLAY;
-  const glow = ghost ? GLOW : LAMP;
   if (shown.message !== "sum") {
     const rows = MESSAGES[shown.message];
-    stamp(pen, rows, { "#": glow }, x + Math.round((width - rows[0].length) / 2), y + 8);
+    stamp(pen, rows, { "#": GLOW }, x + Math.round((width - rows[0].length) / 2), y + 8);
     return;
   }
-  stamp(pen, TOTAL, { "#": glow }, x + 6, y + 6);
-  stamp(pen, PIECES, { "#": glow }, x + width - 13, y + 6);
-  printDigits(pen, glow, String(shown.count), x + width - 15, y + 7, 1);
-  if (ghost) printDigits(pen, ghost, "88,888", x + width - 6, y + 17, 2);
-  printDigits(pen, glow, yen(shown.total), x + width - 6, y + 17, 2);
+  stamp(pen, TOTAL, { "#": GLOW }, x + 6, y + 6);
+  stamp(pen, PIECES, { "#": GLOW }, x + width - 13, y + 6);
+  printDigits(pen, GLOW, String(shown.count), x + width - 15, y + 7, 1);
+  printDigits(pen, GHOST, "88,888", x + width - 6, y + 17, 2);
+  printDigits(pen, GLOW, yen(shown.total), x + width - 6, y + 17, 2);
 }
 
 export const TILL = { width: 72, height: 30 } as const;

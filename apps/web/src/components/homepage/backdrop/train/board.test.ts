@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runAt } from "./lamps";
+import { runAt } from "./board";
 import { ARRIVE, CYCLE, DWELL } from "./timetable";
 
 const FRAME = 1 / 60;

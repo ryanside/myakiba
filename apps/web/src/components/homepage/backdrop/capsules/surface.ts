@@ -1,3 +1,5 @@
+import { Finisher } from "../../effect/finisher";
+import { PIXEL } from "./scene";
 import { LIGHT, paintCapsule, spriteSize, threshold } from "./sprite";
 import type { Half, Look } from "./sprite";
 import type { Ink, Paper } from "./palette";
@@ -19,16 +21,18 @@ export const makeSprite = (width: number, height: number): Sprite => ({
 
 /** Sizes a canvas to a picture and keeps the two together. */
 export function makeSurface(canvas: HTMLCanvasElement, width: number, height: number) {
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
+  const finisher = new Finisher(canvas);
+  const context = finisher.source(width, height).getContext("2d");
   if (!context) return null;
   const image = context.createImageData(width, height);
   const surface: Surface = {
     width,
     height,
     pixels: new Uint32Array(image.data.buffer),
-    show: () => context.putImageData(image, 0, 0),
+    show() {
+      context.putImageData(image, 0, 0);
+      finisher.show(PIXEL);
+    },
   };
   return surface;
 }

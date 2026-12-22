@@ -1,12 +1,9 @@
 import { useCallback, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
-import { useVariant } from "../variants";
-import type { Notice } from "./train/board";
+import { runAt } from "./train/board";
 import { DOOR, TRAIN_HEIGHT } from "./train/car";
 import { TRAIN_LENGTH, Train } from "./train/consist";
 import { Crowd } from "./train/crowd";
-import { hangLamps } from "./train/lamps";
-import type { StationLamps } from "./train/lamps";
 import { paletteFor } from "./train/palette";
 import type { Palette } from "./train/palette";
 import { sized } from "./train/pixels";
@@ -28,9 +25,8 @@ type Scene = {
   readonly front: Pen;
   readonly people: Pen;
   open: number;
-  notice: Notice | undefined;
-  /** The mix's lamp board, on a page with room for one. */
-  readonly lamps: StationLamps | undefined;
+  /** What the board says, so it is only drawn again when that changes. */
+  says: string;
 };
 
 /** Where the stopped train's nose stands, as a share of the page's width. */
@@ -61,13 +57,11 @@ function measureRoom(root: HTMLElement): Room & { readonly scale: number } {
 
 export default function Station() {
   const { reduce } = useMotionPreference();
-  const mix = useVariant("effect") === "mix";
   const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLCanvasElement>(null);
   const trainRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
-  const lampsRef = useRef<HTMLCanvasElement>(null);
   const peopleRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const timeRef = useRef(OPENING);
@@ -79,13 +73,14 @@ export default function Station() {
     if (!scene || !element) return;
     const { palette, platform, scale, stop, train, crowd } = scene;
     const offset = offsetAt(time);
-    const run = offset < 0 ? stop + TRAIN_LENGTH : platform.width - stop;
-    slideTo(element, (stop + offset * run) * scale);
+    const way = offset < 0 ? stop + TRAIN_LENGTH : platform.width - stop;
+    slideTo(element, (stop + offset * way) * scale);
     crowd.draw(scene.people, time, roundRef.current);
     const notice = time > ARRIVE && offset === 0 ? "doors" : "coming";
-    if (scene.lamps) scene.lamps.show(time, notice);
-    else if (notice !== scene.notice) drawNotice(scene.front, palette, platform, notice);
-    scene.notice = notice;
+    const run = notice === "coming" ? runAt(time) : 0;
+    const says = `${notice} ${run}`;
+    if (says !== scene.says) drawNotice(scene.front, palette, platform, notice, run);
+    scene.says = says;
     const open = doorsAt(time);
     if (open === scene.open) return;
     scene.open = open;
@@ -116,7 +111,6 @@ export default function Station() {
     const strip = edge - HEADROOM;
     const pen = sized(front, width, height);
     drawPlatform(pen, palette, platform);
-    const lamps = lampsRef.current;
     const scene: Scene = {
       palette,
       platform,
@@ -127,8 +121,7 @@ export default function Station() {
       front: pen,
       people: sized(people, width, height - strip),
       open: 0,
-      notice: undefined,
-      lamps: lamps ? hangLamps(lamps, pen, palette, platform, scale) : undefined,
+      says: "",
     };
     scene.people.translate(0, -strip);
     sceneRef.current = scene;
@@ -163,7 +156,6 @@ export default function Station() {
       <canvas ref={trackRef} className="absolute top-0 left-0" />
       <canvas ref={trainRef} className="absolute left-0 will-change-transform" />
       <canvas ref={frontRef} className="absolute top-0 left-0" />
-      {mix ? <canvas ref={lampsRef} className="absolute" /> : null}
       <canvas ref={peopleRef} className="absolute left-0" />
     </div>
   );

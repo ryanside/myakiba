@@ -1,4 +1,4 @@
-import { BAND, mixed } from "../../mix";
+import { effectNow } from "../../effect/settle";
 import type { Ink, Paper, Plastic } from "./palette";
 import { TOYS, TOY_SIZE } from "./toys";
 
@@ -15,7 +15,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
 
 /** Where a tone gives way to the next at a pixel, from just over 0 to just under 1. */
 export function threshold(x: number, y: number): number {
-  return mixed() ? BAND : ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
+  return effectNow() === "dither" ? ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16 : 0.5;
 }
 
 export const LIGHT = { x: -0.5, y: -0.68, z: 0.536 } as const;

@@ -1,3 +1,4 @@
+import { Finisher } from "../../effect/finisher";
 import { makeClosingScene } from "./closing-scene";
 import { connectHeap } from "./heap";
 import type { Delivery } from "./heap";
@@ -51,6 +52,8 @@ export function runStage(
 ): () => void {
   let scene: Scene | null = null;
   let painter: Painter | null = null;
+  const finisher = new Finisher(canvas);
+  let sheet = canvas;
   let frame = 0;
   let last = 0;
   let owed = 0;
@@ -61,7 +64,9 @@ export function runStage(
   let mouse: { readonly x: number; readonly y: number } | null = null;
 
   const paint = () => {
-    if (scene) painter?.paint(scene);
+    if (!scene) return;
+    painter?.paint(scene);
+    finisher.show(PIXEL);
   };
 
   /** A capsule that has left the machine lands, whether or not someone is watching. */
@@ -99,11 +104,10 @@ export function runStage(
       delivery = null;
       scene = makeClosingScene(layout, [...new Set([...won(), ...coming])]);
     }
-    canvas.width = layout.width;
-    canvas.height = layout.height;
+    sheet = finisher.source(layout.width, layout.height);
     canvas.style.width = `${layout.width * PIXEL}px`;
     canvas.style.height = `${layout.height * PIXEL}px`;
-    painter = makePainter(canvas, themeNow());
+    painter = makePainter(sheet, themeNow());
     paint();
     start();
   };
@@ -149,7 +153,7 @@ export function runStage(
   );
   const resized = new ResizeObserver(relayout);
   const themed = new MutationObserver(() => {
-    painter = makePainter(canvas, themeNow());
+    painter = makePainter(sheet, themeNow());
     paint();
   });
 
@@ -174,7 +178,7 @@ export function runStage(
     },
     place(look) {
       scene?.heap?.place(look);
-      painter = makePainter(canvas, themeNow());
+      painter = makePainter(sheet, themeNow());
       paint();
     },
   });

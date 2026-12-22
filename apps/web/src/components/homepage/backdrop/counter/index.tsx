@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
-import { useVariant } from "../../variants";
 import { sized } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { useDark, useFrames, useMeasured } from "../train/stage";
@@ -11,14 +10,11 @@ import type { Palette } from "./palette";
 import { ROUND, STILL, momentAt } from "./round";
 import { drawShop } from "./shop";
 import { drawStage } from "./stage";
-import { DisplayLamps } from "./till";
 
 type Scene = {
   readonly shop: Shop;
   readonly palette: Palette;
   readonly pen: Pen;
-  /** The mix's display. */
-  readonly lamps: DisplayLamps | undefined;
 };
 
 /** From this section width up, one art pixel is three CSS pixels instead of two. */
@@ -46,11 +42,9 @@ function shopIn(root: HTMLElement, scale: number): Shop | undefined {
 /** The till of a figure shop: you put your things down, and the clerk rings them up. */
 export default function Counter() {
   const { reduce } = useMotionPreference();
-  const mix = useVariant("effect") === "mix";
   const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
   const shopRef = useRef<HTMLCanvasElement>(null);
-  const lampsRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const timeRef = useRef(STILL - 2);
@@ -62,8 +56,8 @@ export default function Counter() {
     if (!scene) return;
     const moment = momentAt(time, roundRef.current);
     const watch = { look: lookRef.current, blink: time % 3.7 > 3.58 };
-    const { pen, palette, shop, lamps } = scene;
-    drawStage(pen, palette, shop, moment, roundRef.current, watch, lamps);
+    const { pen, palette, shop } = scene;
+    drawStage(pen, palette, shop, moment, roundRef.current, watch);
   }, []);
 
   const measure = useCallback(() => {
@@ -74,13 +68,10 @@ export default function Counter() {
     if (!shop) return;
     const palette = paletteFor(dark);
     drawShop(sized(back, shop.width, shop.height), palette, shop);
-    const { left, top } = shop.display;
-    const lamps = lampsRef.current && new DisplayLamps(lampsRef.current, left, top, scale);
     sceneRef.current = {
       shop,
       palette,
       pen: sized(stage, shop.width, shop.height),
-      lamps: lamps ?? undefined,
     };
     for (const canvas of [back, stage]) {
       canvas.style.width = `${shop.width * scale}px`;
@@ -121,7 +112,6 @@ export default function Counter() {
   return (
     <div ref={rootRef} className="absolute inset-0 [&>canvas]:[image-rendering:pixelated]">
       <canvas ref={shopRef} className="absolute top-0 left-0" />
-      {mix ? <canvas ref={lampsRef} className="absolute" /> : null}
       <canvas ref={stageRef} className="absolute top-0 left-0" />
     </div>
   );

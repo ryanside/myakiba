@@ -12,7 +12,7 @@ export function Closing() {
       aria-labelledby="closing-title"
       className="home-section isolate overflow-hidden pt-20 pb-[clamp(22rem,30vw,34rem)] md:pt-28"
     >
-      <Backdrop>
+      <Backdrop holes>
         <Capsules won={capsulesWon} />
       </Backdrop>
       <div className="flex flex-col items-center px-6 text-center">

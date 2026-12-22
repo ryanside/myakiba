@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { bayer, CATCH_MS, catchLevel, pack } from "@/components/homepage/dither";
-import { useVariant } from "@/components/homepage/variants";
+import { Finish } from "@/components/homepage/effect/finish";
+import { effectNow, settle } from "@/components/homepage/effect/settle";
+import type { Field } from "@/components/homepage/effect/settle";
 import { useMotionPreference } from "@/hooks/use-appearance";
 
 type Rgb = readonly [r: number, g: number, b: number];
@@ -94,48 +96,34 @@ function nearness(x: number, y: number): number {
   return 0.06 + 0.86 * y ** 1.15 + 0.16 * side * side * (0.4 + y);
 }
 
+/** The colour this share of the way from the far edge to the heart. */
+function toneAt([far, body, heart]: Ramp, share: number, alpha: number): number {
+  const [from, to, along] = share < 0.5 ? [far, body, share * 2] : [body, heart, share * 2 - 1];
+  const [r, g, b] = [0, 1, 2].map((c) =>
+    Math.round((from[c] ?? 0) + ((to[c] ?? 0) - (from[c] ?? 0)) * along),
+  );
+  return pack(r ?? 0, g ?? 0, b ?? 0, Math.round(alpha * 255));
+}
+
+/** The light keeps its place while it stutters on: a dither lights fewer dots, and the other
+    effects light all of them less. */
 function paintGround(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) {
   const context = canvas.getContext("2d");
   if (!context || canvas.width === 0 || canvas.height === 0) return;
   const { width, height } = canvas;
   const frame = new ImageData(width, height);
   const pixels = new Uint32Array(frame.data.buffer);
-  const [far, body, heart] = ramp.map(([r, g, b]) => pack(r, g, b, 255));
+  const light: Field = (x, y) => nearness(x / width, y / height);
+  const dithered = effectNow() === "dither";
+  const tones = new Map<number, number>();
   for (let at = 0; at < pixels.length; at++) {
     const x = at % width;
     const y = Math.floor(at / width);
-    const limit = bayer(x, y);
-    if (brightness <= limit) continue;
-    const near = nearness(x / width, y / height) * 2;
-    const step = near < 1 ? Number(near > limit) : 1 + Number(near - 1 > limit);
-    pixels[at] = [far, body, heart][step] ?? 0;
-  }
-  context.putImageData(frame, 0, 0);
-}
-
-/** How many flat tones the ground has from its far edge to its heart. */
-const TONES = 7;
-
-/** The tone this share of the way from the far edge to the heart. */
-function toneAt([far, body, heart]: Ramp, share: number, brightness: number): number {
-  const [from, to, along] = share < 0.5 ? [far, body, share * 2] : [body, heart, share * 2 - 1];
-  const [r, g, b] = [0, 1, 2].map((c) =>
-    Math.round((from[c] ?? 0) + ((to[c] ?? 0) - (from[c] ?? 0)) * along),
-  );
-  return pack(r ?? 0, g ?? 0, b ?? 0, Math.round(brightness * 255));
-}
-
-/** The same light in flat bands. They keep their places and stutter on together, as one sign. */
-function paintBands(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) {
-  const context = canvas.getContext("2d");
-  if (!context || canvas.width === 0 || canvas.height === 0) return;
-  const { width, height } = canvas;
-  const frame = new ImageData(width, height);
-  const pixels = new Uint32Array(frame.data.buffer);
-  const tones = Array.from({ length: TONES }, (_, i) => toneAt(ramp, i / (TONES - 1), brightness));
-  for (let at = 0; at < pixels.length; at++) {
-    const near = nearness((at % width) / width, Math.floor(at / width) / height);
-    pixels[at] = tones[Math.min(TONES - 1, Math.floor(near * TONES))] ?? 0;
+    if (dithered && brightness <= bayer(x, y)) continue;
+    const level = settle(light, x, y, 2);
+    const known = tones.get(level) ?? toneAt(ramp, level, dithered ? 1 : brightness);
+    tones.set(level, known);
+    pixels[at] = known;
   }
   context.putImageData(frame, 0, 0);
 }
@@ -144,7 +132,6 @@ function paintBands(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) {
 export function SignGround({ color }: { readonly color: SignColor }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { reduce } = useMotionPreference();
-  const mix = useVariant("effect") === "mix";
 
   useEffect(() => {
     const canvas = ref.current;
@@ -156,8 +143,7 @@ export function SignGround({ color }: { readonly color: SignColor }) {
       request = 0;
       const elapsed = performance.now() - since;
       const ramp = SIGNS[color][root.classList.contains("dark") ? "dark" : "light"];
-      if (mix) paintBands(canvas, ramp, catchLevel(elapsed));
-      else paintGround(canvas, ramp, catchLevel(elapsed));
+      paintGround(canvas, ramp, catchLevel(elapsed));
       if (elapsed >= 0 && elapsed < CATCH_MS) request = requestAnimationFrame(draw);
     };
     const wake = () => {
@@ -187,13 +173,12 @@ export function SignGround({ color }: { readonly color: SignColor }) {
       themes.disconnect();
       seen.disconnect();
     };
-  }, [color, mix, reduce]);
+  }, [color, reduce]);
 
   return (
-    <canvas
-      ref={ref}
-      aria-hidden
-      className="absolute inset-0 -z-10 size-full [image-rendering:pixelated]"
-    />
+    <div aria-hidden className="absolute inset-0 isolate -z-10">
+      <canvas ref={ref} className="absolute inset-0 size-full [image-rendering:pixelated]" />
+      <Finish />
+    </div>
   );
 }

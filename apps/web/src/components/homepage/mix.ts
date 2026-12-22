@@ -1,22 +1,3 @@
-import { onVariant, variantNow } from "./variants";
-
-let known: boolean | undefined;
-let heard = false;
-
-/**
- * Temporary: whether the page is drawn in the mix of materials instead of one dither everywhere.
- * Drawing code asks for every dot, so the answer is kept until the choice changes.
- */
-export function mixed(): boolean {
-  if (!heard) {
-    heard = true;
-    onVariant(() => {
-      known = undefined;
-    });
-  }
-  return (known ??= variantNow("effect") === "mix");
-}
-
 /** The same row of numbers from 0 to 1 for the same seed. */
 export function dice(seed: number): () => number {
   let state = seed;
@@ -25,9 +6,6 @@ export function dice(seed: number): () => number {
     return state / 2_147_483_647;
   };
 }
-
-/** Flat bands, for light in the air: the limit everywhere, so a glow falls off in hard rings. */
-export const BAND = 0.5;
 
 /** One flat step of a reflection. The steps touch, so together they are one solid shape. */
 export type Step = {
