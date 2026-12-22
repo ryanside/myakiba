@@ -16,8 +16,9 @@ export type Box = {
 export type Layout = {
   readonly width: number;
   readonly height: number;
-  /** The app window's frame, which only the hero has. */
-  readonly frame: Box | null;
+  /** The windows, which capsules stand on and lean against. */
+  readonly shelves: readonly Box[];
+  readonly captions: readonly Box[];
   /** The words and buttons, which capsules keep clear of. */
   readonly words: readonly Box[];
 };
@@ -29,11 +30,10 @@ export type Scene = {
   readonly step: () => void;
   /** Whether anything still moves or waits to. */
   readonly busy: () => boolean;
-  /** Fits the scene to a layout of the same width. */
-  readonly fit: (layout: Layout) => void;
+  /** Fits the scene to a new layout, or answers false when that takes a new scene. */
+  readonly fit: (layout: Layout) => boolean;
   /** The height of the ground under a ball, for its shadow. */
   readonly groundUnder: (ball: Ball) => number;
-  readonly add?: (count: number) => void;
   /** Called when the section comes into view. */
   readonly greet?: () => void;
   readonly point?: (pointer: Pointer | null) => void;

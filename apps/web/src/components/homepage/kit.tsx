@@ -50,11 +50,13 @@ export function SectionHead({
   id,
   title,
   align,
+  className,
   children,
 }: {
   readonly id: string;
   readonly title: string;
   readonly align: "center" | "split";
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
@@ -65,6 +67,7 @@ export function SectionHead({
         align === "center"
           ? "mx-auto max-w-4xl md:text-center"
           : "grid gap-x-12 gap-y-3 lg:grid-cols-12 lg:items-end",
+        className,
       )}
     >
       <h2 id={id} className={cn(HEADING, align === "split" && "max-w-xl lg:col-span-7")}>

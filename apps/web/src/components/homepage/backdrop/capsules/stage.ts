@@ -1,88 +1,65 @@
-import { ADD_EVENT } from "../backdrop";
-import type { AddDetail, BackdropPlace } from "../backdrop";
 import { makeClosingScene } from "./closing-scene";
-import { makeHeroScene } from "./hero-scene";
 import { makePainter } from "./painter";
 import type { Painter, Theme } from "./painter";
 import { STEP } from "./physics";
 import { PIXEL } from "./scene";
+import { makeShelfScene } from "./shelf-scene";
 import type { Box, Layout, Scene } from "./scene";
+
+/** Standing on a section's windows, or heaped up under the closing words. */
+export type CapsulesPlace = "section" | "closing";
 
 const LONGEST_FRAME = 1 / 20;
 
 const themeNow = (): Theme =>
   document.documentElement.classList.contains("dark") ? "dark" : "light";
 
-/** An element's place in its section as laid out, whatever its entrance is doing to it. */
-function laidOut(element: HTMLElement, section: HTMLElement): Box {
-  let left = 0;
-  let top = 0;
-  for (let at: Element | null = element; at instanceof HTMLElement && at !== section;) {
-    left += at.offsetLeft;
-    top += at.offsetTop;
-    at = at.offsetParent;
-  }
-  const right = left + element.offsetWidth;
-  const bottom = top + element.offsetHeight;
-  return {
-    left: left / PIXEL,
-    top: top / PIXEL,
-    right: right / PIXEL,
-    bottom: bottom / PIXEL,
-  };
-}
-
-const WORDS =
-  "[data-copy] > span, h1, h1 + p, h2, a[href='/signup'], a[href='/signup'] ~ *" as const;
+const WORDS = "h2, h2 + p, a[href='/signup'], a[href='/signup'] ~ *";
 
 function readLayout(section: HTMLElement): Layout {
   const home = section.getBoundingClientRect();
-  const frame = section.querySelector<HTMLElement>("[data-hero-window]")?.parentElement;
-  const words = [...section.querySelectorAll<HTMLElement>(WORDS)]
-    .filter((element) => !frame?.contains(element))
-    .flatMap((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const isLink = element.tagName === "A";
-      return isLink ? [element.getBoundingClientRect()] : [...range.getClientRects()];
-    })
-    .map((rect) => ({
-      left: (rect.left - home.left) / PIXEL,
-      top: (rect.top - home.top) / PIXEL,
-      right: (rect.right - home.left) / PIXEL,
-      bottom: (rect.bottom - home.top) / PIXEL,
-    }));
+  const place = (rect: DOMRect): Box => ({
+    left: (rect.left - home.left) / PIXEL,
+    top: (rect.top - home.top) / PIXEL,
+    right: (rect.right - home.left) / PIXEL,
+    bottom: (rect.bottom - home.top) / PIXEL,
+  });
+  const words = [...section.querySelectorAll<HTMLElement>(WORDS)].flatMap((element) => {
+    if (element.tagName === "A") return [element.getBoundingClientRect()];
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return [...range.getClientRects()];
+  });
+  const boxes = (selector: string) =>
+    [...section.querySelectorAll(selector)]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width > 0)
+      .map(place);
   return {
     width: Math.ceil(section.clientWidth / PIXEL),
     height: Math.floor(section.clientHeight / PIXEL),
-    frame: frame ? laidOut(frame, section) : null,
-    words,
+    shelves: boxes("[data-shelf]"),
+    captions: boxes("[data-shelf] ~ figcaption"),
+    words: words.map(place),
   };
 }
-
-function makeScene(place: BackdropPlace, layout: Layout): Scene | null {
-  if (place === "closing") return makeClosingScene(layout);
-  return layout.frame ? makeHeroScene(layout, layout.frame) : null;
-}
-
-const isAdd = (event: Event): event is CustomEvent<AddDetail> => event instanceof CustomEvent;
 
 /** Runs the capsules behind one section until the returned function is called. */
 export function runStage(
   canvas: HTMLCanvasElement,
   section: HTMLElement,
-  place: BackdropPlace,
+  place: CapsulesPlace,
   still: boolean,
 ): () => void {
   let scene: Scene | null = null;
   let painter: Painter | null = null;
-  let width = 0;
   let frame = 0;
   let last = 0;
   let owed = 0;
   let near = false;
   let onScreen = false;
   let greeted = false;
+  let wasMoving = false;
   let mouse: { readonly x: number; readonly y: number } | null = null;
 
   const paint = () => {
@@ -95,8 +72,13 @@ export function runStage(
     owed += Math.min(LONGEST_FRAME, Math.max(0, now - last) / 1000);
     last = now;
     if (owed >= STEP) {
-      for (; owed >= STEP; owed -= STEP) scene.step();
-      paint();
+      let moved = false;
+      for (; owed >= STEP; owed -= STEP) {
+        scene.step();
+        moved ||= scene.balls.some((ball) => !ball.asleep);
+      }
+      if (moved || wasMoving) paint();
+      wasMoving = moved;
     }
     if (scene.busy()) frame = requestAnimationFrame(run);
   };
@@ -111,9 +93,8 @@ export function runStage(
     if (!near) return;
     const layout = readLayout(section);
     if (layout.width === 0) return;
-    if (scene && layout.width === width) scene.fit(layout);
-    else scene = makeScene(place, layout);
-    width = layout.width;
+    if (!scene?.fit(layout))
+      scene = place === "closing" ? makeClosingScene(layout) : makeShelfScene(layout);
     canvas.width = layout.width;
     canvas.height = layout.height;
     canvas.style.width = `${layout.width * PIXEL}px`;
@@ -146,11 +127,6 @@ export function runStage(
   };
   const onScroll = () => {
     if (mouse) point();
-  };
-  const onAdd = (event: Event) => {
-    if (still || !onScreen || !isAdd(event)) return;
-    scene?.add?.(event.detail.figures.length);
-    start();
   };
 
   const seen = new IntersectionObserver(
@@ -187,7 +163,6 @@ export function runStage(
   themed.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   const listening = new AbortController();
   const { signal } = listening;
-  if (place === "hero") window.addEventListener(ADD_EVENT, onAdd, { signal });
   if (place === "closing") {
     window.addEventListener("pointermove", onMove, { signal, passive: true });
     window.addEventListener("pointerdown", onMove, { signal, passive: true });
