@@ -1,13 +1,27 @@
-import { useEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { CAPSULE_COPY } from "@/components/homepage/capsule-copy";
-import { useMotionPreference } from "@/hooks/use-appearance";
+import { PIXEL } from "../backdrop/capsules/scene";
+import type { Box } from "../backdrop/capsules/scene";
 import { TOYS } from "../backdrop/capsules/toys";
+import "./machine.css";
+import { planMachine } from "./plan";
+import type { Plan } from "./plan";
 import { canTurn } from "./rules";
 import type { Visit } from "./rules";
-import { runShow } from "./show";
 import type { Show } from "./show";
-import { ToyPicture } from "./toy-picture";
 import { useVisit } from "./visit";
+
+const Cabinet = lazy(() => import("./cabinet"));
+
+const SENTENCE_END = /(?<=\.) /;
+
+const over = ({ left, top, right, bottom }: Box): CSSProperties => ({
+  left: left * PIXEL,
+  top: top * PIXEL,
+  width: (right - left) * PIXEL,
+  height: (bottom - top) * PIXEL,
+});
 
 function resultOf({ phase }: Visit): string {
   if (phase.kind !== "shown" && phase.kind !== "empty") return "";
@@ -15,98 +29,95 @@ function resultOf({ phase }: Visit): string {
   return phase.again ? CAPSULE_COPY.foundAgain(toy) : CAPSULE_COPY.found(toy);
 }
 
-/** The coin queue, the crank and the tray. The footer's grid places them. */
-export function Machine() {
-  const button = useRef<HTMLButtonElement>(null);
-  const crank = useRef<HTMLCanvasElement>(null);
-  const coins = useRef<HTMLCanvasElement>(null);
-  const bay = useRef<HTMLCanvasElement>(null);
-  const show = useRef<Show>(null);
-  const visit = useVisit();
-  const { reduce } = useMotionPreference();
-  const rests = !canTurn(visit);
-  const result = resultOf(visit);
+/** A capsule machine that stands on the line under it. Its capsules fall into the next section. */
+export function Machine({ className }: { readonly className?: string }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
 
   useEffect(() => {
-    if (!button.current || !crank.current || !coins.current || !bay.current) return;
-    const running = runShow(
-      { button: button.current, crank: crank.current, coins: coins.current, bay: bay.current },
-      reduce,
-    );
-    show.current = running;
-    return () => {
-      show.current = null;
-      running.stop();
+    const element = stage.current;
+    if (!element) return;
+    const fit = () => {
+      const width = Math.floor(element.clientWidth / PIXEL);
+      const height = Math.floor(element.clientHeight / PIXEL);
+      if (width === 0) return;
+      setPlan((now) =>
+        now?.width === width && now.height === height ? now : planMachine(width, height),
+      );
     };
-  }, [reduce]);
+    fit();
+    const resized = new ResizeObserver(fit);
+    resized.observe(element);
+    return () => resized.disconnect();
+  }, []);
 
-  const lean = (on: boolean) => () => show.current?.lean(on);
+  return (
+    <div className={className}>
+      <div ref={stage} className="machine">
+        {plan && <Fittings plan={plan} />}
+      </div>
+    </div>
+  );
+}
+
+function Fittings({ plan }: { readonly plan: Plan }) {
+  const hatch = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState<Show | null>(null);
+  const visit = useVisit();
+  const rests = !canTurn(visit);
+  const result = resultOf(visit);
+  const count =
+    visit.phase.kind === "empty" ? CAPSULE_COPY.usedUp : CAPSULE_COPY.coinsLeft(visit.coins);
+  const { dial, label } = plan;
+  const crank = {
+    left: label.left,
+    right: label.right,
+    top: dial.y - dial.radius,
+    bottom: label.bottom,
+  };
+
+  const lean = (on: boolean) => () => show?.lean(on);
+  const press = (on: boolean) => () => show?.press(on);
 
   return (
     <>
-      <div className="machine-coins">
-        <p className="text-sm font-medium tabular-nums">
-          {visit.phase.kind === "empty" ? CAPSULE_COPY.usedUp : CAPSULE_COPY.coinsLeft(visit.coins)}
-        </p>
-        <div
-          className="machine-coin-row"
-          data-empty={visit.phase.kind === "empty" ? "" : undefined}
-        >
-          <canvas ref={coins} aria-hidden />
-        </div>
+      <Suspense fallback={null}>
+        <Cabinet plan={plan} hatch={hatch} onShow={setShow} />
+      </Suspense>
+      <div className="machine-caption" style={over(plan.caption)}>
+        <p aria-live="polite">{result}</p>
+        {result === "" ? <p>{CAPSULE_COPY.shelf}</p> : null}
+        <p className="tabular-nums">{CAPSULE_COPY.shelfCount(visit.shelf.length, TOYS.length)}</p>
       </div>
+      <p className="machine-count" style={over(plan.count)}>
+        {count.split(SENTENCE_END).map((sentence) => (
+          <span key={sentence}>{sentence} </span>
+        ))}
+      </p>
       <button
-        ref={button}
         type="button"
         aria-disabled={rests}
         className="machine-crank"
-        onClick={() => show.current?.turn()}
+        style={over(crank)}
+        onClick={() => show?.turn()}
         onKeyDown={(event) => {
           // A held key turns the crank once.
           if (event.repeat && event.key === "Enter") event.preventDefault();
         }}
         onPointerEnter={lean(true)}
-        onPointerLeave={lean(false)}
+        onPointerLeave={() => {
+          show?.lean(false);
+          show?.press(false);
+        }}
+        onPointerDown={press(true)}
+        onPointerUp={press(false)}
       >
-        <canvas ref={crank} aria-hidden className="machine-dial" />
-        <span className="machine-crank-label">{CAPSULE_COPY.crank}</span>
+        <span>{CAPSULE_COPY.crank}</span>
       </button>
-      <div className="machine-bay">
-        <canvas ref={bay} aria-hidden className="absolute inset-0 size-full" />
-        <p aria-live="polite" className="machine-result">
-          {result}
-        </p>
+      <div ref={hatch} data-hatch className="machine-hatch" style={{ left: plan.hatch * PIXEL }}>
+        <span />
+        <span />
       </div>
     </>
-  );
-}
-
-export function Shelf() {
-  const { shelf, phase } = useVisit();
-  const { reduce } = useMotionPreference();
-  const landed = phase.kind === "shown" || phase.kind === "empty" ? phase.prize.toy : null;
-  return (
-    <section aria-labelledby="machine-shelf" className="machine-shelf">
-      <div className="machine-shelf-head">
-        <h2 id="machine-shelf" className="text-sm font-medium">
-          {CAPSULE_COPY.shelf}
-        </h2>
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {CAPSULE_COPY.shelfCount(shelf.length, TOYS.length)}
-        </p>
-      </div>
-      <ul className="machine-shelf-row">
-        {CAPSULE_COPY.toys.map((name, toy) => {
-          const found = shelf.find((other) => other.toy === toy);
-          return (
-            <li key={name} data-found={found ? "" : undefined}>
-              <ToyPicture toy={toy} colour={found?.colour} arriving={toy === landed && !reduce} />
-              <span aria-hidden={!found}>{name}</span>
-              {found ? null : <span className="sr-only">{CAPSULE_COPY.missing(name)}</span>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }

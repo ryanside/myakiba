@@ -1,7 +1,7 @@
 import { PAPERS } from "./palette";
 import type { Paper, Theme } from "./palette";
 import type { Ball } from "./physics";
-import type { Scene } from "./scene";
+import type { Box, Scene } from "./scene";
 import { paintCapsule, spriteSize, threshold } from "./sprite";
 
 const TURN_STEPS = 80;
@@ -20,7 +20,7 @@ export function makePainter(canvas: HTMLCanvasElement, theme: Theme) {
   const page = new Uint32Array(image.data.buffer);
   const paper: Paper = PAPERS[theme];
   const sprites = new WeakMap<Ball, Sprite>();
-  let before: Reach | null = null;
+  let before: Box | null = null;
 
   const spriteOf = (ball: Ball) => {
     const size = spriteSize(ball.radius);
@@ -75,7 +75,8 @@ export function makePainter(canvas: HTMLCanvasElement, theme: Theme) {
       page.fill(0);
       for (const ball of scene.balls) shadow(ball, scene.groundUnder(ball));
       for (const ball of scene.balls) stamp(ball);
-      const now = reachOf(scene.balls);
+      scene.prizes?.paint({ width, height, pixels: page }, paper);
+      const now = (scene.prizes?.reach() ?? []).reduce(join, reachOf(scene.balls));
       const all = before ? join(before, now) : { left: 0, top: 0, right: width, bottom: height };
       before = now;
       const wide = all.right - all.left;
@@ -87,16 +88,9 @@ export function makePainter(canvas: HTMLCanvasElement, theme: Theme) {
 
 export type Painter = NonNullable<ReturnType<typeof makePainter>>;
 
-type Reach = {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-};
+const NOWHERE: Box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
 
-const NOWHERE: Reach = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-
-function join(a: Reach, b: Reach): Reach {
+function join(a: Box, b: Box): Box {
   return {
     left: Math.min(a.left, b.left),
     top: Math.min(a.top, b.top),
@@ -106,7 +100,7 @@ function join(a: Reach, b: Reach): Reach {
 }
 
 /** The box around every ball that can move. */
-function reachOf(balls: readonly Ball[]): Reach {
+function reachOf(balls: readonly Ball[]): Box {
   let reach = NOWHERE;
   for (const ball of balls) {
     if (ball.asleep) continue;

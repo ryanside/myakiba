@@ -1,5 +1,6 @@
-import type { Ink } from "../backdrop/capsules/palette";
-import { LIGHT, threshold } from "../backdrop/capsules/sprite";
+import { LIGHT, paintCapsule, spriteSize, threshold } from "./sprite";
+import type { Half, Look } from "./sprite";
+import type { Ink, Paper } from "./palette";
 
 /** A picture in canvas pixels, where 0 is clear. */
 export type Sprite = {
@@ -8,7 +9,7 @@ export type Sprite = {
   readonly pixels: Uint32Array;
 };
 
-export type Surface = Sprite & { readonly show: () => void };
+type Surface = Sprite & { readonly show: () => void };
 
 export const makeSprite = (width: number, height: number): Sprite => ({
   width,
@@ -62,4 +63,14 @@ export function toneAt(tones: readonly Ink[], level: number, x: number, y: numbe
 export function facing(nx: number, ny: number): number {
   const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
   return nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z;
+}
+
+type Pose = { readonly x: number; readonly y: number; readonly angle: number };
+
+/** Paints a capsule, or one half of an open one, where it is. */
+export function stampCapsule(to: Sprite, look: Look, pose: Pose, paper: Paper, half?: Half): void {
+  const size = spriteSize(look.radius);
+  const capsule = makeSprite(size, size);
+  paintCapsule(look, pose.angle, paper, capsule.pixels, half);
+  stamp(to, capsule, pose.x, pose.y);
 }

@@ -1,5 +1,7 @@
-import { GRAVITY, STEP, floorAt, isAwake, settle, step, wake, wallAt } from "./physics";
+import { GRAVITY, STEP, floorAt, isAwake, makeBall, settle, step, wake, wallAt } from "./physics";
 import type { Ball, Solid, World } from "./physics";
+import { makePrizes } from "./prizes";
+import type { Look } from "./sprite";
 import { TOYS } from "./toys";
 import { laneBeside, makeDispenser, seeded } from "./scene";
 import type { Layout, Pointer, Scene } from "./scene";
@@ -8,20 +10,20 @@ import type { Layout, Pointer, Scene } from "./scene";
 const SPILL = 34;
 const HAND = 26;
 const HAND_SPEED = 620;
-const LATE = 6;
-const LATE_EVERY = 0.55;
 const SETTLE_STEPS = 420;
-/** How hard a turn of the crank shakes the heap, and how far to each side. */
-const STIR = 130;
-const STIR_REACH = 50;
+/** How fast a capsule from the machine falls at most, so that an eye can follow it. */
+const FALL = 265;
+/** How far its landing is felt, and how hard. */
+const JOLT_REACH = 74;
+const JOLT = 190;
+/** How much higher the heap is where the machine has dropped its capsules, and how steep. */
+const MOUND = 0.34;
+const SLOPE = 0.62;
 
-/** The heap is low under the words and climbs to the page's sides. */
-function heapTop(at: number, height: number): number {
-  const side = Math.abs(at - 0.5) * 2;
-  return height * (0.5 + 0.5 * side * side);
-}
+/** Where each of the machine's capsules comes down, in capsule radii from the hatch. */
+const SPREAD = [0, 2.8, -2.8, 5.2, -5.4] as const;
 
-export function makeClosingScene(first: Layout): Scene {
+export function makeClosingScene(first: Layout, won: readonly Look[]): Scene {
   const random = seeded(300);
   const dispense = makeDispenser(random, 3, TOYS.length);
   const world: World = { balls: [], solids: [] };
@@ -30,15 +32,22 @@ export function makeClosingScene(first: Layout): Scene {
   let slide = 0;
   let hand: (Pointer & { readonly vx: number; readonly vy: number }) | null = null;
   let grown = 0;
-  let late = 0;
-  let sinceDrop = 0;
-  /** The capsule on its way through the floor, which nothing touches any more. */
-  let sinking: Ball | null = null;
+  /** How many capsules the machine has dropped here. */
+  let dropped = 0;
+  /** The capsule on its way down from the machine. */
+  let falling: { readonly ball: Ball; readonly aim: number } | null = null;
+  const prizes = makePrizes(() => layout.height);
 
-  const sizes = layout.width < 320 ? [12, 14, 16, 18] : [14, 16, 18, 21, 21];
+  const narrow = layout.width < 320;
+  const sizes = narrow ? [12, 14, 16, 18] : [14, 16, 18, 21, 21];
   const wordsEnd = Math.max(0, ...layout.words.map((box) => box.bottom));
   const room = layout.height - wordsEnd;
   const height = room * 0.96;
+  /** The heap is low under the words and climbs to the page's sides. */
+  const heapTop = (at: number) => {
+    const low = narrow ? 0.64 : 0.5;
+    return height * (low + (1 - low) * (Math.abs(at - 0.5) * 2) ** 2);
+  };
   const size = () => sizes[Math.floor(random() * sizes.length)] ?? 16;
 
   /** A shove never throws a capsule up to the words. */
@@ -63,16 +72,27 @@ export function makeClosingScene(first: Layout): Scene {
     world.solids = [floorAt(layout.height), ...sides, pushing];
   };
 
+  /** The room beside the words under the machine, or null where they fill the page. */
+  const laneFor = (radius: number) => {
+    const lane = laneBeside(layout.words, -1, layout.width, 12 + radius);
+    return lane.to - lane.from > radius ? lane : null;
+  };
+
   const pour = () => {
     const width = layout.width + SPILL * 2;
+    const { hatch } = layout;
+    const under = (x: number) => heapTop((x + SPILL) / width);
+    // With no lane beside the words, the mound stays under them.
+    const highest = laneFor(40) ? layout.height * MOUND : room - 58 - under(hatch ?? 0);
+    const peak = hatch === null ? 0 : highest;
+    const top = (x: number) => under(x) + Math.max(0, peak - Math.abs(x - (hatch ?? 0)) * SLOPE);
     let area = 0;
-    for (let at = 0; at < 1; at += 0.02) area += heapTop(at, height) * width * 0.02;
+    for (let at = 0; at < 1; at += 0.02) area += top(at * width - SPILL) * width * 0.02;
     let y = layout.height;
     while (area > 0) {
       y -= 40;
       for (let x = -SPILL + 22; x < layout.width + SPILL - 20 && area > 0; x += 43) {
-        const top = layout.height - heapTop((x + SPILL) / width, height) * 1.25;
-        if (y < top - 60) continue;
+        if (y < layout.height - top(x) * 1.25 - 60) continue;
         const radius = size();
         area -= Math.PI * radius * radius * 1.2;
         balls.push(dispense(radius, x + (random() - 0.5) * 3, y, (random() - 0.5) * 2.4));
@@ -82,60 +102,87 @@ export function makeClosingScene(first: Layout): Scene {
     settleAll();
   };
 
-  const drop = () => {
-    const side = late % 2 === 0 ? -1 : 1;
-    const radius = size();
-    const lane = laneBeside(layout.words, side, layout.width, 12 + radius);
-    const slack = lane.to - lane.from - radius;
-    if (slack > 0) {
-      const x = lane.from + (side < 0 ? radius : 0) + slack * random();
-      const ball = dispense(radius, x, -radius * 2, random() * 6);
-      ball.spin = (random() - 0.5) * 6;
-      balls.push(ball);
-      return;
+  /** A capsule lands with weight: what lies around it jumps. */
+  const jolt = (ball: Ball) => {
+    for (const other of balls) {
+      const dx = other.x - ball.x;
+      const away = Math.hypot(dx, other.y - ball.y);
+      if (other === ball || away > JOLT_REACH) continue;
+      const share = 1 - away / JOLT_REACH;
+      wake(other);
+      other.vy -= JOLT * share;
+      other.vx += JOLT * 0.6 * share * Math.sign(dx);
     }
-    const start = side < 0 ? -radius : layout.width + radius;
-    const ball = dispense(radius, start, wordsEnd + radius + 14, random() * 6);
-    ball.vx = -side * (60 + random() * 90);
-    balls.push(ball);
   };
 
-  const sink = (ball: Ball) => {
-    ball.vy += GRAVITY * STEP;
-    ball.y += ball.vy * STEP;
-    ball.angle += ball.spin * STEP;
-    if (ball.y - ball.radius > layout.height) sinking = null;
+  const hasLanded = (ball: Ball) =>
+    ball.y + ball.radius > layout.height - 1 ||
+    balls.some(
+      (other) =>
+        other !== ball &&
+        Math.hypot(other.x - ball.x, other.y - ball.y) < other.radius + ball.radius + 1,
+    );
+
+  /** Slows the fall and steers it past the words. */
+  const guide = () => {
+    if (!falling) return;
+    const { ball, aim } = falling;
+    if (hasLanded(ball)) {
+      falling = null;
+      prizes.land(ball);
+      jolt(ball);
+      return;
+    }
+    ball.vy = Math.min(FALL, ball.vy);
+    ball.vx += ((aim - ball.x) * 60 - ball.vx * 13) * STEP;
+  };
+
+  /** Where a capsule dropped here would come to lie. */
+  const surfaceAt = (x: number, radius: number) =>
+    balls.reduce((y, other) => {
+      const reach = other.radius + radius;
+      const dx = other.x - x;
+      return Math.abs(dx) < reach ? Math.min(y, other.y - Math.sqrt(reach * reach - dx * dx)) : y;
+    }, layout.height - radius);
+
+  /** Beside the capsules that came before it, and never under the words when it can be helped. */
+  const aimFor = (radius: number, hatch: number) => {
+    const aim = Math.max(radius, hatch + (SPREAD[dropped % SPREAD.length] ?? 0) * radius);
+    dropped += 1;
+    const lane = laneFor(radius);
+    return lane && hatch < lane.to ? Math.min(lane.to - radius, aim) : aim;
+  };
+
+  const place = (look: Look) => {
+    const x = aimFor(look.radius, layout.hatch ?? layout.width / 2);
+    const ball = makeBall(look, x, surfaceAt(x, look.radius), 0);
+    balls.push(ball);
+    prizes.add(ball);
   };
 
   const settleAll = () => {
     for (let i = 0; i < SETTLE_STEPS && isAwake(world); i++) step(world);
     for (const ball of balls) settle(ball);
-    sinking = null;
   };
 
   setSolids();
   pour();
+  for (const look of won) place(look);
+  settleAll();
 
   return {
     get balls() {
-      return sinking ? [...balls, sinking] : balls;
+      return balls.filter((ball) => !prizes.isOpened(ball));
     },
     step() {
-      if (sinking) sink(sinking);
-      if (late > 0) {
-        sinceDrop += STEP;
-        if (sinceDrop > LATE_EVERY) {
-          sinceDrop = 0;
-          drop();
-          late -= 1;
-        }
-      }
+      guide();
       grown = Math.min(1, grown + STEP * 5);
       step(world);
-      for (const ball of balls) if (!ball.asleep) holdDown(ball);
+      for (const ball of balls) if (!ball.asleep && ball !== falling?.ball) holdDown(ball);
+      prizes.step();
       if (hand) hand = { ...hand, vx: hand.vx * 0.86, vy: hand.vy * 0.86 };
     },
-    busy: () => late > 0 || sinking !== null || isAwake(world),
+    busy: () => prizes.busy() || isAwake(world),
     fit(next) {
       const moved = Math.round((next.width - first.width) / 2) - slide;
       const reach = slide + moved;
@@ -151,38 +198,19 @@ export function makeClosingScene(first: Layout): Scene {
       return true;
     },
     groundUnder: () => layout.height,
-    greet() {
-      late = LATE;
-      sinceDrop = LATE_EVERY * 0.6;
-    },
-    give: {
-      offers: (from, to) =>
-        balls
-          .filter((ball) => ball.x - ball.radius > from && ball.x + ball.radius < to)
-          .toSorted((a, b) => b.y + b.radius - (a.y + a.radius)),
-      stir(from, to) {
-        for (const ball of balls) {
-          if (ball.x < from - STIR_REACH || ball.x > to + STIR_REACH) continue;
-          wake(ball);
-          ball.vy -= STIR * (0.5 + random() * 0.5);
-          ball.vx += (random() - 0.5) * STIR;
-        }
+    prizes,
+    heap: {
+      receive(look, { x, y, angle }) {
+        const ball = makeBall(look, x, y, angle);
+        ball.spin = -2.5;
+        balls.push(ball);
+        falling = { ball, aim: aimFor(look.radius, x) };
+        return prizes.follow(ball, () => ball);
       },
-      release(ball) {
-        const at = balls.indexOf(ball);
-        if (at === -1) return false;
-        balls.splice(at, 1);
-        for (const other of balls) {
-          const away = Math.hypot(other.x - ball.x, other.y - ball.y);
-          if (away < other.radius + ball.radius + 6) wake(other);
-        }
-        wake(ball);
-        ball.vx = 0;
-        ball.vy = 0;
-        sinking = ball;
-        return true;
+      place(look) {
+        place(look);
+        settleAll();
       },
-      settle: settleAll,
     },
     point(pointer) {
       if (!pointer) {

@@ -21,12 +21,15 @@ export type Visit = {
   readonly coins: number;
   readonly phase: Phase;
   readonly shelf: readonly Found[];
+  /** The capsules this visit has opened, which lie on the heap. */
+  readonly won: readonly Look[];
 };
 
 export const startVisit = (shelf: readonly Found[]): Visit => ({
   coins: COINS,
   phase: { kind: "ready" },
   shelf,
+  won: [],
 });
 
 export const canTurn = ({ phase }: Visit) => phase.kind === "ready" || phase.kind === "shown";
@@ -52,7 +55,7 @@ export function turn(visit: Visit, offers: readonly Look[]): Visit {
 
 /** Moves a turn on to its next part. Between turns it changes nothing. */
 export function advance(visit: Visit): Visit {
-  const { phase, coins, shelf } = visit;
+  const { phase, coins, shelf, won } = visit;
   switch (phase.kind) {
     case "turning":
       return { ...visit, phase: { ...phase, kind: "falling" } };
@@ -63,6 +66,7 @@ export function advance(visit: Visit): Visit {
       return {
         coins,
         phase: { ...phase, kind: coins === 0 ? "empty" : "shown" },
+        won: [...won, phase.prize],
         shelf: phase.again ? shelf : [...shelf, { toy: phase.prize.toy, colour }],
       };
     }

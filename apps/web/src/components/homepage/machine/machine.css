@@ -1,341 +1,165 @@
-/* The page's last panel is the front of a capsule machine. Its parts share one grid of eight, and
-   the heap behind the closing words is what its glass holds. */
+/* A capsule machine in the capsules' own 2px dots. The words on it are the page's, laid over the
+   picture where `plan.ts` leaves room. The machine is white by day and by night, so its words do
+   not follow the theme. */
 
 .machine {
-  --machine-ink: oklch(0.19 0 0);
-  --machine-lit: oklch(1 0 0);
-  --machine-metal: oklch(0.88 0 0);
-  --machine-shade: oklch(0.66 0 0);
   position: relative;
-  background: var(--background);
+  width: min(100%, 464px);
+  height: 444px;
+  margin-inline: auto;
+  user-select: none;
 }
 
-.dark .machine {
-  --machine-ink: oklch(0.86 0 0);
-  --machine-lit: oklch(0.56 0 0);
-  --machine-metal: oklch(0.32 0 0);
-  --machine-shade: oklch(0.19 0 0);
-}
-
-/* The rim that holds the glass: a metal strip in the capsules' own 2px dots. */
-.machine-rim {
-  height: 16px;
-  margin-top: -1px;
-  background:
-    repeating-linear-gradient(90deg, var(--machine-shade) 0 2px, transparent 2px 4px) 0 10px / 100%
-      2px no-repeat,
-    linear-gradient(
-      var(--machine-ink) 0 2px,
-      var(--machine-lit) 2px 4px,
-      var(--machine-metal) 4px 12px,
-      var(--machine-shade) 12px 14px,
-      var(--machine-ink) 14px
-    );
-}
-
-.machine-front {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: 15rem;
-  grid-template-areas:
-    "crank bay"
-    "coins coins"
-    "shelf shelf"
-    "sign sign"
-    "maker maker"
-    "links links";
-  border-inline: 1px solid var(--home-rule);
-}
-
-.machine canvas {
+.machine-picture {
+  position: absolute;
+  bottom: 0;
+  left: 0;
   image-rendering: pixelated;
 }
 
-.machine-sign {
-  grid-area: sign;
-  display: flex;
-  align-items: center;
-  padding: 1.5rem 1.25rem;
-  border-top: 1px solid var(--home-rule);
-
-  & svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 0;
-    stroke: none;
-  }
-}
-
-.machine-coins {
-  grid-area: coins;
+.machine-caption {
+  position: absolute;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.875rem 1.25rem;
-  border-top: 1px solid var(--home-rule);
-}
+  gap: 0.75rem;
+  padding-inline: 14px;
+  color: oklch(1 0 0);
+  font-size: 0.8125rem;
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
 
-.machine-coin-row {
-  display: flex;
-  justify-content: flex-end;
-  height: 56px;
-  overflow: hidden;
-
-  /* With no coins left the words get the queue's place. */
-  &[data-empty] {
-    width: 40px;
+  & > :empty {
+    position: absolute;
   }
 
-  & canvas {
-    flex: none;
-    height: 56px;
+  & > :last-child {
+    color: oklch(0.72 0 0);
+  }
+}
+
+.machine-count {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: oklch(0.2 0 0);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+
+  & > span {
+    display: block;
   }
 }
 
 .machine-crank {
-  grid-area: crank;
-  position: relative;
+  position: absolute;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  gap: 1rem;
-  min-width: 0;
+  border-radius: 64px 64px 20px 20px;
   cursor: pointer;
   touch-action: manipulation;
-  user-select: none;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 
   &:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--ring);
+    outline: 2px solid oklch(0.2 0 0);
+    outline-offset: 5px;
+  }
+
+  & > span {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    background: oklch(0.17 0 0);
+    color: oklch(1 0 0);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 160ms ease-out,
+      color 160ms ease-out;
+  }
+
+  &:hover > span {
+    background: oklch(0.3 0 0);
+  }
+
+  &:active > span {
+    transform: translateY(1px);
   }
 
   &[aria-disabled="true"] {
     cursor: default;
-  }
 
-  &:active:not([aria-disabled="true"]) .machine-dial {
-    transform: translateY(2px);
-  }
-}
-
-.machine-crank-label {
-  display: inline-flex;
-  align-items: center;
-  height: 2.5rem;
-  padding-inline: 1.125rem;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition:
-    background-color 160ms ease-out,
-    color 160ms ease-out;
-
-  .machine-crank[aria-disabled="true"] & {
-    background: var(--muted);
-    color: var(--muted-foreground);
+    & > span {
+      background: oklch(0.8 0 0);
+      color: oklch(0.36 0 0);
+    }
   }
 }
 
-.machine-bay {
-  grid-area: bay;
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  background: #0c0c0c;
-}
-
-.machine-result {
+/* Two flaps in the line under the chute, hinged on the frame's own square joints. */
+.machine-hatch {
   position: absolute;
-  inset: 1.25rem 1rem auto;
-  color: #fff;
-  font-size: 1rem;
-  line-height: 1.375;
-  font-weight: 500;
-  text-align: center;
-  text-wrap: balance;
-}
+  bottom: -1px;
+  z-index: 10;
+  width: 84px;
+  height: 1px;
+  margin-left: -42px;
+  background: var(--background);
 
-/* The frame's joints carry on down the machine, as its screws. */
-.machine-shelf,
-.machine-shelf-row {
-  &::before,
-  &::after {
-    content: "";
+  & > span {
     position: absolute;
-    z-index: 1;
-    width: 7px;
-    height: 7px;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 2px;
     background: var(--home-node);
-  }
+    transform-origin: 0 0;
+    transition: transform 380ms cubic-bezier(0.3, 1.5, 0.6, 1);
 
-  &::before {
-    left: -4px;
-  }
-
-  &::after {
-    right: -4px;
-  }
-}
-
-.machine-shelf::before,
-.machine-shelf::after {
-  top: -4px;
-}
-
-.machine-shelf-row::before,
-.machine-shelf-row::after {
-  bottom: -4px;
-}
-
-.machine-shelf {
-  grid-area: shelf;
-  position: relative;
-  border-top: 1px solid var(--home-rule);
-}
-
-.machine-shelf-head {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.75rem 1.25rem;
-}
-
-.machine-shelf-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-
-  & > li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.25rem 0.75rem;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-    line-height: 1rem;
-    text-align: center;
-  }
-
-  & > li[data-found] {
-    color: var(--foreground);
-  }
-}
-
-@keyframes machine-arrive {
-  0% {
-    transform: translateY(-14px);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
-  }
-  45% {
-    transform: none;
-    opacity: 1;
-    animation-timing-function: ease-out;
-  }
-  68% {
-    transform: translateY(-4px);
-    animation-timing-function: ease-in;
-  }
-  100% {
-    transform: none;
-  }
-}
-
-.machine-toy {
-  aspect-ratio: 1;
-
-  &[data-arriving] {
-    animation: machine-arrive 380ms both;
-  }
-
-  &[data-missing] {
-    opacity: 0.12;
-  }
-
-  .dark &[data-missing] {
-    filter: invert(1);
-  }
-}
-
-.machine-maker {
-  grid-area: maker;
-  padding: 1rem 1.25rem;
-  border-top: 1px solid var(--home-rule);
-}
-
-.machine-links {
-  grid-area: links;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--home-rule);
-
-  & > a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 3.5rem;
-    font-size: 0.875rem;
-    outline: none;
-    transition:
-      background-color 160ms ease-out,
-      color 160ms ease-out;
-
-    &:not(:first-child) {
-      border-left: 1px solid var(--home-rule);
-    }
-
-    &:hover {
-      background: var(--foreground);
-      color: var(--background);
-    }
-
-    &:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--ring);
+    &::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: -4px;
+      width: 7px;
+      height: 7px;
+      background: inherit;
     }
   }
+
+  & > :last-child {
+    left: 50%;
+    transform-origin: 100% 0;
+
+    &::before {
+      right: -4px;
+      left: auto;
+    }
+  }
+
+  &[data-open] > span {
+    transform: rotate(84deg);
+    transition: transform 130ms cubic-bezier(0.5, 0, 1, 1);
+  }
+
+  &[data-open] > :last-child {
+    transform: rotate(-84deg);
+  }
 }
 
-@media (width >= 768px) {
-  .machine-front {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-rows: 14.5rem 5.5rem auto 3.5rem;
-    grid-template-areas:
-      "sign sign sign sign crank crank bay bay"
-      "coins coins coins coins crank crank bay bay"
-      "shelf shelf shelf shelf shelf shelf shelf shelf"
-      "maker maker maker maker links links links links";
-  }
-
-  .machine-sign,
-  .machine-coins {
-    border-top: 0;
-    padding-inline: 2rem;
-  }
-
-  .machine-crank {
-    border-inline: 1px solid var(--home-rule);
-  }
-
-  .machine-shelf-head {
-    padding-inline: 2rem;
-  }
-
-  .machine-shelf-row {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-
-  .machine-maker {
-    padding: 0 2rem;
-    display: flex;
-    align-items: center;
-  }
-
-  .machine-links {
-    border-left: 1px solid var(--home-rule);
+@media (width >= 1024px) {
+  .machine {
+    width: min(100% + 4rem, 464px);
+    height: 480px;
+    margin-inline: -4rem 0;
   }
 }

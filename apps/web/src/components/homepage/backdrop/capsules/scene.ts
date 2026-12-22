@@ -1,6 +1,8 @@
+import type { Heap } from "./heap";
 import { PLASTICS } from "./palette";
 import { makeBall } from "./physics";
 import type { Ball } from "./physics";
+import type { Prizes } from "./prizes";
 
 /** CSS pixels to one canvas pixel. */
 export const PIXEL = 2;
@@ -21,20 +23,11 @@ export type Layout = {
   readonly captions: readonly Box[];
   /** The words and buttons, which capsules keep clear of. */
   readonly words: readonly Box[];
+  /** Where the machine above lets its capsules in. */
+  readonly hatch: number | null;
 };
 
 export type Pointer = { readonly x: number; readonly y: number };
-
-/** How a heap gives a capsule away. Lengths are canvas pixels. */
-type Give = {
-  /** The capsules over this stretch of the floor, lowest first. */
-  readonly offers: (from: number, to: number) => readonly Ball[];
-  readonly stir: (from: number, to: number) => void;
-  /** Lets a capsule fall through the floor, or answers false when the heap no longer has it. */
-  readonly release: (ball: Ball) => boolean;
-  /** Finishes every movement at once. */
-  readonly settle: () => void;
-};
 
 export type Scene = {
   readonly balls: readonly Ball[];
@@ -45,10 +38,10 @@ export type Scene = {
   readonly fit: (layout: Layout) => boolean;
   /** The height of the ground under a ball, for its shadow. */
   readonly groundUnder: (ball: Ball) => number;
-  /** Called when the section comes into view. */
-  readonly greet?: () => void;
   readonly point?: (pointer: Pointer | null) => void;
-  readonly give?: Give;
+  readonly heap?: Heap;
+  /** What the scene shows in front of its capsules. */
+  readonly prizes?: Pick<Prizes, "paint" | "reach" | "busy">;
 };
 
 /** A seeded random number from 0 to 1, so that each visit opens on the same picture. */

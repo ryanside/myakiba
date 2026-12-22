@@ -1,13 +1,10 @@
-import type { Ink, Paper, Plastic } from "../backdrop/capsules/palette";
-import { TOYS, TOY_SIZE } from "../backdrop/capsules/toys";
+import type { Ink, Paper, Plastic } from "./palette";
+import { TOYS, TOY_SIZE } from "./toys";
 import { dot, facing, makeSprite, toneAt } from "./surface";
 import type { Sprite } from "./surface";
 
-/** How many canvas pixels one of a toy's cells takes on the shelf. */
-const SHELF_CELL = 3;
-/** The side of a toy's square, with room for its outline. */
-const sideOf = (cell: number) => TOY_SIZE * cell + 2;
-export const SHELF_TOY = sideOf(SHELF_CELL);
+/** The size of a toy's cells in a square of this side, which has room for an outline. */
+const cellIn = (side: number) => (side - 2) / TOY_SIZE;
 
 type Mask = (x: number, y: number) => boolean;
 
@@ -44,17 +41,12 @@ function depthIn(mask: Mask, x: number, y: number, round: number): number {
 }
 
 /** A toy cast in one plastic, as it comes out of its capsule. */
-export function paintToy(
-  toy: number,
-  plastic: Plastic,
-  paper: Paper,
-  cell: number = SHELF_CELL,
-): Sprite {
+export function paintToy(toy: number, plastic: Plastic, paper: Paper, side: number): Sprite {
+  const cell = cellIn(side);
   const mask = enlarge(toy, cell);
-  const side = sideOf(cell);
   const sprite = makeSprite(side, side);
   const { tones } = plastic;
-  const round = isSquare(toy) ? cell - 1 : cell + 2;
+  const round = Math.max(1, Math.round(isSquare(toy) ? cell - 1 : cell + 2));
   const heights = Array.from({ length: side * side }, (_, at) => {
     const out = 1 - depthIn(mask, (at % side) - 1, Math.floor(at / side) - 1, round) / round;
     return Math.sqrt(1 - out * out) * round;
@@ -62,13 +54,15 @@ export function paintToy(
   const rise = (x: number, y: number) =>
     x < 0 || y < 0 || x >= side || y >= side ? 0 : (heights[y * side + x] ?? 0);
 
+  const isFirst = (at: number) => Math.floor(at / cell) !== Math.floor((at - 1) / cell);
+
   const colourAt = (x: number, y: number): Ink => {
     if (!mask(x, y)) {
       const beside = mask(x - 1, y) || mask(x + 1, y) || mask(x, y - 1) || mask(x, y + 1);
       return beside ? paper.outline : 0;
     }
     const mark = markOf(toy, Math.floor(x / cell), Math.floor(y / cell));
-    if (mark === "o") return x % cell === 0 && y % cell === 0 ? paper.glint : tones[0];
+    if (mark === "o") return isFirst(x) && isFirst(y) ? paper.glint : tones[0];
     const slopeX = (rise(x, y + 1) - rise(x + 2, y + 1)) / 2;
     const slopeY = (rise(x + 1, y) - rise(x + 1, y + 2)) / 2;
     const steep = Math.hypot(slopeX, slopeY, 1);
@@ -83,12 +77,12 @@ export function paintToy(
   return sprite;
 }
 
-/** The place a toy will take on the shelf, in one flat colour. */
-export function paintSilhouette(toy: number, colour: Ink): Sprite {
-  const mask = enlarge(toy, SHELF_CELL);
-  const sprite = makeSprite(SHELF_TOY, SHELF_TOY);
-  for (let y = 0; y < SHELF_TOY; y++) {
-    for (let x = 0; x < SHELF_TOY; x++) if (mask(x - 1, y - 1)) dot(sprite, x, y, colour);
+/** A toy's shape in one flat colour. */
+export function paintSilhouette(toy: number, colour: Ink, side: number): Sprite {
+  const mask = enlarge(toy, cellIn(side));
+  const sprite = makeSprite(side, side);
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) if (mask(x - 1, y - 1)) dot(sprite, x, y, colour);
   }
   return sprite;
 }

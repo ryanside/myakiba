@@ -1,21 +1,17 @@
-import { PLASTICS, ink } from "../backdrop/capsules/palette";
+import { ink } from "../backdrop/capsules/palette";
 import type { Paper } from "../backdrop/capsules/palette";
-import { COINS } from "./rules";
-import { dot, facing, makeSprite, stamp, toneAt } from "./surface";
-import type { Sprite } from "./surface";
+import { dot, facing, makeSprite, stamp, toneAt } from "../backdrop/capsules/surface";
+import type { Sprite } from "../backdrop/capsules/surface";
 
 /** Brass, as a five-yen coin is. */
 const BRASS = [ink("5b3a08"), ink("9c6c14"), ink("d3a02e"), ink("f3cf6a")] as const;
 const RADIUS = 9;
-const PLATE = 20;
-const GAP = 4;
-export const COINS_HEIGHT = 28;
+/** How far a coin that lies down rises above the one under it. */
+const THICK = 5;
+const FLAT_RADIUS = 3.6;
 
-/** How far apart the queued coins lie: side by side, or overlapping where there is little room. */
-export type Pitch = 21 | 12;
-export const coinsWidth = (pitch: Pitch) => pitch * (COINS - 1) + RADIUS * 2 + GAP + PLATE;
-
-export function paintCoin(paper: Paper): Sprite {
+/** A coin from the front. */
+function paintCoin(paper: Paper): Sprite {
   const coin = makeSprite(RADIUS * 2, RADIUS * 2);
   for (let y = 0; y < coin.height; y++) {
     for (let x = 0; x < coin.width; x++) {
@@ -32,59 +28,56 @@ export function paintCoin(paper: Paper): Sprite {
   return coin;
 }
 
-/** The place a spent coin leaves in the queue. */
-function paintGap(paper: Paper): Sprite {
-  const gap = makeSprite(RADIUS * 2, RADIUS * 2);
-  for (let y = 0; y < gap.height; y++) {
-    for (let x = 0; x < gap.width; x++) {
-      const out = Math.hypot(x + 0.5 - RADIUS, y + 0.5 - RADIUS);
-      if (out > RADIUS - 2 && out < RADIUS - 1 && (x + y) % 2 === 0) dot(gap, x, y, paper.glass[1]);
+/** A coin that lies on the floor, seen from a little above. */
+function paintFlatCoin(paper: Paper): Sprite {
+  const height = Math.ceil(FLAT_RADIUS * 2) + THICK + 1;
+  const coin = makeSprite(RADIUS * 2, height);
+  const reach = (dx: number, dy: number) => Math.hypot(dx / RADIUS, dy / FLAT_RADIUS);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < coin.width; x++) {
+      const dx = x + 0.5 - RADIUS;
+      const dy = y + 0.5 - FLAT_RADIUS;
+      const face = reach(dx, dy);
+      const wall = Math.abs(dy - THICK / 2) < THICK / 2 && Math.abs(dx) < RADIUS;
+      if (face < 0.24) dot(coin, x, y, paper.outline);
+      else if (face < 0.86) dot(coin, x, y, toneAt(BRASS, 0.92 - 0.25 * (dx / RADIUS), x, y));
+      else if (face < 1) dot(coin, x, y, BRASS[3]);
+      else if (wall || reach(dx, dy - THICK) < 1) {
+        const under = reach(dx, dy - THICK + 1) > 1 && dy > THICK / 2;
+        const lit = 0.55 - 0.4 * (dx / RADIUS) - (x % 3 === 0 ? 0.3 : 0);
+        dot(coin, x, y, under ? paper.outline : toneAt(BRASS, lit, x, y));
+      } else if (reach(dx, dy - THICK) < 1.24 && dy > THICK / 2) dot(coin, x, y, paper.outline);
     }
   }
-  return gap;
+  return coin;
 }
 
-function paintSlot(to: Sprite, paper: Paper): void {
-  const left = to.width - PLATE;
-  const { tones } = PLASTICS[6];
-  for (let y = 0; y < to.height; y++) {
-    for (let x = left; x < to.width; x++) {
-      const inX = Math.min(x - left, to.width - 1 - x);
-      const inY = Math.min(y, to.height - 1 - y);
-      if (inX + inY < 2) continue;
-      const slit = Math.abs(x + 0.5 - left - PLATE / 2) < 2 && inY > 4;
-      const edge = inX === 0 || inY === 0 || inX + inY === 2;
-      const lit = (x - left + y) / (PLATE + to.height);
-      const colour = slit || edge ? paper.outline : toneAt(tones, 0.95 - lit * 0.6, x, y);
-      dot(to, x, y, colour);
-    }
-  }
-}
+export type Coins = {
+  /** Paints the coins that are left, one on the other. */
+  readonly stack: (to: Sprite, x: number, floor: number, coins: number) => void;
+  /** Paints a coin on its way from the stack to the slot, from 0 to 1. */
+  readonly pay: (to: Sprite, from: Place, slot: Place, part: number) => void;
+};
+type Place = { readonly x: number; readonly y: number };
 
-/** The queue of coins and the slot. `paid` runs from 0 to 1 as the next coin goes in. */
-export function paintCoins(
-  to: Sprite,
-  coin: Sprite,
-  pitch: Pitch,
-  coins: number,
-  paid: number,
-  paper: Paper,
-): void {
-  const gap = paintGap(paper);
-  to.pixels.fill(0);
-  paintSlot(to, paper);
-  const slit = to.width - PLATE / 2;
-  const first = to.width - PLATE - GAP - RADIUS;
-  const middle = to.height / 2;
-  for (let place = COINS - 1; place >= 0; place--) {
-    const queued = first - place * pitch;
-    if (place >= coins) {
-      stamp(to, gap, queued, middle);
-    } else if (place > 0 || paid === 0) {
-      stamp(to, coin, queued + Math.max(0, paid - 0.5) * 2 * pitch, middle);
-    } else if (paid < 0.6) {
-      const gone = paid / 0.6;
-      stamp(to, coin, queued + (slit - queued) * gone, middle, 1, 1 - 0.8 * gone * gone);
-    }
-  }
+export const topOfStack = (floor: number, coins: number) => floor - 5 - (coins - 1) * THICK;
+
+export function makeCoins(paper: Paper): Coins {
+  const face = paintCoin(paper);
+  const flat = paintFlatCoin(paper);
+  return {
+    stack(to, x, floor, coins) {
+      for (let at = 0; at < coins; at++) {
+        const askew = [0, 1, -1, 0, 1][at] ?? 0;
+        stamp(to, flat, x + askew, floor - at * THICK - flat.height / 2);
+      }
+    },
+    pay(to, from, slot, part) {
+      const going = part * part * (3 - 2 * part);
+      const x = from.x + (slot.x - from.x) * going;
+      const y = from.y + (slot.y - from.y) * part - Math.sin(Math.PI * part) * 42;
+      const spin = part < 0.86 ? Math.abs(Math.cos(part * 11)) : 0;
+      stamp(to, face, x, y, 1, Math.max(0.17, spin));
+    },
+  };
 }

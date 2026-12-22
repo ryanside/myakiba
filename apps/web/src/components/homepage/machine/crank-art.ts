@@ -1,7 +1,7 @@
 import { PLASTICS } from "../backdrop/capsules/palette";
 import type { Ink, Paper } from "../backdrop/capsules/palette";
-import { facing, toneAt } from "./surface";
-import type { Sprite } from "./surface";
+import { facing, toneAt } from "../backdrop/capsules/surface";
+import type { Sprite } from "../backdrop/capsules/surface";
 
 const RIDGES = 14;
 /** The grip stands upright between turns. */

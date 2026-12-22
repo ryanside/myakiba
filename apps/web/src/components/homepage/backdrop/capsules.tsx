@@ -1,9 +1,17 @@
 import { useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { runStage } from "./capsules/stage";
-import type { CapsulesPlace } from "./capsules/stage";
+import type { CapsulesPlace, Won } from "./capsules/stage";
 
-export default function Capsules({ place }: { readonly place: CapsulesPlace }) {
+const NOTHING: Won = () => [];
+
+export default function Capsules({
+  place,
+  won = NOTHING,
+}: {
+  readonly place: CapsulesPlace;
+  readonly won?: Won;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { reduce } = useMotionPreference();
 
@@ -11,8 +19,8 @@ export default function Capsules({ place }: { readonly place: CapsulesPlace }) {
     const canvas = ref.current;
     const section = canvas?.closest("section");
     if (!canvas || !section) return;
-    return runStage(canvas, section, place, reduce);
-  }, [place, reduce]);
+    return runStage(canvas, section, place, reduce, won);
+  }, [place, reduce, won]);
 
   return (
     <>
