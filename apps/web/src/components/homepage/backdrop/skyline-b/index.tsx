@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import day from "@/assets/homepage/skyline-b/day.webp";
 import night from "@/assets/homepage/skyline-b/night.webp";
+import { useVariant } from "@/components/homepage/variants";
 import { useMotionPreference } from "@/hooks/use-appearance";
+import { cn } from "@/lib/utils";
+import * as inMix from "./mix";
 import { DAY, FOOT_ROWS, NIGHT, dotSize, place } from "./place";
 import "./skyline.css";
 
@@ -19,7 +22,9 @@ export default function Skyline() {
   const ref = useRef<HTMLDivElement>(null);
   const dark = useSyncExternalStore(watchTheme, isDark, () => true);
   const { reduce } = useMotionPreference();
+  const mix = useVariant("effect") === "mix";
   const picture = dark ? NIGHT : DAY;
+  const images = mix ? inMix : { day, night };
 
   useLayoutEffect(() => {
     const scene = ref.current;
@@ -66,8 +71,8 @@ export default function Skyline() {
 
   return (
     <div ref={ref} className="skyline-b">
-      <img alt="" src={dark ? night : day} />
-      <div className="skyline-b-foot" />
+      <img alt="" src={dark ? images.night : images.day} />
+      <div className={cn("skyline-b-foot", mix && "skyline-b-foot-mix")} />
       {reduce ? null : (
         <div className="skyline-b-rail">
           <div className="skyline-b-train" />

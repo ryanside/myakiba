@@ -5,6 +5,10 @@ joined with its neighbour at the rail bridge, cut out of its sky, regraded and r
 Billboards that showed a real person's face were blurred, and so were the largest shop signs. The
 wet street is the same picture mirrored. `fade.png` is a dither pattern and comes from no photo.
 
+`night-mix.webp` and `day-mix.webp` are the same crossing from the same photos, traced wall by wall and
+reduced to flat tones. Their windows, shopfronts, trees, poster characters and wet street are our own
+drawing.
+
 `night.webp`, the crossing at Sotokanda 1 at night:
 
 - East side: "Illuminated buildings in Akihabara, east side of Sotokanda 1 (2015-04-13 03.29.50 by
@@ -28,4 +32,5 @@ Licences:
 - CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
 - CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
-`night.webp` is adapted from CC BY-SA 2.0 photos and is shared under CC BY-SA 2.0 too.
+`night.webp` and `night-mix.webp` are adapted from CC BY-SA 2.0 photos and are shared under CC BY-SA 2.0
+too.
