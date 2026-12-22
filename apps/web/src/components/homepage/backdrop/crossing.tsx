@@ -7,7 +7,7 @@ const LAYER = "absolute inset-0 size-full [image-rendering:pixelated]";
 
 const themeNow = () => (document.documentElement.classList.contains("dark") ? "dark" : "light");
 
-/** Lays the street around the section's `data-building`, the app window. */
+/** Lays the street around the section's `data-app-window`, the app window. */
 function streetIn(section: HTMLElement, building: HTMLElement) {
   const origin = section.getBoundingClientRect();
   const box = building.getBoundingClientRect();
@@ -31,7 +31,7 @@ export default function Crossing() {
     const shade = shadeRef.current;
     const people = peopleRef.current;
     const section = road?.closest("section");
-    const building = section?.querySelector<HTMLElement>("[data-building]");
+    const building = section?.querySelector<HTMLElement>("[data-app-window]");
     if (!road || !shade || !people || !section || !building) return;
     const stage = new Stage({ road, shade, people }, themeNow());
 

@@ -1,8 +1,13 @@
+import { lazy } from "react";
 import { CustomsFeesDemo } from "@/components/demos/customs-fees";
 import { OrderCascadeDemo } from "@/components/demos/order-cascade";
 import { OrderLifecycleDemo } from "@/components/demos/order-lifecycle";
-import { HomeSection, SectionHead, TileRow } from "@/components/homepage/kit";
+import { HomeSection, INSET, SectionHead, TileRow } from "@/components/homepage/kit";
 import type { TileItem } from "@/components/homepage/kit";
+import { PageWindow } from "@/components/homepage/page-window";
+import { cn } from "@/lib/utils";
+
+const Itasha = lazy(() => import("@/components/homepage/backdrop/itasha"));
 
 const TILES: readonly [TileItem, TileItem, TileItem] = [
   {
@@ -27,15 +32,22 @@ const TILES: readonly [TileItem, TileItem, TileItem] = [
 
 export function Orders() {
   return (
-    <HomeSection id="orders" labelledBy="orders-title">
-      <SectionHead
-        id="orders-title"
-        title="Group items into orders with their fees."
-        align="center"
-      >
-        Keep items bought together with their shipping, taxes, duties and tariffs.
-      </SectionHead>
-      <TileRow tiles={TILES} />
-    </HomeSection>
+    <>
+      <HomeSection id="orders" labelledBy="orders-title" scene={<Itasha />}>
+        <SectionHead
+          id="orders-title"
+          title="Group items into orders with their fees."
+          align="center"
+        >
+          Keep items bought together with their shipping, taxes, duties and tariffs.
+        </SectionHead>
+        <div className={cn(INSET, "px-2 pb-72 md:pb-80 lg:pb-96")}>
+          <PageWindow name="orders" />
+        </div>
+      </HomeSection>
+      <HomeSection labelledBy="orders-title">
+        <TileRow tiles={TILES} className="pt-16 md:pt-24 lg:pt-28" />
+      </HomeSection>
+    </>
   );
 }

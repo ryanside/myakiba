@@ -104,6 +104,15 @@
     height: 31rem;
   }
 
+  .home-page-window {
+    height: 27rem;
+  }
+
+  .home-page-screen {
+    width: calc(100% * 1440 / 640);
+    margin-left: calc(-100% * 236 / 640);
+  }
+
   .home-hero-screen {
     width: calc(100% * 1440 / 474);
     margin-left: calc(-100% * 236 / 474);

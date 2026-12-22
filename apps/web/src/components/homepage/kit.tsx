@@ -146,17 +146,42 @@ export type TileItem = {
 };
 
 /** Three tiles across. On a phone they sit in one row that swipes. */
-export function TileRow({ tiles }: { readonly tiles: readonly [TileItem, TileItem, TileItem] }) {
+export function TileRow({
+  tiles,
+  className,
+}: {
+  readonly tiles: readonly [TileItem, TileItem, TileItem];
+  readonly className?: string;
+}) {
   return (
     <div
       className={cn(
         INSET,
         "flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto pb-16 md:scroll-px-10 md:pb-24 lg:grid lg:grid-cols-3 lg:gap-6 lg:pb-28",
+        className,
       )}
     >
       {tiles.map(({ sign, Demo, title, caption }) => (
         <figure key={title} className="w-[18.5rem] shrink-0 snap-start lg:w-auto lg:min-w-0">
           <Tile sign={sign} className="aspect-[358/344]">
+            <DemoStage Demo={Demo} />
+          </Tile>
+          <figcaption className="mt-5 pr-4">
+            <Caption title={title}>{caption}</Caption>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/** Two tiles side by side, each with its caption under it. */
+export function TilePair({ tiles }: { readonly tiles: readonly [TileItem, TileItem] }) {
+  return (
+    <div className={cn(INSET, "grid gap-x-6 gap-y-10 py-16 md:py-24 lg:grid-cols-2 lg:py-28")}>
+      {tiles.map(({ sign, Demo, title, caption }) => (
+        <figure key={title} className="min-w-0">
+          <Tile sign={sign} className="lg:h-[33rem]">
             <DemoStage Demo={Demo} />
           </Tile>
           <figcaption className="mt-5 pr-4">

@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import "@/components/demos/look.css";
+import { Analytics } from "@/components/homepage/analytics";
 import { Closing } from "@/components/homepage/closing";
 import { Collection } from "@/components/homepage/collection";
+import { Expenses } from "@/components/homepage/expenses";
 import FAQsSection from "@/components/homepage/faqs";
 import { HomeFooter } from "@/components/homepage/footer";
 import { HomeHeader } from "@/components/homepage/header";
@@ -10,7 +12,6 @@ import { HowItWorks } from "@/components/homepage/how-it-works";
 import { More } from "@/components/homepage/more";
 import { Orders } from "@/components/homepage/orders";
 import { Releases } from "@/components/homepage/releases";
-import { Analytics, Expenses } from "@/components/homepage/spending";
 import "@/components/homepage/home.css";
 
 export const Route = createFileRoute("/")({
