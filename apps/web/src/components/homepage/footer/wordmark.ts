@@ -37,7 +37,8 @@ function ink(context: CanvasRenderingContext2D, path: Path2D) {
   context.stroke(path);
 }
 
-/** Copies the footer's own wordmark, wherever the page has put it, so its shape is never redrawn. */
+/** Copies the footer's own wordmark, wherever the page has put it, so its shape is never redrawn.
+    There is none while the page has no room for it, as when the window is being resized. */
 export function readWordmark(surface: Surface, canvas: HTMLCanvasElement): Wordmark | null {
   const { width, height, dot } = surface;
   const logo = canvas.closest("footer")?.querySelector<SVGSVGElement>("a[href='/'] svg");
@@ -49,6 +50,7 @@ export function readWordmark(surface: Surface, canvas: HTMLCanvasElement): Wordm
   if (!logo || !outline || !context) return null;
   const home = canvas.getBoundingClientRect();
   const box = logo.getBoundingClientRect();
+  if (box.width < 1) return null;
   const left = (box.left - home.left) / dot;
   const top = (box.top - home.top) / dot;
   const scale = box.width / dot / UNITS;

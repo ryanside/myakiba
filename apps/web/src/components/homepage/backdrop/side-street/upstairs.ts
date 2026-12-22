@@ -91,26 +91,6 @@ export function drawTallSign(pen: Pen, palette: Palette, street: Street) {
   letter(pen, "#ffffff", THIRD, x + SIGN.width / 2, y + SIGN.height - 17);
 }
 
-/** The wires, from pole to pole across the top. On a phone they would run through the heading. */
-export function drawWires(pen: Pen, palette: Palette, { poles, width }: Street) {
-  if (width < 300) return;
-  const color = palette.dark ? "#2c2c2e" : "#b4b4b4";
-  for (const [i, from] of poles.entries()) {
-    const to = poles[i + 1];
-    if (to === undefined) return;
-    for (const [y, sag] of [
-      [12, 13],
-      [16, 17],
-      [27, 12],
-    ] as const) {
-      for (let x = Math.max(0, from); x < Math.min(width, to); x++) {
-        const t = (x - from) / (to - from);
-        box(pen, color, x, Math.round(y + 4 * sag * t * (1 - t)), 1, 1);
-      }
-    }
-  }
-}
-
 /** The ledge between the shops and the flats. It shows beside the app window. */
 export function drawLedge(pen: Pen, palette: Palette, { lots, window }: Street) {
   const y = window.bottom - 6;
@@ -125,10 +105,11 @@ export function drawLedge(pen: Pen, palette: Palette, { lots, window }: Street) 
 export function drawPole(pen: Pen, palette: Palette, { kerb, window }: Street, x: number) {
   const { ink, tone } = palette;
   const foot = kerb - 2;
-  box(pen, ink, x - 7, 5, 14, foot - 5);
-  box(pen, tone("#c9c6bf", 0.72), x - 6, 6, 12, foot - 6);
-  box(pen, tone("#aaa69e", 0.72), x + 2, 6, 4, foot - 6);
-  for (const y of [14, 26]) {
+  const head = window.top - 14;
+  box(pen, ink, x - 7, head, 14, foot - head);
+  box(pen, tone("#c9c6bf", 0.72), x - 6, head + 1, 12, foot - head - 1);
+  box(pen, tone("#aaa69e", 0.72), x + 2, head + 1, 4, foot - head - 1);
+  for (const y of [head + 9, head + 21]) {
     box(pen, ink, x - 26, y, 52, 4);
     box(pen, tone("#9b9da1", 0.72), x - 25, y + 1, 50, 2);
     for (const dx of [-23, -12, 10, 21]) box(pen, ink, x + dx, y - 4, 3, 4);

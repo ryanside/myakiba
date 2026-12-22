@@ -75,25 +75,6 @@
   background: var(--home-tile);
 }
 
-/* The yellow paving that leads the way along every street and platform, pressed into a tile's ground */
-.home-paving {
-  position: absolute;
-  inset: 0;
-  z-index: -10;
-  background: url("@/assets/homepage/paving.png") center top / 150px;
-  image-rendering: pixelated;
-}
-
-@media (width < 640px) {
-  .home-paving {
-    background-size: 100px;
-  }
-}
-
-.dark .home-paving {
-  opacity: 0.75;
-}
-
 /* The window's lights go quiet, so the content is what carries colour */
 .home-page .ss-window__dot {
   background: var(--border);

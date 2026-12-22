@@ -8,7 +8,7 @@ import { lightGround } from "./light";
 import type { Palette } from "./palette";
 import { drawLooker, drawMaid } from "./standing";
 import type { MaidPose } from "./standing";
-import { drawLedge, drawPole, drawTallSign, drawUpstairs, drawWires } from "./upstairs";
+import { drawLedge, drawPole, drawTallSign, drawUpstairs } from "./upstairs";
 import { BODY, REACH, STRIDE, drawWalker } from "./walker";
 import type { Outfit } from "./walker";
 
@@ -304,7 +304,6 @@ const polesInSight = ({ poles, width }: Street) => poles.filter((x) => x > -6 &&
 function paint(canvas: HTMLCanvasElement, street: Street, palette: Palette) {
   const pen = size(canvas, street.width, street.height);
   const { foot, glass, window, width } = street;
-  drawWires(pen, palette, street);
   drawUpstairs(pen, palette, street);
   drawTallSign(pen, palette, street);
   drawGround(pen, palette, street);
