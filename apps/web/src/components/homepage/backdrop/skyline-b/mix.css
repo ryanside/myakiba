@@ -1,0 +1,10 @@
+/* The street falls to the page in five flat steps, so its lights go out one flat tone at a time. */
+.skyline-b-foot.skyline-b-foot-mix {
+  mask: linear-gradient(
+    rgb(0 0 0 / 0.12) 16%,
+    rgb(0 0 0 / 0.28) 16% 36%,
+    rgb(0 0 0 / 0.48) 36% 58%,
+    rgb(0 0 0 / 0.7) 58% 80%,
+    rgb(0 0 0 / 0.9) 80%
+  );
+}

@@ -1,11 +1,13 @@
 # Sources
 
-`night.webp` and `day.webp` show one crossing and come from four photos on Wikimedia Commons. Each
-photo was cropped, joined with its neighbour at the rail bridge and cut out of its sky.
-`night.webp` keeps the photos' own dots, regraded. Its billboards were painted over with the site's
-own toys and plain Japanese shop words. `day.webp` is traced wall by wall in flat tones, and its
-windows, shopfronts, trees and poster characters are our own drawing. The page draws the road and
-its reflections from the picture above them.
+`night.webp` and `day.webp` are redrawn from four photos on Wikimedia Commons. Each was cropped,
+joined with its neighbour at the rail bridge, cut out of its sky, regraded and reduced to hard dots.
+Billboards that showed a real person's face were blurred, and so were the largest shop signs. The
+wet street is the same picture mirrored. `fade.png` is a dither pattern and comes from no photo.
+
+`night-mix.webp` and `day-mix.webp` are the same crossing from the same photos, traced wall by wall and
+reduced to flat tones. Their windows, shopfronts, trees, poster characters and wet street are our own
+drawing.
 
 `night.webp`, the crossing at Sotokanda 1 at night:
 
@@ -30,4 +32,5 @@ Licences:
 - CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
 - CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
-`night.webp` is adapted from CC BY-SA 2.0 photos and is shared under CC BY-SA 2.0 too.
+`night.webp` and `night-mix.webp` are adapted from CC BY-SA 2.0 photos and are shared under CC BY-SA 2.0
+too.
