@@ -36,7 +36,7 @@ const BACKDROPS = {
   capsules: {
     label: "Gachapon",
     View: lazy(() => import("./capsules")),
-    closingRoom: "max(30vw, 22rem)",
+    closingRoom: "clamp(22rem, 30vw, 34rem)",
   },
 } as const satisfies Record<string, Entry>;
 
