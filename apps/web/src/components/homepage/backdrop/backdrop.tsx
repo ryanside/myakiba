@@ -31,7 +31,7 @@ const BACKDROPS = {
   train: {
     label: "Sobu line",
     View: lazy(() => import("./train")),
-    closingRoom: "max(30vw, 20rem)",
+    closingRoom: "max(30vw, 25rem)",
   },
   capsules: {
     label: "Gachapon",
