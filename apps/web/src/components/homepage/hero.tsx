@@ -1,24 +1,29 @@
-import { AddSentence, useAddSentence } from "@/components/homepage/add-sentence";
+import { AddSentence } from "@/components/homepage/add-sentence";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
-import "./hero.css";
 
 export function Hero() {
-  const sentence = useAddSentence();
-
   return (
-    <section aria-labelledby="hero-title" className="hero">
-      <div aria-hidden className="hero-scene" />
-      <div className="home-frame">
-        <h1 id="hero-title" className="hero-title hero-rise text-balance">
-          A modern collection manager.
-        </h1>
-        <p className="hero-line hero-rise">Collection, orders, analytics and expenses.</p>
-        <StartActions className="hero-actions hero-rise justify-center" />
-        <div className="hero-slab">
-          <AddSentence state={sentence} className="hero-slab-sentence" />
-          <div className="home-window hero-slab-window">
-            <FramedScreen name="dashboard" className="hero-screen" />
+    <section
+      aria-labelledby="hero-title"
+      className="relative isolate -mt-13 overflow-hidden pt-28 pb-16 sm:pt-32 md:pb-24"
+    >
+      <div aria-hidden className="home-sky home-sky-hero" />
+      <div className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center">
+        <AddSentence className="animate-appear" />
+        <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">
+          <h1 id="hero-title" className="inline font-medium text-foreground">
+            A modern collection manager.
+          </h1>{" "}
+          <p className="inline">Collection, orders, analytics and expenses.</p>
+        </div>
+        <StartActions className="animate-appear mt-6 [--appear-delay:120ms] sm:mt-7 sm:justify-center" />
+      </div>
+
+      <div className="home-frame animate-appear mt-11 [--appear-delay:180ms] sm:mt-14">
+        <div className="rounded-2xl bg-background/45 p-1.5 ring-1 ring-foreground/8 backdrop-blur-sm md:rounded-[1.375rem] md:p-2 dark:bg-white/8 dark:ring-white/10">
+          <div className="home-window home-hero-window rounded-[0.625rem] md:rounded-[0.875rem]">
+            <FramedScreen name="dashboard" className="home-hero-screen" />
           </div>
         </div>
       </div>

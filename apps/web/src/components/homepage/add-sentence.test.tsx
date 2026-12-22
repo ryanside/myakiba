@@ -10,7 +10,7 @@ import {
   test,
 } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
-import { AddSentence, useAddSentence } from "./add-sentence";
+import { AddSentence } from "./add-sentence";
 
 let deviceReduces = false;
 const matchMedia = window.matchMedia.bind(window);
@@ -20,6 +20,11 @@ spyOn(window, "matchMedia").mockImplementation((query) => {
     get: () => deviceReduces && query.includes("prefers-reduced-motion"),
   });
   return mediaQuery;
+});
+
+Object.defineProperty(document, "fonts", {
+  configurable: true,
+  value: { status: "loaded", ready: Promise.resolve() },
 });
 
 const realIntersectionObserver = globalThis.IntersectionObserver;
@@ -50,33 +55,22 @@ afterEach(() => {
 });
 afterAll(() => {
   mock.restore();
+  Reflect.deleteProperty(document, "fonts");
 });
 
-function Sentence() {
-  const state = useAddSentence();
-  return (
-    <div data-opens={state.destination} data-arrived={state.added}>
-      <AddSentence state={state} />
-    </div>
-  );
-}
-
-function renderSentence() {
-  const { container } = render(<Sentence />);
-  const count = (selector: string) => container.querySelectorAll(selector).length;
+async function renderSentence() {
+  const { container } = render(<AddSentence />);
+  await act(async () => {
+    await document.fonts.ready;
+  });
   const sentence = () => {
     const root = container.querySelector<HTMLElement>("[data-phase]");
-    const app = container.querySelector<HTMLElement>("[data-opens]");
+    const destination = container.querySelector<HTMLElement>("[data-destination]");
     return {
       phase: root?.dataset.phase,
-      label: container.querySelector("[data-label]")?.textContent,
-      opens: app?.dataset.opens,
-      arrived: app?.dataset.arrived === "true",
-      pictures: {
-        waiting: count("[data-waiting] img"),
-        flying: count("[data-flyer] img"),
-        added: count("[data-added] img"),
-      },
+      pick: container.querySelector("[data-figure][data-current]")?.textContent,
+      flyers: container.querySelectorAll("[data-flyer]").length,
+      caught: destination?.dataset.caught !== undefined,
     };
   };
   const wait = (ms: number) => {
@@ -87,72 +81,46 @@ function renderSentence() {
   return { sentence, wait };
 }
 
-const figures = { label: "3 figures", opens: "order" };
-const artbook = { label: "an artbook", opens: "collection" };
-
 describe("AddSentence", () => {
-  test("keeps every picture in one place as a pick waits, flies and is added", () => {
-    const { sentence, wait } = renderSentence();
-    const waiting = {
-      ...figures,
-      phase: "waiting",
-      arrived: false,
-      pictures: { waiting: 3, flying: 0, added: 0 },
-    };
-    expect(sentence()).toEqual(waiting);
-    wait(1499);
-    expect(sentence()).toEqual(waiting);
+  test("throws each figure of a pick into its destination, catches it, then shows the next pick", async () => {
+    const { sentence, wait } = await renderSentence();
+    expect(sentence()).toEqual({ phase: "shown", pick: "an artbook", flyers: 0, caught: false });
 
+    wait(1299);
+    expect(sentence().phase).toBe("shown");
     wait(1);
-    expect(sentence()).toEqual({
-      ...figures,
-      phase: "flying",
-      arrived: false,
-      pictures: { waiting: 0, flying: 3, added: 0 },
-    });
+    expect(sentence()).toEqual({ phase: "thrown", pick: "an artbook", flyers: 1, caught: false });
 
-    wait(760);
-    expect(sentence()).toEqual({
-      ...figures,
-      phase: "added",
-      arrived: true,
-      pictures: { waiting: 0, flying: 0, added: 3 },
-    });
+    wait(590);
+    expect(sentence()).toEqual({ phase: "caught", pick: "an artbook", flyers: 1, caught: true });
 
-    wait(2600);
-    expect(sentence()).toEqual({
-      ...artbook,
-      phase: "waiting",
-      arrived: false,
-      pictures: { waiting: 1, flying: 0, added: 0 },
-    });
+    wait(1500);
+    expect(sentence()).toEqual({ phase: "shown", pick: "3 figures", flyers: 0, caught: false });
+
+    wait(1100);
+    expect(sentence()).toEqual({ phase: "thrown", pick: "3 figures", flyers: 3, caught: false });
   });
 
-  test("lands a flight that scrolls away, then waits to be seen again", () => {
-    const { sentence, wait } = renderSentence();
-    wait(1500);
-    expect(sentence().phase).toBe("flying");
+  test("lands a throw's catch with its flight when the sentence scrolls away mid-throw", async () => {
+    const { sentence, wait } = await renderSentence();
+    wait(1300);
+    expect(sentence().phase).toBe("thrown");
 
     act(() => setOnScreen(false));
-    wait(760);
-    expect(sentence()).toMatchObject({ ...figures, phase: "added", arrived: true });
+    wait(590);
+    expect(sentence()).toEqual({ phase: "caught", pick: "an artbook", flyers: 1, caught: true });
     wait(5000);
-    expect(sentence().phase).toBe("added");
+    expect(sentence().phase).toBe("caught");
 
     act(() => setOnScreen(true));
-    wait(2600);
-    expect(sentence()).toMatchObject({ ...artbook, phase: "waiting", arrived: false });
+    wait(1500);
+    expect(sentence()).toEqual({ phase: "shown", pick: "3 figures", flyers: 0, caught: false });
   });
 
-  test("holds one finished still when motion is reduced", () => {
+  test("holds the first pick still when motion is reduced", async () => {
     deviceReduces = true;
-    const { sentence, wait } = renderSentence();
+    const { sentence, wait } = await renderSentence();
     wait(20_000);
-    expect(sentence()).toEqual({
-      ...figures,
-      phase: "added",
-      arrived: true,
-      pictures: { waiting: 0, flying: 0, added: 3 },
-    });
+    expect(sentence()).toEqual({ phase: "shown", pick: "an artbook", flyers: 0, caught: false });
   });
 });

@@ -22,7 +22,7 @@ export function Expenses() {
         Break down spend by month, shop, category and shipping method. Unpaid orders keep their own
         total.
       </SectionHead>
-      <Tile className="md:px-6 lg:px-10">
+      <Tile tone="peach" className="md:px-6 lg:px-10">
         <DemoStage Demo={ExpensesPresetsDemo} />
       </Tile>
     </HomeSection>
@@ -41,7 +41,7 @@ export function Analytics() {
       </SectionHead>
       <div className={cn(INSET, "grid gap-x-6 gap-y-10 pb-16 md:pb-24 lg:grid-cols-12 lg:pb-28")}>
         <figure className="min-w-0 max-md:hidden lg:col-span-7">
-          <Tile className="h-[30rem]">
+          <Tile tone="sky" className="h-[30rem]">
             <div className="home-window absolute top-9 left-9 rounded-tl-xl">
               <FramedScreen name="analytics" className="-mt-[26.25rem] -ml-[14.5rem] w-[90rem]" />
             </div>
@@ -51,7 +51,7 @@ export function Analytics() {
           </figcaption>
         </figure>
         <figure className="min-w-0 lg:col-span-5">
-          <Tile className="md:h-[30rem]">
+          <Tile tone="lilac" className="md:h-[30rem]">
             <DemoStage Demo={AnalyticsExpandDemo} className="ml-auto max-w-[34rem]" />
           </Tile>
           <figcaption className="mt-5">
