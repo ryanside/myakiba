@@ -1,3 +1,4 @@
+import { POOLS } from "./road";
 import { FAR_CITY, throwColor } from "./scene";
 import type { Rgb, Scene } from "./scene";
 
@@ -13,8 +14,9 @@ export type Halo = {
   readonly rings: Uint8Array;
 };
 
-/** Where each ring ends, as a share of the light's reach. */
-const EDGES = [0.12, 0.3, 0.58, 1] as const;
+/** Where each ring ends, in dots from the light. The far town's signs have only the first. */
+const EDGES = [2.5, 6] as const;
+const FAR_EDGES = [2.5] as const;
 
 /** How far each pixel of a box is from the nearest lit one. */
 function distances(width: number, height: number, lit: readonly number[]): Float32Array {
@@ -44,7 +46,7 @@ function distances(width: number, height: number, lit: readonly number[]): Float
 
 /** A light in the far town is many signs in one, so each stretch of it glows in its own colour. */
 const FAR_STRETCH = 16;
-const FAR_POWER = 0.45;
+const FAR_POWER = 0.5;
 
 export function lampsApart(
   { ground, columns }: Scene,
@@ -66,7 +68,8 @@ export function haloOf(scene: Scene, id: number, pixels: readonly number[]): Hal
     bottom = Math.max(bottom, y);
   }
   const far = ground[pixels[0] ?? 0] === FAR_CITY;
-  const reach = far ? 7 : Math.round(Math.min(22, Math.max(7, Math.sqrt(pixels.length) * 0.55)));
+  const edges = far ? FAR_EDGES : EDGES;
+  const reach = 7;
   left = Math.max(0, left - reach);
   top = Math.max(0, top - reach);
   right = Math.min(columns - 1, right + reach);
@@ -74,14 +77,13 @@ export function haloOf(scene: Scene, id: number, pixels: readonly number[]): Hal
   const width = right - left + 1;
   const lit = pixels.map((at) => (Math.floor(at / columns) - top) * width + (at % columns) - left);
   const off = distances(width, bottom - top + 1, lit);
-  const rings = Uint8Array.from(off, (by) => 1 + EDGES.findIndex((edge) => by <= edge * reach));
   return {
     id,
-    color: throwColor(shine, pixels),
+    color: POOLS.get(id)?.color ?? throwColor(shine, pixels),
     power: far ? FAR_POWER : 1,
     left,
     top,
     width,
-    rings,
+    rings: Uint8Array.from(off, (by) => 1 + edges.findIndex((edge) => by <= edge)),
   };
 }

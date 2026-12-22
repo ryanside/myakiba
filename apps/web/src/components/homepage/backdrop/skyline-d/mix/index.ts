@@ -1,7 +1,6 @@
 import { pack } from "@/components/homepage/dither";
 import { layRoad } from "../../street/mix/crossing";
 import { mirrorByDay } from "../../street/mix/day";
-import { stepped } from "../../street/mix/fade";
 import { createNight } from "../../street/mix/night";
 import { FAR_CITY, ROAD, SKY } from "../../street/mix/scene";
 import type { Street } from "../layout";
@@ -10,13 +9,17 @@ import type { Day, Night } from "../paint";
 import { BEACON_LIGHT, WINDOW_LIGHT } from "../plate";
 import { skyEdges } from "./sky";
 
-const DIM = new Set([WINDOW_LIGHT, BEACON_LIGHT]);
+/** Windows, lamps and floodlit walls. They shine, but light nothing around them. */
+const DIM = new Set([WINDOW_LIGHT, BEACON_LIGHT, 3, 16, 17, 18]);
 
-/** The corner at night in the mix of materials. The neon in the road sways by a dot. */
+const STEPS = 4;
+
+/** The corner at night in the mix of materials. The neon in the road breathes by a dot. */
 export function createMixNight(laid: Street): Night {
   const street = layRoad(laid, { tar: 58, kerb: 128, bar: 205 });
-  const air = stepped(street, laid.skyQuiet);
-  const fade = air.map((share, at) => (laid.ground[at] === SKY ? share : 1));
+  const fade = laid.skyQuiet.map((share, at) =>
+    laid.ground[at] === SKY ? Math.round(share * STEPS) / STEPS : 1,
+  );
   const night = createNight(street, fade, DIM);
   return {
     paint: (target, level, phase) => {
@@ -24,7 +27,9 @@ export function createMixNight(laid: Street): Night {
       night.paint(
         target,
         level,
-        moves ? ({ top, id }) => Math.round(Math.sin(phase * 1.1 + top * 0.7 + id)) : undefined,
+        moves
+          ? ({ top, id }) => Math.round(Math.sin(phase * 1.1 + top * 0.7 + id) * 0.9)
+          : undefined,
       );
       if (!moves) return;
       paintTrain(laid, target, phase, true);
@@ -58,7 +63,7 @@ export function createMixDay(laid: Street): Day {
       surface[i] = value * (1 - DISTANCE) + (AIR[c] ?? 0) * DISTANCE;
     } else surface[i] = Math.min(255, value * 1.03 + 6);
   }
-  const mirror = mirrorByDay(street, DIM, 0.5);
+  const mirror = mirrorByDay(street, DIM, 0.3);
   const still = new Uint32Array(ground.length);
   let shown = -1;
 

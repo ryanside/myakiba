@@ -9,7 +9,7 @@ const BAR = 6;
 const VANISH = 96;
 
 /** A road with fewer rows than this has no room for a crossing under its reflections. */
-const SHORTEST = 24;
+const SHORTEST = 14;
 
 /** Lays the road afresh in flat shapes: tar, a kerb line, and the crossing at the reader's feet. */
 export function layRoad(scene: Scene, { tar, kerb, bar }: RoadTones): Scene {

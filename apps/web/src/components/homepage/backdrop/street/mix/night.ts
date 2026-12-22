@@ -1,29 +1,33 @@
 import { pack } from "@/components/homepage/dither";
 import { haloOf, lampsApart } from "./rings";
-import { mirrorLights } from "./road";
-import type { Block } from "./road";
+import { eachLit, mirrorLights } from "./road";
+import type { Step } from "./road";
 import { FAR_CITY, lampPixels, ROAD, SKY } from "./scene";
 import type { Level, Scene } from "./scene";
 
 /** What a wall gets from each ring of a light, from the nearest ring out. */
-const ON_WALL = [0, 1.15, 0.7, 0.4, 0.18] as const;
+const ON_WALL = [0, 0.24, 0.1] as const;
 /** And what the bare air shows of it. */
-const IN_AIR = [0, 0.4, 0.24, 0.13, 0.06] as const;
+const IN_AIR = [0, 0.36, 0.15] as const;
 
 /** How much of the daylight colour a wall keeps at night, and how bright it is unlit. */
-const NIGHT_COLOR = 0.6;
-const AMBIENT = 0.14;
+const NIGHT_COLOR = 0.75;
+const AMBIENT = 0.2;
 const FAR_AMBIENT = 0.26;
 
 /** The road is this bright where it is painted, from 0 to 1. */
-const PAINT = 0.4;
-const TAR = pack(9, 9, 10, 255);
+const PAINT = 0.7;
+const TAR = [9, 9, 10] as const;
+const KERB = 34;
+/** The crossing's white in the dark, and how much of a light it gives back. */
+const WHITE = 138;
+const GIVES = 0.8;
 
-/** How far a block of the road slides sideways now, in dots. */
-type Sway = (block: Block) => number;
+/** How far a step of a reflection opens or closes now, in dots. */
+type Breath = (step: Step) => number;
 
 export type Night = {
-  readonly paint: (target: Uint32Array, level: Level, sway?: Sway) => void;
+  readonly paint: (target: Uint32Array, level: Level, breath?: Breath) => void;
 };
 
 export function createNight(scene: Scene, fade: Float32Array, dim: ReadonlySet<number>): Night {
@@ -32,9 +36,11 @@ export function createNight(scene: Scene, fade: Float32Array, dim: ReadonlySet<n
   const halos = [...lamps].flatMap(([id, pixels]) =>
     lampsApart(scene, pixels).map((apart) => haloOf(scene, id, apart)),
   );
-  const blocks = mirrorLights(scene, lamps);
+  const steps = mirrorLights(scene, lamps);
   const caught = new Float32Array(columns * rows * 3);
   const still = new Uint32Array(columns * rows);
+  const wet = new Float32Array(columns * Math.max(0, rows - kerb) * 3);
+  const first = kerb * columns;
   let shown = "";
 
   const paintStill = (levels: ReadonlyMap<number, number>) => {
@@ -47,19 +53,13 @@ export function createNight(scene: Scene, fade: Float32Array, dim: ReadonlySet<n
         const at = (top + Math.floor(i / width)) * columns + left + (i % width);
         const share = ((ground[at] === SKY ? IN_AIR : ON_WALL)[ring] ?? 0) * on;
         for (let c = 0; c < 3; c++) {
-          const own = (color[c] ?? 0) * share;
-          const other = caught[at * 3 + c] ?? 0;
-          // Two lights add up less than fully, so a wall between them stays a colour, not white.
-          caught[at * 3 + c] = Math.max(own, other) + Math.min(own, other) * 0.45;
+          caught[at * 3 + c] = Math.max(caught[at * 3 + c] ?? 0, (color[c] ?? 0) * share);
         }
       }
     }
     const rgb = [0, 0, 0];
     for (const [at, kind] of ground.entries()) {
-      if (kind === ROAD) {
-        still[at] = TAR;
-        continue;
-      }
+      if (kind === ROAD) continue;
       const hush = fade[at] ?? 1;
       const own = light[at] ?? 0;
       const on = own === 0 ? 0 : (levels.get(own) ?? 1);
@@ -83,42 +83,43 @@ export function createNight(scene: Scene, fade: Float32Array, dim: ReadonlySet<n
     }
   };
 
-  /** Wet tar mirrors the neon. The crossing's paint takes the same colour, paler and brighter. */
-  const paintRoad = (target: Uint32Array, levels: ReadonlyMap<number, number>, sway?: Sway) => {
-    const bytes = new Uint8ClampedArray(target.buffer, target.byteOffset, target.byteLength);
-    for (const block of blocks) {
-      const share = block.tone * (levels.get(block.id) ?? 0);
-      const slide = sway?.(block) ?? 0;
-      const from = Math.max(0, block.left + slide);
-      const to = Math.min(columns - 1, block.right + slide);
-      for (let y = block.top; y < block.bottom; y++) {
-        for (let at = y * columns + from; at <= y * columns + to; at++) {
-          for (let c = 0; c < 3; c++) {
-            const own = (block.color[c] ?? 0) * share;
-            bytes[at * 4 + c] = block.core ? own : Math.max(own, bytes[at * 4 + c] ?? 0);
-          }
-        }
-      }
-    }
-    for (let at = kerb * columns; at < target.length; at++) {
-      const paint = (surface[at * 3] ?? 0) / 255;
-      if (paint < PAINT) continue;
-      const most = Math.max(bytes[at * 4] ?? 0, bytes[at * 4 + 1] ?? 0, bytes[at * 4 + 2] ?? 0);
-      for (let c = 0; c < 3; c++) {
-        const own = bytes[at * 4 + c] ?? 0;
-        bytes[at * 4 + c] = paint * (42 + own * 0.8 + most * 0.45);
-      }
+  /** Dark, wet tar with a few lights in it. The crossing stays white, tinted where a light runs. */
+  const paintRoad = (target: Uint32Array, levels: ReadonlyMap<number, number>, breath?: Breath) => {
+    wet.fill(0);
+    const lit = steps.flatMap((step) => {
+      const on = levels.get(step.id) ?? 0;
+      return on === 0 ? [] : [{ ...step, tone: step.tone * on }];
+    });
+    eachLit(
+      lit,
+      columns,
+      (at, color, tone) => {
+        const i = (at - first) * 3;
+        for (let c = 0; c < 3; c++) wet[i + c] = Math.max(wet[i + c] ?? 0, (color[c] ?? 0) * tone);
+      },
+      breath,
+    );
+    for (let at = first; at < target.length; at++) {
+      const i = (at - first) * 3;
+      const tone = (surface[at * 3] ?? 0) / 255;
+      const base = at < first + columns * 2 ? KERB : 0;
+      const shade = (c: number) => {
+        const own = wet[i + c] ?? 0;
+        if (tone > PAINT) return Math.min(255, Math.round(WHITE + own * GIVES));
+        return Math.min(255, Math.round((TAR[c] ?? 0) + base + own * 0.94));
+      };
+      target[at] = pack(shade(0), shade(1), shade(2), 255);
     }
   };
 
   return {
-    paint: (target, level, sway) => {
+    paint: (target, level, breath) => {
       const levels = new Map([...lamps.keys()].map((id) => [id, level(id)]));
       const key = [...levels.values()].join(" ");
       if (key !== shown) paintStill(levels);
       shown = key;
       target.set(still);
-      paintRoad(target, levels, sway);
+      paintRoad(target, levels, breath);
     },
   };
 }
