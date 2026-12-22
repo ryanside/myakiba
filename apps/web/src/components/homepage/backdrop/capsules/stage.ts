@@ -1,6 +1,8 @@
 import { makeClosingScene } from "./closing-scene";
+import { connectHeap } from "./heap";
 import { makePainter } from "./painter";
-import type { Painter, Theme } from "./painter";
+import type { Painter } from "./painter";
+import { themeNow } from "./palette";
 import { STEP } from "./physics";
 import { PIXEL } from "./scene";
 import { makeShelfScene } from "./shelf-scene";
@@ -10,9 +12,6 @@ import type { Box, Layout, Scene } from "./scene";
 export type CapsulesPlace = "section" | "closing";
 
 const LONGEST_FRAME = 1 / 20;
-
-const themeNow = (): Theme =>
-  document.documentElement.classList.contains("dark") ? "dark" : "light";
 
 const WORDS = "h2, h2 + p, a[href='/signup'], a[href='/signup'] ~ *";
 
@@ -157,6 +156,33 @@ export function runStage(
     paint();
   });
 
+  const disconnect =
+    place === "closing"
+      ? connectHeap({
+          offers: (from, to) => {
+            const { left } = canvas.getBoundingClientRect();
+            return scene?.give?.offers((from - left) / PIXEL, (to - left) / PIXEL) ?? [];
+          },
+          stir(from, to) {
+            const { left } = canvas.getBoundingClientRect();
+            scene?.give?.stir((from - left) / PIXEL, (to - left) / PIXEL);
+            start();
+          },
+          release(ball) {
+            const { left, top } = canvas.getBoundingClientRect();
+            const spot = { x: left + ball.x * PIXEL, y: top + ball.y * PIXEL };
+            if (!scene?.give?.release(ball)) return null;
+            if (still) {
+              scene.give.settle();
+              painter = makePainter(canvas, themeNow());
+              paint();
+            }
+            start();
+            return spot;
+          },
+        })
+      : null;
+
   approaching.observe(section);
   resized.observe(section);
   seen.observe(section);
@@ -175,6 +201,7 @@ export function runStage(
   return () => {
     cancelAnimationFrame(frame);
     listening.abort();
+    disconnect?.();
     approaching.disconnect();
     seen.disconnect();
     resized.disconnect();

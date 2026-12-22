@@ -27,6 +27,8 @@ const SHUFFLE_PULL = 42;
 const TURN_EVERY = 3.2;
 const FIRST_TURN = 1.4;
 const SETTLE_STEPS = 420;
+/** How many of the toys these capsules hold. */
+const TOYS_HELD = 5;
 
 const WIDE: Plan = {
   shelves: [
@@ -92,7 +94,7 @@ function clearLanes(words: readonly Box[], width: number, gap: number): Span[] {
 /** Capsules that stand on the windows' tops and in a loose row along the floor. */
 export function makeShelfScene(first: Layout): Scene {
   const random = seeded(41);
-  const dispense = makeDispenser(random, 1);
+  const dispense = makeDispenser(random, 1, TOYS_HELD);
   const plan = first.width < 480 ? NARROW : WIDE;
   const world: World = { balls: [], solids: [] };
   const { balls } = world;

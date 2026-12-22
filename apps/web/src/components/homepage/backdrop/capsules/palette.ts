@@ -1,7 +1,7 @@
 /** A colour as the canvas stores it: 0xAABBGGRR. */
 export type Ink = number;
 
-function ink(hex: string): Ink {
+export function ink(hex: string): Ink {
   const [red = 0, green = 0, blue = 0] = [0, 2, 4].map((at) =>
     Number.parseInt(hex.slice(at, at + 2), 16),
   );
@@ -59,3 +59,8 @@ export const PAPERS = {
     glow: 0,
   },
 } as const satisfies Record<"light" | "dark", Paper>;
+
+export type Theme = keyof typeof PAPERS;
+
+export const themeNow = (): Theme =>
+  document.documentElement.classList.contains("dark") ? "dark" : "light";
