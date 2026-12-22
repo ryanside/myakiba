@@ -2,6 +2,7 @@ import { bayer } from "@/components/homepage/dither";
 import { BigLogo, FooterNav, MadeBy } from "./links";
 import { Picture } from "./picture";
 import type { Compose } from "./picture";
+import { shutterShade, wetPavement } from "./shutters-mix";
 import { packRgb } from "./stage";
 import type { Rgb } from "./stage";
 import { LETTER_COLORS, readWordmark } from "./wordmark";
@@ -65,7 +66,7 @@ type Shop = {
 
 /** A row of shops whose shutters come down one after another and together spell the wordmark. */
 const compose: Compose = (surface, canvas) => {
-  const { width, height, pixels, dark } = surface;
+  const { width, height, pixels, dark, mix } = surface;
   const word = readWordmark(surface, canvas);
   if (!word) return () => false;
   const { mask, cuts } = word;
@@ -93,6 +94,8 @@ const compose: Compose = (surface, canvas) => {
     add((cuts.at(-1) ?? 0) + wide * (i - 1), (cuts.at(-1) ?? 0) + wide * i, i - 1, 6.5 - i);
   }
   const lifts = shops.map(() => 0);
+  const opens = shops.map(() => -1);
+  const pavement = mix ? wetPavement(surface, ground, shops) : null;
 
   const curtain = (x: number, y: number): number => {
     const row = y - box;
@@ -108,15 +111,18 @@ const compose: Compose = (surface, canvas) => {
     const lip = Math.round(box + drop * (1 - open));
     const rolled = box + drop - lip;
     const shadow = Math.min(1, open * 3);
+    const shaded = shutterShade(ink);
     for (let x = Math.max(0, from); x < Math.min(width, to); x++) {
       const post = x === from || x === to - 1;
       for (let y = 0; y < ground; y++) {
         const at = y * width + x;
         if (y < box || post) pixels[at] = frame;
+        else if (y >= lip && mix) pixels[at] = shaded(y - lip, shadow * SHADE);
         else if (y >= lip) pixels[at] = shadow - (y - lip) / SHADE > bayer(x, y) ? shade : color;
         else if (y >= lip - rail) pixels[at] = y === lip - rail ? (slat[0] ?? 0) : frame;
         else pixels[at] = curtain(x, y + rolled);
       }
+      if (mix) continue;
       for (let y = ground; y < height; y++) {
         const far = (y - ground) / (height - ground);
         const glow = (0.72 + open * 0.5) * (1 - far) ** 1.3;
@@ -125,7 +131,7 @@ const compose: Compose = (surface, canvas) => {
     }
   };
 
-  return ({ age, still, pointer }) => {
+  return ({ now, age, still, pointer }) => {
     let moving = false;
     for (const [i, shop] of shops.entries()) {
       const fall = still ? 0 : openness(age - WAIT_MS - shop.order * FALL_EVERY_MS);
@@ -140,9 +146,12 @@ const compose: Compose = (surface, canvas) => {
       const lift = before + (aim - before) * (aim > before ? 0.14 : 0.2);
       lifts[i] = Math.abs(aim - lift) < 0.004 ? aim : lift;
       moving ||= fall > 0 || lifts[i] !== before || age < WAIT_MS + 3000;
-      drawShop(shop, Math.max(fall, lifts[i] ?? 0));
+      const open = Math.max(fall, lifts[i] ?? 0);
+      if (!mix || open !== opens[i]) drawShop(shop, open);
+      opens[i] = open;
     }
-    return moving;
+    pavement?.(still ? 0 : now / 1000, (i) => opens[i] ?? 0);
+    return moving || mix;
   };
 };
 
