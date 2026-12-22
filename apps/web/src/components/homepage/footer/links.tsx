@@ -6,26 +6,20 @@ import { cn } from "@/lib/utils";
 
 const LINK = "py-1 text-sm text-muted-foreground color-motion hover:text-foreground";
 
-type LogoProps = { readonly className?: string; readonly logoClassName?: string };
-
-function HomeLogo({ className, logoClassName }: LogoProps) {
-  return (
-    <Link to="/" aria-label="myakiba home" onClick={scrollToTop} className={className}>
-      <MyAkibaLogo size="full" className={cn("my-0", logoClassName)} />
-    </Link>
-  );
-}
-
 /** The way home as the footer's picture: the wordmark across the whole frame. */
-export function BigLogo({ className, logoClassName }: LogoProps) {
+export function BigLogo({ className }: { readonly className?: string }) {
   return (
-    <HomeLogo
+    <Link
+      to="/"
+      aria-label="myakiba home"
+      onClick={scrollToTop}
       className={cn(
         "block rounded-lg outline-offset-8 focus-visible:outline-3 focus-visible:outline-foreground",
         className,
       )}
-      logoClassName={cn("block h-auto w-full", logoClassName)}
-    />
+    >
+      <MyAkibaLogo size="full" className="my-0 block h-auto w-full" />
+    </Link>
   );
 }
 

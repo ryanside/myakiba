@@ -11,10 +11,6 @@ export const VARIANTS = {
     { key: "b", short: "B", name: "B · Wide skyline" },
     { key: "d", short: "D", name: "D · Baseline, finished" },
   ],
-  footer: [
-    { key: "a", short: "A", name: "A · Shops close" },
-    { key: "b", short: "B", name: "B · Ray of rainbow" },
-  ],
 } as const;
 
 export type VariantKind = keyof typeof VARIANTS;

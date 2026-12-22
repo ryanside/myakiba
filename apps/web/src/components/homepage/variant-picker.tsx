@@ -47,11 +47,11 @@ function Choices({
   );
 }
 
-/** Waits a frame, so the new variant has its height before the page moves to it. */
-const jump = (top: number) => () =>
-  requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
+/** Waits a frame, so the new hero has its height before the page moves to it. */
+const showHero = () =>
+  requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
-/** Temporary: switches the hero, the footer and the effect between their candidates. */
+/** Temporary: switches the hero and the effect between their candidates. */
 export function VariantPicker() {
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
@@ -64,8 +64,7 @@ export function VariantPicker() {
       {open ? (
         <>
           <Choices kind="effect" label="Effect" onChoose={() => {}} />
-          <Choices kind="hero" label="Hero" onChoose={jump(0)} />
-          <Choices kind="footer" label="Footer" onChoose={jump(1e6)} />
+          <Choices kind="hero" label="Hero" onChoose={showHero} />
           <button
             type="button"
             title={`Show ${other} mode`}
