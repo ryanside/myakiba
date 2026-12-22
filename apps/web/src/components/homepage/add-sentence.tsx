@@ -10,7 +10,7 @@ const SENTENCE =
 const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
 
 const FIGURE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] bg-muted ring-1 ring-foreground/5 dark:bg-white/12";
+  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] bg-background/55 ring-1 ring-foreground/8 dark:bg-white/12";
 
 const PLACE_PILL =
   "inline-flex h-[1.3em] items-center rounded-full bg-primary px-[0.5em] text-primary-foreground";

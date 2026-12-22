@@ -5,9 +5,9 @@ export function Closing() {
   return (
     <section
       aria-labelledby="closing-title"
-      className="home-section isolate overflow-hidden pt-20 pb-[max(52vw,25.5rem)] md:pt-28"
+      className="home-section isolate overflow-hidden pt-20 pb-[max(52vw,29rem)] md:pt-28"
     >
-      <div aria-hidden className="home-street home-street-closing" />
+      <div aria-hidden className="home-sky home-sky-closing" />
       <div className="flex flex-col items-center px-6 text-center">
         <h2
           id="closing-title"

@@ -9,6 +9,8 @@ import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability } from "@/lib/extension-availability";
 import { cn } from "@/lib/utils";
 
+export type Tone = "sky" | "lilac" | "rose" | "peach";
+
 /** The inset content keeps from the frame's sides. */
 export const INSET = "px-5 md:px-10 lg:px-16";
 
@@ -76,15 +78,21 @@ export function SectionHead({
   );
 }
 
-/** A plain ground that crops whatever stands on it. */
+/** A tinted ground that crops whatever stands on it. */
 export function Tile({
+  tone,
   className,
   children,
 }: {
+  readonly tone: Tone;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
-  return <div className={cn("home-tile", className)}>{children}</div>;
+  return (
+    <div data-tone={tone} className={cn("home-tile", className)}>
+      {children}
+    </div>
+  );
 }
 
 /** A demo that grows with its tile. A box under 560px wide shows the demo's compact layout. */
@@ -121,6 +129,7 @@ export function Caption({
 }
 
 export type TileItem = {
+  readonly tone: Tone;
   readonly Demo: ComponentType<DemoProps>;
   readonly title: string;
   readonly caption?: string;
@@ -135,9 +144,9 @@ export function TileRow({ tiles }: { readonly tiles: readonly [TileItem, TileIte
         "flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto pb-16 md:scroll-px-10 md:pb-24 lg:grid lg:grid-cols-3 lg:gap-6 lg:pb-28",
       )}
     >
-      {tiles.map(({ Demo, title, caption }) => (
+      {tiles.map(({ tone, Demo, title, caption }) => (
         <figure key={title} className="w-[18.5rem] shrink-0 snap-start lg:w-auto lg:min-w-0">
-          <Tile className="aspect-[358/344]">
+          <Tile tone={tone} className="aspect-[358/344]">
             <DemoStage Demo={Demo} />
           </Tile>
           <figcaption className="mt-5 pr-4">
@@ -151,10 +160,12 @@ export function TileRow({ tiles }: { readonly tiles: readonly [TileItem, TileIte
 
 /** Half words, half tile, both flush with the frame. */
 export function Split({
+  tone,
   Demo,
   className,
   children,
 }: {
+  readonly tone: Tone;
   readonly Demo: ComponentType<DemoProps>;
   readonly className?: string;
   readonly children: ReactNode;
@@ -169,7 +180,7 @@ export function Split({
       >
         {children}
       </div>
-      <Tile className={className}>
+      <Tile tone={tone} className={className}>
         <DemoStage Demo={Demo} className="ml-auto max-w-[34.75rem]" />
       </Tile>
     </div>
