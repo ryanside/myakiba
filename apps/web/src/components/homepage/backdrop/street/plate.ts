@@ -22,7 +22,7 @@ export type Plate = {
   readonly shine: Float32Array;
 };
 
-async function readPixels(src: string): Promise<Uint8ClampedArray> {
+export async function readPixels(src: string): Promise<Uint8ClampedArray> {
   const image = new Image();
   image.src = src;
   await image.decode();
@@ -71,8 +71,11 @@ function shineOf(light: number, c: number, photo: number): number {
   return photo;
 }
 
-async function build(): Promise<Plate> {
-  const [photo, plate] = await Promise.all([readPixels(photoUrl), readPixels(plateUrl)]);
+export function composePlate(
+  photo: Uint8ClampedArray,
+  plate: Uint8ClampedArray,
+  surface: Float32Array,
+): Plate {
   const size = PHOTO_COLUMNS * PHOTO_ROWS;
   const city = new Uint8Array(size);
   const light = new Uint8Array(size);
@@ -87,7 +90,12 @@ async function build(): Promise<Plate> {
       shine[at * 3 + c] = shineOf(id, c, photo[at * 4 + c] ?? 0) * power;
     }
   }
-  return { surface: evenOut(photo), city, light, shine };
+  return { surface, city, light, shine };
+}
+
+async function build(): Promise<Plate> {
+  const [photo, plate] = await Promise.all([readPixels(photoUrl), readPixels(plateUrl)]);
+  return composePlate(photo, plate, evenOut(photo));
 }
 
 let plates: Promise<Plate> | undefined;

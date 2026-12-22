@@ -1,0 +1,88 @@
+import { pack } from "@/components/homepage/dither";
+import { layRoad } from "../../street/mix/crossing";
+import { mirrorByDay } from "../../street/mix/day";
+import { stepped } from "../../street/mix/fade";
+import { createNight } from "../../street/mix/night";
+import { FAR_CITY, ROAD, SKY } from "../../street/mix/scene";
+import type { Street } from "../layout";
+import { paintTraffic, paintTrain } from "../paint";
+import type { Day, Night } from "../paint";
+import { BEACON_LIGHT, WINDOW_LIGHT } from "../plate";
+import { skyEdges } from "./sky";
+
+const DIM = new Set([WINDOW_LIGHT, BEACON_LIGHT]);
+
+/** The corner at night in the mix of materials. The neon in the road sways by a dot. */
+export function createMixNight(laid: Street): Night {
+  const street = layRoad(laid, { tar: 58, kerb: 128, bar: 205 });
+  const air = stepped(street, laid.skyQuiet);
+  const fade = air.map((share, at) => (laid.ground[at] === SKY ? share : 1));
+  const night = createNight(street, fade, DIM);
+  return {
+    paint: (target, level, phase) => {
+      const moves = phase >= 0;
+      night.paint(
+        target,
+        level,
+        moves ? ({ top, id }) => Math.round(Math.sin(phase * 1.1 + top * 0.7 + id)) : undefined,
+      );
+      if (!moves) return;
+      paintTrain(laid, target, phase, true);
+      paintTraffic(laid, target, phase, true);
+    },
+  };
+}
+
+const AIR = [190, 218, 246] as const;
+/** The far town stands behind a little daylight. */
+const DISTANCE = 0.14;
+/** What a building's shadow leaves of the road's red, green and blue. */
+const SHADE = [0.86, 0.875, 0.91] as const;
+const GLINTS = 3;
+
+/** The corner in daylight: true flat colours, a sky in three tones, and the signs pale in the road. */
+export function createMixDay(laid: Street): Day {
+  const { columns, ground, light, roadShadow, ledge, words } = laid;
+  const street = layRoad(laid, { tar: 150, kerb: 198, bar: 244 });
+  const { surface } = street;
+  const top = Math.max(0, words.bottom + 3);
+  const tones = skyEdges(columns, top, Math.max(top + 20, ledge + 6));
+  for (const [i, value] of surface.entries()) {
+    const at = Math.floor(i / 3);
+    const c = i % 3;
+    const kind = ground[at];
+    if (kind === ROAD) {
+      const cool = value + (c === 2 && value < 200 ? 7 : 0);
+      surface[i] = cool * ((roadShadow[at] ?? 0) > 0.3 ? (SHADE[c] ?? 1) : 1);
+    } else if (kind === FAR_CITY) {
+      surface[i] = value * (1 - DISTANCE) + (AIR[c] ?? 0) * DISTANCE;
+    } else surface[i] = Math.min(255, value * 1.03 + 6);
+  }
+  const mirror = mirrorByDay(street, DIM, 0.5);
+  const still = new Uint32Array(ground.length);
+  let shown = -1;
+
+  const paintStill = (glint: number) => {
+    for (const [at, kind] of ground.entries()) {
+      if (kind === SKY) {
+        const row = Math.floor(at / columns);
+        still[at] = tones.findLast(({ edge }) => row >= (edge[at % columns] ?? 0))?.color ?? 0;
+        continue;
+      }
+      const lift = (light[at] ?? 0) > 0 ? 1 + glint * 0.14 : 1;
+      const tone = (c: number) => Math.min(255, Math.round((surface[at * 3 + c] ?? 0) * lift));
+      still[at] = pack(tone(0), tone(1), tone(2), 255);
+    }
+    mirror(still);
+  };
+
+  return (target, phase, glint) => {
+    const step = Math.round(glint * GLINTS) / GLINTS;
+    if (step !== shown) paintStill(step);
+    shown = step;
+    target.set(still);
+    if (phase < 0) return;
+    paintTrain(laid, target, phase, false);
+    paintTraffic(laid, target, phase, false);
+  };
+}

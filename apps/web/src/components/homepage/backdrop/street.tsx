@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
 import { CATCH_MS, catchLevel } from "@/components/homepage/dither";
+import { mixed } from "@/components/homepage/mix";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "./backdrop";
 import type { AddDetail } from "./backdrop";
 import { throwLight } from "./street/glow";
 import { layOut } from "./street/layout";
 import type { Fit } from "./street/layout";
+import { drawMix } from "./street/mix";
+import { loadMixPlate } from "./street/mix/plate";
 import { createNight, paintDay } from "./street/paint";
 import type { Night } from "./street/paint";
 import { loadPlate } from "./street/plate";
@@ -76,9 +79,12 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, plate: Plate, st
     canvas.style.height = `${street.rows * dot}px`;
     frame = new ImageData(street.columns, street.rows);
     pixels = new Uint32Array(frame.data.buffer);
-    const { grid, all } = throwLight(street);
-    night = createNight(street, grid, all);
-    day = () => paintDay(street, pixels);
+    if (mixed()) ({ night, day } = drawMix(street, pixels));
+    else {
+      const { grid, all } = throwLight(street);
+      night = createNight(street, grid, all);
+      day = () => paintDay(street, pixels);
+    }
     draw(performance.now());
   };
 
@@ -124,7 +130,7 @@ export default function Street() {
     let stop: (() => void) | undefined;
     let gone = false;
     const begin = async () => {
-      const plate = await loadPlate();
+      const plate = await (mixed() ? loadMixPlate() : loadPlate());
       const section = ref.current?.closest("section");
       if (!gone && ref.current && section) stop = start(ref.current, section, plate, reduce);
     };
