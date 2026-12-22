@@ -3,11 +3,11 @@ import { scrollToTop } from "@/components/homepage/header";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 
-const LINK = "text-sm text-white/70 color-motion hover:text-white";
+const LINK = "text-sm text-muted-foreground color-motion hover:text-foreground";
 
 export function HomeFooter() {
   return (
-    <footer className="bg-(--home-roof) text-white">
+    <footer className="bg-background">
       <div className="home-frame flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-1.5 pt-6 pb-10 sm:px-0">
         <div className="flex items-center gap-4">
           <Link
@@ -16,18 +16,15 @@ export function HomeFooter() {
             onClick={scrollToTop}
             className="flex h-9 items-center"
           >
-            <MyAkibaLogo
-              size="full"
-              className="my-0 h-[1.125rem] w-[5.75rem] fill-white stroke-white"
-            />
+            <MyAkibaLogo size="full" className="my-0 h-[1.125rem] w-[5.75rem]" />
           </Link>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-muted-foreground">
             Made by{" "}
             <a
               href="https://github.com/ryanside"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-white hover:underline"
+              className="font-medium text-foreground hover:underline"
             >
               @ryanside
             </a>
