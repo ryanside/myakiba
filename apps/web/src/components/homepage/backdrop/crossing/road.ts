@@ -1,16 +1,14 @@
 import type { Theme } from "./sprite";
 import { TILT } from "./street";
-import type { Route, Street } from "./street";
+import type { Crosswalk, Street } from "./street";
 
-const along = (walk: Route, x: number, y: number) =>
+const along = (walk: Crosswalk, x: number, y: number) =>
   (x - walk.x) * walk.alongX + ((y - walk.y) / TILT) * walk.alongY;
 
-const across = (walk: Route, x: number, y: number) =>
+const across = (walk: Crosswalk, x: number, y: number) =>
   ((y - walk.y) / TILT) * walk.alongX - (x - walk.x) * walk.alongY;
 
 const PAINT = { light: 232, dark: 34 } as const satisfies Record<Theme, number>;
-
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
 
 type Stroke = readonly (readonly [number, number])[];
 
@@ -76,7 +74,7 @@ function gapTo(stroke: Stroke, x: number, y: number): number {
   return nearest;
 }
 
-function onName(name: NonNullable<Street["name"]>, x: number, y: number): boolean {
+function onName(name: Street["name"], x: number, y: number): boolean {
   const pitch = 1.28;
   const right = (x - name.x) / name.size + (AKIBA.length * pitch) / 2;
   const down = (y - name.y) / (name.size * TILT) + 0.5;
@@ -88,7 +86,7 @@ function onName(name: NonNullable<Street["name"]>, x: number, y: number): boolea
 
 /** Paints the zebra crossings, one art pixel at a time. */
 export function paintRoad(canvas: HTMLCanvasElement, street: Street, theme: Theme): void {
-  const { scale, window } = street;
+  const { scale } = street;
   const width = Math.ceil(street.width / scale);
   const height = Math.ceil(street.height / scale);
   canvas.width = width;
@@ -97,20 +95,13 @@ export function paintRoad(canvas: HTMLCanvasElement, street: Street, theme: Them
   if (!context) return;
   const image = context.createImageData(width, height);
   const stripe = 15 * scale;
-  const walks = street.routes.filter((walk) => walk.striped);
-  const fadeFrom = window ? Number.POSITIVE_INFINITY : street.height - 44 * scale;
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
       const x = (column + 0.5) * scale;
       const y = (row + 0.5) * scale;
-      const fade = (street.height - y) / (street.height - fadeFrom);
-      const threshold = ((BAYER[(row % 4) * 4 + (column % 4)] ?? 0) + 0.5) / 16;
-      const walk = walks.find(
-        (one) => across(one, x, y) <= one.half && across(one, x, y) >= -one.brim,
-      );
+      const walk = street.crosswalks.find((one) => Math.abs(across(one, x, y)) <= one.half);
       const striped = walk && (along(walk, x, y) + 999.5 * stripe) % (stripe * 2) < stripe;
-      const worn = fadeFrom < y && fade < threshold;
-      if ((striped && !worn) || (street.name && !walk && onName(street.name, x, y))) {
+      if (striped || (!walk && onName(street.name, x, y))) {
         const i = (row * width + column) * 4;
         image.data.fill(PAINT[theme], i, i + 3);
         image.data[i + 3] = 255;
@@ -118,4 +109,9 @@ export function paintRoad(canvas: HTMLCanvasElement, street: Street, theme: Them
     }
   }
   context.putImageData(image, 0, 0);
+  context.fillStyle = `rgb(${PAINT[theme]} ${PAINT[theme]} ${PAINT[theme]})`;
+  const pixel = (at: number) => Math.round(at / scale);
+  for (const { left, top, right, bottom } of street.bars) {
+    context.fillRect(pixel(left), pixel(top), pixel(right - left), pixel(bottom - top));
+  }
 }
