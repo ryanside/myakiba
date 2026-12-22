@@ -117,27 +117,25 @@ function paintGround(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) 
 const TONES = 7;
 
 /** The tone this share of the way from the far edge to the heart. */
-function toneAt([far, body, heart]: Ramp, share: number): number {
+function toneAt([far, body, heart]: Ramp, share: number, brightness: number): number {
   const [from, to, along] = share < 0.5 ? [far, body, share * 2] : [body, heart, share * 2 - 1];
   const [r, g, b] = [0, 1, 2].map((c) =>
     Math.round((from[c] ?? 0) + ((to[c] ?? 0) - (from[c] ?? 0)) * along),
   );
-  return pack(r ?? 0, g ?? 0, b ?? 0, 255);
+  return pack(r ?? 0, g ?? 0, b ?? 0, Math.round(brightness * 255));
 }
 
-/** The same light in flat bands. It comes on from its heart outwards, one band at a time. */
+/** The same light in flat bands. They keep their places and stutter on together, as one sign. */
 function paintBands(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) {
   const context = canvas.getContext("2d");
   if (!context || canvas.width === 0 || canvas.height === 0) return;
   const { width, height } = canvas;
   const frame = new ImageData(width, height);
   const pixels = new Uint32Array(frame.data.buffer);
-  const tones = Array.from({ length: TONES }, (_, i) => toneAt(ramp, i / (TONES - 1)));
-  const dark = Math.round((1 - brightness) * TONES);
+  const tones = Array.from({ length: TONES }, (_, i) => toneAt(ramp, i / (TONES - 1), brightness));
   for (let at = 0; at < pixels.length; at++) {
     const near = nearness((at % width) / width, Math.floor(at / width) / height);
-    const band = Math.min(TONES - 1, Math.floor(near * TONES));
-    if (band >= dark) pixels[at] = tones[band] ?? 0;
+    pixels[at] = tones[Math.min(TONES - 1, Math.floor(near * TONES))] ?? 0;
   }
   context.putImageData(frame, 0, 0);
 }
