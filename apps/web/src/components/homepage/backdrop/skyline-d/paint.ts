@@ -54,8 +54,10 @@ export type Night = {
   readonly paint: (target: Uint32Array, level: (id: number) => number, phase: number) => void;
 };
 
+export type Day = (target: Uint32Array, phase: number, glint: number) => void;
+
 /** Draws a calm yellow Chuo-Sobu Line train gliding across the green viaduct in the center skyline. */
-function paintTrain(street: Street, target: Uint32Array, phase: number, dark: boolean) {
+export function paintTrain(street: Street, target: Uint32Array, phase: number, dark: boolean) {
   const { viaduct, columns, rows, ground } = street;
   const span = viaduct.right - viaduct.left;
   if (span < 36 || viaduct.row < 4 || viaduct.row >= rows - 3) return;
@@ -86,7 +88,7 @@ function paintTrain(street: Street, target: Uint32Array, phase: number, dark: bo
 }
 
 /** Subtle passing Tokyo taxi headlights/taillights on the distant avenue below the kerb. */
-function paintTraffic(street: Street, target: Uint32Array, phase: number, dark: boolean) {
+export function paintTraffic(street: Street, target: Uint32Array, phase: number, dark: boolean) {
   const { columns, rows, kerb } = street;
   const laneY = kerb + 6;
   if (laneY < 0 || laneY >= rows - 4) return;

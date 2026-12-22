@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
 import { CATCH_MS, catchLevel } from "@/components/homepage/dither";
+import { mixed } from "@/components/homepage/mix";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
 import { throwLight } from "./glow";
 import { layOut } from "./layout";
 import type { Fit, Street } from "./layout";
+import { createMixDay, createMixNight } from "./mix";
+import { loadMixAssets } from "./mix/assets";
 import { createNight, paintDay } from "./paint";
-import type { Night } from "./paint";
+import type { Day, Night } from "./paint";
 import { loadAssets } from "./plate";
 import type { SkylineAssets, Theme } from "./plate";
 import "./skyline-d.css";
@@ -57,7 +60,9 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   let street: Street | undefined;
   let frame = new ImageData(1, 1);
   let pixels = new Uint32Array(frame.data.buffer);
+  const mix = mixed();
   let night: Night | undefined;
+  let day: Day | undefined;
   let request = 0;
   let sizing = 0;
   let onScreen = true;
@@ -94,7 +99,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
         const elapsed = now - dayGlintAt;
         const glint =
           elapsed >= 0 && elapsed < GLINT_MS ? Math.sin((elapsed / GLINT_MS) * Math.PI) : 0;
-        paintDay(street, pixels, phase, glint);
+        day?.(pixels, phase, glint);
       }
       context.putImageData(frame, 0, 0);
     }
@@ -118,11 +123,15 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
     canvas.style.height = `${next.rows * dot}px`;
     frame = new ImageData(next.columns, next.rows);
     pixels = new Uint32Array(frame.data.buffer);
-    if (loadedTheme === "dark") {
+    night = undefined;
+    day = undefined;
+    if (loadedTheme === "light") {
+      day = mix ? createMixDay(next) : (...args) => paintDay(next, ...args);
+    } else if (mix) {
+      night = createMixNight(next);
+    } else {
       const { grid, all } = throwLight(next);
       night = createNight(next, grid, all);
-    } else {
-      night = undefined;
     }
     lastPaint = 0;
     paint(performance.now());
@@ -130,7 +139,8 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
 
   const syncTheme = () => {
     const nextTheme = themeNow();
-    loadAssets(nextTheme, (loaded) => {
+    const load = mix ? loadMixAssets : loadAssets;
+    load(nextTheme, (loaded) => {
       if (gone || themeNow() !== nextTheme) return;
       assets = loaded;
       loadedTheme = nextTheme;

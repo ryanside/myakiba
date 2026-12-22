@@ -9,8 +9,8 @@ export const PHOTO_ROWS = 311;
 export const MID_COLUMNS = 300;
 export const MID_ROWS = 112;
 
-const WINDOW_LIGHT = 25;
-const BEACON_LIGHT = 26;
+export const WINDOW_LIGHT = 25;
+export const BEACON_LIGHT = 26;
 const LIGHTS = 27;
 
 const LAMPLIGHT = [255, 206, 138] as const;
@@ -43,7 +43,11 @@ export type SkylineAssets = {
   readonly midLight?: MidLight;
 };
 
-function readImage(image: HTMLImageElement, width: number, height: number): Uint8ClampedArray {
+export function readImage(
+  image: HTMLImageElement,
+  width: number,
+  height: number,
+): Uint8ClampedArray {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -80,7 +84,7 @@ let cachedCore: CorePlate | undefined;
 let cachedMidDark: MidDark | undefined;
 let cachedMidLight: MidLight | undefined;
 
-function buildCore(photo: Uint8ClampedArray, plate: Uint8ClampedArray): CorePlate {
+export function buildCore(photo: Uint8ClampedArray, plate: Uint8ClampedArray): CorePlate {
   const size = PHOTO_COLUMNS * PHOTO_ROWS;
   const surface = new Float32Array(size * 3);
   const city = new Uint8Array(size);
@@ -100,7 +104,7 @@ function buildCore(photo: Uint8ClampedArray, plate: Uint8ClampedArray): CorePlat
   return { surface, city, light, shine };
 }
 
-function buildMidDark(photo: Uint8ClampedArray, plate: Uint8ClampedArray): MidDark {
+export function buildMidDark(photo: Uint8ClampedArray, plate: Uint8ClampedArray): MidDark {
   const size = MID_COLUMNS * MID_ROWS;
   const surface = new Float32Array(size * 3);
   const city = new Uint8Array(size);
@@ -120,7 +124,7 @@ function buildMidDark(photo: Uint8ClampedArray, plate: Uint8ClampedArray): MidDa
   return { surface, city, light, shine };
 }
 
-function buildMidLight(photo: Uint8ClampedArray): MidLight {
+export function buildMidLight(photo: Uint8ClampedArray): MidLight {
   const size = MID_COLUMNS * MID_ROWS;
   const surface = new Float32Array(size * 3);
   const city = new Uint8Array(size);
