@@ -1,5 +1,6 @@
 import { GRAVITY, STEP, floorAt, isAwake, settle, step, wake, wallAt } from "./physics";
 import type { Ball, Solid, World } from "./physics";
+import { TOYS } from "./toys";
 import { laneBeside, makeDispenser, seeded } from "./scene";
 import type { Layout, Pointer, Scene } from "./scene";
 
@@ -10,6 +11,9 @@ const HAND_SPEED = 620;
 const LATE = 6;
 const LATE_EVERY = 0.55;
 const SETTLE_STEPS = 420;
+/** How hard a turn of the crank shakes the heap, and how far to each side. */
+const STIR = 130;
+const STIR_REACH = 50;
 
 /** The heap is low under the words and climbs to the page's sides. */
 function heapTop(at: number, height: number): number {
@@ -19,7 +23,7 @@ function heapTop(at: number, height: number): number {
 
 export function makeClosingScene(first: Layout): Scene {
   const random = seeded(300);
-  const dispense = makeDispenser(random, 3);
+  const dispense = makeDispenser(random, 3, TOYS.length);
   const world: World = { balls: [], solids: [] };
   const { balls } = world;
   let layout = first;
@@ -28,6 +32,8 @@ export function makeClosingScene(first: Layout): Scene {
   let grown = 0;
   let late = 0;
   let sinceDrop = 0;
+  /** The capsule on its way through the floor, which nothing touches any more. */
+  let sinking: Ball | null = null;
 
   const sizes = layout.width < 320 ? [12, 14, 16, 18] : [14, 16, 18, 21, 21];
   const wordsEnd = Math.max(0, ...layout.words.map((box) => box.bottom));
@@ -73,8 +79,7 @@ export function makeClosingScene(first: Layout): Scene {
       }
       if (y < layout.height - height * 3) break;
     }
-    for (let i = 0; i < SETTLE_STEPS && isAwake(world); i++) step(world);
-    for (const ball of balls) settle(ball);
+    settleAll();
   };
 
   const drop = () => {
@@ -95,12 +100,28 @@ export function makeClosingScene(first: Layout): Scene {
     balls.push(ball);
   };
 
+  const sink = (ball: Ball) => {
+    ball.vy += GRAVITY * STEP;
+    ball.y += ball.vy * STEP;
+    ball.angle += ball.spin * STEP;
+    if (ball.y - ball.radius > layout.height) sinking = null;
+  };
+
+  const settleAll = () => {
+    for (let i = 0; i < SETTLE_STEPS && isAwake(world); i++) step(world);
+    for (const ball of balls) settle(ball);
+    sinking = null;
+  };
+
   setSolids();
   pour();
 
   return {
-    balls,
+    get balls() {
+      return sinking ? [...balls, sinking] : balls;
+    },
     step() {
+      if (sinking) sink(sinking);
       if (late > 0) {
         sinceDrop += STEP;
         if (sinceDrop > LATE_EVERY) {
@@ -114,7 +135,7 @@ export function makeClosingScene(first: Layout): Scene {
       for (const ball of balls) if (!ball.asleep) holdDown(ball);
       if (hand) hand = { ...hand, vx: hand.vx * 0.86, vy: hand.vy * 0.86 };
     },
-    busy: () => late > 0 || isAwake(world),
+    busy: () => late > 0 || sinking !== null || isAwake(world),
     fit(next) {
       const moved = Math.round((next.width - first.width) / 2) - slide;
       const reach = slide + moved;
@@ -133,6 +154,35 @@ export function makeClosingScene(first: Layout): Scene {
     greet() {
       late = LATE;
       sinceDrop = LATE_EVERY * 0.6;
+    },
+    give: {
+      offers: (from, to) =>
+        balls
+          .filter((ball) => ball.x - ball.radius > from && ball.x + ball.radius < to)
+          .toSorted((a, b) => b.y + b.radius - (a.y + a.radius)),
+      stir(from, to) {
+        for (const ball of balls) {
+          if (ball.x < from - STIR_REACH || ball.x > to + STIR_REACH) continue;
+          wake(ball);
+          ball.vy -= STIR * (0.5 + random() * 0.5);
+          ball.vx += (random() - 0.5) * STIR;
+        }
+      },
+      release(ball) {
+        const at = balls.indexOf(ball);
+        if (at === -1) return false;
+        balls.splice(at, 1);
+        for (const other of balls) {
+          const away = Math.hypot(other.x - ball.x, other.y - ball.y);
+          if (away < other.radius + ball.radius + 6) wake(other);
+        }
+        wake(ball);
+        ball.vx = 0;
+        ball.vy = 0;
+        sinking = ball;
+        return true;
+      },
+      settle: settleAll,
     },
     point(pointer) {
       if (!pointer) {

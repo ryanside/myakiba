@@ -1,10 +1,8 @@
 import { PAPERS } from "./palette";
-import type { Paper } from "./palette";
+import type { Paper, Theme } from "./palette";
 import type { Ball } from "./physics";
 import type { Scene } from "./scene";
 import { paintCapsule, spriteSize, threshold } from "./sprite";
-
-export type Theme = keyof typeof PAPERS;
 
 const TURN_STEPS = 80;
 const SHADOW_ROWS = 3;

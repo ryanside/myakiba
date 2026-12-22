@@ -25,8 +25,19 @@ export type Layout = {
 
 export type Pointer = { readonly x: number; readonly y: number };
 
+/** How a heap gives a capsule away. Lengths are canvas pixels. */
+type Give = {
+  /** The capsules over this stretch of the floor, lowest first. */
+  readonly offers: (from: number, to: number) => readonly Ball[];
+  readonly stir: (from: number, to: number) => void;
+  /** Lets a capsule fall through the floor, or answers false when the heap no longer has it. */
+  readonly release: (ball: Ball) => boolean;
+  /** Finishes every movement at once. */
+  readonly settle: () => void;
+};
+
 export type Scene = {
-  readonly balls: Ball[];
+  readonly balls: readonly Ball[];
   readonly step: () => void;
   /** Whether anything still moves or waits to. */
   readonly busy: () => boolean;
@@ -37,6 +48,7 @@ export type Scene = {
   /** Called when the section comes into view. */
   readonly greet?: () => void;
   readonly point?: (pointer: Pointer | null) => void;
+  readonly give?: Give;
 };
 
 /** A seeded random number from 0 to 1, so that each visit opens on the same picture. */
@@ -53,13 +65,13 @@ export function seeded(seed: number): () => number {
 export type Dispenser = (radius: number, x: number, y: number, angle: number) => Ball;
 
 /** Hands out capsules so that every colour comes round before one repeats. */
-export function makeDispenser(random: () => number, firstColour = 0): Dispenser {
+export function makeDispenser(random: () => number, firstColour: number, toys: number): Dispenser {
   let colour = firstColour;
   let toy = 0;
   return (radius, x, y, angle) => {
     const plastic = PLASTICS[colour % PLASTICS.length] ?? PLASTICS[0];
     const lean = 0.08 + random() * 0.4;
-    const ball = makeBall({ radius, plastic, toy, lean }, x, y, angle);
+    const ball = makeBall({ radius, plastic, toy: toy % toys, lean }, x, y, angle);
     colour += 1;
     toy += 1 + Math.floor(random() * 2);
     return ball;
