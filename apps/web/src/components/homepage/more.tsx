@@ -28,7 +28,10 @@ export function More() {
       <SectionHead id="more-title" title="Also in myakiba." align="center">
         A wishlist, private lists and ⌘K search.
       </SectionHead>
-      <TileRow tiles={TILES} className="pb-72 md:pb-80 lg:pb-96" />
+      <TileRow
+        tiles={TILES}
+        className="pb-[24.5rem] md:pb-[24.5rem] lg:pb-[24.5rem] min-[77rem]:pb-[36rem]"
+      />
     </HomeSection>
   );
 }
