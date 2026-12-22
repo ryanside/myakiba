@@ -5,7 +5,7 @@ export const VARIANTS = {
   hero: [
     { key: "street", name: "Baseline", ready: true },
     { key: "a", name: "A · Corner in the rain", ready: true },
-    { key: "b", name: "B · Wide skyline", ready: false },
+    { key: "b", name: "B · Wide skyline", ready: true },
     { key: "c", name: "C · Drawn skyline", ready: true },
     { key: "d", name: "D · Baseline, finished", ready: true },
   ],
