@@ -21,7 +21,7 @@ const BACKDROPS = {
   street: {
     label: "Lights on",
     View: lazy(() => import("./street")),
-    closingRoom: "max(44vw, 24rem)",
+    closingRoom: "max(55vw, 31rem)",
   },
   crossing: {
     label: "Sunday crossing",
