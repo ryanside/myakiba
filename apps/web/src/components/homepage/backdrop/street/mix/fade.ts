@@ -1,30 +1,33 @@
-import { patchesOf } from "./patches";
 import { ROAD, SKY } from "./scene";
 import type { Scene } from "./scene";
 
-const STEPS = 6;
-/** A patch wider than this fades part by part. */
-const PART = 24;
+const STEPS = 8;
+const BANDS = 4;
+const flat = (share: number) => Math.round(share * STEPS) / STEPS;
 
 /**
- * A soft fade as flat steps. A whole patch of wall fades as one, so the picture thins out shape by
- * shape and no edge runs across a wall. The bare air fades in level steps.
+ * A soft fade as flat steps. A building thins out as one, so no edge runs across a wall. Where the
+ * words are as wide as the street, every building stands under them, so the fade is level bands.
  */
-export function stepped({ ground, surface, columns }: Scene, soft: Float32Array): Float32Array {
-  const flat = (share: number) => Math.round(share * STEPS) / STEPS;
-  const fade = soft.map(flat);
-  const keys = Int32Array.from(ground, (kind, at) => {
-    if (kind === SKY || kind === ROAD) return -1;
-    const [r = 0, g = 0, b = 0] = surface.subarray(at * 3, at * 3 + 3);
-    return Math.round(r) * 2 ** 16 + Math.round(g) * 2 ** 8 + Math.round(b);
-  });
-  for (const patch of patchesOf(keys, columns)) {
-    const parts = Map.groupBy(patch, (at) => Math.floor((at % columns) / PART));
-    const wide = parts.size > 2;
-    for (const part of wide ? parts.values() : [patch]) {
-      const mean = part.reduce((sum, at) => sum + (soft[at] ?? 1), 0) / part.length;
-      for (const at of part) fade[at] = flat(mean);
-    }
+export function stepped(
+  { ground, columns }: Scene,
+  soft: Float32Array,
+  buildings: Uint8Array,
+  wordsHalf: number,
+): Float32Array {
+  if (wordsHalf >= columns / 2) return soft.map((share) => Math.round(share * BANDS) / BANDS);
+  const sums = new Map<number, { share: number; count: number }>();
+  for (const [at, kind] of ground.entries()) {
+    if (kind === SKY || kind === ROAD) continue;
+    const building = buildings[at] ?? 0;
+    const sum = sums.get(building) ?? { share: 0, count: 0 };
+    sum.share += soft[at] ?? 1;
+    sum.count++;
+    sums.set(building, sum);
   }
-  return fade;
+  return soft.map((share, at) => {
+    if (ground[at] === SKY || ground[at] === ROAD) return flat(share);
+    const sum = sums.get(buildings[at] ?? 0);
+    return sum ? flat(sum.share / sum.count) : 1;
+  });
 }
