@@ -1,4 +1,4 @@
-import { lines } from "../../mix";
+import { stepsDown } from "../../mix";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Rgb } from "./glow";
@@ -46,7 +46,7 @@ export function beam(pen: Pen, color: Rgb, x: number, y: number, length: number,
   pen.globalAlpha = 1;
 }
 
-/** A long shape of light on the wet road: whole along its middle, in shorter lines around it. */
+/** A long shape of light on the wet road: three flat ovals, one in the other. */
 export function pool(
   pen: Pen,
   color: Rgb,
@@ -57,31 +57,22 @@ export function pool(
   power = 1,
 ) {
   const fill = rgb(color);
-  const solid = Math.max(1, Math.round(deep * 0.12));
-  pen.globalAlpha = power;
-  for (let row = -solid; row < solid; row++) {
-    const reach = half * (1 - 0.07 * Math.abs(row + 0.5)) - Math.abs(row + 0.5) * 3;
-    box(pen, fill, Math.round(x - reach), y + row, Math.round(reach * 2), 1);
-    // Where the light ends it breaks into two short pieces.
-    pen.globalAlpha = power * 0.62;
-    const tip = Math.round(half * 0.07);
-    for (const side of [-1, 1]) {
-      box(pen, fill, Math.round(x + side * (reach + tip) - tip / 2), y + row, tip, 1);
-    }
-    pen.globalAlpha = power;
-  }
-  for (const up of [false, true]) {
-    for (const { row, thick, tone, slip, wide } of lines(Math.round(deep - solid), up ? 5 : 3)) {
-      const reach = half * (1 - (row + solid) / deep) ** 0.45 * (0.93 + (wide - 1) * 0.5);
-      const at = up ? y - solid - row - thick - 1 : y + solid + row + 1;
-      pen.globalAlpha = tone * 0.86 * power;
-      box(pen, fill, Math.round(x - reach + slip), at, Math.round(reach * 2), thick);
+  for (const [part, share] of [
+    [1, 0.2],
+    [0.82, 0.28],
+    [0.6, 0.5],
+  ] as const) {
+    const tall = Math.max(1, Math.round(deep * part ** 1.6));
+    pen.globalAlpha = share * power;
+    for (let row = -tall; row < tall; row++) {
+      const reach = half * part ** 0.4 * (1 - (Math.abs(row + 0.5) / tall) ** 2) ** 0.5;
+      box(pen, fill, Math.round(x - reach), y + row, Math.round(reach * 2), 1);
     }
   }
   pen.globalAlpha = 1;
 }
 
-/** A light's long mark on a wet road. It starts whole at the light and breaks as it comes nearer. */
+/** A light's long mark on a wet road: a full core in a weaker edge, falling off in flat steps. */
 export function mark(
   pen: Pen,
   color: Rgb,
@@ -92,17 +83,15 @@ export function mark(
   power: number,
 ) {
   const fill = rgb(color);
-  for (const { row, thick, tone, slip, wide } of lines(Math.ceil(length), Math.round(half))) {
-    const reach = half * 0.6 * wide;
-    pen.globalAlpha = Math.min(1, power * 1.1) * tone;
-    box(
-      pen,
-      fill,
-      Math.round(x - reach + slip),
-      top + row,
-      Math.max(2, Math.round(reach * 2)),
-      thick,
-    );
+  for (const { row, thick, tone, wide } of stepsDown(Math.ceil(length))) {
+    for (const [part, share] of [
+      [0.85, 0.4],
+      [0.45, 0.7],
+    ] as const) {
+      const reach = Math.max(1, Math.round(half * part * wide));
+      pen.globalAlpha = Math.min(1, power * 1.1) * tone * share;
+      box(pen, fill, Math.round(x) - reach, top + row, reach * 2, thick);
+    }
   }
   pen.globalAlpha = 1;
 }

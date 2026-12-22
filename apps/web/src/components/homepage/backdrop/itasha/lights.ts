@@ -1,4 +1,4 @@
-import { lines, mixed, ripples } from "../../mix";
+import { mixed, stepsDown } from "../../mix";
 import { sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { TURNS, VIEW } from "./cars";
@@ -15,8 +15,8 @@ export type Light = {
   /** Lies on the road, from the tyres down. Its first row is `rise` above them. */
   readonly road: HTMLCanvasElement;
   readonly rise: number;
-  /** Which line of the reflection each row under `rise` moves with, when it is drawn in lines. */
-  readonly line: readonly number[] | undefined;
+  /** Which step of the reflection each row under `rise` moves with, when it is drawn in steps. */
+  readonly step: readonly number[] | undefined;
   readonly air: HTMLCanvasElement;
   readonly brakeRoad: HTMLCanvasElement;
   readonly brakeAir: HTMLCanvasElement;
@@ -40,10 +40,12 @@ function mirror(pen: Pen, garage: Garage, car: Car, x: number, y: number, depth:
   own.scale(1, -1);
   drawCarOn(own, garage, car, 0, 0);
   const image = own.getImageData(0, 0, car.width, car.height);
-  const rows = mixed() ? ripples(depth) : undefined;
+  const rows = mixed()
+    ? stepsDown(depth).flatMap(({ thick, tone }) => Array.from({ length: thick }, () => tone))
+    : undefined;
   for (let at = 3; at < image.data.length; at += 4) {
     const row = Math.floor(at / 4 / car.width);
-    const share = rows ? (rows[row]?.tone ?? 0) * 0.8 : 0.62 * (1 - row / car.height) ** 1.1;
+    const share = rows ? (rows[row] ?? 0) * 0.7 : 0.62 * (1 - row / car.height) ** 1.1;
     image.data[at] = (image.data[at] ?? 0) * share;
   }
   const flipped = sheet(car.width, car.height);
@@ -74,9 +76,9 @@ function flatLightOf(garage: Garage, car: Car, depth: number): Light {
   ];
 
   mirror(road, garage, car, reach, rise, depth);
-  pool(road, car.tube, reach + car.width / 2, Math.round(rise * 0.7), car.width * 0.5, 30 * size);
+  pool(road, car.tube, reach + car.width / 2, Math.round(rise * 0.7), car.width * 0.54, 17 * size);
   const ahead = reach + car.nose + reach * 0.44;
-  pool(road, WHITE, ahead, rise + Math.round(5 * size), reach * 0.4, 17 * size, 0.8);
+  pool(road, WHITE, ahead, rise + Math.round(5 * size), reach * 0.42, 7 * size, 0.7);
   mark(road, WHITE, head + 4, rise, 15 * size, depth, 0.95);
   mark(road, RED, tail, rise, 12 * size, depth, 0.75);
 
@@ -98,9 +100,7 @@ function flatLightOf(garage: Garage, car: Car, depth: number): Light {
   return {
     reach,
     rise,
-    line: lines(depth).flatMap(({ row }, i, all) =>
-      Array.from({ length: (all[i + 1]?.row ?? depth) - row }, () => i),
-    ),
+    step: stepsDown(depth).flatMap(({ thick }, i) => Array.from({ length: thick }, () => i)),
     road: road.canvas,
     air: air.canvas,
     brakeRoad: brakeRoad.canvas,
@@ -157,7 +157,7 @@ function lightOf(garage: Garage, car: Car, depth: number): Light {
   return {
     reach,
     rise,
-    line: undefined,
+    step: undefined,
     road: road.canvas,
     air: air.canvas,
     brakeRoad: brakeRoad.canvas,

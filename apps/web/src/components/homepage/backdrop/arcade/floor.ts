@@ -1,5 +1,5 @@
-import { lines, mixed } from "../../mix";
-import type { Line } from "../../mix";
+import { mixed, stepsDown } from "../../mix";
+import type { Step } from "../../mix";
 import { sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Hall } from "./layout";
@@ -7,16 +7,18 @@ import { Print } from "./print";
 import { dither } from "./shapes";
 
 const LEVELS = 5;
-/** Half the width of a screen's reflection, in dots. */
-const HALF = 24;
-/** By day the lines need more ink than a haze did. */
-const MIN = 1;
+/** In the mix a screen lies on the floor in layers, from the outside in. */
+const LAYERS = [
+  { half: 24, share: 0.3 },
+  { half: 19, share: 0.3 },
+  { half: 12, share: 0.45 },
+] as const;
 
 /** The light of the screens on the polished floor in front of them. */
 export class Floor {
   readonly #pen: Pen;
   readonly #polish: HTMLCanvasElement | undefined;
-  readonly #lines: readonly Line[];
+  readonly #steps: readonly Step[];
   readonly #haze = new Print(3, 3);
   readonly #streaks = new Print(9, 5);
   readonly #strength: number;
@@ -24,7 +26,7 @@ export class Floor {
   constructor({ width, height, base }: Hall, strength: number) {
     const depth = height - base;
     this.#pen = sheet(width, depth);
-    this.#lines = mixed() ? lines(depth) : [];
+    this.#steps = mixed() ? stepsDown(depth) : [];
     this.#polish = mixed()
       ? undefined
       : dither(
@@ -45,7 +47,7 @@ export class Floor {
   /** Lays one screen on the floor, upside down and pulled long. */
   add(screen: HTMLCanvasElement, lamp: string, middle: number, spread = 1): void {
     if (!this.#polish) {
-      this.#addLines(screen, lamp, middle, spread);
+      this.#addSteps(screen, lamp, middle, spread);
       return;
     }
     const pen = this.#pen;
@@ -64,19 +66,22 @@ export class Floor {
     pen.restore();
   }
 
-  /** Lays one screen on the floor as level lines. The line at the machine's foot shows its bottom. */
-  #addLines(screen: HTMLCanvasElement, lamp: string, middle: number, spread: number): void {
+  /** Lays one screen on the floor in flat steps. The core takes on what the screen shows. */
+  #addSteps(screen: HTMLCanvasElement, lamp: string, middle: number, spread: number): void {
     const pen = this.#pen;
-    const print = this.#streaks.take(screen, lamp);
-    const depth = pen.canvas.height;
+    const print = this.#haze.take(screen, lamp);
     pen.save();
     pen.imageSmoothingEnabled = false;
     pen.globalCompositeOperation = "lighter";
-    for (const { row, thick, tone, slip, wide } of this.#lines) {
-      const half = Math.round(HALF * spread * wide);
-      const from = Math.min(print.height - 1, Math.floor((1 - row / depth) * print.height));
-      pen.globalAlpha = Math.min(1, tone * Math.max(MIN, this.#strength * 1.25));
-      pen.drawImage(print, 1, from, print.width - 2, 1, middle - half + slip, row, half * 2, thick);
+    pen.fillStyle = lamp;
+    for (const { row, thick, tone, wide } of this.#steps) {
+      for (const { half, share } of LAYERS) {
+        const reach = Math.round(half * spread * wide);
+        pen.globalAlpha = Math.min(1, tone * share * this.#strength);
+        pen.fillRect(middle - reach, row, reach * 2, thick);
+        if (half === LAYERS[2].half)
+          pen.drawImage(print, 2, 1, 1, 1, middle - reach, row, reach * 2, thick);
+      }
     }
     pen.restore();
   }

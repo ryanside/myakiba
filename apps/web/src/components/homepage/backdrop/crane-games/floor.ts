@@ -1,4 +1,4 @@
-import { lines, mixed } from "../../mix";
+import { mixed, stepsDown } from "../../mix";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Palette } from "./palette";
@@ -39,7 +39,7 @@ export function drawFloor(
   }
   const lit = pen.getImageData(0, glass, width, tall).data;
   if (mixed()) {
-    layLines(pen, palette, lit, width, from, deep, tall);
+    layCases(pen, palette, lit, width, from, deep, tall);
     box(pen, palette.ink, 0, from, width, 1);
     return;
   }
@@ -63,13 +63,36 @@ export function drawFloor(
   box(pen, palette.ink, 0, from, width, 1);
 }
 
-/** How many dots of a line share one colour. */
-const PIECE = 6;
 /** What is darker than this gives no light: the posts between two cases. */
 const DIM = 46;
+/** A lit part of the row narrower than this is a gap between two things, not a case. */
+const NARROW = 8;
 
-/** Each case lies on the tiles as level lines, which hold the colours that stand above them. */
-function layLines(
+type Case = { readonly left: number; readonly right: number };
+
+/** The lit cases of the row, told apart by the dark posts between them. */
+function casesIn(lit: Uint8ClampedArray, width: number, tall: number): readonly Case[] {
+  const cases: Case[] = [];
+  let left = 0;
+  // The column past the edge gives no light, so it ends the last case.
+  for (let x = 0; x <= width; x++) {
+    let sum = 0;
+    for (let y = 0; y < (x < width ? tall : 0); y++) {
+      const spot = (y * width + x) * 4;
+      sum += Math.max(lit[spot] ?? 0, lit[spot + 1] ?? 0, lit[spot + 2] ?? 0);
+    }
+    if (sum / tall >= DIM) continue;
+    if (x - left >= NARROW) cases.push({ left, right: x });
+    left = x + 1;
+  }
+  return cases;
+}
+
+/**
+ * Each case lies on the tiles as one solid shape, in flat steps of the colours above it. What is
+ * colourful counts for more than the white of the case, or every step would be grey.
+ */
+function layCases(
   pen: Pen,
   palette: Palette,
   lit: Uint8ClampedArray,
@@ -79,21 +102,37 @@ function layLines(
   tall: number,
 ) {
   const shine = Math.min(1, palette.shine * 1.5);
-  for (const { row, thick, tone, slip } of lines(deep, 4)) {
-    const up = Math.floor((1 - (row + 1) / deep) * (tall - STREAK));
-    pen.globalAlpha = shine * tone;
-    for (let x = 0; x < width; x += PIECE) {
+  for (const { left, right } of casesIn(lit, width, tall)) {
+    for (const { row, thick, tone, wide } of stepsDown(deep)) {
+      const up = Math.floor((1 - (row + thick) / deep) * tall);
       const sum = [0, 0, 0];
-      const end = Math.min(width, x + PIECE);
-      for (let at = x; at < end; at++) {
-        for (let down = 0; down < STREAK; down++) {
-          const spot = ((up + down) * width + at) * 4;
-          for (const c of sum.keys()) sum[c] = (sum[c] ?? 0) + (lit[spot + c] ?? 0);
+      let count = 0;
+      for (let y = up; y < Math.min(tall, up + Math.max(STREAK, thick)); y++) {
+        for (let x = left; x < right; x++) {
+          const spot = (y * width + x) * 4;
+          const [r = 0, g = 0, b = 0] = lit.subarray(spot, spot + 3);
+          const weight = 8 + Math.max(r, g, b) - Math.min(r, g, b);
+          for (const [c, light] of [r, g, b].entries()) sum[c] = (sum[c] ?? 0) + light * weight;
+          count += weight;
         }
       }
-      const [r = 0, g = 0, b = 0] = sum.map((all) => Math.round(all / (end - x) / STREAK));
-      if (Math.max(r, g, b) < DIM) continue;
-      box(pen, `rgb(${r} ${g} ${b})`, x + slip, from + 2 + row, end - x, thick);
+      const [r = 0, g = 0, b = 0] = sum.map((all) => Math.round(all / Math.max(1, count)));
+      const middle = (left + right) / 2;
+      for (const [part, share] of [
+        [1, 0.5],
+        [0.72, 0.6],
+      ] as const) {
+        const half = ((right - left) / 2) * part * wide;
+        pen.globalAlpha = shine * tone * share;
+        box(
+          pen,
+          `rgb(${r} ${g} ${b})`,
+          Math.round(middle - half),
+          from + 1 + row,
+          Math.round(half * 2),
+          thick,
+        );
+      }
     }
   }
   pen.globalAlpha = 1;

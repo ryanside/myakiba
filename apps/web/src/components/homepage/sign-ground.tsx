@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { bayer, CATCH_MS, catchLevel, pack } from "@/components/homepage/dither";
-import { skyline } from "@/components/homepage/skyline";
 import { useVariant } from "@/components/homepage/variants";
 import { useMotionPreference } from "@/hooks/use-appearance";
 
@@ -87,8 +86,6 @@ const SIGNS = {
 
 export type SignColor = keyof typeof SIGNS;
 
-const COLORS = Object.keys(SIGNS);
-
 const DOT = 3;
 
 /** How near the heart a dot is, from 0 at the far edge to 1. The light stands low and to the sides. */
@@ -116,36 +113,33 @@ function paintGround(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) 
   context.putImageData(frame, 0, 0);
 }
 
-/**
- * The ground as a town in three flat tones: the sky, a far row of buildings that looks over the
- * tile's window, and a near row at its foot. The rows light up one after the other.
- */
-function paintTown(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number, seed: number) {
+/** How many flat tones the ground has from its far edge to its heart. */
+const TONES = 7;
+
+/** The tone this share of the way from the far edge to the heart. */
+function toneAt([far, body, heart]: Ramp, share: number): number {
+  const [from, to, along] = share < 0.5 ? [far, body, share * 2] : [body, heart, share * 2 - 1];
+  const [r, g, b] = [0, 1, 2].map((c) =>
+    Math.round((from[c] ?? 0) + ((to[c] ?? 0) - (from[c] ?? 0)) * along),
+  );
+  return pack(r ?? 0, g ?? 0, b ?? 0, 255);
+}
+
+/** The same light in flat bands. It comes on from its heart outwards, one band at a time. */
+function paintBands(canvas: HTMLCanvasElement, ramp: Ramp, brightness: number) {
   const context = canvas.getContext("2d");
   if (!context || canvas.width === 0 || canvas.height === 0) return;
   const { width, height } = canvas;
-  const [far, body, heart] = ramp.map(([r, g, b]) => `rgb(${r} ${g} ${b})`);
-  const size = Math.min(1, height / 150);
-  const row = (from: number, least: number, most: number) =>
-    skyline(width, {
-      seed: seed * 97 + from,
-      wide: [Math.round(9 + 5 * size), Math.round(18 + 14 * size)],
-      high: (at) => {
-        const side = Math.abs(at - 0.5) * 2;
-        return [height * (least + 0.05 * side), height * (most + 0.05 * side)];
-      },
-    });
-  context.clearRect(0, 0, width, height);
-  const rows = [
-    { tone: far, heights: new Int16Array(width).fill(height), after: 0 },
-    { tone: body, heights: row(11, 0.66, 0.99), after: 0.3 },
-    { tone: heart, heights: row(29, 0.2, 0.36), after: 0.7 },
-  ];
-  for (const { tone, heights, after } of rows) {
-    if (brightness <= after || tone === undefined) continue;
-    context.fillStyle = tone;
-    for (const [x, high] of heights.entries()) context.fillRect(x, height - high, 1, high);
+  const frame = new ImageData(width, height);
+  const pixels = new Uint32Array(frame.data.buffer);
+  const tones = Array.from({ length: TONES }, (_, i) => toneAt(ramp, i / (TONES - 1)));
+  const dark = Math.round((1 - brightness) * TONES);
+  for (let at = 0; at < pixels.length; at++) {
+    const near = nearness((at % width) / width, Math.floor(at / width) / height);
+    const band = Math.min(TONES - 1, Math.floor(near * TONES));
+    if (band >= dark) pixels[at] = tones[band] ?? 0;
   }
+  context.putImageData(frame, 0, 0);
 }
 
 /** A tile's ground, lit by one of the street's signs. It comes on when the tile is first seen. */
@@ -164,7 +158,7 @@ export function SignGround({ color }: { readonly color: SignColor }) {
       request = 0;
       const elapsed = performance.now() - since;
       const ramp = SIGNS[color][root.classList.contains("dark") ? "dark" : "light"];
-      if (mix) paintTown(canvas, ramp, catchLevel(elapsed), COLORS.indexOf(color) + 1);
+      if (mix) paintBands(canvas, ramp, catchLevel(elapsed));
       else paintGround(canvas, ramp, catchLevel(elapsed));
       if (elapsed >= 0 && elapsed < CATCH_MS) request = requestAnimationFrame(draw);
     };

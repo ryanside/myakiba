@@ -1,3 +1,4 @@
+import { pack } from "@/components/homepage/dither";
 import type { Compose } from "./picture";
 import { hangLight } from "./rays-light";
 import { packRgb } from "./stage";
@@ -5,8 +6,10 @@ import type { Spot } from "./stage";
 import { LETTER_COLORS, readWordmark } from "./wordmark";
 import type { Wordmark } from "./wordmark";
 
-/** The share of the ground under the wordmark where the rays are broken into lines. */
-const BROKEN = 0.6;
+/** The light gets weaker in these flat steps, each one an arc around the lamp. */
+const STEPS = [1, 0.8, 0.6, 0.42, 0.26, 0.13] as const;
+/** How much less the arcs count the way across than the way down, so they lie flat. */
+const FLAT = 0.42;
 
 type Run = { readonly y: number; readonly from: number; readonly to: number };
 
@@ -26,17 +29,7 @@ function outlines({ mask, cuts }: Wordmark, width: number): readonly (readonly R
   });
 }
 
-/** One for a row the rays colour. Each line is a dot thinner than the one over it, down to one dot. */
-function litRows(height: number, broken: number): Uint8Array {
-  const pitch = Math.max(4, Math.round(0.5 + Math.sqrt(broken + 0.25)));
-  const breaks = height - pitch * (pitch - 1) - Math.round(pitch * 0.6);
-  return Uint8Array.from({ length: height }, (_, y) => {
-    const down = y - breaks;
-    return Number(down < 0 || down % pitch > Math.floor(down / pitch));
-  });
-}
-
-/** The rays as clean flat colour that breaks into level lines, thinner and thinner. */
+/** The rays as clean flat colour that falls off in arcs around the lamp. */
 export const composeMix: Compose = (surface, canvas) => {
   const { width, height, pixels, dark } = surface;
   const word = readWordmark(surface, canvas);
@@ -58,7 +51,9 @@ export const composeMix: Compose = (surface, canvas) => {
   const hang = hangLight(width, height, word.bottom - word.top);
   const letterRuns = outlines(word, width);
 
-  const lit = litRows(height, (height - foot) * BROKEN);
+  const weaker = LETTER_COLORS.map(([r, g, b]) =>
+    STEPS.map((step) => pack(r, g, b, Math.round(step * 255))),
+  );
 
   /** How far up the ray from a dot to the light meets a letter, or -1. */
   const meet = (x: number, y: number, light: Spot): number => {
@@ -97,16 +92,21 @@ export const composeMix: Compose = (surface, canvas) => {
       return { from, to };
     });
     const under = letters[Math.max(0, Math.min(width - 1, Math.floor(light.x)))] ?? 0;
+    const near = foot + (height - foot) * 0.12 - light.y;
+    const far = height - light.y;
     for (let y = foot; y < height; y++) {
-      if (lit[y] === 0) continue;
       const down = y + 0.5 - light.y;
+      const stepAt = (x: number) =>
+        Math.floor(((Math.hypot((x - light.x) * FLAT, down) - near) / (far - near)) * STEPS.length);
       // A ray further out was met later, so it lies over the one inside it.
       const lay = (i: number) => {
         const ray = rays[i];
         if (!ray) return;
         const a = Math.max(0, Math.round(light.x + ray.from * down));
         const b = Math.min(width, Math.round(light.x + ray.to * down));
-        if (b > a) pixels.fill(inks[i] ?? 0, y * width + a, y * width + b);
+        for (let x = a; x < b; x++) {
+          pixels[y * width + x] = weaker[i]?.[Math.max(0, stepAt(x))] ?? 0;
+        }
       };
       for (let i = under; i >= 0; i--) lay(i);
       for (let i = under + 1; i < inks.length; i++) lay(i);
