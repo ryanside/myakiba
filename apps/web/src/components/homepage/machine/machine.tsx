@@ -5,6 +5,7 @@ import { PIXEL } from "../backdrop/capsules/scene";
 import type { Box } from "../backdrop/capsules/scene";
 import { TOYS } from "../backdrop/capsules/toys";
 import "./machine.css";
+import { useVariant } from "../variants";
 import { planMachine } from "./plan";
 import type { Plan } from "./plan";
 import { canTurn } from "./rules";
@@ -64,6 +65,7 @@ function Fittings({ plan }: { readonly plan: Plan }) {
   const hatch = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState<Show | null>(null);
   const visit = useVisit();
+  const effect = useVariant("effect");
   const rests = !canTurn(visit);
   const result = resultOf(visit);
   const count =
@@ -82,7 +84,7 @@ function Fittings({ plan }: { readonly plan: Plan }) {
   return (
     <>
       <Suspense fallback={null}>
-        <Cabinet plan={plan} hatch={hatch} onShow={setShow} />
+        <Cabinet key={effect} plan={plan} hatch={hatch} onShow={setShow} />
       </Suspense>
       <div className="machine-caption" style={over(plan.caption)}>
         <p aria-live="polite">{result}</p>

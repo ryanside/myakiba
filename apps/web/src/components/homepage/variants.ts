@@ -2,6 +2,10 @@ import { useSyncExternalStore } from "react";
 
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
+  effect: [
+    { key: "dither", name: "Dither (now)", ready: true },
+    { key: "mix", name: "Full mix (new)", ready: true },
+  ],
   hero: [
     { key: "street", name: "Baseline", ready: true },
     { key: "a", name: "A · Corner in the rain", ready: true },
@@ -21,7 +25,7 @@ export type VariantKey<K extends VariantKind> = (typeof VARIANTS)[K][number]["ke
 
 const CHOSEN = "home:variant";
 
-function read<K extends VariantKind>(kind: K): VariantKey<K> {
+export function variantNow<K extends VariantKind>(kind: K): VariantKey<K> {
   const asked = new URLSearchParams(window.location.search).get(kind);
   const options: readonly { readonly key: VariantKey<K> }[] = VARIANTS[kind];
   const [first] = VARIANTS[kind];
@@ -38,7 +42,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 export const useVariant = <K extends VariantKind>(kind: K): VariantKey<K> =>
-  useSyncExternalStore(subscribe, () => read(kind));
+  useSyncExternalStore(subscribe, () => variantNow(kind));
 
 /** Shows a variant now and keeps it in the address, so a reload or a shared link shows it too. */
 export function chooseVariant(kind: VariantKind, key: string): void {

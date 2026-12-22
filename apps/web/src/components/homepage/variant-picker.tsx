@@ -45,7 +45,7 @@ function Row({
 const jump = (top: number) => () =>
   requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
 
-/** Temporary: switches the hero and the footer between their candidates. */
+/** Temporary: switches the hero, the footer and the effect between their candidates. */
 export function VariantPicker() {
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
@@ -59,6 +59,7 @@ export function VariantPicker() {
     >
       {open ? (
         <div className="mb-2 flex flex-col gap-3 pt-1">
+          <Row kind="effect" label="Effect" onChoose={() => {}} />
           <Row kind="hero" label="Hero" onChoose={jump(0)} />
           <Row kind="footer" label="Footer" onChoose={jump(1e6)} />
         </div>
