@@ -6,12 +6,8 @@ import type { Painter } from "./painter";
 import { themeNow } from "./palette";
 import { STEP } from "./physics";
 import { PIXEL } from "./scene";
-import { makeShelfScene } from "./shelf-scene";
 import type { Box, Layout, Scene } from "./scene";
 import type { Look } from "./sprite";
-
-/** Standing on a section's windows, or heaped up under the closing words. */
-export type CapsulesPlace = "section" | "closing";
 
 /** The capsules that the machine has dropped so far on this page. */
 export type Won = () => readonly Look[];
@@ -38,26 +34,18 @@ function readLayout(section: HTMLElement): Layout {
     return [...range.getClientRects()];
   });
   const hatch = document.querySelector("[data-hatch]")?.getBoundingClientRect();
-  const boxes = (selector: string) =>
-    [...section.querySelectorAll(selector)]
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width > 0)
-      .map(place);
   return {
     width: Math.ceil(section.clientWidth / PIXEL),
     height: Math.floor(section.clientHeight / PIXEL),
-    shelves: boxes("[data-shelf]"),
-    captions: boxes("[data-shelf] ~ figcaption"),
     words: words.map(place),
     hatch: hatch ? (hatch.left + hatch.right - home.left * 2) / 2 / PIXEL : null,
   };
 }
 
-/** Runs the capsules behind one section until the returned function is called. */
+/** Runs the heap behind the closing words until the returned function is called. */
 export function runStage(
   canvas: HTMLCanvasElement,
   section: HTMLElement,
-  place: CapsulesPlace,
   still: boolean,
   won: Won,
 ): () => void {
@@ -109,8 +97,7 @@ export function runStage(
     if (!scene?.fit(layout)) {
       const coming = delivery && isExpecting() ? [delivery.look] : [];
       delivery = null;
-      const heaped = () => makeClosingScene(layout, [...new Set([...won(), ...coming])]);
-      scene = place === "closing" ? heaped() : makeShelfScene(layout);
+      scene = makeClosingScene(layout, [...new Set([...won(), ...coming])]);
     }
     canvas.width = layout.width;
     canvas.height = layout.height;
@@ -166,34 +153,31 @@ export function runStage(
     paint();
   });
 
-  const disconnect =
-    place === "closing"
-      ? connectHeap({
-          receive(look, { x, y, angle }) {
-            const inner = scene;
-            const home = canvas.getBoundingClientRect();
-            const from = { x: x - home.left / PIXEL, y: y - home.top / PIXEL, angle };
-            const at = inner?.heap?.receive(look, from);
-            if (!at) return ARRIVED;
-            delivery = { look, at };
-            start();
-            return {
-              // A new scene shows the capsule open from the start.
-              stage: () => (scene === inner ? at.stage() : "open"),
-              spot() {
-                const spot = scene === inner ? at.spot() : null;
-                const { left, top } = canvas.getBoundingClientRect();
-                return spot && { ...spot, x: spot.x + left / PIXEL, y: spot.y + top / PIXEL };
-              },
-            };
-          },
-          place(look) {
-            scene?.heap?.place(look);
-            painter = makePainter(canvas, themeNow());
-            paint();
-          },
-        })
-      : null;
+  const disconnect = connectHeap({
+    receive(look, { x, y, angle }) {
+      const inner = scene;
+      const home = canvas.getBoundingClientRect();
+      const from = { x: x - home.left / PIXEL, y: y - home.top / PIXEL, angle };
+      const at = inner?.heap?.receive(look, from);
+      if (!at) return ARRIVED;
+      delivery = { look, at };
+      start();
+      return {
+        // A new scene shows the capsule open from the start.
+        stage: () => (scene === inner ? at.stage() : "open"),
+        spot() {
+          const spot = scene === inner ? at.spot() : null;
+          const { left, top } = canvas.getBoundingClientRect();
+          return spot && { ...spot, x: spot.x + left / PIXEL, y: spot.y + top / PIXEL };
+        },
+      };
+    },
+    place(look) {
+      scene?.heap?.place(look);
+      painter = makePainter(canvas, themeNow());
+      paint();
+    },
+  });
 
   approaching.observe(section);
   resized.observe(section);
@@ -201,19 +185,17 @@ export function runStage(
   themed.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   const listening = new AbortController();
   const { signal } = listening;
-  if (place === "closing") {
-    window.addEventListener("pointermove", onMove, { signal, passive: true });
-    window.addEventListener("pointerdown", onMove, { signal, passive: true });
-    window.addEventListener("pointerup", onLift, { signal, passive: true });
-    window.addEventListener("pointercancel", onLift, { signal, passive: true });
-    document.documentElement.addEventListener("pointerleave", onLift, { signal });
-    window.addEventListener("scroll", onScroll, { signal, passive: true });
-  }
+  window.addEventListener("pointermove", onMove, { signal, passive: true });
+  window.addEventListener("pointerdown", onMove, { signal, passive: true });
+  window.addEventListener("pointerup", onLift, { signal, passive: true });
+  window.addEventListener("pointercancel", onLift, { signal, passive: true });
+  document.documentElement.addEventListener("pointerleave", onLift, { signal });
+  window.addEventListener("scroll", onScroll, { signal, passive: true });
 
   return () => {
     cancelAnimationFrame(frame);
     listening.abort();
-    disconnect?.();
+    disconnect();
     approaching.disconnect();
     seen.disconnect();
     resized.disconnect();

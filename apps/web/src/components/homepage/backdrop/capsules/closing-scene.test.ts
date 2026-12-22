@@ -7,8 +7,6 @@ import type { Look } from "./sprite";
 const DESKTOP: Layout = {
   width: 720,
   height: 364,
-  shelves: [],
-  captions: [],
   words: [
     { left: 242, top: 58, right: 478, bottom: 116 },
     { left: 293, top: 129, right: 426, bottom: 149 },

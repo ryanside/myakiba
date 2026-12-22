@@ -13,7 +13,7 @@ export function Closing() {
       className="home-section isolate overflow-hidden pt-20 pb-[clamp(22rem,30vw,34rem)] md:pt-28"
     >
       <Backdrop>
-        <Capsules place="closing" won={capsulesWon} />
+        <Capsules won={capsulesWon} />
       </Backdrop>
       <div className="flex flex-col items-center px-6 text-center">
         <h2

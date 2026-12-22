@@ -18,9 +18,6 @@ export type Box = {
 export type Layout = {
   readonly width: number;
   readonly height: number;
-  /** The windows, which capsules stand on and lean against. */
-  readonly shelves: readonly Box[];
-  readonly captions: readonly Box[];
   /** The words and buttons, which capsules keep clear of. */
   readonly words: readonly Box[];
   /** Where the machine above lets its capsules in. */

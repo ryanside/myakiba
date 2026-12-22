@@ -122,7 +122,7 @@ export default function FAQsSection() {
           <Accordion defaultValue={openedFromLink()}>
             {FAQ_ITEMS.map((item) => (
               <AccordionItem key={item.id} id={item.id} value={item.id} className="scroll-mt-16">
-                <AccordionTrigger className="cursor-pointer py-4 text-base">
+                <AccordionTrigger className="cursor-pointer py-4 text-base **:data-[slot=accordion-trigger-icon]:mt-1">
                   {item.question}
                 </AccordionTrigger>
                 <AccordionContent>
