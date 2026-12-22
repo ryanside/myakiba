@@ -1,13 +1,12 @@
 import { DOOR } from "./car";
 import { GOODS } from "./palette";
-import type { Figure, Pose, Stride, Wardrobe } from "./people";
+import type { Figure } from "./people";
 import type { Pen } from "./pixels";
-import { columnsOf } from "./platform";
 import type { Platform } from "./platform";
 import { ARRIVE, CYCLE, DWELL, smooth } from "./timetable";
+import type { Pose, Wardrobe } from "./wardrobe";
 
-const PACE = 38;
-const STEP = 0.17;
+const PACE = 27;
 const BOARDING = 1.5;
 /** The share of boarding spent on the platform. The rest is inside the train. */
 const THRESHOLD = 0.69;
@@ -27,7 +26,7 @@ type Waiting = {
 
 const QUEUE: readonly Waiting[] = [
   { figure: "shopper", door: 0, aside: -15, boards: 1.6 },
-  { figure: "child", door: 0, aside: 3, boards: 2.1 },
+  { figure: "child", door: 0, aside: 3, boards: 2.8 },
   { figure: "plush", door: 2, aside: -2, boards: 1.7 },
   { figure: "backpack", door: 2, aside: 16 },
   { figure: "tote", door: 3, aside: -17 },
@@ -49,7 +48,6 @@ const ALIGHTING: readonly Alighting[] = [
 ];
 
 const goodsAt = (index: number) => GOODS[index % GOODS.length] ?? GOODS[0];
-const strideAt = (time: number): Stride => (Math.floor(time / STEP) % 2 === 0 ? 1 : 2);
 
 /** Draws the part of a person that shows through an open door. */
 function inDoorway(pen: Pen, door: number, edge: number, draw: () => void) {
@@ -86,7 +84,7 @@ export class Crowd {
   constructor(platform: Platform, wardrobe: Wardrobe, doors: readonly number[]) {
     this.#platform = platform;
     this.#wardrobe = wardrobe;
-    const taken = [...columnsOf(platform)];
+    const taken = [...platform.columns];
     this.#waiting = QUEUE.flatMap((person) => {
       const at = doors[person.door];
       if (at === undefined || at < 0) return [];
@@ -103,10 +101,14 @@ export class Crowd {
   draw(pen: Pen, time: number, round: number) {
     const { width, height } = this.#platform;
     pen.clearRect(0, 0, width, height);
-    for (const [i, person] of this.#waiting.entries())
-      this.#drawWaiting(pen, person, i, time, round);
+    const inFront: (() => void)[] = [];
+    for (const [i, person] of this.#waiting.entries()) {
+      const walk = this.#drawWaiting(pen, person, i, time, round);
+      if (walk) inFront.push(walk);
+    }
+    for (const walk of inFront) walk();
     for (const [i, person] of this.#alighting.entries()) {
-      this.#drawAlighting(pen, person, goodsAt(i * 3 + 4 + round), time);
+      this.#drawAlighting(pen, person, goodsAt(i * 3 + 7 + round), time);
     }
   }
 
@@ -115,10 +117,10 @@ export class Crowd {
   }
 
   /** Someone between the waiting line and the inside of the train, `inward` from 0 to 1. */
-  #drawStep(pen: Pen, pose: Omit<Pose, "stride">, door: number, from: number, inward: number) {
+  #drawStep(pen: Pen, pose: Pose, door: number, from: number, inward: number) {
     const { edge } = this.#platform;
     const walk = Math.min(1, inward / THRESHOLD);
-    const stepping = { ...pose, stride: strideAt(inward * BOARDING) };
+    const stepping = { ...pose, walked: inward * BOARDING * PACE };
     if (walk < 1) {
       const feet = this.#line + (edge - this.#line) * walk;
       this.#wardrobe.draw(pen, stepping, from + (door - from) * smooth(walk), feet);
@@ -128,34 +130,39 @@ export class Crowd {
     inDoorway(pen, door, edge, () => this.#wardrobe.draw(pen, stepping, door + aside, edge));
   }
 
+  /** Returns the drawing of someone still on the way, who passes in front of those who stand. */
   #drawWaiting(
     pen: Pen,
     { figure, at, spot, boards }: Placed,
     i: number,
     time: number,
     round: number,
-  ) {
-    const standing = { figure, stride: 0, facing: "away" } as const;
+  ): (() => void) | undefined {
+    const standing = { figure, facing: "away" } as const;
     if (boards === undefined) {
       this.#wardrobe.draw(pen, { ...standing, goods: goodsAt(i) }, spot, this.#line);
-      return;
+      return undefined;
     }
     const comes = ARRIVE + DWELL + 1 + (i % 3) * 0.7;
     const inward = (time - ARRIVE - boards) / BOARDING;
-    if (time < comes && inward >= 1) return;
+    if (time < comes && inward >= 1) return undefined;
     const goods = goodsAt(i + 3 * (time < comes ? round : round + 1));
     if (time < comes && inward >= 0) {
       this.#drawStep(pen, { figure, goods, facing: "away" }, at, spot, inward);
-      return;
+      return undefined;
     }
     const { width } = this.#platform;
     const side = spot > width / 2 ? 1 : -1;
     const start = side > 0 ? width + 12 : -12;
     const walked = ((time - comes + CYCLE) % CYCLE) * PACE;
-    if (walked < Math.abs(spot - start)) {
-      const pose = { figure, goods, stride: strideAt(time), facing: "aside" } as const;
-      this.#wardrobe.draw(pen, pose, start - side * walked, this.#line);
-    } else this.#wardrobe.draw(pen, { ...standing, goods }, spot, this.#line);
+    const left = Math.abs(spot - start) - walked;
+    if (left <= 0) {
+      this.#wardrobe.draw(pen, { ...standing, goods }, spot, this.#line);
+      return undefined;
+    }
+    const pose = { figure, goods, walked, facing: side > 0 ? "left" : "right" } as const;
+    const feet = this.#line + Math.min(AISLE - LINE, left / 2);
+    return () => this.#wardrobe.draw(pen, pose, spot + side * left, feet);
   }
 
   #drawAlighting(
@@ -172,7 +179,7 @@ export class Crowd {
     }
     const walked = (out - 1) * BOARDING * PACE;
     const feet = this.#line + Math.min(AISLE - LINE, walked / 3);
-    const pose = { figure, goods, stride: strideAt(time), facing: "aside" } as const;
+    const pose = { figure, goods, walked, facing: side > 0 ? "right" : "left" } as const;
     this.#wardrobe.draw(pen, pose, at + side * (14 + walked), feet);
   }
 }

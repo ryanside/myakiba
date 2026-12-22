@@ -2,7 +2,13 @@
 export type Palette = {
   readonly page: string;
   readonly ink: string;
+  /** The outline of the canopy and its columns, quieter than the ink. */
+  readonly frame: string;
   readonly thin: string;
+  /** The town beyond the track, and its windows. */
+  readonly far: string;
+  readonly farLine: string;
+  readonly lamp: string;
   readonly pantograph: string;
   readonly steel: string;
   readonly steelLine: string;
@@ -35,7 +41,11 @@ export type Palette = {
 const LIGHT: Palette = {
   page: "#ffffff",
   ink: "#141414",
+  frame: "#2e2e2e",
   thin: "#7d7d7d",
+  far: "#f4f4f4",
+  farLine: "#eaeaea",
+  lamp: "#ffffff",
   pantograph: "#1c1c1c",
   steel: "#f1f1f1",
   steelLine: "#a6a6a6",
@@ -68,7 +78,11 @@ const LIGHT: Palette = {
 const DARK: Palette = {
   page: "#0a0a0a",
   ink: "#e9e9e9",
+  frame: "#8e8e8e",
   thin: "#7a7a7a",
+  far: "#151515",
+  farLine: "#202020",
+  lamp: "#fff8e2",
   pantograph: "#c4c4c4",
   steel: "#1b1b1b",
   steelLine: "#5b5b5b",
@@ -88,12 +102,12 @@ const DARK: Palette = {
   yellow: "#ffd400",
   yellowShade: "#dcae00",
   people: {
-    hair: "#1c1c1c",
+    hair: "#333333",
     skin: "#dedede",
-    coat: "#4d4d4d",
-    coatShade: "#353535",
-    legs: "#6e6e6e",
-    legsShade: "#8c8c8c",
+    coat: "#5c5c5c",
+    coatShade: "#424242",
+    legs: "#7c7c7c",
+    legsShade: "#9a9a9a",
     shoes: "#e4e4e4",
   },
 };

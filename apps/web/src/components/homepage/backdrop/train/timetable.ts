@@ -1,12 +1,12 @@
-/* The closing's loop, in seconds: the train comes in, stands with its doors open, and leaves. */
-export const ARRIVE = 7;
-export const DWELL = 7.5;
+/* The loop, in seconds: the train comes in, stands with its doors open, and leaves. */
+export const ARRIVE = 6;
+export const DWELL = 8.5;
 const DOORS = 0.8;
-const LEAVE = 8;
-const EMPTY = 2;
+const LEAVE = 9;
+const EMPTY = 1.5;
 export const CYCLE = ARRIVE + DWELL + LEAVE + EMPTY;
-/** The first look finds the nose of the train already half way across. */
-export const OPENING = 2.7;
+/** The first look finds the train most of the way in. */
+export const OPENING = 2.6;
 /** A still for people who asked for less motion: the train is in and its doors are open. */
 export const STILL = ARRIVE + 1.3;
 

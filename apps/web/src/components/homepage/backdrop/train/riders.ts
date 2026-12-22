@@ -1,5 +1,4 @@
 import type { Palette } from "./palette";
-import { GOODS } from "./palette";
 import { box } from "./pixels";
 import type { Pen } from "./pixels";
 
@@ -20,7 +19,11 @@ const pick = <T>(from: readonly [T, ...T[]], random: () => number): T =>
   from[Math.floor(random() * from.length)] ?? from[0];
 
 /** Seats people across a window `width` pixels wide. */
-export function seatRiders(width: number, random: () => number): readonly Rider[] {
+export function seatRiders(
+  width: number,
+  random: () => number,
+  nextColor: () => string,
+): readonly Rider[] {
   const riders: Rider[] = [];
   let x = 1 + Math.floor(random() * 7);
   while (x < width - 9) {
@@ -30,7 +33,7 @@ export function seatRiders(width: number, random: () => number): readonly Rider[
       x,
       pose,
       hair: pick(HAIR, random),
-      goods: carries ? { kind: pick(KINDS, random), color: pick(GOODS, random) } : undefined,
+      goods: carries ? { kind: pick(KINDS, random), color: nextColor() } : undefined,
     });
     x += (carries ? 15 : 10) + Math.floor(random() * 8);
   }
