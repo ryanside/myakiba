@@ -106,34 +106,6 @@
   }
 }
 
-.corner-rain {
-  display: none;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  mask: linear-gradient(transparent calc(64 * var(--dot)), #000 calc(125 * var(--dot)));
-
-  .dark & {
-    display: block;
-  }
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: calc(-96 * var(--dot)) 0 0;
-    background: var(--rain) 0 0 / calc(128 * var(--dot)) calc(96 * var(--dot));
-    image-rendering: pixelated;
-    animation: corner-rain 0.8s steps(24) infinite;
-  }
-}
-
-@keyframes corner-rain {
-  to {
-    transform: translateY(calc(96 * var(--dot)));
-  }
-}
-
-.corner[data-away] .corner-shiver,
-.corner[data-away] .corner-rain::before {
+.corner[data-away] .corner-shiver {
   animation-play-state: paused;
 }

@@ -3,7 +3,7 @@
 `day.webp`, `night.webp` and `night-off.webp` are pixel pictures made from the photos below. The
 photos were joined, cut out from their skies, regraded and reduced to 491 by 515 dots. Shop signs
 and billboards were painted over with the site's own toys and plain Japanese shop words. The road
-and its reflections are drawn from the picture above them. `rain.webp` uses no photo.
+and its reflections are drawn from the picture above them.
 
 The `*-mix.webp` pictures come from the same joined photos, with flat tones in place of dither. The two
 `*-road-mix.webp` files hold only the drawn reflections and stripes.

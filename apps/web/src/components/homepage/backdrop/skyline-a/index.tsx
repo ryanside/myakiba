@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 import day from "@/assets/homepage/skyline-a/day.webp";
 import nightOff from "@/assets/homepage/skyline-a/night-off.webp";
 import night from "@/assets/homepage/skyline-a/night.webp";
-import rain from "@/assets/homepage/skyline-a/rain.webp";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
@@ -15,7 +14,6 @@ const pictures = {
   "--day": `url(${day})`,
   "--night": `url(${night})`,
   "--off": `url(${nightOff})`,
-  "--rain": `url(${rain})`,
 } as CSSProperties;
 
 /** Each sign's place in the switched-off picture, in dots: left, top, right, bottom. */
@@ -47,8 +45,8 @@ function strike(sign: Element | undefined, delay: number) {
   sign?.animate(STUTTER, { duration: 620, delay });
 }
 
-/** The Sotokanda corner of Akihabara: a rainy night with its signs in the wet road, and the day
-    after the rain. */
+/** The Sotokanda corner of Akihabara: a night with its signs in the wet road, and the day
+    after. */
 export default function Skyline() {
   const ref = useRef<HTMLDivElement>(null);
   const { reduce } = useMotionPreference();
@@ -101,7 +99,6 @@ export default function Skyline() {
           <div className="corner-shiver" />
         </>
       )}
-      {!reduce && <div className="corner-rain" />}
     </div>
   );
 }
