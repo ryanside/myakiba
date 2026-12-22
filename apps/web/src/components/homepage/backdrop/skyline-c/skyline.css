@@ -1,0 +1,105 @@
+[data-hero="c"] {
+  --dot: 3px;
+  --overlap: 330px;
+  display: grid;
+  grid-template-rows: auto auto;
+
+  & [data-hero-app] {
+    margin-top: calc(188 * var(--dot) - var(--overlap));
+  }
+
+  & [data-backdrop] {
+    grid-row: 2;
+    overflow: visible;
+  }
+}
+
+.akiba-panorama {
+  position: absolute;
+  width: calc(880 * var(--dot));
+  height: min(calc(560 * var(--dot)), 100% + var(--overlap));
+  left: calc(50% - 440 * var(--dot));
+  top: calc(-1 * var(--overlap));
+  image-rendering: pixelated;
+  background: url("../../../../assets/homepage/skyline-c/day.png") center top / 100% auto no-repeat;
+  mask-image: linear-gradient(black calc(100% - 76px), transparent);
+}
+
+.dark .akiba-panorama {
+  background-image: url("../../../../assets/homepage/skyline-c/night.png");
+}
+
+@media (width > 2640px) {
+  [data-hero="c"] {
+    --dot: calc(100vw / 880);
+  }
+}
+@media (width < 1620px) and (resolution: 2dppx) {
+  [data-hero="c"] {
+    --dot: 2.5px;
+    --overlap: 270px;
+  }
+}
+@media (width < 1340px) {
+  [data-hero="c"] {
+    --dot: 2px;
+    --overlap: 192px;
+  }
+}
+@media (width < 870px) {
+  [data-hero="c"] {
+    --dot: 1px;
+    --overlap: 46px;
+  }
+}
+@media (640px <= width < 870px) and (resolution: 2dppx) {
+  [data-hero="c"] {
+    --dot: 1.5px;
+    --overlap: 135px;
+  }
+}
+@media (width < 500px) {
+  .akiba-panorama {
+    left: calc(50% - 333px);
+  }
+}
+
+.akiba-bridge {
+  position: absolute;
+  top: calc(157 * var(--dot));
+  left: calc(390 * var(--dot));
+  width: calc(101 * var(--dot));
+  height: calc(20 * var(--dot));
+  overflow: hidden;
+}
+
+.akiba-bridge::before {
+  content: "";
+  display: block;
+  width: calc(456 * var(--dot));
+  height: 100%;
+  transform: translateX(calc(-170 * var(--dot)));
+  background: url("../../../../assets/homepage/skyline-c/local.png") center / 100% 100% no-repeat;
+}
+
+.dark .akiba-bridge::before {
+  background-image: url("../../../../assets/homepage/skyline-c/last-train.png");
+}
+
+.akiba-bridge:not([data-still])::before {
+  animation: akiba-local 14s steps(557) -2s infinite paused;
+}
+
+.akiba-bridge[data-running]::before {
+  animation-play-state: running;
+}
+
+@keyframes akiba-local {
+  from {
+    transform: translateX(-100%);
+  }
+  75%,
+  to {
+    transform: translateX(calc(101 * var(--dot)));
+  }
+}
