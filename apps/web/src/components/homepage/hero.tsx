@@ -8,7 +8,6 @@ import { useVariant } from "@/components/homepage/variants";
 /** Temporary: the variant picker shows one of these until one is chosen. */
 const CANDIDATES = {
   a: lazy(() => import("@/components/homepage/backdrop/skyline-a")),
-  b: lazy(() => import("@/components/homepage/backdrop/skyline-b")),
   d: lazy(() => import("@/components/homepage/backdrop/skyline-d")),
 };
 

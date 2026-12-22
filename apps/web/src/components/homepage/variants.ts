@@ -8,7 +8,6 @@ export const VARIANTS = {
   ],
   hero: [
     { key: "a", short: "A", name: "A · Street corner" },
-    { key: "b", short: "B", name: "B · Wide skyline" },
     { key: "d", short: "D", name: "D · Baseline, finished" },
   ],
 } as const;
