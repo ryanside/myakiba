@@ -1,14 +1,12 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
 import { chooseVariant, useVariant, VARIANTS } from "./variants";
 import type { VariantKind } from "./variants";
 
-const OPTION =
-  "rounded-full px-3 py-1.5 text-left text-sm whitespace-nowrap color-motion focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-foreground aria-pressed:text-background disabled:text-muted-foreground/60 not-disabled:not-aria-pressed:hover:bg-muted";
+const CHIP =
+  "h-6 min-w-6 rounded-full px-1.5 text-xs color-motion focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-foreground aria-pressed:text-background not-aria-pressed:hover:bg-muted";
 
-function Row({
+function Choices({
   kind,
   label,
   onChoose,
@@ -19,25 +17,33 @@ function Row({
 }) {
   const chosen = useVariant(kind);
   return (
-    <fieldset className="flex min-w-0 flex-col gap-1">
-      <legend className="mb-1 px-3 text-xs text-muted-foreground">{label}</legend>
-      {VARIANTS[kind].map(({ key, name, ready }) => (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex items-center border-border sm:border-r sm:pr-1.5"
+    >
+      {kind === "effect" ? null : (
+        <span aria-hidden className="pr-1 pl-1.5 text-xs text-muted-foreground">
+          {label}
+        </span>
+      )}
+      {VARIANTS[kind].map(({ key, short, name }) => (
         <button
           key={key}
           type="button"
-          disabled={!ready}
+          title={name}
+          aria-label={name}
           aria-pressed={chosen === key}
           onClick={() => {
             chooseVariant(kind, key);
             onChoose();
           }}
-          className={OPTION}
+          className={CHIP}
         >
-          {name}
-          {ready ? null : " (being built)"}
+          {short}
         </button>
       ))}
-    </fieldset>
+    </div>
   );
 }
 
@@ -49,35 +55,38 @@ const jump = (top: number) => () =>
 export function VariantPicker() {
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
+  const other = resolvedTheme === "dark" ? "light" : "dark";
   return (
     <aside
       aria-label="Variant picker"
-      className={cn(
-        "fixed bottom-4 left-4 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/12",
-        open && "w-64",
-      )}
+      className="fixed bottom-2 left-2 z-50 flex items-start gap-1 rounded-2xl max-sm:flex-col sm:items-center bg-popover p-0.5 text-popover-foreground shadow-md ring-1 ring-foreground/12"
     >
       {open ? (
-        <div className="mb-2 flex flex-col gap-3 pt-1">
-          <Row kind="effect" label="Effect" onChoose={() => {}} />
-          <Row kind="hero" label="Hero" onChoose={jump(0)} />
-          <Row kind="footer" label="Footer" onChoose={jump(1e6)} />
-        </div>
-      ) : null}
-      <div className="flex gap-1">
-        <Button size="sm" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? "Hide" : "Variants"}
-        </Button>
-        {open ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+        <>
+          <Choices kind="effect" label="Effect" onChoose={() => {}} />
+          <Choices kind="hero" label="Hero" onChoose={jump(0)} />
+          <Choices kind="footer" label="Footer" onChoose={jump(1e6)} />
+          <button
+            type="button"
+            title={`Show ${other} mode`}
+            aria-label={`Show ${other} mode`}
+            onClick={() => setTheme(other)}
+            className={CHIP}
           >
-            {resolvedTheme === "dark" ? "Show light mode" : "Show dark mode"}
-          </Button>
-        ) : null}
-      </div>
+            {other === "dark" ? "☾" : "☀"}
+          </button>
+        </>
+      ) : null}
+      <button
+        type="button"
+        title={open ? "Hide the switcher" : "Show the switcher"}
+        aria-label={open ? "Hide the switcher" : "Show the switcher"}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={CHIP}
+      >
+        {open ? "×" : "⇄"}
+      </button>
     </aside>
   );
 }

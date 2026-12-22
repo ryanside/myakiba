@@ -3,19 +3,19 @@ import { useSyncExternalStore } from "react";
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
   effect: [
-    { key: "dither", name: "Dither (now)", ready: true },
-    { key: "mix", name: "Full mix (new)", ready: true },
+    { key: "dither", short: "Dither", name: "Dither (now)" },
+    { key: "mix", short: "Mix", name: "Full mix (new)" },
   ],
   hero: [
-    { key: "street", name: "Baseline", ready: true },
-    { key: "a", name: "A · Corner in the rain", ready: true },
-    { key: "b", name: "B · Wide skyline", ready: true },
-    { key: "d", name: "D · Baseline, finished", ready: true },
+    { key: "street", short: "Base", name: "Baseline" },
+    { key: "a", short: "A", name: "A · Corner in the rain" },
+    { key: "b", short: "B", name: "B · Wide skyline" },
+    { key: "d", short: "D", name: "D · Baseline, finished" },
   ],
   footer: [
-    { key: "a", name: "A · Shops close", ready: true },
-    { key: "b", name: "B · Ray of rainbow", ready: true },
-    { key: "c", name: "C · Last train", ready: true },
+    { key: "a", short: "A", name: "A · Shops close" },
+    { key: "b", short: "B", name: "B · Ray of rainbow" },
+    { key: "c", short: "C", name: "C · Last train" },
   ],
 } as const;
 
