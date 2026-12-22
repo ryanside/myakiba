@@ -1,23 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { scrollToTop } from "@/components/homepage/header";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
-import { Machine, Shelf } from "@/components/homepage/machine/machine";
-import "@/components/homepage/machine/machine.css";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 
-/** The front of the capsule machine that the closing section's heap lies in. */
+const LINK = "text-sm text-muted-foreground color-motion hover:text-foreground";
+
 export function HomeFooter() {
   return (
-    <footer className="machine">
-      <div className="machine-rim" />
-      <div className="home-frame machine-front">
-        <Machine />
-        <Shelf />
-        <Link to="/" aria-label="myakiba home" onClick={scrollToTop} className="machine-sign">
-          <MyAkibaLogo size="full" />
-        </Link>
-        <p className="machine-maker text-sm text-muted-foreground">
-          <span>
+    <footer className="bg-background">
+      <div className="home-frame flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-1.5 pt-6 pb-10 sm:px-0">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/"
+            aria-label="myakiba home"
+            onClick={scrollToTop}
+            className="flex h-9 items-center"
+          >
+            <MyAkibaLogo size="full" className="my-0 h-[1.125rem] w-[5.75rem]" />
+          </Link>
+          <p className="text-sm text-muted-foreground">
             Made by{" "}
             <a
               href="https://github.com/ryanside"
@@ -27,15 +28,19 @@ export function HomeFooter() {
             >
               @ryanside
             </a>
-          </span>
-        </p>
-        <nav aria-label="Footer" className="machine-links">
-          <Link to="/changelog">Changelog</Link>
-          <Link to="/privacy">Privacy</Link>
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+          </p>
+        </div>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/changelog" className={LINK}>
+            Changelog
+          </Link>
+          <Link to="/privacy" className={LINK}>
+            Privacy
+          </Link>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
             GitHub
           </a>
-          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
+          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
             Discord
           </a>
         </nav>
