@@ -57,7 +57,7 @@ const ROMAJI = [
   "##.....##.##..###.##.##..##..##.##.#####....##.##.##.....##.##",
 ] as const;
 
-export const SIGN = { width: 152, height: 68 } as const;
+export const SIGN = { width: 144, height: 68 } as const;
 const GREEN = "#00843d";
 
 const wide = (rows: readonly string[]) => rows[0]?.length ?? 0;

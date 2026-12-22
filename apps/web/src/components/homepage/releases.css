@@ -1,0 +1,66 @@
+/* The station's art is drawn in whole blocks of screen pixels. The scene reads the block's size
+   from here, and the section keeps 160 blocks of room under the window for the train. */
+.releases-station {
+  --station-px: 2px;
+  padding-bottom: calc(160 * var(--station-px));
+}
+
+@media (width >= 1100px) {
+  .releases-station {
+    --station-px: 3px;
+  }
+}
+
+@media (width >= 1720px) {
+  .releases-station {
+    --station-px: 4px;
+  }
+}
+
+@media (width >= 2300px) {
+  .releases-station {
+    --station-px: 5px;
+  }
+}
+
+/* The demo's stage is 960 wide and its window stands 24 in from the top and the left. The crop
+   shows that window alone, down to the month's last week. */
+.releases-window {
+  container-type: inline-size;
+}
+
+.releases-crop {
+  aspect-ratio: 912 / 537;
+  overflow: hidden;
+
+  & > .mk-release-calendar {
+    width: calc(100% * 960 / 912);
+    margin: calc(-100% * 24 / 912) 0 0 calc(-100% * 24 / 912);
+  }
+
+  & .mk-release-calendar .ss-stage {
+    overflow: visible;
+  }
+
+  & .mk-release-calendar .ss-stage .mk-release-calendar-window {
+    height: 540px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Under 532 the demo draws its 358-wide phone column, 16 in, with even sides at 340. */
+@container (width < 532px) {
+  .releases-crop {
+    aspect-ratio: 340 / 330;
+
+    & > .mk-release-calendar {
+      width: calc(100% * 358 / 340);
+      margin: calc(-100% * 16 / 340) 0 0 calc(-100% * 16 / 340);
+    }
+
+    & .mk-release-calendar .mk-release-calendar-mask {
+      mask-image: none;
+    }
+  }
+}

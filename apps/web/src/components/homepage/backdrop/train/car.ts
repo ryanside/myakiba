@@ -25,7 +25,13 @@ const PANES = [
   { x: 235, w: 13 },
 ] as const;
 
-export type Pane = { readonly x: number; readonly w: number; readonly riders: readonly Rider[] };
+export type Pane = {
+  readonly x: number;
+  readonly w: number;
+  readonly riders: readonly Rider[];
+  /** The colours of the adverts that hang from the ceiling. */
+  readonly posters: readonly string[];
+};
 export type CarPlan = {
   readonly cab: boolean;
   readonly motor: boolean;
@@ -38,7 +44,7 @@ export const panesOf = ({ cab }: CarPlan) => (cab ? PANES.slice(1) : PANES);
 const up = (pen: Pen, color: string, x: number, from: number, w: number, h: number) =>
   box(pen, color, x, TRAIN_HEIGHT - from - h, w, h);
 
-export function drawPane(pen: Pen, palette: Palette, pane: Pane, light?: string) {
+export function drawPane(pen: Pen, palette: Palette, pane: Pane) {
   const { x, w } = pane;
   up(pen, palette.edge, x, SILL - 1, w, HEAD - SILL + 2);
   up(pen, palette.edge, x - 1, SILL, w + 2, HEAD - SILL);
@@ -47,10 +53,15 @@ export function drawPane(pen: Pen, palette: Palette, pane: Pane, light?: string)
   pen.beginPath();
   pen.rect(...glass);
   pen.clip();
-  box(pen, light ?? palette.glass, ...glass);
+  box(pen, palette.glass, ...glass);
   up(pen, palette.personFar, x, HEAD - 2, w, 1);
   for (let strap = x + 3; strap < x + w; strap += 5) {
     up(pen, palette.personFar, strap, HEAD - 4, 1, 2);
+  }
+  for (const [i, color] of pane.posters.entries()) {
+    const left = x + 5 + i * 20;
+    up(pen, color, left, HEAD - 6, 6, 5);
+    up(pen, "#ffffff", left + 1, HEAD - 5, 2, 2);
   }
   for (const rider of pane.riders) {
     drawRider(pen, palette, rider, x, TRAIN_HEIGHT - SILL);
@@ -182,7 +193,7 @@ function drawShell(pen: Pen, palette: Palette) {
 function drawCab(pen: Pen, palette: Palette, lamp: string) {
   pen.clearRect(0, 0, 5, TRAIN_HEIGHT - 12);
   const profile = [
-    [43, 1, 6],
+    [43, 1, 5],
     [41, 2, 4],
     [38, 3, 3],
     [33, 5, 2],
@@ -193,10 +204,11 @@ function drawCab(pen: Pen, palette: Palette, lamp: string) {
     up(pen, palette.edge, inset, from, 13 - inset, h);
     up(pen, palette.nose, inset + 1, from, 12 - inset, h);
   }
-  up(pen, palette.edge, 6, 43, 7, 1);
-  up(pen, palette.windshield, 4, 33, 5, 7);
-  up(pen, palette.windshield, 3, 27, 5, 6);
-  up(pen, palette.windshield, 2, 25, 5, 2);
+  up(pen, palette.edge, 5, 43, 8, 4);
+  up(pen, palette.roof, 6, 44, 7, 2);
+  up(pen, palette.windshield, 3, 33, 6, 7);
+  up(pen, palette.windshield, 2, 27, 6, 6);
+  up(pen, palette.windshield, 1, 25, 6, 2);
   up(pen, palette.yellow, 1, 19, 11, 5);
   up(pen, palette.windshield, 1, 15, 8, 3);
   up(pen, lamp, 1, 16, 4, 1);
