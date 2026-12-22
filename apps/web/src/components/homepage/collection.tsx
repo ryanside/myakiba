@@ -5,12 +5,12 @@ import { HomeSection, INSET, SectionHead, TilePair } from "@/components/homepage
 import { PageWindow } from "@/components/homepage/page-window";
 import { cn } from "@/lib/utils";
 
-const Crossing = lazy(() => import("@/components/homepage/backdrop/crossing"));
+const Itasha = lazy(() => import("@/components/homepage/backdrop/itasha"));
 
 export function Collection() {
   return (
     <>
-      <HomeSection id="collection" labelledBy="collection-title" scene={<Crossing />}>
+      <HomeSection id="collection" labelledBy="collection-title" scene={<Itasha />}>
         <SectionHead
           id="collection-title"
           title="Everything you own, priced and scored."
@@ -18,7 +18,7 @@ export function Collection() {
         >
           Switch from a compact table to a full table, grid or gallery view at any time.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-[26rem] md:pb-[30rem] lg:pb-[35rem]")}>
+        <div className={cn(INSET, "px-2 pb-[23rem] sm:pb-[34rem]")}>
           <PageWindow name="collection" />
         </div>
       </HomeSection>

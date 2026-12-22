@@ -7,7 +7,7 @@ import type { TileItem } from "@/components/homepage/kit";
 import { PageWindow } from "@/components/homepage/page-window";
 import { cn } from "@/lib/utils";
 
-const Itasha = lazy(() => import("@/components/homepage/backdrop/itasha"));
+const Counter = lazy(() => import("@/components/homepage/backdrop/counter"));
 
 const TILES: readonly [TileItem, TileItem, TileItem] = [
   {
@@ -33,7 +33,7 @@ const TILES: readonly [TileItem, TileItem, TileItem] = [
 export function Orders() {
   return (
     <>
-      <HomeSection id="orders" labelledBy="orders-title" scene={<Itasha />}>
+      <HomeSection id="orders" labelledBy="orders-title" scene={<Counter />}>
         <SectionHead
           id="orders-title"
           title="Group items into orders with their fees."
@@ -41,7 +41,7 @@ export function Orders() {
         >
           Keep items bought together with their shipping, taxes, duties and tariffs.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-[23rem] sm:pb-[34rem]")}>
+        <div className={cn(INSET, "px-2 pb-[25.5rem] lg:pb-[31.5rem]")}>
           <PageWindow name="orders" />
         </div>
       </HomeSection>

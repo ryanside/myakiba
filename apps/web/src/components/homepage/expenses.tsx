@@ -11,12 +11,12 @@ import {
 import { PageWindow } from "@/components/homepage/page-window";
 import { cn } from "@/lib/utils";
 
-const Counter = lazy(() => import("@/components/homepage/backdrop/counter"));
+const Crossing = lazy(() => import("@/components/homepage/backdrop/crossing"));
 
 export function Expenses() {
   return (
     <>
-      <HomeSection id="expenses" labelledBy="expenses-title" scene={<Counter />}>
+      <HomeSection id="expenses" labelledBy="expenses-title" scene={<Crossing />}>
         <SectionHead
           id="expenses-title"
           title="What you’ve spent, and what’s still unpaid."
@@ -25,7 +25,7 @@ export function Expenses() {
           Break down spend by month, shop, category and shipping method. Unpaid orders keep their
           own total.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-[25.5rem] lg:pb-[31.5rem]")}>
+        <div className={cn(INSET, "px-2 pb-[26rem] md:pb-[30rem] lg:pb-[35rem]")}>
           <PageWindow name="expenses" />
         </div>
       </HomeSection>
