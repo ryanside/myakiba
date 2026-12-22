@@ -6,16 +6,19 @@ import type { TileItem } from "@/components/homepage/kit";
 
 const TILES: readonly [TileItem, TileItem, TileItem] = [
   {
+    sign: "orange",
     Demo: OrderCascadeDemo,
     title: "Update an order once",
     caption: "Its items get the same status, shop, dates and shipping method.",
   },
   {
+    sign: "lime",
     Demo: OrderLifecycleDemo,
     title: "Follow a preorder from Ordered to Owned",
     caption: "Paid is separate from Ordered, Shipped and Owned.",
   },
   {
+    sign: "cyan",
     Demo: CustomsFeesDemo,
     title: "Add fees as they come in",
     caption: "Customs, shipping and taxes count toward what you’ve spent.",

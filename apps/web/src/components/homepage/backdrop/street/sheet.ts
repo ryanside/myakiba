@@ -10,7 +10,7 @@ export type Stand = {
   ) => { readonly left: number; readonly top: number };
 };
 
-export type Torch = { readonly x: number; readonly y: number; readonly strength: number };
+type Torch = { readonly x: number; readonly y: number; readonly strength: number };
 
 export type Sheet = {
   readonly measure: () => void;
