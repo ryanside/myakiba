@@ -25,7 +25,7 @@ export function Expenses() {
           Break down spend by month, shop, category and shipping method. Unpaid orders keep their
           own total.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-72 md:pb-80 lg:pb-96")}>
+        <div className={cn(INSET, "px-2 pb-[25.5rem] lg:pb-[31.5rem]")}>
           <PageWindow name="expenses" />
         </div>
       </HomeSection>
