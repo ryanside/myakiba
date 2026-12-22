@@ -1,10 +1,12 @@
-/* The homepage's frame, its tiles, and the two Akihabara photos it opens and closes on. */
+/* The homepage's frame, its tiles and its sky. The sky is drawn at one pixel to two CSS pixels:
+   whole in the hero and the closing, and only as a tint with a few dots in the tiles between. */
 
 .home-page {
   --home-gutter: 14px;
   --home-frame: min(100% - 2 * var(--home-gutter), 1248px);
   --home-rule: oklch(0.915 0.008 270);
-  --home-node: oklch(0.3 0 0);
+  --home-node: oklch(0.42 0.11 280);
+  --home-roof: #2b2a5c;
 
   --tile-sky: oklch(0.957 0.02 252);
   --tile-sky-ink: oklch(0.872 0.066 252);
@@ -18,7 +20,8 @@
 
 .dark .home-page {
   --home-rule: oklch(0.265 0.016 280);
-  --home-node: oklch(0.8 0 0);
+  --home-node: oklch(0.74 0.09 290);
+  --home-roof: #0c0c18;
   --category-prepainted: oklch(0.7 0.16 148);
 
   --tile-sky: oklch(0.225 0.034 262);
@@ -158,61 +161,50 @@
   }
 }
 
-/* Akihabara behind the hero. The photo hangs so its rooftops, row 332 of its 591, stand at
-   --roofline. Its sky fills everything above and its street fades out below. */
-.home-street-hero {
-  --roofline: 25.5rem;
-  --zoom: 1.9;
-  --row: calc(100vw * var(--zoom) / 467);
-
+/* One art pixel is one CSS pixel on a phone, one and a half on a tablet and two on a desktop. */
+.home-sky {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url("@/assets/homepage/akihabara-hero.webp") no-repeat;
-  background-position: 62% calc(var(--roofline) - 332 * var(--row));
-  background-size: calc(100% * var(--zoom)) auto;
+  background-repeat: no-repeat;
   image-rendering: pixelated;
-  opacity: 0.88;
-  mask-image: linear-gradient(
-    to bottom,
-    #0009,
-    #000 var(--roofline),
-    #000 calc(var(--roofline) + 60 * var(--row)),
-    transparent calc(var(--roofline) + 240 * var(--row))
-  );
+}
+
+.home-sky-hero {
+  background-image: url("@/assets/homepage/sky-hero-light.webp");
+  background-position: 48% 0;
+  background-size: 960px auto;
 
   .dark & {
-    opacity: 0.55;
+    background-image: url("@/assets/homepage/sky-hero-dark.webp");
   }
 }
 
-/* The autumn crossing under the closing's words. It leaves out the photo's black right edge. */
-.home-street-closing {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: -1;
-  height: 22rem;
-  pointer-events: none;
-  background: url("@/assets/backgrounds/72-autumn-crossing-bitgrain.webp") no-repeat 30% 88%;
-  background-size: calc(170% * 534 / 505) auto;
-  image-rendering: pixelated;
-  opacity: 0.85;
-  mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 66%, transparent);
+.home-sky-closing {
+  background-image: url("@/assets/homepage/sky-closing-light.webp");
+  background-position: 50% 100%;
+  background-size: 960px auto;
 
   .dark & {
-    opacity: 0.5;
+    background-image: url("@/assets/homepage/sky-closing-dark.webp");
   }
 }
 
 @media (width >= 640px) {
-  .home-street-hero {
-    --zoom: 1;
+  .home-sky-hero,
+  .home-sky-closing {
+    background-size: max(100%, 1440px) auto;
+  }
+}
+
+@media (width >= 1100px) {
+  .home-sky-hero,
+  .home-sky-closing {
+    background-size: max(100%, 1920px) auto;
   }
 
-  .home-street-closing {
-    height: min(46vw, 48rem);
-    background-position: 0 72%;
-    background-size: calc(100% * 534 / 505) auto;
+  .home-sky-hero {
+    background-position: 50% 0;
   }
 }

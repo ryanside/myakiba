@@ -1,197 +1,193 @@
-/* The living sentence. Its pictures are always in exactly one place: beside their name, in the air,
-   or with the place they were added to. The two slots trade width, so the line never shifts. */
-
-.mk-sentence {
-  --picture: 1.06em;
-  --overlap: 0.4em;
-
-  display: flex;
-  align-items: center;
-  gap: 0.28em;
-  font-size: clamp(2.15rem, 9.6vw, 3.25rem);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-
-  @media (width >= 64rem) {
-    font-size: 3.5rem;
+@keyframes mk-add-sentence-leave {
+  from {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
   }
-
-  /* On a narrow screen the sentence takes two lines, broken where it says "to" */
-  @media (width < 64rem) {
-    flex-wrap: wrap;
-    row-gap: 0.18em;
-  }
-
-  @media (width >= 40rem) {
-    justify-content: center;
+  to {
+    opacity: 0;
+    transform: translateY(-0.18em);
+    filter: blur(3px);
   }
 }
 
-.mk-sentence-break {
-  flex-basis: 100%;
-  height: 0;
-
-  @media (width >= 64rem) {
-    display: none;
+@keyframes mk-add-sentence-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+    animation-timing-function: linear;
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.08);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-.mk-sentence-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 1.36em;
-  padding-inline: 0.5em;
-  border-radius: 999px;
-}
-
-.mk-sentence-what {
-  background: var(--muted);
-}
-
-.mk-sentence-place {
-  background: var(--primary);
-  color: var(--primary-foreground);
-
-  &[data-added] {
-    animation: mk-sentence-squash 460ms both;
+@keyframes mk-add-sentence-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.26em);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
   }
 }
 
-.mk-sentence-pictures {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  width: 0;
-  height: var(--picture);
-  margin-left: 0;
-  transition:
-    width 260ms var(--ease-out),
-    margin-left 260ms var(--ease-out);
-
-  &[data-open] {
-    width: calc(var(--picture) + (var(--count) - 1) * (var(--picture) - var(--overlap)) + 0.24em);
-    margin-left: -0.35em;
+@keyframes mk-add-sentence-fly-x {
+  from {
+    transform: translateX(0);
   }
-
-  /* The slots trade width only once the pictures are above the line */
-  [data-phase="flying"] & {
-    transition-delay: 170ms;
-  }
-
-  /* Over two lines, the place opens first and the name moves up only when the pictures have left */
-  @media (width < 64rem) {
-    [data-phase="flying"] .mk-sentence-place & {
-      transition-delay: 0ms;
-    }
-
-    [data-phase="flying"] .mk-sentence-what & {
-      transition-delay: 360ms;
-    }
-  }
-}
-
-.mk-sentence-picture {
-  position: relative;
-  flex-shrink: 0;
-  width: var(--picture);
-  height: var(--picture);
-  border-radius: 999px;
-  object-fit: cover;
-  object-position: 50% 12%;
-  box-shadow: 0 0 0 0.055em var(--background);
-  user-select: none;
-
-  & + & {
-    margin-left: calc(-1 * var(--overlap));
-  }
-}
-
-.mk-sentence-flyer {
-  position: absolute;
-  pointer-events: none;
-  animation: mk-sentence-across 480ms cubic-bezier(0.5, 0, 0.3, 1) calc(var(--delay) + 90ms) both;
-
-  & > img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    animation: mk-sentence-over 620ms var(--delay) both;
-  }
-
-  /* From one line down to the next there is nothing to fly over */
-  @media (width < 64rem) {
-    animation: mk-sentence-across 340ms cubic-bezier(0.5, 0, 0.3, 1) calc(var(--delay) + 60ms) both;
-
-    & > img {
-      animation: mk-sentence-down 340ms cubic-bezier(0.5, 0, 0.3, 1) calc(var(--delay) + 60ms) both;
-    }
-  }
-}
-
-.mk-sentence-pop {
-  animation: mk-sentence-pop 360ms var(--ease-out) backwards;
-}
-
-/* A new name is readable from its first frame: it moves, and never fades */
-.mk-sentence-rise {
-  animation: mk-sentence-rise 320ms var(--ease-out);
-}
-
-:root[data-reduce-motion] :is(.mk-sentence, .mk-sentence *) {
-  animation: none;
-  transition: none;
-}
-
-@keyframes mk-sentence-across {
   to {
     transform: translateX(var(--dx));
   }
 }
 
-@keyframes mk-sentence-over {
+@keyframes mk-add-sentence-fly-y {
   0% {
-    transform: translateY(0);
-    animation-timing-function: cubic-bezier(0.15, 0.9, 0.4, 1);
-  }
-  34%,
-  58% {
-    transform: translateY(-1.22em);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
-  }
-  100% {
-    transform: translateY(var(--dy));
-  }
-}
-
-@keyframes mk-sentence-down {
-  to {
-    transform: translateY(var(--dy));
-  }
-}
-
-@keyframes mk-sentence-pop {
-  from {
-    transform: scale(0.7);
-  }
-  60% {
-    transform: scale(1.08);
-  }
-}
-
-@keyframes mk-sentence-rise {
-  from {
-    transform: translateY(0.16em);
-  }
-}
-
-@keyframes mk-sentence-squash {
-  15% {
-    transform: scale(0.96);
+    transform: translateY(0) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
   }
   42% {
-    transform: scale(1.03);
+    transform: translateY(var(--peak)) scale(1.14);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.35);
   }
+  100% {
+    transform: translateY(var(--dy)) scale(0.42);
+  }
+}
+
+@keyframes mk-add-sentence-fly-fade {
+  0%,
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mk-add-sentence-squash {
+  0% {
+    transform: scale(1);
+    animation-timing-function: linear;
+  }
+  12.5% {
+    transform: scale(0.94);
+    animation-timing-function: linear;
+  }
+  38% {
+    transform: scale(1.035);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mk-add-sentence-ring {
+  from {
+    box-shadow: 0 0 0 0 var(--mk-add-sentence-glow);
+  }
+  to {
+    box-shadow: 0 0 0 0.42em var(--mk-add-sentence-glow-0);
+  }
+}
+
+@keyframes mk-add-sentence-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.mk-add-sentence-leave {
+  opacity: 0;
+  animation: mk-add-sentence-leave 140ms var(--ease-out) both;
+}
+
+.mk-add-sentence-pop {
+  animation: mk-add-sentence-pop 380ms both;
+}
+
+.mk-add-sentence-rise {
+  animation: mk-add-sentence-rise 320ms var(--ease-out) both;
+}
+
+.mk-add-sentence-flyer {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  animation: mk-add-sentence-fly-x 620ms cubic-bezier(0.45, 0.05, 0.4, 1) var(--delay) both;
+}
+
+.mk-add-sentence-fly {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation:
+    mk-add-sentence-fly-y 620ms var(--delay) both,
+    mk-add-sentence-fly-fade 620ms linear var(--delay) both;
+}
+
+.mk-add-sentence-place {
+  --mk-add-sentence-glow: oklch(0.696 0.17 162.48 / 0.55);
+  --mk-add-sentence-glow-0: oklch(0.696 0.17 162.48 / 0);
+
+  &[data-caught] {
+    animation: mk-add-sentence-squash 480ms both;
+  }
+}
+
+.dark .mk-add-sentence-place {
+  --mk-add-sentence-glow: oklch(0.765 0.177 163.223 / 0.5);
+  --mk-add-sentence-glow-0: oklch(0.765 0.177 163.223 / 0);
+}
+
+.mk-add-sentence-place[data-caught] .mk-add-sentence-ring {
+  animation: mk-add-sentence-ring 640ms var(--ease-out);
+}
+
+.mk-add-sentence-check {
+  width: 0;
+  margin-right: 0;
+  opacity: 0;
+  transition:
+    width 220ms var(--ease-out),
+    margin-right 220ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+
+  & svg {
+    width: 0.74em;
+    height: 0.74em;
+    flex-shrink: 0;
+  }
+
+  & path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.mk-add-sentence-check[data-open] {
+  width: 0.74em;
+  margin-right: 0.18em;
+  opacity: 1;
+  transition:
+    width 260ms var(--ease-out),
+    margin-right 260ms var(--ease-out),
+    opacity 0s;
+}
+
+.mk-add-sentence-place[data-caught] .mk-add-sentence-check path {
+  animation: mk-add-sentence-draw 280ms var(--ease-out) 90ms both;
 }
