@@ -1,3 +1,4 @@
+import { BAND, mixed } from "../../mix";
 import { box, sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 
@@ -30,7 +31,7 @@ export function block(
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
 
-/** Paints `color` with a strength from 0 to 1 at every dot, in a few hard steps. */
+/** Paints `color` with a strength from 0 to 1 at every dot, in a few hard steps or as flat rings. */
 export function dither(
   width: number,
   height: number,
@@ -39,10 +40,12 @@ export function dither(
 ): HTMLCanvasElement {
   const pen = sheet(width, height);
   pen.fillStyle = color;
+  const flat = mixed();
+  const steps = flat ? levels * 2 : levels;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const threshold = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
-      const step = Math.floor(strength(x, y) * levels + threshold) / levels;
+      const threshold = flat ? BAND : ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
+      const step = Math.floor(strength(x, y) * steps + threshold) / steps;
       if (step <= 0) continue;
       pen.globalAlpha = Math.min(1, step);
       pen.fillRect(x, y, 1, 1);

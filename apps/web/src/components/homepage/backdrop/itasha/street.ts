@@ -1,3 +1,4 @@
+import { mixed } from "../../mix";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import {
@@ -12,6 +13,7 @@ import {
   machinesOn,
   signOn,
 } from "./furniture";
+import { mark, ring } from "./bands";
 import { GREEN, halo, RED, streak, WHITE } from "./glow";
 import type { Street } from "./layout";
 import type { Palette } from "./palette";
@@ -76,6 +78,10 @@ function drawGround(pen: Pen, palette: Palette, street: Street) {
 
 /** Machines and signals light the wall they stand on and lie long on the wet road. */
 function lightStreet(pen: Pen, street: Street) {
+  if (mixed()) {
+    lightStreetFlat(pen, street);
+    return;
+  }
   const { road, wall, height, scale } = street;
   for (const { left, top, width: across, height: tall } of machinesOn(street)) {
     const x = left + across / 2;
@@ -89,6 +95,32 @@ function lightStreet(pen: Pen, street: Street) {
   halo(pen, WHITE, x, sign.top + sign.height / 2, 46, 134, 0.4);
   streak(pen, WHITE, x, road, 26, height - road, 0.55);
   streak(pen, RED, x, road, 14, (height - road) * 0.5, 0.6);
+}
+
+/** The same light in the mix. Machines side by side throw one glow. */
+function lightStreetFlat(pen: Pen, street: Street) {
+  const { road, height, scale } = street;
+  const machines = machinesOn(street);
+  const [first, last] = [machines[0], machines.at(-1)];
+  if (first && last) {
+    const width = last.left + last.width - first.left;
+    ring(
+      pen,
+      WHITE,
+      { left: first.left, top: first.top, width, height: first.height },
+      34 * scale,
+      0.34,
+    );
+  }
+  for (const { left, width } of machines) {
+    mark(pen, WHITE, left + width / 2, road, width * 0.66, (height - road) * 0.9, 0.5);
+  }
+  const sign = signOn(street);
+  if (!sign) return;
+  const x = sign.left + sign.width / 2;
+  ring(pen, WHITE, sign, 22, 0.34);
+  mark(pen, WHITE, x, road, 26, height - road, 0.6);
+  mark(pen, RED, x, road, 15, (height - road) * 0.4, 0.9);
 }
 
 /** Everything that stands still. */
@@ -112,6 +144,12 @@ export function lightSignal(pen: Pen, street: Street, crossing: boolean) {
   const { left, stop, walk } = lensesOn(street);
   const x = left + LENS / 2;
   const color = crossing ? GREEN : RED;
+  if (mixed()) {
+    const lens = { left, top: crossing ? walk : stop, width: LENS, height: LENS };
+    ring(pen, color, lens, 14, 0.6);
+    mark(pen, color, x, street.road, 9, street.height - street.road, 0.85);
+    return;
+  }
   halo(pen, color, x, (crossing ? walk : stop) + LENS / 2, 26, 26, 0.5);
   streak(pen, color, x, street.road, 8, street.height - street.road, 0.8);
 }

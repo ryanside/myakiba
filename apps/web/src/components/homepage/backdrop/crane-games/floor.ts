@@ -1,3 +1,4 @@
+import { lines, mixed } from "../../mix";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Palette } from "./palette";
@@ -37,6 +38,11 @@ export function drawFloor(
     }
   }
   const lit = pen.getImageData(0, glass, width, tall).data;
+  if (mixed()) {
+    layLines(pen, palette, lit, width, from, deep, tall);
+    box(pen, palette.ink, 0, from, width, 1);
+    return;
+  }
   const floor = pen.getImageData(0, from, width, deep);
   for (let y = 0; y < deep; y++) {
     const up = Math.floor((1 - (y + 1) / deep) * (tall - STREAK));
@@ -55,4 +61,40 @@ export function drawFloor(
   }
   pen.putImageData(floor, 0, from);
   box(pen, palette.ink, 0, from, width, 1);
+}
+
+/** How many dots of a line share one colour. */
+const PIECE = 6;
+/** What is darker than this gives no light: the posts between two cases. */
+const DIM = 46;
+
+/** Each case lies on the tiles as level lines, which hold the colours that stand above them. */
+function layLines(
+  pen: Pen,
+  palette: Palette,
+  lit: Uint8ClampedArray,
+  width: number,
+  from: number,
+  deep: number,
+  tall: number,
+) {
+  const shine = Math.min(1, palette.shine * 1.5);
+  for (const { row, thick, tone, slip } of lines(deep, 4)) {
+    const up = Math.floor((1 - (row + 1) / deep) * (tall - STREAK));
+    pen.globalAlpha = shine * tone;
+    for (let x = 0; x < width; x += PIECE) {
+      const sum = [0, 0, 0];
+      const end = Math.min(width, x + PIECE);
+      for (let at = x; at < end; at++) {
+        for (let down = 0; down < STREAK; down++) {
+          const spot = ((up + down) * width + at) * 4;
+          for (const c of sum.keys()) sum[c] = (sum[c] ?? 0) + (lit[spot + c] ?? 0);
+        }
+      }
+      const [r = 0, g = 0, b = 0] = sum.map((all) => Math.round(all / (end - x) / STREAK));
+      if (Math.max(r, g, b) < DIM) continue;
+      box(pen, `rgb(${r} ${g} ${b})`, x + slip, from + 2 + row, end - x, thick);
+    }
+  }
+  pen.globalAlpha = 1;
 }

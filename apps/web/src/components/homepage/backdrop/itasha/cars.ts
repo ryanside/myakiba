@@ -1,6 +1,9 @@
+import largeMixUrl from "@/assets/homepage/itasha/cars-mix.webp";
+import smallMixUrl from "@/assets/homepage/itasha/cars-mix-small.webp";
 import largeUrl from "@/assets/homepage/itasha/cars.webp";
 import smallUrl from "@/assets/homepage/itasha/cars-small.webp";
 import signUrl from "@/assets/homepage/itasha/sign.webp";
+import { mixed } from "../../mix";
 import type { Rgb } from "./glow";
 
 type Spot = readonly [x: number, y: number];
@@ -142,16 +145,23 @@ async function picture(url: string): Promise<HTMLImageElement> {
   return image;
 }
 
-async function open(small: boolean): Promise<Garage> {
-  if (small) return { sheet: await picture(smallUrl), cars: SMALL, sign: undefined };
-  const [sheet, sign] = await Promise.all([picture(largeUrl), picture(signUrl)]);
+async function open(small: boolean, mix: boolean): Promise<Garage> {
+  if (small) {
+    return { sheet: await picture(mix ? smallMixUrl : smallUrl), cars: SMALL, sign: undefined };
+  }
+  const [sheet, sign] = await Promise.all([
+    picture(mix ? largeMixUrl : largeUrl),
+    picture(signUrl),
+  ]);
   return { sheet, cars: LARGE, sign };
 }
 
-const garages = new Map<boolean, Promise<Garage>>();
+const garages = new Map<string, Promise<Garage>>();
 
 export function openGarage(small: boolean): Promise<Garage> {
-  const known = garages.get(small) ?? open(small);
-  garages.set(small, known);
+  const mix = mixed();
+  const key = `${small} ${mix}`;
+  const known = garages.get(key) ?? open(small, mix);
+  garages.set(key, known);
   return known;
 }

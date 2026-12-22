@@ -32,7 +32,7 @@ export function variantNow<K extends VariantKind>(kind: K): VariantKey<K> {
   return options.find(({ key }) => key === asked)?.key ?? first.key;
 }
 
-function subscribe(listener: () => void): () => void {
+export function onVariant(listener: () => void): () => void {
   window.addEventListener(CHOSEN, listener);
   window.addEventListener("popstate", listener);
   return () => {
@@ -42,7 +42,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 export const useVariant = <K extends VariantKind>(kind: K): VariantKey<K> =>
-  useSyncExternalStore(subscribe, () => variantNow(kind));
+  useSyncExternalStore(onVariant, () => variantNow(kind));
 
 /** Shows a variant now and keeps it in the address, so a reload or a shared link shows it too. */
 export function chooseVariant(kind: VariantKind, key: string): void {

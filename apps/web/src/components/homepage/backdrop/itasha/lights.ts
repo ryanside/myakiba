@@ -1,7 +1,9 @@
+import { lines, mixed, ripples } from "../../mix";
 import { sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { TURNS, VIEW } from "./cars";
 import type { Car, Garage } from "./cars";
+import { beam, mark, pool, ring } from "./bands";
 import { AMBER, halo, RED, shine, streak, WHITE } from "./glow";
 
 /** How far a car's light reaches past its two ends, in pixels of the large set. */
@@ -13,6 +15,8 @@ export type Light = {
   /** Lies on the road, from the tyres down. Its first row is `rise` above them. */
   readonly road: HTMLCanvasElement;
   readonly rise: number;
+  /** Which line of the reflection each row under `rise` moves with, when it is drawn in lines. */
+  readonly line: readonly number[] | undefined;
   readonly air: HTMLCanvasElement;
   readonly brakeRoad: HTMLCanvasElement;
   readonly brakeAir: HTMLCanvasElement;
@@ -30,22 +34,83 @@ function drawCarOn(pen: Pen, { sheet: source }: Garage, car: Car, x: number, y: 
 }
 
 /** The car upside down on the wet road, fainter the further it lies from the tyres. */
-function mirror(pen: Pen, garage: Garage, car: Car, x: number, y: number) {
+function mirror(pen: Pen, garage: Garage, car: Car, x: number, y: number, depth: number) {
   const own = sheet(car.width, car.height);
   own.translate(0, car.height);
   own.scale(1, -1);
   drawCarOn(own, garage, car, 0, 0);
   const image = own.getImageData(0, 0, car.width, car.height);
+  const rows = mixed() ? ripples(depth) : undefined;
   for (let at = 3; at < image.data.length; at += 4) {
-    const down = Math.floor(at / 4 / car.width) / car.height;
-    image.data[at] = (image.data[at] ?? 0) * 0.62 * (1 - down) ** 1.1;
+    const row = Math.floor(at / 4 / car.width);
+    const share = rows ? (rows[row]?.tone ?? 0) * 0.8 : 0.62 * (1 - row / car.height) ** 1.1;
+    image.data[at] = (image.data[at] ?? 0) * share;
   }
   const flipped = sheet(car.width, car.height);
   flipped.putImageData(image, 0, 0);
   pen.drawImage(flipped.canvas, x, y);
 }
 
+/** A car's light in the mix: beams and rings in the air, pools and long marks on the road. */
+function flatLightOf(garage: Garage, car: Car, depth: number): Light {
+  const size = car.height / 116;
+  const reach = Math.round(REACH * (size > 0.7 ? 1 : 0.64));
+  const width = car.width + reach * 2;
+  const rise = Math.round(16 * size);
+  const [tail, head] = [reach + car.tail[0], reach + car.head[0]];
+  const [headY, tailY] = [car.head[1] + 20, car.tail[1] + 20];
+  const lamp = (x: number, y: number, across: number, tall: number) => ({
+    left: Math.round(x - across / 2),
+    top: Math.round(y - tall / 2),
+    width: across,
+    height: tall,
+  });
+  const [road, air, brakeRoad, brakeAir, blinkAir] = [
+    sheet(width, depth + rise),
+    sheet(width, car.height + 20),
+    sheet(width, depth + rise),
+    sheet(width, car.height + 20),
+    sheet(width, car.height + 20),
+  ];
+
+  mirror(road, garage, car, reach, rise, depth);
+  pool(road, car.tube, reach + car.width / 2, Math.round(rise * 0.7), car.width * 0.5, 30 * size);
+  const ahead = reach + car.nose + reach * 0.44;
+  pool(road, WHITE, ahead, rise + Math.round(5 * size), reach * 0.4, 17 * size, 0.8);
+  mark(road, WHITE, head + 4, rise, 15 * size, depth, 0.95);
+  mark(road, RED, tail, rise, 12 * size, depth, 0.75);
+
+  beam(air, WHITE, head + 2, headY, reach * 0.62, size);
+  ring(air, WHITE, lamp(head, headY, 12 * size, 5 * size), 9 * size, 0.62, 3);
+  ring(air, RED, lamp(tail, tailY, 9 * size, 6 * size), 9 * size, 0.6, 3);
+
+  mark(brakeRoad, RED, tail, rise, 24 * size, depth, 1);
+  ring(brakeAir, RED, lamp(tail, tailY, 11 * size, 8 * size), 20 * size, 0.95);
+  ring(
+    blinkAir,
+    AMBER,
+    lamp(head - 6 * size, headY + 8 * size, 6 * size, 4 * size),
+    12 * size,
+    0.8,
+    3,
+  );
+  ring(blinkAir, AMBER, lamp(tail, tailY, 7 * size, 5 * size), 12 * size, 0.75, 3);
+  return {
+    reach,
+    rise,
+    line: lines(depth).flatMap(({ row }, i, all) =>
+      Array.from({ length: (all[i + 1]?.row ?? depth) - row }, () => i),
+    ),
+    road: road.canvas,
+    air: air.canvas,
+    brakeRoad: brakeRoad.canvas,
+    brakeAir: brakeAir.canvas,
+    blinkAir: blinkAir.canvas,
+  };
+}
+
 function lightOf(garage: Garage, car: Car, depth: number): Light {
+  if (mixed()) return flatLightOf(garage, car, depth);
   const size = car.height / 116;
   const reach = Math.round(REACH * (size > 0.7 ? 1 : 0.64));
   const width = car.width + reach * 2;
@@ -55,7 +120,7 @@ function lightOf(garage: Garage, car: Car, depth: number): Light {
   const nose = reach + car.nose;
 
   const road = sheet(width, depth + rise);
-  mirror(road, garage, car, reach, rise);
+  mirror(road, garage, car, reach, rise, depth);
   const half = car.width * 0.56;
   shine(road, car.tube, (x, y) => {
     const across = Math.abs(x - middle) / half;
@@ -92,6 +157,7 @@ function lightOf(garage: Garage, car: Car, depth: number): Light {
   return {
     reach,
     rise,
+    line: undefined,
     road: road.canvas,
     air: air.canvas,
     brakeRoad: brakeRoad.canvas,

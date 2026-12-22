@@ -119,13 +119,15 @@ export class Stage {
       pen.globalAlpha = 1;
       return;
     }
-    const { road, brakeRoad, rise, reach } = light;
+    const { road, brakeRoad, rise, reach, line } = light;
     for (let row = 0; row < road.height; row++) {
       const deep = Math.max(0, row - rise);
-      const sway = Math.sin(this.seconds * 1.7 + row * 0.55) * Math.min(2.2, deep * 0.05);
-      const x = left - reach + Math.round(sway + (rough(row) - 0.5) * Math.min(4, deep * 0.12));
+      const wave = line ? (line[deep] ?? 0) * 1.9 : row * 0.55;
+      const slip = line ? 0 : (rough(row) - 0.5) * Math.min(4, deep * 0.12);
+      const sway = Math.sin(this.seconds * 1.7 + wave) * Math.min(2.2, deep * 0.05);
+      const x = left - reach + Math.round(sway + slip);
       const y = street.lane - rise + row;
-      pen.globalAlpha = deep === 0 ? 1 : 0.62 + 0.38 * rough(row + 300);
+      pen.globalAlpha = deep === 0 || line ? 1 : 0.62 + 0.38 * rough(row + 300);
       pen.drawImage(road, 0, row, road.width, 1, x, y, road.width, 1);
       if (driver.braking || driver.speed === 0) {
         pen.drawImage(brakeRoad, 0, row, road.width, 1, x, y, road.width, 1);
