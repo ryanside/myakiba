@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CONTAINER } from "@/components/homepage/kit";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -8,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DiscordLogo, GitHubLogo } from "@/components/ui/brand-icons";
 import { cn } from "@/lib/utils";
 
-const NAV_LINK = "block text-sm text-muted-foreground color-motion hover:text-foreground";
+const NAV_LINK = "block text-sm text-foreground/75 color-motion hover:text-foreground";
 
 export function HomeHeader() {
   const scrolled = useScrolled();
@@ -18,11 +17,11 @@ export function HomeHeader() {
       data-scrolled={scrolled ? "" : undefined}
       className={cn(
         "sticky top-0 z-40",
-        "transition-[background-color,backdrop-filter] duration-200 ease-out motion-reduce:transition-none",
-        "data-scrolled:bg-background/70 data-scrolled:backdrop-blur-xl data-scrolled:backdrop-saturate-150",
+        "border-b border-transparent transition-[background-color,border-color,backdrop-filter] duration-200 ease-out motion-reduce:transition-none",
+        "data-scrolled:border-(--home-rule) data-scrolled:bg-background/80 data-scrolled:backdrop-blur-xl data-scrolled:backdrop-saturate-150",
       )}
     >
-      <div className={CONTAINER}>
+      <div className="home-frame">
         <div className="flex items-center justify-between gap-6 py-2.5">
           <div className="flex items-center gap-12">
             <Link
@@ -89,6 +88,7 @@ export function HomeHeader() {
               <Button
                 size="sm"
                 variant="outline"
+                className="bg-background/55 dark:bg-white/10"
                 render={<Link to="/login" />}
                 nativeButton={false}
               >

@@ -1,32 +1,32 @@
 import { AddSentence } from "@/components/homepage/add-sentence";
 import { FramedScreen } from "@/components/homepage/framed-screen";
-import { Bezel, HomeSection, StartActions } from "@/components/homepage/kit";
-import { SceneSpill } from "@/components/homepage/window-light";
+import { StartActions } from "@/components/homepage/kit";
 
 export function Hero() {
   return (
-    <HomeSection labelledBy="hero-title" className="overflow-hidden pt-16 md:pt-20 lg:pt-24">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-baseline-last lg:justify-between lg:gap-12">
-        <div className="min-w-0 flex-1">
-          <AddSentence className="animate-appear" />
-          <div className="animate-appear mt-4 text-lg text-pretty text-muted-foreground [--appear-delay:60ms]">
-            <h1 id="hero-title" className="inline text-foreground">
-              A modern collection manager.
-            </h1>{" "}
-            <p className="inline">Collection, orders, analytics and expenses.</p>
-          </div>
+    <section
+      aria-labelledby="hero-title"
+      className="relative isolate -mt-13 overflow-hidden pt-28 pb-16 sm:pt-32 md:pb-24"
+    >
+      <div aria-hidden className="home-sky home-sky-hero" />
+      <div className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center">
+        <AddSentence className="animate-appear" />
+        <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">
+          <h1 id="hero-title" className="inline font-medium text-foreground">
+            A modern collection manager.
+          </h1>{" "}
+          <p className="inline">Collection, orders, analytics and expenses.</p>
         </div>
-        <StartActions className="animate-appear flex-wrap [--appear-delay:120ms]" />
+        <StartActions className="animate-appear mt-6 [--appear-delay:120ms] sm:mt-7 sm:justify-center" />
       </div>
 
-      <div className="animate-appear relative isolate mt-12 [--appear-delay:180ms] md:mt-16">
-        <SceneSpill page="dashboard" hero />
-        <div className="relative -mx-2 overflow-hidden rounded-[2.05rem] bg-[oklch(0.977_0_0)] p-2 max-sm:-mr-56 dark:bg-black">
-          <Bezel className="dark:shadow-2xl dark:shadow-black/55">
-            <FramedScreen name="dashboard" className="relative overflow-hidden rounded-xl" />
-          </Bezel>
+      <div className="home-frame animate-appear mt-11 [--appear-delay:180ms] sm:mt-14">
+        <div className="rounded-2xl bg-background/45 p-1.5 ring-1 ring-foreground/8 backdrop-blur-sm md:rounded-[1.375rem] md:p-2 dark:bg-white/8 dark:ring-white/10">
+          <div className="home-window home-hero-window rounded-[0.625rem] md:rounded-[0.875rem]">
+            <FramedScreen name="dashboard" className="home-hero-screen" />
+          </div>
         </div>
       </div>
-    </HomeSection>
+    </section>
   );
 }

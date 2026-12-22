@@ -194,8 +194,19 @@
     border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   }
 
-  & .mk-collection-layouts-row > .ss-bar:not(.mk-collection-layouts-end) {
+  & .mk-collection-layouts-cell {
     margin-left: 8px;
+    white-space: nowrap;
+  }
+
+  & .mk-collection-layouts-category {
+    color: var(--category-prepainted);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  & .mk-collection-layouts-category[data-category="Plushes"] {
+    color: var(--category-plushes);
   }
 
   & .mk-collection-layouts-head {

@@ -265,7 +265,8 @@
   & .mk-pick-to-add-related-text {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 2px;
+    min-width: 0;
   }
 
   & .mk-pick-to-add-specs {
@@ -389,6 +390,14 @@
     height: 28px;
     border-radius: 999px;
     color: var(--muted-foreground);
+  }
+
+  & .mk-pick-to-add-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    object-fit: cover;
+    object-position: top;
   }
 
   & .mk-pick-to-add-plus {

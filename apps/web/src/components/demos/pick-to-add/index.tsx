@@ -21,10 +21,11 @@ import {
   StarIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
+import { Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, ExternalIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { Words } from "../words";
 import "./pick-to-add.css";
 
 // One figure from someone else's catalog into the collection, in one browser.
@@ -49,9 +50,8 @@ import "./pick-to-add.css";
 // labels, commit-button, commit-toast, add-table, pick-status, empty-state,
 // sentence-fit's narrow faces).
 //
-// Real strings: the figure's title, the toggle, the note, the page title and
-// its count, the sentence and its choices, the row, the commit and the toast.
-// The other site's chrome and specs are bars.
+// The other site's chrome and specs are plain words of our own, not a copy of
+// its page.
 
 type Page = "mfc" | "add" | "collection";
 type Pick = "idle" | "busy" | "picked";
@@ -182,15 +182,15 @@ function Icon({
 }
 
 /* ---------------------------------------------------------------------------
-   The other site: a neutral catalog page, its chrome in bars
+   The other site: a neutral catalog page
 --------------------------------------------------------------------------- */
 
-const NEIGHBORS = [44, 52, 38];
+const NEIGHBORS = ["Wish", "Order", "Own"];
 const SPECS = [
-  [58, 132],
-  [72, 104],
-  [50, 156],
-  [64, 92],
+  ["Category", "Prepainted"],
+  ["Scale", "1/7"],
+  ["Release", "Jan 2026"],
+  ["Price", "¥32,800"],
 ] as const;
 
 function PickToggle({ pick }: { readonly pick: Pick }) {
@@ -218,16 +218,18 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
   return (
     <div className={cls("page")} data-show={s.page === "mfc" || undefined}>
       <div className={cls("site-head")}>
-        <Bar w={compact ? 52 : 64} h={8} r={4} tone={3} />
+        <Words size={14} ink strong>
+          Catalog
+        </Words>
         {compact ? null : (
           <span className={cls("site-nav")}>
-            <Bar w={44} h={6} r={3} tone={2} />
-            <Bar w={56} h={6} r={3} tone={2} />
-            <Bar w={40} h={6} r={3} tone={2} />
+            <Words>Figures</Words>
+            <Words>Calendar</Words>
+            <Words>Shops</Words>
           </span>
         )}
         <span className={cls("site-search")}>
-          <Bar w={compact ? 40 : 96} h={6} r={3} tone={2} />
+          <Words>Search</Words>
         </span>
       </div>
       <div className={cls("item")}>
@@ -236,12 +238,12 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
         </span>
         <div className={cls("item-main")}>
           <span className={cls("crumbs")}>
-            <Bar w={36} h={6} r={3} tone={2} />
-            <Bar w={52} h={6} r={3} tone={2} />
+            <Words>Figures</Words>
+            <Words>Prepainted</Words>
           </span>
           <span className={cls("item-title")}>{TITLE}</span>
           <span className={cls("maker")}>
-            <Bar w={compact ? 72 : 112} h={7} r={3.5} tone={2} />
+            <Words size={13}>Hoshi Figures</Words>
           </span>
           {compact ? null : (
             <>
@@ -249,8 +251,10 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
               <span className={cls("specs")}>
                 {SPECS.map(([label, value]) => (
                   <span key={label} className={cls("spec")}>
-                    <Bar w={label} h={6} r={3} tone={2} />
-                    <Bar w={value} h={6} r={3} tone={3} />
+                    <Words size={13}>{label}</Words>
+                    <Words size={13} ink>
+                      {value}
+                    </Words>
                   </span>
                 ))}
               </span>
@@ -272,25 +276,27 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
   );
 }
 
-// The site's own column of related items: other figures, their words as bars
+// The site's own column of related items: other figures, with names of our own
 const RELATED = [
-  { n: 6, title: 96, meta: 58 },
-  { n: 3, title: 74, meta: 66 },
-  { n: 7, title: 88, meta: 48 },
+  { n: 6, title: "Luna Starling 1/8", meta: "Kumo Hobby" },
+  { n: 3, title: "Momo Plush", meta: "Nagi Store" },
+  { n: 7, title: "Rin Aokaze 1/7", meta: "Kumo Hobby" },
 ] as const;
 
 function Related() {
   return (
     <div className={cls("related")}>
-      <Bar w={72} h={7} r={3.5} tone={3} />
+      <Words size={13} ink strong>
+        Related items
+      </Words>
       {RELATED.map((r) => (
         <span key={r.n} className={cls("related-row")}>
           <span className={cls("related-thumb")}>
             <img src={`/example-item${r.n}.webp`} alt="" draggable={false} />
           </span>
           <span className={cls("related-text")}>
-            <Bar w={r.title} h={6} r={3} tone={3} />
-            <Bar w={r.meta} h={6} r={3} tone={2} />
+            <Words ink>{r.title}</Words>
+            <Words>{r.meta}</Words>
           </span>
         </span>
       ))}
@@ -303,7 +309,9 @@ function Actions({ s, compact }: { readonly s: S; readonly compact: boolean }) {
     <span className={cls("actions")}>
       {NEIGHBORS.slice(0, compact ? 1 : 3).map((w) => (
         <span key={w} className={cls("action")}>
-          <Bar w={w} h={6} r={3} tone={3} />
+          <Words size={13} ink>
+            {w}
+          </Words>
         </span>
       ))}
       <PickToggle pick={s.pick} />
@@ -330,7 +338,7 @@ function AppHeader() {
         <span className={cls("plus")}>
           <Icon icon={Add01Icon} stroke={2} />
         </span>
-        <Bar w={32} h={32} r={16} tone={2} />
+        <img className={cls("avatar")} src="/example-item3.webp" alt="" draggable={false} />
       </span>
     </div>
   );
@@ -559,11 +567,13 @@ function Table({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       <div className={cls("foot")}>
         <span className={cls("foot-mfc")}>
           <Icon icon={Search01Icon} size={14} stroke={2} />
-          <Bar w={compact ? 64 : 132} h={6} r={3} tone={3} />
+          <Words size={13} ink>
+            {compact ? "Open MFC" : "Find on MyFigureCollection"}
+          </Words>
           <Icon icon={ExternalIcon} size={14} stroke={2} />
         </span>
         <span className={cls("foot-search")}>
-          <Bar w={compact ? 40 : 88} h={6} r={3} tone={2} />
+          <Words size={13}>{compact ? "Search" : "Search items"}</Words>
         </span>
       </div>
     </div>
@@ -644,11 +654,11 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
         <div className={cls("toolbar")}>
           <span className={cls("tool")} data-field>
             <Icon icon={SearchIcon} />
-            <Bar w={compact ? 48 : 96} h={6} r={3} tone={2} />
+            <Words size={13}>Search</Words>
           </span>
           <span className={cls("tool")}>
             <Icon icon={FilterIcon} />
-            {compact ? null : <Bar w={40} h={6} r={3} tone={3} />}
+            {compact ? null : <Words size={13}>Filters</Words>}
           </span>
           {compact ? null : (
             <span className={cls("views")}>

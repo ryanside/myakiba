@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
 import "./add-sentence.css";
 
 const SENTENCE =
-  "flex flex-col items-start gap-y-[0.18em] text-3xl leading-[1.2] font-medium tracking-tight sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-[0.28em] md:text-4xl xl:text-5xl";
+  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-[0.28em] sm:text-[2.5rem] md:text-5xl lg:text-[3.5rem]";
 
 const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
 
 const FIGURE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] ring-1 ring-foreground/10";
+  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] bg-background/55 ring-1 ring-foreground/8 dark:bg-white/12";
 
 const PLACE_PILL =
   "inline-flex h-[1.3em] items-center rounded-full bg-primary px-[0.5em] text-primary-foreground";
@@ -230,7 +230,7 @@ export function AddSentence({ className }: { readonly className?: string }) {
       ref={rootRef}
       aria-hidden
       data-phase={shown.phase}
-      className={cn(SENTENCE, "relative", className)}
+      className={cn(SENTENCE, "relative w-full", className)}
       style={style}
     >
       <Words

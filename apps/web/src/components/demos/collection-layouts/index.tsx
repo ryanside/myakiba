@@ -11,10 +11,11 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bar, Stage, Text, Window } from "@/components/stageshow/kit";
+import { Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { UnsortedIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { Words } from "../words";
 import "./collection-layouts.css";
 
 // Collection, the view toggle: Compact to Gallery and back. Each figure keeps
@@ -24,10 +25,9 @@ import "./collection-layouts.css";
 // layouts: there is one image per figure the whole time.
 //
 // The Item cell is ItemTitleCell: the title over the MFC number and the
-// category, both quiet bars here.
+// category, as the app writes them.
 //
-// Real strings: the page title, the Item column, four item titles and Add.
-// Every other cell is a quiet bar.
+// Every cell carries words, so the table never reads as loading.
 
 type State = { gallery: boolean };
 
@@ -38,23 +38,91 @@ interface Figure {
   readonly src: string;
   /** Where a square crop sits on a tall photo: the top, or lower down */
   readonly crop?: "low";
-  readonly title?: string;
-  /** Bar widths for the quiet cells: title (when it has no words), category, price, shop, collected */
-  readonly bars: readonly [number, number, number, number, number];
+  readonly title: string;
+  readonly mfc: string;
+  readonly category: "Prepainted" | "Plushes";
+  readonly price: string;
+  readonly shop: string;
+  readonly collected: string;
 }
 
 // The same figures carry the same names across the page's demos. The last
 // is a second listing of the first figure, its photo cropped lower, far from
 // it in the gallery's corner.
 const FIGURES: readonly Figure[] = [
-  { src: "/example-item5.webp", title: "Akari Labcoat 1/7 Scale", bars: [0, 46, 52, 96, 60] },
-  { src: "/example-item2.webp", title: "Sora 1/4 Scale", bars: [0, 46, 48, 78, 64] },
-  { src: "/example-item6.webp", title: "Luna Starling 1/8 Scale", bars: [0, 46, 50, 104, 58] },
-  { src: "/example-item3.webp", title: "Momo Plush", bars: [0, 34, 40, 84, 62] },
-  { src: "/example-item4.webp", bars: [148, 46, 46, 92, 60] },
-  { src: "/example-item7.webp", bars: [120, 52, 38, 70, 64] },
-  { src: "/example-item1.webp", bars: [164, 40, 50, 88, 58] },
-  { src: "/example-item5.webp", crop: "low", bars: [132, 46, 44, 98, 62] },
+  {
+    src: "/example-item5.webp",
+    title: "Akari Labcoat 1/7 Scale",
+    mfc: "1620418",
+    category: "Prepainted",
+    price: "$189.00",
+    shop: "Kumo Hobby",
+    collected: "Mar 14, 2026",
+  },
+  {
+    src: "/example-item2.webp",
+    title: "Sora 1/4 Scale",
+    mfc: "1588207",
+    category: "Prepainted",
+    price: "$312.50",
+    shop: "Hoshi Figures",
+    collected: "Feb 27, 2026",
+  },
+  {
+    src: "/example-item6.webp",
+    title: "Luna Starling 1/8 Scale",
+    mfc: "1541930",
+    category: "Prepainted",
+    price: "$164.00",
+    shop: "Kumo Hobby",
+    collected: "Feb 9, 2026",
+  },
+  {
+    src: "/example-item3.webp",
+    title: "Momo Plush",
+    mfc: "1493316",
+    category: "Plushes",
+    price: "$32.00",
+    shop: "Nagi Store",
+    collected: "Jan 30, 2026",
+  },
+  {
+    src: "/example-item4.webp",
+    title: "Suiren: Plum Moon Ver. 1/7",
+    mfc: "1784203",
+    category: "Prepainted",
+    price: "$214.99",
+    shop: "Hoshi Figures",
+    collected: "Jan 18, 2026",
+  },
+  {
+    src: "/example-item7.webp",
+    title: "Rin Aokaze 1/7 Scale",
+    mfc: "1502274",
+    category: "Prepainted",
+    price: "$178.00",
+    shop: "Nagi Store",
+    collected: "Dec 22, 2025",
+  },
+  {
+    src: "/example-item1.webp",
+    title: "Hoshizora Stage Ver. 1/7",
+    mfc: "1467085",
+    category: "Prepainted",
+    price: "$226.00",
+    shop: "Kumo Hobby",
+    collected: "Dec 6, 2025",
+  },
+  {
+    src: "/example-item5.webp",
+    crop: "low",
+    title: "Akari Labcoat Deluxe Ver.",
+    mfc: "1620419",
+    category: "Prepainted",
+    price: "$208.00",
+    shop: "Hoshi Figures",
+    collected: "Nov 21, 2025",
+  },
 ];
 
 interface Geometry {
@@ -156,7 +224,7 @@ function Toolbar({
         <>
           <span className="mk-collection-layouts-search">
             <HugeiconsIcon icon={Search01Icon} size={16} />
-            <Bar w={64} h={6} r={3} tone={2} />
+            <Words size={13}>Search</Words>
           </span>
           <span className="mk-collection-layouts-button">
             <HugeiconsIcon icon={FilterIcon} size={16} />
@@ -188,38 +256,35 @@ function Rows({ compact }: { readonly compact: boolean }): ReactNode {
       <div className="mk-collection-layouts-row mk-collection-layouts-head">
         {compact ? null : <span className="mk-collection-layouts-check" />}
         <span className="mk-collection-layouts-item-head">Item</span>
-        <Bar w={30} h={6} r={3} tone={2} className="mk-collection-layouts-end" />
+        <span className="mk-collection-layouts-end">Price</span>
         {compact ? null : (
           <>
-            <Bar w={30} h={6} r={3} tone={2} />
-            <Bar w={58} h={6} r={3} tone={2} />
+            <span className="mk-collection-layouts-cell">Shop</span>
+            <span className="mk-collection-layouts-cell">Collected</span>
             <span />
           </>
         )}
       </div>
       {FIGURES.map((figure, i) => {
-        const [title, category, price, shop, collected] = figure.bars;
         return (
           <div key={`${figure.src}-${i}`} className="mk-collection-layouts-row">
             {compact ? null : <span className="mk-collection-layouts-check" />}
             <span className="mk-collection-layouts-item">
               <span className="mk-collection-layouts-item-title">
-                {figure.title ? (
-                  <Text>{figure.title}</Text>
-                ) : (
-                  <Bar w={compact ? Math.round(title * 0.7) : title} h={7} r={3.5} tone={3} />
-                )}
+                <Text>{figure.title}</Text>
               </span>
               <span className="mk-collection-layouts-item-sub">
-                <Bar w={56} h={5} r={2.5} tone={2} />
-                <Bar w={category} h={5} r={2.5} tone={2} />
+                <Words>{figure.mfc}</Words>
+                <span className="mk-collection-layouts-category" data-category={figure.category}>
+                  {figure.category}
+                </span>
               </span>
             </span>
-            <Bar w={price} h={6} r={3} tone={2} className="mk-collection-layouts-end" />
+            <span className="mk-collection-layouts-end">{figure.price}</span>
             {compact ? null : (
               <>
-                <Bar w={shop} h={6} r={3} tone={2} />
-                <Bar w={collected} h={6} r={3} tone={2} />
+                <span className="mk-collection-layouts-cell">{figure.shop}</span>
+                <span className="mk-collection-layouts-cell">{figure.collected}</span>
                 <span className="mk-collection-layouts-more">
                   <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
                 </span>

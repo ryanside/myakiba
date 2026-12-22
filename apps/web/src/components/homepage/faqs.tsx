@@ -11,9 +11,10 @@ import {
   STORE_NAMES,
 } from "@/components/extension/extension-notice";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
-import { HomeSection } from "@/components/homepage/kit";
+import { HEADING, HomeSection, INSET } from "@/components/homepage/kit";
 import { DISCORD_URL } from "@/components/homepage/links";
 import type { ExtensionStore } from "@/lib/extension-listings";
+import { cn } from "@/lib/utils";
 
 const STORE_BROWSERS = {
   chromeWebStore: " for Chrome, Edge and other Chromium browsers",
@@ -111,28 +112,20 @@ function openedFromLink(): string[] {
 
 export default function FAQsSection() {
   return (
-    <HomeSection id="faqs" labelledBy="faqs-title" className="py-16 md:py-24">
-      <div className="grid gap-12 md:grid-cols-2 md:gap-6">
-        <h2
-          id="faqs-title"
-          className="max-w-sm text-3xl font-medium tracking-tight text-balance md:text-4xl"
-        >
+    <HomeSection id="faqs" labelledBy="faqs-title" className={cn(INSET, "py-16 md:py-24 lg:py-28")}>
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-6">
+        <h2 id="faqs-title" className={cn(HEADING, "lg:col-span-5")}>
           Questions
         </h2>
-        <div>
+        <div className="lg:col-span-7">
           <Accordion defaultValue={openedFromLink()}>
             {FAQ_ITEMS.map((item) => (
-              <AccordionItem
-                key={item.id}
-                id={item.id}
-                value={item.id}
-                className="scroll-mt-16 border-dashed"
-              >
-                <AccordionTrigger className="cursor-pointer py-3 text-[15px]">
+              <AccordionItem key={item.id} id={item.id} value={item.id} className="scroll-mt-16">
+                <AccordionTrigger className="cursor-pointer py-4 text-base">
                   {item.question}
                 </AccordionTrigger>
                 <AccordionContent>
-                  <p className="text-[15px] leading-relaxed text-muted-foreground">{item.answer}</p>
+                  <p className="text-base leading-relaxed text-muted-foreground">{item.answer}</p>
                 </AccordionContent>
               </AccordionItem>
             ))}

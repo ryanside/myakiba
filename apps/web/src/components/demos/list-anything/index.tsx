@@ -16,10 +16,11 @@ import {
   MoveIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { Bar, Stage, Window } from "@/components/stageshow/kit";
+import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { ExpandIcon, ExternalIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { Words } from "../words";
 import "./list-anything.css";
 
 // One order added to a List that already holds an Item and a Collection
@@ -476,26 +477,20 @@ function ListOption({
   title,
   ticked,
   target,
-  bar,
 }: {
-  readonly title?: string;
+  readonly title: string;
   readonly ticked?: boolean;
   readonly target?: string;
-  readonly bar?: number;
 }) {
   return (
     <div className={cls("option")}>
       <Check on={ticked} target={target} />
-      {title ? (
-        <span className={cls("option-title")}>
-          {title}
-          <span className={cls("option-open")}>
-            <HugeiconsIcon icon={ExternalIcon} size={12} strokeWidth={1.75} />
-          </span>
+      <span className={cls("option-title")}>
+        {title}
+        <span className={cls("option-open")}>
+          <HugeiconsIcon icon={ExternalIcon} size={12} strokeWidth={1.75} />
         </span>
-      ) : (
-        <Bar w={bar ?? 96} h={6} tone={3} />
-      )}
+      </span>
     </div>
   );
 }
@@ -510,7 +505,7 @@ function AddDialog({ s, compact }: { readonly s: S; readonly compact: boolean })
         <div className={cls("dialog-title")}>Add to List</div>
         {compact ? null : (
           <div className={cls("dialog-desc")}>
-            <Bar w={252} h={6} tone={2} />
+            <Words size={13}>Choose Lists for 1 Order</Words>
           </div>
         )}
       </div>
@@ -523,9 +518,9 @@ function AddDialog({ s, compact }: { readonly s: S; readonly compact: boolean })
           </span>
         </div>
         <div className={cls("options")}>
-          {compact ? null : <ListOption bar={86} />}
+          {compact ? null : <ListOption title="Display shelf" />}
           <ListOption title={LIST} ticked={s.ticked} target="list-check" />
-          <ListOption bar={compact ? 104 : 118} />
+          <ListOption title="Birthday ideas" />
         </div>
         <div className={cls("dialog-foot")}>
           <span className={cls("button")} data-tone="outline">

@@ -2,20 +2,19 @@ import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bar, Collapse, Row, Stage, Text, Window } from "@/components/stageshow/kit";
+import { Collapse, Row, Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { ExpandIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { Words } from "../words";
 import "./analytics-expand.css";
 
 // Analytics, Artists: one artist's row opens in place. The rows below are
-// carried down by the opening space, the owned figures resolve from their
-// skeleton tiles in a stagger, and a beat later the Characters relationships
-// resolve top to bottom. The pointer closes it again, the cause of the reset.
+// carried down by the opening space, over the owned figures and the
+// Characters relationships. The pointer closes it again, the cause of the reset.
 //
 // Real strings: the section title, the column headers, the ranked rows (the
-// subject), "Items for", the Characters tab and its character rows. The
-// other relationship tabs and the rows past the fifth are filler.
+// subject), "Items for", the relationship tabs and the character rows.
 
 type State = { open: boolean; panel: boolean; items: boolean; related: boolean };
 
@@ -37,10 +36,10 @@ const ARTISTS: readonly Artist[] = [
   { name: "Ion Sakuraba", count: 7, spent: "$1,148.00" },
   { name: "Wren Kotobuki", count: 6, spent: "$972.00" },
 ];
-const FILLER_ROWS: readonly (readonly [number, number, number])[] = [
-  [92, 12, 52],
-  [74, 12, 48],
-  [86, 10, 52],
+const MORE_ARTISTS: readonly Artist[] = [
+  { name: "Aki Nonomura", count: 5, spent: "$846.00" },
+  { name: "Sena Kurogane", count: 4, spent: "$702.50" },
+  { name: "Yuzu Hoshimiya", count: 3, spent: "$518.00" },
 ];
 
 const FIGURES = [
@@ -73,8 +72,7 @@ const REST = { wide: { x: 260, y: 212 }, compact: { x: 220, y: 160 } } as const;
 // Where it waits while the opened row is read: the blank end of "Items for".
 const READ = { wide: { x: 440, y: 199 }, compact: { x: 250, y: 150 } } as const;
 
-// The figures land a beat after the row opens, the relationships a beat
-// after them, the way the two reads come back in the app.
+// The row opens on its figures and characters at once, so it never shows an empty tile.
 async function script(a: Act<State>): Promise<void> {
   await a.wait(500);
   await a.moveCursor({ at: "expand", x: 0.72, y: 0.7 });
@@ -82,14 +80,8 @@ async function script(a: Act<State>): Promise<void> {
   a.mark("press");
   await a.click({ at: "expand", x: 0.72, y: 0.7 });
   a.mark("open");
-  a.put({ open: true, panel: true });
-  await a.wait(520);
-  a.mark("items");
-  a.put({ items: true });
-  await a.wait(1100);
-  a.mark("related");
-  a.put({ related: true });
-  await a.wait(1100);
+  a.put({ open: true, panel: true, items: true, related: true });
+  await a.wait(1600);
   // Off the chevron while the result is read, onto the opened row's blank
   // header line, near where it goes back to close it.
   await a.moveCursor(READ[a.layout], { duration: 800 });
@@ -98,7 +90,6 @@ async function script(a: Act<State>): Promise<void> {
   await a.click({ at: "expand", x: 0.72, y: 0.7 });
   a.put({ open: false });
   await a.wait(700);
-  // Under the closed row: the next opening loads again from its skeleton.
   await a.snap({ panel: false, items: false, related: false });
   await a.moveCursor(REST[a.layout], { duration: 600 });
   await a.wait(300);
@@ -170,20 +161,6 @@ function CharacterRow({
       style={{ "--i": index } as CSSProperties}
       data-shown={shown || undefined}
     >
-      <div className="mk-analytics-expand-rel-skeleton" aria-hidden>
-        <span className="mk-analytics-expand-rel-lines">
-          <Bar w={96} h={8} r={4} tone={2} />
-          <Bar w={48} h={6} r={3} tone={2} />
-        </span>
-        <span className="mk-analytics-expand-previews">
-          {[0, 1].map((n) => (
-            <span
-              key={n}
-              className="mk-analytics-expand-preview mk-analytics-expand-preview-empty"
-            />
-          ))}
-        </span>
-      </div>
       <Row
         pad={0}
         className="mk-analytics-expand-rel-row"
@@ -229,11 +206,11 @@ function Expanded({
         <div className="mk-analytics-expand-related">
           {compact ? null : (
             <div className="mk-analytics-expand-tabs">
-              <Bar w={72} h={6} tone={2} />
-              <Bar w={40} h={6} tone={2} />
+              <Words>Classifications</Words>
+              <Words>Origins</Words>
               <span className="mk-analytics-expand-tab">Characters</span>
-              <Bar w={58} h={6} tone={2} />
-              <Bar w={44} h={6} tone={2} />
+              <Words>Companies</Words>
+              <Words>Materials</Words>
             </div>
           )}
           <ul className="mk-analytics-expand-rels">
@@ -278,13 +255,13 @@ function Table({ state, layout }: { readonly state: State; readonly layout: Layo
           ) : null}
         </Fragment>
       ))}
-      {FILLER_ROWS.map(([name, count, spent], i) => (
-        <div key={name} className="mk-analytics-expand-row" aria-hidden>
+      {MORE_ARTISTS.map((artist, i) => (
+        <div key={artist.name} className="mk-analytics-expand-row">
           <ChevronQuiet />
           <span className="mk-analytics-expand-rank">{ARTISTS.length + i + 1}</span>
-          <Bar w={name} h={6} tone={2} />
-          <Bar w={count} h={6} tone={2} />
-          {compact ? null : <Bar w={spent} h={6} tone={2} />}
+          <span className="mk-analytics-expand-name">{artist.name}</span>
+          <span className="mk-analytics-expand-num">{artist.count}</span>
+          {compact ? null : <span className="mk-analytics-expand-num">{artist.spent}</span>}
         </div>
       ))}
     </div>
@@ -328,7 +305,7 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
                   <span>All artists</span>
                   <span className="mk-analytics-expand-search">
                     <HugeiconsIcon icon={Search01Icon} size={14} />
-                    <Bar w={92} h={6} tone={2} />
+                    <Words>Search artists</Words>
                   </span>
                 </div>
               )}

@@ -1,46 +1,22 @@
-import { HomeSection, StartActions } from "@/components/homepage/kit";
-
-const SHELF: readonly { readonly src: string; readonly fromSm?: true }[] = [
-  { src: "/example-item2.webp" },
-  { src: "/example-item4.webp" },
-  { src: "/example-item5.webp" },
-  { src: "/example-item6.webp" },
-  { src: "/example-item3.webp", fromSm: true },
-];
-
-function ItemShelf() {
-  return (
-    <ul aria-hidden className="flex gap-2 max-lg:justify-center">
-      {SHELF.map(({ src, fromSm }) => (
-        <li key={src} className={fromSm ? "max-sm:hidden" : undefined}>
-          <img
-            src={src}
-            alt=""
-            width={56}
-            height={56}
-            loading="lazy"
-            decoding="async"
-            className="size-14 rounded-lg object-cover ring-1 ring-foreground/10"
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
+import { HEADING, StartActions } from "@/components/homepage/kit";
+import { cn } from "@/lib/utils";
 
 export function Closing() {
   return (
-    <HomeSection labelledBy="closing-title" className="py-16 md:py-24">
-      <ItemShelf />
-      <div className="mt-8 flex items-center justify-center gap-6 max-lg:flex-col max-lg:text-center lg:items-end lg:justify-between">
+    <section
+      aria-labelledby="closing-title"
+      className="home-section isolate overflow-hidden pt-20 pb-72 sm:pb-[26rem] md:pt-28 xl:pt-36 xl:pb-[34rem]"
+    >
+      <div aria-hidden className="home-sky home-sky-closing" />
+      <div className="flex flex-col items-center px-6 text-center">
         <h2
           id="closing-title"
-          className="max-w-3xl text-3xl font-medium tracking-tight text-balance md:text-4xl"
+          className={cn(HEADING, "max-w-2xl lg:text-[3.5rem] lg:leading-[1.04]")}
         >
           Track your next preorder in myakiba.
         </h2>
-        <StartActions />
+        <StartActions className="mt-7 justify-center" />
       </div>
-    </HomeSection>
+    </section>
   );
 }

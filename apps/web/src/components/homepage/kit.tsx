@@ -9,17 +9,10 @@ import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability } from "@/lib/extension-availability";
 import { cn } from "@/lib/utils";
 
-export type HomeDemo = {
-  readonly Demo: ComponentType<DemoProps>;
-  readonly title: string;
-  readonly caption?: string;
-};
+export type Tone = "sky" | "lilac" | "rose" | "peach";
 
-export const CONTAINER = "mx-auto max-w-7xl px-6";
-
-export const CARD = "rounded-xl bg-background shadow-sm ring-1 ring-foreground/6.5";
-
-export const CELL_CARD = cn(CARD, "flex min-w-0 flex-col overflow-hidden shadow-black/6.5");
+/** The inset content keeps from the frame's sides. */
+export const INSET = "px-5 md:px-10 lg:px-16";
 
 export function HomeSection({
   id,
@@ -29,70 +22,174 @@ export function HomeSection({
 }: {
   readonly id?: string;
   readonly labelledBy: string;
-  readonly className: string;
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn(id !== undefined && "scroll-mt-8", className)}
+      className={cn("home-section", id !== undefined && "scroll-mt-12")}
     >
-      <div className={CONTAINER}>{children}</div>
+      <div className={cn("home-frame", className)}>{children}</div>
     </section>
   );
 }
 
-export function Bezel({
-  className,
+export const HEADING =
+  "text-[1.75rem] leading-[1.12] font-medium tracking-[-0.03em] text-balance md:text-4xl md:leading-[1.08] lg:text-[2.75rem]";
+
+/** A section's name and one line about it, centred over what follows or split across it. */
+export function SectionHead({
+  id,
+  title,
+  align,
   children,
 }: {
-  readonly className: string;
+  readonly id: string;
+  readonly title: string;
+  readonly align: "center" | "split";
   readonly children: ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "relative rounded-[1.55rem] bg-background p-2 ring ring-foreground/6.5 before:pointer-events-none before:absolute before:-inset-px before:z-10 before:size-56 before:rounded-tl-[1.55rem] before:border-t before:border-l before:border-foreground/10 before:mask-radial-[100%_60%] before:mask-radial-from-65% before:mask-radial-at-top-left",
-        className,
+        INSET,
+        "pt-16 pb-9 md:pt-24 md:pb-12 lg:pt-28 lg:pb-14",
+        align === "center"
+          ? "mx-auto max-w-4xl md:text-center"
+          : "grid gap-x-12 gap-y-3 lg:grid-cols-12 lg:items-end",
       )}
     >
+      <h2 id={id} className={cn(HEADING, align === "split" && "max-w-xl lg:col-span-7")}>
+        {title}
+      </h2>
+      <p
+        className={cn(
+          "text-base text-pretty text-muted-foreground md:text-lg",
+          align === "center"
+            ? "mt-3 text-balance md:mx-auto md:mt-4 md:max-w-2xl"
+            : "max-w-md lg:col-span-4 lg:col-start-9",
+        )}
+      >
+        {children}
+      </p>
+    </div>
+  );
+}
+
+/** A tinted ground that crops whatever stands on it. */
+export function Tile({
+  tone,
+  className,
+  children,
+}: {
+  readonly tone: Tone;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div data-tone={tone} className={cn("home-tile", className)}>
       {children}
     </div>
   );
 }
 
-export function DemoLead({ demo }: { readonly demo: HomeDemo }) {
+/** A demo that grows with its tile. A box under 560px wide shows the demo's compact layout. */
+export function DemoStage({
+  Demo,
+  className,
+}: {
+  readonly Demo: ComponentType<DemoProps>;
+  readonly className?: string;
+}) {
+  const theme = useDemoTheme();
+  return (
+    <div data-ss-fill className={className}>
+      <Demo theme={theme} />
+    </div>
+  );
+}
+
+export function Caption({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children?: string;
+}) {
   return (
     <>
-      <span className="text-foreground">{demo.title}.</span>
-      {demo.caption ? ` ${demo.caption}` : null}
+      <h3 className="text-base font-medium text-balance">{title}</h3>
+      {children === undefined ? null : (
+        <p className="mt-1 text-base text-pretty text-muted-foreground">{children}</p>
+      )}
     </>
   );
 }
 
-export function DemoStage({
-  demo: { Demo },
-  layout,
-}: {
-  readonly demo: HomeDemo;
-  readonly layout: "compact" | "wide";
-}) {
-  const theme = useDemoTheme();
-  return layout === "compact" ? (
-    <div data-ss-fill className="mx-auto w-full max-w-[26rem]">
-      <Demo theme={theme} />
+export type TileItem = {
+  readonly tone: Tone;
+  readonly Demo: ComponentType<DemoProps>;
+  readonly title: string;
+  readonly caption?: string;
+};
+
+/** Three tiles across. On a phone they sit in one row that swipes. */
+export function TileRow({ tiles }: { readonly tiles: readonly [TileItem, TileItem, TileItem] }) {
+  return (
+    <div
+      className={cn(
+        INSET,
+        "flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto pb-16 md:scroll-px-10 md:pb-24 lg:grid lg:grid-cols-3 lg:gap-6 lg:pb-28",
+      )}
+    >
+      {tiles.map(({ tone, Demo, title, caption }) => (
+        <figure key={title} className="w-[18.5rem] shrink-0 snap-start lg:w-auto lg:min-w-0">
+          <Tile tone={tone} className="aspect-[358/344]">
+            <DemoStage Demo={Demo} />
+          </Tile>
+          <figcaption className="mt-5 pr-4">
+            <Caption title={title}>{caption}</Caption>
+          </figcaption>
+        </figure>
+      ))}
     </div>
-  ) : (
-    <div className="mx-auto w-full max-w-[60rem]">
-      <Demo theme={theme} />
+  );
+}
+
+/** Half words, half tile, both flush with the frame. */
+export function Split({
+  tone,
+  Demo,
+  className,
+  children,
+}: {
+  readonly tone: Tone;
+  readonly Demo: ComponentType<DemoProps>;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="grid lg:grid-cols-2">
+      <div
+        className={cn(
+          INSET,
+          "flex flex-col gap-3 py-12 md:py-16 lg:justify-center lg:gap-4 lg:py-20",
+        )}
+      >
+        {children}
+      </div>
+      <Tile tone={tone} className={className}>
+        <DemoStage Demo={Demo} className="ml-auto max-w-[34.75rem]" />
+      </Tile>
     </div>
   );
 }
 
 export function StartActions({ className }: { readonly className?: string }) {
   return (
-    <div className={cn("flex shrink-0 items-center gap-2", className)}>
+    <div className={cn("flex shrink-0 flex-wrap items-center gap-2", className)}>
       <Button size="lg" render={<Link to="/signup" />} nativeButton={false}>
         Get started
       </Button>
@@ -130,7 +227,7 @@ export function InstallAction() {
         )
       }
       nativeButton={false}
-      className="lg:-mr-4"
+      className="bg-background/55 backdrop-blur-md hover:bg-background/85 dark:bg-white/10 dark:hover:bg-white/15"
     >
       {listing === null ? (
         "How it works"

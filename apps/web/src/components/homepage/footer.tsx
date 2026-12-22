@@ -1,21 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { scrollToTop } from "@/components/homepage/header";
-import { CONTAINER } from "@/components/homepage/kit";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
-import { cn } from "@/lib/utils";
 
-const LINK = "text-sm text-muted-foreground color-motion hover:text-foreground";
+const LINK = "text-sm text-white/70 color-motion hover:text-white";
 
 export function HomeFooter() {
   return (
-    <footer>
-      <div
-        className={cn(
-          CONTAINER,
-          "flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-16 pb-12 md:pt-24",
-        )}
-      >
+    <footer className="bg-(--home-roof) text-white">
+      <div className="home-frame flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-1.5 pt-6 pb-10 sm:px-0">
         <div className="flex items-center gap-4">
           <Link
             to="/"
@@ -23,15 +16,18 @@ export function HomeFooter() {
             onClick={scrollToTop}
             className="flex h-9 items-center"
           >
-            <MyAkibaLogo size="full" className="my-0 h-[1.125rem] w-[5.75rem]" />
+            <MyAkibaLogo
+              size="full"
+              className="my-0 h-[1.125rem] w-[5.75rem] fill-white stroke-white"
+            />
           </Link>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-white/70">
             Made by{" "}
             <a
               href="https://github.com/ryanside"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-foreground hover:underline"
+              className="font-medium text-white hover:underline"
             >
               @ryanside
             </a>

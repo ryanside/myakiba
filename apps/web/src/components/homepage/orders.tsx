@@ -1,0 +1,41 @@
+import { CustomsFeesDemo } from "@/components/demos/customs-fees";
+import { OrderCascadeDemo } from "@/components/demos/order-cascade";
+import { OrderLifecycleDemo } from "@/components/demos/order-lifecycle";
+import { HomeSection, SectionHead, TileRow } from "@/components/homepage/kit";
+import type { TileItem } from "@/components/homepage/kit";
+
+const TILES: readonly [TileItem, TileItem, TileItem] = [
+  {
+    tone: "sky",
+    Demo: OrderCascadeDemo,
+    title: "Update an order once",
+    caption: "Its items get the same status, shop, dates and shipping method.",
+  },
+  {
+    tone: "lilac",
+    Demo: OrderLifecycleDemo,
+    title: "Follow a preorder from Ordered to Owned",
+    caption: "Paid is separate from Ordered, Shipped and Owned.",
+  },
+  {
+    tone: "rose",
+    Demo: CustomsFeesDemo,
+    title: "Add fees as they come in",
+    caption: "Customs, shipping and taxes count toward what you’ve spent.",
+  },
+];
+
+export function Orders() {
+  return (
+    <HomeSection id="orders" labelledBy="orders-title">
+      <SectionHead
+        id="orders-title"
+        title="Group items into orders with their fees."
+        align="center"
+      >
+        Keep items bought together with their shipping, taxes, duties and tariffs.
+      </SectionHead>
+      <TileRow tiles={TILES} />
+    </HomeSection>
+  );
+}

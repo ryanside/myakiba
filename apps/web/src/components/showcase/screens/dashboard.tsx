@@ -41,7 +41,7 @@ function Header() {
 
 function Kpis() {
   return (
-    <div className="grid grid-cols-4 gap-x-10 gap-y-5">
+    <div data-part="kpis" className="grid grid-cols-4 gap-x-10 gap-y-5">
       {KPIS.map((kpi) => (
         <div key={kpi.title} className="flex min-w-0 flex-col gap-0.5">
           <p className="eyebrow">{kpi.title}</p>
@@ -62,11 +62,14 @@ function Kpis() {
 /** The page the app shows at /dashboard, under the app frame. */
 export function Screen({ now }: { readonly now: Date }) {
   return (
-    <div className="mx-auto flex max-w-[88rem] flex-col gap-8">
+    <div data-part="page" className="mx-auto flex max-w-[88rem] flex-col gap-8">
       <Header />
       <div className="flex flex-col gap-8 text-base">
         <Kpis />
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-x-10 gap-y-6">
+        <div
+          data-part="panels"
+          className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-x-10 gap-y-6"
+        >
           <CollectionBreakdown />
           <OrdersBarChart now={now} />
           <ReleaseCalendar now={now} />
