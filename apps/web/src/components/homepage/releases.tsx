@@ -20,7 +20,7 @@ export function Releases() {
       </SectionHead>
       <div className={INSET}>
         <div
-          data-station-board
+          data-app-window
           className="rounded-2xl bg-background p-1.5 ring-1 ring-foreground/10 md:rounded-[1.375rem] md:p-2 dark:bg-[#1b1b1b]"
         >
           <div className="home-window releases-window rounded-[0.625rem] md:rounded-[0.875rem]">
