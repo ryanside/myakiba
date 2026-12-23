@@ -223,13 +223,13 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test.each<[string, List]>([
-    ["Orders", ordersIn("table")],
-    ["Collection", collectionIn("table")],
-    ["an Order's items", ORDER_PAGE],
+  test.each<[string, List, string, number]>([
+    ["Orders", ordersIn("table"), "Order", 224],
+    ["Collection", collectionIn("table"), "Item", 280],
+    ["an Order's items", ORDER_PAGE, "Item", 346],
   ])(
-    "%s keeps the row menu in view and every label whole in a 992 px table",
-    async (_list, list) => {
+    "%s keeps titles as wide as without handles, the row menu in view and every label whole in a 992 px table",
+    async (_list, list, titles, width) => {
       const page = await open(browser, list);
       const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
       // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
@@ -239,9 +239,14 @@ describe.each<[string, BrowserType]>([
       const row = page.locator(`tr[data-row="${list.id}"]`);
       const menu = await row.getByRole("button", { name: "Open menu" }).boundingBox();
       const box = await table.boundingBox();
-      if (!menu || !box) throw new Error("The row has no menu");
+      const column = await table
+        .getByRole("columnheader", { name: titles, exact: true })
+        .boundingBox();
+      if (!menu || !box || !column) throw new Error("The table lacks a menu or a title column");
       expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(await cutLabels(page, "head")).toEqual([]);
       expect(await cutLabels(page, list.id)).toEqual([]);
+      expect(Math.round(column.width)).toBeGreaterThanOrEqual(width);
       await page.close();
     },
   );
