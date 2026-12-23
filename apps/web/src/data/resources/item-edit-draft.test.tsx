@@ -7,7 +7,7 @@ import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import type { CollectionPage } from "@myakiba/contracts/collection/types";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { collectionItem } from "../../../test/collection-item";
-import { order, ordersPage } from "../../../test/order";
+import { answerOrders, order } from "../../../test/order";
 
 const realForm = await import("@tanstack/react-form");
 const { useForm: useRealForm } = realForm;
@@ -82,9 +82,10 @@ describe.each(["orders", "collection"] as const)(
           requested = true;
           return response.promise;
         }
-        return Response.json(
-          new URL(request.url).pathname === "/api/orders" ? ordersPage : collectionPage,
-        );
+        const url = new URL(request.url);
+        return ["/api/orders/ids", "/api/orders/rows"].includes(url.pathname)
+          ? answerOrders(url, [order])
+          : Response.json(collectionPage);
       });
       const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -95,9 +96,10 @@ describe.each(["orders", "collection"] as const)(
         fireEvent.change(await screen.findByLabelText("Count"), { target: { value: "3" } });
         fireEvent.click(screen.getByRole("button", { name: "Update" }));
         await waitFor(() => expect(requested).toBe(true));
+        // Orders shows the edit at once. A filtered Collection waits for the server.
         expect(
           screen.getByRole("button", { name: "Edit item", hidden: true }).hasAttribute("disabled"),
-        ).toBe(true);
+        ).toBe(surface === "collection");
         await act(async () => {
           response.resolve(new Response("Item could not be saved", { status: 503 }));
         });

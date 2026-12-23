@@ -234,7 +234,6 @@ export function AppCommand(): React.JSX.Element {
       to: "/orders",
       search: {
         search: query,
-        offset: 0,
       },
     });
   };

@@ -81,7 +81,7 @@ const request = (url: string, init: RequestInit = {}) =>
   );
 
 const overdueOn = async (today: string) => {
-  const response = await request(`/orders?overdue=true&today=${today}`);
+  const response = await request(`/orders/ids?overdue=true&today=${today}`);
   expect(response.status).toBe(200);
   const text = await response.text();
   return [...text.matchAll(/"orderId":"(order-[a-z]+)"/gu)].map((match) => match[1]).toSorted();
@@ -95,7 +95,7 @@ test("an Ordered Order is overdue from the 1st after its release month, or Janua
 });
 
 test("Overdue without today's date is refused", async () => {
-  const response = await request("/orders?overdue=true");
+  const response = await request("/orders/ids?overdue=true");
   expect(response.status).toBe(422);
 });
 

@@ -20,6 +20,10 @@ declare module "@tanstack/react-table" {
     skeleton?: ReactNode;
     expandedContent?: (row: TData) => ReactNode;
   }
+  interface TableMeta<TData extends RowData> {
+    /** Every row's id, for a table that loads as you scroll and so holds no rows itself. */
+    matchingIds?: readonly string[];
+  }
 }
 
 export type DataGridApiFetchParams = {
@@ -68,8 +72,8 @@ export interface DataGridProps<TData extends object> {
   emptyMessage?: ReactNode | string;
   /** A row that has no cells to show, such as one with no record behind it, spans the table. */
   fullWidthRow?: (row: TData) => ReactNode;
-  /** The table's accessible name, and what describes it. */
-  tableAria?: Pick<ComponentProps<"table">, "aria-label" | "aria-describedby">;
+  /** The table's accessible name, what describes it, and its row count when only some mount. */
+  tableAria?: Pick<ComponentProps<"table">, "aria-label" | "aria-describedby" | "aria-rowcount">;
   tableLayout?: {
     dense?: boolean;
     cellBorder?: boolean;

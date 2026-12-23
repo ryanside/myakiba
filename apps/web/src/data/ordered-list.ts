@@ -1,0 +1,115 @@
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
+import { MAX_ROWS_BY_ID, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
+import { Result } from "better-result";
+import { useCallback, useEffect, useEffectEvent } from "react";
+import type { ApiFailure } from "./api";
+import { invalidateFamilies, preload, useRead } from "./client";
+import type { Rollback, RootedRead } from "./client";
+
+/**
+ * A list that loads as you scroll reads the id of every match in order, then each row by its id,
+ * so an edit, a jump and a trip Back never depend on how far the list was loaded.
+ */
+type OrderedIds = { readonly ids: readonly string[]; readonly totalCount: number };
+
+/** One row of an ordered list, by id. */
+export type RowRead<Row> = RootedRead<"orders", string, Row, ApiFailure>;
+
+/** How long a list keeps what it showed, so Back finds it as it was. */
+export const KEPT_FOR_BACK_MS = 30 * 60_000;
+
+type Batch<Row, Failure> = {
+  readonly ids: string[];
+  readonly rows: Promise<Result<ReadonlyMap<string, Row>, Failure>>;
+};
+
+/** A row read's load. The rows asked for in one task load in one request of at most 100 ids. */
+export function batchedLoad<Row, Failure>({
+  load,
+  idOf,
+  gone,
+}: {
+  readonly load: (ids: readonly string[]) => Promise<Result<readonly Row[], Failure>>;
+  readonly idOf: (row: Row) => string;
+  /** The failure of a row the server left out. */
+  readonly gone: () => Failure;
+}): (id: string) => Promise<Result<Row, Failure>> {
+  let open: Batch<Row, Failure> | null = null;
+
+  const openBatch = (): Batch<Row, Failure> => {
+    const ids: string[] = [];
+    const loadAll = async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      if (open === batch) open = null;
+      const loaded = await load(ids);
+      return loaded.map((rows) => new Map(rows.map((row) => [idOf(row), row] as const)));
+    };
+    const batch: Batch<Row, Failure> = { ids, rows: loadAll() };
+    return batch;
+  };
+
+  return async (id) => {
+    if (open === null || open.ids.length === MAX_ROWS_BY_ID) open = openBatch();
+    const batch = open;
+    batch.ids.push(id);
+    const loaded = await batch.rows;
+    return loaded.andThen((rows): Result<Row, Failure> => {
+      const row = rows.get(id);
+      return row === undefined ? Result.err(gone()) : Result.ok(row);
+    });
+  };
+}
+
+/** Takes ids out of every cached list under `queryKey`, and returns what puts them back. */
+export async function dropIds(
+  queryClient: QueryClient,
+  queryKey: readonly string[],
+  dropped: ReadonlySet<string>,
+): Promise<Rollback> {
+  await queryClient.cancelQueries({ queryKey });
+  const previous = queryClient.getQueriesData<OrderedIds>({ queryKey });
+  queryClient.setQueriesData<OrderedIds>({ queryKey }, (list) => {
+    if (!list) return list;
+    const ids = list.ids.filter((id) => !dropped.has(id));
+    return { ...list, ids, totalCount: list.totalCount - (list.ids.length - ids.length) };
+  });
+  return () => {
+    for (const [key, list] of previous) queryClient.setQueryData(key, list);
+  };
+}
+
+/** One row's data. `retry` refetches its whole family, because a row that is gone is still listed. */
+export function useRow<Row>(read: RowRead<Row>, id: string) {
+  const queryClient = useQueryClient();
+  const { data, isError } = useRead(read, id);
+  const retry = useCallback(
+    () => invalidateFamilies(queryClient, [read.family]),
+    [queryClient, read],
+  );
+  return { row: data, failed: isError && data === undefined, retry } as const;
+}
+
+const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS);
+
+/** Loads whole blocks of rows from the first row shown to one block past the last. */
+export function useReadAhead<Row>(
+  read: RowRead<Row>,
+  ids: readonly string[],
+  first: number,
+  last: number,
+): void {
+  const queryClient = useQueryClient();
+  const from = blockOf(first);
+  const to = blockOf(last) + 1;
+  const isLoaded = ids.length > 0;
+  const loadBlocks = useEffectEvent((fromBlock: number, toBlock: number) => {
+    const shown = ids.slice(fromBlock * ORDERED_HEAD_ROWS, (toBlock + 1) * ORDERED_HEAD_ROWS);
+    for (const id of shown) void preload(queryClient, read, id);
+  });
+  useEffect(() => {
+    if (isLoaded) loadBlocks(from, to);
+  }, [isLoaded, from, to]);
+}

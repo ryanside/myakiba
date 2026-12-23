@@ -81,13 +81,13 @@ const get = async <T>(path: string): Promise<T> => {
 describe("an Order's money is a JSON number on every page that shows it", () => {
   test("the Orders page sends each Order Total and its Spend and Unpaid Costs as numbers", async () => {
     const page = await get<{
-      readonly items: readonly Total[];
+      readonly head: readonly Total[];
       readonly totalSpent: unknown;
       readonly unpaidCosts: unknown;
-    }>("/orders?limit=10");
+    }>("/orders/ids");
 
     expect({
-      total: page.items.map((row) => row.total),
+      total: page.head.map((row) => row.total),
       totalSpent: page.totalSpent,
       unpaidCosts: page.unpaidCosts,
     }).toEqual({ total: [3500], totalSpent: 0, unpaidCosts: 3500 });

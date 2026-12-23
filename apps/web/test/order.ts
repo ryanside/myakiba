@@ -1,4 +1,5 @@
-import type { Order, OrdersPage } from "@myakiba/contracts/orders/types";
+import type { Order, OrderedOrders } from "@myakiba/contracts/orders/types";
+import { ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
 
 export const order: Order = {
   orderId: "od-deleted",
@@ -25,10 +26,27 @@ export const order: Order = {
   updatedAt: "2026-11-05T00:00:00.000Z",
 };
 
-export const ordersPage: OrdersPage = {
-  items: [order],
+const ordersPage: OrderedOrders = {
+  ids: [order.orderId],
+  head: [order],
   totalCount: 1,
   totalSpent: 1000,
   activeOrders: 1,
   unpaidCosts: 0,
 };
+
+/** Answers the id read and the rows read of the Orders page from `orders`. */
+export function answerOrders(url: URL, orders: readonly Order[]): Response {
+  if (url.pathname === "/api/orders/rows") {
+    const ids = new Set(url.searchParams.getAll("ids").flatMap((id) => id.split(",")));
+    return Response.json(orders.filter(({ orderId }) => ids.has(orderId)));
+  }
+  const search = url.searchParams.get("search") ?? "";
+  const matches = orders.filter(({ title }) => title.includes(search));
+  return Response.json({
+    ...ordersPage,
+    ids: matches.map(({ orderId }) => orderId),
+    head: matches.slice(0, ORDERED_HEAD_ROWS),
+    totalCount: matches.length,
+  } satisfies OrderedOrders);
+}

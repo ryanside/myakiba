@@ -1,6 +1,17 @@
 import { useCallback, useMemo, useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 
+/** The selection with these ids added or removed. The rest stay as they were. */
+export function withSelected(
+  selection: RowSelectionState,
+  ids: readonly string[],
+  selected: boolean,
+): RowSelectionState {
+  if (selected) return { ...selection, ...Object.fromEntries(ids.map((id) => [id, true])) };
+  const removed = new Set(ids);
+  return Object.fromEntries(Object.entries(selection).filter(([id]) => !removed.has(id)));
+}
+
 export function useSelection() {
   const [selection, setSelection] = useState<RowSelectionState>({});
 
@@ -10,10 +21,7 @@ export function useSelection() {
   );
 
   const deselect = useCallback((ids: Iterable<string>) => {
-    const removed = new Set(ids);
-    setSelection((current) =>
-      Object.fromEntries(Object.entries(current).filter(([id]) => !removed.has(id))),
-    );
+    setSelection((current) => withSelected(current, [...ids], false));
   }, []);
 
   return {

@@ -1,21 +1,19 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataGrid, DataGridContainer } from "@/components/reui/data-grid/data-grid";
-import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-ordered-table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type {
   ColumnPinningState,
   ColumnSizingState,
   ExpandedState,
-  PaginationState,
   SortingState,
   VisibilityState,
   Updater,
 } from "@tanstack/react-table";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import { useSelection, withoutOrderItems } from "@/hooks/use-selection";
+import { useSelection, withoutOrderItems, withSelected } from "@/hooks/use-selection";
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { OrdersToolbar } from "./orders-toolbar";
@@ -30,17 +28,15 @@ import { ViewToggle } from "@/components/ui/view-toggle";
 import { DataToolbar } from "@/components/ui/data-toolbar";
 import { GalleryLayoutToggle } from "@/components/ui/gallery-layout-toggle";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
-import {
-  useOrdersFilters,
-  useOrdersListInput,
-  useOrdersQuery,
-  useOrdersMutations,
-} from "@/hooks/use-orders";
+import { useOrdersFilters, useOrdersQuery, useOrdersMutations } from "@/hooks/use-orders";
+import { useKeptView } from "@/hooks/use-kept-view";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { withNewColumns } from "@/lib/column-order";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
+import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
+import { RowHeights } from "@/hooks/use-window-rows";
+import type { OrderItemsView } from "./order-item-sub-data-grid";
 
 const DEFAULT_VISIBILITY: VisibilityState = {
   shippingMethod: false,
@@ -77,6 +73,22 @@ const DEFAULT_COLUMN_ORDER = [
   "actions",
 ];
 
+/** What Back finds again: the expanded rows, their items' page and sort, and how tall each row was. */
+type OrdersView = {
+  expanded: ExpandedState;
+  readonly itemsViews: Map<string, OrderItemsView>;
+  readonly heights: RowHeights;
+};
+
+const newOrdersView = (): OrdersView => ({
+  expanded: {},
+  itemsViews: new Map(),
+  heights: new RowHeights(),
+});
+
+/** The table mounts and loads its rows by id, so it holds none. */
+const NO_ROWS: Order[] = [];
+
 export default function OrdersDataGrid() {
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.orders);
   const [cardWidth, setCardWidth] = useLocalStorage<number>("orders:cardWidth", 280);
@@ -86,9 +98,8 @@ export default function OrdersDataGrid() {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useOrdersFilters();
-  const list = useOrdersListInput();
-  const { orders, totalCount, isPending } = useOrdersQuery();
-  const tableData = useMemo(() => [...orders], [orders]);
+  const { ids, totalCount, isPending } = useOrdersQuery();
+  const view = useKeptView(newOrdersView);
   const {
     handleEditOrder,
     handleSetOrderPaid,
@@ -110,19 +121,8 @@ export default function OrdersDataGrid() {
     isMovingItems,
     isFillingOrders,
     isFillingItems,
-  } = useOrdersMutations({ filters: list });
+  } = useOrdersMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
-
-  const limit = filters.limit ?? DEFAULT_LIMIT;
-  const offset = filters.offset ?? 0;
-
-  const pagination = useMemo<PaginationState>(
-    () => ({
-      pageIndex: Math.floor(offset / limit),
-      pageSize: limit,
-    }),
-    [offset, limit],
-  );
 
   const sorting = useMemo<SortingState>(
     () => [
@@ -189,10 +189,22 @@ export default function OrdersDataGrid() {
     [selectedOrderIdByCollectionId],
   );
   const itemSelectionContextValue = useMemo(
-    () => ({ selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId }),
-    [selectedOrderIdByCollectionId],
+    () => ({
+      selectedOrderIdByCollectionId,
+      setSelectedOrderIdByCollectionId,
+      itemsViews: view.itemsViews,
+    }),
+    [selectedOrderIdByCollectionId, view],
   );
-  const [expandedRows, setExpandedRows] = useState<ExpandedState>({});
+  const [expandedRows, setExpandedRows] = useState<ExpandedState>(view.expanded);
+  useEffect(() => {
+    view.expanded = expandedRows;
+  }, [view, expandedRows]);
+  const toggleOrder = useCallback(
+    (orderId: string) =>
+      setOrderSelection((current) => withSelected(current, [orderId], !current[orderId])),
+    [setOrderSelection],
+  );
   const [savedColumnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>(
     TABLE_LAYOUTS.orders.visibility,
     DEFAULT_VISIBILITY,
@@ -254,19 +266,6 @@ export default function OrdersDataGrid() {
     [savedColumnVisibility, columns],
   );
 
-  const handlePaginationChange = useCallback(
-    (updater: Updater<PaginationState>) => {
-      const newPagination = functionalUpdate(updater, pagination);
-
-      const newOffset = newPagination.pageIndex * newPagination.pageSize;
-      setFilters({
-        limit: newPagination.pageSize,
-        offset: newOffset,
-      });
-    },
-    [pagination, setFilters],
-  );
-
   const handleSortingChange = useCallback(
     (updater: Updater<SortingState>) => {
       const newSorting = functionalUpdate(updater, sorting);
@@ -276,7 +275,6 @@ export default function OrdersDataGrid() {
         setFilters({
           sort: sortConfig.id as OrderFilters["sort"],
           order: sortConfig.desc ? "desc" : "asc",
-          offset: 0,
         });
       }
     },
@@ -285,12 +283,11 @@ export default function OrdersDataGrid() {
 
   const table = useReactTable({
     columns,
-    data: tableData,
-    pageCount: Math.ceil(totalCount / limit),
+    data: NO_ROWS,
+    meta: { matchingIds: ids },
     getRowId: (row: Order) => row.orderId,
     getRowCanExpand: () => true,
     state: {
-      pagination,
       sorting,
       expanded: expandedRows,
       rowSelection: orderSelection,
@@ -300,7 +297,6 @@ export default function OrdersDataGrid() {
       columnVisibility,
     },
     columnResizeMode: "onChange",
-    onPaginationChange: handlePaginationChange,
     onSortingChange: handleSortingChange,
     onExpandedChange: setExpandedRows,
     onRowSelectionChange: setOrderSelection,
@@ -310,7 +306,6 @@ export default function OrdersDataGrid() {
     onColumnVisibilityChange: setColumnVisibility,
     manualFiltering: true,
     manualSorting: true,
-    manualPagination: true,
     getCoreRowModel: getCoreRowModel(),
     enableRowSelection: true,
   });
@@ -367,6 +362,7 @@ export default function OrdersDataGrid() {
               table={table}
               isLoading={isPending}
               recordCount={totalCount}
+              tableAria={{ "aria-rowcount": totalCount + 1 }}
               tableLayout={{
                 dense: viewMode === "compact",
                 columnsPinnable: true,
@@ -381,7 +377,12 @@ export default function OrdersDataGrid() {
                     return (
                       <DataGridContainer>
                         <ScrollArea>
-                          <DataGridTable />
+                          <DataGridOrderedTable
+                            ids={ids}
+                            read={orders.row}
+                            heights={view.heights}
+                            failure={ORDER_ROW_FAILED}
+                          />
                         </ScrollArea>
                       </DataGridContainer>
                     );
@@ -389,11 +390,12 @@ export default function OrdersDataGrid() {
                   if (viewMode === "gallery") {
                     return (
                       <OrdersGalleryGrid
-                        orders={orders}
+                        ids={ids}
+                        heights={view.heights}
                         tileSize={cardWidth}
                         galleryLayout={galleryLayout}
                         rowSelection={orderSelection}
-                        onRowSelectionChange={setOrderSelection}
+                        onToggleSelection={toggleOrder}
                         onEditOrder={handleEditOrder}
                         onDeleteOrders={deleteOrders}
                         currency={currency}
@@ -403,10 +405,11 @@ export default function OrdersDataGrid() {
                   }
                   return (
                     <OrdersCardGrid
-                      orders={orders}
+                      ids={ids}
+                      heights={view.heights}
                       cardWidth={cardWidth}
                       rowSelection={orderSelection}
-                      onRowSelectionChange={setOrderSelection}
+                      onToggleSelection={toggleOrder}
                       onEditOrder={handleEditOrder}
                       onDeleteOrders={deleteOrders}
                       currency={currency}
@@ -415,12 +418,11 @@ export default function OrdersDataGrid() {
                     />
                   );
                 })()}
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 text-sm text-muted-foreground">
-                    {selectedOrderIds.size} row(s) selected
-                  </div>
-                  <DataGridPagination offset={offset} />
-                </div>
+                {isPending ? null : (
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    {footerText(selectedOrderIds.size, ids.length, totalCount)}
+                  </p>
+                )}
               </div>
             </DataGrid>
           </OrderItemSelectionContext>
@@ -428,4 +430,12 @@ export default function OrdersDataGrid() {
       </div>
     </>
   );
+}
+
+function footerText(selected: number, listed: number, total: number): string {
+  const orderCount =
+    listed < total
+      ? `First ${listed.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} orders`
+      : `${total.toLocaleString("en-US")} ${total === 1 ? "order" : "orders"}`;
+  return selected > 0 ? `${selected.toLocaleString("en-US")} selected · ${orderCount}` : orderCount;
 }

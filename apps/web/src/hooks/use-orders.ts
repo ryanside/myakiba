@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import {
@@ -21,44 +20,27 @@ import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
 import { useToday } from "@/hooks/use-today";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
-import type { NewOrder, CascadeOptions, OrderFilters } from "@myakiba/contracts/orders/schema";
+import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 
-const NO_FILTERS: OrderFilters = {};
-
-function addPendingIds(previous: readonly string[], ids: readonly string[]): readonly string[] {
-  return [...new Set([...previous, ...ids])];
-}
-
-function removePendingIds(previous: readonly string[], ids: readonly string[]): readonly string[] {
-  if (ids.length === 0) {
-    return previous;
-  }
-
-  const idsToRemove = new Set(ids);
-  return previous.filter((id) => !idsToRemove.has(id));
-}
-
 export function useOrdersFilters() {
-  return useFilters("/(app)/orders", { resetOffsetOnFilterChange: true });
+  return useFilters("/(app)/orders");
 }
 
-export function useOrdersListInput() {
-  const { filters } = useOrdersFilters();
-  return ordersListInput(filters, useToday());
-}
+const NO_IDS: readonly string[] = [];
 
+/** The id of every Order the filters match, in order, and their summary. */
 export function useOrdersQuery() {
-  const list = useOrdersListInput();
-  const filtersActive = hasActiveFiltersOrSorting(list);
-
-  const { data, isPending, isError, error, status } = useRead(ordersResource.list, list);
+  const { filters } = useOrdersFilters();
+  const { data, isPending, isError, error } = useRead(
+    ordersResource.ids,
+    ordersListInput(filters, useToday()),
+  );
 
   return {
-    orders: data?.items ?? [],
+    ids: data?.ids ?? NO_IDS,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,
@@ -66,31 +48,22 @@ export function useOrdersQuery() {
     isPending,
     isError,
     error,
-    status,
-    filtersActive,
   } as const;
 }
 
 export function useOrdersMutations(options?: {
-  readonly filters?: OrderFilters;
   /** Queues Order edits and Paid changes, so the last one made is the last one saved. */
   readonly editQueue?: string;
 }) {
-  const list = options?.filters ?? NO_FILTERS;
-  const filtersActive = hasActiveFiltersOrSorting(list);
-
-  const [pendingOrderIdList, setPendingOrderIdList] = useState<readonly string[]>([]);
   const [pendingCollectionItemIdList, setPendingCollectionItemIdList] = useState<readonly string[]>(
     [],
   );
   const [fillingOrderIdList, setFillingOrderIdList] = useState<readonly string[]>([]);
-  const pendingOrderIds = useMemo(() => new Set(pendingOrderIdList), [pendingOrderIdList]);
   const fillingOrderIds = useMemo(() => new Set(fillingOrderIdList), [fillingOrderIdList]);
   const pendingCollectionItemIds = useMemo(
     () => new Set(pendingCollectionItemIdList),
     [pendingCollectionItemIdList],
   );
-  const listRef = useRef(list);
 
   const editOptions = { queue: options?.editQueue };
   const editOrderMutation = useResourceMutation(editOrderCommand, editOptions);
@@ -113,7 +86,6 @@ export function useOrdersMutations(options?: {
   const fillItemsMutationRef = useRef(fillItemsMutation);
 
   useLayoutEffect(() => {
-    listRef.current = list;
     editOrderMutationRef.current = editOrderMutation;
     setOrderPaidMutationRef.current = setOrderPaidMutation;
     deleteOrdersMutationRef.current = deleteOrdersMutation;
@@ -122,7 +94,6 @@ export function useOrdersMutations(options?: {
     fillOrdersMutationRef.current = fillOrdersMutation;
     fillItemsMutationRef.current = fillItemsMutation;
   }, [
-    list,
     editOrderMutation,
     setOrderPaidMutation,
     deleteOrdersMutation,
@@ -133,8 +104,8 @@ export function useOrdersMutations(options?: {
   ]);
 
   const isOrderPending = useCallback(
-    (orderId: string): boolean => pendingOrderIds.has(orderId) || fillingOrderIds.has(orderId),
-    [pendingOrderIds, fillingOrderIds],
+    (orderId: string): boolean => fillingOrderIds.has(orderId),
+    [fillingOrderIds],
   );
   const isCollectionItemPending = useCallback(
     (collectionId: string, orderId: string | null): boolean =>
@@ -144,194 +115,64 @@ export function useOrdersMutations(options?: {
   );
 
   const handleMerge = useCallback(
-    async (values: NewOrder, orderIds: ReadonlySet<string>): Saving => {
-      const mutableOrderIds = new Set(orderIds);
-
-      if (!filtersActive) {
-        return mergeOrdersMutation.run({ values, orderIds: mutableOrderIds, list });
-      }
-
-      const ids = [...mutableOrderIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Merging orders...",
-        timeout: 0,
-      });
-      setPendingOrderIdList((previous) => addPendingIds(previous, ids));
-
-      const saved = await mergeOrdersMutation.run({ values, orderIds: mutableOrderIds, list });
-      toast.close(loadingToastId);
-      setPendingOrderIdList((previous) => removePendingIds(previous, ids));
-      return saved;
-    },
-    [filtersActive, list, mergeOrdersMutation],
+    (values: NewOrder, orderIds: ReadonlySet<string>): Saving =>
+      mergeOrdersMutation.run({ values, orderIds: new Set(orderIds) }),
+    [mergeOrdersMutation],
   );
 
   const handleSplit = useCallback(
-    async (values: NewOrder, collectionIds: ReadonlySet<string>): Saving => {
-      const mutableCollectionIds = new Set(collectionIds);
-
-      if (!filtersActive) {
-        return splitOrdersMutation.run({ values, collectionIds: mutableCollectionIds });
-      }
-
-      const ids = [...mutableCollectionIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Creating order...",
-        timeout: 0,
-      });
-      setPendingCollectionItemIdList((previous) => addPendingIds(previous, ids));
-
-      const saved = await splitOrdersMutation.run({ values, collectionIds: mutableCollectionIds });
-      toast.close(loadingToastId);
-      setPendingCollectionItemIdList((previous) => removePendingIds(previous, ids));
-      return saved;
-    },
-    [filtersActive, splitOrdersMutation],
+    (values: NewOrder, collectionIds: ReadonlySet<string>): Saving =>
+      splitOrdersMutation.run({ values, collectionIds: new Set(collectionIds) }),
+    [splitOrdersMutation],
   );
 
   const handleEditOrder = useCallback(
-    async (values: OrderChange, cascadeOptions: CascadeOptions): Saving => {
-      const editOrderMutationState = editOrderMutationRef.current;
-      const editList = listRef.current;
-      if (!hasActiveFiltersOrSorting(editList)) {
-        return editOrderMutationState.run({ values, cascadeOptions, list: editList });
-      }
-
-      setPendingOrderIdList((previous) => addPendingIds(previous, [values.orderId]));
-
-      const saved = await editOrderMutationState.run({ values, cascadeOptions, list: editList });
-      setPendingOrderIdList((previous) => removePendingIds(previous, [values.orderId]));
-      return saved;
-    },
+    (values: OrderChange, cascadeOptions: CascadeOptions): Saving =>
+      editOrderMutationRef.current.run({ values, cascadeOptions }),
     [],
   );
 
-  const handleSetOrderPaid = useCallback(async (orderId: string, paid: boolean): Saving => {
-    const setPaidList = listRef.current;
-    if (!hasActiveFiltersOrSorting(setPaidList)) {
-      return setOrderPaidMutationRef.current.run({ orderId, paid, list: setPaidList });
-    }
+  const handleSetOrderPaid = useCallback(
+    (orderId: string, paid: boolean): Saving =>
+      setOrderPaidMutationRef.current.run({ orderId, paid }),
+    [],
+  );
 
-    setPendingOrderIdList((previous) => addPendingIds(previous, [orderId]));
-    const saved = await setOrderPaidMutationRef.current.run({ orderId, paid, list: setPaidList });
-    setPendingOrderIdList((previous) => removePendingIds(previous, [orderId]));
-    return saved;
-  }, []);
+  const handleDeleteOrders = useCallback(
+    (orderIds: ReadonlySet<string>): Saving =>
+      deleteOrdersMutationRef.current.run({ orderIds: new Set(orderIds) }),
+    [],
+  );
 
-  const handleDeleteOrders = useCallback(async (orderIds: ReadonlySet<string>): Saving => {
-    const deleteOrdersMutationState = deleteOrdersMutationRef.current;
-    const mutableOrderIds = new Set(orderIds);
-    const deleteList = listRef.current;
-    if (!hasActiveFiltersOrSorting(deleteList)) {
-      return deleteOrdersMutationState.run({ orderIds: mutableOrderIds, list: deleteList });
-    }
+  const handleEditItem = useCallback(
+    (values: CollectionItemFormValues): Saving => editItemMutationRef.current.run({ values }),
+    [],
+  );
 
-    const ids = [...mutableOrderIds];
-    const loadingToastId = toast.add({
-      type: "loading",
-      title: "Deleting orders...",
-      timeout: 0,
-    });
-    setPendingOrderIdList((previous) => addPendingIds(previous, ids));
-
-    const saved = await deleteOrdersMutationState.run({
-      orderIds: mutableOrderIds,
-      list: deleteList,
-    });
-    toast.close(loadingToastId);
-    setPendingOrderIdList((previous) => removePendingIds(previous, ids));
-    return saved;
-  }, []);
-
-  const handleEditItem = useCallback(async (values: CollectionItemFormValues): Saving => {
-    const editItemMutationState = editItemMutationRef.current;
-    const editList = listRef.current;
-    if (!hasActiveFiltersOrSorting(editList)) {
-      return editItemMutationState.run({ values, list: editList });
-    }
-
-    setPendingCollectionItemIdList((previous) => addPendingIds(previous, [values.id]));
-
-    const saved = await editItemMutationState.run({ values, list: editList });
-    setPendingCollectionItemIdList((previous) => removePendingIds(previous, [values.id]));
-    return saved;
-  }, []);
-
-  const handleDeleteItem = useCallback(async (orderId: string, itemId: string): Saving => {
-    const deleteItemMutationState = deleteItemMutationRef.current;
-    const deleteList = listRef.current;
-    if (!hasActiveFiltersOrSorting(deleteList)) {
-      return deleteItemMutationState.run({ orderId, itemId, list: deleteList });
-    }
-
-    setPendingCollectionItemIdList((previous) => addPendingIds(previous, [itemId]));
-
-    const saved = await deleteItemMutationState.run({ orderId, itemId, list: deleteList });
-    setPendingCollectionItemIdList((previous) => removePendingIds(previous, [itemId]));
-    return saved;
-  }, []);
+  const handleDeleteItem = useCallback(
+    (orderId: string, itemId: string): Saving =>
+      deleteItemMutationRef.current.run({ orderId, itemId }),
+    [],
+  );
 
   const handleDeleteItems = useCallback(
-    async (collectionIds: ReadonlySet<string>): Saving => {
-      const mutableCollectionIds = new Set(collectionIds);
-
-      if (!filtersActive) {
-        return deleteItemsMutation.run({ collectionIds: mutableCollectionIds });
-      }
-
-      const ids = [...mutableCollectionIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Deleting items...",
-        timeout: 0,
-      });
-      setPendingCollectionItemIdList((previous) => addPendingIds(previous, ids));
-
-      const saved = await deleteItemsMutation.run({ collectionIds: mutableCollectionIds });
-      toast.close(loadingToastId);
-      setPendingCollectionItemIdList((previous) => removePendingIds(previous, ids));
-      return saved;
-    },
-    [filtersActive, deleteItemsMutation],
+    (collectionIds: ReadonlySet<string>): Saving =>
+      deleteItemsMutation.run({ collectionIds: new Set(collectionIds) }),
+    [deleteItemsMutation],
   );
 
   const handleMoveItem = useCallback(
-    async (
+    (
       targetOrderId: string,
       collectionIds: ReadonlySet<string>,
       orderIds?: ReadonlySet<string>,
-    ): Saving => {
-      const mutableCollectionIds = new Set(collectionIds);
-      const mutableOrderIds = orderIds ? new Set(orderIds) : undefined;
-
-      if (!filtersActive) {
-        return moveItemMutation.run({
-          targetOrderId,
-          collectionIds: mutableCollectionIds,
-          orderIds: mutableOrderIds,
-        });
-      }
-
-      const ids = [...mutableCollectionIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Moving items...",
-        timeout: 0,
-      });
-      setPendingCollectionItemIdList((previous) => addPendingIds(previous, ids));
-
-      const saved = await moveItemMutation.run({
+    ): Saving =>
+      moveItemMutation.run({
         targetOrderId,
-        collectionIds: mutableCollectionIds,
-        orderIds: mutableOrderIds,
-      });
-      toast.close(loadingToastId);
-      setPendingCollectionItemIdList((previous) => removePendingIds(previous, ids));
-      return saved;
-    },
-    [filtersActive, moveItemMutation],
+        collectionIds: new Set(collectionIds),
+        orderIds: orderIds ? new Set(orderIds) : undefined,
+      }),
+    [moveItemMutation],
   );
 
   const handleFillOrders = useCallback(

@@ -9,6 +9,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { OrderItemSubDataGrid } from "./order-item-sub-data-grid";
+import type { OrderItemsView } from "./order-item-sub-data-grid";
 import { PopoverMultiInputCell } from "../cells/popover-multi-input-cell";
 import { SelectCell } from "../cells/select-cell";
 import { InlineTextCell } from "../cells/inline-text-cell";
@@ -36,6 +37,7 @@ import { withOrderPending } from "./order-pending-context";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
 import { cascadeToItems } from "@/lib/order-cascade";
+import { withSelected } from "@/hooks/use-selection";
 
 const SHIPPING_METHOD_OPTIONS = [...SHIPPING_METHODS];
 const ORDER_STATUS_OPTIONS = [...ORDER_STATUSES];
@@ -43,6 +45,8 @@ const ORDER_STATUS_OPTIONS = [...ORDER_STATUSES];
 export const OrderItemSelectionContext = createContext<{
   selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
+  /** Each expanded Order's page and sort of its items, kept while its row is unmounted. */
+  itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 
 function editedOrder({
@@ -87,22 +91,32 @@ export function createOrdersColumns({
   return [
     {
       id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          stopRowClick
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
+      header: ({ table }) => {
+        const matchingIds = table.options.meta?.matchingIds ?? [];
+        const { rowSelection } = table.getState();
+        const selectedCount = matchingIds.filter((id) => rowSelection[id]).length;
+        const allSelected = selectedCount > 0 && selectedCount === matchingIds.length;
+        return (
+          <SelectionCheckbox
+            label="Select all"
+            checked={allSelected}
+            indeterminate={selectedCount > 0 && !allSelected}
+            stopRowClick
+            onCheckedChange={(value) =>
+              table.setRowSelection((current) => withSelected(current, matchingIds, value))
+            }
+          />
+        );
+      },
+      cell: ({ row, table }) => (
         <SelectionCell selected={row.getIsSelected()}>
           <SelectionCheckbox
             label="Select row"
             checked={row.getIsSelected()}
             stopRowClick
-            onCheckedChange={(value) => row.toggleSelected(value)}
+            onCheckedChange={(value) =>
+              table.setRowSelection((current) => withSelected(current, [row.id], value))
+            }
           />
         </SelectionCell>
       ),
@@ -138,6 +152,7 @@ export function createOrdersColumns({
                   orderId={row.orderId}
                   selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
                   setSelectedOrderIdByCollectionId={itemSelection.setSelectedOrderIdByCollectionId}
+                  views={itemSelection.itemsViews}
                   onEditItem={onEditItem}
                   onDeleteItem={onDeleteItem}
                 />

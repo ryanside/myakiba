@@ -19,7 +19,10 @@ const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useSearch: () => pageSearch,
-  useRouter: () => ({}),
+  useRouter: () => ({
+    latestLocation: { href: "/", state: {} },
+    subscribe: () => () => {},
+  }),
   useLocation: <T,>(options?: { select?: (location: { href: string }) => T }) =>
     options?.select ? options.select({ href: "/" }) : { href: "/" },
   Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (

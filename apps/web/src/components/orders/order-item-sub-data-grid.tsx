@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
@@ -42,10 +42,16 @@ const DEFAULT_COLUMN_ORDER = [
   "actions",
 ];
 
+export type OrderItemsView = {
+  readonly sorting: SortingState;
+  readonly pagination: PaginationState;
+};
+
 export function OrderItemSubDataGrid({
   orderId,
   selectedOrderIdByCollectionId,
   setSelectedOrderIdByCollectionId,
+  views,
   onEditItem,
   onDeleteItem,
   heading,
@@ -55,6 +61,8 @@ export function OrderItemSubDataGrid({
   orderId: string;
   selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
+  /** Where the page and sort are kept by Order, so they survive an unmount. */
+  views?: Map<string, OrderItemsView>;
   onEditItem: (values: CollectionItemFormValues) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   heading?: ReactNode;
@@ -63,11 +71,13 @@ export function OrderItemSubDataGrid({
 }) {
   const { currency, locale, dateFormat } = useUserPreferences();
 
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: ORDER_ITEM_PAGE_SIZE,
-  });
+  const [sorting, setSorting] = useState<SortingState>(() => views?.get(orderId)?.sorting ?? []);
+  const [pagination, setPagination] = useState<PaginationState>(
+    () => views?.get(orderId)?.pagination ?? { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE },
+  );
+  useEffect(() => {
+    views?.set(orderId, { sorting, pagination });
+  }, [views, orderId, sorting, pagination]);
   const [savedColumnOrder, setColumnOrder] = useLocalStorage<string[]>(
     TABLE_LAYOUTS.orderItems.order,
     DEFAULT_COLUMN_ORDER,

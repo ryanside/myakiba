@@ -9,7 +9,7 @@ import { CollectionDataGrid } from "@/components/collection/collection-data-grid
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
-import { order } from "../../test/order";
+import { answerOrders, order } from "../../test/order";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -67,6 +67,7 @@ async function select(user: ReturnType<typeof userEvent.setup>, ...titles: strin
 const isShown = (title: string) => screen.queryAllByText(title).length > 0;
 const actionBar = () => screen.getByRole("toolbar").textContent ?? "";
 const footer = () => screen.getByText(/row\(s\) selected/).textContent;
+const ordersFooter = () => screen.getByText(/ orders?$/, { selector: "p" }).textContent;
 const itemsFooter = () =>
   screen.queryByText((_, element) => /^\d+ of \d+ selected$/.test(element?.textContent ?? ""), {
     selector: "span",
@@ -84,15 +85,8 @@ function serveCollection() {
 }
 
 function serveOrders() {
-  const rows = ids("od", 30).map((orderId) => ({ ...order, orderId, title: orderId }));
-  stubFetch((request) =>
-    Response.json({
-      ...page(rows, new URL(request.url), (row) => row.title),
-      totalSpent: 0,
-      activeOrders: rows.length,
-      unpaidCosts: 0,
-    }),
-  );
+  const rows = ids("od", 60).map((orderId) => ({ ...order, orderId, title: orderId }));
+  stubFetch((request) => answerOrders(new URL(request.url), rows));
 }
 
 describe("the selection footer counts every selected row, not only the page's", () => {
@@ -110,18 +104,22 @@ describe("the selection footer counts every selected row, not only the page's", 
     expect(footer()).toBe("3 row(s) selected");
   });
 
-  test("on the Orders page", async () => {
+  test("on the Orders page, where Select all takes every match and not only the rows in the page", async () => {
     serveOrders();
     const user = await renderPage("/orders");
     await screen.findByText("od-00");
+    expect(ordersFooter()).toBe("60 orders");
     await select(user, "od-00", "od-01", "od-02");
     expect(actionBar()).toContain("3 orders selected");
-    expect(footer()).toBe("3 row(s) selected");
+    expect(ordersFooter()).toBe("3 selected · 60 orders");
 
-    await user.click(screen.getByRole("button", { name: "Go to next page" }));
-    await screen.findByText("od-24");
-    expect(actionBar()).toContain("3 orders selected");
-    expect(footer()).toBe("3 row(s) selected");
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(isShown("od-59")).toBe(false);
+    expect(actionBar()).toContain("60 orders selected");
+    expect(ordersFooter()).toBe("60 selected · 60 orders");
+
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(ordersFooter()).toBe("60 orders");
   });
 
   test("in an Order's items", async () => {
@@ -138,13 +136,9 @@ describe("the selection footer counts every selected row, not only the page's", 
       const url = new URL(request.url);
       if (url.pathname === "/api/orders/od-alpha/items")
         return Response.json(page(items, url, (item) => item.itemTitle));
-      return Response.json({
-        items: [{ ...order, orderId: "od-alpha", title: "Alpha", itemCount: items.length }],
-        totalCount: 1,
-        totalSpent: 0,
-        activeOrders: 1,
-        unpaidCosts: 0,
-      });
+      return answerOrders(url, [
+        { ...order, orderId: "od-alpha", title: "Alpha", itemCount: items.length },
+      ]);
     });
     const user = await renderPage("/orders");
     await screen.findByText("Alpha");
@@ -183,6 +177,6 @@ describe("the selection footer keeps counting rows a search hides", () => {
     await user.type(screen.getByRole("textbox", { name: "Search Orders" }), "od-00");
     await waitFor(() => expect(isShown("od-01")).toBe(false));
     expect(actionBar()).toContain("3 orders selected");
-    expect(footer()).toBe("3 row(s) selected");
+    expect(ordersFooter()).toBe("3 selected · 1 order");
   });
 });

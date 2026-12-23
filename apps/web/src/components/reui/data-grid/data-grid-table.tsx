@@ -75,10 +75,20 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   );
 }
 
-function DataGridTableHead({ children }: { children: ReactNode }) {
+function DataGridTableHead({
+  children,
+  ref,
+}: {
+  children: ReactNode;
+  ref?: React.Ref<HTMLTableSectionElement>;
+}) {
   const { props } = useDataGrid();
 
-  return <thead className={props.tableClassNames?.header}>{children}</thead>;
+  return (
+    <thead ref={ref} className={props.tableClassNames?.header}>
+      {children}
+    </thead>
+  );
 }
 
 function DataGridTableHeadRow<TData>({
@@ -181,11 +191,12 @@ function DataGridTableRowSpacer() {
   return <tbody aria-hidden="true" className="h-2" />;
 }
 
-function DataGridTableBody({ children }: { children: ReactNode }) {
+function DataGridTableBody({ children, ...bodyProps }: ComponentProps<"tbody">) {
   const { props } = useDataGrid();
 
   return (
     <tbody
+      {...bodyProps}
       className={cn(
         "[&_tr:last-child]:border-0",
         props.tableLayout?.rowRounded && "[&_td:first-child]:rounded-l-lg",
@@ -250,14 +261,34 @@ function DataGridTableBodyRowSkeletonCell<TData>({
   );
 }
 
+function DataGridTableSkeletonRow() {
+  const { table } = useDataGrid();
+
+  return (
+    <DataGridTableBodyRowSkeleton>
+      {table.getVisibleFlatColumns().map((column) => (
+        <DataGridTableBodyRowSkeletonCell column={column} key={column.id}>
+          {column.columnDef.meta?.skeleton}
+        </DataGridTableBodyRowSkeletonCell>
+      ))}
+    </DataGridTableBodyRowSkeleton>
+  );
+}
+
 function DataGridTableBodyRow<TData>({
   children,
   row,
+  ariaRowIndex,
+  animated = true,
   dndRef,
   dndStyle,
 }: {
   children: ReactNode;
   row: Row<TData>;
+  /** The row's place in the whole table, for one that mounts only some of its rows. */
+  ariaRowIndex?: number;
+  /** Off for a row that mounts because the page scrolled to it. */
+  animated?: boolean;
   dndRef?: React.Ref<HTMLTableRowElement>;
   dndStyle?: CSSProperties;
 }) {
@@ -269,6 +300,7 @@ function DataGridTableBodyRow<TData>({
     <tr
       ref={dndRef}
       style={dndStyle ?? undefined}
+      aria-rowindex={ariaRowIndex}
       data-row={row.id}
       data-state={table.options.enableRowSelection && row.getIsSelected() ? "selected" : undefined}
       onClick={(event) => {
@@ -288,7 +320,8 @@ function DataGridTableBodyRow<TData>({
       }
       tabIndex={isInteractive ? 0 : undefined}
       className={cn(
-        "animate-data-in group/row data-[state=selected]:bg-muted/50",
+        animated && "animate-data-in",
+        "group/row data-[state=selected]:bg-muted/50",
         ROW_HOVER_CLASS_NAME,
         isInteractive &&
           "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
@@ -407,6 +440,14 @@ function DataGridTableBodyRowCell<TData>({
   );
 }
 
+function DataGridTableRowCells<TData>({ row }: { row: Row<TData> }) {
+  return row.getVisibleCells().map((cell: Cell<TData, unknown>, colIndex) => (
+    <DataGridTableBodyRowCell cell={cell} key={colIndex}>
+      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+    </DataGridTableBodyRowCell>
+  ));
+}
+
 function DataGridTableEmpty() {
   const { table, props } = useDataGrid();
 
@@ -454,6 +495,35 @@ function DataGridTableLoader() {
   );
 }
 
+function DataGridTableHeader<TData>({ ref }: { ref?: React.Ref<HTMLTableSectionElement> }) {
+  const { table, props } = useDataGrid();
+
+  return (
+    <DataGridTableHead ref={ref}>
+      {table.getHeaderGroups().map((headerGroup: HeaderGroup<TData>, groupIndex) => {
+        return (
+          <DataGridTableHeadRow headerGroup={headerGroup} key={groupIndex}>
+            {headerGroup.headers.map((header, headerIndex) => {
+              const { column } = header;
+
+              return (
+                <DataGridTableHeadRowCell header={header} key={headerIndex}>
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(header.column.columnDef.header, header.getContext())}
+                  {props.tableLayout?.columnsResizable && column.getCanResize() && (
+                    <DataGridTableHeadRowCellResize header={header} />
+                  )}
+                </DataGridTableHeadRowCell>
+              );
+            })}
+          </DataGridTableHeadRow>
+        );
+      })}
+    </DataGridTableHead>
+  );
+}
+
 function DataGridTable<TData>() {
   const { table, isLoading, props } = useDataGrid();
   const pagination = table.getState().pagination;
@@ -461,28 +531,7 @@ function DataGridTable<TData>() {
 
   return (
     <DataGridTableBase>
-      <DataGridTableHead>
-        {table.getHeaderGroups().map((headerGroup: HeaderGroup<TData>, groupIndex) => {
-          return (
-            <DataGridTableHeadRow headerGroup={headerGroup} key={groupIndex}>
-              {headerGroup.headers.map((header, headerIndex) => {
-                const { column } = header;
-
-                return (
-                  <DataGridTableHeadRowCell header={header} key={headerIndex}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
-                    {props.tableLayout?.columnsResizable && column.getCanResize() && (
-                      <DataGridTableHeadRowCellResize header={header} />
-                    )}
-                  </DataGridTableHeadRowCell>
-                );
-              })}
-            </DataGridTableHeadRow>
-          );
-        })}
-      </DataGridTableHead>
+      <DataGridTableHeader />
 
       {(props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
 
@@ -490,15 +539,7 @@ function DataGridTable<TData>() {
         {(() => {
           if (isLoading && props.loadingMode === "skeleton" && skeletonRowCount) {
             return Array.from({ length: skeletonRowCount }).map((_, rowIndex) => (
-              <DataGridTableBodyRowSkeleton key={rowIndex}>
-                {table.getVisibleFlatColumns().map((column, colIndex) => {
-                  return (
-                    <DataGridTableBodyRowSkeletonCell column={column} key={colIndex}>
-                      {column.columnDef.meta?.skeleton}
-                    </DataGridTableBodyRowSkeletonCell>
-                  );
-                })}
-              </DataGridTableBodyRowSkeleton>
+              <DataGridTableSkeletonRow key={rowIndex} />
             ));
           }
           if (isLoading && props.loadingMode === "spinner") {
@@ -545,13 +586,7 @@ function DataGridTable<TData>() {
                   </DataGridTableBodyRowFullWidth>
                 ) : (
                   <DataGridTableBodyRow row={row}>
-                    {row.getVisibleCells().map((cell: Cell<TData, unknown>, colIndex) => {
-                      return (
-                        <DataGridTableBodyRowCell cell={cell} key={colIndex}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </DataGridTableBodyRowCell>
-                      );
-                    })}
+                    <DataGridTableRowCells row={row} />
                   </DataGridTableBodyRow>
                 )}
                 {row.getIsExpanded() && <DataGridTableBodyRowExpandded row={row} />}
@@ -579,6 +614,9 @@ export {
   DataGridTableHeadRow,
   DataGridTableHeadRowCell,
   DataGridTableHeadRowCellResize,
+  DataGridTableHeader,
   DataGridTableLoader,
+  DataGridTableRowCells,
   DataGridTableRowSpacer,
+  DataGridTableSkeletonRow,
 };

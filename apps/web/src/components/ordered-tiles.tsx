@@ -1,0 +1,144 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode, RefObject } from "react";
+import { RowLoadFailed } from "@/components/data-table/row-load-failed";
+import { useReadAhead, useRow } from "@/data/ordered-list";
+import type { RowRead } from "@/data/ordered-list";
+import { useWindowRows } from "@/hooks/use-window-rows";
+import type { RowHeights } from "@/hooks/use-window-rows";
+import { cn } from "@/lib/utils";
+
+/** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. */
+const MASONRY_COLUMN = 6;
+
+type OrderedTilesProps<Row> = {
+  /** Every tile's id, in order. */
+  readonly ids: readonly string[];
+  readonly read: RowRead<Row>;
+  readonly heights: RowHeights;
+  readonly tileWidth: number;
+  /** Pixels between tiles. */
+  readonly gap: { readonly x: number; readonly y: number };
+  /** `lines` puts tiles in equal rows, and `masonry` fills columns with tiles of any height. */
+  readonly arrangement: "lines" | "masonry";
+  readonly estimateTileHeight: (width: number) => number;
+  /** `animated` is off for a tile that mounts because the page scrolled to it. */
+  readonly renderTile: (row: Row, animated: boolean) => ReactNode;
+  readonly skeleton: ReactNode;
+  readonly failure: string;
+};
+
+/** Tiles of a list that loads as you scroll. It mounts the lines near the window. */
+export function OrderedTiles<Row>({
+  ids,
+  read,
+  heights,
+  tileWidth,
+  gap,
+  arrangement,
+  estimateTileHeight,
+  renderTile,
+  skeleton,
+  failure,
+}: OrderedTilesProps<Row>): React.JSX.Element {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const width = useWidth(gridRef, heights);
+  const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
+  const shownWidth = (width - gap.x * (columns - 1)) / columns;
+  const perLine = arrangement === "masonry" ? columns * MASONRY_COLUMN : columns;
+  const lines = useMemo(
+    () => Array.from({ length: Math.ceil(ids.length / perLine) }, (_, line) => String(line)),
+    [ids.length, perLine],
+  );
+  const { rows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
+    keys: lines,
+    layout: `${arrangement}:${columns}:${tileWidth}:${width}`,
+    heights,
+    estimatedHeight:
+      (arrangement === "masonry" ? MASONRY_COLUMN : 1) * (estimateTileHeight(shownWidth) + gap.y),
+    overscan: arrangement === "masonry" ? 1 : 2,
+    topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
+  });
+  const painted = useRef(false);
+  useEffect(() => {
+    painted.current = true;
+  }, []);
+  useReadAhead(read, ids, firstShown * perLine, (lastShown + 1) * perLine - 1);
+
+  return (
+    <div ref={gridRef} className="flow-root [overflow-anchor:none]">
+      {rows.map(({ key, index, spaceBefore }) => (
+        <div
+          key={key}
+          ref={measure}
+          data-index={index}
+          onFocus={() => hold(key)}
+          onPointerDownCapture={() => hold(key)}
+          className={cn(arrangement === "lines" && "grid")}
+          style={
+            arrangement === "lines"
+              ? {
+                  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                  columnGap: gap.x,
+                  marginTop: spaceBefore,
+                  paddingBottom: gap.y,
+                }
+              : { columnWidth: tileWidth, columnGap: gap.x, marginTop: spaceBefore }
+          }
+        >
+          {ids.slice(index * perLine, (index + 1) * perLine).map((id) => (
+            <OrderedTile
+              key={id}
+              id={id}
+              read={read}
+              renderTile={renderTile}
+              skeleton={skeleton}
+              failure={failure}
+              painted={painted}
+            />
+          ))}
+        </div>
+      ))}
+      <div style={{ height: spaceAfter }} />
+    </div>
+  );
+}
+
+/** The grid's width. The one last seen is kept, so a page opened with Back lays out at once. */
+function useWidth(gridRef: RefObject<HTMLDivElement | null>, heights: RowHeights): number {
+  const [width, setWidth] = useState(heights.width);
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const measureWidth = () => {
+      heights.rememberWidth(grid.clientWidth);
+      setWidth(grid.clientWidth);
+    };
+    measureWidth();
+    const observer = new ResizeObserver(measureWidth);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [gridRef, heights]);
+  return width;
+}
+
+type OrderedTileProps<Row> = Pick<
+  OrderedTilesProps<Row>,
+  "read" | "renderTile" | "skeleton" | "failure"
+> & { readonly id: string; readonly painted: RefObject<boolean> };
+
+function Tile<Row>({
+  id,
+  read,
+  renderTile,
+  skeleton,
+  failure,
+  painted,
+}: OrderedTileProps<Row>): ReactNode {
+  const { row, failed, retry } = useRow(read, id);
+  // Only the tiles of the first paint arrive with motion.
+  const animated = useMemo(() => !painted.current, [painted]);
+  if (row !== undefined) return renderTile(row, animated);
+  return failed ? <RowLoadFailed message={failure} onRetry={retry} /> : skeleton;
+}
+
+const OrderedTile = memo(Tile) as typeof Tile;

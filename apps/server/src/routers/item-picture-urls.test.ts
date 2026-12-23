@@ -153,7 +153,8 @@ async function get(url: string) {
 
 const BOTH = [
   "/collection",
-  "/orders",
+  "/orders/ids",
+  "/orders/rows?ids=order-1",
   "/orders/order-1/items",
   "/lists",
   "/lists/list-1/members",

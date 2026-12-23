@@ -230,11 +230,11 @@ describe("every count and sum the contracts call a number is a JSON number", () 
   });
 
   test("the Orders page sends each Order's item count as a number", async () => {
-    const page = await get<{ readonly items: readonly ItemCount[] }>(
-      "/orders?sort=title&order=asc",
+    const page = await get<{ readonly head: readonly ItemCount[] }>(
+      "/orders/ids?sort=title&order=asc",
     );
 
-    expect(page.items.map(({ orderId, itemCount }) => ({ orderId, itemCount }))).toEqual([
+    expect(page.head.map(({ orderId, itemCount }) => ({ orderId, itemCount }))).toEqual([
       { orderId: "ordered", itemCount: 1 },
       { orderId: "owned", itemCount: 2 },
     ]);

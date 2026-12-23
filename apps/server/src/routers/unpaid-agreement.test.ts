@@ -288,7 +288,7 @@ type AnalyticsSection = {
   };
 };
 type OrdersList = {
-  readonly items: readonly { readonly title: string; readonly total: number }[];
+  readonly head: readonly { readonly title: string; readonly total: number }[];
   readonly totalSpent: number;
   readonly unpaidCosts: number;
 };
@@ -324,12 +324,12 @@ const get = async <T>(userId: string, path: string): Promise<T> => {
   return (await response.json()) as T;
 };
 
-const titles = (list: OrdersList) => list.items.map((row) => row.title).toSorted();
+const titles = (list: OrdersList) => list.head.map((row) => row.title).toSorted();
 
 describe("a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own", () => {
   test("the Dashboard, the Orders page and Expenses show the Unpaid Order's whole Order Total as Unpaid Costs", async () => {
     const dashboard = await get<Dashboard>(mixed, "/dashboard");
-    const orders = await get<OrdersList>(mixed, "/orders?limit=10");
+    const orders = await get<OrdersList>(mixed, "/orders/ids");
     const expenses = await get<ExpensesOrders>(mixed, "/expenses/orders");
 
     expect({
@@ -340,8 +340,8 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 
   test("the Paid Order's whole Order Total is Spend, and Spend plus Unpaid Costs is every Order Total", async () => {
-    const orders = await get<OrdersList>(mixed, "/orders?limit=10");
-    const orderTotals = orders.items.reduce((sum, row) => sum + row.total, 0);
+    const orders = await get<OrdersList>(mixed, "/orders/ids");
+    const orderTotals = orders.head.reduce((sum, row) => sum + row.total, 0);
 
     expect({ orderTotals, totalSpent: orders.totalSpent, unpaidCosts: orders.unpaidCosts }).toEqual(
       { orderTotals: 16_000, totalSpent: 12_500, unpaidCosts: 3500 },
@@ -349,7 +349,7 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 
   test("Expenses counts the Paid Order's items and fees as Order Spend, and one Paid Order and one Unpaid Order", async () => {
-    const orders = await get<OrdersList>(mixed, "/orders?limit=10");
+    const orders = await get<OrdersList>(mixed, "/orders/ids");
     const expenses = await get<ExpensesOrders>(mixed, "/expenses/orders");
     const costOf = (keep: (key: string) => boolean) =>
       expenses.breakdown
@@ -409,11 +409,11 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
     const afterUnpaidOrder = "2024-03-16";
     const listsUnpaid = await get<OrdersList>(
       mixed,
-      "/orders?limit=10&releaseDateStart=2024-03-01&releaseDateEnd=2024-03-15",
+      "/orders/ids?releaseDateStart=2024-03-01&releaseDateEnd=2024-03-15",
     );
     const leavesOutUnpaid = await get<OrdersList>(
       mixed,
-      `/orders?limit=10&releaseDateStart=${afterUnpaidOrder}&releaseDateEnd=2024-03-31`,
+      `/orders/ids?releaseDateStart=${afterUnpaidOrder}&releaseDateEnd=2024-03-31`,
     );
     const march = await get<Monthly>(mixed, "/dashboard/monthly?month=3&year=2024");
     const april = await get<Monthly>(mixed, "/dashboard/monthly?month=4&year=2024");
@@ -439,9 +439,9 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 
   test("the Orders page's Paid and Unpaid filters keep the Orders its money totals count", async () => {
-    const unpaid = await get<OrdersList>(mixed, "/orders?limit=10&paid=false");
-    const paid = await get<OrdersList>(mixed, "/orders?limit=10&paid=true");
-    const holdingPaidItems = await get<OrdersList>(mixed, "/orders?limit=10&paidItemsMin=1");
+    const unpaid = await get<OrdersList>(mixed, "/orders/ids?paid=false");
+    const paid = await get<OrdersList>(mixed, "/orders/ids?paid=true");
+    const holdingPaidItems = await get<OrdersList>(mixed, "/orders/ids?paidItemsMin=1");
 
     expect({
       unpaid: [titles(unpaid), unpaid.unpaidCosts],
@@ -458,7 +458,7 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
 describe("Paid is apart from the Acquisition Status", () => {
   test("a Shipped Order that is unpaid counts as Unpaid Costs and not Spend, and an Ordered Order that is paid counts as Spend", async () => {
     const dashboard = await get<Dashboard>(paidApart, "/dashboard");
-    const orders = await get<OrdersList>(paidApart, "/orders?limit=10");
+    const orders = await get<OrdersList>(paidApart, "/orders/ids");
     const expenses = await get<ExpensesOrders>(paidApart, "/expenses/orders");
 
     expect({
@@ -532,10 +532,10 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
   });
 
   test("Order Spend and Unpaid Costs add up to the Order Total", async () => {
-    const orders = await get<OrdersList>(ownedUnpaid, "/orders?limit=10");
+    const orders = await get<OrdersList>(ownedUnpaid, "/orders/ids");
     const collectionExpenses = await get<ExpensesCollection>(ownedUnpaid, "/expenses/collection");
     const orderExpenses = await get<ExpensesOrders>(ownedUnpaid, "/expenses/orders");
-    const orderTotal = orders.items.reduce((total, row) => total + row.total, 0);
+    const orderTotal = orders.head.reduce((total, row) => total + row.total, 0);
 
     expect(orderTotal).toBe(30_500);
     expect(orders.totalSpent + orders.unpaidCosts).toBe(orderTotal);

@@ -17,20 +17,17 @@ import type {
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
-import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/types";
+import type { Order, OrderedOrders, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
 /** An Order and the fields of it to write. A field left out keeps its saved value. */
 export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 
 export type OrdersListInput = OrderFilters & { readonly today?: string };
 
-export function getOrders(filters: OrdersListInput): Promise<Result<OrdersPage, ApiFailure>> {
+export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
   const queryParams = {
-    limit: filters.limit ?? DEFAULT_LIMIT,
-    offset: filters.offset ?? 0,
     sort: filters.sort ?? "createdAt",
     order: filters.order ?? "desc",
     search: filters.search,
@@ -59,7 +56,16 @@ export function getOrders(filters: OrdersListInput): Promise<Result<OrdersPage, 
     shippingFeeMax: filters.shippingFeeMax,
   };
 
-  return call(app.api.orders.get({ query: queryParams }), {
+  return call(app.api.orders.ids.get({ query: queryParams }), {
+    fallback: "Failed to get orders",
+    empty: "Failed to get orders",
+  });
+}
+
+export function getOrderRows(
+  ids: readonly string[],
+): Promise<Result<readonly Order[], ApiFailure>> {
+  return call(app.api.orders.rows.get({ query: { ids: [...ids] } }), {
     fallback: "Failed to get orders",
     empty: "Failed to get orders",
   });

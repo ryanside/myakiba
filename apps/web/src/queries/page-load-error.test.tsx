@@ -8,7 +8,7 @@ import { getCollection } from "./collection";
 import { getDashboard, getMonthlyDashboard } from "./dashboard";
 import { getExpensesCollection, getExpensesOrders, getExpensesShipping } from "./expenses";
 import { getList, getListMembers, getLists } from "./lists";
-import { getOrders } from "./orders";
+import { getOrderIds, getOrderRows } from "./orders";
 import { getItemDatabaseItems } from "./search";
 
 const realFetch = globalThis.fetch;
@@ -52,7 +52,8 @@ function expectShownMessage(error: Error, status: number) {
 
 const reads = [
   ["Collection", () => getCollection({}), "Failed to get collection"],
-  ["Orders", () => getOrders({}), "Failed to get orders"],
+  ["Orders", () => getOrderIds({}), "Failed to get orders"],
+  ["Order rows", () => getOrderRows(["order-1"]), "Failed to get orders"],
   ["Collection expenses", () => getExpensesCollection(), "Failed to get collection expenses"],
   ["Order expenses", () => getExpensesOrders(), "Failed to get order expenses"],
   ["Shipping expenses", () => getExpensesShipping(), "Failed to get shipping expenses"],

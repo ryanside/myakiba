@@ -12,7 +12,12 @@ import { Result } from "better-result";
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
 
-type ServerOrder = { readonly orderId: string; readonly title: string; readonly total: number };
+type ServerOrder = {
+  readonly orderId: string;
+  readonly title: string;
+  readonly total: number;
+  readonly paid: boolean;
+};
 type Write = {
   readonly name: string;
   readonly args: readonly unknown[];
@@ -20,9 +25,9 @@ type Write = {
   fail: () => void;
 };
 
-const ALPHA = { orderId: "od-alpha", title: "Alpha", total: 1000 };
-const BRAVO = { orderId: "od-bravo", title: "Bravo", total: 500 };
-const CHARLIE = { orderId: "od-charlie", title: "Charlie", total: 200 };
+const ALPHA = { orderId: "od-alpha", title: "Alpha", total: 1000, paid: false };
+const BRAVO = { orderId: "od-bravo", title: "Bravo", total: 500, paid: false };
+const CHARLIE = { orderId: "od-charlie", title: "Charlie", total: 200, paid: false };
 
 const LOADED_ITEMS = [
   { id: "co-alpha-1", orderId: ALPHA.orderId, title: "Alpha Miku" },
@@ -32,6 +37,7 @@ const LOADED_ITEMS = [
 const server = {
   orders: [ALPHA, BRAVO, CHARLIE] as ServerOrder[],
   listReads: 0,
+  rowReads: [] as string[][],
   draftReads: 0,
   heldReads: null as Promise<void> | null,
   writes: [] as Write[],
@@ -95,12 +101,21 @@ const editServerOrder = (values: EditedOrder) => {
 };
 
 await mock.module("@/queries/orders", () => ({
-  getOrders: async (filters: OrderFilters) => {
+  getOrderIds: async (filters: OrderFilters) => {
     server.listReads++;
     await server.heldReads;
     const matching = server.orders.filter((order) => order.title.includes(filters.search ?? ""));
     const totals = { totalCount: matching.length, totalSpent: 0, activeOrders: 0, unpaidCosts: 0 };
-    return Result.ok({ items: matching.map(listRow), ...totals });
+    return Result.ok({
+      ids: matching.map((order) => order.orderId),
+      head: matching.map(listRow),
+      ...totals,
+    });
+  },
+  getOrderRows: async (ids: readonly string[]) => {
+    server.rowReads.push([...ids]);
+    await server.heldReads;
+    return Result.ok(server.orders.filter((order) => ids.includes(order.orderId)).map(listRow));
   },
   getOrder: async () => {
     throw new Error("no order page in these tests");
@@ -125,7 +140,11 @@ await mock.module("@/queries/orders", () => ({
   deleteOrderItems: held("delete items", () => {}),
   moveItem: held("move items", () => {}),
   fillOrders: held("fill orders", () => {}),
-  fillOrderPaid: held("set paid", () => {}),
+  fillOrderPaid: held("set paid", (orderId: string, paid: boolean) => {
+    server.orders = server.orders.map((order) =>
+      order.orderId === orderId ? { ...order, paid } : order,
+    );
+  }),
 }));
 await mock.module("@/queries/collection", () => ({
   getCollection: async () => Result.ok({ items: [], totalCount: 0 }),
@@ -148,8 +167,9 @@ await mock.module("@/hooks/use-filters", () => ({
 }));
 
 const { toast } = await import("@/components/ui/toast");
-const { useOrdersFilters, useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders");
+const { useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders");
 const { useRead } = await import("@/data/client");
+const { useRow } = await import("@/data/ordered-list");
 const { orders: orderReads } = await import("@/data/resources/orders");
 
 const toastAdd = spyOn(toast, "add");
@@ -159,6 +179,7 @@ afterEach(() => {
   cleanup();
   server.orders = [ALPHA, BRAVO, CHARLIE];
   server.listReads = 0;
+  server.rowReads.length = 0;
   server.draftReads = 0;
   server.heldReads = null;
   server.writes.length = 0;
@@ -169,13 +190,20 @@ afterEach(() => {
 
 type Actions = ReturnType<typeof useOrdersMutations>;
 
+function OrderLine({ id, saving }: { readonly id: string; readonly saving: boolean }) {
+  const { row: order } = useRow(orderReads.row, id);
+  if (!order) return <li>loading</li>;
+  return (
+    <li>{`${order.title} ${order.total}${order.paid ? " paid" : ""}${saving ? " saving" : ""}`}</li>
+  );
+}
+
 function renderOrdersPage(initialFilters: OrderFilters) {
   url.filters = initialFilters;
   let actions: Actions | null = null;
   function OrdersPage() {
-    const { filters } = useOrdersFilters();
-    const { orders, totalCount } = useOrdersQuery();
-    const mutations = useOrdersMutations({ filters });
+    const { ids, totalCount } = useOrdersQuery();
+    const mutations = useOrdersMutations();
     useEffect(() => {
       actions = mutations;
     });
@@ -183,10 +211,8 @@ function renderOrdersPage(initialFilters: OrderFilters) {
       <>
         <p aria-label="order count">{totalCount}</p>
         <ul aria-label="orders">
-          {orders.map((order) => (
-            <li key={order.orderId}>
-              {`${order.title} ${order.total}${mutations.isOrderPending(order.orderId) ? " saving" : ""}`}
-            </li>
+          {ids.map((id) => (
+            <OrderLine key={id} id={id} saving={mutations.isOrderPending(id)} />
           ))}
         </ul>
         <p aria-label="pending items">
@@ -252,8 +278,11 @@ const alphaWithShippingFee = (shippingFee: number) =>
   }) as EditedOrder;
 
 describe("an Order write on the orders page", () => {
-  test("an unfiltered delete hides the Order before the server answers", async () => {
-    const orders = renderOrdersPage({});
+  test.each<[string, OrderFilters]>([
+    ["an unfiltered", {}],
+    ["a filtered", { shop: ["AmiAmi"] }],
+  ])("%s delete hides the Order before the server answers", async (_list, filters) => {
+    const orders = renderOrdersPage(filters);
     await loaded();
     const readsBeforeWrite = server.listReads;
 
@@ -271,29 +300,23 @@ describe("an Order write on the orders page", () => {
     });
   });
 
-  test("a filtered delete marks the Order as saving until the server answers", async () => {
+  test("a saved edit reads the ids once and the Orders on screen in one request", async () => {
     const orders = renderOrdersPage({ shop: ["AmiAmi"] });
     await loaded();
+    const readsBeforeWrite = server.listReads;
+    expect(server.rowReads).toEqual([]);
 
-    const deleting = orders.act((actions) => actions.handleDeleteOrders(new Set([BRAVO.orderId])));
-    await waitFor(() => expect(server.writes).toHaveLength(1));
+    const editing = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
+    await waitFor(() => expect(shown().orders).toEqual(["Alpha 1200", "Bravo 500", "Charlie 200"]));
+    await answer(0, "finish");
+    expect(await editing).toBe("ok");
     await waitFor(() =>
-      expect(shown()).toEqual({
-        count: "3",
-        orders: ["Alpha 1000", "Bravo 500 saving", "Charlie 200"],
+      expect({ lists: server.listReads - readsBeforeWrite, rows: server.rowReads }).toEqual({
+        lists: 1,
+        rows: [[ALPHA.orderId, BRAVO.orderId, CHARLIE.orderId]],
       }),
     );
-    expect(toastTitles()).toEqual(["loading: Deleting orders..."]);
-
-    await answer(0, "finish");
-    expect(await deleting).toBe("ok");
-    await waitFor(() =>
-      expect(shown()).toEqual({ count: "2", orders: ["Alpha 1000", "Charlie 200"] }),
-    );
-    expect({ toasts: toastTitles(), closed: toastClose.mock.calls.length }).toEqual({
-      toasts: ["loading: Deleting orders...", "success: Order deleted"],
-      closed: 1,
-    });
+    expect(shown().orders).toEqual(["Alpha 1200", "Bravo 500", "Charlie 200"]);
   });
 
   test("a failed edit puts the Order back, says so and refetches the list", async () => {
@@ -364,7 +387,7 @@ describe("a merge from the Merge dialog", () => {
     let actions: Actions | null = null;
     function MergeDialog() {
       useOrdersQuery();
-      const mutations = useOrdersMutations({ filters: {} });
+      const mutations = useOrdersMutations();
       const draft = useRead(orderReads.mergeDraft, {
         dialogOpening: "opening-1",
         orderIds: mergedIds,
@@ -398,18 +421,20 @@ describe("a merge from the Merge dialog", () => {
 });
 
 describe("a Paid click on the orders page", () => {
-  test("sets Paid on the Order and its items in one write, marking a filtered Order saving until it lands", async () => {
+  test("sets Paid on the Order in one write and shows it before the server answers", async () => {
     const orders = renderOrdersPage({ shop: ["AmiAmi"] });
     await loaded();
 
     const setting = orders.act((actions) => actions.handleSetOrderPaid(ALPHA.orderId, true));
     await waitFor(() =>
-      expect(shown().orders).toEqual(["Alpha 1000 saving", "Bravo 500", "Charlie 200"]),
+      expect(shown().orders).toEqual(["Alpha 1000 paid", "Bravo 500", "Charlie 200"]),
     );
 
     await answer(0, "finish");
     expect(await setting).toBe("ok");
-    await waitFor(() => expect(shown().orders).toEqual(["Alpha 1000", "Bravo 500", "Charlie 200"]));
+    await waitFor(() =>
+      expect(shown().orders).toEqual(["Alpha 1000 paid", "Bravo 500", "Charlie 200"]),
+    );
     expect({
       writes: server.writes.map(({ name, args }) => [name, args]),
       toasts: toastTitles(),
@@ -523,6 +548,7 @@ describe("a fill on the orders page", () => {
     await waitFor(() => expect(pendingItems()).toBe("Bravo Rin"));
     await answer(0, "fail");
     expect(await filling).toBe("error");
+    await waitFor(() => expect(pendingItems()).toBe(""));
     expect({ orders: shown().orders, items: pendingItems(), toasts: toastTitles() }).toEqual({
       orders: ["Alpha 1000", "Bravo 500", "Charlie 200"],
       items: "",
@@ -543,6 +569,7 @@ describe("a fill on the orders page", () => {
 
     await answer(0, "finish");
     expect(await filling).toBe("ok");
+    await waitFor(() => expect(pendingItems()).toBe(""));
     expect({
       sent: server.writes.map(({ name, args }) => [name, ...args]),
       items: pendingItems(),

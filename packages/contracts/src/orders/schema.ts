@@ -11,8 +11,6 @@ import { WRITE_LIMITS } from "../shared/write-limits";
 import { releaseDateSchema } from "../shared/release-date";
 
 export const orderFiltersSchema = z.object({
-  limit: paginationLimitSchema.optional(),
-  offset: paginationOffsetSchema.optional(),
   sort: orderSearchSortSchema.optional(),
   order: sortDirectionSchema.optional(),
   search: z.string().optional(),
