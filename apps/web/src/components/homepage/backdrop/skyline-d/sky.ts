@@ -1,19 +1,27 @@
 import { pack } from "@/components/homepage/dither";
+import { settle } from "@/components/homepage/effect/settle";
+import type { Field } from "@/components/homepage/effect/settle";
 
-/** The sky from its highest edge down, each tone from this share of its height on. */
-const TONES = [
-  { from: 0.1, color: pack(230, 243, 255, 255) },
-  { from: 0.38, color: pack(206, 230, 253, 255) },
-  { from: 0.68, color: pack(174, 214, 251, 255) },
-] as const;
+/** The sky's blue where it meets the town. It fades into the white page above. */
+const BLUE = [166, 211, 252] as const;
+const STOPS = 2;
+/** How many dots higher the blue stands at the sides than behind the words. */
+const HIGHER = 34;
 
-/** The top row of each tone at every column. Each edge is one long, shallow curve. */
-export function skyEdges(columns: number, top: number, bottom: number) {
-  return TONES.map(({ from, color }) => ({
-    color,
-    edge: Int16Array.from({ length: columns }, (_, x) => {
-      const side = (x / columns) * 2 - 1;
-      return Math.round(top + (bottom - top) * from + 5 * (1 - side * side));
-    }),
-  }));
+/** The daylight sky, which starts at `top` and is at its bluest at `bottom`. */
+export function skyByDay(
+  columns: number,
+  top: number,
+  bottom: number,
+): (x: number, y: number) => number {
+  const light: Field = (x, y) => {
+    const side = (x / columns) * 2 - 1;
+    return (y - top + HIGHER * side * side) / (bottom - top + HIGHER * 0.5);
+  };
+  return (x, y) => {
+    const level = settle(light, x, y, STOPS);
+    if (level === 0) return 0;
+    const [r, g, b] = BLUE.map((blue) => Math.round(255 + (blue - 255) * level));
+    return pack(r ?? 0, g ?? 0, b ?? 0, 255);
+  };
 }

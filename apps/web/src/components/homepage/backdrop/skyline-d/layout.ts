@@ -21,10 +21,8 @@ export type Street = Fit & {
   readonly surface: Float32Array;
   readonly light: Uint8Array;
   readonly shine: Float32Array;
-  /** 0 behind hero text, 1 away from text (only used to keep sky halo clean behind words). */
+  /** 0 behind hero text, 1 away from text (keeps the signs' light out from behind the words). */
   readonly skyQuiet: Float32Array;
-  /** 0..1 shadow strength cast across the sunlit street. */
-  readonly roadShadow: Float32Array;
   readonly kerb: number;
   readonly viaduct: Viaduct;
 };
@@ -75,59 +73,10 @@ const smooth = (t: number) => {
   return held * held * (3 - 2 * held);
 };
 
-const HORIZON = KERB - 20;
-
-type RoadSample = {
-  readonly r: number;
-  readonly g: number;
-  readonly b: number;
-  readonly shadow: number;
-};
-
-function darkRoadTone(isStripe: boolean, isKerb: boolean, isLane: boolean): number {
-  if (isStripe) return 185;
-  if (isKerb) return 128;
-  if (isLane) return 115;
-  return 58;
-}
-
 function ledgeRowFor(columns: number): number {
   if (columns < NARROW) return 66;
   if (columns > 350) return 96;
   return 100;
-}
-
-function roadSurface(
-  column: number,
-  photoRow: number,
-  columns: number,
-  end: number,
-  theme: Theme,
-): RoadSample {
-  const depth = Math.max(1, photoRow - HORIZON);
-  const across = (column - columns / 2) / depth;
-  const near = end - photoRow;
-  const crossingBand = near < Math.min(30, Math.max(14, end - KERB - 6)) && near > 5;
-  const bar = across * 4.2;
-  const isStripe = crossingBand && bar - Math.floor(bar) < 0.5;
-  const isLane = !crossingBand && Math.abs(across) < 0.045 && Math.floor(photoRow / 5) % 2 === 0;
-  const isKerb = photoRow < KERB + 2;
-
-  const leftCast = column < columns * 0.36 + (photoRow - KERB) * 0.55;
-  const rightCast = column > columns * 0.72 + (photoRow - KERB) * 0.4;
-  const kerbShadow = photoRow < KERB + 5 ? 0.5 : 0;
-  const shadow = Math.min(1, (leftCast || rightCast ? 0.42 : 0) + kerbShadow);
-
-  if (theme === "dark") {
-    const tone = darkRoadTone(isStripe, isKerb, isLane);
-    return { r: tone, g: tone, b: tone + 4, shadow: 0 };
-  }
-
-  if (isStripe) return { r: 244, g: 245, b: 247, shadow };
-  if (isKerb) return { r: 196, g: 198, b: 202, shadow: shadow * 0.7 };
-  if (isLane) return { r: 232, g: 234, b: 238, shadow };
-  const distLight = Math.max(0, 1 - (photoRow - KERB) / Math.max(18, end - KERB)) * 18;
-  return { r: 138 + distLight, g: 141 + distLight, b: 148 + distLight, shadow };
 }
 
 export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
@@ -138,12 +87,10 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
   const light = new Uint8Array(size);
   const shine = new Float32Array(size * 3);
   const skyQuiet = new Float32Array(size);
-  const roadShadow = new Float32Array(size);
 
   const { photoColumn, gapLeft, gapRight } = placeBlocks(columns);
   const ledgeRow = ledgeRowFor(columns);
   const rise = ledgeRow - ledge;
-  const end = rows + rise;
   const kerb = KERB - rise;
 
   // Real mid-distance Akihabara skyline bridging cleanly across the gap right above the app window
@@ -166,12 +113,7 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
       skyQuiet[at] = smooth(Math.hypot(aside / 34, above / 18));
 
       if (row >= KERB) {
-        const road = roadSurface(x, row, columns, end, theme);
         ground[at] = ROAD;
-        surface[at * 3] = road.r;
-        surface[at * 3 + 1] = road.g;
-        surface[at * 3 + 2] = road.b;
-        roadShadow[at] = road.shadow;
         continue;
       }
 
@@ -224,5 +166,5 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
     row: Math.min(ledge - 5, midTop + Math.round(actualMidH * 0.66)),
   };
 
-  return { ...fit, ground, surface, light, shine, skyQuiet, roadShadow, kerb, viaduct };
+  return { ...fit, ground, surface, light, shine, skyQuiet, kerb, viaduct };
 }

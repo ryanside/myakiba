@@ -43,7 +43,7 @@ export function paintTraffic(street: Street, target: Uint32Array, phase: number,
   const car2 = Math.round(columns + 12 - ((phase * 7.2 + columns * 0.45) % travel));
 
   if (dark) {
-    // Warm headlight & subtle wet reflection underneath
+    // Warm headlight and red taillight
     for (const [cx, headCol, tailCol] of [
       [car1, pack(255, 238, 185, 255), pack(235, 48, 38, 255)],
       [car2, pack(235, 48, 38, 255), pack(255, 238, 185, 255)],
@@ -53,12 +53,6 @@ export function paintTraffic(street: Street, target: Uint32Array, phase: number,
         target[laneY * columns + cx + 1] = pack(32, 34, 40, 255);
         target[laneY * columns + cx + 2] = pack(32, 34, 40, 255);
         target[laneY * columns + cx + 3] = headCol;
-        // Soft 2px wet road reflection directly below headlights
-        if (laneY + 2 < rows) {
-          target[(laneY + 1) * columns + cx + 3] = pack(140, 124, 88, 255);
-          target[(laneY + 2) * columns + cx + 3] = pack(78, 66, 46, 255);
-          target[(laneY + 1) * columns + cx] = pack(125, 32, 26, 255);
-        }
       }
     }
   } else {
@@ -75,9 +69,9 @@ export function paintTraffic(street: Street, target: Uint32Array, phase: number,
         target[laneY * columns + cx + 2] = bodyCol;
         target[laneY * columns + cx + 3] = bodyCol;
         // Crisp sunlit shadow under car
-        target[(laneY + 1) * columns + cx + 1] = pack(88, 92, 102, 255);
-        target[(laneY + 1) * columns + cx + 2] = pack(88, 92, 102, 255);
-        target[(laneY + 1) * columns + cx + 3] = pack(88, 92, 102, 255);
+        target[(laneY + 1) * columns + cx + 1] = pack(14, 14, 16, 255);
+        target[(laneY + 1) * columns + cx + 2] = pack(14, 14, 16, 255);
+        target[(laneY + 1) * columns + cx + 3] = pack(14, 14, 16, 255);
       }
     }
   }

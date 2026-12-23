@@ -5,8 +5,9 @@ import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
 import { layOut } from "./layout";
 import type { Fit, Street } from "./layout";
+import type { NightStreet } from "./night";
 import { createDay, createNight } from "./paint";
-import type { Day, Night } from "./paint";
+import type { Day } from "./paint";
 import { loadAssets } from "./plate";
 import type { SkylineAssets, Theme } from "./plate";
 import "./skyline-d.css";
@@ -56,7 +57,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   let street: Street | undefined;
   let frame = new ImageData(1, 1);
   let pixels = new Uint32Array(frame.data.buffer);
-  let night: Night | undefined;
+  let night: NightStreet | undefined;
   let day: Day | undefined;
   let request = 0;
   let sizing = 0;
@@ -82,7 +83,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
     if (catching || glinting || now - lastPaint >= 48 || lastPaint === 0) {
       lastPaint = now;
       if (theme === "dark") {
-        night?.paint(
+        night?.(
           pixels,
           (id) => {
             const at = switched.get(id);
