@@ -1,73 +1,47 @@
+import { settle } from "@/components/homepage/effect/settle";
+import type { Field } from "@/components/homepage/effect/settle";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
-import { oval } from "./draw";
-import type { Street } from "./layout";
-import type { Palette } from "./palette";
-import { shadeRoad } from "./sun";
 
-const DAY = {
-  slab: "#d3d0ca",
-  joint: "#b7b3ac",
-  kerb: "#efece6",
-  kerbSide: "#a6a29b",
-  gutter: "#5f6064",
-  asphalt: "#75767a",
-  paint: "#f2f1ec",
-  iron: "#5e5f63",
-  ironLight: "#7e8084",
-} as const;
+const DAY = { edge: "#141414", slab: "#d3d0ca", kerb: "#a6a29b", road: "#1f2024" } as const;
+const NIGHT = { edge: "#050505", slab: "#252526", kerb: "#323233", road: "#0e0e10" } as const;
+const KERB = 2;
 
-const NIGHT = {
-  slab: "#6d6b67",
-  joint: "#4d4b48",
-  kerb: "#7d7a75",
-  kerbSide: "#45433f",
-  gutter: "#1f2022",
-  asphalt: "#303236",
-  paint: "#5d5b57",
-  iron: "#26272a",
-  ironLight: "#4a4c50",
-} as const;
+/** The shop's light where it is full, and how far it reaches to either side. */
+const LIGHT = [255, 206, 130] as const;
+const REACH = 92;
+/** The middle part that is lit evenly. */
+const FLAT = 24;
 
-/** A drain's iron lid, with raised bars. */
-function drawLid(pen: Pen, color: string, light: string, x: number, y: number) {
-  oval(pen, light, x, y, 20, 6.4);
-  oval(pen, color, x, y, 18.6, 5.4);
-  for (const [dy, half] of [
-    [-3, 11],
-    [-1, 15],
-    [1, 15],
-    [3, 11],
-  ] as const) {
-    for (let dx = -half; dx < half; dx += 6)
-      box(pen, light, x + dx + (dy > 0 ? 2 : 0), y + dy, 4, 1);
-  }
+/** The pavement and the road, from `foot` down to the picture's last row. */
+export function paintGround(pen: Pen, dark: boolean, foot: number, road: number) {
+  const { width, height } = pen.canvas;
+  const { edge, slab, kerb, road: asphalt } = dark ? NIGHT : DAY;
+  box(pen, slab, 0, foot, width, road - foot);
+  box(pen, edge, 0, foot, width, 1);
+  box(pen, kerb, 0, road - KERB, width, KERB);
+  box(pen, asphalt, 0, road, width, height - road);
 }
 
-export function drawGround(pen: Pen, palette: Palette, street: Street) {
-  const { width, height, foot, kerb, road, looker } = street;
-  const inks = palette.dark ? NIGHT : DAY;
-  box(pen, inks.slab, 0, foot, width, kerb - foot);
-  const middle = Math.round(width / 2);
-  for (const [y, shift] of [
-    [foot + 8, 0],
-    [kerb, 13],
-  ] as const) {
-    const from = y === kerb ? foot + 9 : foot;
-    for (let x = (middle % 26) - 26 + shift; x < width; x += 26) {
-      const lean = Math.round((x - middle) / 90);
-      box(pen, inks.joint, x + lean, from, 1, y - from);
+/** At night the showcases light one patch of ground, widest at the wall. */
+export function lightGround(pen: Pen, middle: number, foot: number) {
+  const [left, w, h] = [middle - REACH, REACH * 2, pen.canvas.height - foot];
+  const strength: Field = (x, y) =>
+    1.1 * (1 - Math.hypot(Math.max(0, Math.abs(x - REACH) - FLAT) / (REACH - FLAT), y / (h - 3)));
+  const image = pen.getImageData(left, foot, w, h);
+  const { data } = image;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const level = settle(strength, x, y, 2);
+      const i = (y * w + x) * 4;
+      for (const [c, light] of LIGHT.entries())
+        data[i + c] = (data[i + c] ?? 0) * (1 + level) + light * level * 0.28;
     }
-    if (y !== kerb) box(pen, inks.joint, 0, y, width, 1);
   }
-  box(pen, palette.ink, 0, foot, width, 1);
-  box(pen, inks.kerb, 0, kerb, width, 2);
-  box(pen, inks.kerbSide, 0, kerb + 2, width, road - kerb - 2);
-  for (let x = (middle % 58) - 58; x < width; x += 58)
-    box(pen, palette.ink, x, kerb, 1, road - kerb);
-  box(pen, inks.asphalt, 0, road, width, height - road);
-  box(pen, inks.gutter, 0, road, width, 2);
-  box(pen, inks.paint, 0, road + 11, width, 3);
-  drawLid(pen, inks.iron, inks.ironLight, looker + 74, road + 25);
-  if (!palette.dark) shadeRoad(pen, street);
+  pen.putImageData(image, left, foot);
+}
+
+/** By day the shop throws one short shadow along the pavement, from its right corner at `x`. */
+export function shadeGround(pen: Pen, x: number, foot: number) {
+  for (let row = 1; row < 5; row++) box(pen, "#98958f", x, foot + row, 16 - row * 2, 1);
 }
