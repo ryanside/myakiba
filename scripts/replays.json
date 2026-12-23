@@ -7171,7 +7171,8 @@
         "a dashboard kanban card keeps the user's change while its write is in flight > a read that lands while a card is in hand moves no card under it until it is let go",
         "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column with its new date",
         "a dashboard kanban card keeps the user's change while its write is in flight > a card moved again after a month round trip ends in the column it was moved to last",
-        "an Overdue Order's card > says Overdue, and loses it once dropped on Shipped, before the save answers"
+        "an Overdue Order's card > says Overdue, and loses it once dropped on Shipped, before the save answers",
+        "a read of the board By date > a card dropped in its own column returns to its place and sends nothing"
       ]
     }
   ],
