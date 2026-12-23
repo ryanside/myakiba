@@ -26,16 +26,16 @@ const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");
 const app = new Elysia({ prefix: "/api" }).use(collectionRouter);
 
-const pageSchema = z.object({
-  items: z.array(z.object({ id: z.string(), orderTitle: z.string().nullable() })),
+const listSchema = z.object({
+  head: z.array(z.object({ id: z.string(), orderTitle: z.string().nullable() })),
 });
 
 async function orderTitlesOf(userId: string) {
   const response = await app.handle(
-    new Request("http://localhost/api/collection", { headers: { "x-test-user": userId } }),
+    new Request("http://localhost/api/collection/ids", { headers: { "x-test-user": userId } }),
   );
-  const { items } = pageSchema.parse(await response.json());
-  return Object.fromEntries(items.map((row) => [row.id, row.orderTitle]));
+  const { head } = listSchema.parse(await response.json());
+  return Object.fromEntries(head.map((row) => [row.id, row.orderTitle]));
 }
 
 test("the Collection list names each Order Item's own Order, and no Order for an item outside one", async () => {

@@ -43,6 +43,17 @@ export const jsonRow = <TFields extends Record<string, AnyColumn | SQL>>(
   )})`,
 });
 
+/** The same row without its data. Sorting and totalling every match with its data costs twice as much. */
+export const idAlone = <Row>({
+  id,
+}: {
+  readonly id: SQL<string>;
+  readonly head: SQL<Row | null>;
+}) => ({
+  id,
+  head: sql<Row | null>`NULL`,
+});
+
 type JsonRow<Row> = { readonly id: string; readonly head: Row | null };
 
 export const rowsOf = <Row>(found: readonly JsonRow<Row>[]): Row[] =>
@@ -53,6 +64,17 @@ export function asOrderedList<Row, TPage>({
   ...totals
 }: TPage & { readonly items: readonly JsonRow<Row>[] }) {
   return { ids: items.map(({ id }) => id), head: rowsOf(items), ...totals };
+}
+
+/** Adds the first rows to a page of ids, read by `rows` in the same snapshot. */
+export async function withFirstRows<Row, TPage>(
+  { items, ...totals }: TPage & { readonly items: readonly { readonly id: string }[] },
+  rows: (ids: readonly string[]) => PromiseLike<readonly JsonRow<Row>[]>,
+) {
+  const ids = items.map(({ id }) => id);
+  const first = ids.slice(0, ORDERED_HEAD_ROWS);
+  const head = first.length === 0 ? [] : inIdOrder(first, await rows(first));
+  return { ids, head, ...totals };
 }
 
 /** The rows found for these ids, in the ids' order. An id with no row is left out. */

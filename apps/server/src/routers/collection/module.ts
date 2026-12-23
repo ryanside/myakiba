@@ -20,6 +20,7 @@ import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Result } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
+import type { Viewer } from "@/domain/viewer";
 import { ReleaseNotOfItem } from "@/lib/errors/release-not-of-item";
 import { fillColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
@@ -27,12 +28,12 @@ import { reachedDates } from "@/lib/reached-dates";
 import { guardedWrite } from "@/lib/owner-guard";
 import { lockListMembers } from "@/lib/list-members";
 import {
-  asOrderedList,
   EVERY_MATCH,
-  HEAD,
+  idAlone,
   inIdOrder,
   jsonRow,
   utcInstant,
+  withFirstRows,
 } from "@/lib/ordered-list";
 import { CollectionItemNotFound } from "./errors/collection-item-not-found";
 import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
@@ -96,9 +97,16 @@ const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where:
     .where(where)
     .$dynamic();
 
+const ownedBy = ({ viewer }: { readonly viewer: Viewer }, ids: readonly string[]) =>
+  and(eq(collection.userId, viewer.userId), inArray(collection.id, ids));
+
 export const Collection = {
   ids: query(
-    { action: "collection.ids", failure: "Failed to get collection table" },
+    {
+      action: "collection.ids",
+      failure: "Failed to get collection table",
+      snapshot: true,
+    },
     async (scope, input: CollectionQuery) => {
       const filters = and(
         eq(collection.userId, scope.viewer.userId),
@@ -141,8 +149,7 @@ export const Collection = {
         scope,
         { sort: input.sort, order: input.order, ...EVERY_MATCH },
         {
-          select: collectionItemRow,
-          first: HEAD,
+          select: idAlone(collectionItemRow),
           rows: (fields) => collectionItemRows(scope.tx, fields, filters),
           sortBy: {
             itemTitle: item.title,
@@ -171,7 +178,9 @@ export const Collection = {
         },
       );
 
-      const ordered: OrderedCollection = asOrderedList(page);
+      const ordered: OrderedCollection = await withFirstRows(page, (ids) =>
+        collectionItemRows(scope.tx, collectionItemRow, ownedBy(scope, ids)),
+      );
       scope.log.set({ collection: { resultCount: ordered.ids.length } });
       return Result.ok(ordered);
     },
@@ -181,11 +190,7 @@ export const Collection = {
   rows: query(
     { action: "collection.rows", failure: "Failed to get collection table" },
     async (scope, { ids }: { readonly ids: readonly string[] }) => {
-      const found = await collectionItemRows(
-        scope.tx,
-        collectionItemRow,
-        and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, ids)),
-      );
+      const found = await collectionItemRows(scope.tx, collectionItemRow, ownedBy(scope, ids));
       return Result.ok(inIdOrder(ids, found));
     },
   ),
