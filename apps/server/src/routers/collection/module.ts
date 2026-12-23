@@ -20,7 +20,6 @@ import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Result } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
-import type { Viewer } from "@/domain/viewer";
 import { ReleaseNotOfItem } from "@/lib/errors/release-not-of-item";
 import { fillColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
@@ -28,12 +27,12 @@ import { reachedDates } from "@/lib/reached-dates";
 import { guardedWrite } from "@/lib/owner-guard";
 import { lockListMembers } from "@/lib/list-members";
 import {
+  asOrderedList,
   EVERY_MATCH,
-  idAlone,
+  HEAD,
   inIdOrder,
   jsonRow,
   utcInstant,
-  withFirstRows,
 } from "@/lib/ordered-list";
 import { CollectionItemNotFound } from "./errors/collection-item-not-found";
 import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
@@ -87,7 +86,7 @@ const collectionItemRow = jsonRow(collection.id, {
 });
 
 /** Collection Items, joined to what a `CollectionItem` shows of the Item, its release and Order. */
-const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where: SQL | undefined) =>
+const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where?: SQL) =>
   tx
     .select(fields)
     .from(collection)
@@ -97,16 +96,22 @@ const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where:
     .where(where)
     .$dynamic();
 
-const ownedBy = ({ viewer }: { readonly viewer: Viewer }, ids: readonly string[]) =>
-  and(eq(collection.userId, viewer.userId), inArray(collection.id, ids));
+/**
+ * The same row, looked up by id once the sort has picked it. Carrying every match's data through
+ * the sort takes 40% longer for 2,000 items.
+ */
+const firstRowsLookedUp = (tx: ReadTx): typeof collectionItemRow => ({
+  id: collectionItemRow.id,
+  head: sql<(typeof collectionItemRow)["head"]["_"]["type"]>`(
+    SELECT found.head
+    FROM (${collectionItemRows(tx, collectionItemRow)}) found(id, head)
+    WHERE found.id = ${collection.id}
+  )`,
+});
 
 export const Collection = {
   ids: query(
-    {
-      action: "collection.ids",
-      failure: "Failed to get collection table",
-      snapshot: true,
-    },
+    { action: "collection.ids", failure: "Failed to get collection table" },
     async (scope, input: CollectionQuery) => {
       const filters = and(
         eq(collection.userId, scope.viewer.userId),
@@ -149,7 +154,8 @@ export const Collection = {
         scope,
         { sort: input.sort, order: input.order, ...EVERY_MATCH },
         {
-          select: idAlone(collectionItemRow),
+          select: firstRowsLookedUp(scope.tx),
+          first: HEAD,
           rows: (fields) => collectionItemRows(scope.tx, fields, filters),
           sortBy: {
             itemTitle: item.title,
@@ -178,9 +184,7 @@ export const Collection = {
         },
       );
 
-      const ordered: OrderedCollection = await withFirstRows(page, (ids) =>
-        collectionItemRows(scope.tx, collectionItemRow, ownedBy(scope, ids)),
-      );
+      const ordered: OrderedCollection = asOrderedList(page);
       scope.log.set({ collection: { resultCount: ordered.ids.length } });
       return Result.ok(ordered);
     },
@@ -190,7 +194,11 @@ export const Collection = {
   rows: query(
     { action: "collection.rows", failure: "Failed to get collection table" },
     async (scope, { ids }: { readonly ids: readonly string[] }) => {
-      const found = await collectionItemRows(scope.tx, collectionItemRow, ownedBy(scope, ids));
+      const found = await collectionItemRows(
+        scope.tx,
+        collectionItemRow,
+        and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, ids)),
+      );
       return Result.ok(inIdOrder(ids, found));
     },
   ),

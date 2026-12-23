@@ -34,12 +34,10 @@ import {
   asOrderedList,
   EVERY_MATCH,
   HEAD,
-  idAlone,
   inIdOrder,
   jsonRow,
   rowsOf,
   utcInstant,
-  withFirstRows,
 } from "@/lib/ordered-list";
 import { orderDraft } from "./order-draft";
 import {
@@ -361,22 +359,21 @@ export const Orders = {
   ),
 
   itemIds: query(
-    { action: "orders.item_ids", failure: "Failed to get order items", snapshot: true },
+    { action: "orders.item_ids", failure: "Failed to get order items" },
     async (scope, { orderId, ...sorting }: OrderItemIdsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: orderId } });
       const page = await paginate(
         scope,
         { ...sorting, ...EVERY_MATCH },
         {
-          select: idAlone(orderItemRow),
+          select: orderItemRow,
+          first: HEAD,
           rows: (fields) => orderItemRows(scope, orderId, fields),
           sortBy: orderItemSortBy,
           tiebreak: orderItemTiebreak,
         },
       );
-      const ordered: OrderedList<OrderItem> = await withFirstRows(page, (ids) =>
-        orderItemRows(scope, orderId, orderItemRow, inArray(collection.id, ids)),
-      );
+      const ordered: OrderedList<OrderItem> = asOrderedList(page);
       scope.log.set({ orders: { itemCount: ordered.ids.length } });
       return Result.ok(ordered);
     },
