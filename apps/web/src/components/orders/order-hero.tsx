@@ -123,12 +123,13 @@ function LoadedOrderHero({
               />
             </h1>
             <div className="animate-data-in flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 text-foreground">
                 <SelectCell
                   label="Status"
                   value={order.status}
                   options={ORDER_STATUSES}
                   colorMap={ORDER_STATUS_COLORS}
+                  fitContent
                   onSubmit={(status) => onEditField("status", status)}
                 />
                 <PaymentBadge paid={order.paid} />
@@ -140,14 +141,16 @@ function LoadedOrderHero({
                   onSubmit={(shop) => onEditField("shop", shop)}
                   placeholder="Add shop"
                   fitContent
+                  previewClassName="text-sm"
                 />
               </div>
-              <div>
+              <div className="text-foreground">
                 <SelectCell
                   label="Shipping method"
                   value={order.shippingMethod}
                   options={SHIPPING_METHODS}
                   blank={{ value: "n/a", placeholder: "Add shipping method" }}
+                  fitContent
                   onSubmit={(method) => onEditField("shippingMethod", method)}
                 />
               </div>
@@ -164,7 +167,7 @@ function LoadedOrderHero({
                   offerMonths
                   onSubmit={(releaseDate) => onEditField("releaseDate", releaseDate)}
                   placeholder="Add release date"
-                  triggerClassName="font-normal"
+                  triggerClassName="w-auto font-normal"
                 />
               </div>
             </div>

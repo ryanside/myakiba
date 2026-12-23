@@ -28,7 +28,7 @@ interface InlineTextCellProps {
 }
 
 // A box that hugs its text needs room inside. Its text stays put, as the room goes out to the start.
-const FIT = "-ms-1.5 max-w-[calc(100%+0.375rem)] px-1.5";
+const FIT = "-ms-1.5 me-0 max-w-[calc(100%+0.375rem)] px-1.5";
 const FIT_PREVIEW = `${FIT} w-fit`;
 const FIT_INPUT = `${FIT} field-sizing-content w-auto min-w-40`;
 
