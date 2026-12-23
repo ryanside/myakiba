@@ -64,8 +64,10 @@ export function useAddController(search: AddSearchParams) {
     },
   });
 
-  // Until the extension answers, an empty page may still get picks.
-  const keepForm = rows.length + intake.rows.length > 0 || !intake.answered;
+  // Until the extension answers, a page that opened empty may still get picks. One the user emptied
+  // threw its form away, unless a pick comes after all.
+  const [emptied, setEmptied] = useState(false);
+  const keepForm = rows.length + intake.rows.length > 0 || !(intake.answered || emptied);
   useKeptForm(session.user.id, ownForm, keepForm);
 
   // The draft holds the row now, so a reload after its commit must not add it again.
@@ -180,7 +182,10 @@ export function useAddController(search: AddSearchParams) {
     const index = buttons.findIndex(({ id }) => id === removeButtonId(itemId));
     const next = buttons[index + 1] ?? buttons[index - 1];
     // The removed button had focus, so focus moves once the row is gone, not to the page's start.
-    flushSync(() => dispatch({ type: "remove", itemIds: [itemId] }));
+    flushSync(() => {
+      dispatch({ type: "remove", itemIds: [itemId] });
+      setEmptied(rows.length === 1);
+    });
     (next ?? searchTrigger.current)?.focus();
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
