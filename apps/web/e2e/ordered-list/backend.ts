@@ -3,7 +3,7 @@ import type { Order } from "@myakiba/contracts/orders/types";
 const ORDER_COUNT = 2000;
 const IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="60" fill="teal"/></svg>')}`;
 
-const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
+const orders: Order[] = Array.from({ length: window.orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
   title: `Order ${String(index).padStart(4, "0")}`,
   shop: ["AmiAmi", "Solaris", "HobbyLink Japan"][index % 3] ?? "",
@@ -36,6 +36,10 @@ declare global {
     requests: string[];
     /** How long each answer takes, in milliseconds. */
     latency: number;
+    /** How many Orders there are, when a check sets it before the page loads. */
+    orderCount?: number;
+    /** Forgets every answer, as a page left for long does. */
+    forgetAnswers: () => void;
   }
 }
 
