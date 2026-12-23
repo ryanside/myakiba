@@ -6644,6 +6644,15 @@
         "the form field shows its day as the date fields beside it do, with the full date on hover",
         "an Order Item's month-only release saves as its month, and a day picked over it saves as that day"
       ]
+    },
+    {
+      "fix": "48468e801f2918b7339ab7759a10e1def3789ad2",
+      "bug": "Each default view row in Settings was replaced when the window crossed the phone width, so keyboard focus on it was lost.",
+      "test": "apps/web/src/components/opening-view.test.tsx",
+      "fixed": [
+        "Orders > keeps keyboard focus on its row in Settings when the window changes width",
+        "Collection > keeps keyboard focus on its row in Settings when the window changes width"
+      ]
     }
   ],
   "lint": [
