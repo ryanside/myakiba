@@ -5,10 +5,11 @@ import { DOT } from "./layout";
 import type { Street } from "./layout";
 import { drawGround } from "./ground";
 import { lightGround } from "./light";
+import { Mirror } from "./mirror";
 import type { Palette } from "./palette";
 import { drawLooker, drawMaid } from "./standing";
 import type { MaidPose } from "./standing";
-import { drawLedge, drawPole, drawTallSign, drawUpstairs } from "./upstairs";
+import { drawFlats, drawLedge, drawPole, drawTallSign, drawWalls } from "./upstairs";
 import { BODY, REACH, STRIDE, drawWalker } from "./walker";
 import type { Outfit } from "./walker";
 
@@ -90,6 +91,7 @@ export class Stage {
   readonly street: Street;
   readonly #palette: Palette;
   readonly #pen: Pen;
+  readonly #mirror: Mirror;
   readonly #top: number;
   readonly #lap: number;
   readonly #passers: readonly Passer[];
@@ -105,6 +107,7 @@ export class Stage {
     paint(canvases.street, street, palette);
     this.#pen = size(canvases.people, street.width, street.height - this.#top);
     this.#pen.translate(0, -this.#top);
+    this.#mirror = new Mirror(street.width, street.height - street.road);
     this.#lap = Math.max(street.width + BODY.width, APART * 1.4);
     const count = Math.max(1, Math.round(street.width / APART));
     this.#passers = OPENING.slice(0, count).map(([spot, way], i) => {
@@ -138,6 +141,7 @@ export class Stage {
     const pen = this.#pen;
     const { street } = this;
     pen.clearRect(0, this.#top, street.width, street.height - this.#top);
+    this.#mirror.clear();
     const time = this.#time;
     const passing = this.#passers.map((passer) => {
       const walked = passer.start + time * passer.pace;
@@ -175,6 +179,7 @@ export class Stage {
         String(step),
       );
     }
+    if (this.#palette.dark) this.#mirror.lay(pen, street.road);
     for (const { x, picture } of this.#poles) pen.drawImage(picture, x, 0);
   }
 
@@ -207,11 +212,8 @@ export class Stage {
     const pen = this.#pen;
     const { ground, up } = known;
     if (dark) {
-      const { road } = this.street;
-      const dull = road - feet;
-      const [w, h] = [ground.width, ground.height - dull];
       oval(pen, "rgb(5 5 6 / 0.5)", x, feet + 1, 19, 4);
-      pen.drawImage(ground, 0, dull, w, h, left, road, w, h);
+      this.#mirror.pen.drawImage(ground, left, feet - this.street.road);
     } else pen.drawImage(ground, left, feet - up);
     pen.drawImage(known.person, left, feet - BODY.foot);
   }
@@ -219,7 +221,8 @@ export class Stage {
 
 type Dressed = {
   readonly person: HTMLCanvasElement;
-  /** Their shadow in the sun, or their reflection at night, with `up` rows of it over their feet. */
+  /** Their shadow in the sun, or their picture upside down for the wet road at night, with `up`
+      rows of it over their feet. */
   readonly ground: HTMLCanvasElement;
   readonly up: number;
 };
@@ -262,26 +265,14 @@ function shadowOf(person: HTMLCanvasElement) {
   return { ground: pen.canvas, up };
 }
 
-/** At night the wet ground holds them upside down, softer the further it is from their feet. */
+/** At night the wet ground holds them upside down. */
 function reflectionOf(person: HTMLCanvasElement) {
-  const { width } = person;
-  const long = 92;
-  const small = sheet(width / 4, long / 4);
-  small.imageSmoothingQuality = "high";
-  small.translate(0, long / 4);
-  small.scale(1, -1);
-  small.drawImage(person, 0, BODY.foot - long, width, long, 0, 0, width / 4, long / 4);
-  const pen = sheet(width, long);
-  pen.imageSmoothingQuality = "high";
-  pen.drawImage(small.canvas, 0, 0, width, long);
+  const pen = sheet(person.width, BODY.foot);
+  pen.scale(1, -1);
+  pen.drawImage(person, 0, -BODY.foot);
+  pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.globalCompositeOperation = "source-atop";
-  box(pen, "rgb(6 6 9 / 0.5)", 0, 0, width, long);
-  pen.globalCompositeOperation = "destination-in";
-  const fade = pen.createLinearGradient(0, 0, 0, long);
-  fade.addColorStop(0, "rgb(0 0 0 / 0.8)");
-  fade.addColorStop(1, "rgb(0 0 0 / 0)");
-  pen.fillStyle = fade;
-  pen.fillRect(0, 0, width, long);
+  box(pen, "rgb(6 6 9 / 0.4)", 0, 0, person.width, BODY.foot);
   return { ground: pen.canvas, up: 0 };
 }
 
@@ -304,8 +295,6 @@ const polesInSight = ({ poles, width }: Street) => poles.filter((x) => x > -6 &&
 function paint(canvas: HTMLCanvasElement, street: Street, palette: Palette) {
   const pen = size(canvas, street.width, street.height);
   const { foot, glass, window, width } = street;
-  drawUpstairs(pen, palette, street);
-  drawTallSign(pen, palette, street);
   drawGround(pen, palette, street);
   const lights = street.lots.flatMap(({ shop, x }) =>
     shop.draw(pen, palette, {
@@ -316,6 +305,9 @@ function paint(canvas: HTMLCanvasElement, street: Street, palette: Palette) {
       seen: { from: 0, to: width },
     }),
   );
+  drawWalls(pen, palette, street, lights);
+  drawFlats(pen, palette, street);
+  drawTallSign(pen, palette, street);
   drawLedge(pen, palette, street);
   for (const x of polesInSight(street)) drawPole(pen, palette, street, x);
   if (palette.dark) lightGround(pen, street, lights);

@@ -67,9 +67,6 @@ function fit(canvas: HTMLCanvasElement, street: Street) {
 /** Art pixels walked in one of the four walking frames. */
 const STEP = 3.6;
 
-/** How tall the app window stands, in art pixels. */
-const BUILDING = 44;
-
 export class Stage {
   private readonly layers: Layers;
   private readonly drawings = new Map<string, Drawn>();
@@ -113,7 +110,6 @@ export class Stage {
     const { scale } = street;
     shade.clearRect(0, 0, street.width, street.height);
     people.clearRect(0, 0, street.width, street.height);
-    drawBuildingShadow(shade, street);
     for (const walker of crowdAt(street, this.starts, this.seconds)) {
       const { body, shadow } = this.drawingOf(walker);
       const x = Math.round(walker.x);
@@ -138,18 +134,5 @@ export class Stage {
     };
     this.drawings.set(key, drawn);
     return drawn;
-  }
-}
-
-/** Slides the window's footprint away from the sun, one art pixel of road at a time. */
-function drawBuildingShadow(shade: CanvasRenderingContext2D, { building, scale }: Street): void {
-  const inset = 6 * scale;
-  for (let down = 0; down <= BUILDING * SUN.y; down++) {
-    shade.fillRect(
-      building.left + inset + Math.round((down / SUN.y) * SUN.x) * scale,
-      building.top + inset + down * scale,
-      building.right - building.left - inset * 2,
-      building.bottom - building.top - inset * 2,
-    );
   }
 }

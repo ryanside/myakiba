@@ -1,4 +1,5 @@
-import type { Theme } from "./sprite";
+import { lampsOver, shadeOver } from "./light";
+import type { Rgb, Theme } from "./sprite";
 import { TILT } from "./street";
 import type { Crosswalk, Street } from "./street";
 
@@ -9,6 +10,7 @@ const across = (walk: Crosswalk, x: number, y: number) =>
   ((y - walk.y) / TILT) * walk.alongX - (x - walk.x) * walk.alongY;
 
 const PAINT = { light: 232, dark: 34 } as const satisfies Record<Theme, number>;
+const ASPHALT = { light: 255, dark: 10 } as const satisfies Record<Theme, number>;
 
 type Stroke = readonly (readonly [number, number])[];
 
@@ -84,7 +86,10 @@ function onName(name: Street["name"], x: number, y: number): boolean {
   return letter?.some((stroke) => gapTo(stroke, inLetter, down) < 0.088) ?? false;
 }
 
-/** Paints the zebra crossings, one art pixel at a time. */
+const onBar = (bars: Street["bars"], x: number, y: number) =>
+  bars.some(({ left, top, right, bottom }) => x >= left && x < right && y >= top && y < bottom);
+
+/** Paints the road, its zebra crossings and the light on it, one art pixel at a time. */
 export function paintRoad(canvas: HTMLCanvasElement, street: Street, theme: Theme): void {
   const { scale } = street;
   const width = Math.ceil(street.width / scale);
@@ -95,23 +100,18 @@ export function paintRoad(canvas: HTMLCanvasElement, street: Street, theme: Them
   if (!context) return;
   const image = context.createImageData(width, height);
   const stripe = 15 * scale;
+  const inLight: (tone: number, column: number, row: number) => Rgb =
+    theme === "dark" ? lampsOver(street) : shadeOver(street);
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
       const x = (column + 0.5) * scale;
       const y = (row + 0.5) * scale;
       const walk = street.crosswalks.find((one) => Math.abs(across(one, x, y)) <= one.half);
       const striped = walk && (along(walk, x, y) + 999.5 * stripe) % (stripe * 2) < stripe;
-      if (striped || (!walk && onName(street.name, x, y))) {
-        const i = (row * width + column) * 4;
-        image.data.fill(PAINT[theme], i, i + 3);
-        image.data[i + 3] = 255;
-      }
+      const painted = striped || (!walk && onName(street.name, x, y)) || onBar(street.bars, x, y);
+      const tone = (painted ? PAINT : ASPHALT)[theme];
+      image.data.set([...inLight(tone, column, row), 255], (row * width + column) * 4);
     }
   }
   context.putImageData(image, 0, 0);
-  context.fillStyle = `rgb(${PAINT[theme]} ${PAINT[theme]} ${PAINT[theme]})`;
-  const pixel = (at: number) => Math.round(at / scale);
-  for (const { left, top, right, bottom } of street.bars) {
-    context.fillRect(pixel(left), pixel(top), pixel(right - left), pixel(bottom - top));
-  }
 }

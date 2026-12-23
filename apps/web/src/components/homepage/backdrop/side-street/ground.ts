@@ -1,8 +1,9 @@
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
-import { oval, poly } from "./draw";
+import { oval } from "./draw";
 import type { Street } from "./layout";
 import type { Palette } from "./palette";
+import { shadeRoad } from "./sun";
 
 const DAY = {
   slab: "#d3d0ca",
@@ -43,25 +44,6 @@ function drawLid(pen: Pen, color: string, light: string, x: number, y: number) {
   }
 }
 
-/** The roofs across the road, in their own shadow on the asphalt. */
-function drawRoofShadow(pen: Pen, { width, height, road }: Street) {
-  const deep = height - road;
-  const roofs = [0.62, 0.4, 0.74, 0.5, 0.84, 0.36, 0.58] as const;
-  let x = Math.round(width / 2) - 380;
-  while (x > 0) x -= 7 * 118;
-  for (let i = 0; x < width; i++) {
-    const wide = 84 + ((i * 37) % 68);
-    const top = height - Math.round(deep * (roofs[i % roofs.length] ?? 0.5));
-    poly(pen, "rgb(24 25 34 / 0.42)", [
-      [x + (height - top) * 0.7, top],
-      [x + wide + (height - top) * 0.7, top],
-      [x + wide, height],
-      [x, height],
-    ]);
-    x += wide;
-  }
-}
-
 export function drawGround(pen: Pen, palette: Palette, street: Street) {
   const { width, height, foot, kerb, road, looker } = street;
   const inks = palette.dark ? NIGHT : DAY;
@@ -87,5 +69,5 @@ export function drawGround(pen: Pen, palette: Palette, street: Street) {
   box(pen, inks.gutter, 0, road, width, 2);
   box(pen, inks.paint, 0, road + 11, width, 3);
   drawLid(pen, inks.iron, inks.ironLight, looker + 74, road + 25);
-  if (!palette.dark) drawRoofShadow(pen, street);
+  if (!palette.dark) shadeRoad(pen, street);
 }
