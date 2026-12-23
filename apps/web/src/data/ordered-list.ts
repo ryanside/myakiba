@@ -11,7 +11,7 @@ import type { Rollback, RootedRead } from "./client";
  * A list that loads as you scroll reads the id of every match in order, then each row by its id,
  * so an edit, a jump and a trip Back never depend on how far the list was loaded.
  */
-type OrderedIds = {
+export type OrderedIds = {
   readonly ids: readonly string[];
   readonly totalCount: number;
   /** The ids as the last read answered them, while a write hides some. */

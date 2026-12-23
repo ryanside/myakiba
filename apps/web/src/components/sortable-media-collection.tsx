@@ -28,22 +28,29 @@ export function SortableMediaCollection({
       >
         {children}
       </SortableContext>
-      <DragOverlay
-        className="pointer-events-none flex items-center justify-center"
-        dropAnimation={null}
-        modifiers={[snapCenterToCursor]}
-        zIndex={50}
-      >
-        {sortable.overlayLabel === null ? null : (
-          <div
-            aria-hidden="true"
-            className="rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
-          >
-            {sortable.overlayLabel}
-          </div>
-        )}
-      </DragOverlay>
+      <DragLabel label={sortable.overlayLabel} />
     </DndContext>
+  );
+}
+
+/** What is in hand, under the pointer. */
+export function DragLabel({ label }: { readonly label: string | null }): React.JSX.Element {
+  return (
+    <DragOverlay
+      className="pointer-events-none flex items-center justify-center"
+      dropAnimation={null}
+      modifiers={[snapCenterToCursor]}
+      zIndex={50}
+    >
+      {label === null ? null : (
+        <div
+          aria-hidden="true"
+          className="rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
+        >
+          {label}
+        </div>
+      )}
+    </DragOverlay>
   );
 }
 

@@ -224,6 +224,10 @@ export const collection = pgTable(
       .default("New")
       .notNull(),
     notes: text("notes").default("").notNull(),
+    /** Its place in Manual Order on the Collection page. The highest comes first, after every NULL, which was never placed. */
+    manualRank: integer("manual_rank"),
+    /** Its place in Manual Order among its Order's items. Every write that puts the item into an Order clears it. */
+    orderRank: integer("order_rank"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -276,6 +280,8 @@ export const order = pgTable(
     tariffs: bigint("tariffs", { mode: "number" }).default(0).notNull(),
     miscFees: bigint("misc_fees", { mode: "number" }).default(0).notNull(),
     notes: text("notes").default("").notNull(),
+    /** Its place in Manual Order. The highest comes first, after every NULL, which was never placed. */
+    manualRank: integer("manual_rank"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

@@ -31,7 +31,8 @@ import {
   withCardWrite,
 } from "@/data/resources/dashboard";
 import type { Board, CardWrite } from "@/data/resources/dashboard";
-import { useWaitingInputs } from "@/data/resources/orders";
+import { ORDER_EDITS } from "@/data/resources/orders";
+import { useWaitingInputs } from "@/data/waiting-inputs";
 import type { OrderDateChange, OrderDateField } from "@/queries/orders";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
@@ -382,7 +383,7 @@ export default function OrderKanban({
   dateFormat,
 }: OrdersKanbanProps) {
   const confirmed = useShownOrder(orders);
-  const waiting = useWaitingInputs<CardWrite | object>();
+  const waiting = useWaitingInputs<CardWrite | object>(ORDER_EDITS);
   const board = React.useMemo(
     () =>
       viewOf(

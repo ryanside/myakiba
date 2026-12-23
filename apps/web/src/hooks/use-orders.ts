@@ -1,7 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
+import { useWaitingMoves } from "@/data/manual-order";
 import {
+  ORDER_MOVES,
   deleteOrderItemCommand,
   deleteOrderItemsCommand,
   deleteOrdersCommand,
@@ -11,6 +13,7 @@ import {
   fillOrdersCommand,
   mergeOrdersCommand,
   moveOrderItemsCommand,
+  moveOrdersCommand,
   orders as ordersResource,
   ordersListInput,
   splitOrdersCommand,
@@ -19,10 +22,12 @@ import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
 import { useToday } from "@/hooks/use-today";
+import { isManual } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 
 export function useOrdersFilters() {
@@ -31,7 +36,7 @@ export function useOrdersFilters() {
 
 const NO_IDS: readonly string[] = [];
 
-/** The id of every Order the filters match, in order, and their summary. */
+/** The id of every Order the filters match, in the order shown, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
   const { data, isPending, isLoadingError, error } = useRead(
@@ -39,8 +44,11 @@ export function useOrdersQuery() {
     ordersListInput(filters, useToday()),
   );
 
+  const ids = data?.ids ?? NO_IDS;
+  const arrangedIds = useWaitingMoves(ORDER_MOVES, ids);
+
   return {
-    ids: data?.ids ?? NO_IDS,
+    ids: isManual(filters.sort) ? arrangedIds : ids,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,
@@ -71,6 +79,7 @@ export function useOrdersMutations() {
   const deleteItemMutation = useResourceMutation(deleteOrderItemCommand);
   const deleteItemsMutation = useResourceMutation(deleteOrderItemsCommand);
   const moveItemMutation = useResourceMutation(moveOrderItemsCommand);
+  const moveOrdersMutation = useResourceMutation(moveOrdersCommand);
   const fillOrdersMutation = useResourceMutation(fillOrdersCommand);
   const fillItemsMutation = useResourceMutation(fillCollectionItemsCommand);
   const editOrderMutationRef = useRef(editOrderMutation);
@@ -78,6 +87,7 @@ export function useOrdersMutations() {
   const deleteOrdersMutationRef = useRef(deleteOrdersMutation);
   const editItemMutationRef = useRef(editItemMutation);
   const deleteItemMutationRef = useRef(deleteItemMutation);
+  const moveOrdersMutationRef = useRef(moveOrdersMutation);
   const fillOrdersMutationRef = useRef(fillOrdersMutation);
   const fillItemsMutationRef = useRef(fillItemsMutation);
 
@@ -87,6 +97,7 @@ export function useOrdersMutations() {
     deleteOrdersMutationRef.current = deleteOrdersMutation;
     editItemMutationRef.current = editItemMutation;
     deleteItemMutationRef.current = deleteItemMutation;
+    moveOrdersMutationRef.current = moveOrdersMutation;
     fillOrdersMutationRef.current = fillOrdersMutation;
     fillItemsMutationRef.current = fillItemsMutation;
   }, [
@@ -95,6 +106,7 @@ export function useOrdersMutations() {
     deleteOrdersMutation,
     editItemMutation,
     deleteItemMutation,
+    moveOrdersMutation,
     fillOrdersMutation,
     fillItemsMutation,
   ]);
@@ -172,6 +184,11 @@ export function useOrdersMutations() {
     [moveItemMutation],
   );
 
+  const handleMoveOrders = useCallback(
+    (move: PositionOrderInput): Saving => moveOrdersMutationRef.current.run(move),
+    [],
+  );
+
   const handleFillOrders = useCallback(
     (orderIds: ReadonlySet<string>, fill: OrderFill): Saving =>
       holdRowsPendingThroughFill("Filling orders...", orderIds, setFillingOrderIdList, () =>
@@ -201,6 +218,7 @@ export function useOrdersMutations() {
     handleDeleteItem,
     handleDeleteItems,
     handleMoveItem,
+    handleMoveOrders,
     handleFillOrders,
     handleFillItems,
     isOrderPending,

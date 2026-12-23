@@ -6,8 +6,8 @@ describe.each([
   ["orders", ordersQuerySchema],
   ["collection", collectionQuerySchema],
 ])("%s list query", (_, schema) => {
-  test("sorts by newest first when the query omits the sort", () => {
-    expect(schema.parse({})).toMatchObject({ sort: "createdAt", order: "desc" });
+  test("sorts by Manual when the query omits the sort", () => {
+    expect(schema.parse({})).toMatchObject({ sort: "manual", order: "desc" });
   });
 
   test("reads the sort from the query string", () => {

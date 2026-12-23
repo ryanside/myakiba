@@ -21,7 +21,7 @@ export const Route = createFileRoute("/(app)/orders")({
       preload(queryClient, orders.ids, ordersListInput(deps, readToday())),
     ]),
   search: {
-    middlewares: [stripSearchParams({ sort: "createdAt", order: "desc" })],
+    middlewares: [stripSearchParams({ sort: "manual" })],
   },
   head: () => ({
     meta: [

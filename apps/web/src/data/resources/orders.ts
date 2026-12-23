@@ -1,4 +1,4 @@
-import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type {
   CascadeOptions,
@@ -29,19 +29,23 @@ import {
   getNewOrderDraft,
   mergeOrders,
   moveItem,
+  moveOrders,
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
-import { useCallback, useRef, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { manualOrderCommand } from "../manual-order";
 import { batchedLoad, dropIds, KEPT_FOR_BACK_MS } from "../ordered-list";
 import { editCachedRow, layEdit, patchCached, patchUntilRead } from "../row-edit";
+import { useWaitingInputs } from "../waiting-inputs";
+import { isManual } from "@/lib/filters";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -50,10 +54,12 @@ const orderItemsOf = (orderId: string) => ["orderItems", orderId] as const;
 export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
+/** The filters and sort a list of Orders is read with. Manual Order is one list however it is asked for. */
 export function ordersListInput(
-  { releaseMonth, ...search }: OrdersPageSearch,
+  { releaseMonth, sort, order, ...rest }: OrdersPageSearch,
   today: string,
 ): OrdersListInput {
+  const search = isManual(sort) ? rest : { ...rest, sort, order };
   const filters = search.overdue === true ? { ...search, today } : search;
   if (releaseMonth === undefined) return filters;
   const { start, end } = releaseMonthRange(releaseMonth, today);
@@ -197,26 +203,6 @@ const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS
 /** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
 
-/**
- * The inputs of the Order writes still saving or waiting their turn, oldest first. It reads the
- * queue itself: `useMutationState` reports a write a moment late, and a page would show the old
- * value in between.
- */
-export function useWaitingInputs<Input>(): readonly Input[] {
-  const queue = useQueryClient().getMutationCache();
-  const waiting = useRef<readonly Input[]>([]);
-  return useSyncExternalStore(
-    useCallback((changed) => queue.subscribe(changed), [queue]),
-    () => {
-      const pending = queue
-        .findAll({ status: "pending", predicate: isOrderEdit })
-        .map(({ state }) => state.variables as Input);
-      waiting.current = replaceEqualDeep(waiting.current, pending);
-      return waiting.current;
-    },
-  );
-}
-
 /** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
 type WaitingInput = {
   readonly values?: OrderChange;
@@ -229,7 +215,7 @@ type WaitingInput = {
  * a page shows, and an editor opens on, what the collector last chose.
  */
 export function useWaitingEdits(): (confirmed: Order) => Order {
-  const inputs = useWaitingInputs<WaitingInput>();
+  const inputs = useWaitingInputs<WaitingInput>(ORDER_EDITS);
   return useCallback(
     (confirmed) =>
       inputs.reduce((order, { values, orderId = "", paid }) => {
@@ -269,6 +255,17 @@ export const setOrderPaidCommand = defineCommand({
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
   }),
+});
+
+export const ORDER_MOVES = "order-moves";
+
+export const moveOrdersCommand = manualOrderCommand({
+  queue: ORDER_MOVES,
+  family: "orders",
+  lists: ORDER_IDS_KEY,
+  arranged: [...ORDER_IDS_KEY, {}],
+  persist: moveOrders,
+  failureTitle: "Failed to move orders",
 });
 
 export const deleteOrdersCommand = defineCommand({

@@ -13,10 +13,12 @@ import type {
 import type { FillOrdersBody } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderedOrders } from "@myakiba/contracts/orders/types";
 import { MAX_ORDERED_IDS, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
 import { lockListMembers } from "@/lib/list-members";
+import { directionOf, lockInManualOrder, planRankMove, writeRanks } from "@/lib/manual-rank";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { reachedDates } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
@@ -230,12 +232,13 @@ export const Orders = {
 
       const { items, ...totals } = await paginate(
         scope,
-        { sort: input.sort, order: input.order, limit: MAX_ORDERED_IDS, offset: 0 },
+        { sort: input.sort, order: directionOf(input), limit: MAX_ORDERED_IDS, offset: 0 },
         {
           select,
           first: { count: ORDERED_HEAD_ROWS, fields: ["head"] },
           rows,
           sortBy: {
+            manual: order.manualRank,
             title: order.title,
             shop: sql`LOWER(${order.shop})`,
             orderDate: order.orderDate,
@@ -330,10 +333,12 @@ export const Orders = {
           )
           .$dynamic();
 
-      const items = await paginate(scope, input, {
+      const request = { ...input, order: directionOf(input) };
+      const items = await paginate(scope, request, {
         select,
         rows,
         sortBy: {
+          manual: collection.orderRank,
           title: item.title,
           orderDate: collection.orderDate,
           releaseDate: item_release.date,
@@ -465,7 +470,7 @@ export const Orders = {
 
       const moved = await scope.tx
         .update(collection)
-        .set({ orderId: inserted.id })
+        .set({ orderId: inserted.id, orderRank: null })
         .where(items)
         .returning({ id: collection.id });
       if (moved.length === 0) return Result.err(new OrderItemsNotFound());
@@ -516,7 +521,7 @@ export const Orders = {
 
       const moved = await scope.tx
         .update(collection)
-        .set({ orderId: inserted.id })
+        .set({ orderId: inserted.id, orderRank: null })
         .where(items)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
@@ -572,7 +577,7 @@ export const Orders = {
         .for("no key update");
       const moved = await scope.tx
         .update(collection)
-        .set({ orderId: input.targetOrderId })
+        .set({ orderId: input.targetOrderId, orderRank: null })
         .where(movable)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
@@ -584,6 +589,53 @@ export const Orders = {
         moved.map(({ id }) => id),
       );
       return Result.ok("Items moved successfully" as const);
+    },
+  ),
+
+  /** Places Orders in Manual Order. It locks every Order of the user, since a move can renumber any. */
+  move: command(
+    { action: "orders.move", failure: "Failed to move orders" },
+    async (scope, input: PositionOrderInput) => {
+      const userId = scope.viewer.userId;
+      scope.log.set({ orders: { movedCount: input.movedIds.length } });
+      const rows = await lockInManualOrder(scope.tx, {
+        id: order.id,
+        rank: order.manualRank,
+        createdAt: order.createdAt,
+        where: eq(order.userId, userId),
+      });
+      const plan = planRankMove(rows, input);
+      if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
+
+      await writeRanks(scope.tx, order.manualRank, plan.updates);
+      return Result.ok("Orders moved" as const);
+    },
+  ),
+
+  /** Places an Order's items in Manual Order on its own page. Their place on the Collection page stays. */
+  moveOrderItems: command(
+    { action: "orders.move_order_items", failure: "Failed to move order items" },
+    async (scope, { orderId, ...move }: PositionOrderInput & { readonly orderId: string }) => {
+      const userId = scope.viewer.userId;
+      scope.log.set({ order: { id: orderId }, orders: { movedCount: move.movedIds.length } });
+      const [found] = await scope.tx
+        .select({ id: order.id })
+        .from(order)
+        .where(and(eq(order.userId, userId), eq(order.id, orderId)))
+        .for("no key update");
+      if (!found) return Result.err(new OrderNotFound());
+
+      const rows = await lockInManualOrder(scope.tx, {
+        id: collection.id,
+        rank: collection.orderRank,
+        createdAt: collection.createdAt,
+        where: and(eq(collection.userId, userId), eq(collection.orderId, orderId)),
+      });
+      const plan = planRankMove(rows, move);
+      if (plan.kind === "not_found") return Result.err(new OrderItemsNotFound());
+
+      await writeRanks(scope.tx, collection.orderRank, plan.updates);
+      return Result.ok("Order items moved" as const);
     },
   ),
 

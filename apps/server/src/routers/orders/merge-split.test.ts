@@ -158,6 +158,7 @@ describe("merge and split accept only the fields a user edits", () => {
         ...newOrder,
         releaseDate: "2026-03-01",
         releaseDatePrecision: "month",
+        manualRank: null,
         id: expect.any(String),
         userId,
         createdAt: expect.any(Date),

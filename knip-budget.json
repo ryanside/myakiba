@@ -103,8 +103,7 @@
     "packages/contracts/src/search/schema.ts searchEntryResultSchema",
     "packages/contracts/src/search/schema.ts searchOrderIdAndTitleSchema",
     "packages/contracts/src/search/schema.ts searchOrdersResponseSchema",
-    "packages/contracts/src/shared/constants.ts DEFAULT_PAGE_INDEX",
-    "packages/contracts/src/shared/position-order.ts MAX_POSITION_MOVE_SIZE"
+    "packages/contracts/src/shared/constants.ts DEFAULT_PAGE_INDEX"
   ],
   "files": [
     "apps/web/src/components/reui/data-grid/data-grid-column-filter.tsx",
