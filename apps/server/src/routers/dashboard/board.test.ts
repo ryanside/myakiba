@@ -160,7 +160,7 @@ test("a card shows the pictures its Order shows on the Orders page, each once an
       ownerId: "pictures",
       source: "custom" as const,
       title: `item ${index}`,
-      image: image && `https://example.com/${image}.jpg`,
+      legacyImageUrl: image && `https://example.com/${image}.jpg`,
     })),
   );
   await db.insert(collection).values(
