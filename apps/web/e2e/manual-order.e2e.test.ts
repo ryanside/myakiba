@@ -269,29 +269,34 @@ describe.each<[string, BrowserType]>([
     ["the Collection gallery", collectionIn("gallery")],
   ])("in one column of %s the drop line lies between the two tiles", async (_place, list) => {
     const page = await open(browser, list, { width: 360, tileWidth: 280 });
-    const boxOf = async (place: number) => {
-      const box = await page.locator("[data-tile]").nth(place).boundingBox();
-      if (!box) throw new Error(`Tile ${place} is not shown`);
-      return box;
-    };
-    for (const [from, over] of [
-      [0, 1],
-      [1, 0],
+    // Every tile of the drag is away from the window's edges, so the page does not scroll.
+    await page.setViewportSize({ width: 360, height: 2400 });
+    const tiles = () =>
+      page.locator("[data-tile]").evaluateAll((elements) =>
+        elements.slice(0, 3).map((element) => {
+          const { top, bottom, width } = element.getBoundingClientRect();
+          return { top, bottom, width };
+        }),
+      );
+    for (const [from, over, above] of [
+      [0, 1, 1],
+      [2, 1, 0],
     ] as const) {
       const { x, y } = await centreOf(page, list.title.replace("0000", `000${from}`));
-      const target = await boxOf(over);
+      const before = await tiles();
+      const target = before[over];
+      if (!target) throw new Error("The tile to drop on is not shown");
       await page.mouse.move(x, y);
       await page.mouse.down();
-      await page.mouse.move(x, target.y + target.height / 2, { steps: 6 });
-      const line = await page.locator("[data-tile] > [aria-hidden].bg-primary").boundingBox();
-      if (!line) throw new Error("No drop line shows");
-      expect(line.width).toBeGreaterThan(target.width / 2);
-      const middle = line.y + line.height / 2;
-      if (over < from) expect(middle).toBeLessThan(target.y);
-      else {
-        const next = await boxOf(over + 1);
-        expect(middle).toBeCloseTo((target.y + target.height + next.y) / 2, 0);
-      }
+      await page.mouse.move(x, (target.top + target.bottom) / 2, { steps: 6 });
+      const indicator = page.locator("[data-tile] > [aria-hidden].bg-primary");
+      await indicator.waitFor();
+      const line = await indicator.boundingBox();
+      const shown = await tiles();
+      const [upper, lower] = [shown[above], shown[above + 1]];
+      if (!line || !upper || !lower) throw new Error("The line or a tile beside it is not shown");
+      expect(line.width).toBeGreaterThan(upper.width / 2);
+      expect(line.y + line.height / 2).toBeCloseTo((upper.bottom + lower.top) / 2, 0);
       await page.keyboard.press("Escape");
       await page.mouse.up();
     }
