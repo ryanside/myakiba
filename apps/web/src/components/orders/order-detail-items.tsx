@@ -1,6 +1,6 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import { OrderItemSubDataGrid } from "@/components/orders/order-item-sub-data-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Saving } from "@/data/client";
@@ -19,7 +19,7 @@ export function OrderDetailItems({
   readonly isLoading: boolean;
   readonly selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
   readonly setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
-  readonly onEditItem: (values: CollectionItemFormValues) => Saving;
+  readonly onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   readonly onDeleteItem: (orderId: string, itemId: string) => Saving;
 }): ReactNode {
   if (isLoading) {

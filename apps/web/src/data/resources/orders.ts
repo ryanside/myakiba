@@ -1,6 +1,5 @@
 import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
   CascadeOptions,
   NewOrder,
@@ -14,6 +13,7 @@ import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
 import { updateCollectionItem } from "@/queries/collection";
+import type { CollectionItemChange } from "@/queries/collection";
 import {
   deleteOrderItem,
   deleteOrderItems,
@@ -42,6 +42,7 @@ import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
 import type { Rollback } from "../client";
 import { batchedLoad, dropIds, KEPT_FOR_BACK_MS } from "../ordered-list";
+import { editCachedRow } from "../row-edit";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -340,41 +341,26 @@ export const splitOrdersCommand = defineCommand({
 export const editOrderItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ values }: { readonly values: CollectionItemFormValues }) =>
-    updateCollectionItem(values),
-  optimistic: async (queryClient, { values }) => {
-    const itemOrderId = values.orderId;
-    if (!itemOrderId) return Result.ok(null);
-
-    await queryClient.cancelQueries({ queryKey: orderItemsOf(itemOrderId) });
-    const previousOrderItems = queryClient.getQueriesData<Page<OrderItem>>({
-      queryKey: orderItemsOf(itemOrderId),
-    });
-
-    let oldPrice: number | undefined;
-    queryClient.setQueriesData<Page<OrderItem>>({ queryKey: orderItemsOf(itemOrderId) }, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        items: old.items.map((item) => {
-          if (item.id === values.id) {
-            oldPrice = item.price;
-            return { ...item, ...values };
-          }
-          return item;
-        }),
-      };
-    });
-
-    const priceChanged = oldPrice !== undefined && oldPrice !== values.price;
-    const priceDelta = priceChanged ? values.price - (oldPrice as number) : 0;
-
-    const restoreOrder = await addToOrder(queryClient, itemOrderId, { total: priceDelta });
-
+  persist: ({ change }: { readonly orderId: string; readonly change: CollectionItemChange }) =>
+    updateCollectionItem(change),
+  optimistic: async (queryClient, { orderId, change }) => {
+    const itemPages = { queryKey: orderItemsOf(orderId) };
+    await queryClient.cancelQueries(itemPages);
+    const shownPrice = () =>
+      queryClient
+        .getQueriesData<Page<OrderItem>>(itemPages)
+        .flatMap(([, page]) => page?.items ?? [])
+        .find(({ id }) => id === change.id)?.price ?? 0;
+    const oldPrice = shownPrice();
+    const undoItem = editCachedRow<Page<OrderItem>, OrderItem>(
+      queryClient,
+      itemPages,
+      (page, edit) => ({ ...page, items: page.items.map(edit) }),
+      change,
+    );
+    const restoreOrder = await addToOrder(queryClient, orderId, { total: shownPrice() - oldPrice });
     return Result.ok(() => {
-      for (const [queryKey, data] of previousOrderItems) {
-        queryClient.setQueryData(queryKey, data);
-      }
+      undoItem();
       restoreOrder();
     });
   },

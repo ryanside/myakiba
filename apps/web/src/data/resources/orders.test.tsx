@@ -2,7 +2,6 @@ import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } fro
 import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { EditedOrder, NewOrder, OrderFilters } from "@myakiba/contracts/orders/schema";
@@ -374,21 +373,6 @@ describe("an Order write on the orders page", () => {
     await answer(0, "finish");
     expect(await editing).toBe("ok");
     expect(shown().orders).toEqual(["Alpha 1200"]);
-  });
-
-  test("an Order Item takes no second edit until its first one has saved", async () => {
-    const orders = renderOrdersPage({});
-    await loaded();
-    const pendingItems = () => screen.getByLabelText("pending items").textContent;
-    const values = { id: "co-alpha-1", orderId: ALPHA.orderId, count: 2 };
-
-    const editing = orders.act((actions) =>
-      actions.handleEditItem(values as CollectionItemFormValues),
-    );
-    await waitFor(() => expect(pendingItems()).toBe("Alpha Miku"));
-    await answer(0, "finish");
-    expect(await editing).toBe("ok");
-    await waitFor(() => expect(pendingItems()).toBe(""));
   });
 
   test("an Order Item write that fails leaves the fee saved meanwhile in the row", async () => {

@@ -1,10 +1,13 @@
 import { call } from "@/data/api";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
+import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
+
+/** A Collection Item and the fields of it to write. A field left out keeps its saved value. */
+export type CollectionItemChange = CollectionItemEdit & { readonly id: string };
 
 export function getCollection(filters: CollectionFilters) {
   const queryParams = {
@@ -29,24 +32,8 @@ export function deleteCollectionItems(ids: string[]) {
   });
 }
 
-export function updateCollectionItem(values: CollectionItemFormValues) {
-  const edit = {
-    status: values.status,
-    count: values.count,
-    score: values.score,
-    price: values.price,
-    shop: values.shop,
-    orderDate: values.orderDate,
-    paymentDate: values.paymentDate,
-    shippingDate: values.shippingDate,
-    collectionDate: values.collectionDate,
-    shippingMethod: values.shippingMethod,
-    tags: values.tags,
-    notes: values.notes,
-    releaseId: values.releaseId,
-    condition: values.condition,
-  };
-  return call(app.api.collection({ id: values.id }).put(edit, onToday()), {
+export function updateCollectionItem({ id, ...edit }: CollectionItemChange) {
+  return call(app.api.collection({ id }).put(edit, onToday()), {
     fallback: "Failed to update collection item",
   });
 }

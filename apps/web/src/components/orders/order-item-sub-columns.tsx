@@ -23,7 +23,7 @@ import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-colu
 import { cn } from "@/lib/utils";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
 import CollectionItemForm from "../collection/collection-item-form";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
@@ -44,7 +44,7 @@ import { RecordLink } from "@/components/record-link";
 
 interface OrderItemSubColumnsParams {
   orderId: string;
-  onEditItem: (values: CollectionItemFormValues) => Saving;
+  onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   currency: Currency;
   locale: string;
@@ -85,7 +85,7 @@ function OrderItemActionsCell({
             </Button>
           }
           itemData={item}
-          callbackFn={onEditItem}
+          callbackFn={(change) => onEditItem(orderId, change)}
           currency={currency}
           dateFormat={dateFormat}
         />
@@ -150,7 +150,7 @@ export function createOrderItemSubColumns({
   dateFormat,
 }: OrderItemSubColumnsParams): ColumnDef<OrderItem>[] {
   const editItem = cellHoldingItsEdit(withOrderItemPending, (item, field, value) =>
-    onEditItem({ ...item, [field]: value }),
+    onEditItem(orderId, { id: item.id, [field]: value }),
   );
 
   return [

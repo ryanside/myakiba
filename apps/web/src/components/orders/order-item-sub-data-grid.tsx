@@ -19,7 +19,7 @@ import type {
   VisibilityState,
 } from "@tanstack/react-table";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import { createOrderItemSubColumns } from "./order-item-sub-columns";
 import { AddLink } from "@/components/add/add-link";
 import { useRead } from "@/data/client";
@@ -63,7 +63,7 @@ export function OrderItemSubDataGrid({
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
   /** Where the page and sort are kept by Order, so they survive an unmount. */
   views?: Map<string, OrderItemsView>;
-  onEditItem: (values: CollectionItemFormValues) => Saving;
+  onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   heading?: ReactNode;
   wrapped?: boolean;

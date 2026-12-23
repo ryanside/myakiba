@@ -21,7 +21,7 @@ import { useFilters } from "@/hooks/use-filters";
 import { useToday } from "@/hooks/use-today";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 
@@ -140,13 +140,11 @@ export function useOrdersMutations() {
     [],
   );
 
-  // An item edit sends the whole row, so a second one before the first has saved could undo it.
-  const handleEditItem = useCallback(async (values: CollectionItemFormValues): Saving => {
-    setPendingCollectionItemIdList((previous) => [...previous, values.id]);
-    const saved = await editItemMutationRef.current.run({ values });
-    setPendingCollectionItemIdList((previous) => previous.filter((id) => id !== values.id));
-    return saved;
-  }, []);
+  const handleEditItem = useCallback(
+    (orderId: string, change: CollectionItemChange): Saving =>
+      editItemMutationRef.current.run({ orderId, change }),
+    [],
+  );
 
   const handleDeleteItem = useCallback(
     (orderId: string, itemId: string): Saving =>

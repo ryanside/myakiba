@@ -37,7 +37,8 @@ import { PopoverRatingCell } from "../cells/popover-rating-cell";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { InlineCountCell } from "../cells/inline-count-cell";
 import { InlineReleaseCell } from "../cells/inline-release-cell";
-import type { CollectionItem, CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { CategoryLabel } from "@/components/media-tile";
@@ -49,7 +50,7 @@ import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { RecordLink } from "@/components/record-link";
 
 interface CollectionColumnsParams {
-  onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  onEditCollectionItem: (change: CollectionItemChange) => Saving;
   onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   onAddCollectionItemsToOrder: (
     targetOrderId: string,
@@ -210,7 +211,7 @@ export function createCollectionColumns({
   dateFormat,
 }: CollectionColumnsParams): ColumnDef<CollectionItem>[] {
   const editItem = cellHoldingItsEdit(withCollectionPending, (item, field, value) =>
-    onEditCollectionItem({ ...item, [field]: value }),
+    onEditCollectionItem({ id: item.id, [field]: value }),
   );
 
   return [

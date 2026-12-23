@@ -15,7 +15,7 @@ import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fi
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 
 export function useCollectionFilters() {
@@ -196,20 +196,20 @@ export function useCollectionMutations(options?: { readonly filters?: Collection
     [],
   );
 
-  const handleEditCollectionItem = useCallback(async (values: CollectionItemFormValues): Saving => {
+  const handleEditCollectionItem = useCallback(async (change: CollectionItemChange): Saving => {
     const updateMutationState = updateMutationRef.current;
     const editList = listRef.current;
     if (!hasActiveFiltersOrSorting(editList)) {
-      return updateMutationState.run({ values, list: editList });
+      return updateMutationState.run({ change, list: editList });
     }
     setPendingCollectionIdList((previous) => {
-      const nextIds = new Set([...previous, values.id]);
+      const nextIds = new Set([...previous, change.id]);
       return [...nextIds];
     });
 
-    const saved = await updateMutationState.run({ values, list: editList });
+    const saved = await updateMutationState.run({ change, list: editList });
     setPendingCollectionIdList((previous) =>
-      previous.filter((collectionId) => collectionId !== values.id),
+      previous.filter((collectionId) => collectionId !== change.id),
     );
     return saved;
   }, []);

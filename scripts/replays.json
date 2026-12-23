@@ -6407,7 +6407,9 @@
       "fixed": [
         "an item with no price opens with an empty Price and saves no price untouched",
         "clearing a price saves no price"
-      ]
+      ],
+      "testAt": "655d8ea2469a12dae99760483ee2f520f00e827f",
+      "reason": "An Edit Item save now sends only the changed fields, so HEAD's copy expects a body without the untouched price, which this fix still sent. The test file and harness stay at 655d8ea24, the build before that change."
     },
     {
       "fix": "cc0453ab8db418790101620f7d1e9ec12fa02f44",
@@ -7032,6 +7034,59 @@
       "test": "apps/web/src/data/client.test.ts",
       "fixed": [
         "a write's refetch drops the answer of a load still running, unless its screen alone starts it"
+      ]
+    },
+    {
+      "fix": "098e4d8a8c35f8b632e343b87f5c1c31bdf7ff5f",
+      "bug": "A Collection Item edit had to send every field, so it wrote back values that another save had changed since the page read them.",
+      "test": "apps/server/src/routers/collection/edit.test.ts",
+      "fixed": [
+        "a Collection Item edit writes the fields it sends and no other > {\"count\":2}",
+        "a Collection Item edit writes the fields it sends and no other > {\"score\":\"9.5\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"price\":6200}",
+        "a Collection Item edit writes the fields it sends and no other > {\"shop\":\"Solaris\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"orderDate\":\"2026-02-01\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"paymentDate\":null}",
+        "a Collection Item edit writes the fields it sends and no other > {\"shippingDate\":\"2026-02-20\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"collectionDate\":\"2026-02-25\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"shippingMethod\":\"DHL\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"tags\":[\"Vocaloid\",\"Favorite\"]}",
+        "a Collection Item edit writes the fields it sends and no other > {\"notes\":\"\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"releaseId\":\"00000000-0000-0000-0000-000000000002\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"releaseId\":null}",
+        "a Collection Item edit writes the fields it sends and no other > {\"condition\":\"Pre-Owned\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"count\":3,\"notes\":\"Two for a friend\"}",
+        "a Collection Item edit writes the fields it sends and no other > a Count sent from a page that still shows the old Shop keeps the Shop its Order was given",
+        "a Collection Item edit writes the fields it sends and no other > two edits of one item at once keep both fields",
+        "the rules of a Collection Item edit hold for the fields it sends > {\"status\":\"Shipped\"} dates the item it moves",
+        "the rules of a Collection Item edit hold for the fields it sends > {\"status\":\"Owned\"} dates the item it moves",
+        "the rules of a Collection Item edit hold for the fields it sends > {\"status\":\"Shipped\",\"shippingDate\":\"2026-06-01\"} dates the item it moves",
+        "the rules of a Collection Item edit hold for the fields it sends > a status change alone keeps a date already set",
+        "the rules of a Collection Item edit hold for the fields it sends > an edit that sends no status leaves a blank date of an Owned item blank",
+        "the rules of a Collection Item edit hold for the fields it sends > a new release alone moves its Order's Release Date, and another field alone does not",
+        "the rules of a Collection Item edit hold for the fields it sends > Shipped outside an Order is refused and writes nothing",
+        "the rules of a Collection Item edit hold for the fields it sends > another Item's release is refused and writes nothing"
+      ]
+    },
+    {
+      "fix": "098e4d8a8c35f8b632e343b87f5c1c31bdf7ff5f",
+      "bug": "An item cell and the Edit Item sheet sent the whole Collection Item as the page last read it, so a Count edit after an Order's Shop edit put the old Shop back, and a failed edit put back every field.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "an item cell sends the field it edits and no other > on /collection, Shop",
+        "an item cell sends the field it edits and no other > on /collection, Price",
+        "an item cell sends the field it edits and no other > on /orders_/od-alpha, Count",
+        "an item cell sends the field it edits and no other > on /orders_/od-alpha, Price",
+        "the Edit Item sheet on /collection > sends what the collector changed, not what the page read again meanwhile",
+        "the Edit Item sheet on /collection > closes without a request when nothing changed, a tag added and removed included",
+        "the Edit Item sheet on /orders_/od-alpha > sends what the collector changed, not what the page read again meanwhile",
+        "the Edit Item sheet on /orders_/od-alpha > closes without a request when nothing changed, a tag added and removed included",
+        "the Edit Item sheet on /item_/1006 > sends what the collector changed, not what the page read again meanwhile",
+        "the Edit Item sheet on /item_/1006 > closes without a request when nothing changed, a tag added and removed included",
+        "an Order's Shop and then an item's Count, saved before the page refreshes, both stay",
+        "a failed item edit puts back its own field alone > on an Order's page, a title saved meanwhile stays before the refetch answers",
+        "a failed item edit puts back its own field alone > on an Order's page, the total keeps a price saved meanwhile before the refetch answers",
+        "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails"
       ]
     }
   ],
