@@ -45,7 +45,7 @@
 .corner-sign {
   position: absolute;
   inset: 0;
-  background: var(--day) 0 0 / 100% 100% no-repeat;
+  background: var(--day) 0 0 / 100% auto no-repeat;
   image-rendering: pixelated;
 
   .dark & {
@@ -66,32 +66,22 @@
   }
 }
 
-/* The signs' colours in the wet road flow toward you: eight instants of 491 by 280 dots, one below
-   the other. The picture behind holds the first of them, so a still page leaves this out. */
+.corner-sky,
 .corner-road {
   position: absolute;
-  top: calc(235 * var(--dot));
   left: 0;
-  width: calc(491 * var(--dot));
-  height: calc(280 * var(--dot));
-  background: var(--day-road) 0 0 / 100% 800% no-repeat;
+  width: 100%;
   image-rendering: pixelated;
-  animation: corner-road-flow 3.6s steps(8, jump-none) infinite;
+}
+
+.corner-sky {
+  top: 0;
+}
+
+.corner-road {
+  top: calc(243 * var(--dot));
 
   .dark & {
-    background-image: var(--night-road);
+    top: calc(235 * var(--dot));
   }
-}
-
-@keyframes corner-road-flow {
-  from {
-    background-position-y: 0;
-  }
-  to {
-    background-position-y: 100%;
-  }
-}
-
-.corner[data-away] .corner-road {
-  animation-play-state: paused;
 }

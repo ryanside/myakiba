@@ -1,21 +1,22 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-import dayRoad from "@/assets/homepage/skyline-a/day-road.webp";
 import day from "@/assets/homepage/skyline-a/day.webp";
 import nightOff from "@/assets/homepage/skyline-a/night-off.webp";
-import nightRoad from "@/assets/homepage/skyline-a/night-road.webp";
 import night from "@/assets/homepage/skyline-a/night.webp";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
+import { useDark, useFrames } from "../train/stage";
+import { CORNER } from "./place";
+import type { Theme } from "./place";
+import { INSTANTS, paintRoad } from "./road";
+import { paintSky } from "./sky";
 import "./skyline.css";
 
 const pictures = {
   "--day": `url(${day})`,
   "--night": `url(${night})`,
   "--off": `url(${nightOff})`,
-  "--day-road": `url(${dayRoad})`,
-  "--night-road": `url(${nightRoad})`,
 } as CSSProperties;
 
 /** Each sign's place in the switched-off picture, in dots: left, top, right, bottom. */
@@ -47,11 +48,68 @@ function strike(sign: Element | undefined, delay: number) {
   sign?.animate(STUTTER, { duration: 620, delay });
 }
 
+/** Seconds that one instant of the road's light stands. */
+const BEAT = 0.3;
+
+type Road = {
+  readonly theme: Theme;
+  readonly rows: number;
+  readonly instants: ImageData[];
+  since: number;
+  shown: number;
+};
+
+function show(canvas: HTMLCanvasElement | null, picture: ImageData | undefined) {
+  if (!canvas || !picture) return;
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  canvas.getContext("2d")?.putImageData(picture, 0, 0);
+}
+
 /** The Sotokanda corner of Akihabara: a night with its signs in the wet road, and the day
     after. */
 export default function Skyline() {
   const ref = useRef<HTMLDivElement>(null);
+  const skyRef = useRef<HTMLCanvasElement>(null);
+  const roadRef = useRef<HTMLCanvasElement>(null);
+  const flowRef = useRef<Road | null>(null);
   const { reduce } = useMotionPreference();
+  const theme = useDark() ? "dark" : "light";
+
+  useLayoutEffect(() => {
+    const corner = ref.current;
+    const section = corner?.closest("section");
+    if (!corner || !section) return;
+    show(skyRef.current, paintSky(theme));
+    let rows = 0;
+    const lay = () => {
+      const dot = corner.offsetWidth / CORNER.width;
+      const now = Math.ceil((section.offsetHeight - corner.offsetTop) / dot);
+      if (now === rows) return;
+      rows = now;
+      const first = paintRoad(theme, rows, 0);
+      show(roadRef.current, first);
+      flowRef.current = { theme, rows, instants: [first], since: 0, shown: 0 };
+    };
+    lay();
+    const sizes = new ResizeObserver(lay);
+    sizes.observe(section);
+    return () => sizes.disconnect();
+  }, [theme]);
+
+  const flow = useCallback((seconds: number) => {
+    const road = flowRef.current;
+    if (!road) return;
+    road.since += seconds;
+    if (road.since < BEAT) return;
+    road.since %= BEAT;
+    road.shown = (road.shown + 1) % INSTANTS;
+    // An instant is worked out the first time it is due, so the page never waits for all of them.
+    const instant = road.instants[road.shown] ?? paintRoad(road.theme, road.rows, road.shown);
+    road.instants[road.shown] = instant;
+    roadRef.current?.getContext("2d")?.putImageData(instant, 0, 0);
+  }, []);
+  useFrames(ref, reduce, flow);
 
   useLayoutEffect(() => {
     const section = ref.current?.closest("section");
@@ -76,24 +134,18 @@ export default function Skyline() {
       const { figures } = (event as CustomEvent<AddDetail>).detail;
       for (const i of figures.keys()) strike(signs[turn++ % signs.length], i * 170);
     };
-    const sight = new IntersectionObserver(([entry]) => {
-      corner.toggleAttribute("data-away", !entry?.isIntersecting);
-    });
-    sight.observe(corner);
     window.addEventListener(ADD_EVENT, onAdd);
-    return () => {
-      sight.disconnect();
-      window.removeEventListener(ADD_EVENT, onAdd);
-    };
+    return () => window.removeEventListener(ADD_EVENT, onAdd);
   }, [reduce]);
 
   return (
     <div ref={ref} className="corner" style={pictures}>
+      <canvas ref={skyRef} width={CORNER.width} className="corner-sky" />
       <div className="corner-picture" />
       {SIGNS.map(({ name, box }) => (
         <div key={name} className="corner-sign" style={{ clipPath: signClip(box) }} />
       ))}
-      {!reduce && <div className="corner-road" />}
+      <canvas ref={roadRef} width={CORNER.width} className="corner-road" />
     </div>
   );
 }

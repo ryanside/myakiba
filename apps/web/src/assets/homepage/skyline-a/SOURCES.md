@@ -3,8 +3,8 @@
 `day.webp`, `night.webp` and `night-off.webp` are pixel pictures made from the photos below. The
 photos were joined, cut out from their skies, regraded and reduced to 491 by 515 dots in flat tones.
 Shop signs and billboards were painted over with the site's own toys and plain Japanese shop words.
-The road and its reflections are drawn from the picture above them. `day-road.webp` and
-`night-road.webp` hold only the drawn reflections and stripes.
+The page draws the sky and the road
+itself, so the pictures hold only the town and are clear above the roofs.
 
 | Photo                                                                                                                                                                                                                                                                    | Used for                             | Author               | Licence                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ | -------------------- | --------------------------------------------------------------- |

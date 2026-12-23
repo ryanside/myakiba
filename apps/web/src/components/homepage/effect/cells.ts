@@ -36,7 +36,7 @@ function lamps(size: number, theme: Theme): Cell {
   const inLamp = (x: number, y: number) =>
     Math.hypot(x + 0.5 - radius, y + 0.5 - radius) <= radius + 0.25;
   const board: Ink = theme === "dark" ? [8, 8, 9, size < 6 ? 0.4 : 0.58] : [255, 255, 255, 0.36];
-  const off: Ink = theme === "dark" ? [255, 255, 255, 0.045] : [0, 0, 0, 0.03];
+  const off: Ink = theme === "dark" ? [255, 255, 255, 0.045] : [0, 0, 0, 0];
   return { tile: tileOf(size, (x, y) => (inLamp(x, y) ? off : board)), blend: "source-over" };
 }
 
@@ -49,7 +49,7 @@ function inThird(x: number, size: number, third: number): number {
 /** Every dot as a monitor makes it: a red, a green and a blue stripe, over a dark line. Each stripe
     lets some of the other two colours through, or the picture would be a third as bright. */
 function stripes(size: number, theme: Theme): Cell {
-  const [leak, seam] = theme === "dark" ? [138, 0.7] : [208, 0.94];
+  const [leak, seam] = theme === "dark" ? [138, 0.7] : [234, 0.985];
   const ink = (x: number, y: number): Ink => {
     const dim = size > 3 && y === size - 1 ? seam : 1;
     const [r = 0, g = 0, b = 0] = [0, 1, 2].map(
