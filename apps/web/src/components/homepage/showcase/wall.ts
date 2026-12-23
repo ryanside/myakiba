@@ -254,7 +254,7 @@ export class ShowcaseWall {
     // The whole shelf fits a wide window. The wall always runs off the top and the bottom.
     const tall = shelf
       ? Math.max(rows * STEP + 0.62, Math.min(3.2, ((cols + 0.62) * STEP) / this.camera.aspect))
-      : 4.1;
+      : Math.min(4.1, 4.3 / this.camera.aspect);
     const across = tall * this.camera.aspect;
     this.camera.position.set(0, 0, tall / 2 / Math.tan((this.camera.fov * Math.PI) / 360));
     this.camera.updateProjectionMatrix();
@@ -262,7 +262,7 @@ export class ShowcaseWall {
     this.home.set(
       shelf
         ? Math.min(0, across / 2 - wide / 2 - 0.32)
-        : Math.max(0.35 - across / 2 + (cols * STEP) / 2, across / 2 - (cols * STEP) / 2 + 0.32),
+        : Math.max(0.42 - across / 2 + (cols * STEP) / 2, across / 2 - (cols * STEP) / 2 + 0.32),
       shelf ? 0.02 : -0.1,
     );
   }

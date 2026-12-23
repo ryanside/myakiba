@@ -67,6 +67,12 @@
     padding-bottom: clamp(2rem, 7vh, 5rem);
 
     & > * {
+      width: min(43%, 42rem);
+    }
+  }
+
+  @media (width >= 1280px) {
+    .home-hero-words > * {
       width: min(46%, 42rem);
     }
   }
