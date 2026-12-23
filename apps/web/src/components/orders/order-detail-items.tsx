@@ -118,7 +118,8 @@ export function OrderDetailItems({
               </ScrollArea>
             </DataGridContainer>
             {isLoading ? null : (
-              <div className="text-sm text-muted-foreground">
+              // Empty, it keeps its line, so clearing the selection at the page's end moves nothing.
+              <div className="min-h-5 text-sm text-muted-foreground">
                 <OrderItemsSelected
                   orderId={orderId}
                   selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
