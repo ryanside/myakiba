@@ -6659,6 +6659,12 @@
         "leaving after the last row is removed drops the form before the extension answers",
         "a reload after the last row is removed drops the form before the extension answers"
       ]
+    },
+    {
+      "fix": "93a1638891398e08ace35d43c17deba9f9a27fc0",
+      "bug": "A link to an Item that the kept Add page held unselected opened with it still unselected, so the next Order could be created without it.",
+      "test": "apps/web/src/components/add/add-wishlist.test.tsx",
+      "fixed": ["a link's Item is selected, even when the kept page holds it unselected"]
     }
   ],
   "lint": [
