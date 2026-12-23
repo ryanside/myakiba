@@ -307,7 +307,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 148,
+      size: 144,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
