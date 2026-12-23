@@ -409,3 +409,58 @@ describe("the selection on the Orders page holds only Orders the collector chose
     await waitFor(() => expect(sent).toEqual([{ orderIds: ids("od", 60) }]));
   });
 });
+
+describe("Select all waits for the rows it would take", () => {
+  test("on the Collection page, while a search loads", async () => {
+    const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
+    const searched = Promise.withResolvers<null>();
+    stubFetch(async (request) => {
+      const url = new URL(request.url);
+      if (url.searchParams.get("search")) await searched.promise;
+      return answerCollection(url, rows);
+    });
+    const user = await renderPage("/collection");
+    await screen.findByText("co-00");
+    await user.type(screen.getByRole("textbox", { name: "Search Collection" }), "co-00");
+    const selectAll = () => screen.getByRole("checkbox", { name: "Select all" });
+    await waitFor(() => expect(selectAll().getAttribute("aria-disabled")).toBe("true"));
+    expect(isShown("co-01")).toBe(true);
+    await user.click(selectAll());
+    expect(screen.queryByRole("toolbar") === null).toBe(true);
+
+    searched.resolve(null);
+    await waitFor(() => expect(isShown("co-01")).toBe(false));
+    await user.click(selectAll());
+    expect(actionBar()).toContain("1 item selected");
+  });
+});
+
+describe("a selected row that another tab deleted leaves the selection", () => {
+  test("on the Collection page", async () => {
+    let rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
+    stubFetch((request) => answerCollection(new URL(request.url), rows));
+    const user = await renderPage("/collection");
+    await screen.findByText("co-00");
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(actionBar()).toContain("3 items selected");
+
+    rows = rows.slice(1);
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(isShown("co-00")).toBe(false));
+    await waitFor(() => expect(actionBar()).toContain("2 items selected"));
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
+  test("on an Order's own page", async () => {
+    serveOrderWithItems(3);
+    const user = await renderPage("/orders_/od-alpha");
+    await screen.findByText("co-00");
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(actionBar()).toContain("3 items selected");
+
+    serveOrderWithItems(2);
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(isShown("co-02")).toBe(false));
+    await waitFor(() => expect(actionBar()).toContain("2 items selected"));
+  });
+});
