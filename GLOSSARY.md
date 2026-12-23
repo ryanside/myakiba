@@ -19,7 +19,7 @@ The picture an Item shows, stored by its content, so two Items with the same pic
 _Avoid_: Thumbnail when the stored picture is meant
 
 **Item Release**:
-A dated release of an Item for sale. One Item can have several Item Releases. Its date is known to the day, the month or the year, as MyFigureCollection printed it, and is shown only that far: a month reads "Jun 2026" and a year "2026". Sorting and picking the latest Item Release treat a date known only to its month or year as the first day of that period; the Calendar never places it on that day, and the Wishlist Release Filter counts such a release as Released only from the day after its period ends. For an Item Release saved before precision was recorded, its precision is a guess from the stored date until an Item Refresh reads the page.
+A dated release of an Item for sale. One Item can have several Item Releases. Its date is known to the day, the month or the year, as MyFigureCollection printed it, and is shown only that far: a month reads "Jun 2026" and a year "2026". Sorting and picking the latest Item Release treat a date known only to its month or year as the first day of that period; the Calendar never places it on that day, whether it comes from the Collection or the Wishlist, and the Wishlist Release Filter counts such a release as Released only from the day after its period ends. For an Item Release saved before precision was recorded, its precision is a guess from the stored date until an Item Refresh reads the page.
 _Avoid_: Catalog Release, release when Order Release Date could also be meant
 
 **Selected Item Release**:
@@ -166,7 +166,7 @@ The part of Order Spend that comes from Order Fees.
 The part of Fee Spend that comes from Shipping Fees on Paid Orders. Paid Orders with free shipping still count when myakiba calculates the number of Orders and any average based on that number.
 
 **Unpaid Costs**:
-The Order Total of each Unpaid Order: its Order Fees and the saved price of each of its Order Items. They are what is still owed and do not count as Order Spend or Shipping Spend. They include every Unpaid Order on the Dashboard's Overview tab and on Expenses, where a Shop filter narrows them and a date range does not; on the Orders page they include only the Unpaid Orders that the page's filters list, date filters included, and on the Dashboard's Monthly tab they include only the Unpaid Orders whose Order Release Date falls in the month shown.
+The Order Total of each Unpaid Order: its Order Fees and the saved price of each of its Order Items. They are what is still owed and do not count as Order Spend or Shipping Spend. They include every Unpaid Order on the Dashboard's Overview tab and on Expenses, where a Shop filter narrows them and a date range does not; on the Orders page they include only the Unpaid Orders that the page's filters list, date filters included, and on the Dashboard's Monthly tab and the Calendar they include only the Unpaid Orders whose Order Release Date falls in the month shown.
 _Avoid_: Unpaid commitments, Unpaid
 
 **Scoped Shop Spend**:

@@ -3,9 +3,10 @@ import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
+import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { createTestDatabase } from "../../../test/database";
 
-const { collection, item, item_release, order } = figureSchema;
+const { collection, item, item_release, order, wishlistItem } = figureSchema;
 
 initLogger({ enabled: false });
 
@@ -82,11 +83,27 @@ beforeEach(async () => {
   ]);
 });
 
-const call = async (query: string) => {
+type OrdersView = { readonly orders: readonly { readonly title: string }[] };
+type ItemsView = { readonly items: readonly { readonly releaseDate: ReleaseDate }[] };
+type WishlistReleases = readonly {
+  readonly title: string;
+  readonly releaseDate: ReleaseDate;
+  readonly price: number | null;
+  readonly priceCurrency: string | null;
+}[];
+type Money = {
+  readonly orderCount: number;
+  readonly orderTotal: number;
+  readonly unpaidCosts: number;
+};
+
+const call = <T extends object>(query: string) => get<T>(`?${query}`);
+
+const get = async <T extends object>(path: string) => {
   const response = await app.handle(
-    new Request(`http://localhost/api/calendar?${query}`, { headers: { "x-test-user": userId } }),
+    new Request(`http://localhost/api/calendar${path}`, { headers: { "x-test-user": userId } }),
   );
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: (await response.json()) as T };
 };
 
 describe("the calendar answers as before", () => {
@@ -136,5 +153,117 @@ describe("the calendar answers as before", () => {
         ],
       },
     });
+  });
+});
+
+describe("the Paid filter", () => {
+  beforeEach(async () => {
+    await db.insert(item_release).values({
+      id: "00000000-0000-0000-0000-000000000004",
+      itemId: "item-1",
+      date: "2026-03-20",
+      datePrecision: "day",
+    });
+    await db
+      .insert(order)
+      .values({ id: "order-paid", userId, title: "Paid", paid: true, releaseDate: "2026-03-20" });
+    await db.insert(collection).values({
+      id: "c-paid",
+      userId,
+      itemId: "item-1",
+      orderId: "order-paid",
+      releaseId: "00000000-0000-0000-0000-000000000004",
+      price: 1000,
+    });
+  });
+
+  const releases = async (query: string) => {
+    const { body } = await call<ItemsView>(`view=items&month=3&year=2026${query}`);
+    return body.items.map((row) => row.releaseDate.start);
+  };
+  const titles = async (query: string) => {
+    const { body } = await call<OrdersView>(`view=orders&month=3&year=2026${query}`);
+    return body.orders.map((row) => row.title);
+  };
+
+  test("keeps only the Paid or the Unpaid Orders", async () => {
+    expect(await titles("")).toEqual(["March preorder", "Paid"]);
+    expect(await titles("&paid=true")).toEqual(["Paid"]);
+    expect(await titles("&paid=false")).toEqual(["March preorder"]);
+  });
+
+  test("keeps the releases of Order Items by their Order's Paid", async () => {
+    expect(await releases("")).toEqual(["2026-03-20", "2026-03-31"]);
+    expect(await releases("&paid=true")).toEqual(["2026-03-20"]);
+    expect(await releases("&paid=false")).toEqual(["2026-03-31"]);
+  });
+
+  test("counts a Collection Item outside an Order as paid", async () => {
+    await db.insert(collection).values({
+      id: "c-loose",
+      userId,
+      itemId: "item-1",
+      releaseId: "00000000-0000-0000-0000-000000000001",
+      status: "Owned",
+    });
+    expect(await releases("&paid=true")).toEqual(["2026-03-20", "2026-03-31"]);
+  });
+});
+
+describe("the month's Wishlist releases", () => {
+  const wish = (itemId: string, forUser = userId) =>
+    db.insert(wishlistItem).values({ userId: forUser, itemId });
+
+  test("are every Item Release of a Wishlist Item in the month, priced only where the Wishlist prices it", async () => {
+    await db.insert(item).values({ id: "item-3", ownerId: userId, title: "Rin" });
+    await db.insert(item_release).values([
+      {
+        itemId: "item-3",
+        date: "2026-03-01",
+        datePrecision: "month",
+        price: 9000,
+        priceCurrency: "JPY",
+      },
+      {
+        itemId: "item-3",
+        date: "2026-03-10",
+        datePrecision: "day",
+        price: 9900,
+        priceCurrency: "JPY",
+      },
+    ]);
+    await wish("item-3");
+
+    const { status, body } = await get<WishlistReleases>("/wishlist?month=3&year=2026");
+    expect(status).toBe(200);
+    expect(body.map((row) => [row.title, row.releaseDate, row.price, row.priceCurrency])).toEqual([
+      ["Rin", { start: "2026-03-01", precision: "month" }, null, null],
+      ["Rin", { start: "2026-03-10", precision: "day" }, 9900, "JPY"],
+    ]);
+  });
+
+  test("leave out Items not on the Wishlist and another user's Wishlist, and add nothing to the month's money", async () => {
+    await wish("item-2", "user-2");
+    const before = await get<Money>("/money?month=4&year=2026");
+    expect(await get<WishlistReleases>("/wishlist?month=3&year=2026")).toEqual({
+      status: 200,
+      body: [],
+    });
+    expect(await get<WishlistReleases>("/wishlist?month=4&year=2026")).toEqual({
+      status: 200,
+      body: [],
+    });
+
+    await wish("item-1");
+    const { body } = await get<WishlistReleases>("/wishlist?month=4&year=2026");
+    expect(body.map((row) => row.title)).toEqual(["Nendoroid Hatsune Miku"]);
+    expect(await get<Money>("/money?month=4&year=2026")).toEqual(before);
+  });
+});
+
+test("a month with no Orders has no Orders to count", async () => {
+  expect(await get<Money>("/money?month=5&year=2026")).toEqual({
+    status: 200,
+    body: { orderCount: 0, orderTotal: 0, unpaidCosts: 0 },
   });
 });

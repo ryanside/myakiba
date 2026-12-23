@@ -1,18 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { act, cleanup, screen } from "@testing-library/react";
 import type { CalendarResponse } from "@/queries/calendar";
-import { Route as calendarRoute } from "@/routes/(app)/calendar";
-import { signedInSession } from "../../../test/session";
-import { stubFetch } from "../../../test/app-route";
+import { openCalendarPage } from "../../../test/calendar-page";
 
 const PHONE_WIDTH = 767;
 const TABLET_WIDTH = 768;
@@ -76,42 +65,18 @@ const orders: CalendarResponse = {
   ],
 };
 
-const queryClients: QueryClient[] = [];
 afterEach(() => {
   cleanup();
-  for (const client of queryClients.splice(0)) client.clear();
   window.happyDOM.setInnerWidth(1024);
 });
 
 async function openCalendar(search: string): Promise<void> {
-  stubFetch((request) =>
-    Response.json(new URL(request.url).searchParams.get("view") === "orders" ? orders : items),
-  );
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: signedInSession() }),
+  await openCalendarPage(`?month=11&year=2026${search}`, (url) => {
+    if (url.pathname === "/api/calendar/money") {
+      return { orderCount: 0, orderTotal: 0, unpaidCosts: 0 };
+    }
+    return url.searchParams.get("view") === "orders" ? orders : items;
   });
-  Object.assign(calendarRoute.options, {
-    id: "/calendar",
-    path: "/calendar",
-    getParentRoute: () => app,
-  });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClients.push(queryClient);
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([calendarRoute])]),
-    history: createMemoryHistory({ initialEntries: [`/calendar?month=11&year=2026${search}`] }),
-    context: { queryClient },
-  });
-  await router.load();
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
 }
 
 function showsDayGrid(): boolean {

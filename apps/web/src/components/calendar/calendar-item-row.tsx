@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Image01Icon } from "@hugeicons/core-free-icons";
+import { Image01Icon, StarIcon } from "@hugeicons/core-free-icons";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { CategoryLabel, MediaImage, ROW_LINK_CLASS_NAME } from "@/components/media-tile";
@@ -16,9 +16,11 @@ type ReleaseRowItem = Pick<
 
 export function CalendarItemRow({
   item,
+  wishlisted = false,
   currency,
 }: {
   readonly item: ReleaseRowItem;
+  readonly wishlisted?: boolean;
   readonly currency: Currency;
 }): ReactNode {
   return (
@@ -48,6 +50,17 @@ export function CalendarItemRow({
           {item.price != null && item.price > 0 && item.priceCurrency?.trim() && (
             <span className="shrink-0 tabular-nums">
               {formatReleasePrice(item.price, item.priceCurrency, currency)}
+            </span>
+          )}
+          {wishlisted && (
+            <span className="inline-flex shrink-0 items-center gap-1">
+              <HugeiconsIcon
+                icon={StarIcon}
+                fill="currentColor"
+                className="size-3 text-yellow-400"
+                aria-hidden="true"
+              />
+              Wishlist
             </span>
           )}
         </div>

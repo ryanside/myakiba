@@ -6,7 +6,7 @@ A user reads their totals on the dashboard, upcoming releases on the calendar, s
 
 - `dashboard-cards` shows total items, total spent, active orders and unpaid costs.
 - `dashboard-board` shows Orders as cards in `Ordered`, `Shipped` and `Owned` columns. `orders.md` drives its Paid checkbox.
-- `calendar-releases` shows release dates of Items by month.
+- `calendar-releases` shows release dates of Items by month, the month's Order Total and Unpaid Costs, a Paid filter and Wishlist releases.
 - `expenses` shows spend by collection, orders and shipping, with a shops table.
 - `analytics` shows counts and spend by artist, character, origin, company and more.
 - `item-database` lists every Item in the user's Item Database.
@@ -26,7 +26,7 @@ Preconditions:
 - Signed in per `sign-in.md`. `$H seed-items <run>` has run. One Collection Item and one unpaid Order exist per `collection.md` and `orders.md`.
 
 - **Dashboard.** `preview_navigate` to `<url>/dashboard`. The title is `Dashboard - myakiba`. Read `document.querySelector('main').innerText`. With one `Owned` Collection Item and one unpaid `Ordered` Order, `total items` reads `1`, `active orders` reads `1` with `1 unpaid`, and `unpaid costs` reads the Order's total. The board's columns are `Ordered`, `Shipped` and `Owned`. `$H logs <run>` has `GET /api/dashboard`.
-- **Calendar.** `preview_navigate` to `<url>/calendar`, then click `role=button[name='Next month']` until the URL's `month` is the seeded release month. The calendar shows a release only when a Collection Item of yours uses it, in an Order or not. With all three seeded Items added, the day's button is named `filter <date> (3 releases)` and the page lists the three titles under that date. With fewer added, it counts and lists only those.
+- **Calendar.** `preview_navigate` to `<url>/calendar`, then click `role=button[name='Next month']` until the URL's `month` is the seeded release month. The calendar shows a release only when a Collection Item of yours uses it, in an Order or not. With all three seeded Items added, the day's button is named `filter <date> (3 releases)` and the page lists the three titles under that date. With fewer added, it counts and lists only those. When an Order's Order Release Date falls in the month, `Order Total` and `Unpaid Costs` show above the calendar on both tabs. `role=button[name='Unpaid']` puts `paid=false` in the URL and narrows the rows and both amounts. `role=button[name='Wishlist']` puts `wishlist=true` in the URL and adds the month's releases of Wishlist Items, each marked `Wishlist`, without changing the amounts.
 - **Expenses.** `preview_navigate` to `<url>/expenses`. The title is `Expenses - myakiba`. The page has the views `Collection`, `Orders` and `Shipping`, the ranges `3M`, `6M`, `12M`, `24M` and `All time`, and a `Shops` table that names each shop in use.
 - **Analytics.** `preview_navigate` to `<url>/analytics`. The title is `Analytics - myakiba`. Sections `artists`, `characters`, `origins` and `companies` each show `Top by Count` and `Top by Spend`, and link to `/analytics/<section>`. Seeded Items have no entries, so each reads `No data`.
 - **Item Database.** `preview_navigate` to `<url>/items`. The title is `Item Database - myakiba`, the page reads `3 Items`, and each seeded title links to its Item page. The search box is `Search the Item Database`.

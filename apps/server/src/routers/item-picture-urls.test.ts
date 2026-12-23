@@ -162,6 +162,7 @@ const BOTH = [
   "/search/command?search=Figure",
   "/calendar?view=items&month=6&year=2026",
   "/calendar?view=orders&month=6&year=2026",
+  "/calendar/wishlist?month=6&year=2026",
   "/dashboard/release-calendar?month=6&year=2026",
   "/analytics/shops/items?match=Shop",
   "/expenses/shops/shop:Shop/expansion?scope=collection",

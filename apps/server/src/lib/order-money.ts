@@ -83,3 +83,24 @@ export function selectUnpaidCosts(tx: ReadTx, where: SQL | undefined) {
     })
     .from(byOrder);
 }
+
+export function selectOrderTotals(tx: ReadTx, where: SQL | undefined) {
+  const byOrder = tx
+    .select({
+      orderTotal: orderTotal.as("order_total"),
+      unpaidCosts: orderUnpaidCosts.as("unpaid_costs"),
+    })
+    .from(order)
+    .leftJoin(collection, eq(order.id, collection.orderId))
+    .where(where)
+    .groupBy(order.id)
+    .as("totals_by_order");
+
+  return tx
+    .select({
+      orderCount: sql<number>`COUNT(*)`.mapWith(Number),
+      orderTotal: sql<number>`COALESCE(SUM(${byOrder.orderTotal}), 0)`.mapWith(Number),
+      unpaidCosts: sql<number>`COALESCE(SUM(${byOrder.unpaidCosts}), 0)`.mapWith(Number),
+    })
+    .from(byOrder);
+}
