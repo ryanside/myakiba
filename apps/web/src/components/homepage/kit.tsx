@@ -55,10 +55,10 @@ function Lead({
   );
 }
 
-/** One whole page of the app in its window. */
+/** One page of the app in its window. A small screen leaves the app's sidebar out. */
 export function PageWindow({ name }: { readonly name: ShowcaseScreenName }) {
   return (
-    <div className="home-window">
+    <div className="home-window home-window-page">
       <FramedScreen name={name} />
     </div>
   );

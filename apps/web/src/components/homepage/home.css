@@ -200,29 +200,19 @@
   mask-image: none !important;
 }
 
-/* On a phone these demos keep the layout they have on a computer, and the tile's right edge cuts
-   it. The near one shows its page up to the button that is pressed. */
+/* On a phone this demo keeps the layout it has on a computer, and the tile's right edge cuts it. */
 @media (width < 640px) {
   .home-crop {
     width: 40rem;
   }
 }
 
-@media (width < 480px) {
-  .home-crop-near {
-    --near: 0.9;
-
-    width: 35rem;
-    margin-bottom: calc(35rem * 440 / 960 * (var(--near) - 1));
-    transform: scale(var(--near));
-    transform-origin: 0 0;
-  }
-}
-
-@media (width < 390px) {
-  .home-crop-near {
-    --near: 0.77;
-  }
+/* The last buttons of this story stand at its window's right and foot, so on a phone the window
+   stops at the tile's edge instead of running past it. */
+.home-pick .ss-stage[data-layout="compact"] .mk-pick-to-add-panel {
+  width: 334px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .home-swipe {
@@ -259,5 +249,20 @@
 @media (width < 640px) {
   .home-window {
     width: calc(100% + 14rem);
+  }
+}
+
+/* Below the wide layout only the dashboard shows the app's sidebar. The other screens start at
+   their page: the sidebar is 224 of a screen's 1440 pixels, and the rest keeps its size. */
+@media (width < 1024px) {
+  .home-window-page > * {
+    width: calc(100% * 1440 / 1216);
+    margin-left: calc(-100% * 224 / 1216);
+  }
+}
+
+@media (width < 640px) {
+  .home-window-page {
+    width: calc((100% + 14rem) * 1216 / 1440);
   }
 }

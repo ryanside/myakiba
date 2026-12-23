@@ -67,7 +67,7 @@ export function HowItWorks() {
       line="Item details come from MyFigureCollection (MFC), so you never type them in."
     >
       <Booth cube="How it works" className="md:px-6 md:pt-6 md:pb-8">
-        <DemoStage Demo={PickToAddDemo} className="home-crop home-crop-near" />
+        <DemoStage Demo={PickToAddDemo} className="home-pick" />
       </Booth>
       <ol className="mt-8 grid gap-x-8 gap-y-6 md:grid-cols-3">
         {steps.map((step) => (
