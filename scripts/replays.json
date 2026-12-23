@@ -7266,6 +7266,14 @@
       ]
     },
     {
+      "fix": "dc7fda91f76815ef91cc10c9aa71c3581c6fcd82",
+      "bug": "a finger that rested on Paid or a date for over a quarter second lifted the card, so Paid did not change and the date picker stayed shut",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a finger that rests on a card > lifts it by its title, and leaves it on Paid and on a date"
+      ]
+    },
+    {
       "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
       "bug": "A reload of a list lost the scroll place, because the router restores it once, while the list still loads and the page is too short.",
       "test": "apps/web/src/hooks/use-kept-view.test.tsx",
