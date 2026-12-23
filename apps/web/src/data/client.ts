@@ -385,7 +385,8 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   readonly invalidates: readonly [F, ...F[]] | "nothing";
   /**
    * Runs as soon as `run` is called, before the write starts or waits its turn. What it returns
-   * hears the write's output, or null when the write failed.
+   * hears the write's output, or null when the write failed. Until then, `run` with the same input
+   * joins this write, so a second press sends nothing even before its button turns off.
    */
   readonly sent?: (queryClient: QueryClient) => (output: Output | null) => void;
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
@@ -571,6 +572,8 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const waiting = useRef<
     { readonly input: Input; readonly answer: (output: Output | null) => void }[]
   >([]);
+  /** Writes of a command with `sent` that have no answer yet, by their input. */
+  const unanswered = useRef(new Map<string, Saving<Output>>());
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
     mutationFn: (input: Input): Saving<Output> => {
@@ -583,9 +586,21 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   return {
     run: (...args: undefined extends Input ? [input?: Input] : [input: Input]): Saving<Output> => {
       const input = args[0] as Input;
-      const answer = spec.sent?.(queryClient);
-      if (answer) waiting.current.push({ input, answer });
-      return mutation.mutateAsync(input);
+      if (!spec.sent) return mutation.mutateAsync(input);
+      const key = JSON.stringify(input, (_key, value) =>
+        value instanceof Set ? [...value] : value,
+      );
+      const same = unanswered.current.get(key);
+      if (same) return same;
+      const hear = spec.sent(queryClient);
+      const answer = (output: Output | null) => {
+        unanswered.current.delete(key);
+        hear(output);
+      };
+      waiting.current.push({ input, answer });
+      const saving = mutation.mutateAsync(input);
+      unanswered.current.set(key, saving);
+      return saving;
     },
     isPending: mutation.isPending,
     /** The last write's Result, until the next write starts or `reset` clears it. */

@@ -56,7 +56,7 @@ function missingFrom({ left, skipped }: Restored): readonly string[] {
     ...left
       .slice(0, NAMED_ROWS)
       .map(({ title, reason }) => `${title}: ${TRASH_REASON_TEXT[reason]}`),
-    ...sentence(left.length - NAMED_ROWS, "1 more is still in Trash.", "more are still in Trash."),
+    ...sentence(left.length - NAMED_ROWS, "1 more didn't come back.", "more didn't come back."),
     ...sentence(
       itemsInAnotherOrder,
       "1 item is in another order now, so it stayed there.",
@@ -89,6 +89,7 @@ type Restore = {
   readonly body: RestoreBody;
   /** What to say once everything is back. */
   readonly title: string;
+  /** Names what the restore is for. */
   readonly description: string;
   /** Whether anyone is still there to hear the result. */
   readonly isWanted?: () => boolean;
@@ -104,15 +105,13 @@ export const restoreTrashCommand = defineCommand({
   successTitle: ({ title, isWanted }, restored) =>
     missingFrom(restored).length === 0 && isWanted?.() !== false ? title : undefined,
   successDescription: ({ description }) => description,
-  warningToast: ({ title, isWanted }, restored) => {
+  warningToast: ({ description, isWanted }, restored) => {
     const missing = missingFrom(restored);
-    const stayed = restored.left.length;
     return missing.length === 0 || isWanted?.() === false
       ? undefined
       : {
-          title:
-            stayed > 0 ? `Restored ${restored.restored} of ${restored.restored + stayed}` : title,
-          description: missing.join("\n"),
+          title: "Not fully restored",
+          description: [description, ...missing].join("\n"),
           timeout: 0,
         };
   },

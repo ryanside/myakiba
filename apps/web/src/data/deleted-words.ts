@@ -10,28 +10,28 @@ const counted = (count: number, { one, many }: Noun) =>
 /** What the toast says for a delete that puts every record in Trash. */
 export const movedToTrash =
   (noun: Noun) =>
-  ({ count, title }: Deleted) => ({
-    title: "Moved to Trash",
-    description: title ?? counted(count, noun),
-    undone: "Restored",
-  });
+  ({ count, title }: Deleted) => {
+    const description = title ?? counted(count, noun);
+    return { title: "Moved to Trash", description, undone: { title: "Restored", description } };
+  };
 
 /** Owned Order Items only leave their Order, so the toast never says they went to Trash. */
 export function orderItemsRemoved(deleted: Deleted) {
   const { count, trashed, title } = deleted;
   if (trashed === count) return movedToTrash(ITEMS)(deleted);
+  const items = title ?? counted(count, ITEMS);
   return {
     title: "Removed from order",
     description:
       trashed === 0
-        ? (title ?? counted(count, ITEMS))
-        : `${counted(trashed, ITEMS)} moved to Trash, ${count - trashed} still in your Collection`,
-    undone: "Back in order",
+        ? items
+        : `${trashed.toLocaleString()} in Trash, ${(count - trashed).toLocaleString()} still in Collection`,
+    undone: { title: "Back in order", description: items },
   };
 }
 
 export const listMembersRemoved = ({ count, title }: Deleted) => ({
   title: count === 1 ? "Removed from List" : `${count.toLocaleString()} removed from List`,
   description: title ?? "",
-  undone: "Back in List",
+  undone: { title: "Back in List", description: title ?? "" },
 });

@@ -4,11 +4,15 @@ import { isTypingTarget } from "@/lib/keyboard";
 
 /** Base UI gives a toast the dialog role too, and the keys work from a toast. */
 const EDITORS = "[role='dialog']:not([data-slot='toast']), [role='alertdialog'], [role='listbox']";
+/** A dropdown's trigger is a button. A text field with suggestions is a combobox too, but an input. */
+const CLOSED_DROPDOWN = "button[role='combobox'][aria-expanded='false']";
 const MODALS = "[data-slot='dialog-content'], [data-slot='sheet-content']";
 
 function isEditing(target: EventTarget | null): boolean {
-  if (isTypingTarget(target) || document.querySelector(MODALS) !== null) return true;
-  return target instanceof Element && target.closest(EDITORS) !== null;
+  if (document.querySelector(MODALS) !== null) return true;
+  if (!(target instanceof Element)) return false;
+  if (target.closest(EDITORS) !== null) return true;
+  return isTypingTarget(target) && !target.matches(CLOSED_DROPDOWN);
 }
 
 /** A Russian or Greek keyboard types its own letter with the Z key. A German one types "y" there. */

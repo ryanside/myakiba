@@ -13,8 +13,10 @@ const BUTTON_MS = 10_000;
 /** A restore that answers sooner shows only its result. */
 const QUICK_MS = 400;
 
+type Said = { readonly title: string; readonly description: string };
+
 /** What one delete did, and what to say once it is undone. */
-type Words = { readonly title: string; readonly description: string; readonly undone: string };
+type Words = Said & { readonly undone: Said };
 
 type Deletion = {
   /** Its toast's id. */
@@ -120,12 +122,12 @@ async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
 
 async function restoreBatch(
   deletion: Deletion,
-  { batchId, undone, description }: NonNullable<Awaited<Deletion["answer"]>>,
+  { batchId, undone }: NonNullable<Awaited<Deletion["answer"]>>,
 ) {
   const saved = await runWrite(
     deletion.queryClient,
     restoreTrashCommand,
-    { body: { batchId }, title: undone, description, isWanted: () => isKept(deletion) },
+    { body: { batchId }, ...undone, isWanted: () => isKept(deletion) },
     { onFailed: (_input, shown, failure) => undoFailed(deletion, shown, failure) },
   );
   if (saved.isErr() || !isKept(deletion)) return;
