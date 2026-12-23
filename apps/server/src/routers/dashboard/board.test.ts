@@ -82,6 +82,8 @@ describe("the Overview board", () => {
       { id: "released-2027", status: "Ordered", releaseDate: "2027-12-01" },
       { id: "undated-second", status: "Ordered", createdAt: new Date("2026-02-01") },
       { id: "undated-first", status: "Ordered", createdAt: new Date("2026-01-01") },
+      { id: "undated-tied-b", status: "Ordered", createdAt: new Date("2026-01-15") },
+      { id: "undated-tied-a", status: "Ordered", createdAt: new Date("2026-01-15") },
       { id: "overdue-2024", status: "Ordered", releaseDate: "2024-05-01" },
       { id: "shipped-undated", status: "Shipped" },
       { id: "shipped-2025", status: "Shipped", shippingDate: "2025-01-10" },
@@ -100,7 +102,14 @@ describe("the Overview board", () => {
       Shipped: columnOf(board, "Shipped"),
       Owned: columnOf(board, "Owned"),
     }).toEqual({
-      Ordered: ["overdue-2024", "released-2027", "undated-first", "undated-second"],
+      Ordered: [
+        "overdue-2024",
+        "released-2027",
+        "undated-first",
+        "undated-tied-a",
+        "undated-tied-b",
+        "undated-second",
+      ],
       Shipped: ["shipped-now", "shipped-2025", "shipped-undated"],
       Owned: ["owned-november", "owned-october", "owned-released-now"],
     });
@@ -178,6 +187,27 @@ test.each([
     expect(board.columnTotals.Ordered).toBe(81);
   },
 );
+
+test("in Manual, Orders never placed stand on the board as they do on the Orders page", async () => {
+  await collector("unplaced", [
+    { id: "placed", status: "Ordered", createdAt: new Date("2026-03-01"), manualRank: 1 },
+    { id: "oldest", status: "Ordered", createdAt: new Date("2026-01-01") },
+    { id: "tied-a", status: "Ordered", createdAt: new Date("2026-02-01") },
+    { id: "tied-c", status: "Ordered", createdAt: new Date("2026-02-01") },
+    { id: "tied-b", status: "Ordered", createdAt: new Date("2026-02-01") },
+    { id: "newest", status: "Ordered", createdAt: new Date("2026-02-02") },
+  ]);
+  const newestFirst = ["newest", "tied-c", "tied-b", "tied-a", "oldest", "placed"];
+
+  const board = await get<Board>("unplaced", "/dashboard?sort=manual");
+  const page = await get<{ readonly ids: readonly string[] }>(
+    "unplaced",
+    "/orders/ids?sort=manual",
+  );
+
+  expect(columnOf(board, "Ordered")).toEqual(newestFirst);
+  expect(page.ids).toEqual(newestFirst);
+});
 
 test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
   await collector("pictures", [{ id: "pictured", status: "Ordered" }]);
