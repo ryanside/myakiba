@@ -40,5 +40,5 @@ Preconditions:
 - The row menu holds `View details` (to `/item/<externalId>`), `Open on MFC` (a link to `https://myfigurecollection.net/item/<externalId>` that opens a new tab, absent on a custom Item), `Add to List`, `Assign order` and `Delete item`.
 - The `Edit Item` sheet also edits `Price`, `Count`, `Status`, `Condition`, `Shop`, the release, four dates, `Shipping Method`, `Tags` and `Notes`.
 - The search box has the placeholder `Search`, but its accessible name is `Search Collection`.
-- The view mode persists in `localStorage` under `collection:viewMode` for this origin.
+- The view mode persists in `localStorage` under `collection:viewMode` for this origin. With none saved, the page opens on `Grid view` below 768 px and on `Compact table view` above it.
 - From source: below the `md` width, `Filters`, `Sort` and `Columns` lose their visible text. Keep the preview at its default width.
