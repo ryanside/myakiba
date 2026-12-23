@@ -1,7 +1,7 @@
 // The Add page in a real router, with a fake server and extension, for the tests that drive it.
 import { mock } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,7 +10,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { AnyRouter } from "@tanstack/react-router";
+import type { AnyRouter, RouterHistory } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { ItemRelease } from "@myakiba/contracts/item/schema";
 import { parseJson } from "@myakiba/utils/parse-json";
@@ -90,6 +90,8 @@ const answerOf = (body: CommitBody) =>
 
 export const server = {
   releases: new Map<string, readonly ItemRelease[]>(),
+  /** Holds every read of an Item's releases until it resolves. */
+  releasesGate: null as Promise<void> | null,
   /** What a stub page shows under its heading, by its path. */
   pages: new Map<string, () => ReactNode>(),
   items: new Map<string, AddItem>(),
@@ -105,6 +107,7 @@ export const server = {
     ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId }),
   orders: new Map<string, string>(),
   orderImages: new Map<string, readonly string[]>(),
+  orderTotals: new Map<string, number>(),
   /** Holds every read of one Order until it resolves. */
   orderGate: null as Promise<void> | null,
   ordersFailure: null as Answer | null,
@@ -115,6 +118,7 @@ export const server = {
 
 export function resetServer() {
   server.releases.clear();
+  server.releasesGate = null;
   server.pages.clear();
   server.items.clear();
   server.itemsFailure = null;
@@ -128,6 +132,7 @@ export function resetServer() {
     ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
   server.orders.clear();
   server.orderImages.clear();
+  server.orderTotals.clear();
   server.orderGate = null;
   server.ordersFailure = null;
   server.listsFailure = null;
@@ -192,23 +197,37 @@ await mock.module("@/lib/treaty-client", () => ({
                 orderId,
                 title,
                 status: "Ordered",
+                total: server.orderTotals.get(orderId) ?? 0,
                 images: server.orderImages.get(orderId) ?? [],
               });
         },
       }),
       item: ({ id }: { readonly id: string }) => ({
         releases: {
-          get: async () => ok({ releases: server.releases.get(id) ?? [] }),
+          get: async () => {
+            await server.releasesGate;
+            return ok({ releases: server.releases.get(id) ?? [] });
+          },
         },
       }),
-      lists: {
-        get: async () =>
-          server.listsFailure ?? ok({ items: server.lists, totalCount: server.lists.length }),
-        post: async ({ title }: { readonly title: string }) => {
-          server.createdLists.push(title);
-          return ok({ id: `created-${server.createdLists.length}`, title });
+      lists: Object.assign(
+        ({ listId }: { readonly listId: string }) => ({
+          get: async () => {
+            const list = server.lists.find(({ id }) => id === listId);
+            return list === undefined ? refused(404, "List not found") : ok(list);
+          },
+        }),
+        {
+          get: async () =>
+            server.listsFailure ?? ok({ items: server.lists, totalCount: server.lists.length }),
+          post: async ({ title }: { readonly title: string }) => {
+            server.createdLists.push(title);
+            const list = { id: `created-${server.createdLists.length}`, title };
+            server.lists.push(list);
+            return ok(list);
+          },
         },
-      },
+      ),
       "mfc-items": {
         post: async ({ mfcItemId }: { readonly mfcItemId: number }) => {
           server.uploads.push(mfcItemId);
@@ -297,7 +316,7 @@ export async function signInElsewhere(router: AnyRouter, user: Partial<typeof US
   await router.invalidate();
 }
 
-function appRouter(entry: string, user: typeof USER, content: () => ReactNode) {
+function appRouter(history: RouterHistory, user: typeof USER, content: () => ReactNode) {
   signedIn = user;
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
@@ -342,8 +361,17 @@ function appRouter(entry: string, user: typeof USER, content: () => ReactNode) {
         stub("/item/custom/$id"),
       ]),
     ]),
-    history: createMemoryHistory({ initialEntries: [entry] }),
+    history,
   });
+}
+
+/** Reloads the tab: a new page and an empty cache, on the history entry the browser kept. */
+export function reloadAddPage(router: AnyRouter) {
+  cleanup();
+  return mount(
+    appRouter(router.history, signedIn, () => null),
+    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
 }
 
 function mount(router: ReturnType<typeof appRouter>, queryClient: QueryClient) {
@@ -360,7 +388,7 @@ function mount(router: ReturnType<typeof appRouter>, queryClient: QueryClient) {
 /** Opens the Add page at `entry`, such as `/add?to=collection`. */
 export function openAddPage(entry = "/add", user: Partial<typeof USER> = {}) {
   return mount(
-    appRouter(entry, { ...USER, ...user }, () => null),
+    appRouter(createMemoryHistory({ initialEntries: [entry] }), { ...USER, ...user }, () => null),
     new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
 }
@@ -368,7 +396,7 @@ export function openAddPage(entry = "/add", user: Partial<typeof USER> = {}) {
 /** Renders `ui` inside the app's route, for a component that needs a router and a session. */
 export function renderInApp(ui: ReactNode, user: Partial<typeof USER> = {}) {
   return mount(
-    appRouter("/add", { ...USER, ...user }, () => ui),
+    appRouter(createMemoryHistory({ initialEntries: ["/add"] }), { ...USER, ...user }, () => ui),
     new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
 }
