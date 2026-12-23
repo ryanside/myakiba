@@ -8,7 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 function OrdersWindow() {
   if (useIsMobile()) return null;
   return (
-    <div className="home-window home-window-page mt-14">
+    <div className="home-window home-window-page mt-14 max-md:hidden">
       <FramedScreen name="orders" />
     </div>
   );
