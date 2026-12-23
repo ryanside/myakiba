@@ -2,7 +2,7 @@ import "@/components/demos/look.css";
 import { Analytics } from "@/components/homepage/analytics";
 import { Closing } from "@/components/homepage/closing";
 import { Collection } from "@/components/homepage/collection";
-import { useDemosAhead } from "@/components/homepage/demos";
+import { useFillAhead } from "@/components/homepage/demos";
 import { Expenses } from "@/components/homepage/expenses";
 import FAQsSection from "@/components/homepage/faqs";
 import { HomeFooter } from "@/components/homepage/footer";
@@ -16,7 +16,7 @@ import { Turntable } from "@/components/homepage/showcase/turntable";
 import "@/components/homepage/home.css";
 
 export function HomePage() {
-  useDemosAhead();
+  useFillAhead();
   return (
     <div className="home-page min-h-screen min-w-0 overflow-x-clip bg-background text-foreground">
       <HomeHeader />

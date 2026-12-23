@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { useDemoTheme } from "@/components/demos/demo-props";
+import { firstDrawn } from "@/components/homepage/showcase/use-stage";
 import type { DemoProps } from "@/components/demos/demo-props";
 
 type Loaded = { readonly default: ComponentType<DemoProps> };
 
 type HomeDemo = {
-  readonly load: () => Promise<Loaded>;
   readonly Demo: ComponentType<DemoProps>;
   /** How tall its stage is beside a width of 960, and in the compact layout beside 358. */
   readonly tall: number;
@@ -14,7 +14,6 @@ type HomeDemo = {
 };
 
 const demo = (load: () => Promise<Loaded>, tall = 440, compactTall = 400): HomeDemo => ({
-  load,
   Demo: lazy(load),
   tall,
   compactTall,
@@ -89,44 +88,68 @@ export type DemoName = keyof typeof DEMOS;
 /** Far enough ahead that a reader who scrolls does not meet an empty tile. */
 const AHEAD = "1400px";
 
-/** How long the first screen has the connection to itself. */
-const SETTLE_MS = 2500;
+/** The places whose content is not there yet, from the top of the page down. */
+const waiting = new Set<() => void>();
 
-/** Fetches the demos' files one by one once the first screen is there, so a quick scroll finds them. */
-export function useDemosAhead() {
+const pause = (ms: number) =>
+  new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+
+/** The browser's next free moment. Safari does not tell, so there it is a short pause. */
+const freeMoment = () =>
+  "requestIdleCallback" in window
+    ? new Promise((resolve) => {
+        window.requestIdleCallback(resolve, { timeout: 500 });
+      })
+    : pause(50);
+
+/** Longer than this the rest of the page does not wait for the first screen's shelf. */
+const SETTLE_MS = 6000;
+
+/** Fills the page one place at a time once the first screen is there, so a scroll finds all of it. */
+export function useFillAhead() {
   useEffect(() => {
     let live = true;
-    const settled = window.setTimeout(async () => {
-      try {
-        for (const { load } of Object.values(DEMOS)) if (live) await load();
-      } catch {
-        // The tile asks for its file again when the page comes near it.
+    const fill = async () => {
+      await Promise.race([firstDrawn, pause(SETTLE_MS)]);
+      for (const show of waiting) {
+        await freeMoment();
+        if (!live) return;
+        show();
       }
-    }, SETTLE_MS);
+    };
+    void fill();
     return () => {
       live = false;
-      window.clearTimeout(settled);
     };
   }, []);
 }
 
-/** Turns true once the page is about to reach the element, and stays so. */
+/** Turns true once the page is about to reach the element, or its turn comes, and stays so. */
 export function useNear() {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
+    const stop = () => {
+      observer.disconnect();
+      waiting.delete(show);
+    };
+    const show = () => {
+      stop();
+      startTransition(() => setNear(true));
+    };
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.at(-1)?.isIntersecting !== true) return;
-        setNear(true);
-        observer.disconnect();
+        if (entries.at(-1)?.isIntersecting === true) show();
       },
       { rootMargin: AHEAD },
     );
     observer.observe(element);
-    return () => observer.disconnect();
+    waiting.add(show);
+    return stop;
   }, []);
   return { ref, near };
 }

@@ -23,6 +23,11 @@ export async function loadModels() {
   return loadCast();
 }
 
+const drawn = Promise.withResolvers<true>();
+
+/** Settles once the page has its first picture in 3D. */
+export const firstDrawn = drawn.promise;
+
 /** How far ahead of the reader a stage starts, and how long the first screen has to itself. */
 const AHEAD = "1200px";
 const SETTLE_MS = 2500;
@@ -64,6 +69,7 @@ export function useStage<S extends Stage>(
         latest.current.before(stage);
         stage.frame(seconds, latest.current.reduce ? 9 : moment);
         canvas.dataset.drawn = "";
+        drawn.resolve(true);
       }
       handle = requestAnimationFrame(tick);
     };
