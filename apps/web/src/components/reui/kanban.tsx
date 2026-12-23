@@ -225,6 +225,11 @@ export interface KanbanRootProps<T, TColumnId extends string = string> extends O
   getItemValue: (item: T) => string;
   children: ReactNode;
   onMove?: (event: KanbanMoveEvent<T, TColumnId>) => void;
+  /**
+   * Runs as a drag ends or is cancelled, after `onMove`. A parent that shows an arrangement of its
+   * own during a drag gives it up here: dnd-kit looks up the card to focus in the same render.
+   */
+  onRelease?: () => void;
   modifiers?: Modifiers;
 }
 
@@ -236,6 +241,7 @@ function Kanban<T, TColumnId extends string = string>({
   className,
   render,
   onMove,
+  onRelease,
   modifiers,
   ...props
 }: KanbanRootProps<T, TColumnId>) {
@@ -378,7 +384,8 @@ function Kanban<T, TColumnId extends string = string>({
     stopSteps();
     originalContainerRef.current = null;
     originalIndexRef.current = null;
-  }, [stopSteps]);
+    onRelease?.();
+  }, [onRelease, stopSteps]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -481,7 +488,10 @@ function Kanban<T, TColumnId extends string = string>({
         onDragStart={handleDragStart}
         onDragMove={trackSteps}
         onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
+        onDragEnd={(event) => {
+          handleDragEnd(event);
+          onRelease?.();
+        }}
         onDragCancel={handleDragCancel}
       >
         {useRender({

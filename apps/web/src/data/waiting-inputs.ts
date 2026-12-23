@@ -1,4 +1,4 @@
-import { replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
+import { notifyManager, replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { Result } from "better-result";
 import { useCallback, useRef, useSyncExternalStore } from "react";
@@ -47,17 +47,34 @@ export function savedInputs<Input>(
 
 /**
  * `waitingInputs` for a screen. It reads the writes themselves: `useMutationState` reports a write
- * a moment late, and the screen would show the old value in between.
+ * a moment late, and the screen would show the old value in between. For the same reason a write
+ * that saved stays until react-query has told the screen of the cache, which it does a task later.
  */
 export function useWaitingInputs<Input>(writes: string): readonly Input[] {
   const queryClient = useQueryClient();
   const waiting = useRef<readonly Input[]>([]);
+  const justSaved = useRef(new Set<Mutation>());
   return useSyncExternalStore(
-    useCallback((changed) => queryClient.getMutationCache().subscribe(changed), [queryClient]),
+    useCallback(
+      (changed) =>
+        queryClient.getMutationCache().subscribe((event) => {
+          if (event.type === "updated" && event.action.type === "success") {
+            const { mutation } = event;
+            justSaved.current.add(mutation);
+            notifyManager.schedule(() => {
+              justSaved.current.delete(mutation);
+              changed();
+            });
+          }
+          changed();
+        }),
+      [queryClient],
+    ),
     () => {
+      const isShown = (write: Mutation) => isWaiting(write) || justSaved.current.has(write);
       waiting.current = replaceEqualDeep(
         waiting.current,
-        waitingInputs<Input>(queryClient, writes),
+        inputsOf<Input>(writesFrom(queryClient, writes, isShown)),
       );
       return waiting.current;
     },

@@ -444,6 +444,7 @@ export default function OrderKanban({
       value={columns}
       onValueChange={(next) => setHeld({ columns: next, cutCounts })}
       onMove={handleMove}
+      onRelease={() => setHeld(null)}
       getItemValue={(item) => item.orderId}
       className="-mx-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 flex-col overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:snap-none sm:px-0"
     >
