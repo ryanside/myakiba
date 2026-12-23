@@ -4,6 +4,7 @@ import type { Saving } from "@/data/client";
 import { useWaitingMoves } from "@/data/manual-order";
 import {
   ORDER_MOVES,
+  arrangeOrderItemsCommand,
   deleteOrderItemCommand,
   deleteOrderItemsCommand,
   deleteOrdersCommand,
@@ -19,6 +20,7 @@ import {
   splitOrdersCommand,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
+import type { OrderItemsMove } from "@/data/resources/orders";
 import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
 import { useToday } from "@/hooks/use-today";
@@ -80,6 +82,7 @@ export function useOrdersMutations() {
   const deleteItemsMutation = useResourceMutation(deleteOrderItemsCommand);
   const moveItemMutation = useResourceMutation(moveOrderItemsCommand);
   const moveOrdersMutation = useResourceMutation(moveOrdersCommand);
+  const arrangeItemsMutation = useResourceMutation(arrangeOrderItemsCommand);
   const fillOrdersMutation = useResourceMutation(fillOrdersCommand);
   const fillItemsMutation = useResourceMutation(fillCollectionItemsCommand);
   const editOrderMutationRef = useRef(editOrderMutation);
@@ -88,6 +91,7 @@ export function useOrdersMutations() {
   const editItemMutationRef = useRef(editItemMutation);
   const deleteItemMutationRef = useRef(deleteItemMutation);
   const moveOrdersMutationRef = useRef(moveOrdersMutation);
+  const arrangeItemsMutationRef = useRef(arrangeItemsMutation);
   const fillOrdersMutationRef = useRef(fillOrdersMutation);
   const fillItemsMutationRef = useRef(fillItemsMutation);
 
@@ -98,6 +102,7 @@ export function useOrdersMutations() {
     editItemMutationRef.current = editItemMutation;
     deleteItemMutationRef.current = deleteItemMutation;
     moveOrdersMutationRef.current = moveOrdersMutation;
+    arrangeItemsMutationRef.current = arrangeItemsMutation;
     fillOrdersMutationRef.current = fillOrdersMutation;
     fillItemsMutationRef.current = fillItemsMutation;
   }, [
@@ -107,6 +112,7 @@ export function useOrdersMutations() {
     editItemMutation,
     deleteItemMutation,
     moveOrdersMutation,
+    arrangeItemsMutation,
     fillOrdersMutation,
     fillItemsMutation,
   ]);
@@ -189,6 +195,11 @@ export function useOrdersMutations() {
     [],
   );
 
+  const handleArrangeItems = useCallback(
+    (move: OrderItemsMove): Saving => arrangeItemsMutationRef.current.run(move),
+    [],
+  );
+
   const handleFillOrders = useCallback(
     (orderIds: ReadonlySet<string>, fill: OrderFill): Saving =>
       holdRowsPendingThroughFill("Filling orders...", orderIds, setFillingOrderIdList, () =>
@@ -219,6 +230,7 @@ export function useOrdersMutations() {
     handleDeleteItems,
     handleMoveItem,
     handleMoveOrders,
+    handleArrangeItems,
     handleFillOrders,
     handleFillItems,
     isOrderPending,

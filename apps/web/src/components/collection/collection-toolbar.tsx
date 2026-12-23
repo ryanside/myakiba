@@ -1,5 +1,6 @@
 import { FilterIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { useToolbarSearch } from "@/hooks/use-toolbar-search";
 import { SearchPill } from "@/components/search-pill";
 import { ToolbarSearchResetButton } from "@/components/toolbar-search-reset-button";
@@ -10,7 +11,7 @@ import { TOOLBAR_LABEL_CLASS, TOOLBAR_SEARCH_CLASS } from "@/components/ui/data-
 import { SortCombobox } from "@/components/ui/sort-combobox";
 import type { SortableColumn } from "@/components/ui/sort-combobox";
 import { useCollectionFilters } from "@/hooks/use-collection";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
+import { hasActiveFiltersOrSorting, isManual } from "@/lib/filters";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 
 const SORTABLE_COLUMNS: SortableColumn[] = [
@@ -27,36 +28,24 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
   { id: "createdAt", label: "Created At" },
 ];
 
-export function CollectionToolbar(): React.JSX.Element {
+export function CollectionToolbar({
+  dragBlocked = null,
+}: {
+  /** What to change before Collection Items can be dragged, or null when they can. */
+  readonly dragBlocked?: string | null;
+}): React.JSX.Element {
   const { filters, setFilters, resetFilters } = useCollectionFilters();
   const { inputRef, searchResetKey, hasSearchDraft, onSearchTextChange, resetSearch } =
     useToolbarSearch(resetFilters);
   const { currency } = useUserPreferences();
-  const currentSort =
-    filters.sort && filters.order
-      ? { columnId: filters.sort, direction: filters.order as "asc" | "desc" }
-      : null;
+  const currentSort = isManual(filters.sort)
+    ? null
+    : { columnId: filters.sort, direction: filters.order ?? "desc" };
 
   const handleSortChange = (columnId: string | null, direction: "asc" | "desc" | null): void => {
-    if (columnId === null || direction === null) {
-      setFilters({ sort: "createdAt", order: "desc" });
-      return;
-    }
-
     setFilters({
-      sort: columnId as
-        | "itemTitle"
-        | "itemScale"
-        | "count"
-        | "score"
-        | "price"
-        | "shop"
-        | "orderDate"
-        | "paymentDate"
-        | "shippingDate"
-        | "collectionDate"
-        | "createdAt",
-      order: direction,
+      sort: (columnId ?? undefined) as CollectionFilters["sort"],
+      order: direction ?? undefined,
     });
   };
 
@@ -89,6 +78,7 @@ export function CollectionToolbar(): React.JSX.Element {
         columns={SORTABLE_COLUMNS}
         currentSort={currentSort}
         onSortChange={handleSortChange}
+        unsorted={{ label: "Manual", note: dragBlocked }}
       />
       {hasActiveFiltersOrSorting(filters) || hasSearchDraft ? (
         <ToolbarSearchResetButton onReset={resetSearch} />

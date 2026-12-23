@@ -11,7 +11,6 @@ import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { MoveToEndItems, RowDragHandle } from "@/components/arranged-rows";
-import type { MoveToEnd } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import { useState } from "react";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
@@ -40,7 +39,6 @@ export function OrderControls({
   onEditOrder,
   onDeleteOrders,
   onToggleSelection,
-  onMoveToEnd,
   currency,
 }: {
   readonly order: Order;
@@ -51,8 +49,6 @@ export function OrderControls({
   readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly onToggleSelection: () => void;
-  /** Given while the Orders can be dragged. */
-  readonly onMoveToEnd?: MoveToEnd | undefined;
   readonly currency: Currency;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -71,9 +67,7 @@ export function OrderControls({
           onCheckedChange={onToggleSelection}
           label={`${isSelected ? "Deselect" : "Select"} ${order.title}`}
         />
-        {onMoveToEnd ? (
-          <RowDragHandle id={order.orderId} title={order.title} surface="tile" />
-        ) : null}
+        <RowDragHandle id={order.orderId} title={order.title} surface="tile" />
         <OrderForm
           renderTrigger={
             <ItemControl disabled={isPending} title="Edit order">
@@ -117,12 +111,7 @@ export function OrderControls({
                   Add to List
                 </DropdownMenuItem>
               </DropdownMenuGroup>
-              {onMoveToEnd ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <MoveToEndItems id={order.orderId} onMoveToEnd={onMoveToEnd} />
-                </>
-              ) : null}
+              <MoveToEndItems id={order.orderId} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem

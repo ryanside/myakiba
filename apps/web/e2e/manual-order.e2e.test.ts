@@ -1,0 +1,292 @@
+// Dragging a row of a long list further than the rows that are mounted, in real browsers. Only a
+// browser lays rows out, scrolls the page under a drag and tells a swipe from a touch that holds.
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { chromium, firefox, webkit } from "playwright";
+import type { Browser, BrowserType, CDPSession, Page } from "playwright";
+import { serveHarness } from "./ordered-list/serve";
+
+setDefaultTimeout(60_000);
+
+let server: Awaited<ReturnType<typeof serveHarness>>;
+beforeAll(async () => {
+  server = await serveHarness();
+});
+afterAll(() => server.stop());
+
+type List = {
+  readonly path: string;
+  readonly view: string;
+  /** The first row's title, and the id its handle and its place go by. */
+  readonly title: string;
+  readonly id: string;
+  readonly ids: string;
+  readonly order: string;
+};
+
+const ordersIn = (view: string): List => ({
+  path: "orders",
+  view,
+  title: "Order 0000",
+  id: "order-0",
+  ids: "/api/orders/ids?sort=manual",
+  order: "/api/orders/order",
+});
+const collectionIn = (view: string): List => ({
+  path: "collection",
+  view,
+  title: "Item 0000",
+  id: "co-0",
+  ids: "/api/collection/ids?sort=manual",
+  order: "/api/collection/order",
+});
+const ORDER_PAGE: List = {
+  path: "orders/order-1",
+  view: "table",
+  title: "Item 0 of order-1",
+  id: "order-1-item-0",
+  ids: "/api/orders/order-1/items/ids?sort=manual",
+  order: "/api/orders/order-1/items/order",
+};
+
+const handle = (page: Page, title: string) =>
+  page.getByRole("button", { name: `Reorder ${title}`, exact: true });
+
+async function open(browser: Browser, { path, view, title }: List, width = 1280): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: width < 500 });
+  page.setDefaultTimeout(10_000);
+  await page.addInitScript((mode) => {
+    for (const list of ["orders", "collection"]) {
+      localStorage.setItem(`${list}:viewMode`, JSON.stringify(mode));
+      localStorage.setItem(`${list}:cardWidth`, "160");
+    }
+  }, view);
+  await page.goto(`${server.href}${path}`);
+  await handle(page, title).waitFor();
+  return page;
+}
+
+const centreOf = async (page: Page, title: string) => {
+  const box = await handle(page, title).boundingBox();
+  if (!box) throw new Error(`${title} has no handle`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+/** The row or tile at a point of the window, under whatever a drag shows there. */
+const rowAt = (page: Page, point: { readonly x: number; readonly y: number }) =>
+  page.evaluate(
+    ({ x, y }) =>
+      [...document.querySelectorAll<HTMLElement>("tr[data-row], [data-tile]")].flatMap((row) => {
+        const { left, right, top, bottom } = row.getBoundingClientRect();
+        const isThere = left <= x && x <= right && top <= y && y <= bottom;
+        return isThere ? [row.dataset["row"] ?? row.dataset["tile"] ?? ""] : [];
+      })[0],
+    point,
+  );
+
+const savedIds = (page: Page, { ids }: List): Promise<readonly string[]> =>
+  page.evaluate(async (url) => {
+    const response = await fetch(url);
+    const list = (await response.json()) as { readonly ids: readonly string[] };
+    return list.ids;
+  }, ids);
+const movesSent = (page: Page, { order }: List) =>
+  page.evaluate(
+    (path) => window.requests.filter((request) => request === `PUT ${path}`).length,
+    order,
+  );
+const moveSaved = (page: Page, { order }: List) =>
+  page.waitForFunction((path) => window.requests.includes(`PUT ${path}`), order);
+
+/** A point near the middle of the window that is on a row, not in the gap between two lines of tiles. */
+async function rowInView(page: Page, x: number) {
+  for (const y of [400, 440]) {
+    const id = await rowAt(page, { x, y });
+    if (id !== undefined) return { id, y } as const;
+  }
+  throw new Error("No row is in view");
+}
+
+/** The ids of the rows in the page, from the top. */
+const shownIds = (page: Page): Promise<readonly string[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("tbody tr[data-row], [data-tile]")].map(
+      (row) => row.dataset["row"] ?? row.dataset["tile"] ?? "",
+    ),
+  );
+
+/** Waits while a drag scrolls the page past `distance`, and counts the looks past the page's own header that found no row. */
+async function scrollUnderDrag(page: Page, distance: number, x: number): Promise<number> {
+  let blanks = 0;
+  for (let look = 0; look < 200; look += 1) {
+    const scrolled = await page.evaluate(() => window.scrollY);
+    if (scrolled > distance) return blanks;
+    // Two points, since one can fall in the gap between two lines of tiles.
+    const rows = await Promise.all([400, 440].map((y) => rowAt(page, { x, y })));
+    if (scrolled > 800 && rows.every((row) => row === undefined)) blanks += 1;
+    await page.waitForTimeout(50);
+  }
+  throw new Error("The page did not scroll under the drag");
+}
+
+/** Expects the row that was first to follow `anchor`, on screen and where it is saved. */
+async function expectMovedTo(page: Page, list: List, anchor: string): Promise<void> {
+  await moveSaved(page, list);
+  await page.waitForTimeout(300);
+  const saved = await savedIds(page, list);
+  expect(saved[saved.indexOf(anchor) + 1]).toBe(list.id);
+  const shown = await shownIds(page);
+  expect(shown[shown.indexOf(anchor) + 1]).toBe(list.id);
+  expect(await movesSent(page, list)).toBe(1);
+}
+
+describe.each<[string, BrowserType]>([
+  ["Chromium", chromium],
+  ["Firefox", firefox],
+  ["WebKit", webkit],
+])("in %s", (_name, type) => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await type.launch();
+  });
+  afterAll(() => browser.close());
+
+  test.each<[string, List]>([
+    ["the Orders table", ordersIn("table")],
+    ["the compact Orders table", ordersIn("compact")],
+    ["the Orders grid", ordersIn("grid")],
+    ["the Orders gallery", ordersIn("gallery")],
+    ["the Collection table", collectionIn("table")],
+    ["the Collection grid", collectionIn("grid")],
+    ["the Collection gallery", collectionIn("gallery")],
+    ["an Order's own page", ORDER_PAGE],
+  ])("a mouse drags the first row of %s far past the first screen", async (_place, list) => {
+    const page = await open(browser, list);
+    const { x, y } = await centreOf(page, list.title);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 20, { steps: 4 });
+    await page.mouse.move(x, 795, { steps: 10 });
+    expect(await scrollUnderDrag(page, 4000, x)).toBe(0);
+    await page.mouse.move(x, 400, { steps: 4 });
+    await page.waitForTimeout(300);
+    const scrolledTo = await page.evaluate(() => window.scrollY);
+    const anchor = await rowInView(page, x);
+    await page.mouse.move(x, anchor.y);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+    await page.mouse.up();
+    await expectMovedTo(page, list, anchor.id);
+    await page.close();
+  });
+
+  test.each<[string, List, string, number]>([
+    ["the Orders table", ordersIn("table"), "ArrowDown", 25],
+    ["the Collection gallery", collectionIn("gallery"), "ArrowRight", 3],
+    ["an Order's own page", ORDER_PAGE, "ArrowDown", 25],
+  ])("the arrow keys move the first row of %s", async (_place, list, key, presses) => {
+    const page = await open(browser, list);
+    const before = await savedIds(page, list);
+    await handle(page, list.title).focus();
+    await page.keyboard.press("Space");
+    for (let press = 0; press < presses; press += 1) {
+      await page.waitForTimeout(80);
+      await page.keyboard.press(key);
+    }
+    await page.waitForTimeout(80);
+    await page.keyboard.press("Space");
+    await expectMovedTo(page, list, before[presses] ?? "");
+    const moved = handle(page, list.title);
+    expect(await moved.evaluate((element) => element === document.activeElement)).toBe(true);
+    const place = await centreOf(page, list.title);
+    expect(place.y).toBeGreaterThan(0);
+    expect(place.y).toBeLessThan(800);
+    await page.close();
+  });
+
+  test("a selected row brings the whole selection, which stays selected", async () => {
+    const list = ordersIn("table");
+    const page = await open(browser, list);
+    const boxes = page.getByRole("checkbox", { name: "Select row" });
+    for (const row of [0, 2]) await boxes.nth(row).click();
+    const { x, y } = await centreOf(page, "Order 0002");
+    const target = await centreOf(page, "Order 0005");
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 20, { steps: 4 });
+    await page.getByText("2 orders", { exact: true }).waitFor();
+    await page.mouse.move(target.x, target.y, { steps: 6 });
+    await page.mouse.up();
+    await moveSaved(page, list);
+    await page.waitForTimeout(300);
+    const top = ["order-1", "order-3", "order-4", "order-5", "order-0", "order-2", "order-6"];
+    const shown = await shownIds(page);
+    expect(shown.slice(0, top.length)).toEqual(top);
+    await page.getByText("2 selected · 2,000 orders").waitFor();
+    await page.close();
+  });
+
+  test("Escape gives up a drag and sends nothing", async () => {
+    const list = ordersIn("table");
+    const page = await open(browser, list);
+    const { x, y } = await centreOf(page, list.title);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 200, { steps: 6 });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(await movesSent(page, list)).toBe(0);
+    const [first] = await shownIds(page);
+    expect(first).toBe(list.id);
+    await page.close();
+  });
+});
+
+describe("by touch in Chromium", () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await chromium.launch();
+  });
+  afterAll(() => browser.close());
+
+  const touch = (session: CDPSession, type: string, x: number, y: number) =>
+    session.send("Input.dispatchTouchEvent", {
+      type: type as "touchStart" | "touchMove" | "touchEnd",
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+
+  test("a swipe that starts on a handle scrolls, and a touch that holds drags past the first screen", async () => {
+    const list = ordersIn("grid");
+    const page = await open(browser, list, 360);
+    const session = await page.context().newCDPSession(page);
+    const swiped = await centreOf(page, "Order 0002");
+    await touch(session, "touchStart", swiped.x, swiped.y);
+    for (let step = 1; step <= 10; step += 1) {
+      await touch(session, "touchMove", swiped.x, swiped.y - step * 20);
+      await page.waitForTimeout(16);
+    }
+    await touch(session, "touchEnd", 0, 0);
+    await page.waitForFunction(() => window.scrollY > 100);
+    await page.waitForTimeout(500);
+    expect(await movesSent(page, list)).toBe(0);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    const { x, y } = await centreOf(page, list.title);
+    await touch(session, "touchStart", x, y);
+    await page.waitForTimeout(400);
+    for (let step = 1; step <= 10; step += 1) {
+      await touch(session, "touchMove", x, y + ((795 - y) * step) / 10);
+      await page.waitForTimeout(16);
+    }
+    expect(await scrollUnderDrag(page, 4000, x)).toBe(0);
+    await touch(session, "touchMove", x, 400);
+    await page.waitForTimeout(400);
+    const anchor = await rowInView(page, x);
+    await touch(session, "touchMove", x, anchor.y);
+    await page.waitForTimeout(100);
+    await touch(session, "touchEnd", 0, 0);
+    await expectMovedTo(page, list, anchor.id);
+    await page.close();
+  });
+});

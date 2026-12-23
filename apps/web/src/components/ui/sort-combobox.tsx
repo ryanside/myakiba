@@ -28,6 +28,7 @@ interface SortComboboxProps {
   } | null;
   onSortChange: (columnId: string | null, direction: "asc" | "desc" | null) => void;
   trigger?: ReactElement;
+  size?: "sm";
   /** The order rows have when no column sorts them, for a list that has a name for it. */
   unsorted?: {
     readonly label: string;
@@ -41,6 +42,7 @@ export function SortCombobox({
   currentSort,
   onSortChange,
   trigger,
+  size,
   unsorted,
 }: SortComboboxProps): React.ReactElement {
   const listboxId = useId();
@@ -95,7 +97,9 @@ export function SortCombobox({
   const defaultTrigger = (
     <Button
       variant="outline"
+      size={size}
       role="combobox"
+      aria-label={sortTooltip}
       aria-controls={listboxId}
       aria-expanded={isOpen}
       className="justify-between"

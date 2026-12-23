@@ -157,6 +157,15 @@ export function moveOrders(move: PositionOrderInput) {
   return call(app.api.orders.order.put(move), { fallback: "Failed to move orders" });
 }
 
+export function arrangeOrderItems({
+  orderId,
+  ...move
+}: PositionOrderInput & { readonly orderId: string }) {
+  return call(app.api.orders({ orderId }).items.order.put(move), {
+    fallback: "Failed to move items",
+  });
+}
+
 export function deleteOrders(orderIds: Set<string>) {
   return call(
     app.api.orders.delete({

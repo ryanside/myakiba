@@ -1,7 +1,7 @@
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { OrderFilters } from "@myakiba/contracts/orders/schema";
+import type { OrderFilters, OrderItemIdsQuery } from "@myakiba/contracts/orders/schema";
 
-type ListFilters = CollectionFilters | OrderFilters;
+type ListFilters = CollectionFilters | OrderFilters | Partial<OrderItemIdsQuery>;
 
 /** Whether a list is in Manual Order, the one it has until the collector picks a sort. */
 export const isManual = (sort: ListFilters["sort"]): sort is "manual" | undefined =>
@@ -14,8 +14,7 @@ function hasActiveFilters({ sort: _sort, order: _order, ...filters }: ListFilter
 }
 
 export function hasActiveFiltersOrSorting(list: ListFilters): boolean {
-  const { sort, order = "desc" } = list;
-  return !isManual(sort) || order !== "desc" || hasActiveFilters(list);
+  return !isManual(list.sort) || hasActiveFilters(list);
 }
 
 /** What to change before rows can be dragged, or null when they can. */

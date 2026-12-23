@@ -10,12 +10,14 @@ import type {
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
 import { updateCollectionItem } from "@/queries/collection";
 import type { CollectionItemChange } from "@/queries/collection";
 import {
+  arrangeOrderItems,
   deleteOrderItem,
   deleteOrderItems,
   deleteOrders,
@@ -322,10 +324,23 @@ export const ORDER_MOVES = "order-moves";
 export const moveOrdersCommand = manualOrderCommand({
   queue: ORDER_MOVES,
   family: "orders",
-  lists: ORDER_IDS_KEY,
-  arranged: [...ORDER_IDS_KEY, {}],
+  lists: () => [ORDER_IDS_KEY],
+  arranged: () => [...ORDER_IDS_KEY, {}],
   persist: moveOrders,
   failureTitle: "Failed to move orders",
+});
+
+export const ORDER_ITEM_MOVES = "order-item-moves";
+
+export type OrderItemsMove = PositionOrderInput & { readonly orderId: string };
+
+export const arrangeOrderItemsCommand = manualOrderCommand({
+  queue: ORDER_ITEM_MOVES,
+  family: "orders",
+  lists: ({ orderId }: OrderItemsMove) => [itemPagesKey(orderId), itemIdsKey(orderId)],
+  arranged: ({ orderId }) => orders.itemIds.key(orderItemIdsInput(orderId)),
+  persist: arrangeOrderItems,
+  failureTitle: "Failed to move items",
 });
 
 export const deleteOrdersCommand = defineCommand({

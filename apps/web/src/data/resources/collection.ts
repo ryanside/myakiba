@@ -10,6 +10,7 @@ import {
   fillCollectionItems,
   getCollectionIds,
   getCollectionRows,
+  moveCollectionItems,
   updateCollectionItem,
 } from "@/queries/collection";
 import type { CollectionItemChange } from "@/queries/collection";
@@ -18,7 +19,9 @@ import type { ApiFailure } from "../api";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
+import { manualOrderCommand } from "../manual-order";
 import { editCachedRow } from "../row-edit";
+import { isManual } from "@/lib/filters";
 
 // Shape of the cache backing the item detail route at `["item", externalId, "itemRelatedCollection"]`.
 // The route returns a subset of CollectionItem fields under `collection`.
@@ -48,6 +51,15 @@ const isItemRelatedCollection = (query: Query) =>
 
 const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
 const rowKey = (id: string) => ["collection", "row", id] as const;
+
+/** The filters and sort a list of Collection Items is read with. Manual Order is one list however it is asked for. */
+export function collectionListInput({
+  sort,
+  order,
+  ...filters
+}: CollectionFilters): CollectionFilters {
+  return isManual(sort) ? filters : { ...filters, sort, order };
+}
 
 /** What a Collection Item's row or tile says when it fails to load. */
 export const COLLECTION_ROW_FAILED = "Couldn't load this item.";
@@ -103,6 +115,17 @@ export const updateCollectionItemCommand = defineCommand({
   },
   successTitle: () => "Collection updated",
   failureToast: () => ({ title: "Failed to update collection item. Please try again." }),
+});
+
+export const COLLECTION_MOVES = "collection-moves";
+
+export const moveCollectionItemsCommand = manualOrderCommand({
+  queue: COLLECTION_MOVES,
+  family: "collection",
+  lists: () => [COLLECTION_IDS_KEY],
+  arranged: () => collection.ids.key({}),
+  persist: moveCollectionItems,
+  failureTitle: "Failed to move items",
 });
 
 export const deleteCollectionItemsCommand = defineCommand({

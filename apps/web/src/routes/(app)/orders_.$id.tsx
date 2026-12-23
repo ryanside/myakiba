@@ -55,6 +55,7 @@ function RouteComponent(): ReactNode {
     handleDeleteItem,
     handleDeleteItems,
     handleMoveItem,
+    handleArrangeItems,
     handleSplit,
     handleFillItems,
     isOrderPending,
@@ -184,6 +185,7 @@ function RouteComponent(): ReactNode {
           selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
           setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
           onEditItem={handleEditItem}
+          onArrangeItems={handleArrangeItems}
           onDeleteItem={deleteItem}
         />
       </OrderPendingContext>

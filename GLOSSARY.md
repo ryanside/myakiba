@@ -54,6 +54,10 @@ _Avoid_: Collection row, Item, owned item
 A Collection Item attached to an Order. Order Item is another name for that Collection Item while it belongs to the Order, not a separate thing.
 _Avoid_: Item, line item
 
+**Manual Order**:
+The order a user drags their Orders, their Collection or one Order's items into. Each list shows it unless another sort is picked, on every visit. A row that was never placed sits on top, newest first, so a list nobody has arranged is newest first. The three orders are separate: arranging an Order's items moves nothing in the Collection. A new or merged Order starts on top, and so does an item that joins an Order, among that Order's items. Rows can be moved only in the whole list, so not while a search, a filter or another sort is on. Masonry shows the order but cannot change it.
+_Avoid_: Custom sort, Position, Rank
+
 **Acquisition Status**:
 An Order and each Collection Item have their own Acquisition Status, which says where the package is. Ordered means not yet sent, Shipped means sent but not received, and Owned means received. It says nothing about money; Paid does. Changing a saved Order or Collection Item to Shipped sets its blank Shipping Date to the collector's local date, and changing it to Owned sets its blank Collection Date the same way. Changing Acquisition Status by itself never replaces or clears a date already entered. An edit that saves Shipping Date or Collection Date blank clears it unless the same edit changes Acquisition Status to that date's status. Creating an Order or Collection Item dates nothing.
 _Avoid_: Ownership status, Collected status

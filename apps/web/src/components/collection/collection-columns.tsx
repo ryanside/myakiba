@@ -10,6 +10,8 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
+import { MoveToEndItems } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
@@ -48,6 +50,8 @@ import type { Saving } from "@/data/client";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { RecordLink } from "@/components/record-link";
+
+const DRAG_COLUMN = dragColumn(({ itemTitle }: CollectionItem) => itemTitle);
 
 interface CollectionColumnsParams {
   onEditCollectionItem: (change: CollectionItemChange) => Saving;
@@ -158,6 +162,7 @@ function CollectionActionsCell({
                   Assign order
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={item.id} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
@@ -216,6 +221,7 @@ export function createCollectionColumns({
 
   return [
     selectColumn(),
+    DRAG_COLUMN,
     {
       accessorKey: "itemTitle",
       id: "itemTitle",
@@ -236,7 +242,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 280,
+      size: 252,
       meta: {
         headerTitle: "Item",
         skeleton: <Skeleton className="h-6 my-1.5 w-2/3" />,

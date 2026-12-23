@@ -13,6 +13,7 @@ import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { useState } from "react";
+import { MoveToEndItems, RowDragHandle } from "@/components/arranged-rows";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
@@ -87,6 +88,7 @@ export function CollectionItemControls({
           onCheckedChange={onToggleSelection}
           label={`${isSelected ? "Deselect" : "Select"} ${item.itemTitle}`}
         />
+        <RowDragHandle id={item.id} title={item.itemTitle} surface="tile" />
         <CollectionItemForm
           renderTrigger={
             <ItemControl disabled={isPending} title="Edit item">
@@ -144,6 +146,7 @@ export function CollectionItemControls({
                   Assign order
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={item.id} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem

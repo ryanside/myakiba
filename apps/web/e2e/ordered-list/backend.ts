@@ -1,5 +1,6 @@
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Order } from "@myakiba/contracts/orders/types";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 
 const ORDER_COUNT = 2000;
 const ITEM_COUNT = 2000;
@@ -123,6 +124,24 @@ const orderAsListed = ({ orderId, title, total }: Order): Listed => ({
   price: total,
 });
 
+const numberOf = (id: string): number => Number(id.slice(id.lastIndexOf("-") + 1));
+
+/** Puts the moved rows before or after another. The rows start newest first and stay as arranged. */
+function arrange<Row>(
+  rows: Row[],
+  idOf: (row: Row) => string,
+  { movedIds, anchorId, placement }: PositionOrderInput,
+): void {
+  const moving = new Set(movedIds);
+  const moved = rows.filter((row) => moving.has(idOf(row)));
+  const rest = rows.filter((row) => !moving.has(idOf(row)));
+  const end = placement === "before" ? 0 : rest.length;
+  const anchor = rest.findIndex((row) => idOf(row) === anchorId);
+  const place = anchorId === null ? end : anchor + (placement === "after" ? 1 : 0);
+  rest.splice(place, 0, ...moved);
+  rows.splice(0, rows.length, ...rest);
+}
+
 /** Answers a list's id read, its rows read or a page of it. */
 function answerList<Row extends object>(
   url: URL,
@@ -140,6 +159,7 @@ function answerList<Row extends object>(
   const sort = search.get("sort");
   if (sort === "title")
     matches.sort((a, b) => direction * listed(a).title.localeCompare(listed(b).title));
+  if (sort === "createdAt") matches.sort((a, b) => numberOf(listed(a).id) - numberOf(listed(b).id));
   if (sort === "price") matches.sort((a, b) => direction * (listed(a).price - listed(b).price));
   const totalCount = matches.length;
   if (!url.pathname.endsWith("/ids")) return Response.json({ items: matches, totalCount });
@@ -152,6 +172,17 @@ function answerList<Row extends object>(
 }
 
 type Change = Partial<CollectionItem> & { readonly order?: Partial<Order> };
+
+const orderIdOf = ({ orderId }: Order) => orderId;
+const itemIdOf = ({ id }: CollectionItem) => id;
+
+function answerMove({ pathname }: URL, move: PositionOrderInput): Response {
+  const [, orderId] = /^\/api\/orders\/([^/]+)\/items\/order$/u.exec(pathname) ?? [];
+  if (orderId !== undefined) arrange(orderItems.get(orderId) ?? [], itemIdOf, move);
+  else if (pathname === "/api/orders/order") arrange(orders, orderIdOf, move);
+  else arrange(collection, itemIdOf, move);
+  return new Response("Moved");
+}
 
 function answer(url: URL, change: Change | undefined): Response {
   const [, resource, id = "", items] =
@@ -189,6 +220,7 @@ export function serveLists(): void {
       await new Promise((resolve) => {
         setTimeout(resolve, window.latency);
       });
+      if (change && url.pathname.endsWith("/order")) return answerMove(url, change);
       return answer(url, change);
     },
     { preconnect: () => {} },

@@ -2,19 +2,25 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
+import { useWaitingMoves } from "@/data/manual-order";
 import {
+  COLLECTION_MOVES,
   assignToNewOrderCommand,
   assignToOrderCommand,
   collection as collectionResource,
+  collectionListInput,
   deleteCollectionItemsCommand,
   fillCollectionItemsCommand,
+  moveCollectionItemsCommand,
   updateCollectionItemCommand,
 } from "@/data/resources/collection";
 import { useFilters } from "@/hooks/use-filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
+import { isManual } from "@/lib/filters";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 
 export function useCollectionFilters() {
   return useFilters("/(app)/collection");
@@ -25,12 +31,17 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
-  const { data, isPending, isLoadingError, error } = useRead(collectionResource.ids, filters);
+  const { data, isPending, isLoadingError, error } = useRead(
+    collectionResource.ids,
+    collectionListInput(filters),
+  );
+  const ids = data?.ids ?? NO_IDS;
+  const arrangedIds = useWaitingMoves(COLLECTION_MOVES, ids);
   const totalValue = data?.totalValue ?? 0;
   const paidItemCount = data?.paidItemCount ?? 0;
 
   return {
-    ids: data?.ids ?? NO_IDS,
+    ids: isManual(filters.sort) ? arrangedIds : ids,
     totalCount: data?.totalCount ?? 0,
     totalValue,
     averageItemCost: paidItemCount > 0 ? Math.round(totalValue / paidItemCount) : 0,
@@ -140,14 +151,17 @@ export function useCollectionMutations() {
   const updateMutation = useResourceMutation(updateCollectionItemCommand);
   const deleteMutation = useResourceMutation(deleteCollectionItemsCommand);
   const fillMutation = useResourceMutation(fillCollectionItemsCommand);
+  const moveMutation = useResourceMutation(moveCollectionItemsCommand);
   const updateMutationRef = useRef(updateMutation);
   const deleteMutationRef = useRef(deleteMutation);
   const fillMutationRef = useRef(fillMutation);
+  const moveMutationRef = useRef(moveMutation);
   useLayoutEffect(() => {
     updateMutationRef.current = updateMutation;
     deleteMutationRef.current = deleteMutation;
     fillMutationRef.current = fillMutation;
-  }, [deleteMutation, fillMutation, updateMutation]);
+    moveMutationRef.current = moveMutation;
+  }, [deleteMutation, fillMutation, moveMutation, updateMutation]);
 
   const isCollectionPending = useCallback(
     (collectionId: string): boolean => pendingCollectionIds.has(collectionId),
@@ -162,6 +176,11 @@ export function useCollectionMutations() {
 
   const handleEditCollectionItem = useCallback(
     (change: CollectionItemChange): Saving => updateMutationRef.current.run({ change }),
+    [],
+  );
+
+  const handleMoveCollectionItems = useCallback(
+    (move: PositionOrderInput): Saving => moveMutationRef.current.run(move),
     [],
   );
 
@@ -180,6 +199,7 @@ export function useCollectionMutations() {
     handleEditCollectionItem,
     handleDeleteCollectionItems,
     handleFillCollectionItems,
+    handleMoveCollectionItems,
     isCollectionPending,
     isDeletingCollectionItems: deleteMutation.isPending,
     isFillingCollectionItems: fillMutation.isPending,

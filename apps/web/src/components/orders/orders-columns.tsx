@@ -2,8 +2,8 @@ import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
-import { RowDragHandle } from "@/components/arranged-rows";
-import type { MoveToEnd } from "@/components/arranged-rows";
+import { FixedRows } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
@@ -51,18 +51,7 @@ export const OrderItemSelectionContext = createContext<{
   itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 
-const DRAG_COLUMN: ColumnDef<Order> = {
-  id: "drag",
-  header: () => <span className="sr-only">Reorder</span>,
-  cell: ({ row }) => <RowDragHandle id={row.id} title={row.original.title} surface="cell" />,
-  size: 40,
-  enableSorting: false,
-  enableHiding: false,
-  enableResizing: false,
-  meta: {
-    skeleton: <Skeleton className="size-4 rounded-sm ml-1.5" />,
-  },
-};
+const DRAG_COLUMN = dragColumn(({ title }: Order) => title);
 
 interface OrdersColumnsParams {
   onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
@@ -70,8 +59,6 @@ interface OrdersColumnsParams {
   onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
-  /** Given while the Orders can be dragged. */
-  onMoveToEnd?: MoveToEnd | undefined;
   currency: Currency;
   locale: string;
   dateFormat: DateFormat;
@@ -83,7 +70,6 @@ export function createOrdersColumns({
   onDeleteOrders,
   onEditItem,
   onDeleteItem,
-  onMoveToEnd,
   currency,
   locale,
   dateFormat,
@@ -94,7 +80,7 @@ export function createOrdersColumns({
 
   return [
     selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
-    ...(onMoveToEnd ? [DRAG_COLUMN] : []),
+    DRAG_COLUMN,
     {
       id: "expand",
       header: () => null,
@@ -115,14 +101,18 @@ export function createOrdersColumns({
               }
 
               return (
-                <OrderItemSubDataGrid
-                  orderId={row.orderId}
-                  selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
-                  setSelectedOrderIdByCollectionId={itemSelection.setSelectedOrderIdByCollectionId}
-                  views={itemSelection.itemsViews}
-                  onEditItem={onEditItem}
-                  onDeleteItem={onDeleteItem}
-                />
+                <FixedRows>
+                  <OrderItemSubDataGrid
+                    orderId={row.orderId}
+                    selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
+                    setSelectedOrderIdByCollectionId={
+                      itemSelection.setSelectedOrderIdByCollectionId
+                    }
+                    views={itemSelection.itemsViews}
+                    onEditItem={onEditItem}
+                    onDeleteItem={onDeleteItem}
+                  />
+                </FixedRows>
               );
             }}
           </OrderItemSelectionContext.Consumer>
@@ -556,7 +546,6 @@ export function createOrdersColumns({
             isPending={isPending}
             onEditOrder={onEditOrder}
             onDeleteOrders={onDeleteOrders}
-            onMoveToEnd={onMoveToEnd}
             currency={currency}
           />
         );

@@ -6,6 +6,7 @@ import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { CollectionItem, OrderedCollection } from "@myakiba/contracts/collection/types";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Result } from "better-result";
 
 /** A Collection Item and the fields of it to write. A field left out keeps its saved value. */
@@ -27,6 +28,10 @@ export function getCollectionRows(
   ids: readonly string[],
 ): Promise<Result<readonly CollectionItem[], ApiFailure>> {
   return call(app.api.collection.rows.get({ query: { ids: [...ids] } }), LOAD_FAILED);
+}
+
+export function moveCollectionItems(move: PositionOrderInput) {
+  return call(app.api.collection.order.put(move), { fallback: "Failed to move items" });
 }
 
 export function deleteCollectionItems(ids: string[]) {

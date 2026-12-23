@@ -28,6 +28,7 @@ import type { Saving } from "@/data/client";
 
 const DEFAULT_COLUMN_ORDER = [
   "select",
+  "drag",
   "title",
   "orderDate",
   "releaseDate",
@@ -65,6 +66,7 @@ export function useOrderItemTable({
   setSelectedOrderIdByCollectionId,
   onEditItem,
   onDeleteItem,
+  isArranged,
   itemIds,
   state,
   ...options
@@ -73,6 +75,8 @@ export function useOrderItemTable({
     TableOptions<OrderItem>,
     "data" | "onSortingChange" | "onPaginationChange" | "manualPagination" | "pageCount"
   > & {
+    /** Whether the table is inside `ArrangedRows`. */
+    readonly isArranged?: boolean;
     /** The items Select all takes. */
     readonly itemIds: readonly string[];
     readonly state: Partial<TableState> & { readonly sorting: SortingState };
@@ -106,13 +110,14 @@ export function useOrderItemTable({
     () =>
       createOrderItemSubColumns({
         orderId,
+        isArranged,
         onEditItem,
         onDeleteItem,
         currency,
         locale,
         dateFormat,
       }),
-    [currency, locale, dateFormat, onDeleteItem, onEditItem, orderId],
+    [currency, locale, dateFormat, isArranged, onDeleteItem, onEditItem, orderId],
   );
 
   return useReactTable({
@@ -151,15 +156,18 @@ export function OrderItemsHeader({
   orderId,
   table,
   heading,
+  sort,
 }: {
   readonly orderId: string;
   readonly table: Table<OrderItem>;
   readonly heading?: ReactNode;
+  readonly sort?: ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="@container/toolbar flex items-center justify-between gap-2">
       {heading}
       <div className="ml-auto flex items-center gap-2">
+        {sort}
         <DataGridColumnCombobox
           table={table}
           trigger={
