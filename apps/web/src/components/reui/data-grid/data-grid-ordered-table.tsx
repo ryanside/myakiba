@@ -1,7 +1,7 @@
 import { createRow } from "@tanstack/react-table";
 import type { Table } from "@tanstack/react-table";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { ComponentProps, ReactNode, RefObject } from "react";
 import { useDataGrid } from "@/components/reui/data-grid/data-grid";
 import {
   DataGridTableBase,
@@ -13,11 +13,13 @@ import {
   DataGridTableRowCells,
   DataGridTableSkeletonRow,
 } from "@/components/reui/data-grid/data-grid-table";
+import { useDropRow } from "@/components/arranged-rows";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { useReadAhead, useRow } from "@/data/ordered-list";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
+import { cn } from "@/lib/utils";
 
 const SKELETON_ROWS = 12;
 const ROW_HEIGHT = { default: 53, dense: 45 } as const;
@@ -159,8 +161,9 @@ function Row<TData extends object>({
   const columnCount = table.getVisibleFlatColumns().length;
 
   return (
-    <DataGridTableBody
-      ref={measure}
+    <DropBody
+      id={id}
+      measure={measure}
       data-index={index}
       onFocus={() => hold(id)}
       onPointerDownCapture={() => hold(id)}
@@ -187,7 +190,38 @@ function Row<TData extends object>({
         }
         return <DataGridTableSkeletonRow />;
       })()}
-    </DataGridTableBody>
+    </DropBody>
+  );
+}
+
+const DROP_LINE = {
+  before: "[&>tr:first-child>td]:shadow-[inset_0_2px_0_var(--primary)]",
+  after: "[&>tr:last-child>td]:shadow-[inset_0_-2px_0_var(--primary)]",
+} as const;
+
+/** A row's body, which takes the drop of another. A drag renders it alone, not the row's cells. */
+function DropBody({
+  id,
+  measure,
+  ...props
+}: Omit<ComponentProps<typeof DataGridTableBody>, "ref" | "className"> & {
+  readonly id: string;
+  readonly measure: (element: HTMLElement | null) => void;
+}) {
+  const { setNodeRef, dropPlacement, isDragged } = useDropRow(id);
+  const ref = useCallback(
+    (element: HTMLElement | null) => {
+      measure(element);
+      setNodeRef(element);
+    },
+    [measure, setNodeRef],
+  );
+  return (
+    <DataGridTableBody
+      {...props}
+      ref={ref}
+      className={cn(isDragged && "opacity-50", dropPlacement && DROP_LINE[dropPlacement])}
+    />
   );
 }
 

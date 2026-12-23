@@ -19,6 +19,7 @@ import type {
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderedOrders, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 
 /** An Order and the fields of it to write. A field left out keeps its saved value. */
@@ -28,7 +29,7 @@ export type OrdersListInput = OrderFilters & { readonly today?: string };
 
 export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
   const queryParams = {
-    sort: filters.sort ?? "createdAt",
+    sort: filters.sort ?? "manual",
     order: filters.order ?? "desc",
     search: filters.search,
     shop: filters.shop,
@@ -129,6 +130,10 @@ export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: C
   return call(app.api.orders({ orderId }).put({ order: edited, cascadeOptions }, onToday()), {
     fallback: "Failed to edit order",
   });
+}
+
+export function moveOrders(move: PositionOrderInput) {
+  return call(app.api.orders.order.put(move), { fallback: "Failed to move orders" });
 }
 
 export function deleteOrders(orderIds: Set<string>) {

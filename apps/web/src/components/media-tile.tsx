@@ -36,10 +36,10 @@ const GALLERY_IMAGE_CLASS_NAME = "aspect-square w-full rounded-lg";
 const TILE_FOCUS_CLASS_NAME =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring";
 
-type DropGeometry = { readonly before: string; readonly after: string };
+export type DropGeometry = { readonly before: string; readonly after: string };
 
 // A 2 px line centred in the gap, so its offset is half the gap plus 1 px.
-const CARD_DROP = {
+export const CARD_DROP = {
   before: "inset-y-2 -left-[11px] w-0.5",
   after: "inset-y-2 -right-[11px] w-0.5",
 };
@@ -47,7 +47,7 @@ const ROW_DROP = {
   before: "inset-x-2 top-0 h-0.5 -translate-y-1/2",
   after: "inset-x-2 bottom-0 h-0.5 translate-y-1/2",
 };
-const GALLERY_DROP = {
+export const GALLERY_DROP = {
   before: "inset-y-2 -left-[5px] w-0.5",
   after: "inset-y-2 -right-[5px] w-0.5",
 };

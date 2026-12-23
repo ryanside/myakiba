@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
+import type { MoveToEnd } from "@/components/arranged-rows";
 import { OrderControls } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
 import {
@@ -8,6 +9,7 @@ import {
   MediaCardImage,
   MediaCardSkeleton,
   MediaCardTitle,
+  CARD_DROP,
   CARD_GRID_GAP_CLASS_NAME,
 } from "@/components/media-tile";
 import { ThemedBadge } from "@/components/reui/badge";
@@ -29,6 +31,8 @@ export type OrderTileHandlers = {
   readonly onToggleSelection: (orderId: string) => void;
   readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
+  /** Given while the Orders can be dragged. */
+  readonly onMoveToEnd?: MoveToEnd | undefined;
   readonly currency: Currency;
 };
 
@@ -96,6 +100,7 @@ export function OrdersCardGrid({
           {...handlers}
         />
       )}
+      dropLine={CARD_DROP}
       skeleton={CARD_SKELETON}
       failure={ORDER_ROW_FAILED}
     />
@@ -110,6 +115,7 @@ function OrderCard({
   onToggleSelection,
   onEditOrder,
   onDeleteOrders,
+  onMoveToEnd,
   currency,
   locale,
 }: OrderTileHandlers & {
@@ -135,6 +141,7 @@ function OrderCard({
         onEditOrder={onEditOrder}
         onDeleteOrders={onDeleteOrders}
         onToggleSelection={() => onToggleSelection(order.orderId)}
+        onMoveToEnd={onMoveToEnd}
         currency={currency}
       />
 

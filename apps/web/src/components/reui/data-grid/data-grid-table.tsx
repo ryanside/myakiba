@@ -192,7 +192,7 @@ function DataGridTableRowSpacer() {
   return <tbody aria-hidden="true" className="h-2" />;
 }
 
-function DataGridTableBody({ children, ...bodyProps }: ComponentProps<"tbody">) {
+function DataGridTableBody({ children, className, ...bodyProps }: ComponentProps<"tbody">) {
   const { props } = useDataGrid();
 
   return (
@@ -203,6 +203,7 @@ function DataGridTableBody({ children, ...bodyProps }: ComponentProps<"tbody">) 
         props.tableLayout?.rowRounded && "[&_td:first-child]:rounded-l-lg",
         props.tableLayout?.rowRounded && "[&_td:last-child]:rounded-r-lg",
         props.tableClassNames?.body,
+        className,
       )}
     >
       {children}

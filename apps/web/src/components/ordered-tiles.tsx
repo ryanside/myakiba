@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+import { useDropRow } from "@/components/arranged-rows";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
+import { DropIndicator } from "@/components/media-tile";
+import type { DropGeometry } from "@/components/media-tile";
 import { useReadAhead, useRow } from "@/data/ordered-list";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
@@ -24,6 +27,8 @@ type OrderedTilesProps<Row> = {
   readonly estimateTileHeight: (width: number) => number;
   /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
+  /** Where a drop's line sits in the gap. Tiles without one, such as masonry's, take no drop. */
+  readonly dropLine?: DropGeometry;
   readonly skeleton: ReactNode;
   readonly failure: string;
 };
@@ -54,6 +59,7 @@ export function OrderedTiles<Row>({
   arrangement,
   estimateTileHeight,
   renderTile,
+  dropLine,
   skeleton,
   failure,
 }: OrderedTilesProps<Row>): React.JSX.Element {
@@ -109,12 +115,7 @@ export function OrderedTiles<Row>({
     >
       {rows.flatMap(({ key: line, index }, position) => [
         ...ids.slice(index * perLine, (index + 1) * perLine).map((id) => (
-          <div
-            key={id}
-            className="contents"
-            onFocus={() => hold(id)}
-            onPointerDownCapture={() => hold(id)}
-          >
+          <TileFrame key={id} id={id} dropLine={dropLine} hold={hold}>
             <OrderedTile
               id={id}
               read={read}
@@ -124,7 +125,7 @@ export function OrderedTiles<Row>({
               failure={failure}
               painted={painted}
             />
-          </div>
+          </TileFrame>
         )),
         <div
           key={`below ${line}`}
@@ -139,6 +140,32 @@ export function OrderedTiles<Row>({
           }}
         />,
       ])}
+    </div>
+  );
+}
+
+function TileFrame({
+  id,
+  dropLine,
+  hold,
+  children,
+}: {
+  readonly id: string;
+  readonly dropLine: DropGeometry | undefined;
+  readonly hold: (id: string) => void;
+  readonly children: ReactNode;
+}): React.JSX.Element {
+  const { setNodeRef, dropPlacement, isDragged } = useDropRow(id);
+  return (
+    <div
+      ref={dropLine && setNodeRef}
+      data-tile={id}
+      className={cn(dropLine ? "relative min-w-0" : "contents", isDragged && "opacity-50")}
+      onFocus={() => hold(id)}
+      onPointerDownCapture={() => hold(id)}
+    >
+      {dropLine ? <DropIndicator placement={dropPlacement} geometry={dropLine} /> : null}
+      {children}
     </div>
   );
 }
