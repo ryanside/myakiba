@@ -5,7 +5,7 @@ import * as z from "zod";
 import { collection, item } from "@myakiba/db/schema/figure";
 import { trashApp } from "../../../test/trash";
 
-const { db, send, remove, undo, seed } = await trashApp();
+const { db, send, remove, undo, stored, seed } = await trashApp();
 
 const MFC_ID = 98_777;
 const page = await Bun.file(
@@ -133,28 +133,26 @@ const today = "today=2026-06-15";
 const deleteOrders: Request = () => send("DELETE", "/orders", { orderIds: ["order-2", "order-1"] });
 const deleteLists: Request = () => send("DELETE", "/lists", { listIds: ["list-2", "list-1"] });
 const deleteItems: Request = () => send("DELETE", "/collection", { ids: ["c-owned", "c-loose"] });
+const newOrder = {
+  status: "Ordered",
+  paid: false,
+  title: "Combined shipment",
+  shop: "HLJ",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
 const merge: Request = () =>
-  send("POST", "/orders/merge", {
-    orderIds: ["order-2", "order-1"],
-    newOrder: {
-      status: "Ordered",
-      paid: false,
-      title: "Combined shipment",
-      shop: "HLJ",
-      orderDate: null,
-      releaseDate: null,
-      paymentDate: null,
-      shippingDate: null,
-      collectionDate: null,
-      shippingMethod: "EMS",
-      shippingFee: 0,
-      taxes: 0,
-      duties: 0,
-      tariffs: 0,
-      miscFees: 0,
-      notes: "",
-    },
-  });
+  send("POST", "/orders/merge", { orderIds: ["order-2", "order-1"], newOrder });
 const moveList: Request = () =>
   send("PATCH", "/lists/order", { movedIds: ["list-1"], anchorId: "list-2", placement: "before" });
 const moveMembers: Request = () =>
@@ -331,4 +329,101 @@ describe("an Undo and another write at once both finish", () => {
       }
     }
   }, 60_000);
+});
+
+const bothItems = ["c-2", "c-ordered"];
+const oneItem = () => remove("/orders/order-1/items/c-ordered");
+const oneOrder = () => remove("/orders", { orderIds: ["order-1"] });
+const oneList = () => remove("/lists", { listIds: ["list-1"] });
+const item2: Row = { table: "collection", id: "c-2" };
+const order2: Row = { table: "order", id: "order-2" };
+
+/** Each names one record in Trash and one it finds, and the row it waits for once it has looked. */
+const staleWrites: readonly (readonly [string, () => ReturnType<typeof remove>, Row, Request])[] = [
+  ["an Order Merge", oneOrder, item2, merge],
+  [
+    "a split",
+    oneItem,
+    item2,
+    () => send("POST", "/orders/split", { collectionIds: bothItems, newOrder }),
+  ],
+  [
+    "a move",
+    oneItem,
+    item2,
+    () => send("PUT", "/orders/move-items", { targetOrderId: "order-2", collectionIds: bothItems }),
+  ],
+  ["an Orders fill", oneOrder, order2, fillOrders],
+  [
+    "a Collection Items fill",
+    oneItem,
+    item2,
+    () =>
+      send("PUT", `/collection/fill?${today}`, {
+        ids: bothItems,
+        fill: { field: "shop", value: "Mandarake" },
+      }),
+  ],
+  ["a delete of Orders", oneOrder, order2, deleteOrders],
+  [
+    "a delete of Collection Items",
+    oneItem,
+    item2,
+    () => send("DELETE", "/collection", { ids: bothItems }),
+  ],
+  [
+    "a removal of Order Items",
+    oneItem,
+    item2,
+    () => send("DELETE", "/orders/items", { collectionIds: bothItems }),
+  ],
+  ["a delete of Lists", oneList, { table: "list", id: "list-2" }, deleteLists],
+  [
+    "a removal of List Members",
+    () => remove("/lists/list-1/members", { memberIds: ["m-item"] }),
+    { table: "list_member", id: "m-loose" },
+    () => send("DELETE", "/lists/list-1/members", { memberIds: ["m-item", "m-loose"] }),
+  ],
+  ["an add to Lists", oneList, { table: "list", id: "list-2" }, addToLists],
+  [
+    "an Add Page commit",
+    oneList,
+    order2,
+    () =>
+      send("POST", "/add/commit", {
+        commitId: crypto.randomUUID(),
+        rows: [{ itemId: "item-4", price: null }],
+        ownership: { kind: "order", order: { kind: "existing", orderId: "order-2" } },
+        wishlist: false,
+        listIds: ["list-1", "list-2"],
+      }),
+  ],
+];
+
+describe("a write acts only on the rows it locked, also when an Undo brings one back meanwhile", () => {
+  test.each(staleWrites)("%s answers 404 and writes nothing", async (_, remover, held, write) => {
+    await reset();
+    const before = await stored();
+    const deleted = await remover();
+
+    const [written, undone] = await meet(held, write, () => undo(deleted));
+
+    expect({ written, undone }).toEqual({ written: 404, undone: 200 });
+    expect(await stored()).toEqual(before);
+  });
+
+  test("a shop rename leaves an Order that came back after it looked", async () => {
+    await reset();
+    await db.update(collection).set({ shop: "AmiAmi" }).where(eq(collection.id, "c-loose"));
+    const { orders } = await stored();
+    const deleted = await oneOrder();
+    const release = await holding({ table: "collection", id: "c-loose" });
+    const renamed = send("POST", "/vocabulary/shops/rename", { from: ["AmiAmi"], to: "Amiami JP" });
+    await waitForLockWaits(1, () => false);
+    await undo(deleted);
+    await release();
+
+    expect(await renamed).toEqual({ status: 200, body: { collectionItems: 1, orders: 0 } });
+    expect(await stored()).toMatchObject({ orders });
+  });
 });

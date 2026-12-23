@@ -8,6 +8,7 @@ import type {
 } from "@myakiba/contracts/vocabulary/schema";
 import { Result } from "better-result";
 import { command, query } from "@/domain/kernel";
+import { isAnyOf } from "@/lib/is-any-of";
 
 export const VOCABULARY_LIMIT = 500;
 
@@ -18,6 +19,8 @@ type CollectionShop = {
   readonly lastUsedAt: Date;
 };
 type OrderShop = { readonly shop: string; readonly uses: number; readonly lastUsedAt: Date };
+
+const idsOf = (rows: readonly { readonly id: string }[]) => rows.map(({ id }) => id);
 
 export const Vocabulary = {
   read: query(
@@ -100,37 +103,34 @@ export const Vocabulary = {
   /**
    * Renames the shop on every Order and Collection Item that has it. It locks the Orders, then
    * the items, each in id order, as an Order fill, delete and merge do, so a rename waits for
-   * them instead of deadlocking.
+   * them instead of deadlocking. It writes the rows it locked, not the shop again, since a restore
+   * may have brought back another Order from that shop.
    */
   renameShop: command(
     { action: "vocabulary.shops.rename", failure: "Failed to rename the shop" },
     async (scope, { from, to }: RenameShop) => {
       const userId = scope.viewer.userId;
       const updatedAt = new Date();
-      const renamedOrders = and(eq(order.userId, userId), inArray(order.shop, from));
-      const renamedItems = and(eq(collection.userId, userId), inArray(collection.shop, from));
-      await scope.tx
+      const orders = await scope.tx
         .select({ id: order.id })
         .from(order)
-        .where(renamedOrders)
+        .where(and(eq(order.userId, userId), inArray(order.shop, from)))
         .orderBy(asc(order.id))
         .for("no key update");
-      await scope.tx
+      const collectionItems = await scope.tx
         .select({ id: collection.id })
         .from(collection)
-        .where(renamedItems)
+        .where(and(eq(collection.userId, userId), inArray(collection.shop, from)))
         .orderBy(asc(collection.id))
         .for("no key update");
-      const orders = await scope.tx
+      await scope.tx
         .update(order)
         .set({ shop: to, updatedAt })
-        .where(renamedOrders)
-        .returning({ id: order.id });
-      const collectionItems = await scope.tx
+        .where(isAnyOf(order.id, idsOf(orders)));
+      await scope.tx
         .update(collection)
         .set({ shop: to, updatedAt })
-        .where(renamedItems)
-        .returning({ id: collection.id });
+        .where(isAnyOf(collection.id, idsOf(collectionItems)));
       const renamed: ShopUses = {
         collectionItems: collectionItems.length,
         orders: orders.length,

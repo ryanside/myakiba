@@ -248,7 +248,9 @@ export const Collection = {
     ) => {
       scope.log.set({ collection: { id: input.id } });
       const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
-      await lockCollectionItemsAfterTheirOrders(scope.tx, selected);
+      if ((await lockCollectionItemsAfterTheirOrders(scope.tx, selected)) === 0) {
+        return Result.err(new CollectionItemNotFound());
+      }
       const [existing] = await scope.tx
         .select({
           itemId: collection.itemId,

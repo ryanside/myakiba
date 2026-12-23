@@ -78,14 +78,15 @@ const goingInto = (userId: string, orderIds: readonly string[]) =>
 /**
  * Locks the Trash rows that go back into these Orders, then runs `lock`, which takes the Orders and
  * their items. A removal that commits in between adds a row this has not locked, so then it gives
- * back every lock and starts over. Once `lock` holds the items, no more can appear.
+ * back every lock and starts over. Once `lock` holds the items, no more can appear. It answers
+ * false as soon as `lock` does, which means an Order is missing.
  */
 export async function lockTrashOfOrders(
   tx: Tx,
   userId: string,
   orderIds: readonly string[],
-  lock: () => Promise<void>,
-): Promise<void> {
+  lock: () => Promise<boolean>,
+): Promise<boolean> {
   const rows = goingInto(userId, orderIds);
   for (;;) {
     await tx.execute(sql`SAVEPOINT lock_trash_of_orders`);
@@ -95,10 +96,10 @@ export async function lockTrashOfOrders(
       .where(rows)
       .orderBy(asc(trash.id))
       .for("update");
-    await lock();
+    if (!(await lock())) return false;
     if ((await tx.$count(trash, rows)) === locked.length) {
       await tx.execute(sql`RELEASE SAVEPOINT lock_trash_of_orders`);
-      return;
+      return true;
     }
     await tx.execute(sql`ROLLBACK TO SAVEPOINT lock_trash_of_orders`);
   }

@@ -504,15 +504,18 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ merge: { orderCount: input.orderIds.length } });
       const items = and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds));
-      await lockTrashOfOrders(scope.tx, userId, input.orderIds, async () => {
-        await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+      const locked = await lockTrashOfOrders(scope.tx, userId, input.orderIds, async () => {
+        const orders = await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+        if (!foundAll(input.orderIds, orders.length)) return false;
         await scope.tx
           .select({ id: collection.id })
           .from(collection)
           .where(items)
           .orderBy(asc(collection.id))
           .for("no key update");
+        return true;
       });
+      if (!locked) return Result.err(new SomeOrdersNotFound());
       await lockListMembers(
         scope.tx,
         and(eq(listMember.userId, userId), inArray(listMember.orderId, input.orderIds)),
@@ -539,14 +542,9 @@ export const Orders = {
         moved.map(({ id }) => id),
       );
 
-      const deleted = await scope.tx
+      await scope.tx
         .delete(order)
-        .where(and(eq(order.userId, userId), inArray(order.id, input.orderIds)))
-        .returning({ id: order.id });
-      if (!foundAll(input.orderIds, deleted.length)) {
-        return Result.err(new SomeOrdersNotFound());
-      }
-
+        .where(and(eq(order.userId, userId), inArray(order.id, input.orderIds)));
       return Result.ok("Orders merged successfully" as const);
     },
   ),
@@ -563,12 +561,15 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ split: { itemCount: input.collectionIds.length } });
       const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
-      await scope.tx
+      const locked = await scope.tx
         .select({ id: collection.id })
         .from(collection)
         .where(items)
         .orderBy(asc(collection.id))
         .for("no key update");
+      if (!foundAll(input.collectionIds, locked.length)) {
+        return Result.err(new OrderItemsNotFound());
+      }
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -578,19 +579,8 @@ export const Orders = {
           "Inserting the split order returned no row, so orders.split has no order to move items into",
         );
 
-      const moved = await scope.tx
-        .update(collection)
-        .set({ orderId: inserted.id })
-        .where(items)
-        .returning({ id: collection.id });
-      if (!foundAll(input.collectionIds, moved.length)) {
-        return Result.err(new OrderItemsNotFound());
-      }
-
-      await advanceOrderReleaseDatesForCollectionItems(
-        scope.tx,
-        moved.map(({ id }) => id),
-      );
+      await scope.tx.update(collection).set({ orderId: inserted.id }).where(items);
+      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
 
       return Result.ok("Items split successfully" as const);
     },
@@ -628,25 +618,17 @@ export const Orders = {
           ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
           : undefined,
       );
-      await scope.tx
+      const locked = await scope.tx
         .select({ id: collection.id })
         .from(collection)
         .where(movable)
         .orderBy(asc(collection.id))
         .for("no key update");
-      const moved = await scope.tx
-        .update(collection)
-        .set({ orderId: input.targetOrderId })
-        .where(movable)
-        .returning({ id: collection.id });
-      if (!foundAll(input.collectionIds, moved.length)) {
+      if (!foundAll(input.collectionIds, locked.length)) {
         return Result.err(new OrderItemsNotFound());
       }
-
-      await advanceOrderReleaseDatesForCollectionItems(
-        scope.tx,
-        moved.map(({ id }) => id),
-      );
+      await scope.tx.update(collection).set({ orderId: input.targetOrderId }).where(movable);
+      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
       return Result.ok("Items moved successfully" as const);
     },
   ),

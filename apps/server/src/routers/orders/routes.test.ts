@@ -258,7 +258,7 @@ const foreignIdWrites = [
     "POST",
     "/merge",
     { orderIds: ["order-3"], newOrder, cascadeOptions: [] },
-    "Order items not found",
+    "One or more orders not found",
   ],
   [
     "split an own and another user's item",
@@ -440,7 +440,7 @@ const emptyListWrites = [
     "POST",
     "/merge",
     { orderIds: [], newOrder, cascadeOptions: [] },
-    "Order items not found",
+    "One or more orders not found",
   ],
   [
     "split",
