@@ -18,7 +18,7 @@ export function Collection() {
             title: "Browse your collection the way you want",
           },
           {
-            cube: "Wishlist",
+            cube: "Collection",
             Demo: ScoreCloseupDemo,
             title: "Edit details in place",
             caption: "Prices, scores, counts, releases, shops and dates.",
