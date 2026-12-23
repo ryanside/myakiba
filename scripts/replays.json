@@ -7025,7 +7025,20 @@
       "bug": "An Order Item write that failed put its Order back as it was before the write, so a fee saved meanwhile went back to its old amount until the refetch.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
       "fixed": [
-        "an Order write on the orders page > an Order Item write that fails leaves the fee saved meanwhile in the row"
+        "a removal of an Order Item that fails > keeps a fee saved meanwhile, before the Order is read again"
+      ]
+    },
+    {
+      "fix": "c17776baa15666d88a88f4487ce739e53dcced42",
+      "bug": "A failed Order Item removal or price edit changed back a total and a count that a read had replaced since, and a failed delete put back an Order that another delete had removed.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > two deletes that fail put both Orders back where they were",
+        "an Order write on the orders page > a delete that fails leaves out an Order that another delete removed meanwhile",
+        "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a removal of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it"
       ]
     },
     {

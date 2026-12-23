@@ -36,6 +36,7 @@ const showsCap = (max: number): string => ` (max ${max.toLocaleString("en-US")})
 
 export function OrdersActionBar({
   selectedOrderIds,
+  filteredOutOrderCount,
   selectedItems,
   onClearOrderSelection,
   onClearSelection,
@@ -55,6 +56,8 @@ export function OrdersActionBar({
   isFillingItems,
 }: {
   readonly selectedOrderIds: ReadonlySet<string>;
+  /** How many of the selected Orders the page's filters leave out of the list. */
+  readonly filteredOutOrderCount: number;
   readonly selectedItems: {
     readonly collectionIds: ReadonlySet<string>;
     readonly orderIds: ReadonlySet<string>;
@@ -107,6 +110,8 @@ export function OrdersActionBar({
     >
       <ActionBarSelection className="border-none">
         {selectionParts.join(", ")} selected
+        {filteredOutOrderCount > 0 &&
+          ` · ${filteredOutOrderCount.toLocaleString("en-US")} ${selectedItemCount > 0 ? "orders " : ""}filtered out`}
       </ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>

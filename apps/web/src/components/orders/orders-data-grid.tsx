@@ -144,6 +144,12 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
+  // A delete or a merge takes its own Orders off the list before it saves. No filter hides those.
+  const showsEveryMatch = !(isPending || isDeletingOrders || isMerging);
+  const filteredOutOrderCount = useMemo(
+    () => (showsEveryMatch ? selectedOrderIds.difference(new Set(ids)).size : 0),
+    [showsEveryMatch, selectedOrderIds, ids],
+  );
 
   const deleteOrders = useCallback(
     async (orderIds: ReadonlySet<string>): Saving => {
@@ -327,6 +333,7 @@ export default function OrdersDataGrid() {
       />
       <OrdersActionBar
         selectedOrderIds={selectedOrderIds}
+        filteredOutOrderCount={filteredOutOrderCount}
         selectedItems={selectedItems}
         onClearOrderSelection={() => setOrderSelection({})}
         onClearSelection={() => {

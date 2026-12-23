@@ -123,6 +123,19 @@ describe("the selection footer counts every selected row, not only the page's", 
     expect(ordersFooter()).toBe("60 orders");
   });
 
+  test("on the Orders page past the most Orders a list holds", async () => {
+    const rows = ids("od", 3).map((orderId) => ({ ...order, orderId, title: orderId }));
+    stubFetch(async (request) => {
+      const answered = answerOrders(new URL(request.url), rows);
+      return Response.json({ ...(await answered.json()), totalCount: 20_003 });
+    });
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    expect(ordersFooter()).toBe("First 3 of 20,003 orders");
+    await select(user, "od-00");
+    expect(ordersFooter()).toBe("1 selected · First 3 of 20,003 orders");
+  });
+
   test("in an Order's items", async () => {
     const items = ids("co", 14).map((id): OrderItem => {
       const {
@@ -177,7 +190,31 @@ describe("the selection footer keeps counting rows a search hides", () => {
     await select(user, "od-00", "od-01", "od-02");
     await user.type(screen.getByRole("textbox", { name: "Search Orders" }), "od-00");
     await waitFor(() => expect(isShown("od-01")).toBe(false));
-    expect(actionBar()).toContain("3 orders selected");
+    expect(actionBar()).toContain("3 orders selected · 2 filtered out");
     expect(ordersFooter()).toBe("3 selected · 1 order");
+
+    await user.clear(screen.getByRole("textbox", { name: "Search Orders" }));
+    await waitFor(() => expect(isShown("od-01")).toBe(true));
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
+  test("on the Orders page, but calls no Order filtered out while its delete saves", async () => {
+    const rows = ids("od", 3).map((orderId) => ({ ...order, orderId, title: orderId }));
+    const deleted = Promise.withResolvers<Response>();
+    stubFetch((request) =>
+      request.method === "DELETE" ? deleted.promise : answerOrders(new URL(request.url), rows),
+    );
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    await select(user, "od-00", "od-01");
+    await user.click(screen.getByRole("button", { name: "Delete Orders" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(isShown("od-01")).toBe(false));
+    // The open dialog hides the bar from the accessibility tree, not from sight.
+    const bar = screen.getByRole("toolbar", { hidden: true });
+    expect(bar.textContent).toContain("2 orders selected");
+    expect(bar.textContent).not.toContain("filtered out");
+    deleted.resolve(new Response("Failed", { status: 500 }));
+    await waitFor(() => expect(isShown("od-01")).toBe(true));
   });
 });

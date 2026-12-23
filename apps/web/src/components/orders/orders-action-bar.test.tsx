@@ -44,6 +44,7 @@ function renderBar(initial: { readonly orders: readonly string[]; readonly items
         <p aria-label="selection">{[...orders, ...items.keys()].join(",")}</p>
         <OrdersActionBar
           selectedOrderIds={orders}
+          filteredOutOrderCount={0}
           selectedItems={{
             collectionIds: new Set(items.keys()),
             orderIds: new Set(items.values()),
