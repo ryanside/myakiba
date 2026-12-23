@@ -76,31 +76,16 @@
   }
 
   .home-hero-app {
-    container-type: inline-size;
     margin-top: clamp(2.25rem, 6vh, 4.5rem);
-    aspect-ratio: 1440 / 906;
   }
 
-  /* At rest the window stands whole beside the wall: it starts past the app's sidebar and stops after
-     the dashboard's second column. As the wall swings aside it opens to the page's width. The screen
-     is 1440 wide, its sidebar 224 and what shows at rest 846. */
+  /* At rest the window is small enough for the dashboard's first three totals and its first two
+     columns to stand clear of the wall. It grows to the page's width as the wall swings aside. */
   .home-hero-app > .home-window {
-    --rest: 0.77;
-    --open: var(--uncovered, 0);
-    --size: calc(var(--rest) + (1 - var(--rest)) * var(--open));
-    --screen: calc(100cqw - 14px);
+    --rest: 0.7;
 
-    position: absolute;
-    contain: layout paint;
-    width: calc(var(--screen) * var(--size) * (846 + 594 * var(--open)) / 1440 + 14px);
-    height: calc(var(--screen) * var(--size) * 900 / 1440 + 14px);
-
-    & > * {
-      width: var(--screen);
-      transform: translateX(calc(var(--screen) * var(--size) * -224 / 1440 * (1 - var(--open))))
-        scale(var(--size));
-      transform-origin: 0 0;
-    }
+    scale: calc(var(--rest) + (1 - var(--rest)) * var(--uncovered, 0));
+    transform-origin: 0 0;
   }
 
   .home-hero-wall {
@@ -125,20 +110,7 @@
   }
 
   .home-hero-app > .home-window {
-    --rest: 0.83;
-  }
-}
-
-/* A tall screen's wall comes further left, and a wide one's leaves more room. */
-@media (width >= 1600px) {
-  .home-hero-app > .home-window {
-    --rest: 0.8;
-  }
-}
-
-@media (width >= 1600px) and (aspect-ratio >= 17 / 10) {
-  .home-hero-app > .home-window {
-    --rest: 0.9;
+    --rest: 0.76;
   }
 }
 
