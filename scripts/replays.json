@@ -7211,6 +7211,14 @@
         "a masonry gallery reloaded at 5000 px shows the same tile at the window's top",
         "a masonry gallery reloaded at 40000 px shows the same tile at the window's top"
       ]
+    },
+    {
+      "fix": "5c143512ecc00551717a558c5e146806d1d9c3f0",
+      "bug": "In Safari, a reload whose stylesheet came after the gallery showed another tile, because the gallery gave up its place when its width changed.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "a masonry gallery that shows before its stylesheet applies comes back to the same tile after"
+      ]
     }
   ],
   "lint": [
