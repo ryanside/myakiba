@@ -1,6 +1,23 @@
+import { useRouter } from "@tanstack/react-router";
 import { defaultRangeExtractor, useWindowVirtualizer, windowScroll } from "@tanstack/react-virtual";
 import type { Range, VirtualItem } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  entryKeyOf,
+  isPlaceSettled,
+  saveRowPlace,
+  settlePlace,
+  useStartingPlace,
+} from "@/hooks/scroll-place";
+import type { StartingPlace } from "@/hooks/scroll-place";
 
 /** Rows mounted past each edge of the window, so a fast scroll and the Tab key find them there. */
 const OVERSCAN = 8;
@@ -18,7 +35,7 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
 /** What a list measured, kept so a page opened with Back is as tall as it was. */
 export class RowHeights {
   /** The list's width, for a layout that depends on it. */
-  width = 0;
+  width: number | undefined;
   #layout = "";
   #byKey = new Map<string, number>();
 
@@ -42,6 +59,9 @@ const heightOfElement = (element: HTMLElement): number => element.getBoundingCli
  * Mounts only the rows near the window, which is the page's one scroller. Spacers stand in for
  * the rest, so the page keeps its full height. The last row clicked or focused stays mounted
  * wherever the page scrolls, because it may hold an unsaved edit, the focus or an open popover.
+ *
+ * It first shows no rows, only their height as `spaceAfter`, so the window can go to its place
+ * before a row is measured. A row measured while the window stands elsewhere moves the page.
  */
 export function useWindowRows({
   keys,
@@ -52,6 +72,7 @@ export function useWindowRows({
   rowOf,
   heightIn = heightOfElement,
   topOf,
+  isLaidOut = true,
 }: {
   readonly keys: readonly string[];
   readonly layout: string;
@@ -64,9 +85,21 @@ export function useWindowRows({
   readonly heightIn?: (element: HTMLElement) => number;
   /** Where the first row starts in the window. */
   readonly topOf: () => number | undefined;
+  /** False until the list knows its layout. */
+  readonly isLaidOut?: boolean;
 }) {
   const heightByKey = heights.of(layout);
-  const [scrollMargin, setScrollMargin] = useState(0);
+  /** Where the first row starts in the page. Unknown until the window is at its place. */
+  const [listTop, setListTop] = useState<number>();
+  const isPlaced = listTop !== undefined;
+  const scrollMargin = listTop ?? 0;
+  const router = useRouter();
+  // Read before the list replaces its skeleton, which can scroll the window.
+  const place = useRef<StartingPlace | "reached" | null>(null);
+  /** Where the window stood when the list last put it at its place. */
+  const stoodAt = useRef<number | null>(null);
+  const readPlace = useStartingPlace();
+  place.current ??= readPlace();
   const heldKey = useRef<string | null>(null);
   const indexByKey = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
 
@@ -100,12 +133,14 @@ export function useWindowRows({
   }, []);
 
   const scrollToFn = useCallback<typeof windowScroll>((offset, options, instance) => {
+    const before = window.scrollY;
     if (options.adjustments === undefined) windowScroll(offset, options, instance);
     // A row above the window that turns out taller or shorter moves the page by the difference,
     // so the rows on screen stay where they are. The library would move it from where the last
     // scroll event left it, which undoes a jump made since. Safari animates a scroll made with
     // a key, and moving the page then stops it short of where it was going.
     else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
+    if (stoodAt.current !== null) stoodAt.current += window.scrollY - before;
   }, []);
   const measuredHeight = (element: HTMLElement): number => {
     const key = keys[Number(element.dataset["index"])];
@@ -115,6 +150,8 @@ export function useWindowRows({
     return height;
   };
   const virtualizer = useWindowVirtualizer<HTMLElement, string>({
+    // It takes its offset from the window when it starts.
+    enabled: isPlaced,
     count: keys.length,
     getItemKey: useCallback((index: number) => keys[index] ?? String(index), [keys]),
     estimateSize: (index) => heightOf(keys[index]),
@@ -125,10 +162,51 @@ export function useWindowRows({
     scrollToFn,
   });
 
+  const measuredTop = useRef(0);
   const measureTop = useCallback(() => {
-    const top = topOf();
-    if (top !== undefined) setScrollMargin(Math.round(top + window.scrollY));
+    measuredTop.current = Math.round((topOf() ?? 0) + window.scrollY);
+    setListTop(measuredTop.current);
   }, [topOf]);
+  const heightOfFirst = (count: number): number =>
+    keys.slice(0, count).reduce((height, key) => height + heightOf(key), 0);
+  const goToPlace = useEffectEvent(() => {
+    if (place.current === null || place.current === "reached") return;
+    const { top, inRows } = place.current;
+    if (inRows?.layout === layout) {
+      const { row, untilNext } = inRows;
+      // The row can be shorter until it loads.
+      const intoRow = Math.max(0, heightOf(keys[row]) - untilNext);
+      window.scrollTo({ top: measuredTop.current + heightOfFirst(row) + intoRow });
+      return;
+    }
+    window.scrollTo({ top });
+    if (isPlaceSettled()) return;
+    // The heights known now say which row that is. Rows measured above it later must not move it.
+    const intoList = window.scrollY - measuredTop.current;
+    let end = 0;
+    const row = keys.findIndex((key) => (end += heightOf(key)) > intoList);
+    if (intoList < 0 || row === -1) return;
+    place.current = { top, inRows: { layout, row, untilNext: end - intoList } };
+  });
+  useLayoutEffect(() => {
+    if (!isLaidOut || isPlaced) return;
+    measureTop();
+    goToPlace();
+  }, [isLaidOut, isPlaced, measureTop]);
+  useEffect(() => {
+    if (!isPlaced) return;
+    const savePlace = () => {
+      const top = window.scrollY;
+      // Read where the rows show. In WebKit they stand off their layout while a wheel turns.
+      const row = virtualizer.getVirtualItems().find(({ end }) => end > top);
+      // Above the list, a pixel is the same place.
+      if (!row || top < scrollMargin) return;
+      const entry = entryKeyOf(router.latestLocation);
+      saveRowPlace({ entry, layout, row: row.index, untilNext: row.end - top });
+    };
+    window.addEventListener("pagehide", savePlace);
+    return () => window.removeEventListener("pagehide", savePlace);
+  }, [isPlaced, virtualizer, router, layout, scrollMargin]);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(measureTop);
     observer.observe(document.body);
@@ -147,11 +225,27 @@ export function useWindowRows({
   useLayoutEffect(() => {
     if (measuredLayout.current === layout) return;
     measuredLayout.current = layout;
+    if (stoodAt.current !== null) place.current = "reached";
     virtualizer.measure();
     remeasure();
   }, [virtualizer, remeasure, layout]);
 
   const mounted = virtualizer.getVirtualItems();
+  const showsRows = mounted.length > 0;
+  // The list stays at its place while its first rows load, since a row's skeleton has another
+  // height. It stops when the collector acts or anything else scrolls the window.
+  useLayoutEffect(() => {
+    if (!showsRows || place.current === "reached") return;
+    // The router can put the window back at the old pixel after the list shows.
+    const own = [stoodAt.current ?? window.scrollY, place.current?.top ?? 0];
+    const isMoved = own.every((y) => Math.abs(window.scrollY - y) > 1);
+    if (!isMoved && (stoodAt.current === null || !isPlaceSettled())) goToPlace();
+    stoodAt.current = window.scrollY;
+    if (!isMoved && !isPlaceSettled()) return;
+    settlePlace();
+    place.current = "reached";
+  });
+
   /**
    * The height of the unmounted rows before `item`. Rows next to each other have none by their
    * index, since their sums can differ by a rounding error, and CSS drops a height below 0.
@@ -168,12 +262,15 @@ export function useWindowRows({
     spaceBefore: spaceBefore(item, mounted[position - 1]),
   }));
   const last = mounted.at(-1);
-  const isEndMounted = last?.index === keys.length - 1;
+  const spaceAfter = (): number => {
+    if (!isPlaced) return heightOfFirst(keys.length);
+    if (last?.index === keys.length - 1) return 0;
+    return virtualizer.getTotalSize() + scrollMargin - (last?.end ?? scrollMargin);
+  };
   return {
     rows,
-    spaceAfter: isEndMounted
-      ? 0
-      : virtualizer.getTotalSize() + scrollMargin - (last?.end ?? scrollMargin),
+    showsRows,
+    spaceAfter: spaceAfter(),
     firstShown: virtualizer.range?.startIndex ?? 0,
     lastShown: virtualizer.range?.endIndex ?? 0,
     measure: virtualizer.measureElement,

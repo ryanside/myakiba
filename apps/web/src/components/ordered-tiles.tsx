@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
-import { useReadAhead, useRow } from "@/data/ordered-list";
+import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
@@ -58,7 +58,8 @@ export function OrderedTiles<Row>({
   failure,
 }: OrderedTilesProps<Row>): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
-  const width = useWidth(gridRef, heights);
+  const laidOutWidth = useWidth(gridRef, heights);
+  const width = laidOutWidth ?? 0;
   const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
   const shownWidth = (width - gap.x * (columns - 1)) / columns;
   const perLine = arrangement === "masonry" ? columns * MASONRY_COLUMN : columns;
@@ -70,22 +71,24 @@ export function OrderedTiles<Row>({
     () => new Map(ids.map((id, index) => [id, Math.floor(index / perLine)])),
     [ids, perLine],
   );
-  const { rows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } = useWindowRows({
-    keys: lines,
-    layout: `${arrangement}:${columns}:${tileWidth}:${width}`,
-    heights,
-    estimatedHeight:
-      (arrangement === "masonry" ? MASONRY_COLUMN : 1) * (estimateTileHeight(shownWidth) + gap.y),
-    overscan: arrangement === "masonry" ? 1 : 2,
-    rowOf: lineOf,
-    heightIn: heightOfLine,
-    topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
-  });
+  const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } =
+    useWindowRows({
+      keys: lines,
+      layout: `${arrangement}:${columns}:${tileWidth}:${width}`,
+      heights,
+      estimatedHeight:
+        (arrangement === "masonry" ? MASONRY_COLUMN : 1) * (estimateTileHeight(shownWidth) + gap.y),
+      overscan: arrangement === "masonry" ? 1 : 2,
+      rowOf: lineOf,
+      heightIn: heightOfLine,
+      topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
+      isLaidOut: laidOutWidth !== undefined,
+    });
   const painted = useRef(false);
   useEffect(() => {
-    painted.current = true;
-  }, []);
-  useReadAhead(read, ids, firstShown * perLine, (lastShown + 1) * perLine - 1);
+    painted.current = showsRows;
+  }, [showsRows]);
+  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown * perLine, (lastShown + 1) * perLine - 1);
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
@@ -101,7 +104,7 @@ export function OrderedTiles<Row>({
       className={cn("[overflow-anchor:none]", arrangement === "lines" && "grid")}
       style={{
         columnGap: gap.x,
-        paddingTop: rows[0]?.spaceBefore ?? 0,
+        paddingTop: rows[0]?.spaceBefore ?? spaceAfter,
         ...(arrangement === "lines"
           ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
           : { columnWidth: tileWidth }),
@@ -144,7 +147,10 @@ export function OrderedTiles<Row>({
 }
 
 /** The grid's width. The one last seen is kept, so a page opened with Back lays out at once. */
-function useWidth(gridRef: RefObject<HTMLDivElement | null>, heights: RowHeights): number {
+function useWidth(
+  gridRef: RefObject<HTMLDivElement | null>,
+  heights: RowHeights,
+): number | undefined {
   const [width, setWidth] = useState(heights.width);
   useLayoutEffect(() => {
     const grid = gridRef.current;
