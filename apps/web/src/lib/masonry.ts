@@ -356,9 +356,11 @@ export class Masonry {
       // Placed upward, the columns end at different heights. That stays out of sight until the
       // gallery's top comes into the window.
       if (highest === lowest ? highest === 0 : this.#window.top > Math.max(0, lowest)) return;
+      // What the window shows above the gallery stays still, so only the tiles move then.
+      const isAboveShown = this.#window.top <= 0;
       this.#move(
         this.#tops.map((top) => -top),
-        -Math.round((highest + lowest) / 2),
+        isAboveShown ? 0 : -Math.round((highest + lowest) / 2),
       );
       return;
     }
