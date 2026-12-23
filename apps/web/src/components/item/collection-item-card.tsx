@@ -32,6 +32,7 @@ import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
 
 export function CollectionItemCard({
+  label,
   collectionItem,
   item,
   externalId,
@@ -46,6 +47,8 @@ export function CollectionItemCard({
   isOrderActionPending,
   className,
 }: {
+  /** Tells this card from the Item's others. */
+  readonly label?: string;
   readonly collectionItem: ItemCollectionEntry | null;
   readonly item: ItemDetail | undefined;
   readonly externalId: number;
@@ -123,7 +126,12 @@ export function CollectionItemCard({
   );
 
   return (
-    <div className={cn("flex flex-col gap-5", className)} aria-busy={!collectionItem}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn("flex flex-col gap-5", className)}
+      aria-busy={!collectionItem}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           {collectionItem ? (

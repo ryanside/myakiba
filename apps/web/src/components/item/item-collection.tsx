@@ -72,6 +72,11 @@ export function ItemCollection({
             {collectionRows.map((collectionItem, index) => (
               <CollectionItemCard
                 key={collectionItem?.id ?? "loading-collection-item"}
+                label={
+                  collectionItem
+                    ? `Collection item ${index + 1} of ${collectionItems.length}`
+                    : undefined
+                }
                 collectionItem={collectionItem}
                 item={item}
                 externalId={externalId}
