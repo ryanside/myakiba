@@ -34,7 +34,7 @@ import { SelectCell } from "../cells/select-cell";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { InlineReleaseCell } from "../cells/inline-release-cell";
 import { withOrderItemPending } from "./order-pending-context";
-import { cellHoldingItsEdit } from "@/components/data-table/row-pending";
+import { editableCell } from "@/components/data-table/row-pending";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
@@ -157,7 +157,7 @@ export function createOrderItemSubColumns({
   locale,
   dateFormat,
 }: OrderItemSubColumnsParams): ColumnDef<OrderItem>[] {
-  const editItem = cellHoldingItsEdit(withOrderItemPending, (item, field, value) =>
+  const editItem = editableCell(withOrderItemPending, (item, field, value) =>
     onEditItem(orderId, { id: item.id, [field]: value }),
   );
 

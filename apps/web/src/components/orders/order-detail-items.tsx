@@ -14,6 +14,7 @@ import type { SortableColumn } from "@/components/ui/sort-combobox";
 import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
 import type { Saving } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { useWaitingMoves } from "@/data/manual-order";
 import { NO_IDS, useEveryId } from "@/data/ordered-list";
 import {
@@ -112,6 +113,7 @@ export function OrderDetailItems({
     onSortingChange: setSorting,
   });
   const read = useMemo(() => orderItemRowRead(orderId), [orderId]);
+  const withWaitingEdits = useWaitingItemEdits();
 
   return (
     <section className="flex flex-col gap-3" aria-busy={order === undefined}>
@@ -172,6 +174,7 @@ export function OrderDetailItems({
                   <DataGridOrderedTable
                     ids={ids}
                     read={read}
+                    showRow={withWaitingEdits}
                     heights={view.heights}
                     rowHeight={49}
                     failure={ORDER_ITEM_ROW_FAILED}

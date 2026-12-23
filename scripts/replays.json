@@ -7027,7 +7027,9 @@
       "fixed": [
         "an Order write on the orders page > a list read that began before an edit saved leaves the saved edit in its row",
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, before the Order is read again"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "c1ba9edbae547c5c4bf05fc59f1e322dcba6b320",
@@ -7064,7 +7066,9 @@
         "a price edit of an Order Item while another write of it saves > both fail in order: the saved price is back",
         "a price edit of an Order Item while another write of it saves > both fail after the list was read between them: the total is the server's",
         "a price edit of an Order Item while another write of it saves > both fail after only the items were read between them: the total follows the price"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
@@ -7112,7 +7116,9 @@
         "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
         "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
         "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
@@ -7243,6 +7249,27 @@
       "test": "apps/web/src/components/masonry-place.test.tsx",
       "fixed": [
         "a masonry gallery that shows before its stylesheet applies comes back to the same tile after"
+      ]
+    },
+    {
+      "fix": "0dd7fe21af86713dd958f6154fefe9580a50447a",
+      "bug": "A search, a sort or a page opened while an item edit saved read the old item, and the page showed its old value until the save answered.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a price edit that saves after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that saves after the old price was read again > shows in cards of a search",
+        "a price edit that saves after the old price was read again > shows in the gallery of a search",
+        "a price edit that saves after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that saves after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that saves after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that saves after the old price was read again > shows on the Item's page, opened while it saves",
+        "a price edit that fails after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that fails after the old price was read again > shows in cards of a search",
+        "a price edit that fails after the old price was read again > shows in the gallery of a search",
+        "a price edit that fails after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that fails after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that fails after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that fails after the old price was read again > shows on the Item's page, opened while it saves"
       ]
     }
   ],

@@ -23,6 +23,7 @@ import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
@@ -65,6 +66,7 @@ export function CollectionCardGrid({
   readonly locale: string;
   readonly isLoading: boolean;
 }): React.JSX.Element {
+  const withWaitingEdits = useWaitingItemEdits();
   if (isLoading) {
     return (
       <div
@@ -91,6 +93,7 @@ export function CollectionCardGrid({
     <OrderedTiles
       ids={ids}
       read={collection.row}
+      showRow={withWaitingEdits}
       heights={heights}
       tileWidth={cardWidth}
       gap={CARD_GAP}

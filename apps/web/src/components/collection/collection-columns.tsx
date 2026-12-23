@@ -32,7 +32,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
 import CollectionItemForm from "./collection-item-form";
 import { withCollectionPending } from "./collection-pending-context";
-import { cellHoldingItsEdit } from "@/components/data-table/row-pending";
+import { editableCell } from "@/components/data-table/row-pending";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { PopoverRatingCell } from "../cells/popover-rating-cell";
@@ -215,7 +215,7 @@ export function createCollectionColumns({
   locale,
   dateFormat,
 }: CollectionColumnsParams): ColumnDef<CollectionItem>[] {
-  const editItem = cellHoldingItsEdit(withCollectionPending, (item, field, value) =>
+  const editItem = editableCell(withCollectionPending, (item, field, value) =>
     onEditCollectionItem({ id: item.id, [field]: value }),
   );
 
