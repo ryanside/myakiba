@@ -1,59 +1,73 @@
 import { sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
+import { blend, glowing, mainInk } from "./ink";
 import type { Hall } from "./layout";
-import { Print } from "./print";
-import { lightSheet } from "./shapes";
+import { lit, poolLight, strongest } from "./light";
+import type { Pool, Rgb } from "./light";
+import { readable } from "./shapes";
 
-const LEVELS = 5;
+/** The part of a patch, from this strength on, that takes the colour of the screen's picture. */
+const CORE = 0.45;
+/** How quickly a patch follows its screen, for each time it is drawn. */
+const FOLLOW = 0.12;
 
-/** The light of the screens on the polished floor in front of them. */
+type Patch = {
+  readonly core: HTMLCanvasElement;
+  readonly tint: Pen;
+  readonly left: number;
+  ink: Rgb | undefined;
+};
+
+/** The light of the machines on the polished floor: one patch for each, in its own colour. The
+    patches are drawn once, and only their hearts are coloured anew as the games go on. */
 export class Floor {
   readonly #pen: Pen;
-  readonly #polish: HTMLCanvasElement;
-  readonly #haze = new Print(3, 3);
-  readonly #streaks = new Print(9, 5);
-  readonly #strength: number;
+  readonly #still: HTMLCanvasElement;
+  readonly #patches: readonly Patch[];
+  readonly #glimpse = readable(9, 9);
 
-  constructor({ width, height, base }: Hall, strength: number) {
+  constructor({ width, height, base }: Hall, cover: number, pools: readonly Pool[]) {
     const depth = height - base;
+    const { light, ink } = poolLight(pools);
     this.#pen = sheet(width, depth);
-    this.#polish = lightSheet(
-      width,
-      depth,
-      "#000000",
-      (_, y) => Math.min(1, (y + 2) / 6) * (1 - y / depth) ** 0.8,
-      LEVELS,
-    );
-    this.#strength = strength;
+    this.#still = lit(width, depth, { light, ink, cover, stops: 2 });
+    this.#patches = pools.map((pool, i) => {
+      const left = Math.floor((pool.x - pool.across) / 8) * 8;
+      const wide = Math.ceil(pool.across * 2) + 8;
+      const core = lit(wide, depth, {
+        light: (x, y) =>
+          strongest(pools, x + left, y) === i ? (light(x + left, y) - CORE) / (1 - CORE) : 0,
+        ink: () => [255, 255, 255],
+        cover: 1,
+      });
+      return { core, tint: sheet(wide, depth), left, ink: undefined };
+    });
   }
 
-  begin(): void {
-    const { canvas } = this.#pen;
-    this.#pen.globalCompositeOperation = "source-over";
-    this.#pen.clearRect(0, 0, canvas.width, canvas.height);
-  }
-
-  /** Lays one screen on the floor, upside down and pulled long. */
-  add(screen: HTMLCanvasElement, lamp: string, middle: number, spread = 1): void {
-    const pen = this.#pen;
-    const { height } = pen.canvas;
-    pen.save();
-    pen.scale(1, -1);
-    pen.imageSmoothingEnabled = true;
-    pen.globalCompositeOperation = "lighter";
-    for (const [print, half, share] of [
-      [this.#haze, 52 * spread, 0.62],
-      [this.#streaks, 23 * spread, 0.62],
-    ] as const) {
-      pen.globalAlpha = Math.min(1, share * this.#strength);
-      pen.drawImage(print.take(screen, lamp), middle - half, -height, half * 2, height);
-    }
-    pen.restore();
+  /** Colours the heart of patch `i` by what `screen` shows now. */
+  follow(i: number, screen: HTMLCanvasElement): void {
+    const patch = this.#patches[i];
+    if (!patch) return;
+    const { canvas } = this.#glimpse;
+    this.#glimpse.drawImage(screen, 0, 0, canvas.width, canvas.height);
+    const seen = mainInk(this.#glimpse.getImageData(0, 0, canvas.width, canvas.height).data);
+    if (seen) patch.ink = patch.ink ? blend(patch.ink, seen, FOLLOW) : seen;
   }
 
   draw(to: Pen, y: number): void {
-    this.#pen.globalCompositeOperation = "destination-in";
-    this.#pen.drawImage(this.#polish, 0, 0);
-    to.drawImage(this.#pen.canvas, 0, y);
+    const pen = this.#pen;
+    pen.globalCompositeOperation = "copy";
+    pen.drawImage(this.#still, 0, 0);
+    pen.globalCompositeOperation = "source-atop";
+    for (const { core, tint, left, ink } of this.#patches) {
+      if (!ink) continue;
+      tint.globalCompositeOperation = "copy";
+      tint.drawImage(core, 0, 0);
+      tint.globalCompositeOperation = "source-in";
+      tint.fillStyle = `rgb(${glowing(ink).map(Math.round).join(" ")})`;
+      tint.fillRect(0, 0, tint.canvas.width, tint.canvas.height);
+      pen.drawImage(tint.canvas, left, 0);
+    }
+    to.drawImage(pen.canvas, 0, y);
   }
 }

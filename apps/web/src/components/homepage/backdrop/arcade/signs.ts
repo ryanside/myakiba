@@ -1,9 +1,10 @@
+import { hex } from "../crossing/sprite";
 import { box, stamp } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Hall } from "./layout";
+import { shine } from "./light";
 import { mix } from "./palette";
 import type { Palette } from "./palette";
-import { lightSheet } from "./shapes";
 
 /* ハイスコア, high score, and 音楽ゲーム, music games, both written downwards. Cut from DotGothic16. */
 const HIGH_SCORE = [
@@ -178,17 +179,26 @@ const ROOM = SIGN.width + 12;
 /** How far a sign hangs below the end of the ceiling. */
 const DROP = 10;
 
-const HALO = 20;
+const HALO = 24;
 
 /** The light a sign leaves on the wall around it. */
 function drawHalo(pen: Pen, color: string, x: number, y: number) {
-  const [w, h] = [SIGN.width + HALO * 2, SIGN.height + HALO * 2];
-  const light = lightSheet(w, h, color, (dx, dy) => {
-    const across = Math.max(HALO - dx, dx - (w - HALO), 0);
-    const down = Math.max(HALO - dy, dy - (h - HALO), 0);
-    return 0.4 * Math.max(0, 1 - Math.hypot(across, down) / HALO) ** 1.6;
-  });
-  pen.drawImage(light, x - HALO, y - HALO);
+  const [width, height] = [SIGN.width + HALO * 2, SIGN.height + HALO * 2];
+  const ink = hex(color);
+  shine(
+    pen,
+    { x: x - HALO, y: y - HALO, width, height },
+    {
+      light: (dx, dy) => {
+        const across = Math.max(HALO - dx, dx - (width - HALO), 0);
+        const down = Math.max(HALO - dy, dy - (height - HALO), 0);
+        return 1 - Math.hypot(across, down) / HALO;
+      },
+      cover: 0.5,
+      ink: () => ink,
+      stops: 2,
+    },
+  );
 }
 
 function drawSign(

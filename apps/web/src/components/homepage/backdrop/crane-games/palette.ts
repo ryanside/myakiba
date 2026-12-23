@@ -1,5 +1,6 @@
 /** The machines are white and grey. Colour belongs to the prizes, the buttons and the prize doors. */
 export type Palette = {
+  readonly dark: boolean;
   readonly ink: string;
   readonly panel: string;
   readonly panelLight: string;
@@ -9,8 +10,8 @@ export type Palette = {
   readonly postShade: string;
   readonly sign: string;
   readonly signInk: string;
-  /** The back of a lit case, from the lamp down. */
-  readonly wall: readonly [string, string, string, string];
+  /** The back of a case where its lamp doesn't reach. */
+  readonly wall: string;
   readonly side: string;
   readonly lamp: string;
   /** The prize door, which one can see through a little. */
@@ -27,11 +28,12 @@ export type Palette = {
   readonly glare: string;
   readonly tile: string;
   readonly grout: string;
-  /** How much of what stands above it the polished floor gives back. */
+  /** How much of the polished floor the light of the cases covers. */
   readonly shine: number;
 };
 
 const LIGHT: Palette = {
+  dark: false,
   ink: "#141414",
   panel: "#fafafa",
   panelLight: "#ffffff",
@@ -41,7 +43,7 @@ const LIGHT: Palette = {
   postShade: "#cfcfcf",
   sign: "#ffffff",
   signInk: "#141414",
-  wall: ["#fafafa", "#f3f3f3", "#ebebeb", "#e2e2e2"],
+  wall: "#cbcbcb",
   side: "#d9d9d9",
   lamp: "#ffffff",
   flap: "#e9e9e9",
@@ -55,10 +57,11 @@ const LIGHT: Palette = {
   glare: "rgb(255 255 255 / 0.4)",
   tile: "#ffffff",
   grout: "#e6e6e6",
-  shine: 0.32,
+  shine: 0.6,
 };
 
 const DARK: Palette = {
+  dark: true,
   ink: "#0a0a0a",
   panel: "#303030",
   panelLight: "#5c5c5c",
@@ -68,7 +71,7 @@ const DARK: Palette = {
   postShade: "#7c7c7c",
   sign: "#f6f6f6",
   signInk: "#141414",
-  wall: ["#ffffff", "#efefef", "#dadada", "#c2c2c2"],
+  wall: "#a2a2a2",
   side: "#a6a6a6",
   lamp: "#ffffff",
   flap: "#191919",
@@ -82,7 +85,7 @@ const DARK: Palette = {
   glare: "rgb(255 255 255 / 0.28)",
   tile: "#0f0f0f",
   grout: "#1b1b1b",
-  shine: 0.85,
+  shine: 0.9,
 };
 
 export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);
