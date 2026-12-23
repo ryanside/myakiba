@@ -6,7 +6,7 @@ import type { ReadTx } from "@myakiba/db/tx";
 import { DASHBOARD_CHART_MONTHS_BACK } from "@myakiba/contracts/shared/constants";
 import type { Category, OrderStatus } from "@myakiba/contracts/shared/types";
 import { getDateOnlyMonthBounds, toDateOnlyString } from "@myakiba/utils/date-only";
-import { orderPreviewImagesSql } from "@/lib/order-preview";
+import { joinedPreviewImagesSql, previewOf } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { prepared, query } from "@/domain/kernel";
 import { itemImageSql } from "@/lib/item-image-url";
@@ -86,7 +86,7 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
 /**
  * The board's Orders, each column cut on its own, so Owned Orders never push an active one off.
  * Ordered runs from the soonest release, Shipped and Owned from the latest shipped or collected,
- * and an Order without that date comes last. Every row carries its column's uncut count.
+ * and an Order without that date comes last. Every row carries the uncut count of every column.
  */
 function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
   return prepared(name, (tx) => {
@@ -104,48 +104,53 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
         .from(order)
         .where(and(eq(order.userId, sql.placeholder("userId")), onBoard)),
     );
-    const totals = tx.$with("totals").as(
-      tx
-        .select({ status: placed.status, columnTotal: count().as("column_total") })
-        .from(placed)
-        .groupBy(placed.status),
-    );
+    const totalOf = (status: OrderStatus) =>
+      sql<number>`(SELECT COUNT(*) FROM ${placed} WHERE ${placed.status} = ${status})`.mapWith(
+        Number,
+      );
     return tx
-      .with(placed, totals)
+      .with(placed)
       .select({
-        orderId: order.id,
-        title: order.title,
-        shop: order.shop,
-        status: order.status,
-        paid: order.paid,
-        releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-        orderDate: order.orderDate,
-        paymentDate: order.paymentDate,
-        shippingDate: order.shippingDate,
-        collectionDate: order.collectionDate,
-        itemImages: orderPreviewImagesSql,
-        total: orderTotal,
-        columnTotal: totals.columnTotal,
+        card: {
+          orderId: order.id,
+          title: order.title,
+          shop: order.shop,
+          status: order.status,
+          paid: order.paid,
+          releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
+          orderDate: order.orderDate,
+          paymentDate: order.paymentDate,
+          shippingDate: order.shippingDate,
+          collectionDate: order.collectionDate,
+          itemImages: joinedPreviewImagesSql,
+          total: orderTotal,
+        },
+        columnTotals: {
+          Ordered: totalOf("Ordered"),
+          Shipped: totalOf("Shipped"),
+          Owned: totalOf("Owned"),
+        },
       })
       .from(placed)
-      .innerJoin(totals, eq(totals.status, placed.status))
       .innerJoin(order, eq(order.id, placed.orderId))
       .leftJoin(collection, eq(order.id, collection.orderId))
+      .leftJoin(item, eq(collection.itemId, item.id))
       .where(lte(placed.place, KANBAN_COLUMN_LIMIT))
-      .groupBy(order.id, placed.place, totals.columnTotal)
+      .groupBy(order.id, placed.place)
       .orderBy(asc(placed.place));
   });
 }
 
-function splitColumnTotals<
-  T extends { readonly status: OrderStatus; readonly columnTotal: number },
->(rows: readonly T[]) {
-  const columnTotals = { Ordered: 0, Shipped: 0, Owned: 0 } satisfies Record<OrderStatus, number>;
-  const orders = rows.map(({ columnTotal, ...card }) => {
-    columnTotals[card.status] = columnTotal;
-    return card;
-  });
-  return { orders, columnTotals };
+function boardOf<TCard extends { readonly itemImages: readonly string[] }>(
+  rows: readonly {
+    readonly card: TCard;
+    readonly columnTotals: Readonly<Record<OrderStatus, number>>;
+  }[],
+) {
+  return {
+    orders: rows.map(({ card }) => ({ ...card, itemImages: previewOf(card.itemImages) })),
+    columnTotals: rows[0]?.columnTotals ?? { Ordered: 0, Shipped: 0, Owned: 0 },
+  };
 }
 
 const inWindow = (day: AnyPgColumn) =>
@@ -382,7 +387,7 @@ export const Dashboard = {
       return Result.ok({
         collectionStats,
         categoriesOwned,
-        ...splitColumnTotals(kanbanRows),
+        ...boardOf(kanbanRows),
         ownedOrderCount,
         ordersSummary,
         unpaidOrderCount,
@@ -446,7 +451,7 @@ export const Dashboard = {
         unpaidAmount: monthlySummary.unpaidAmount,
         shopBreakdown: shopBreakdownRows,
         costBreakdown: { items, shipping, taxes, duties, tariffs, miscFees },
-        ...splitColumnTotals(kanbanRows),
+        ...boardOf(kanbanRows),
       });
     },
   ),

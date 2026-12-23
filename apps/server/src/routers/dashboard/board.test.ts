@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, mock, setSystemTime, test } from
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
-import { order } from "@myakiba/db/schema/figure";
+import { collection, item, order } from "@myakiba/db/schema/figure";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { createTestDatabase } from "../../../test/database";
 
@@ -150,6 +150,39 @@ describe("the Overview board", () => {
     expect(board.columnTotals.Ordered).toBe(91);
     expect(await ordersPageCount("preorders", { status: "Ordered" })).toBe(91);
   });
+});
+
+test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
+  await collector("pictures", [{ id: "pictured", status: "Ordered" }]);
+  await db.insert(item).values(
+    ["a", "b", "a", "c", "d", null, "e"].map((image, index) => ({
+      id: `item-${index}`,
+      ownerId: "pictures",
+      source: "custom" as const,
+      title: `item ${index}`,
+      image: image && `https://example.com/${image}.jpg`,
+    })),
+  );
+  await db.insert(collection).values(
+    Array.from({ length: 7 }, (_, index) => ({
+      userId: "pictures",
+      itemId: `item-${index}`,
+      orderId: "pictured",
+      status: "Ordered" as const,
+      tags: [],
+      createdAt: new Date(Date.UTC(2026, 0, index + 1)),
+    })),
+  );
+
+  type Pictured = { readonly orders: readonly { readonly itemImages: readonly string[] }[] };
+  type Listed = { readonly items: readonly { readonly images: readonly string[] }[] };
+  const board = await get<Pictured>("pictures", "/dashboard");
+  const listed = await get<Listed>("pictures", "/orders");
+
+  expect(board.orders.map((card) => card.itemImages)).toEqual([
+    ["e", "d", "c", "a"].map((name) => `https://example.com/${name}.jpg`),
+  ]);
+  expect(board.orders[0]?.itemImages).toEqual([...(listed.items[0]?.images ?? [])]);
 });
 
 test("the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month", async () => {

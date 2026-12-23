@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { collection } from "@myakiba/db/schema/figure";
 import { itemImageSql } from "@/lib/item-image-url";
 
 // Order thumbnails mirror the default Order Items table order. When images repeat,
@@ -20,3 +21,13 @@ export const orderPreviewImagesSql = sql<string[]>`ARRAY(
   ) first_image
   ORDER BY first_image.created_at DESC, first_image.sort_key DESC
 )`;
+
+/**
+ * The same images for a query that already joins and groups an Order's `collection` and `item`
+ * rows, which saves a subquery per Order. They still repeat, so read them through `previewOf`.
+ */
+export const joinedPreviewImagesSql = sql<
+  string[]
+>`COALESCE(ARRAY_AGG(${itemImageSql()} ORDER BY ${collection.createdAt} DESC, ${collection.id} DESC) FILTER (WHERE ${itemImageSql()} IS NOT NULL), '{}')`;
+
+export const previewOf = (images: readonly string[]) => [...new Set(images)].slice(0, 4);
