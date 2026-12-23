@@ -154,15 +154,21 @@
 
   .home-work {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(13rem, 18vw, 19rem);
+    --rail: clamp(13rem, 18vw, 19rem);
+
+    grid-template-columns: minmax(0, 1fr) var(--rail);
     gap: clamp(1.5rem, 3vw, 4rem);
   }
 }
 
+/* As tall as the item and the index under it, and in the middle of the window. */
 .home-rail {
+  --tall: calc((var(--rail) + 0.6 * var(--home-gutter)) * 1.2 + 15.5rem);
+
   position: sticky;
-  top: 3.25rem;
-  height: calc(100dvh - 3.25rem);
+  top: max(3.25rem, 50dvh + 1.625rem - var(--tall) / 2);
+  align-self: start;
+  height: min(var(--tall), 100dvh - 3.25rem);
   margin-right: calc(-0.6 * var(--home-gutter));
 }
 
