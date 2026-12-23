@@ -7158,6 +7158,19 @@
         "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
         "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
       ]
+    },
+    {
+      "fix": "308cee2e72f69630ad7f48e22deda61176d3fd33",
+      "bug": "the board kept its own copy of each card and its own queue for each of its status, dates and Paid, so a card with two date changes waiting, then dropped on Shipped, saved the drop before the second date",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a card's changes save in the order they were made > two dates change, then the card is dropped on Shipped",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved again during its status write shows in the server's column once the write settles",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a read that lands while a card is in hand moves no card under it until it is let go",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column with its new date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card moved again after a month round trip ends in the column it was moved to last",
+        "an Overdue Order's card > says Overdue, and loses it once dropped on Shipped, before the save answers"
+      ]
     }
   ],
   "lint": [
