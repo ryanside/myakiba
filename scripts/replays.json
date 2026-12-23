@@ -7022,9 +7022,10 @@
     },
     {
       "fix": "44edd853427d4cd8415435474c9e9c2d43a485c7",
-      "bug": "An Order Item write that failed put its Order back as it was before the write, so a fee saved meanwhile went back to its old amount until the refetch.",
+      "bug": "An Order Item write that failed put its Order back as it was before the write, so a fee saved meanwhile went back to its old amount until the refetch. A list read that began before an edit saved also put the old Order back in its row.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
       "fixed": [
+        "an Order write on the orders page > a list read that began before an edit saved leaves the saved edit in its row",
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, before the Order is read again"
       ]
     },
@@ -7102,7 +7103,9 @@
         "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails",
         "a failed item edit puts back its own field alone > in the Collection table, a Shop read since the edit stays when the refetch fails",
         "a failed item edit puts back its own field alone > on an Order's page, a price read since the edit stays before the refetch answers"
-      ]
+      ],
+      "testAt": "41acfc0e025d29969e1b10401e4608855d4813d1",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at 41acfc0e0, the last commit before it."
     },
     {
       "fix": "5b0e95e192bdf7e031eb42d2c3aea39577a3a321",
