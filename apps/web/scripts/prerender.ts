@@ -153,7 +153,7 @@ const wall = filesOf("src/components/homepage/showcase/wall.ts");
 const cast = filesOf("src/components/homepage/showcase/items/cast.ts");
 const models = Object.values(manifest)
   .flatMap(({ assets, file }) => [...assets, file])
-  .filter((file) => /\/cast-[^/]*\.(?:bin|webp)$/u.test(file));
+  .filter((file) => /\/cast-[^/]*\.(?:bin|avif)$/u.test(file));
 
 const shelfPicture = (name: string) => {
   const files = Object.values(manifest).flatMap(({ assets }) => assets);
