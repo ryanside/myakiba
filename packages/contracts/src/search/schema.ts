@@ -49,11 +49,14 @@ export const searchCommandQuerySchema = z.object({
   search: z.string().trim().min(1),
 });
 
+/** The longest search the Item Database page takes, so Cmd+K takes no more. */
+export const ITEM_SEARCH_MAX_LENGTH = 200;
+
 export const itemDatabaseSearchSchema = z.object({
   query: z
     .string()
     .trim()
-    .max(200)
+    .max(ITEM_SEARCH_MAX_LENGTH)
     .optional()
     .transform((value) => value || undefined),
   page: paginationPageSchema.default(1),

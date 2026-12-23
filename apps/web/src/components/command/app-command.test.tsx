@@ -10,6 +10,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import * as z from "zod";
 
@@ -266,6 +267,28 @@ test("a search that finds nothing says so once and offers no page", async () => 
 
   await screen.findByText("No results found.");
   expect(screen.queryAllByRole("option")).toEqual([]);
+});
+
+test.each([
+  ["View all items", /^View all items/u],
+  ["a character no Owned Item has", /In Item Database$/u],
+])("a name longer than the Item Database page takes still opens it from %s", async (_, option) => {
+  const longName = "m".repeat(300);
+  answerSearch = async () => ({
+    data: {
+      searchData: {
+        ...MIKU,
+        characterResults: [{ entryId: "entry-3", name: longName, ownedCount: 0 }],
+      },
+    },
+    error: null,
+  });
+  const { user, router } = await searchFor("m");
+  await user.paste(longName);
+  await user.click(await screen.findByRole("option", { name: option }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/items"));
+  expect(itemDatabaseSearchSchema.parse(router.state.location.search).query).toMatch(/^m+$/u);
 });
 
 test("a search that fails says so once and still finds Shops", async () => {
