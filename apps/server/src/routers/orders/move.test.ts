@@ -239,6 +239,17 @@ describe("where a row lands once the lists are arranged", () => {
     expect(await collectionIds()).toEqual(collectionBefore);
   });
 
+  test("an item moved to the Order it is in keeps its place, also beside one that joins", async () => {
+    const moveToOrderOne = (ids: readonly string[]) =>
+      send("PUT", "/orders/move-items", { targetOrderId: "order-1", collectionIds: ids });
+
+    expect(await moveToOrderOne(["b"])).toMatchObject({ status: 200 });
+    expect(await itemsOf("order-1")).toEqual(["d", "a", "b", "c"]);
+
+    expect(await moveToOrderOne(["b", "e"])).toMatchObject({ status: 200 });
+    expect(await itemsOf("order-1")).toEqual(["e", "d", "a", "b", "c"]);
+  });
+
   test("an item that left an Order comes back on top of it", async () => {
     await send("DELETE", "/orders/order-1/items/c");
     await send("PUT", "/orders/move-items", { targetOrderId: "order-1", collectionIds: ["c"] });
@@ -356,6 +367,22 @@ test("a move to the top waits for an item that is joining the Order, and lands a
   expect(status).toBe(200);
   expect(answer).toEqual(ITEMS_MOVED);
   expect(await itemsOf("order-1")).toEqual(["d", "a", "b", "c", "e"]);
+});
+
+test("a move of an Order's items waits for an item that is leaving, and gives it no place", async () => {
+  const release = await holding("collection", "c");
+  const leaving = send("PUT", "/orders/move-items", {
+    targetOrderId: "order-2",
+    collectionIds: ["c"],
+  });
+  await waitForLockWaits(1);
+  const moving = moveItems("order-1", ["d"], null, "before");
+  await Promise.race([waitForLockWaits(2), moving]);
+  await release();
+
+  expect(await Promise.all([leaving, moving])).toMatchObject([{ status: 200 }, ITEMS_MOVED]);
+  expect(await itemsOf("order-1")).toEqual(["d", "a", "b"]);
+  expect(await itemsOf("order-2")).toEqual(["c", "e"]);
 });
 
 test("two moves made at once both stay", async () => {
