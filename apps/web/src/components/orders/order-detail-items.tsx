@@ -8,13 +8,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
+import { useEveryId } from "@/data/ordered-list";
 import {
+  itemIdsKey,
   ORDER_ITEM_ROW_FAILED,
   orderItemIdsInput,
   orderItemRowRead,
   orders,
 } from "@/data/resources/orders";
 import { useKeptView } from "@/hooks/use-kept-view";
+import { withoutOrderItems } from "@/hooks/use-selection";
 import { RowHeights } from "@/hooks/use-window-rows";
 import {
   ORDER_ITEM_TABLE_LAYOUT,
@@ -47,15 +50,21 @@ export function OrderDetailItems({
   /** Undefined while it loads. */
   readonly order: Order | undefined;
 }): ReactNode {
-  const { orderId, selectedOrderIdByCollectionId } = props;
+  const { orderId, selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId } = props;
   const view = useKeptView(newItemsView);
   const [sorting, setSorting] = useState(view.sorting);
   useEffect(() => keepSorting(view, sorting), [view, sorting]);
 
-  const { data, isPending, isLoadingError, error } = useRead(
-    orders.itemIds,
-    orderItemIdsInput(orderId, sorting[0]),
-  );
+  const list = useRead(orders.itemIds, orderItemIdsInput(orderId, sorting[0]));
+  const { data, isPending, isLoadingError, error } = list;
+  const everyItemId = useEveryId(itemIdsKey(orderId), list, false);
+  useEffect(() => {
+    if (!everyItemId) return;
+    const left = new Set(everyItemId);
+    setSelectedOrderIdByCollectionId((current) =>
+      withoutOrderItems(current, (collectionId) => !left.has(collectionId)),
+    );
+  }, [everyItemId, setSelectedOrderIdByCollectionId]);
   const ids = data?.ids ?? NO_IDS;
   const totalCount = data?.totalCount ?? 0;
   const isLoading = order === undefined || isPending;

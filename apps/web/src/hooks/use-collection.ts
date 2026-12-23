@@ -9,8 +9,11 @@ import {
   deleteCollectionItemsCommand,
   fillCollectionItemsCommand,
   updateCollectionItemCommand,
+  COLLECTION_IDS_KEY,
 } from "@/data/resources/collection";
+import { useEveryId } from "@/data/ordered-list";
 import { useFilters } from "@/hooks/use-filters";
+import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionItemChange } from "@/queries/collection";
@@ -25,12 +28,22 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
-  const { data, isPending, isLoadingError, error } = useRead(collectionResource.ids, filters);
+  const list = useRead(collectionResource.ids, filters);
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyItemId = useEveryId(
+    COLLECTION_IDS_KEY,
+    list,
+    hasActiveFiltersOrSorting({ ...filters, sort: undefined, order: undefined }),
+  );
   const totalValue = data?.totalValue ?? 0;
   const paidItemCount = data?.paidItemCount ?? 0;
 
   return {
     ids: data?.ids ?? NO_IDS,
+    /** While a new filter's ids load, `ids` still holds the old filter's. */
+    isOfOldFilter: isPlaceholderData,
+    /** The id of every item there is, when the list was just read whole with no filter on. */
+    everyItemId,
     totalCount: data?.totalCount ?? 0,
     totalValue,
     averageItemCost: paidItemCount > 0 ? Math.round(totalValue / paidItemCount) : 0,

@@ -46,7 +46,7 @@ type ItemRelatedCollectionData = { readonly collection: readonly ItemRelatedColl
 const isItemRelatedCollection = (query: Query) =>
   query.queryKey[0] === "item" && query.queryKey[2] === "itemRelatedCollection";
 
-const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
+export const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
 const rowKey = (id: string) => ["collection", "row", id] as const;
 
 /** What a Collection Item's row or tile says when it fails to load. */

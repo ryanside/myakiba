@@ -1,4 +1,9 @@
-import { useFilteredOutCount, useSelection, withSelected } from "@/hooks/use-selection";
+import {
+  useDeselectGone,
+  useFilteredOutCount,
+  useSelection,
+  withSelected,
+} from "@/hooks/use-selection";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Saving } from "@/data/client";
 import type {
@@ -83,7 +88,7 @@ export const CollectionDataGrid = () => {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useCollectionFilters();
-  const { ids, totalCount, isPending } = useCollectionQuery();
+  const { ids, totalCount, isPending, isOfOldFilter, everyItemId } = useCollectionQuery();
   const { heights } = useKeptView(newCollectionView);
   const {
     handleEditCollectionItem,
@@ -118,6 +123,7 @@ export const CollectionDataGrid = () => {
     selectedIds: selectedCollectionIds,
     deselect: deselectCollectionItems,
   } = useSelection();
+  useDeselectGone(selectedCollectionIds, everyItemId, deselectCollectionItems);
   const filteredOutCount = useFilteredOutCount(
     selectedCollectionIds,
     { ids, totalCount },
@@ -213,7 +219,7 @@ export const CollectionDataGrid = () => {
   const table = useReactTable({
     columns,
     data: NO_ROWS,
-    meta: { matchingIds: ids },
+    meta: { matchingIds: isPending || isOfOldFilter ? undefined : ids },
     getRowId: (row: CollectionItem) => row.id,
     state: {
       sorting,
