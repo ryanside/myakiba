@@ -44,4 +44,5 @@ Preconditions:
 - The remove buttons and `Actions for <list>` time out with `element is visible, enabled and stable` unless the card is hovered first.
 - The List page deletes its List too. Click `role=button[name='Delete List']`, then `role=dialog >> role=button[name='Delete']` in `Delete List?`. The page returns to `/lists`, and `$H logs <run>` has `DELETE /api/lists`.
 - The Wishlist is its own `wishlist_item` table, not a collection status. Its routes use the internal item id, not the MFC id.
-- Adding to and removing from the Wishlist shows no toast, and removing has no confirmation.
+- Adding to and removing from the Wishlist shows no toast, and removing has no confirmation. The one exception is `Remove from Wishlist` in the Add page's success toast, which answers with `Removed 1 from your Wishlist`.
+- A Wishlist tile's `Actions for <title>` menu holds `Add to Order` and `Add to Collection`. Both open `/add` with that Item as a row and save nothing. Hover the tile first.

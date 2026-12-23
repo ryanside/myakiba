@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { toast } from "@/components/ui/toast";
 import { recordDestination } from "@/components/record-link";
+import type { Saving } from "@/data/client";
 import type { CommitAnswer } from "./commit-button";
 import { namedTargets, quoted } from "./commit-input";
 import type { ChosenList, Ownership } from "./commit-input";
@@ -18,7 +19,11 @@ export type CommitOutcome = {
   readonly wishlist: boolean;
   readonly lists: readonly ChosenList[];
   readonly answer: CommitAnswer;
+  /** The rows that sat on the Wishlist before the commit. */
+  readonly wishlisted: ReadonlySet<string>;
 };
+
+type CommittedItem = CommitAnswer["committed"][number];
 
 export type ViewAction = { readonly label: string; readonly target: NavigateOptions };
 
@@ -69,6 +74,21 @@ export function commitListView(outcome: CommitOutcome): ViewAction | null {
   return listView(lists, lists.length === 1 ? "View list" : "View lists");
 }
 
+/**
+ * Offers to take what was bought or ordered off the Wishlist. A save that chose the Wishlist, or
+ * that only filed the Items in Lists, offers nothing.
+ */
+export function commitRemoval(
+  outcome: CommitOutcome,
+): { readonly label: string; readonly items: readonly CommittedItem[] } | null {
+  const { ownership, wishlist, wishlisted, answer } = outcome;
+  if (ownership.kind === "none" || wishlist) return null;
+  const items = answer.committed.filter(({ itemId }) => wishlisted.has(itemId));
+  if (items.length === 0) return null;
+  const which = answer.committed.length === 1 ? "" : ` ${items.length}`;
+  return { label: `Remove${which} from Wishlist`, items };
+}
+
 export function commitToastTitle(outcome: CommitOutcome): string {
   const { ownership, wishlist, lists, answer } = outcome;
   const count = answer.committed.length;
@@ -109,14 +129,31 @@ export function focusMain() {
   document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
 }
 
-export function showCommitToast(outcome: CommitOutcome, navigate: Navigate) {
+export function showCommitToast(
+  outcome: CommitOutcome,
+  navigate: Navigate,
+  /** Takes one Item off the Wishlist, and tells the user when that fails. */
+  removeFromWishlist: (item: CommittedItem) => Saving,
+) {
   const view = commitView(outcome);
   const list = commitListView(outcome);
+  const removal = commitRemoval(outcome);
   const go = (target: NavigateOptions) => async () => {
     toast.close(id);
     await navigate(target);
     focusMain();
   };
+  const remove = (items: readonly CommittedItem[]) => async () => {
+    toast.close(id);
+    const removals = await Promise.all(items.map(removeFromWishlist));
+    const removed = removals.filter((answer) => answer.isOk()).length;
+    if (removed === 0) return;
+    toast.add({ type: "success", title: `Removed ${removed} from your Wishlist` });
+  };
+  const secondaryActions = [
+    ...(removal ? [{ label: removal.label, onClick: remove(removal.items) }] : []),
+    ...(list ? [{ label: list.label, onClick: go(list.target) }] : []),
+  ];
   const id = toast.add({
     type: "success",
     title: commitToastTitle(outcome),
@@ -137,7 +174,7 @@ export function showCommitToast(outcome: CommitOutcome, navigate: Navigate) {
           "aria-hidden": true,
         }),
       }),
-      ...(list && { secondaryAction: { label: list.label, onClick: go(list.target) } }),
+      secondaryActions,
     },
   });
 }

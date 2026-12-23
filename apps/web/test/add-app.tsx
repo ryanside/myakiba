@@ -114,6 +114,9 @@ export const server = {
   listsFailure: null as Answer | null,
   lists: [] as { readonly id: string; readonly title: string }[],
   createdLists: [] as string[],
+  /** The Items taken off the Wishlist, by id. */
+  unwished: [] as string[],
+  unwishAnswer: (_itemId: string): Answer => ok({ removedCount: 1 }),
 };
 
 export function resetServer() {
@@ -138,11 +141,19 @@ export function resetServer() {
   server.listsFailure = null;
   server.lists.length = 0;
   server.createdLists.length = 0;
+  server.unwished.length = 0;
+  server.unwishAnswer = () => ok({ removedCount: 1 });
 }
 
 await mock.module("@/lib/treaty-client", () => ({
   app: {
     api: {
+      wishlist: ({ itemId }: { readonly itemId: string }) => ({
+        delete: async () => {
+          server.unwished.push(itemId);
+          return server.unwishAnswer(itemId);
+        },
+      }),
       vocabulary: { get: async () => ok({ shops: [], tags: [], scales: [] }) },
       add: {
         items: {

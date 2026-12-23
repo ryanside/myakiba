@@ -238,14 +238,15 @@ function ToastIcon({ type }: { type: string | undefined }) {
 type ToastExtras = {
   /** Shown in place of the type's icon, beside the title. */
   readonly media?: React.ReactNode;
-  readonly secondaryAction?: { readonly label: string; readonly onClick: () => void };
+  /** Quieter actions under the text, the most useful first. */
+  readonly secondaryActions?: readonly { readonly label: string; readonly onClick: () => void }[];
 };
 
 function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager();
 
   return toasts.map((toastItem) => {
-    const { media, secondaryAction }: ToastExtras = toastItem.data ?? {};
+    const { media, secondaryActions = [] }: ToastExtras = toastItem.data ?? {};
     return (
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent className={media ? "p-3" : undefined}>
@@ -259,15 +260,20 @@ function ToastList() {
                   : undefined
               }
             />
-            {secondaryAction ? (
-              <Button
-                variant="link"
-                size="sm"
-                className="w-fit px-0"
-                onClick={() => secondaryAction.onClick()}
-              >
-                {secondaryAction.label}
-              </Button>
+            {secondaryActions.length > 0 ? (
+              <div className="flex flex-wrap gap-x-3">
+                {secondaryActions.map(({ label, onClick }) => (
+                  <Button
+                    key={label}
+                    variant="link"
+                    size="sm"
+                    className="px-0"
+                    onClick={() => onClick()}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
             ) : null}
           </div>
           <ToastAction />

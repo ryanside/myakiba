@@ -1,13 +1,21 @@
 import { useSortable } from "@dnd-kit/sortable";
-import { StarIcon } from "@hugeicons/core-free-icons";
+import { LibraryIcon, MoreHorizontalIcon, PackageIcon, StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useState } from "react";
 import type { AnimationEvent } from "react";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { WishlistReleaseStatus } from "@myakiba/contracts/wishlist/schema";
+import { AddMenuItem } from "@/components/add/add-link";
 import { MediaViewCollection, MediaViewSkeletons } from "@/components/media-tile";
 import { ReleaseItemTile } from "@/components/release-item-tile";
 import { DragHandle, SortableMediaCollection } from "@/components/sortable-media-collection";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ItemControl } from "@/components/ui/item-controls";
 import { Spinner } from "@/components/ui/spinner";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
@@ -46,6 +54,7 @@ function SortableWishlistItem({
   readonly onRemove: (itemId: string, itemExternalId: number | null) => Saving;
   readonly onEntranceAnimationEnd?: (event: AnimationEvent<HTMLDivElement>) => void;
 }): React.JSX.Element {
+  const [menuOpen, setMenuOpen] = useState(false);
   const removing = removingItemId === wishlistItem.itemId;
   const mutationPending = isSaving || removingItemId !== undefined;
   const { attributes, isDragging, listeners, setActivatorNodeRef, setNodeRef } = useSortable({
@@ -68,7 +77,7 @@ function SortableWishlistItem({
         dropIndicator={dropIndicator}
         className={cn(entranceAnimationActive && "animate-data-in")}
         onAnimationEnd={onEntranceAnimationEnd}
-        controlsActive={isDragging || removing}
+        controlsActive={isDragging || removing || menuOpen}
         controls={
           <>
             <DragHandle
@@ -98,6 +107,30 @@ function SortableWishlistItem({
                 />
               )}
             </ItemControl>
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger
+                render={
+                  <ItemControl
+                    aria-label={`Actions for ${wishlistItem.title}`}
+                    title="More actions"
+                  >
+                    <HugeiconsIcon icon={MoreHorizontalIcon} aria-hidden="true" />
+                  </ItemControl>
+                }
+              />
+              <DropdownMenuContent align="end">
+                <DropdownMenuGroup>
+                  <AddMenuItem search={{ item: wishlistItem.itemId, to: "order-new" }}>
+                    <HugeiconsIcon icon={PackageIcon} aria-hidden="true" />
+                    Add to Order
+                  </AddMenuItem>
+                  <AddMenuItem search={{ item: wishlistItem.itemId, to: "collection" }}>
+                    <HugeiconsIcon icon={LibraryIcon} aria-hidden="true" />
+                    Add to Collection
+                  </AddMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
       />
