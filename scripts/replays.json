@@ -6622,6 +6622,28 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "8abad9aa9de2c1510558c710d5fa2bb1258c2b96",
+      "bug": "Orders and Collection opened on a table that a phone must scroll sideways, and Settings showed that table as their view, though both pages have a card view.",
+      "test": "apps/web/src/components/opening-view.test.tsx",
+      "fixed": [
+        "Orders > opens on cards on a phone, and saves nothing by doing so",
+        "Orders > keeps its view when the window changes width, until it opens again",
+        "Orders > shows in Settings as the view it would open in, at any width",
+        "Collection > opens on cards on a phone, and saves nothing by doing so",
+        "Collection > keeps its view when the window changes width, until it opens again",
+        "Collection > shows in Settings as the view it would open in, at any width"
+      ]
+    },
+    {
+      "fix": "8abad9aa9de2c1510558c710d5fa2bb1258c2b96",
+      "bug": "The Release button in the Edit Order sheet wrote its date in full on one line, so on a phone it ran past the edge of the sheet.",
+      "test": "apps/web/src/components/cells/popover-release-date-cell.test.tsx",
+      "fixed": [
+        "the form field shows its day as the date fields beside it do, with the full date on hover",
+        "an Order Item's month-only release saves as its month, and a day picked over it saves as that day"
+      ]
     }
   ],
   "lint": [
