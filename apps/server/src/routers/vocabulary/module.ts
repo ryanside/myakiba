@@ -100,40 +100,46 @@ export const Vocabulary = {
   /**
    * Renames the shop on every Order and Collection Item that has it. It locks the Orders, then
    * the items, each in id order, as an Order fill, delete and merge do, so a rename waits for
-   * them instead of deadlocking.
+   * them instead of deadlocking. A row that takes the old name after that keeps it.
    */
   renameShop: command(
     { action: "vocabulary.shops.rename", failure: "Failed to rename the shop" },
     async (scope, { from, to }: RenameShop) => {
       const userId = scope.viewer.userId;
       const updatedAt = new Date();
-      const renamedOrders = and(eq(order.userId, userId), inArray(order.shop, from));
-      const renamedItems = and(eq(collection.userId, userId), inArray(collection.shop, from));
-      await scope.tx
+      const lockedOrders = await scope.tx
         .select({ id: order.id })
         .from(order)
-        .where(renamedOrders)
+        .where(and(eq(order.userId, userId), inArray(order.shop, from)))
         .orderBy(asc(order.id))
         .for("no key update");
-      await scope.tx
+      const lockedItems = await scope.tx
         .select({ id: collection.id })
         .from(collection)
-        .where(renamedItems)
+        .where(and(eq(collection.userId, userId), inArray(collection.shop, from)))
         .orderBy(asc(collection.id))
         .for("no key update");
-      const orders = await scope.tx
+      await scope.tx
         .update(order)
         .set({ shop: to, updatedAt })
-        .where(renamedOrders)
-        .returning({ id: order.id });
-      const collectionItems = await scope.tx
+        .where(
+          inArray(
+            order.id,
+            lockedOrders.map(({ id }) => id),
+          ),
+        );
+      await scope.tx
         .update(collection)
         .set({ shop: to, updatedAt })
-        .where(renamedItems)
-        .returning({ id: collection.id });
+        .where(
+          inArray(
+            collection.id,
+            lockedItems.map(({ id }) => id),
+          ),
+        );
       const renamed: ShopUses = {
-        collectionItems: collectionItems.length,
-        orders: orders.length,
+        collectionItems: lockedItems.length,
+        orders: lockedOrders.length,
       };
       scope.log.set(renamed);
       return Result.ok(renamed);
