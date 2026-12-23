@@ -1,4 +1,3 @@
-import { mainInk } from "../arcade/ink";
 import { hex } from "../crossing/sprite";
 import { seeded, sized } from "../train/pixels";
 import type { Pen } from "../train/pixels";
@@ -52,10 +51,9 @@ export function drawHall(pen: Pen, palette: Palette, hall: Hall) {
       drawRail(pen, palette, glass);
       fillCase(pen, palette, glass, kind);
     });
-    const { data } = pen.getImageData(glass.x, glass.y, glass.width, GLASS);
     if (kind !== "shibas") clipTo(pen, glass, () => drawGlare(pen, palette, glass));
     drawBody(pen, palette, left, hall.top, width, TRIMS[kind]);
-    return { middle: left + width / 2, width, ink: mainInk(data) ?? hex(TRIMS[kind].strip) };
+    return { middle: left + width / 2, width, ink: hex(TRIMS[kind].strip) };
   });
   if (palette.dark) drawGlow(pen, hall.width, hall.top, cases);
   for (const { x, radius, mascot } of hall.sitters) {

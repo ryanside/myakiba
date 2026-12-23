@@ -43,11 +43,20 @@ export function Finish() {
 
   if (!isGlass(effect)) return null;
   return (
-    <div
-      ref={ref}
-      aria-hidden
-      data-finish
-      className="absolute inset-0 [image-rendering:pixelated]"
-    />
+    <>
+      <div
+        ref={ref}
+        aria-hidden
+        data-finish
+        className="absolute inset-0 [image-rendering:pixelated]"
+      />
+      {/* The stripes would darken even the black page, so it is laid back under them. */}
+      {effect === "screen" ? (
+        <div
+          aria-hidden
+          className="absolute inset-0 hidden bg-background mix-blend-lighten dark:block"
+        />
+      ) : null}
+    </>
   );
 }

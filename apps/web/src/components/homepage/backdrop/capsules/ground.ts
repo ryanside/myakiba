@@ -1,4 +1,3 @@
-import { effectNow } from "../../effect/settle";
 import type { Field } from "../../effect/settle";
 import { ink } from "./palette";
 import type { Theme } from "./palette";
@@ -13,19 +12,9 @@ const FADE = 14;
 const APRON = 26;
 const DEEP = 27;
 
-const PAGE = ink("ffffff");
-const SHADOW = [PAGE, ink("cfcfcf"), ink("9a9a9a")] as const;
-/** The part of an ink that hides what is under it. */
-const OPAQUE = 255 * 2 ** 24;
+const SHADOW = [ink("ffffff"), ink("cfcfcf"), ink("9a9a9a")] as const;
 
 const beyond = (at: number, from: number, to: number) => Math.max(from - at, at - to, 0);
-
-/** The greys a shadow fades through into the page. The screen's stripes darken even a dot as white
-    as the page, so there the weakest ones let the page through. */
-function fading(): Uint32Array {
-  const ramp = rampOf(SHADOW);
-  return effectNow() === "screen" ? rampOf([PAGE - OPAQUE, ramp[128] ?? 0, SHADOW[2]]) : ramp;
-}
 
 /** 0 at the words, 1 where they are far enough away. */
 function clearOf(words: readonly Box[], x: number, y: number): number {
@@ -57,7 +46,7 @@ export function paintGround(layout: Layout, rest: readonly Ball[], theme: Theme)
   const { width, height, words, stand } = layout;
   const ground = new Uint32Array(width * height);
   if (theme === "dark") return ground;
-  const inks = fading();
+  const inks = rampOf(SHADOW);
   const lay = (shadow: Field, from: number, to: number) => {
     for (let y = from; y < to; y++) {
       for (let x = 0; x < width; x++) {

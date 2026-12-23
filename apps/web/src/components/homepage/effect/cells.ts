@@ -3,10 +3,11 @@ import type { Effect } from "./settle";
 type Ink = readonly [r: number, g: number, b: number, a: number];
 type Theme = "light" | "dark";
 
-/** One dot's pattern, repeated over a picture, and how it is laid on it. */
+/** One dot's pattern, repeated over a picture, and how it is laid on it. It leaves the bare page as
+    it is, so only what a scene draws becomes lamps or stripes. */
 export type Cell = {
   readonly tile: HTMLCanvasElement;
-  readonly blend: "source-over" | "multiply";
+  readonly blend: "source-over" | "multiply" | "color-burn";
 };
 
 /** An effect that draws each dot as something other than a square. */
@@ -29,15 +30,17 @@ function tileOf(size: number, ink: (x: number, y: number) => Ink): HTMLCanvasEle
   return tile;
 }
 
-/** Round lamps: the board shows between them, and a lamp that is off is just visible. */
+/** Round lamps on a board of the page's own colour. */
 function lamps(size: number, theme: Theme): Cell {
   const gap = Math.max(1, Math.round(size / 6));
   const radius = (size - gap) / 2;
   const inLamp = (x: number, y: number) =>
     Math.hypot(x + 0.5 - radius, y + 0.5 - radius) <= radius + 0.25;
-  const board: Ink = theme === "dark" ? [8, 8, 9, size < 6 ? 0.4 : 0.58] : [255, 255, 255, 0.36];
-  const off: Ink = theme === "dark" ? [255, 255, 255, 0.045] : [0, 0, 0, 0];
-  return { tile: tileOf(size, (x, y) => (inLamp(x, y) ? off : board)), blend: "source-over" };
+  const board: Ink = theme === "dark" ? [10, 10, 10, size < 6 ? 0.4 : 0.58] : [255, 255, 255, 0.36];
+  return {
+    tile: tileOf(size, (x, y) => (inLamp(x, y) ? [0, 0, 0, 0] : board)),
+    blend: "source-over",
+  };
 }
 
 /** How much of a pixel's width lies in this third of the dot. */
@@ -47,9 +50,10 @@ function inThird(x: number, size: number, third: number): number {
 }
 
 /** Every dot as a monitor makes it: a red, a green and a blue stripe, over a dark line. Each stripe
-    lets some of the other two colours through, or the picture would be a third as bright. */
+    lets some of the other two colours through, or the picture would be a third as bright. By day the
+    stripes burn in, which leaves white as it is. */
 function stripes(size: number, theme: Theme): Cell {
-  const [leak, seam] = theme === "dark" ? [138, 0.7] : [234, 0.985];
+  const [leak, seam] = theme === "dark" ? [138, 0.7] : [214, 0.95];
   const ink = (x: number, y: number): Ink => {
     const dim = size > 3 && y === size - 1 ? seam : 1;
     const [r = 0, g = 0, b = 0] = [0, 1, 2].map(
@@ -57,7 +61,7 @@ function stripes(size: number, theme: Theme): Cell {
     );
     return [r, g, b, 1];
   };
-  return { tile: tileOf(size, ink), blend: "multiply" };
+  return { tile: tileOf(size, ink), blend: theme === "dark" ? "multiply" : "color-burn" };
 }
 
 const made = new Map<string, Cell>();

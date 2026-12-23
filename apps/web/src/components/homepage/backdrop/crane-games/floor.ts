@@ -4,7 +4,7 @@ import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Palette } from "./palette";
 
-/** The light that one case throws, in the colour of its toys. */
+/** The light that one case throws, in the colour of its trim. */
 export type CaseLight = { readonly middle: number; readonly width: number; readonly ink: Rgb };
 
 /** Polished tiles in front of the machines, with a patch of light from each case. */

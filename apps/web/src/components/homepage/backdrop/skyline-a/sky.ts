@@ -1,5 +1,6 @@
 import { pack } from "@/components/homepage/dither";
-import { blockAt, middleOf, settle } from "@/components/homepage/effect/settle";
+import { isGlass } from "@/components/homepage/effect/cells";
+import { blockAt, effectNow, middleOf, settle } from "@/components/homepage/effect/settle";
 import type { Field } from "@/components/homepage/effect/settle";
 import { between, CORNER, Lights } from "./place";
 import type { Rgb, Theme } from "./place";
@@ -18,7 +19,8 @@ const SIGNS = [
 const REACH = 11;
 
 const PAGE: Rgb = [10, 10, 10];
-/** What the whole town's light makes of the night over its roofs. */
+/** What the whole town's light makes of the night over its roofs. Lamps and stripes would show it as
+    a mesh behind the words, so they go without. */
 const HAZE: Rgb = [40, 40, 45];
 const DAY: readonly Rgb[] = [
   [255, 255, 255],
@@ -58,8 +60,9 @@ type Draw = (x: number, y: number) => Rgb;
 function night(): Draw {
   const signs = signLight();
   const light: Field = (x, y) => signs.level(x, y);
+  const top = isGlass(effectNow()) ? PAGE : HAZE;
   return (x, y) => {
-    const sky = between(PAGE, HAZE, settle(haze, x, y));
+    const sky = between(PAGE, top, settle(haze, x, y));
     const level = settle(light, x, y);
     if (level === 0) return sky;
     const block = blockAt(light, x, y);
