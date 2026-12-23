@@ -176,6 +176,9 @@ export function useRow<F extends WritableFamily, Row>(
 
 const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS);
 
+/** What a list reads ahead before it shows a row. */
+export const NO_IDS: readonly string[] = [];
+
 /** Loads whole blocks of rows from the first row shown to one block past the last. */
 export function useReadAhead<F extends Family, Row>(
   read: RowRead<F, Row>,

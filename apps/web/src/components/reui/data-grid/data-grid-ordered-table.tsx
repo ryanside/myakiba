@@ -14,7 +14,7 @@ import {
   DataGridTableSkeletonRow,
 } from "@/components/reui/data-grid/data-grid-table";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
-import { useReadAhead, useRow } from "@/data/ordered-list";
+import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
@@ -83,19 +83,19 @@ function OrderedRows<F extends WritableFamily, TData extends object>({
 }: OrderedTableProps<F, TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
   const { table, props } = useDataGrid();
   const density = props.tableLayout?.dense ? "dense" : "default";
-  const { rows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
+  const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
     keys: ids,
     layout: `table:${density}`,
     heights,
     estimatedHeight: rowHeight,
     topOf: useCallback(() => headRef.current?.getBoundingClientRect().bottom, [headRef]),
   });
-  useReadAhead(read, ids, firstShown, lastShown);
+  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown, lastShown);
 
   const painted = useRef(false);
   useEffect(() => {
-    painted.current = true;
-  }, []);
+    painted.current = showsRows;
+  }, [showsRows]);
 
   return (
     <>

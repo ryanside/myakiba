@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
-import { useReadAhead, useRow } from "@/data/ordered-list";
+import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useMasonryTiles } from "@/hooks/use-masonry-tiles";
@@ -45,17 +45,23 @@ function useColumns(
     gap,
   }: Pick<TilesProps<WritableFamily, unknown>, "heights" | "tileWidth" | "gap">,
 ) {
-  const width = useWidth(gridRef, heights) || tileWidth;
+  const laidOutWidth = useWidth(gridRef, heights);
+  const width = laidOutWidth || tileWidth;
   const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
-  return { width, columns, shownWidth: (width - gap.x * (columns - 1)) / columns };
+  return {
+    isLaidOut: laidOutWidth !== undefined,
+    width,
+    columns,
+    shownWidth: (width - gap.x * (columns - 1)) / columns,
+  };
 }
 
 /** False while the first tiles paint. Only those arrive with motion. */
-function usePainted(): RefObject<boolean> {
+function usePainted(showsTiles: boolean): RefObject<boolean> {
   const painted = useRef(false);
   useEffect(() => {
-    painted.current = true;
-  }, []);
+    painted.current = showsTiles;
+  }, [showsTiles]);
   return painted;
 }
 
@@ -77,7 +83,11 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   failure,
 }: TilesProps<F, Row>): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
-  const { width, columns, shownWidth } = useColumns(gridRef, { heights, tileWidth, gap });
+  const { isLaidOut, width, columns, shownWidth } = useColumns(gridRef, {
+    heights,
+    tileWidth,
+    gap,
+  });
   const lines = useMemo(
     () => Array.from({ length: Math.ceil(ids.length / columns) }, (_, line) => String(line)),
     [ids.length, columns],
@@ -86,18 +96,20 @@ export function OrderedTiles<F extends WritableFamily, Row>({
     () => new Map(ids.map((id, index) => [id, Math.floor(index / columns)])),
     [ids, columns],
   );
-  const { rows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } = useWindowRows({
-    keys: lines,
-    layout: `lines:${columns}:${tileWidth}:${width}`,
-    heights,
-    estimatedHeight: estimateTileHeight(shownWidth) + gap.y,
-    overscan: 2,
-    rowOf: lineOf,
-    heightIn: heightOfLine,
-    topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
-  });
-  const painted = usePainted();
-  useReadAhead(read, ids, firstShown * columns, (lastShown + 1) * columns - 1);
+  const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } =
+    useWindowRows({
+      keys: lines,
+      layout: `lines:${columns}:${tileWidth}:${width}`,
+      heights,
+      estimatedHeight: estimateTileHeight(shownWidth) + gap.y,
+      overscan: 2,
+      rowOf: lineOf,
+      heightIn: heightOfLine,
+      topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
+      isLaidOut,
+    });
+  const painted = usePainted(showsRows);
+  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown * columns, (lastShown + 1) * columns - 1);
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
@@ -113,7 +125,7 @@ export function OrderedTiles<F extends WritableFamily, Row>({
       className="grid [overflow-anchor:none]"
       style={{
         columnGap: gap.x,
-        paddingTop: rows[0]?.spaceBefore ?? 0,
+        paddingTop: rows[0]?.spaceBefore ?? spaceAfter,
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
       }}
     >
@@ -177,7 +189,7 @@ export function MasonryTiles<F extends WritableFamily, Row>({
     (byId) => new Masonry({ columns, gap: gap.y, estimate, heights: byId }),
   );
   const { tiles, height, first, last, hold } = useMasonryTiles({ gridRef, ids, masonry, heights });
-  const painted = usePainted();
+  const painted = usePainted(true);
   useReadAhead(read, ids, first, last);
 
   const placeholder = useMemo(
@@ -216,7 +228,10 @@ export function MasonryTiles<F extends WritableFamily, Row>({
 }
 
 /** The grid's width. The one last seen is kept, so a page opened with Back lays out at once. */
-function useWidth(gridRef: RefObject<HTMLDivElement | null>, heights: RowHeights): number {
+function useWidth(
+  gridRef: RefObject<HTMLDivElement | null>,
+  heights: RowHeights,
+): number | undefined {
   const [width, setWidth] = useState(heights.width);
   useLayoutEffect(() => {
     const grid = gridRef.current;

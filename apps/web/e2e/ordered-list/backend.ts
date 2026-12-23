@@ -8,7 +8,7 @@ const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
 /** Pictures of very different heights. The check's server answers each one late. */
 const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
-const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
+const orders: Order[] = Array.from({ length: window.orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
   title: `Order ${String(index).padStart(4, "0")}`,
   shop: ["AmiAmi", "Solaris", "HobbyLink Japan"][index % 3] ?? "",
@@ -100,6 +100,10 @@ declare global {
     requests: string[];
     /** How long each answer takes, in milliseconds. */
     latency: number;
+    /** How many Orders there are, when a check sets it before the page loads. */
+    orderCount?: number;
+    /** Forgets every answer, as a page left for long does. */
+    forgetAnswers: () => void;
   }
 }
 

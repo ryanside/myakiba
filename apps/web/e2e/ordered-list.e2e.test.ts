@@ -68,6 +68,26 @@ const scrollTo = async (page: Page, y: number) => {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await page.waitForTimeout(300);
 };
+/** Waits until the rows in view have loaded and the page has stood still for half a second. */
+const standStill = (page: Page) =>
+  page.evaluate(async () => {
+    const seen = () => {
+      const isLoading = [...document.querySelectorAll('[data-slot="skeleton"]')].some((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return bottom > 0 && top < window.innerHeight;
+      });
+      return isLoading ? "" : `${window.scrollY} ${document.documentElement.scrollHeight}`;
+    };
+    let last = seen();
+    let since = performance.now();
+    while (last === "" || performance.now() - since < 500) {
+      await new Promise(requestAnimationFrame);
+      const now = seen();
+      if (now === last) continue;
+      last = now;
+      since = performance.now();
+    }
+  });
 const requestsAfter = (page: Page, start: number) =>
   page.evaluate((from) => window.requests.slice(from), start);
 const requestCount = (page: Page) => page.evaluate(() => window.requests.length);
@@ -84,7 +104,7 @@ async function openOrders(
   width = 1280,
 ): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(30_000);
   await page.addInitScript((mode) => {
     const isMasonry = mode === "masonry";
     localStorage.setItem("orders:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
@@ -327,6 +347,10 @@ async function openItems(
   return page;
 }
 
+const VIEWS_AND_WIDTHS = ["table", "compact", "grid", "gallery", "masonry"].flatMap((view) =>
+  [360, 768, 1280].map((width) => [view, width] as const),
+);
+
 describe.each<[string, BrowserType]>([
   ["Chromium", chromium],
   ["Firefox", firefox],
@@ -536,6 +560,220 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
+  /** The number of the first Order down the left edge of the window, and how many share its row. */
+  const firstShown = async (page: Page) => {
+    const shown = await page.waitForFunction(() => {
+      const orderAt = (x: number, y: number) => {
+        const element = document
+          .elementsFromPoint(x, y)
+          .map((hit) => hit.closest("tr[data-row^=order], .contents > *"))
+          .find(Boolean);
+        const number = /Order (\d{4})/u.exec(element?.outerHTML ?? "")?.[1];
+        return element && number !== undefined ? { element, number: Number(number) } : undefined;
+      };
+      for (let y = 1; y < window.innerHeight; y += 6) {
+        const first = orderAt(60, y);
+        if (first) {
+          const { left, top, width } = first.element.getBoundingClientRect();
+          const columns = Math.floor((window.innerWidth - left) / width);
+          return { number: first.number, columns: Math.max(1, columns), top };
+        }
+      }
+      return false;
+    });
+    return shown.jsonValue() as Promise<{ number: number; columns: number; top: number }>;
+  };
+
+  test.each(VIEWS_AND_WIDTHS)(
+    "a reload of the %s view at %d px shows the same row at any depth",
+    async (view, width) => {
+      const landings = await Promise.all(
+        [400, 900, 1200, 2000, 3500, 36_000].map(async (y) => {
+          const page = await openOrders(browser, view, "", width);
+          await scrollTo(page, y);
+          await standStill(page);
+          const before = await firstShown(page);
+          await page.reload();
+          await page.getByText("2,000 orders").waitFor();
+          await standStill(page);
+          const after = await firstShown(page);
+          await page.close();
+          const rows = Math.abs(after.number - before.number) / before.columns;
+          return { y, before, after, rows };
+        }),
+      );
+      const moved = landings.filter(
+        ({ before, after }) =>
+          after.number === before.number && Math.abs(after.top - before.top) > 5,
+      );
+      // A masonry row is a block of three tiles in each column.
+      const most = view === "masonry" ? 3 : 1;
+      expect(landings.filter(({ rows }) => rows > most)).toEqual([]);
+      expect(moved).toEqual([]);
+    },
+  );
+
+  test.each(["table", "grid", "gallery", "masonry"])(
+    "a reload of the %s view whose list got shorter ends at its last Order",
+    async (view) => {
+      const ends = await Promise.all(
+        [1, 30].map(async (count) => {
+          const page = await openOrders(browser, view, "", 360);
+          await scrollTo(page, 36_000);
+          await page.addInitScript((orderCount) => {
+            window.orderCount = orderCount;
+          }, count);
+          await page.reload();
+          await page.getByText(count === 1 ? "1 order" : "30 orders", { exact: true }).waitFor();
+          await standStill(page);
+          const end = await page.evaluate(() => {
+            const shown = [...document.querySelectorAll("tr[data-row^=order], .contents > *")];
+            const last = shown.at(-1)?.getBoundingClientRect();
+            const { scrollHeight } = document.documentElement;
+            return {
+              below: scrollHeight - window.innerHeight - window.scrollY,
+              isLastShown: last !== undefined && last.top < window.innerHeight && last.bottom > 0,
+            };
+          });
+          await page.close();
+          return end;
+        }),
+      );
+      for (const { below, isLastShown } of ends) {
+        expect(below).toBeLessThan(2);
+        expect(isLastShown).toBe(true);
+      }
+    },
+  );
+
+  test("a window that gets narrower while a reload loads the list keeps its place in pixels", async () => {
+    const page = await openOrders(browser, "gallery");
+    await scrollTo(page, 36_000);
+    await page.addInitScript(() => {
+      window.latency = 1500;
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByText("2,000 orders").waitFor();
+    await standStill(page);
+    await firstShown(page);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - 36_000)).toBeLessThan(10);
+    await page.close();
+  });
+
+  test.each(["table", "grid", "gallery", "masonry"])(
+    "Back to the %s view finds the same row after its answers are forgotten",
+    async (view) => {
+      const page = await openOrders(browser, view);
+      await scrollTo(page, 20_000);
+      await standStill(page);
+      const before = await firstShown(page);
+      await page.locator("a[href*='/orders/']").first().dispatchEvent("click");
+      await page.getByText("One Order").waitFor();
+      await page.evaluate(() => {
+        window.forgetAnswers();
+      });
+      await page.goBack();
+      await page.getByText("2,000 orders").waitFor();
+      await standStill(page);
+      const after = await firstShown(page);
+      expect(after.number).toBe(before.number);
+      expect(Math.abs(after.top - before.top)).toBeLessThan(10);
+      await page.close();
+    },
+  );
+
+  const INPUTS: readonly ((page: Page) => Promise<void>)[] = [
+    (page) => page.mouse.wheel(0, -60),
+    (page) => page.mouse.click(5, 400),
+    (page) => page.keyboard.press("Shift"),
+    (page) =>
+      page.evaluate(() => {
+        window.dispatchEvent(new Event("touchstart"));
+      }),
+  ];
+
+  test.each(VIEWS_AND_WIDTHS)(
+    "a wheel turn, press, key or touch while a reload loads the %s view at %d px keeps the collector's place",
+    async (view, width) => {
+      const moves = await Promise.all(
+        INPUTS.map(async (act) => {
+          const page = await openOrders(browser, view, "", width);
+          await scrollTo(page, 36_000);
+          await page.addInitScript(() => {
+            window.latency = 1500;
+          });
+          await page.reload();
+          await page.waitForFunction(() => window.scrollY > 0);
+          await page.mouse.move(5, 400);
+          await act(page);
+          await page.waitForTimeout(200);
+          const own = await page.evaluate(() => window.scrollY);
+          await page.getByText("2,000 orders").waitFor();
+          await standStill(page);
+          const kept = await page.evaluate(() => window.scrollY);
+          await page.close();
+          return Math.round(kept - own);
+        }),
+      );
+      expect(moves.filter((move) => Math.abs(move) > 10)).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["table", 360],
+    ["compact", 360],
+    ["grid", 360],
+    ["gallery", 360],
+    ["masonry", 360],
+    ["table", 1280],
+    ["gallery", 1280],
+  ])(
+    "the end of the %s view at %d px scrolls above the action bar, which moves nothing",
+    async (view, width) => {
+      const page = await openOrders(browser, view, "", width);
+      const toEnd = async () => {
+        for (let turn = 0; turn < 4; turn += 1) {
+          await scrollTo(page, 10_000_000);
+        }
+      };
+      const endOfList = () =>
+        page.evaluate(() => {
+          const shown = document.querySelectorAll("tr[data-row^=order], .contents > *");
+          return Math.max(...[...shown].map((element) => element.getBoundingClientRect().bottom));
+        });
+      const roomBelow = () => page.evaluate(() => getComputedStyle(document.body).paddingBottom);
+      const checkboxes = page.getByRole("checkbox", { name: /^Select (row|Order)/u });
+
+      await toEnd();
+      expect(await roomBelow()).toBe("0px");
+      // A tile shows its checkbox only under the pointer, so the keyboard checks it.
+      await checkboxes.last().focus();
+      await toEnd();
+      const endBefore = await endOfList();
+      await page.keyboard.press("Space");
+      const bar = page.getByRole("toolbar");
+      await bar.waitFor();
+      await page.waitForTimeout(300);
+      expect(Math.abs((await endOfList()) - endBefore)).toBeLessThan(2);
+
+      await toEnd();
+      const endAboveBar = await endOfList();
+      const { y: barTop } = await placeOf(bar);
+      expect(endAboveBar).toBeLessThanOrEqual(barTop);
+
+      await page.keyboard.press("Escape");
+      await bar.waitFor({ state: "detached" });
+      await page.waitForTimeout(100);
+      expect(Math.abs((await endOfList()) - endAboveBar)).toBeLessThan(2);
+      await page.evaluate(() => window.scrollBy(0, -400));
+      await page.waitForTimeout(100);
+      expect(await roomBelow()).toBe("0px");
+      await page.close();
+    },
+  );
+
   test("Select all takes every match, and a search starts at its first match", async () => {
     const page = await openOrders(browser);
     await page.getByRole("checkbox", { name: "Select all" }).click();
@@ -642,6 +880,7 @@ describe.each<[string, BrowserType]>([
       const page = await openOrders(browser, view, "?sort=title&order=asc");
       await scrollTo(page, 6000);
       await waitForPictures(page);
+      await standStill(page);
       const editButton = (title: string) =>
         page
           .getByRole("checkbox", { name: `Select ${title}`, exact: true })
@@ -649,8 +888,11 @@ describe.each<[string, BrowserType]>([
       const names = await page.evaluate(() =>
         [...document.querySelectorAll("[role=checkbox][aria-label^='Select Order']")]
           .filter((box) => {
-            const { top } = box.getBoundingClientRect();
-            return top > 0 && top < window.innerHeight;
+            const buttons = [...(box.closest(".contents > *")?.querySelectorAll("button") ?? [])];
+            const edit = buttons.find((button) => button.textContent.includes("Edit order"));
+            // Focus on a button below the window would scroll the page.
+            const bottom = edit?.getBoundingClientRect().bottom ?? Infinity;
+            return box.getBoundingClientRect().top > 0 && bottom < window.innerHeight;
           })
           .map((box) => box.getAttribute("aria-label")?.slice("Select ".length) ?? ""),
       );
