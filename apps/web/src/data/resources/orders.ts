@@ -41,7 +41,7 @@ import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
 import { batchedLoad, dropIds, KEPT_FOR_BACK_MS } from "../ordered-list";
-import { editCachedRow, patchCached, patchUntilRead } from "../row-edit";
+import { editCachedRow, layEdit, patchCached, patchUntilRead } from "../row-edit";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -332,33 +332,34 @@ export const editOrderItemCommand = defineCommand({
     await queryClient.cancelQueries(itemPages);
     if (change.price !== undefined) await cancelOrderReads(queryClient, orderId);
 
-    /** The price in the first cached page that holds the item, and when that page was read. */
-    const shown = () => {
-      for (const { queryKey, state } of queryClient.getQueryCache().findAll(itemPages)) {
-        const page = queryClient.getQueryData<Page<OrderItem>>(queryKey);
-        const item = page?.items.find(({ id }) => id === change.id);
-        if (item) return { price: item.price, readAt: state.dataUpdatedAt };
-      }
-      return { price: 0, readAt: 0 };
-    };
-    const before = shown();
+    const shownPrice = () =>
+      queryClient
+        .getQueriesData<Page<OrderItem>>(itemPages)
+        .flatMap(([, page]) => page?.items ?? [])
+        .find(({ id }) => id === change.id)?.price;
+    const oldPrice = shownPrice();
     const undoItem = editCachedRow<Page<OrderItem>, OrderItem>(
       queryClient,
       itemPages,
       (page, edit) => ({ ...page, items: page.items.map(edit) }),
       change,
     );
-    const added = shown().price - before.price;
-    if (added === 0) return Result.ok(undoItem);
+    const { id, price } = change;
+    if (price === undefined || oldPrice === undefined) return Result.ok(undoItem);
 
-    const undoTotal = patchUntilRead(queryClient, orderKey(orderId), adding(added));
+    // The total can be read when the items are not, so it keeps its own count of the unsaved prices.
+    const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
+    const undoTotal = patchUntilRead(
+      queryClient,
+      orderKey(orderId),
+      adding(price - counted.before.price),
+    );
     return Result.ok(() => {
-      const edited = shown();
       undoItem();
-      // The total loses what the shown price lost, so a newer price stays in both. An item read
-      // since shows the server's price, and then the total loses the whole edit.
-      const isRead = edited.readAt > before.readAt;
-      undoTotal(adding(isRead ? -added : shown().price - edited.price));
+      const before = counted.takeOff();
+      // An item removed meanwhile took its price out of the total with it.
+      if (before.price === undefined || shownPrice() === undefined) return;
+      undoTotal(adding(before.price - price));
     });
   },
   successTitle: () => "Item updated",

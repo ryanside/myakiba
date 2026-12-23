@@ -144,8 +144,10 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
-  // A delete or a merge takes its own Orders off the list before it saves. No filter hides those.
-  const showsEveryMatch = !(isPending || isDeletingOrders || isMerging);
+  // No filter hides an Order past the most a list holds, nor one that a delete or a merge takes off
+  // the list before it saves.
+  const showsEveryMatch =
+    ids.length === totalCount && !(isPending || isDeletingOrders || isMerging);
   const filteredOutOrderCount = useMemo(
     () => (showsEveryMatch ? selectedOrderIds.difference(new Set(ids)).size : 0),
     [showsEveryMatch, selectedOrderIds, ids],
