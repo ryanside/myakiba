@@ -8,7 +8,14 @@ import { paletteFor } from "./train/palette";
 import type { Palette } from "./train/palette";
 import { sized } from "./train/pixels";
 import type { Pen } from "./train/pixels";
-import { drawNotice, drawPlatform, drawTrack, layPlatform } from "./train/platform";
+import {
+  drawFloor,
+  drawNotice,
+  drawPlatform,
+  drawSpill,
+  drawTrack,
+  layPlatform,
+} from "./train/platform";
 import type { Platform, Room } from "./train/platform";
 import { slideTo, useDark, useFrames, useMeasured } from "./train/stage";
 import { Wardrobe } from "./train/wardrobe";
@@ -61,6 +68,8 @@ export default function Station() {
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLCanvasElement>(null);
   const trainRef = useRef<HTMLCanvasElement>(null);
+  const floorRef = useRef<HTMLCanvasElement>(null);
+  const spillRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
   const peopleRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
@@ -69,12 +78,12 @@ export default function Station() {
 
   const show = useCallback((time: number) => {
     const scene = sceneRef.current;
-    const element = trainRef.current;
-    if (!scene || !element) return;
+    const [element, spill] = [trainRef.current, spillRef.current];
+    if (!scene || !element || !spill) return;
     const { palette, platform, scale, stop, train, crowd } = scene;
     const offset = offsetAt(time);
     const way = offset < 0 ? stop + TRAIN_LENGTH : platform.width - stop;
-    slideTo(element, (stop + offset * way) * scale);
+    for (const moving of [element, spill]) slideTo(moving, (stop + offset * way) * scale);
     crowd.draw(scene.people, time, roundRef.current);
     const notice = time > ARRIVE && offset === 0 ? "doors" : "coming";
     const run = notice === "coming" ? runAt(time) : 0;
@@ -91,14 +100,16 @@ export default function Station() {
   }, []);
 
   const measure = useCallback(() => {
-    const [root, track, train, front, people] = [
+    const [root, track, train, floor, spill, front, people] = [
       rootRef.current,
       trackRef.current,
       trainRef.current,
+      floorRef.current,
+      spillRef.current,
       frontRef.current,
       peopleRef.current,
     ];
-    if (!root || !track || !train || !front || !people) return;
+    if (!root || !track || !train || !floor || !spill || !front || !people) return;
     const palette = paletteFor(dark);
     const { scale, ...room } = measureRoom(root);
     const platform = layPlatform(room);
@@ -126,12 +137,19 @@ export default function Station() {
     scene.people.translate(0, -strip);
     sceneRef.current = scene;
     drawTrack(sized(track, width, height), palette, platform);
+    const open = height - platform.floor;
+    drawFloor(sized(floor, width, open), palette, platform);
+    drawSpill(sized(spill, TRAIN_LENGTH, open), palette, platform, stop, {
+      doors: drawn.doors.map((door) => door + DOOR / 2),
+      windows: drawn.windows,
+    });
     drawn.paint(sized(train, TRAIN_LENGTH, TRAIN_HEIGHT), palette);
-    for (const canvas of [track, train, front, people]) {
+    for (const canvas of [track, train, floor, spill, front, people]) {
       canvas.style.width = `${canvas.width * scale}px`;
       canvas.style.height = `${canvas.height * scale}px`;
     }
     train.style.top = `${(rail - TRAIN_HEIGHT) * scale}px`;
+    for (const low of [floor, spill]) low.style.top = `${platform.floor * scale}px`;
     people.style.top = `${strip * scale}px`;
     show(reduce ? STILL : timeRef.current);
   }, [dark, reduce, show]);
@@ -155,6 +173,8 @@ export default function Station() {
     <div ref={rootRef} className="absolute inset-0 [&>canvas]:[image-rendering:pixelated]">
       <canvas ref={trackRef} className="absolute top-0 left-0" />
       <canvas ref={trainRef} className="absolute left-0 will-change-transform" />
+      <canvas ref={floorRef} className="absolute left-0" />
+      <canvas ref={spillRef} className="absolute left-0 will-change-transform" />
       <canvas ref={frontRef} className="absolute top-0 left-0" />
       <canvas ref={peopleRef} className="absolute left-0" />
     </div>

@@ -19,7 +19,7 @@ export function Finish() {
       const from = home.getBoundingClientRect();
       const box = picture.getBoundingClientRect();
       const dot = box.width / picture.width;
-      sheet.hidden = !(dot > 0);
+      sheet.hidden = !(dot > 0 && Number.isFinite(dot));
       if (sheet.hidden) return;
       const size = Math.max(2, Math.round(dot * window.devicePixelRatio));
       const { tile, blend } = cellFor(effect, size, themeNow());
@@ -31,11 +31,13 @@ export function Finish() {
     const sizes = new ResizeObserver(lay);
     sizes.observe(home);
     sizes.observe(picture);
-    const themes = new MutationObserver(lay);
-    themes.observe(document.documentElement, { attributeFilter: ["class"] });
+    const changes = new MutationObserver(lay);
+    changes.observe(document.documentElement, { attributeFilter: ["class"] });
+    /* A picture can get its dots after its box. */
+    changes.observe(picture, { attributeFilter: ["width"] });
     return () => {
       sizes.disconnect();
-      themes.disconnect();
+      changes.disconnect();
     };
   }, [effect]);
 
