@@ -116,17 +116,6 @@ describe("an inline text cell", () => {
     expect(screen.getByRole("button", { name: "Empty, edit Shop" }).textContent).toBe("—");
   });
 
-  test("shows the saved value while the save is pending", async () => {
-    render(<InlineTextCell label="Shop" value="AmiAmi" onSubmit={() => new Promise(() => {})} />);
-
-    fireEvent.focus(screen.getByRole("button", { name: "AmiAmi, edit Shop" }));
-    fireEvent.change(screen.getByLabelText("Shop"), { target: { value: "HLJ" } });
-    fireEvent.keyDown(screen.getByLabelText("Shop"), { key: "Enter" });
-
-    const trigger = await screen.findByRole("button", { name: "HLJ, edit Shop" });
-    expect(trigger.textContent).toBe("HLJ");
-  });
-
   test("shows the validation error and saves nothing when the typed value fails validation", async () => {
     const { writes, onSubmit } = recordedWrites<string>();
     render(
@@ -206,6 +195,40 @@ describe("an inline currency cell", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "$10.00, edit Price" })).toBeDefined(),
     );
+    expect(writes).toEqual([]);
+  });
+});
+
+describe("Enter and Escape that belong to an input method", () => {
+  test.each([
+    ["Enter", { isComposing: true }],
+    ["Escape", { isComposing: true }],
+    // Safari sends the confirming Enter after composing has ended.
+    ["Enter", { keyCode: 229 }],
+  ])("%s with %o leaves the text cell open and saves nothing", async (key, marker) => {
+    const { writes, onSubmit } = recordedWrites<string>();
+    render(<InlineTextCell label="Title" value="Miku" onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Miku, edit Title" }));
+    const editor = screen.getByLabelText<HTMLInputElement>("Title");
+    fireEvent.change(editor, { target: { value: "にほん" } });
+    fireEvent.keyDown(editor, { key, ...marker });
+    await Bun.sleep(5);
+    expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("にほん");
+    expect(writes).toEqual([]);
+
+    fireEvent.keyDown(editor, { key: "Enter" });
+    await waitFor(() => expect(writes).toEqual(["にほん"]));
+  });
+
+  test("Escape leaves the Notes editor open", async () => {
+    const { writes, onSubmit } = recordedWrites<string>();
+    render(<InlineNotesCell value="" onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add notes, edit Notes" }));
+    const editor = screen.getByLabelText("Notes");
+    fireEvent.change(editor, { target: { value: "にほん" } });
+    fireEvent.keyDown(editor, { key: "Escape", isComposing: true });
+    await Bun.sleep(5);
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Notes").value).toBe("にほん");
     expect(writes).toEqual([]);
   });
 });

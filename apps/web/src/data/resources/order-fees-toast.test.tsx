@@ -140,23 +140,9 @@ describe.each(Object.entries(lists))("the edit order sheet on the %s list", (_na
         });
         fireEvent.click(screen.getByRole("button", { name: "Update" }));
         await waitFor(() => expect(requested).toBe(true));
-        if (url === lists.filtered) {
-          expect(
-            screen
-              .getByRole("button", { name: "Edit order", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(true);
-        }
         await act(async () => {
           response.resolve(new Response("Order could not be saved", { status }));
         });
-        await waitFor(() =>
-          expect(
-            screen
-              .getByRole("button", { name: "Edit order", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(false),
-        );
         expect(screen.getByRole("dialog", { name: "Edit Order" })).toBeTruthy();
         expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe(
           "My unsaved order title",

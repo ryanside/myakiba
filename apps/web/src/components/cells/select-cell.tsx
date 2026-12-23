@@ -10,7 +10,6 @@ import { Field } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { QUIET_SELECT_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { useMemo } from "react";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { EmptyValue } from "./empty-value";
 
@@ -48,8 +47,6 @@ export function SelectCell<Value extends string>({
   fitContent = false,
   blank,
 }: SelectCellProps<Value>) {
-  const [displayValue, submit] = usePendingValue(value, onSubmit);
-
   const coloredItems = useMemo(() => {
     if (!colorMap) return null;
     return options.map((option) => ({
@@ -60,14 +57,14 @@ export function SelectCell<Value extends string>({
   }, [options, colorMap]);
 
   if (coloredItems) {
-    const currentItem = coloredItems.find((item) => item.value === displayValue);
+    const currentItem = coloredItems.find((item) => item.value === value);
 
     return (
       <Field className={cn(fitContent && FIT_FIELD)}>
         <Select
           value={currentItem}
           onValueChange={(item: ColoredOption<Value> | null) => {
-            if (item) submit(item.value);
+            if (item && item.value !== value) return onSubmit(item.value);
           }}
           disabled={disabled}
           items={coloredItems}
@@ -106,9 +103,9 @@ export function SelectCell<Value extends string>({
   return (
     <Field className={cn(fitContent && FIT_FIELD)}>
       <Select
-        value={displayValue}
+        value={value}
         onValueChange={(val: Value | null) => {
-          if (val) submit(val);
+          if (val && val !== value) return onSubmit(val);
         }}
         disabled={disabled}
       >

@@ -3,6 +3,7 @@ import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SuggestInput } from "@/components/ui/suggest-input";
+import { isComposingKey } from "@/lib/composing-key";
 import { cn } from "@/lib/utils";
 import { useInlineEdit } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
@@ -144,6 +145,7 @@ export function InlineTextCell({
         <Editor
           {...edit.editorHandlers}
           onKeyDown={async (event) => {
+            if (isComposingKey(event)) return;
             if (event.key === "Enter" || event.key === "Escape") returningFocus.current = true;
             // Focus is on the preview by the key's next event, which would click it open again.
             if (event.key === "Enter") event.preventDefault();

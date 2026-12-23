@@ -11,6 +11,7 @@ import {
   priceDraft,
 } from "@/lib/money-input";
 import type { Saving } from "@/data/client";
+import { isComposingKey } from "@/lib/composing-key";
 import { cn } from "@/lib/utils";
 import { CELL_EDITOR_CLASS_NAME, CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
@@ -84,6 +85,7 @@ export function InlineCurrencyCell({
                 setInvalid(false);
               }}
               onKeyDown={async (event) => {
+                if (isComposingKey(event)) return;
                 // An amount that does not read keeps the cell open, with the hint, rather than saving nothing.
                 if (event.key === "Enter" && draft !== "" && amountOf(draft) === null) {
                   setInvalid(true);

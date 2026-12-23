@@ -31,8 +31,9 @@ import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
-import { OrderActionsCell, OrderItemCountCell, OrderPaidCell } from "./order-row-cells";
+import { OrderActionsCell, OrderItemCountCell } from "./order-row-cells";
 import { withOrderPending } from "./order-pending-context";
+import { PaidCheckbox } from "./payment";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
 import { cascadeToItems } from "@/lib/order-cascade";
@@ -68,9 +69,6 @@ export function createOrdersColumns({
 }: OrdersColumnsParams): ColumnDef<Order>[] {
   const editOrder = editableCell(withOrderPending, (order, field, value) =>
     onEditOrder({ orderId: order.orderId, [field]: value }, cascadeToItems([field])),
-  );
-  const setPaid = editableCell(withOrderPending, (order, _field, paid) =>
-    onSetPaid(order.orderId, paid === true),
   );
 
   return [
@@ -535,7 +533,14 @@ export function createOrdersColumns({
       accessorKey: "paid",
       id: "paid",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: setPaid("paid", (order, edit) => <OrderPaidCell order={order} {...edit} />),
+      cell: withOrderPending(({ row: { original: order } }, isPending) => (
+        <PaidCheckbox
+          label={`${order.title} paid`}
+          paid={order.paid}
+          disabled={isPending}
+          onPaidChange={(paid) => onSetPaid(order.orderId, paid)}
+        />
+      )),
       enableSorting: false,
       enableHiding: true,
       enableResizing: true,

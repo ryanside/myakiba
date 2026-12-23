@@ -286,30 +286,18 @@ test("the Edit Order sheet opens on the edits still waiting to save, and can set
   ]);
 });
 
-test("a date the server sets with a save shows while that save still waits for the items", async () => {
+test("a date the server sets with a save shows while the next save waits", async () => {
   const { answers, answerWrite } = heldWrites();
   const { user, saved } = await openOrderPage({}, answerWrite);
   await choose(user, "Status", "Shipped");
   await choose(user, "Status", "Owned");
   await waitFor(() => expect(answers).toHaveLength(1));
 
-  const items = Promise.withResolvers<null>();
-  const answered = globalThis.fetch;
-  globalThis.fetch = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const request = new Request(input, init);
-      if (request.url.includes("/items")) await items.promise;
-      return answered(request);
-    },
-    { preconnect: realFetch.preconnect },
-  );
   Object.assign(saved, { status: "Shipped", shippingDate: "2026-03-10" });
   answers[0]?.();
-  await waitFor(() => expect(document.body.textContent).toContain("03/10/2026"));
-  expect(answers).toHaveLength(1);
-
-  items.resolve(null);
   await waitFor(() => expect(answers).toHaveLength(2));
+  await waitFor(() => expect(document.body.textContent).toContain("03/10/2026"));
+  expect(screen.getByRole("combobox", { name: "Status" }).textContent).toContain("Owned");
   answers[1]?.();
 });
 

@@ -2,6 +2,7 @@ import { afterEach } from "bun:test";
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react/pure";
+import type { RenderResult } from "@testing-library/react/pure";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -43,7 +44,7 @@ export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
   queryClient: QueryClient,
-): Promise<void> {
+): Promise<RenderResult> {
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
     getParentRoute: () => root,
@@ -58,7 +59,7 @@ export async function renderAppRoute(
     history: createMemoryHistory({ initialEntries: [url] }),
   });
   await router.load();
-  render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,

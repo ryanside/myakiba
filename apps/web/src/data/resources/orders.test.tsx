@@ -416,18 +416,16 @@ describe("a merge from the Merge dialog", () => {
 });
 
 describe("a Paid click on the orders page", () => {
-  test("sets Paid on the Order and its items in one write, marking a filtered Order saving until it lands", async () => {
+  test("sets Paid on the Order in one write, and its row on a filtered list stays open to edits", async () => {
     const orders = renderOrdersPage({ shop: ["AmiAmi"] });
     await loaded();
 
     const setting = orders.act((actions) => actions.handleSetOrderPaid(ALPHA.orderId, true));
-    await waitFor(() =>
-      expect(shown().orders).toEqual(["Alpha 1000 saving", "Bravo 500", "Charlie 200"]),
-    );
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+    expect(shown().orders).toEqual(["Alpha 1000", "Bravo 500", "Charlie 200"]);
 
     await answer(0, "finish");
     expect(await setting).toBe("ok");
-    await waitFor(() => expect(shown().orders).toEqual(["Alpha 1000", "Bravo 500", "Charlie 200"]));
     expect({
       writes: server.writes.map(({ name, args }) => [name, args]),
       toasts: toastTitles(),

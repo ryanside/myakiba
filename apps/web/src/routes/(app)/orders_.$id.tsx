@@ -18,6 +18,7 @@ import { InLists } from "@/components/lists/in-lists";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { ORDER_LOAD_FAILED } from "@/queries/orders";
 import { formatTimestampForDisplay } from "@/lib/date-display";
 import { cascadeToItems } from "@/lib/order-cascade";
@@ -118,7 +119,8 @@ function RouteComponent(): ReactNode {
     orderIds: new Set(selectedOrderIdByCollectionId.values()),
   };
 
-  if (isError) {
+  // A failed refetch keeps the Order and any open editor on screen, unless the Order is gone.
+  if (isError && (!order || ApiNotFound.is(orderError))) {
     return (
       <div className="flex flex-col gap-3">
         <RecordTitle kind="Order" />

@@ -1106,7 +1106,6 @@ describe("a dialog that reads its draft from the server", () => {
           await run({
             values: { orderId: "od-alpha", shop: "HLJ" },
             cascadeOptions: ["shop"],
-            list: {},
           });
         }}
       >

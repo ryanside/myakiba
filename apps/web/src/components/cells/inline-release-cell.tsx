@@ -1,4 +1,3 @@
-import { Result } from "better-result";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import {
   Select,
@@ -14,7 +13,6 @@ import { formatReleaseDate } from "@/lib/date-display";
 import { formatReleasePrice } from "@/lib/locale";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { QUIET_SELECT_TRIGGER_CLASS_NAME } from "./cell-trigger";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { shownMessageOf } from "@/data/api";
 
@@ -52,11 +50,7 @@ export function InlineReleaseCell({
     refetch: refetchReleases,
   } = useRead(items.releases, itemId, { enabled: false });
 
-  const [displayReleaseId, submit] = usePendingValue<string | null>(releaseId, async (next) =>
-    next === null ? Result.ok() : onSubmit(next),
-  );
-
-  const selectedRelease = releasesData?.releases.find((r) => r.id === displayReleaseId);
+  const selectedRelease = releasesData?.releases.find((r) => r.id === releaseId);
   const displayData = selectedRelease ?? {
     date: fallback.releaseDate,
     type: fallback.releaseType,
@@ -68,9 +62,9 @@ export function InlineReleaseCell({
   return (
     <Field>
       <Select
-        value={displayReleaseId ?? ""}
+        value={releaseId ?? ""}
         onValueChange={(value: string | null) => {
-          if (value) submit(value);
+          if (value && value !== releaseId) return onSubmit(value);
         }}
         onOpenChange={(open) => {
           if (open) refetchReleases();
@@ -79,7 +73,7 @@ export function InlineReleaseCell({
       >
         <SelectTrigger className={QUIET_SELECT_TRIGGER_CLASS_NAME}>
           <SelectValue placeholder="Select release">
-            {displayReleaseId && displayData.date && (
+            {releaseId && displayData.date && (
               <span className="text-sm tabular-nums">
                 {formatReleaseDate(displayData.date, dateFormat)}
               </span>

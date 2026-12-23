@@ -56,7 +56,7 @@ export function useOrdersQuery() {
   const list = useOrdersListInput();
   const filtersActive = hasActiveFiltersOrSorting(list);
 
-  const { data, isPending, isError, error, status } = useRead(ordersResource.list, list);
+  const { data, isPending, isLoadingError, error, status } = useRead(ordersResource.list, list);
   const withWaitingEdits = useWaitingEdits();
   const orders = useMemo(
     () => data?.items.map(withWaitingEdits) ?? [],
@@ -70,7 +70,7 @@ export function useOrdersQuery() {
     activeOrders: data?.activeOrders ?? 0,
     unpaidCosts: data?.unpaidCosts ?? 0,
     isPending,
-    isError,
+    isLoadingError,
     error,
     status,
     filtersActive,
@@ -193,33 +193,16 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
   );
 
   const handleEditOrder = useCallback(
-    async (values: OrderChange, cascadeOptions: CascadeOptions): Saving => {
-      const editOrderMutationState = editOrderMutationRef.current;
-      const editList = listRef.current;
-      if (!hasActiveFiltersOrSorting(editList)) {
-        return editOrderMutationState.run({ values, cascadeOptions, list: editList });
-      }
-
-      setPendingOrderIdList((previous) => addPendingIds(previous, [values.orderId]));
-
-      const saved = await editOrderMutationState.run({ values, cascadeOptions, list: editList });
-      setPendingOrderIdList((previous) => removePendingIds(previous, [values.orderId]));
-      return saved;
-    },
+    (values: OrderChange, cascadeOptions: CascadeOptions): Saving =>
+      editOrderMutationRef.current.run({ values, cascadeOptions }),
     [],
   );
 
-  const handleSetOrderPaid = useCallback(async (orderId: string, paid: boolean): Saving => {
-    const setPaidList = listRef.current;
-    if (!hasActiveFiltersOrSorting(setPaidList)) {
-      return setOrderPaidMutationRef.current.run({ orderId, paid, list: setPaidList });
-    }
-
-    setPendingOrderIdList((previous) => addPendingIds(previous, [orderId]));
-    const saved = await setOrderPaidMutationRef.current.run({ orderId, paid, list: setPaidList });
-    setPendingOrderIdList((previous) => removePendingIds(previous, [orderId]));
-    return saved;
-  }, []);
+  const handleSetOrderPaid = useCallback(
+    (orderId: string, paid: boolean): Saving =>
+      setOrderPaidMutationRef.current.run({ orderId, paid }),
+    [],
+  );
 
   const handleDeleteOrders = useCallback(async (orderIds: ReadonlySet<string>): Saving => {
     const deleteOrdersMutationState = deleteOrdersMutationRef.current;
