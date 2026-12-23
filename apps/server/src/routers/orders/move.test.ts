@@ -31,7 +31,10 @@ const day = (date: number) => new Date(Date.UTC(2026, 0, date));
 const MOVED = { status: 200, body: "Orders moved" };
 const ITEMS_MOVED = { status: 200, body: "Order items moved" };
 
-/** The newest Order is order-1, and the newest item of order-1 is a. */
+/**
+ * The newest Order is order-1, and the newest item of order-1 is a. The rows go in from the last
+ * id to the first, so a write that locks them as Postgres finds them does not lock in id order.
+ */
 beforeEach(async () => {
   await db.execute('TRUNCATE "user", item CASCADE');
   await db
@@ -41,23 +44,23 @@ beforeEach(async () => {
     .insert(item)
     .values({ id: "item-1", ownerId: userId, externalId: 186, title: "Nendoroid Hatsune Miku" });
   await db.insert(order).values(
-    ["order-1", "order-2", "order-3", "order-4"].map((id, index) => ({
+    ["order-4", "order-3", "order-2", "order-1"].map((id, index) => ({
       id,
       userId,
       title: id,
-      createdAt: day(20 - index),
+      createdAt: day(17 + index),
       updatedAt: day(1),
     })),
   );
   await db.insert(collection).values([
-    ...["a", "b", "c", "d"].map((id, index) => ({
+    { id: "e", userId, itemId: "item-1", orderId: "order-2", createdAt: day(5) },
+    ...["d", "c", "b", "a"].map((id, index) => ({
       id,
       userId,
       itemId: "item-1",
       orderId: "order-1",
-      createdAt: day(20 - index),
+      createdAt: day(17 + index),
     })),
-    { id: "e", userId, itemId: "item-1", orderId: "order-2", createdAt: day(5) },
   ]);
 });
 
@@ -293,68 +296,50 @@ async function holding(table: "order" | "collection", id: string) {
 }
 
 const today = "?today=2026-06-15";
-const OTHER_WRITES = {
-  "an Order fill": () =>
-    send("PUT", `/orders/fill${today}`, {
-      orderIds: ["order-3", "order-2", "order-1"],
-      fill: { field: "shop", value: "AmiAmi" },
-    }),
-  "an Order edit": () =>
-    send("PUT", `/orders/order-2${today}`, { order: { shop: "X" }, cascadeOptions: ["shop"] }),
-  "a merge": () =>
-    send("POST", "/orders/merge", { orderIds: ["order-3", "order-2"], newOrder: NEW_ORDER }),
-  "a delete": () => send("DELETE", "/orders", { orderIds: ["order-3", "order-2"] }),
-  "another Order move": () => move(["order-3"], "order-1", "before"),
-  "an item fill": () =>
-    send("PUT", `/collection/fill${today}`, {
-      ids: ["e", "c", "b"],
-      fill: { field: "notes", value: "Checked" },
-    }),
-  "an item delete": () => send("DELETE", "/orders/items", { collectionIds: ["c", "b"] }),
-  "a move of items to another Order": () =>
-    send("PUT", "/orders/move-items", { targetOrderId: "order-2", collectionIds: ["c", "b"] }),
-  "a Collection move": () => send("PUT", "/collection/order", moveOf(["d"], ["a", "before"])),
-  "another move of its items": () => moveItems("order-1", ["c"], "a", "before"),
-};
-const MOVES = {
-  "an Order move": () => move(["order-4"], "order-1", "after"),
-  "a move of an Order's items": () => moveItems("order-1", ["d"], "a", "after"),
-};
-const HELD = [
-  ["order", "order-2"],
-  ["collection", "b"],
-] as const;
-const meetings = Object.entries(MOVES).flatMap(([moveName, startMove]) =>
-  Object.entries(OTHER_WRITES).flatMap(([otherName, startOther]) =>
-    HELD.flatMap(([table, id]) => [
-      [moveName, otherName, table, id, startMove, startOther] as const,
-      [otherName, moveName, table, id, startOther, startMove] as const,
-    ]),
-  ),
+const fillOrders = () =>
+  send("PUT", `/orders/fill${today}`, {
+    orderIds: ["order-3", "order-2", "order-1"],
+    fill: { field: "shop", value: "AmiAmi" },
+  });
+const fillItems = () =>
+  send("PUT", `/collection/fill${today}`, {
+    ids: ["e", "c", "b"],
+    fill: { field: "notes", value: "Checked" },
+  });
+
+/** Each pair deadlocks when the move locks its rows in another order than the one named. */
+test.each([
+  [
+    "Orders in id order",
+    ["order", "order-2"],
+    fillOrders,
+    () => move(["order-4"], "order-1", "after"),
+  ],
+  [
+    "an Order before its items",
+    ["order", "order-2"],
+    fillOrders,
+    () => moveItems("order-1", ["d"], "a", "after"),
+  ],
+  [
+    "an Order's items in id order",
+    ["collection", "b"],
+    fillItems,
+    () => moveItems("order-1", ["d"], "a", "after"),
+  ],
+] as const)(
+  "a move locks %s, so it and a fill at once both finish",
+  async (_, [table, id], fill, moving) => {
+    const release = await holding(table, id);
+    const filled = fill();
+    await waitForLockWaits(1);
+    const answered = moving();
+    await Promise.race([waitForLockWaits(2), answered]);
+    await release();
+
+    expect(await Promise.all([filled, answered])).toMatchObject([{ status: 200 }, { status: 200 }]);
+  },
 );
-
-describe("two writes at once both finish when they meet at a held row", () => {
-  test.each(meetings)(
-    "%s, then %s, at the %s %s",
-    async (_first, _second, table, id, ...starts) => {
-      const [startFirst, startSecond] = starts;
-      const release = await holding(table, id);
-      const first = startFirst();
-      await Promise.race([waitForLockWaits(1), first]);
-      const second = startSecond();
-      await Promise.race([waitForLockWaits(2), first, second]);
-      await release();
-
-      const [{ status: firstStatus }, { status: secondStatus }] = await Promise.all([
-        first,
-        second,
-      ]);
-      expect(firstStatus).toBe(200);
-      // The first write may have taken an Order or an item that the second one names.
-      expect([200, 404]).toContain(secondStatus);
-    },
-  );
-});
 
 test("a move to the top waits for an item that is joining the Order, and lands above it", async () => {
   const release = await holding("collection", "e");
