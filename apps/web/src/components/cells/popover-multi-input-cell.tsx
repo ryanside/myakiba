@@ -37,9 +37,6 @@ interface PopoverMultiInputCellProps {
   readonly description?: string;
 }
 
-const sumOf = (inputs: readonly PopoverInput[]): number =>
-  inputs.reduce((sum, { value }) => sum + value, 0);
-
 export function PopoverMultiInputCell({
   inputs,
   totalAmount,
@@ -52,26 +49,10 @@ export function PopoverMultiInputCell({
 }: PopoverMultiInputCellProps): React.JSX.Element {
   // The amounts as they were when the popover opened. The live ones change as other edits save.
   const [opening, setOpening] = useState<readonly PopoverInput[] | null>(null);
-  // Each save still waiting, oldest first, so the last amount entered for a fee is the one shown.
-  const [waiting, setWaiting] = useState<readonly Record<string, number>[]>([]);
-
-  const latest = Object.assign({}, ...waiting) as Record<string, number>;
-  const shown = inputs.map((input) => ({ ...input, value: latest[input.name] ?? input.value }));
-  const formattedTotal = formatCurrencyFromMinorUnits(
-    totalAmount + sumOf(shown) - sumOf(inputs),
-    currency,
-    locale,
-  );
-
-  const handleSubmit = async (newValues: Record<string, number>): Saving => {
-    setWaiting((current) => [...current, newValues]);
-    const saved = await onSubmit(newValues);
-    setWaiting((current) => current.filter((values) => values !== newValues));
-    return saved;
-  };
+  const formattedTotal = formatCurrencyFromMinorUnits(totalAmount, currency, locale);
 
   return (
-    <Popover open={opening !== null} onOpenChange={(open) => setOpening(open ? shown : null)}>
+    <Popover open={opening !== null} onOpenChange={(open) => setOpening(open ? inputs : null)}>
       <PopoverTrigger
         render={
           <Button
@@ -88,7 +69,7 @@ export function PopoverMultiInputCell({
           inputs={opening}
           currency={currency}
           locale={locale}
-          onSubmit={handleSubmit}
+          onSubmit={onSubmit}
           title={title}
           description={description}
           close={() => setOpening(null)}

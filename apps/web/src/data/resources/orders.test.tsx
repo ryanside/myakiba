@@ -304,8 +304,11 @@ describe("an Order write on the orders page", () => {
     const editing = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
     await waitFor(() => expect(shown().orders).toEqual(["Alpha 1200", "Bravo 500", "Charlie 200"]));
 
-    const releaseReads = holdListReads();
     await answer(0, "fail");
+    expect({ settled: await editing, toasts: toastTitles() }).toEqual({
+      settled: "error",
+      toasts: ["error: Failed to update order. Please try again."],
+    });
     await waitFor(() =>
       expect(shown()).toEqual({
         count: "3",
@@ -313,11 +316,6 @@ describe("an Order write on the orders page", () => {
       }),
     );
     expect(server.listReads).toBe(readsBeforeWrite + 1);
-    await releaseReads();
-    expect({ settled: await editing, toasts: toastTitles() }).toEqual({
-      settled: "error",
-      toasts: ["error: Failed to update order. Please try again."],
-    });
   });
 
   test("an edit waiting its turn shows in the row at once, and a failed one before it leaves it there", async () => {

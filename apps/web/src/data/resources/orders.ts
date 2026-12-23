@@ -179,10 +179,6 @@ const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS
 /** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
 
-/** Matches an Order edit that waits its turn. The one being saved is already in the cache. */
-const waitsItsTurn = (mutation: Mutation) =>
-  mutation.state.status === "pending" && mutation.state.isPaused && isOrderEdit(mutation);
-
 /** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
 type WaitingInput = {
   readonly values?: OrderChange;
@@ -191,12 +187,13 @@ type WaitingInput = {
 };
 
 /**
- * Puts an Order's waiting edits on the cached Order, oldest first, so a page shows, and an editor
- * opens on, what the collector last chose.
+ * Puts an Order's edits that have not settled on the cached Order, oldest first, so a page shows,
+ * and an editor opens on, what the collector last chose. The one being saved counts too, since a
+ * list with a filter or sort on, or read during the save, does not hold it.
  */
 export function useWaitingEdits(): (cached: Order) => Order {
   const inputs = useMutationState({
-    filters: { predicate: waitsItsTurn },
+    filters: { status: "pending", predicate: isOrderEdit },
     select: ({ state }) => state.variables as WaitingInput,
   });
   return useCallback(
