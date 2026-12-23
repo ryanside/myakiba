@@ -6,7 +6,6 @@ import { HERO_STRIP, WALL } from "@/components/homepage/showcase/cubes";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { CubeStrip, CubeWall } from "@/components/homepage/showcase/cube-wall";
 import { useNarrow } from "@/components/homepage/showcase/use-narrow";
-import { useVariant } from "@/components/homepage/variants";
 
 /** The wall stands in front of the dashboard. Scrolling swings it aside, so the app is what stays.
     A small screen has no room beside the words, so there the cubes stand above the dashboard. */
@@ -15,7 +14,6 @@ export function Hero() {
   const hops = useRef<CubeName[]>([]);
   const narrow = useNarrow();
   const windowRef = useRef<HTMLDivElement>(null);
-  const look = useVariant("headline");
   const hop = useCallback((cube: CubeName) => {
     hops.current = [cube];
   }, []);
@@ -23,7 +21,7 @@ export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="home-hero">
       <div className="home-frame home-hero-words">
-        <AddSentence key={look} look={look} className="animate-appear" onAdd={hop} />
+        <AddSentence className="animate-appear" onAdd={hop} />
         <div className="animate-appear mt-5 text-[1.1875rem] leading-[1.4] tracking-[-0.015em] text-pretty [--appear-delay:60ms]">
           <h1 id="hero-title" className="inline font-medium text-foreground">
             A modern collection manager.

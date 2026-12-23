@@ -4,7 +4,8 @@ import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { Button } from "@/components/ui/button";
 import { DiscordLogo, GitHubLogo } from "@/components/ui/brand-icons";
 
-const NAV_LINK = "block text-sm text-foreground/75 color-motion hover:text-foreground";
+const NAV_LINK =
+  "block text-sm font-medium tracking-[-0.01em] text-foreground/65 color-motion hover:text-foreground";
 
 export function LogoLink() {
   return (
@@ -22,7 +23,7 @@ export function LogoLink() {
 export function MainLinks() {
   return (
     <nav aria-label="Main">
-      <ul className="flex gap-5 whitespace-nowrap">
+      <ul className="flex gap-6 whitespace-nowrap">
         <li>
           <a href="#how-it-works" className={NAV_LINK}>
             How it works
@@ -45,12 +46,12 @@ const ELSEWHERE = [
 
 export function Elsewhere() {
   return (
-    <div className="flex gap-0.5">
+    <div className="flex">
       {ELSEWHERE.map(({ href, label, title, Logo }) => (
         <Button
           key={title}
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           render={
             <a
               href={href}
@@ -71,7 +72,7 @@ export function Elsewhere() {
 
 export function SignIn() {
   return (
-    <Button size="sm" variant="outline" render={<Link to="/login" />} nativeButton={false}>
+    <Button variant="secondary" render={<Link to="/login" />} nativeButton={false}>
       Sign in
     </Button>
   );
@@ -79,7 +80,7 @@ export function SignIn() {
 
 export function GetStarted() {
   return (
-    <Button size="sm" render={<Link to="/signup" />} nativeButton={false}>
+    <Button render={<Link to="/signup" />} nativeButton={false}>
       Get started
     </Button>
   );

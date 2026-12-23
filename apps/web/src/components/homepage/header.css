@@ -1,8 +1,14 @@
+/* The bar holds the app's own 32px buttons with the same 6px around them on every side, so its
+   round end (22px) and theirs (16px) turn around one centre: 22 - 6 = 16. */
 .home-nav {
-  --over: 0.875rem;
+  --button: 2rem;
+  --inset: 0.375rem;
+  --tall: calc(var(--button) + 2 * var(--inset));
+  --lead: 1rem;
+  --over: 0rem;
   --frame: min(100cqw - 2 * var(--home-gutter), 1560px);
   --column: var(--frame);
-  --slide: 260ms cubic-bezier(0.25, 0.8, 0.3, 1);
+  --slide: 220ms cubic-bezier(0.16, 1, 0.3, 1);
 
   position: sticky;
   z-index: 40;
@@ -12,29 +18,20 @@
   pointer-events: none;
 }
 
-/* The logo stands on the page's left edge in every state, so the bar reaches a little past it. */
+/* Its ends stand on the page's edges, in line with the screens under it. */
 .home-nav-bar {
   position: absolute;
   top: 0.5rem;
   left: calc((100cqw - var(--frame)) / 2 - var(--over));
   display: flex;
   width: calc(var(--frame) + 2 * var(--over));
-  height: 2.75rem;
+  height: var(--tall);
   align-items: center;
   justify-content: space-between;
-  padding-inline: var(--over) 0.375rem;
+  padding-inline: var(--lead) var(--inset);
+  border-radius: calc(var(--tall) / 2);
   color: var(--foreground);
   transition: transform var(--slide);
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background: #16181d;
-    box-shadow: 0 0 0 1.25px oklch(0.38 0.004 286);
-    opacity: 0;
-  }
 }
 
 .home-nav-start,
@@ -47,41 +44,81 @@
 
 .home-nav-start {
   gap: 1.75rem;
+  transform: translateX(calc(var(--over) - var(--lead)));
 }
 
-/* Without the bar the buttons stand back from its end, at the edge of the column they belong to. */
+/* The logo names its own colours per theme, and the bar can be the other theme. */
+.home-nav-start > a svg {
+  fill: var(--foreground);
+  stroke: var(--foreground);
+}
+
 .home-nav-end {
-  gap: 0.375rem;
-  transform: translateX(calc(var(--column) - var(--frame) - var(--over) + 0.375rem));
+  gap: 0.5rem;
+  transform: translateX(calc(var(--column) - var(--frame) - var(--over) + var(--inset)));
 }
 
-.home-nav[data-bar] {
-  & .home-nav-bar {
-    pointer-events: auto;
-  }
-
-  & .home-nav-bar::before {
-    opacity: 1;
-  }
-
-  & .home-nav-end {
-    transform: none;
-  }
+/* The three icons stand evenly, 32px apart. */
+.home-nav-icons {
+  margin-right: -0.5rem;
 }
 
-/* Coming back to the top, the bar goes and the buttons return to where they started. */
-.home-nav[data-at="top"] {
-  & .home-nav-bar::before {
-    transition: opacity 160ms linear;
-  }
+/* The bar is the opposite of the page. What stands on it reads the same names for its colours. */
+.home-nav[data-bar] .home-nav-bar {
+  --background: oklch(0.12 0 0);
+  --foreground: oklch(0.99 0 0);
+  --primary: oklch(0.99 0 0);
+  --primary-foreground: oklch(0.12 0 0);
+  --muted: oklch(0.23 0 0);
+  --ring: oklch(0.6 0 0);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
 
-  & .home-nav-end {
-    transition: transform 420ms cubic-bezier(0.3, 0.9, 0.25, 1);
-  }
+  background: var(--background);
+  pointer-events: auto;
+}
+
+.dark .home-nav[data-bar][data-color="flip"] .home-nav-bar {
+  --background: oklch(0.98 0 0);
+  --foreground: oklch(0.15 0 0);
+  --primary: oklch(0.15 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --muted: oklch(0.92 0 0);
+}
+
+.dark .home-nav[data-bar][data-color="grey"] .home-nav-bar {
+  --background: oklch(0.235 0 0);
+  --muted: oklch(0.32 0 0);
+}
+
+.home-nav[data-bar] :is(.home-nav-start, .home-nav-end) {
+  transform: none;
 }
 
 .home-nav[data-at="away"] .home-nav-bar {
-  transform: translateY(-4rem);
+  transform: translateY(calc(-100% - 0.75rem));
+}
+
+/* Back at the top the groups return to where they rest. */
+.home-nav[data-at="top"] :is(.home-nav-start, .home-nav-end) {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (width < 640px) {
+  .home-nav {
+    --lead: 0.75rem;
+    --over: 0.75rem;
+  }
+
+  .home-nav-icons {
+    display: none;
+  }
+}
+
+@media (width < 1024px) {
+  .home-nav-links {
+    display: none;
+  }
 }
 
 @media (width >= 1024px) {
@@ -90,25 +127,18 @@
     --column: min(0.43 * var(--frame), 42rem);
   }
 
-  /* Over the shelf the buttons need something to stand on. */
+  /* Over the shelf the buttons need something to stand on. It is the end of the bar to come. */
   .home-nav[data-look="wide"]:not([data-bar]) .home-nav-end {
-    transform: translateX(calc(-1 * var(--over)));
+    transform: none;
 
     &::before {
       content: "";
       position: absolute;
       z-index: -1;
-      inset: -0.375rem;
-      border-radius: 999px;
+      inset: calc(-1 * var(--inset));
+      border-radius: calc(var(--tall) / 2);
       background: var(--background);
     }
-  }
-}
-
-/* Until the column is wide enough for the links too, they wait for the bar. */
-@media (width < 1280px) {
-  .home-nav[data-look="side"]:not([data-bar]) nav {
-    visibility: hidden;
   }
 }
 
@@ -118,9 +148,24 @@
   }
 }
 
+/* Beside the shelf there is not always room for everything. What does not fit waits for the bar. */
+.home-nav[data-look="side"]:not([data-bar]) {
+  & .home-nav-icons {
+    @media (1024px <= width < 1536px) {
+      visibility: hidden;
+    }
+  }
+
+  & .home-nav-links {
+    @media (1024px <= width < 1360px) {
+      visibility: hidden;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-nav-bar,
-  .home-nav-bar::before,
+  .home-nav-start,
   .home-nav-end {
     transition: none !important;
   }

@@ -32,7 +32,7 @@ function Choices({ kind, label }: { readonly kind: VariantKind; readonly label: 
   );
 }
 
-/** Temporary: switches the headline and the navigation between their candidates. */
+/** Temporary: switches the navigation between its candidates. */
 export function VariantPicker() {
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
@@ -44,8 +44,8 @@ export function VariantPicker() {
     >
       {open ? (
         <>
-          <Choices kind="headline" label="Headline" />
           <Choices kind="nav" label="Nav" />
+          <Choices kind="bar" label="Bar" />
           <button
             type="button"
             title={`Show ${other} mode`}

@@ -274,7 +274,6 @@
 .home-sticker {
   display: grid;
   rotate: -5deg;
-  transform: skew(var(--turn, 0deg), var(--nod, 0deg));
 
   & > span {
     position: relative;

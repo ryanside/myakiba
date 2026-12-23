@@ -92,24 +92,6 @@
   }
 }
 
-@keyframes mk-add-sentence-ring {
-  from {
-    box-shadow: 0 0 0 0 var(--mk-add-sentence-glow);
-  }
-  to {
-    box-shadow: 0 0 0 0.42em var(--mk-add-sentence-glow-0);
-  }
-}
-
-@keyframes mk-add-sentence-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 .mk-add-sentence-leave {
   opacity: 0;
   animation: mk-add-sentence-leave 140ms var(--ease-out) both;
@@ -139,87 +121,17 @@
     mk-add-sentence-fly-fade 620ms linear var(--delay) both;
 }
 
-.mk-add-sentence-place {
-  --mk-add-sentence-glow: oklch(0.696 0.17 162.48 / 0.55);
-  --mk-add-sentence-glow-0: oklch(0.696 0.17 162.48 / 0);
-
-  &[data-caught] {
-    animation: mk-add-sentence-squash 480ms both;
-  }
-}
-
-.dark .mk-add-sentence-place {
-  --mk-add-sentence-glow: oklch(0.765 0.177 163.223 / 0.5);
-  --mk-add-sentence-glow-0: oklch(0.765 0.177 163.223 / 0);
-}
-
-.mk-add-sentence-place[data-caught] .mk-add-sentence-ring {
-  animation: mk-add-sentence-ring 640ms var(--ease-out);
-}
-
-.mk-add-sentence-check {
-  width: 0;
-  margin-right: 0;
-  opacity: 0;
-  transition:
-    width 220ms var(--ease-out),
-    margin-right 220ms var(--ease-out),
-    opacity 120ms var(--ease-out);
-
-  & svg {
-    width: 0.74em;
-    height: 0.74em;
-    flex-shrink: 0;
-  }
-
-  & path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-  }
-}
-
-.mk-add-sentence-check[data-open] {
-  width: 0.74em;
-  margin-right: 0.18em;
-  opacity: 1;
-  transition:
-    width 260ms var(--ease-out),
-    margin-right 260ms var(--ease-out),
-    opacity 0s;
-}
-
-.mk-add-sentence-place[data-caught] .mk-add-sentence-check path {
-  animation: mk-add-sentence-draw 280ms var(--ease-out) 90ms both;
-}
-
-/* The items of the shelf, cut out as stickers. They stand a little taller than the line. */
-.mk-add-sticker {
-  width: auto;
-  max-width: none;
-  height: 1.62em;
-  margin-block: -0.24em;
-  filter: drop-shadow(0 0 0.4px var(--home-sticker-line))
-    drop-shadow(0 0 0.4px var(--home-sticker-line));
-  transition:
-    opacity 120ms var(--ease-out),
-    filter 120ms var(--ease-out);
-
-  & + & {
-    margin-left: -0.17em;
-  }
-
-  /* What has been thrown leaves its unpainted cut behind. */
-  &[data-gone] {
-    opacity: 0.22;
-    filter: grayscale(1);
-  }
-}
-
 /* A photo of a real item, cut out like everything on the shelf: a white rim and one thin line. */
 .mk-add-photo {
+  width: 1.18em;
   max-width: none;
+  height: 1.52em;
+  margin-block: -0.2em;
+  margin-left: 0.08em;
+  rotate: -4deg;
   flex-shrink: 0;
   border: 0.06em solid #fff;
+  border-radius: 0.2em;
   object-fit: cover;
   box-shadow: 0 0 0 1.25px var(--home-hair);
   user-select: none;
@@ -231,15 +143,6 @@
     opacity: 0.22;
     filter: grayscale(1);
   }
-}
-
-.mk-add-photo-card {
-  width: 1.18em;
-  height: 1.52em;
-  margin-block: -0.2em;
-  margin-left: 0.08em;
-  border-radius: 0.2em;
-  rotate: -4deg;
 
   & + & {
     margin-left: -0.24em;
@@ -249,41 +152,6 @@
   & + & + & {
     rotate: -2deg;
   }
-}
-
-.mk-add-photo-round {
-  width: 1.36em;
-  height: 1.36em;
-  margin-block: -0.12em;
-  margin-left: 0.04em;
-  border-radius: 999px;
-
-  & + & {
-    margin-left: -0.4em;
-  }
-}
-
-.mk-add-photo-pair {
-  width: 0.92em;
-  height: 1.14em;
-  border: 0;
-  border-radius: 0.17em;
-  box-shadow: none;
-
-  & + & {
-    margin-left: 0.07em;
-  }
-}
-
-/* The items' own tile. Only the place gets painted, so this one stays the colour of the frame. */
-.mk-add-card {
-  display: inline-flex;
-  height: 1.42em;
-  align-items: center;
-  padding-inline: 0.14em 0.4em;
-  border-radius: 0.3em;
-  background: var(--home-cabinet);
-  box-shadow: 0 0 0 1.25px var(--home-hair);
 }
 
 img.mk-add-flown {

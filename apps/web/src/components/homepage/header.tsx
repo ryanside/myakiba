@@ -8,37 +8,37 @@ import {
 } from "@/components/homepage/nav-parts";
 import { useVariant } from "@/components/homepage/variants";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { cn } from "@/lib/utils";
 import "./header.css";
 
 /** At the top the navigation is part of the page. Reading on it is out of the way, and scrolling back
     up brings it down as a solid bar. */
 export function HomeHeader() {
   const look = useVariant("nav");
+  const color = useVariant("bar");
   const { at, bar, show } = usePlace();
 
   return (
     <header
       data-look={look}
+      data-color={color}
       data-at={at}
       data-bar={bar ? "" : undefined}
       onFocus={show}
       className="home-nav"
     >
-      {/* The bar is as dark as the shelf's name tags in both themes, and so is what stands on it. */}
-      <div className={cn("home-nav-bar", bar && "dark")}>
+      <div className="home-nav-bar">
         <div className="home-nav-start">
           <LogoLink />
-          <div className="max-lg:hidden">
+          <div className="home-nav-links">
             <MainLinks />
           </div>
         </div>
         <div className="home-nav-end">
-          <div className="max-xl:hidden">
+          <div className="home-nav-icons">
             <Elsewhere />
           </div>
           <div className="max-[22rem]:hidden">
-            <ThemeToggle />
+            <ThemeToggle size="icon" />
           </div>
           <SignIn />
           <GetStarted />
