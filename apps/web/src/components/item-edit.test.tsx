@@ -151,9 +151,9 @@ async function open(url: string) {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await renderAppRoute(url, PAGES, queryClient);
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: /^Edit (collection )?item$/ })).toMatchObject({
-      disabled: false,
-    }),
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: /^Edit (collection )?item$/ }).disabled,
+    ).toBe(false),
   );
   return userEvent.setup({ delay: null });
 }
