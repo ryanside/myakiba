@@ -34,7 +34,8 @@ export function useFrames(
       last = performance.now();
       request = requestAnimationFrame(tick);
     };
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
       onScreen = entry?.isIntersecting ?? false;
       update();
     });

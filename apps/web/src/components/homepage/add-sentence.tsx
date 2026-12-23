@@ -154,7 +154,8 @@ export function AddSentence({ className }: { readonly className?: string }) {
         schedule();
       }, holdOf(beatRef.current));
     };
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
       onScreen = entry?.isIntersecting ?? false;
       schedule();
     });

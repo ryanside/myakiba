@@ -56,7 +56,8 @@ export default function Crossing() {
     sizes.observe(building);
     const themes = new MutationObserver(() => stage.setTheme(themeNow()));
     themes.observe(document.documentElement, { attributeFilter: ["class"] });
-    const sight = new IntersectionObserver(([entry]) => {
+    const sight = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
       onScreen = entry?.isIntersecting ?? false;
       schedule();
     });

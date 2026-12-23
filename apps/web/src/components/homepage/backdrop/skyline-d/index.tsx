@@ -168,7 +168,8 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
     else void syncTheme();
   });
   const sizes = new ResizeObserver(onSize);
-  const sight = new IntersectionObserver(([entry]) => {
+  const sight = new IntersectionObserver((entries) => {
+    const entry = entries.at(-1);
     onScreen = entry?.isIntersecting ?? false;
     if (onScreen && !document.hidden) wake();
   });

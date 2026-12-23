@@ -90,7 +90,8 @@ export function runStage(
   const sizes = new ResizeObserver(fit);
   const themes = new MutationObserver(fit);
   const seen = new IntersectionObserver(
-    ([entry]) => {
+    (entries) => {
+      const entry = entries.at(-1);
       onScreen = entry?.isIntersecting ?? false;
       if (entry && entry.intersectionRatio >= SEEN) since ??= performance.now();
       wake();

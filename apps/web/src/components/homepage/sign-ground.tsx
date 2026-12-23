@@ -156,7 +156,8 @@ export function SignGround({ color }: { readonly color: SignColor }) {
     });
     const themes = new MutationObserver(wake);
     const seen = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        const entry = entries.at(-1);
         if (!entry?.isIntersecting) return;
         seen.disconnect();
         since = Math.min(since, performance.now());
