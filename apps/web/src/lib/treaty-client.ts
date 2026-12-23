@@ -8,10 +8,9 @@ export const app = treaty<App>(env.VITE_SERVER_URL, {
   fetch: {
     credentials: "include",
   },
-  // Order edits save one at a time, so a PUT that never answers, or a read an Order Fill waits for
-  // after its own, would hold every later one. Past the limit it fails like any unanswered
-  // request. No other method has one: a create that took longer may still have saved, and its retry
-  // would create a second record.
+  // Order edits save one at a time, so a PUT that never answered, or the reads after an Order Fill,
+  // would hold every later one. Past the limit they fail like any unanswered request. No other
+  // method has a limit: a slow create may still have saved, and sending it again makes a second.
   onRequest: (_path, { method }) =>
     method === "GET" || method === "PUT" ? { signal: AbortSignal.timeout(REQUEST_LIMIT_MS) } : {},
   onResponse: async (response) => {
