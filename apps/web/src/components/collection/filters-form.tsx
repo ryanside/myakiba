@@ -66,11 +66,15 @@ export default function FiltersForm({
   onApplyFilters,
   ...draftProps
 }: FiltersFormProps): React.JSX.Element {
+  const [pickedNames, setPickedNames] = useState<ReadonlyMap<string, string>>(new Map());
+
   return (
     <DraftDialog trigger={renderTrigger} className="sm:max-w-lg! px-0">
       {(close) => (
         <FiltersDraft
           {...draftProps}
+          pickedNames={pickedNames}
+          onPickEntry={({ id, name }) => setPickedNames((names) => new Map(names).set(id, name))}
           onApplyFilters={(filters) => {
             onApplyFilters(filters);
             close();
@@ -85,9 +89,14 @@ function FiltersDraft({
   currentFilters,
   onApplyFilters,
   currency,
-}: Omit<FiltersFormProps, "renderTrigger">): React.JSX.Element {
+  pickedNames,
+  onPickEntry,
+}: Omit<FiltersFormProps, "renderTrigger"> & {
+  /** Names of the entries picked here, so a picked entry never waits for the server's name. */
+  readonly pickedNames: ReadonlyMap<string, string>;
+  readonly onPickEntry: (entry: SearchEntryResult) => void;
+}): React.JSX.Element {
   const appliedEntryName = useEntryNames(currentFilters?.entries);
-  const [pickedNames, setPickedNames] = useState<ReadonlyMap<string, string>>(new Map());
   const entryNameOf = (id: string) => pickedNames.get(id) ?? appliedEntryName(id);
   const entriesListId = useId();
   const [entriesPopoverOpen, setEntriesPopoverOpen] = useState(false);
@@ -189,7 +198,7 @@ function FiltersDraft({
   /** The chosen entries after picking or unpicking `entry`, keeping a picked entry's name for its badge. */
   const toggleEntry = (chosen: readonly string[], entry: SearchEntryResult): string[] => {
     if (chosen.includes(entry.id)) return chosen.filter((id) => id !== entry.id);
-    setPickedNames((names) => new Map(names).set(entry.id, entry.name));
+    onPickEntry(entry);
     return [...chosen, entry.id];
   };
 

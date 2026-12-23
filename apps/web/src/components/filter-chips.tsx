@@ -22,7 +22,11 @@ export function FilterChips({
   if (chips.length === 0) return null;
 
   return (
-    <div role="group" aria-label="Active filters" className="flex basis-full flex-wrap gap-1.5">
+    <div
+      role="group"
+      aria-label="Active filters"
+      className="flex min-w-0 basis-full flex-wrap gap-1.5"
+    >
       {chips.map((chip) => (
         <Chip
           key={chip.keys[0]}
