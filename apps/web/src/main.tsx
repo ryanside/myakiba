@@ -75,7 +75,7 @@ if (router.history.location.pathname === "/") {
   // The homepage arrives with its markup already in place. Its route loads first, so the first render
   // replaces that markup in one step.
   await router.load();
-  noteEntrance();
+  void noteEntrance();
   startTransition(() => render());
   await afterFirstScreen();
   // A click asks again, so a failure here loses nothing.

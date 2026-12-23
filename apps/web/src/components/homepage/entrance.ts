@@ -11,16 +11,17 @@ function parts(root: Element | null): readonly CSSAnimation[] {
 }
 
 /** The page arrives with its entrance already playing in the markup that React is about to replace. */
-export function noteEntrance(): void {
+export async function noteEntrance(): Promise<void> {
   const hero = document.querySelector(".home-hero");
   if (!hero) return;
-  const playing = parts(hero);
-  const starts = playing
-    .filter(({ startTime }) => startTime !== null)
-    .map(({ startTime }) => Number(startTime));
-  // One that has not had its first frame yet has no start, and simply starts again.
-  if (playing.length === 0) began = "over";
-  else if (starts.length > 0) began = Math.min(...starts);
+  const [first] = parts(hero);
+  if (!first) {
+    began = "over";
+    return;
+  }
+  // It has no start until its first frame, and one that is replaced before that simply starts again.
+  const [ready] = await Promise.allSettled([first.ready]);
+  if (ready.status === "fulfilled" && began === undefined) began = Number(first.startTime);
 }
 
 /** Goes on with the entrance where the markup was, or leaves it out when it has played before. */
