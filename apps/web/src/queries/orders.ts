@@ -12,6 +12,7 @@ import type {
   EditedOrder,
   OrderDraft,
   NewOrder,
+  OrderEdit,
   OrderFilters,
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
@@ -20,6 +21,9 @@ import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/typ
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
+
+/** An Order and the fields of it to write. A field left out keeps its saved value. */
+export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 
 export type OrdersListInput = OrderFilters & { readonly today?: string };
 
@@ -115,7 +119,7 @@ export function splitOrders(values: NewOrder, collectionIds: ReadonlySet<string>
   });
 }
 
-export function editOrder({ orderId, ...edited }: EditedOrder, cascadeOptions: CascadeOptions) {
+export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: CascadeOptions) {
   return call(app.api.orders({ orderId }).put({ order: edited, cascadeOptions }, onToday()), {
     fallback: "Failed to edit order",
   });

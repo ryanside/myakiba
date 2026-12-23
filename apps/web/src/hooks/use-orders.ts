@@ -17,16 +17,12 @@ import {
   splitOrdersCommand,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
+import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
 import { useToday } from "@/hooks/use-today";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
-import type {
-  EditedOrder,
-  NewOrder,
-  CascadeOptions,
-  OrderFilters,
-} from "@myakiba/contracts/orders/schema";
+import type { NewOrder, CascadeOptions, OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
@@ -191,7 +187,7 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
   );
 
   const handleEditOrder = useCallback(
-    async (values: EditedOrder, cascadeOptions: CascadeOptions): Saving => {
+    async (values: OrderChange, cascadeOptions: CascadeOptions): Saving => {
       const editOrderMutationState = editOrderMutationRef.current;
       const editList = listRef.current;
       if (!hasActiveFiltersOrSorting(editList)) {

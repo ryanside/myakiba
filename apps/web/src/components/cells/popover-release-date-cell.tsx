@@ -24,6 +24,7 @@ import type { OrderItemRelease } from "@/queries/orders";
 import { addMonths, format, parseISO, startOfMonth } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { editLabel } from "@/hooks/use-inline-edit";
 import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
@@ -33,6 +34,8 @@ import { useToday } from "@/hooks/use-today";
 
 interface PopoverReleaseDateCellProps {
   readonly id?: string;
+  /** What the cell holds, for the trigger's accessible name when no `<label>` names it. */
+  readonly label?: string;
   readonly value: ReleaseDate | null;
   readonly dateFormat?: DateFormat;
   readonly onSubmit: (newValue: ReleaseDate | null) => Saving;
@@ -197,6 +200,7 @@ function MonthSelect({
 
 export function PopoverReleaseDateCell({
   id,
+  label,
   value,
   dateFormat = "MM/DD/YYYY",
   onSubmit,
@@ -242,12 +246,13 @@ export function PopoverReleaseDateCell({
         triggerClassName,
       )}
       disabled={disabled}
+      aria-label={label && editLabel(formattedDisplay ?? placeholder ?? "Empty", label)}
       aria-describedby={id ? valueId : undefined}
     >
       {triggerVariant === "outline" && (
         <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" />
       )}
-      <span id={valueId}>{formattedDisplay ?? (placeholder || <EmptyValue />)}</span>
+      <span id={valueId}>{formattedDisplay ?? <EmptyValue placeholder={placeholder} />}</span>
     </Button>
   );
 

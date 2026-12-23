@@ -18,6 +18,10 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   /** Runs only on a changed value. A string is the error to show instead of saving. */
   validate?: (value: Value) => true | string;
   disabled?: boolean;
+  /** What a blank cell shows, such as "Add shop". */
+  placeholder?: string;
+  /** Opens the editor again on a draft whose save failed, so long text is not lost. */
+  keepFailedDraft?: boolean;
 }
 
 interface InlineEdit<Draft> {
@@ -32,8 +36,12 @@ interface InlineEdit<Draft> {
   /** Enter or leaving the editor saves. Escape closes it without saving. */
   editorHandlers: {
     onBlur: () => Promise<void>;
-    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => Promise<void>;
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => Promise<void>;
   };
+}
+
+function editLabel(shownText: string, label: string): string {
+  return `${shownText}, edit ${label}`;
 }
 
 function useInlineEdit<Value, Draft extends string | number>({
@@ -45,16 +53,21 @@ function useInlineEdit<Value, Draft extends string | number>({
   parse,
   validate,
   disabled = false,
+  placeholder = "Empty",
+  keepFailedDraft = false,
 }: InlineEditOptions<Value, Draft>): InlineEdit<Draft> {
   const [draft, setDraft] = useState<Draft | null>(null);
   const liveDraft = useRef<Draft | null>(null);
-  const [shown, submit] = usePendingValue(value, onSubmit);
-  const shownText = format(shown);
-
   const changeDraft = (next: Draft | null) => {
     liveDraft.current = next;
     setDraft(next);
   };
+  const [shown, submit] = usePendingValue(value, async (next) => {
+    const saved = await onSubmit(next);
+    if (keepFailedDraft && saved.isErr() && liveDraft.current === null) changeDraft(toDraft(next));
+    return saved;
+  });
+  const shownText = format(shown);
 
   const save = async (current: Draft | null = liveDraft.current): Promise<void> => {
     if (current === null || liveDraft.current === null) return;
@@ -71,7 +84,7 @@ function useInlineEdit<Value, Draft extends string | number>({
 
   return {
     shownText,
-    triggerLabel: `${shownText || "Empty"}, edit ${label}`,
+    triggerLabel: editLabel(shownText || placeholder, label),
     draft,
     setDraft: changeDraft,
     handleOpen: () => changeDraft(toDraft(shown)),
@@ -91,4 +104,4 @@ function useInlineEdit<Value, Draft extends string | number>({
   };
 }
 
-export { useInlineEdit };
+export { editLabel, useInlineEdit };

@@ -18,7 +18,7 @@ import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
 import { PaidCheckbox } from "./payment";
 import type {
   Currency,
@@ -171,12 +171,7 @@ export function createOrdersColumns({
               label="Order title"
               value={order.title}
               {...edit}
-              validate={(value) => {
-                if (!value || value.trim().length === 0) {
-                  return "Order title cannot be empty";
-                }
-                return true;
-              }}
+              validate={orderTitleGiven}
               previewClassName="text-sm font-medium"
             />
           </div>

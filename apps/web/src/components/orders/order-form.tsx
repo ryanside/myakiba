@@ -32,7 +32,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { ShopInput } from "@/components/vocabulary-fields";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -55,6 +54,7 @@ import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { useId, useMemo, useState } from "react";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { PaidField } from "@/components/orders/payment";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
@@ -148,7 +148,6 @@ function OrderFormContent(
 
   const { status: buttonStatus, run } = useButtonStatus();
   const notesReasonId = useId();
-  const alsoUpdateItemsId = useId();
   const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
   const form = useForm({
     validators: type === "merge" ? { onSubmit: mergedNotesFit } : {},
@@ -510,16 +509,11 @@ function OrderFormContent(
             {formFields}
           </div>
           {orderData && orderData.itemCount > 0 ? (
-            <div className="flex items-center gap-2 px-4 pt-4">
-              <Checkbox
-                id={alsoUpdateItemsId}
-                checked={alsoUpdateItems}
-                onCheckedChange={(checked) => setAlsoUpdateItems(checked === true)}
-              />
-              <Label htmlFor={alsoUpdateItemsId} className="cursor-pointer text-balance">
-                Also update matching items in this order
-              </Label>
-            </div>
+            <AlsoUpdateItems
+              checked={alsoUpdateItems}
+              onCheckedChange={setAlsoUpdateItems}
+              className="px-4 pt-4"
+            />
           ) : null}
           <SheetFooter className="flex flex-row w-full">
             <form.Subscribe

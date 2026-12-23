@@ -19,6 +19,9 @@ interface InlineTextCellProps {
   previewIcon?: ReactNode;
   /** The preview and the input are as wide as their text, up to the row's width, not always that wide. */
   fitContent?: boolean;
+  /** Reads as the page's title: large, and wrapped where other values truncate. */
+  asTitle?: boolean;
+  placeholder?: string;
   disabled?: boolean;
   /** Offers suggestions while editing, and saves a picked one at once. */
   suggest?: (query: string) => readonly string[];
@@ -28,6 +31,9 @@ interface InlineTextCellProps {
 const FIT = "-ms-1.5 max-w-[calc(100%+0.375rem)] px-1.5";
 const FIT_PREVIEW = `${FIT} w-fit`;
 const FIT_INPUT = `${FIT} field-sizing-content w-auto min-w-40`;
+
+const TITLE = "display h-10 text-2xl leading-tight font-medium md:text-2xl";
+const TITLE_PREVIEW = `${TITLE} h-auto min-h-8 whitespace-normal text-pretty`;
 
 type EditorProps = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   readonly value: string;
@@ -67,6 +73,8 @@ export function InlineTextCell({
   previewClassName,
   previewIcon,
   fitContent,
+  asTitle,
+  placeholder,
   disabled,
   suggest,
 }: InlineTextCellProps): React.ReactElement {
@@ -76,6 +84,7 @@ export function InlineTextCell({
     onSubmit,
     validate,
     disabled,
+    placeholder,
     format: (text) => text,
     toDraft: (text) => text,
     parse: (draft) => draft,
@@ -118,13 +127,16 @@ export function InlineTextCell({
             CELL_TRIGGER_CLASS_NAME,
             "h-8 cursor-text justify-start truncate text-left text-base font-normal transition-colors focus-visible:border-transparent focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-auto disabled:opacity-100 md:text-sm dark:hover:bg-muted",
             fitContent && FIT_PREVIEW,
+            asTitle && TITLE_PREVIEW,
             previewClassName,
           )}
         >
           {edit.shownText ? (
-            <span className="min-w-0 truncate">{edit.shownText}</span>
+            <span className={cn("min-w-0", asTitle ? "wrap-break-word" : "truncate")}>
+              {edit.shownText}
+            </span>
           ) : (
-            <EmptyValue />
+            <EmptyValue placeholder={placeholder} />
           )}
           {previewIcon}
         </Button>
@@ -144,7 +156,7 @@ export function InlineTextCell({
           disabled={disabled}
           onClick={(event) => event.stopPropagation()}
           onFocus={selectFromStart}
-          className={cn(CELL_EDITOR_CLASS_NAME, fitContent && FIT_INPUT)}
+          className={cn(CELL_EDITOR_CLASS_NAME, fitContent && FIT_INPUT, asTitle && TITLE)}
           value={edit.draft}
           onValueChange={(next) => edit.setDraft(next)}
           suggest={suggest}

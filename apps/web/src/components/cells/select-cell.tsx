@@ -12,6 +12,7 @@ import { QUIET_SELECT_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { useMemo } from "react";
 import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
+import { EmptyValue } from "./empty-value";
 
 type ColoredOption<Value extends string> = {
   readonly value: Value;
@@ -28,6 +29,8 @@ interface SelectCellProps<Value extends string> {
   onSubmit: (value: Value) => Saving;
   disabled?: boolean;
   colorMap?: Readonly<Record<string, string>>;
+  /** The option that means no value, and what the cell shows in its place. */
+  blank?: { readonly value: Value; readonly placeholder: string };
 }
 
 export function SelectCell<Value extends string>({
@@ -38,6 +41,7 @@ export function SelectCell<Value extends string>({
   onSubmit,
   disabled = false,
   colorMap,
+  blank,
 }: SelectCellProps<Value>) {
   const [displayValue, submit] = usePendingValue(value, onSubmit);
 
@@ -100,7 +104,11 @@ export function SelectCell<Value extends string>({
         disabled={disabled}
       >
         <SelectTrigger id={id} className={QUIET_SELECT_TRIGGER_CLASS_NAME} aria-label={label}>
-          <SelectValue />
+          <SelectValue>
+            {(shown: Value) =>
+              shown === blank?.value ? <EmptyValue placeholder={blank.placeholder} /> : shown
+            }
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>

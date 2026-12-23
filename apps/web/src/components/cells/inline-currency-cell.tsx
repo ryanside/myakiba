@@ -24,6 +24,8 @@ interface InlineCurrencyCellProps {
   locale: string;
   disabled?: boolean;
   zeroAsEmpty?: boolean;
+  placeholder?: string;
+  align?: "start" | "end";
 }
 
 function amountOf(draft: string): number | null {
@@ -38,6 +40,8 @@ export function InlineCurrencyCell({
   locale,
   disabled,
   zeroAsEmpty = false,
+  placeholder,
+  align = "start",
   label,
 }: InlineCurrencyCellProps) {
   const [invalid, setInvalid] = useState(false);
@@ -47,6 +51,7 @@ export function InlineCurrencyCell({
     value,
     onSubmit,
     disabled,
+    placeholder,
     format: (minorUnits) =>
       zeroAsEmpty && isNoPrice(minorUnits)
         ? ""
@@ -87,7 +92,7 @@ export function InlineCurrencyCell({
                 await edit.editorHandlers.onKeyDown(event);
               }}
               aria-label={label}
-              className={CELL_EDITOR_CLASS_NAME}
+              className={cn(CELL_EDITOR_CLASS_NAME, align === "end" && "text-right")}
             />
           }
         />
@@ -104,12 +109,16 @@ export function InlineCurrencyCell({
         setInvalid(false);
         edit.handleOpen();
       }}
-      className={cn(CELL_TRIGGER_CLASS_NAME, "h-8 justify-start text-foreground")}
+      className={cn(
+        CELL_TRIGGER_CLASS_NAME,
+        "h-8 text-foreground",
+        align === "end" ? "justify-end" : "justify-start",
+      )}
       variant="ghost"
       disabled={disabled}
       aria-label={edit.triggerLabel}
     >
-      {edit.shownText || <EmptyValue />}
+      {edit.shownText || <EmptyValue placeholder={placeholder} />}
     </Button>
   );
 }

@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
+import { Result } from "better-result";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { OrderSummary } from "./order-summary";
 
@@ -38,6 +39,8 @@ function summary(fields: Partial<Order> = {}) {
       currency="USD"
       locale="en-US"
       dateFormat="MM/DD/YYYY"
+      onEditField={async () => Result.ok()}
+      onSetPaid={async () => Result.ok()}
     />,
   );
 }
@@ -45,7 +48,11 @@ function summary(fields: Partial<Order> = {}) {
 test("an Owned order without dates shows three completed undated steps: Ordered, Shipped, Owned", () => {
   summary();
   expect(screen.queryByText("Pending")).toBeNull();
-  expect(screen.getAllByText("—")).toHaveLength(3);
+  expect(
+    ["Order Date", "Shipping Date", "Collection Date"].map(
+      (date) => screen.getByRole("button", { name: `Add date, edit ${date}` }).textContent,
+    ),
+  ).toEqual(["Add date", "Add date", "Add date"]);
   expect(["Ordered", "Shipped", "Owned"].map((step) => screen.getAllByText(step).length)).toEqual([
     1, 1, 1,
   ]);
@@ -54,7 +61,7 @@ test("an Owned order without dates shows three completed undated steps: Ordered,
 test("only future undated steps show Pending", () => {
   summary({ status: "Ordered", paid: false });
   expect(screen.getAllByText("Pending")).toHaveLength(2);
-  expect(screen.getAllByText("—")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Add date, edit Order Date" })).not.toBeNull();
 });
 
 test("a recorded timeline date stays visible", () => {
@@ -64,12 +71,22 @@ test("a recorded timeline date stays visible", () => {
 
 test("payment shows apart from the steps, with the Payment Date when there is one", () => {
   summary({ status: "Shipped", paid: true, paymentDate: "2026-02-03" });
-  expect(screen.getByText("Paid")).not.toBeNull();
+  expect(screen.getByRole("checkbox", { name: "Paid" }).getAttribute("aria-checked")).toBe("true");
   expect(screen.getByText("02/03/2026")).not.toBeNull();
   expect(screen.getAllByText("Pending")).toHaveLength(1);
 });
 
-test("an unpaid order says so with no date", () => {
+test("an unpaid order leaves Paid unticked and offers a Payment Date", () => {
   summary({ status: "Ordered", paid: false });
-  expect(screen.getByText("Unpaid")).not.toBeNull();
+  expect(screen.getByRole("checkbox", { name: "Paid" }).getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByRole("button", { name: "Add date, edit Payment Date" })).not.toBeNull();
+});
+
+test("every Order Fee has its row, and a fee of zero offers to add one", () => {
+  summary({ total: 6000, shippingFee: 1000 });
+  expect(screen.getByText("$50.00")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "$10.00, edit Shipping" })).not.toBeNull();
+  for (const fee of ["Taxes", "Duties", "Tariffs", "Other fees"]) {
+    expect(screen.getByRole("button", { name: `Add, edit ${fee}` })).not.toBeNull();
+  }
 });

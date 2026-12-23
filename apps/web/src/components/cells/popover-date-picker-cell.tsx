@@ -8,27 +8,33 @@ import { formatDateOnlyForDisplay } from "@/lib/date-display";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { editLabel } from "@/hooks/use-inline-edit";
 import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 
 interface PopoverDatePickerCellProps {
+  /** What the cell holds, such as "Order Date", for the trigger's accessible name. */
+  label?: string;
   value: string | null;
   dateFormat?: DateFormat;
   onSubmit: (newValue: string | null) => Saving;
   disabled?: boolean;
   trigger?: ReactElement;
   triggerClassName?: string;
+  placeholder?: string;
 }
 
 export function PopoverDatePickerCell({
+  label,
   value,
   dateFormat = "MM/DD/YYYY",
   onSubmit,
   disabled = false,
   trigger,
   triggerClassName,
+  placeholder,
 }: PopoverDatePickerCellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [displayValue, submit] = usePendingValue(value, onSubmit);
@@ -39,14 +45,17 @@ export function PopoverDatePickerCell({
     await submit(date ? format(date, "yyyy-MM-dd") : null);
   };
 
+  const shownText = displayValue ? formatDateOnlyForDisplay(displayValue, dateFormat) : "";
+
   const defaultTrigger = (
     <Button
       variant="ghost"
       data-empty={!dateValue}
+      aria-label={label && editLabel(shownText || placeholder || "Empty", label)}
       className={cn(CELL_TRIGGER_CLASS_NAME, "justify-start text-foreground", triggerClassName)}
       disabled={disabled}
     >
-      {displayValue ? formatDateOnlyForDisplay(displayValue, dateFormat) : <EmptyValue />}
+      {shownText || <EmptyValue placeholder={placeholder} />}
     </Button>
   );
 
