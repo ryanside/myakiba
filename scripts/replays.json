@@ -7225,6 +7225,27 @@
       "fixed": [
         "a masonry gallery that shows before its stylesheet applies comes back to the same tile after"
       ]
+    },
+    {
+      "fix": "0dd7fe21af86713dd958f6154fefe9580a50447a",
+      "bug": "A search, a sort or a page opened while an item edit saved read the old item, and the page showed its old value until the save answered.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a price edit that saves after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that saves after the old price was read again > shows in cards of a search",
+        "a price edit that saves after the old price was read again > shows in the gallery of a search",
+        "a price edit that saves after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that saves after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that saves after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that saves after the old price was read again > shows on the Item's page, opened while it saves",
+        "a price edit that fails after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that fails after the old price was read again > shows in cards of a search",
+        "a price edit that fails after the old price was read again > shows in the gallery of a search",
+        "a price edit that fails after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that fails after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that fails after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that fails after the old price was read again > shows on the Item's page, opened while it saves"
+      ]
     }
   ],
   "lint": [
