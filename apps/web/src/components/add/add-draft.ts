@@ -149,12 +149,20 @@ function writeRows({ userId, rows, waiting }: AddDraft) {
   storedWaiting.write(userId, waiting);
 }
 
+/** A row the user unselected before following a link to its Item is selected again. */
+function withLinkedItem(state: DraftState, itemId: string): DraftState {
+  const added = draftReducer(state, { type: "add", itemIds: [itemId] });
+  return draftReducer(added, { type: "select", itemId, selected: true });
+}
+
 /** Opening twice, as React may, changes nothing more than opening once. */
 function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
   const stored = storedDraftOf(userId);
+  const { rows, waiting } = item === undefined ? stored : withLinkedItem(stored, item);
   live = {
     ...stored,
-    ...draftReducer(stored, { type: "add", itemIds: item === undefined ? [] : [item] }),
+    rows,
+    waiting,
     form: stored.form && !arriving ? stored.form : presetDestination(to, stored.form ?? undefined),
   };
   writeRows(live);
