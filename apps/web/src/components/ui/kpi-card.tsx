@@ -28,12 +28,12 @@ export function KPICard({
       {isLoading ? (
         <Skeleton className="my-1 h-6 w-24" />
       ) : (
-        <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2">
           <p className="animate-data-in display text-2xl leading-8 font-medium text-foreground tabular-nums group-hover/kpi:underline">
             {value}
           </p>
           {subvalueTitle && subvalue !== undefined && (
-            <p className="animate-data-in text-[0.8125rem] text-muted-foreground tabular-nums">
+            <p className="animate-data-in text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums">
               {subvalue} {subvalueTitle}
             </p>
           )}
