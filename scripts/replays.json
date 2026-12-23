@@ -6716,6 +6716,17 @@
       "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
       "fixed": [
         "opens on the fees still waiting to save, and keeps each until its own save settles"
+      ],
+      "testAt": "cb4c7bf4ddc338f0950ca8a9f8c2a4183cd7b4f9",
+      "reason": "A later fix in this PR took the waiting amounts out of the popover and put them on the table's rows, so this test of the popover alone stays as that round left it.",
+      "head": [
+        {
+          "test": "apps/web/src/components/orders-table-edit.test.tsx",
+          "fixed": [
+            "the fees popover sets a waiting fee back, and its Total keeps every fee until each save settles"
+          ],
+          "reason": "The Orders table now hands the popover its waiting amounts, so the head runs the same edits through the table."
+        }
       ]
     },
     {
@@ -6757,6 +6768,17 @@
       "bug": "An API request had no time limit.",
       "test": "apps/web/src/lib/treaty-client.test.ts",
       "fixed": ["every request but an upload has a time limit"]
+    },
+    {
+      "fix": "669f00e634b1461b2cdb75fb1adf6ae94908bd8e",
+      "bug": "The Orders table put the edit being saved only on a cached list with no filter or sort, so after a filter, sort or page change the Total and the Edit Order sheet held the old fee, and the fees popover's own copy of a saving fee hid a newer one from the fee's column.",
+      "test": "apps/web/src/components/orders-table-edit.test.tsx",
+      "fixed": [
+        "after a change of page, the Total and the Edit Order sheet still hold the fee being saved",
+        "after a change of filter, the Total and the Edit Order sheet still hold the fee being saved",
+        "after a change of sort, the Total and the Edit Order sheet still hold the fee being saved",
+        "the fees popover opens on a newer amount from the fee's own column"
+      ]
     }
   ],
   "lint": [
