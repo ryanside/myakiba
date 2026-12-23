@@ -356,6 +356,23 @@ describe("two writes at once both finish when they meet at a held row", () => {
   );
 });
 
+test("a move to the top waits for an item that is joining the Order, and lands above it", async () => {
+  const release = await holding("collection", "e");
+  const joining = send("PUT", "/orders/move-items", {
+    targetOrderId: "order-1",
+    collectionIds: ["e"],
+  });
+  await waitForLockWaits(1);
+  const moving = moveItems("order-1", ["d"], null, "before");
+  await Promise.race([waitForLockWaits(2), moving]);
+  await release();
+
+  const [{ status }, answer] = await Promise.all([joining, moving]);
+  expect(status).toBe(200);
+  expect(answer).toEqual(ITEMS_MOVED);
+  expect(await itemsOf("order-1")).toEqual(["d", "a", "b", "c", "e"]);
+});
+
 test("two moves made at once both stay", async () => {
   const release = await holding("order", "order-2");
   const first = move(["order-4"], "order-1", "before");
