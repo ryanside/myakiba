@@ -99,6 +99,21 @@ test.each([
   },
 );
 
+test("a link's Item is selected, even when the kept page holds it unselected", async () => {
+  seedDraft([
+    { itemId: MIKU, overrides: { price: "80.00" }, selected: false },
+    { itemId: LUKA, overrides: {}, selected: false },
+  ]);
+  openAddPage(`/add?item=${MIKU}&to=order-new`);
+
+  const miku = await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
+  expect(miku.getAttribute("aria-checked")).toBe("true");
+  expect(
+    screen.getByRole("checkbox", { name: "Select Megurine Luka" }).getAttribute("aria-checked"),
+  ).toBe("false");
+  expect(await screen.findByRole("button", { name: "Create order with 1" })).toBeDefined();
+});
+
 test("of several saved Items, only those on the Wishlist come off it, and View list stays", async () => {
   draft(MIKU, LUKA, REM);
   server.lists.push({ id: "shelf0000001", title: "Display shelf" });
