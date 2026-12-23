@@ -17,7 +17,8 @@ import { Route as ordersRoute } from "@/routes/(app)/orders";
 import { requests, serveOrders } from "./backend";
 
 serveOrders();
-Object.assign(window, { requests, latency: 25 });
+// A check can set the latency before the page loads.
+Object.assign(window, { requests, latency: window.latency ?? 25 });
 
 const root = createRootRoute({ component: Outlet });
 const app = createRoute({

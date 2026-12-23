@@ -270,6 +270,112 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
+  /** The first Order in the window, and where its top is. */
+  const firstShown = (page: Page) =>
+    page.evaluate(() => {
+      const isTable = document.querySelector("tr[data-row]") !== null;
+      const shown = [
+        ...document.querySelectorAll<HTMLElement>(
+          isTable ? "tr[data-row^=order]" : ".contents > *",
+        ),
+      ].find((element) => element.getBoundingClientRect().bottom > 0);
+      return {
+        title: /Order \d{4}/u.exec(shown?.outerHTML ?? "")?.[0],
+        top: shown?.getBoundingClientRect().top,
+        y: window.scrollY,
+      };
+    });
+
+  test.each([
+    ["table", 1200],
+    ["table", 36_000],
+    ["compact", 36_000],
+    ["grid", 36_000],
+    ["gallery", 1200],
+    ["gallery", 36_000],
+    ["masonry", 36_000],
+  ])("a reload of the %s view at %d px comes back to the same place", async (view, y) => {
+    const page = await openOrders(browser, view);
+    await scrollTo(page, y);
+    const before = await firstShown(page);
+    await page.reload();
+    await page.waitForFunction(() => window.scrollY > 1000);
+    await page.waitForTimeout(500);
+    const after = await firstShown(page);
+    // Rows shift the place a little as they are measured, and masonry tiles have no estimate.
+    expect(Math.abs(after.y - before.y)).toBeLessThan(view === "masonry" ? 800 : 50);
+    await page.close();
+  });
+
+  test("a scroll made while a reload still loads the list wins over the old place", async () => {
+    const page = await openOrders(browser);
+    await scrollTo(page, 36_000);
+    await page.addInitScript(() => {
+      window.latency = 1500;
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page.mouse.move(500, 500);
+    await page.mouse.wheel(0, -60);
+    await page.getByText("Order 0000").first().waitFor();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(1000);
+    await page.close();
+  });
+
+  test.each([
+    ["table", 360],
+    ["compact", 360],
+    ["grid", 360],
+    ["gallery", 360],
+    ["masonry", 360],
+    ["table", 1280],
+    ["gallery", 1280],
+  ])(
+    "the end of the %s view at %d px scrolls above the action bar, which moves nothing",
+    async (view, width) => {
+      const page = await openOrders(browser, view, "", width);
+      const toEnd = async () => {
+        for (let turn = 0; turn < 4; turn += 1) {
+          await scrollTo(page, 10_000_000);
+        }
+      };
+      const endOfList = () =>
+        page.evaluate(() => {
+          const shown = document.querySelectorAll("tr[data-row^=order], .contents > *");
+          return Math.max(...[...shown].map((element) => element.getBoundingClientRect().bottom));
+        });
+      const roomBelow = () => page.evaluate(() => getComputedStyle(document.body).paddingBottom);
+      const checkboxes = page.getByRole("checkbox", { name: /^Select (row|Order)/u });
+
+      await toEnd();
+      expect(await roomBelow()).toBe("0px");
+      // A tile shows its checkbox only under the pointer, so the keyboard checks it.
+      await checkboxes.last().focus();
+      await toEnd();
+      const endBefore = await endOfList();
+      await page.keyboard.press("Space");
+      const bar = page.getByRole("toolbar");
+      await bar.waitFor();
+      await page.waitForTimeout(300);
+      expect(Math.abs((await endOfList()) - endBefore)).toBeLessThan(2);
+
+      await toEnd();
+      const endAboveBar = await endOfList();
+      const { y: barTop } = await placeOf(bar);
+      expect(endAboveBar).toBeLessThanOrEqual(barTop);
+
+      await page.keyboard.press("Escape");
+      await bar.waitFor({ state: "detached" });
+      await page.waitForTimeout(100);
+      expect(Math.abs((await endOfList()) - endAboveBar)).toBeLessThan(2);
+      await page.evaluate(() => window.scrollBy(0, -400));
+      await page.waitForTimeout(100);
+      expect(await roomBelow()).toBe("0px");
+      await page.close();
+    },
+  );
+
   test("Select all takes every match, and a search starts at its first match", async () => {
     const page = await openOrders(browser);
     await page.getByRole("checkbox", { name: "Select all" }).click();
