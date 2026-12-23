@@ -88,7 +88,6 @@ export function HomeHeader() {
               <Button
                 size="sm"
                 variant="outline"
-                className="bg-background dark:bg-neutral-900 dark:hover:bg-neutral-800"
                 render={<Link to="/login" />}
                 nativeButton={false}
               >
@@ -110,7 +109,7 @@ export function HomeHeader() {
   );
 }
 
-export function scrollToTop() {
+function scrollToTop() {
   window.scrollTo({ top: 0 });
 }
 
