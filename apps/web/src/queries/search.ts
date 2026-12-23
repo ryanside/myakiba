@@ -69,6 +69,15 @@ export function searchEntries(
   );
 }
 
+export function getEntryNames(
+  ids: readonly string[],
+): Promise<Result<SearchEntriesResponse, ApiFailure>> {
+  return call(app.api.search.entries.names.get({ query: { ids: [...ids] } }), {
+    fallback: "Failed to load entry names",
+    empty: "Failed to load entry names",
+  });
+}
+
 export function getSuggestedEntries(): Promise<Result<SuggestedEntriesResponse, ApiFailure>> {
   return call(app.api.search.entries.suggested.get(), {
     fallback: "Failed to load your most used entries",

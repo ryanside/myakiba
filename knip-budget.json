@@ -104,7 +104,6 @@
     "packages/contracts/src/search/schema.ts searchCommandCollectionResultSchema",
     "packages/contracts/src/search/schema.ts searchCommandDataSchema",
     "packages/contracts/src/search/schema.ts searchCommandOrderResultSchema",
-    "packages/contracts/src/search/schema.ts searchEntriesResponseSchema",
     "packages/contracts/src/search/schema.ts searchEntryResultSchema",
     "packages/contracts/src/search/schema.ts searchOrderIdAndTitleSchema",
     "packages/contracts/src/search/schema.ts searchOrdersResponseSchema",

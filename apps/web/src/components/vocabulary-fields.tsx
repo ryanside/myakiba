@@ -170,7 +170,11 @@ export function VocabularyFilterField({
       {value.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {value.map((term) => (
-            <Badge key={term} variant="outline" className="flex items-center gap-0.5 pr-0">
+            <Badge
+              key={term}
+              variant="outline"
+              className="flex h-auto max-w-full items-center gap-0.5 py-px pr-0 [overflow-wrap:anywhere] whitespace-normal"
+            >
               {label(term)}
               <Button
                 type="button"
@@ -178,7 +182,7 @@ export function VocabularyFilterField({
                 size="icon"
                 aria-label={`Remove ${label(term)}`}
                 onClick={() => toggle(term, false)}
-                className="hover:text-red-500 hover:bg-transparent!"
+                className="-my-2 hover:text-red-500 hover:bg-transparent!"
               >
                 <HugeiconsIcon icon={Cancel01Icon} />
               </Button>

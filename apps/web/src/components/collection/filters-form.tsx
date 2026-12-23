@@ -30,6 +30,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { SearchEntryResult } from "@myakiba/contracts/search/schema";
 import { useRead, useRootedInfiniteRead } from "@/data/client";
+import { useEntryNames } from "@/hooks/use-entry-names";
 import { searches } from "@/data/resources/search";
 import { DebouncedInput } from "@/components/debounced-input";
 import {
@@ -60,22 +61,20 @@ interface FiltersFormProps {
   currency: Currency;
 }
 
-type EntryNameMap = Record<string, string>;
-
 export default function FiltersForm({
   renderTrigger,
   onApplyFilters,
   ...draftProps
 }: FiltersFormProps): React.JSX.Element {
-  const [entryNameMap, setEntryNameMap] = useState<EntryNameMap>({});
+  const [pickedNames, setPickedNames] = useState<ReadonlyMap<string, string>>(new Map());
 
   return (
     <DraftDialog trigger={renderTrigger} className="sm:max-w-lg! px-0">
       {(close) => (
         <FiltersDraft
           {...draftProps}
-          entryNameMap={entryNameMap}
-          rememberEntryName={(id, name) => setEntryNameMap((prev) => ({ ...prev, [id]: name }))}
+          pickedNames={pickedNames}
+          onPickEntry={({ id, name }) => setPickedNames((names) => new Map(names).set(id, name))}
           onApplyFilters={(filters) => {
             onApplyFilters(filters);
             close();
@@ -90,12 +89,15 @@ function FiltersDraft({
   currentFilters,
   onApplyFilters,
   currency,
-  entryNameMap,
-  rememberEntryName,
+  pickedNames,
+  onPickEntry,
 }: Omit<FiltersFormProps, "renderTrigger"> & {
-  readonly entryNameMap: EntryNameMap;
-  readonly rememberEntryName: (id: string, name: string) => void;
+  /** Names of the entries picked here, so a picked entry never waits for the server's name. */
+  readonly pickedNames: ReadonlyMap<string, string>;
+  readonly onPickEntry: (entry: SearchEntryResult) => void;
 }): React.JSX.Element {
+  const appliedEntryName = useEntryNames(currentFilters?.entries);
+  const entryNameOf = (id: string) => pickedNames.get(id) ?? appliedEntryName(id);
   const entriesListId = useId();
   const [entriesPopoverOpen, setEntriesPopoverOpen] = useState(false);
 
@@ -193,10 +195,10 @@ function FiltersDraft({
   // After a failed refetch the cached counts may no longer match the Collection, so offer none.
   const suggestedEntries = isSuggestedError ? [] : (suggested?.entries ?? []);
 
-  /** The chosen entries after picking or unpicking `entry`, remembering a picked entry's name for its badge. */
+  /** The chosen entries after picking or unpicking `entry`, keeping a picked entry's name for its badge. */
   const toggleEntry = (chosen: readonly string[], entry: SearchEntryResult): string[] => {
     if (chosen.includes(entry.id)) return chosen.filter((id) => id !== entry.id);
-    rememberEntryName(entry.id, entry.name);
+    onPickEntry(entry);
     return [...chosen, entry.id];
   };
 
@@ -346,19 +348,20 @@ function FiltersDraft({
                       <Badge
                         key={entryId}
                         variant="outline"
-                        className="flex items-center gap-0.5 pr-0"
+                        className="flex h-auto max-w-full items-center gap-0.5 py-px pr-0 [overflow-wrap:anywhere] whitespace-normal"
                       >
-                        {entryNameMap[entryId] ?? entryId}
+                        {entryNameOf(entryId)}
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
+                          aria-label={`Remove ${entryNameOf(entryId)}`}
                           onClick={() => {
                             field.handleChange(
                               (field.state.value || []).filter((id) => id !== entryId),
                             );
                           }}
-                          className="hover:text-red-500 hover:bg-transparent!"
+                          className="-my-2 hover:text-red-500 hover:bg-transparent!"
                         >
                           <HugeiconsIcon icon={Cancel01Icon} />
                         </Button>

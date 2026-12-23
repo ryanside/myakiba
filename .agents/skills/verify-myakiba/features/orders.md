@@ -6,6 +6,7 @@ A user creates an Order holding one or more Items, follows it from Ordered to Ow
 
 - `order-create` creates an Order from the toolbar's `Add` link, which opens the Add page with `New Order` preset.
 - `order-add-item` adds an Item to an existing Order from the Order page's items grid.
+- `order-filters` shows each active filter as a chip that removes it.
 - `order-status` changes an Order's status in the orders table, which also updates its items.
 - `order-paid` marks an Order paid from the orders table or the dashboard board. Paid covers the Order's items and fees; items have no Paid of their own.
 - `order-fill` writes one field to every selected Order and its items, except Paid, which it writes to the Orders alone.
@@ -29,6 +30,7 @@ Preconditions:
 - **Create.** Click `main a[href^='/add?to=order-new']` and follow **New Order details** in `add.md`. Back on `/orders`, the row shows `Verify Figure Beta`, `1 items`, `$110.00` and `Ordered`, and `unpaid costs` reads `$110.00`.
 - **Open the Order.** Read the Order's id with the SQL under Gotchas and `preview_navigate` to `<url>/orders/<id>`. The row's two `View Verify Figure Beta` links lead there too. The page shows `Items (1)`, a `Cost breakdown` of `Items $100.00`, `Shipping $10.00` and `Total $110.00`, and the buttons `Add to List`, `Edit` and `Delete order`.
 - **Add an Item.** Follow **Existing Order** in `add.md`. The heading becomes `Items (2)`.
+- **Filter chips.** `preview_navigate` to `<url>/orders?paid=false&totalMin=100`. `role=group[name='Active filters']` holds `Unpaid` and `Total: $1.00 or more`. Click `role=button[name='Remove filter Unpaid']`: the URL loses `paid` and focus moves to the Total chip. Click `role=button[name='Reset Filters']`: the row is gone.
 - **Change status.** On `/orders`, click `role=main >> role=combobox[name='Status']` and then `role=option[name='Shipped']`. The options are `Ordered`, `Shipped` and `Owned`. The toast reads `Order updated`, `$H logs <run>` has `PUT /api/orders/<id>`, and both `"order".status` and its `collection` rows read `Shipped`.
 - **Mark paid.** Click `role=checkbox[name='Verify Figure Beta paid']`. `$H psql <run> "select paid from \"order\""` returns `t`, `order spend` reads `$110.00` and `unpaid costs` reads `$0.00`.
 - **Select Orders.** Create a second Order from `900001`. Click `role=main >> role=checkbox[name='Select all']`. The page reads `2 of 2 row(s) selected`, and a toolbar shows `Merge`, `Move Item`, `Fill`, `Add selected orders to List`, `Delete Orders`, `Delete Items` and `Clear selection`.

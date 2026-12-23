@@ -1,0 +1,145 @@
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient } from "@tanstack/react-query";
+import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
+import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
+import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
+import OrdersDataGrid from "@/components/orders/orders-data-grid";
+import { renderAppRoute, stubFetch } from "../../test/app-route";
+import { ordersPage } from "../../test/order";
+
+configure({ asyncUtilTimeout: 4000 });
+setDefaultTimeout(30_000);
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+let listed: URLSearchParams[] = [];
+
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+  listed = [];
+});
+
+const ENTRIES = [
+  { id: "entry-miku", name: "Hatsune Miku", category: "Characters" },
+  { id: "entry-gsc", name: "Good Smile Company", category: "Companies" },
+];
+
+async function open(url: string) {
+  stubFetch((request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    if (pathname === "/api/search/entries/names") {
+      const ids = new Set(searchParams.getAll("ids"));
+      return Response.json({ entries: ENTRIES.filter(({ id }) => ids.has(id)) });
+    }
+    if (pathname === "/api/collection" || pathname === "/api/orders") listed.push(searchParams);
+    if (pathname === "/api/orders") return Response.json(ordersPage);
+    return Response.json({
+      items: [],
+      totalCount: 0,
+      totalValue: 0,
+      paidItemCount: 0,
+      totalItemsThisMonth: 0,
+    });
+  });
+  await renderAppRoute(
+    url,
+    [
+      {
+        path: "/collection",
+        component: CollectionDataGrid,
+        validateSearch: collectionSearchSchema,
+      },
+      { path: "/orders", component: OrdersDataGrid, validateSearch: ordersPageSearchSchema },
+    ],
+    queryClient,
+  );
+  await screen.findByRole("button", { name: "Filters" });
+  await waitFor(() => expect(listed).toHaveLength(1));
+  return userEvent.setup({ delay: null });
+}
+
+const row = () => screen.queryByRole("group", { name: "Active filters" });
+const chips = () => {
+  const shown = row();
+  return shown
+    ? within(shown)
+        .getAllByRole("button")
+        .map((chip) => chip.textContent)
+    : [];
+};
+const chip = (text: string) => screen.getByRole("button", { name: `Remove filter ${text}` });
+const lastListed = () => Object.fromEntries(listed.at(-1) ?? []);
+
+test("Collection lists each active filter, and a click removes one and keeps the rest", async () => {
+  const user = await open(
+    '/collection?shop=["AmiAmi"]&paidMin=1000&paidMax=5000&search=miku&sort=price&order=asc&offset=24',
+  );
+  expect(chips()).toEqual(["Shop: AmiAmi", "Price: $10.00 – $50.00"]);
+
+  await user.click(chip("Price: $10.00 – $50.00"));
+
+  await waitFor(() => expect(chips()).toEqual(["Shop: AmiAmi"]));
+  await waitFor(() =>
+    expect(lastListed()).toEqual({
+      shop: "AmiAmi",
+      search: "miku",
+      sort: "price",
+      order: "asc",
+      limit: "24",
+      offset: "0",
+    }),
+  );
+});
+
+test("Orders lists each active filter, and a click removes one and keeps the rest", async () => {
+  const user = await open('/orders?status=["Ordered","Shipped"]&paid=false&releaseMonth=this');
+  expect(chips()).toEqual(["Status: Ordered, Shipped", "Unpaid", "Release Date: This month"]);
+
+  await user.click(chip("Release Date: This month"));
+
+  await waitFor(() => expect(chips()).toEqual(["Status: Ordered, Shipped", "Unpaid"]));
+  await waitFor(() => expect(lastListed()).not.toHaveProperty("releaseDateStart"));
+  expect(lastListed()).toMatchObject({ paid: "false" });
+  expect(listed.at(-1)?.getAll("status")).toEqual(["Ordered", "Shipped"]);
+});
+
+test("a search and a sort alone show no chips", async () => {
+  await open("/orders?search=miku&sort=total&order=asc");
+
+  expect(row()).toBeNull();
+});
+
+test("an entry chip names its entries after a reload", async () => {
+  await open('/collection?entries=["entry-miku","entry-gsc"]');
+
+  expect(await screen.findByText("Entries: Hatsune Miku, Good Smile Company")).toBeTruthy();
+});
+
+test("the keyboard removes chips one after another and ends on Filters", async () => {
+  const user = await open('/collection?category=["Prepainted"]&shop=["AmiAmi"]&tags=["Grail"]');
+  chip("Shop: AmiAmi").focus();
+
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(chips()).toEqual(["Category: Prepainted", "Tags: Grail"]));
+  expect(document.activeElement).toBe(chip("Tags: Grail"));
+
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(chips()).toEqual(["Category: Prepainted"]));
+  expect(document.activeElement).toBe(chip("Category: Prepainted"));
+
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(row()).toBeNull());
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filters" }));
+});
+
+test("Reset Filters removes every chip", async () => {
+  const user = await open('/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100');
+  expect(chips()).toHaveLength(3);
+
+  await user.click(screen.getByRole("button", { name: "Reset Filters" }));
+
+  await waitFor(() => expect(row()).toBeNull());
+  await waitFor(() => expect(lastListed()).not.toHaveProperty("status"));
+});

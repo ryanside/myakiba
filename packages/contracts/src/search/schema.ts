@@ -6,6 +6,7 @@ import {
   paginationPageSchema,
 } from "../shared/pagination";
 import { releaseDateSchema } from "../shared/release-date";
+import { commaSeparatedStringArraySchema } from "./query-params";
 
 export const orderSearchSortSchema = z.enum([
   "title",
@@ -112,6 +113,10 @@ export const searchEntriesQuerySchema = z.object({
   search: z.string().trim().min(1),
   limit: paginationLimitSchema.optional(),
   offset: paginationOffsetSchema.optional(),
+});
+
+export const entryNamesQuerySchema = z.object({
+  ids: commaSeparatedStringArraySchema.pipe(z.array(z.string()).min(1)),
 });
 
 export const searchEntryResultSchema = z.object({

@@ -18,7 +18,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { CollectionToolbar } from "./collection-toolbar";
-import { JustAddedChip } from "./just-added-chip";
+import { FilterChips } from "@/components/filter-chips";
 import { CollectionActionBar } from "./collection-action-bar";
 import { CollectionCardGrid } from "./collection-card-grid";
 import { CollectionGalleryGrid } from "./collection-gallery-grid";
@@ -277,13 +277,8 @@ export const CollectionDataGrid = () => {
           />
         }
         add={<AddLink search={{ to: "collection" }} />}
+        chips={<FilterChips filters={filters} onRemove={setFilters} />}
       />
-      {filters.ids ? (
-        <JustAddedChip
-          count={filters.ids.length}
-          onShowAll={() => setFilters({ ids: undefined })}
-        />
-      ) : null}
       <CollectionActionBar
         selectedItems={selectedItems}
         onClearSelection={() => setCollectionSelection({})}

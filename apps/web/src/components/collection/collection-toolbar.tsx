@@ -76,7 +76,7 @@ export function CollectionToolbar(): React.JSX.Element {
       <FiltersForm
         renderTrigger={
           <ControlTooltip label="Filters">
-            <Button variant="outline">
+            <Button variant="outline" data-filters-trigger="">
               <HugeiconsIcon icon={FilterIcon} data-icon="inline-start" />
               <ControlLabel className={TOOLBAR_LABEL_CLASS}>Filters</ControlLabel>
             </Button>

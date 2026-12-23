@@ -1,4 +1,5 @@
 import {
+  entryNamesQuerySchema,
   itemDatabaseSearchSchema,
   searchCommandQuerySchema,
   searchEntriesQuerySchema,
@@ -15,6 +16,9 @@ const searchRouter = privateApi("/search")
   .get("/items", (ctx) => serve(ctx, Search.items, ctx.query), { query: itemDatabaseSearchSchema })
   .get("/entries", (ctx) => serve(ctx, Search.entries, ctx.query), {
     query: searchEntriesQuerySchema,
+  })
+  .get("/entries/names", (ctx) => serve(ctx, Search.entryNames, ctx.query), {
+    query: entryNamesQuerySchema,
   })
   .get("/entries/suggested", (ctx) => serve(ctx, Search.suggestedEntries, {}))
   .get("/orders", (ctx) => serve(ctx, Search.orders, ctx.query), {

@@ -18,6 +18,7 @@ import type { Order } from "@myakiba/contracts/orders/types";
 import { useSelection, withoutOrderItems } from "@/hooks/use-selection";
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
+import { FilterChips } from "@/components/filter-chips";
 import { OrdersToolbar } from "./orders-toolbar";
 import { OrdersActionBar } from "./orders-action-bar";
 import { OrdersCardGrid } from "./orders-card-grid";
@@ -328,6 +329,7 @@ export default function OrdersDataGrid() {
           />
         }
         add={<AddLink search={{ to: "order-new" }} />}
+        chips={<FilterChips filters={filters} onRemove={setFilters} />}
       />
       <OrdersActionBar
         selectedOrderIds={selectedOrderIds}
