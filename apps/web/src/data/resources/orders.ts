@@ -486,7 +486,7 @@ export const deleteOrderItemCommand = defineCommand({
     });
   },
   sent: offersUndo(orderItemsRemoved),
-  failureToast: () => ({ title: "Failed to delete item. Please try again." }),
+  failureToast: () => ({ title: "Failed to remove item. Please try again." }),
 });
 
 export const deleteOrderItemsCommand = defineCommand({
@@ -495,7 +495,7 @@ export const deleteOrderItemsCommand = defineCommand({
   persist: ({ collectionIds }: { readonly collectionIds: Set<string> }) =>
     deleteOrderItems(collectionIds),
   sent: offersUndo(orderItemsRemoved),
-  failureToast: () => ({ title: "Failed to delete items. Please try again." }),
+  failureToast: () => ({ title: "Failed to remove items. Please try again." }),
 });
 
 export const moveOrderItemsCommand = defineCommand({

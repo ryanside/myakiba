@@ -190,7 +190,7 @@ export function OrdersActionBar({
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete01Icon} />
-          <span>{isDeletingItems ? "Deleting Items" : "Delete Items"}</span>
+          <span>{isDeletingItems ? "Removing Items" : "Remove Items"}</span>
         </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />

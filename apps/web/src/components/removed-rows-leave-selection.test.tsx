@@ -218,7 +218,7 @@ describe("the Orders page", () => {
     await waitFor(() => expect(isShown("co-rin")).toBe(false));
     expect(selection()).toContain("1 item selected");
 
-    await chooseFromActionBar(user, "Delete Items");
+    await chooseFromActionBar(user, "Remove Items");
     await waitFor(() => expect(server.writes).toHaveLength(2));
     expect(server.writes[1]).toEqual({
       method: "DELETE",

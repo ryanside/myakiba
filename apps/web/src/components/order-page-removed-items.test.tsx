@@ -95,7 +95,7 @@ test("an Order Item removed from its row menu leaves the Order page's selection"
   await waitFor(() => expect(screen.queryAllByText("co-rin").length).toBe(0));
   expect(selection()).toContain("1 item selected");
 
-  await user.click(within(screen.getByRole("toolbar")).getByText("Delete Items"));
+  await user.click(within(screen.getByRole("toolbar")).getByText("Remove Items"));
   await waitFor(() => expect(writes).toHaveLength(2));
   expect(writes[1]).toEqual({ path: "/api/orders/items", collectionIds: ["co-miku"] });
   queryClient.clear();
