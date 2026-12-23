@@ -2,9 +2,13 @@ import { mix } from "../arcade/palette";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { framed, letter } from "./front";
+import type { Lit } from "./front";
 import type { Street } from "./layout";
 import { MODELS, THIRD } from "./lettering";
+import { glowOver } from "./light";
 import type { Palette } from "./palette";
+import type { Part } from "./shine";
+import { shadeWall } from "./sun";
 
 const STOREY = 84;
 /** How far each roof stands below the top of the app window. */
@@ -33,28 +37,55 @@ function drawCooler(pen: Pen, palette: Palette, x: number, y: number) {
   box(pen, tone("#c4c6c9", 0.72), x + 21, y + 1, 1, 18);
 }
 
-/** The floors over the shops. They show beside the app window, and stop below its top. */
-export function drawUpstairs(pen: Pen, palette: Palette, street: Street) {
+const wallsOf = ({ lots, window }: Street) =>
+  lots.map(({ shop, x }, i) => {
+    const high = window.top + (ROOFS[i % ROOFS.length] ?? 0);
+    return { i, x, high, width: shop.width, tall: window.bottom - high };
+  });
+
+/** How far the app window's round corners let the walls show behind it. */
+const CORNER = 12;
+
+/** The walls over the shops, in the light. They show beside the app window, and stop below its top. */
+export function drawWalls(pen: Pen, palette: Palette, street: Street, lights: readonly Lit[]) {
   const { ink, dark } = palette;
-  const { lots, window } = street;
-  const sign = tallSignOn(street);
-  const walls = dark
+  const { window, width: across } = street;
+  const tones = dark
     ? ["#151517", "#19191b", "#141416", "#17171a"]
     : ["#f1efeb", "#e6e5e3", "#ebe7e0", "#e9eaea"];
+  const light = dark
+    ? glowOver(pen, street, lights, tallSignOn(street))
+    : (part: Part) => shadeWall(pen, street, part);
+  for (const { i, x, high, width, tall } of wallsOf(street)) {
+    const tone = tones[i % tones.length] ?? "";
+    box(pen, ink, x, high, width, tall);
+    box(pen, tone, x + 1, high + 1, width - 2, tall - 1);
+    box(pen, mix(tone, "#808080", 0.3), x + 1, high + 1, width - 2, 4);
+    for (let y = window.bottom - 66; y > high + 12; y -= STOREY)
+      box(pen, mix(tone, "#808080", 0.22), x + 1, y + 56, width - 2, 1);
+    for (const [from, to] of [
+      [0, window.left + CORNER],
+      [window.right - CORNER, across],
+    ] as const) {
+      const left = Math.max(from, x + 1);
+      const right = Math.min(to, x + width - 1);
+      if (right > left) light({ x: left, y: high + 1, w: right - left, h: tall - 1 });
+    }
+    box(pen, ink, x - 2, high, width + 4, 3);
+  }
+}
+
+/** The flats' windows and coolers, on the lit walls. */
+export function drawFlats(pen: Pen, palette: Palette, street: Street) {
+  const { window } = street;
+  const sign = tallSignOn(street);
   const hidden = (x: number, y: number) =>
     (x + 40 > window.left && x < window.right + 6) ||
     (sign !== undefined && x + 40 > sign.x && x < sign.x + sign.w + 6 && y + 70 > sign.y);
-  for (const [i, { shop, x }] of lots.entries()) {
-    const high = window.top + (ROOFS[i % ROOFS.length] ?? 0);
-    const wall = walls[i % walls.length] ?? "";
-    box(pen, ink, x, high, shop.width, window.bottom - high);
-    box(pen, wall, x + 1, high + 1, shop.width - 2, window.bottom - high - 1);
-    box(pen, mix(wall, "#808080", 0.3), x + 1, high + 1, shop.width - 2, 4);
-    box(pen, ink, x - 2, high, shop.width + 4, 3);
-    const count = Math.max(1, Math.floor(shop.width / 62));
-    const pitch = shop.width / count;
+  for (const { i, x, high, width } of wallsOf(street)) {
+    const count = Math.max(1, Math.floor(width / 62));
+    const pitch = width / count;
     for (let floor = 0, y = window.bottom - 66; y > high + 12; floor++, y -= STOREY) {
-      box(pen, mix(wall, "#808080", 0.22), x + 1, y + 56, shop.width - 2, 1);
       for (let n = 0; n < count; n++) {
         const left = Math.round(x + pitch * (n + 0.5) - 17);
         if (hidden(left, y)) continue;
