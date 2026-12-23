@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
   bar: [
-    { key: "flip", short: "Opposite", name: "Black on a light page, white on a dark one" },
-    { key: "grey", short: "Dark", name: "Dark on both" },
+    { key: "rim", short: "Rim", name: "In dark mode: black with the stickers' white rim" },
+    { key: "flip", short: "Opposite", name: "In dark mode: white" },
   ],
 } as const;
 
