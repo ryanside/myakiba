@@ -47,7 +47,8 @@ export function useCollectionQuery() {
     averageItemCost: paidItemCount > 0 ? Math.round(totalValue / paidItemCount) : 0,
     totalItemsThisMonth: data?.totalItemsThisMonth ?? 0,
     isPending,
-    isPlaceholderData,
+    /** While a new filter's ids load, `ids` still holds the old filter's. */
+    isOfOldFilter: isPlaceholderData,
     isLoadingError,
     error,
   } as const;

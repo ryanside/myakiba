@@ -56,7 +56,8 @@ export function useOrdersQuery() {
     activeOrders: data?.activeOrders ?? 0,
     unpaidCosts: data?.unpaidCosts ?? 0,
     isPending,
-    isPlaceholderData,
+    /** While a new filter's ids load, `ids` still holds the old filter's. */
+    isOfOldFilter: isPlaceholderData,
     isLoadingError,
     error,
   } as const;
