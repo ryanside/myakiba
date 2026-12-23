@@ -6687,6 +6687,27 @@
       "fixed": [
         "the Orders page > keeps items from being removed while their Orders are being deleted"
       ]
+    },
+    {
+      "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
+      "bug": "Undoing a removal of Ordered and Owned Order Items together said some were in Trash when all were back, a partial Undo named no record and could say an item was back in an Order it never rejoined, two presses with no gap sent two deletes, and the undo keys did nothing on a closed dropdown.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "Delete order items that took {\"count\":3,\"trashed\":2,\"title\":null} says [\"Removed from order\",\"2 in Trash, 1 still in Collection\"], and once undone [\"Back in order\",\"3 items\"]",
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo never says an item is back in its order when it stayed in another",
+        "an Undo that left many rows never says they are in Trash, which hides some",
+        "two presses of Delete Miku with no gap between them send one delete",
+        "two presses of Remove member with no gap between them send one delete",
+        "two presses of Delete order items with no gap between them send one delete",
+        "the keys undo while focus rests on a closed dropdown"
+      ]
+    },
+    {
+      "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
+      "bug": "A double press of Delete Orders with no gap sent two deletes, and the second said it failed.",
+      "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
+      "fixed": ["the Orders page > deletes Orders once for two presses with no gap between them"]
     }
   ],
   "lint": [
