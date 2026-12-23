@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
@@ -65,12 +65,74 @@ test("deleting a digit from a yen amount leaves the rest of its digits", async (
   await waitFor(() => expect(writes).toEqual([12_300]));
 });
 
-test("a yen amount filled in with decimals keeps only its whole part", async () => {
+for (const [currency, decimal, held] of [
+  ["JPY", ".", "¥1,234."],
+  ["KRW", ".", "₩1,234."],
+  ["VND", ",", "1.234, ₫"],
+  ["CLP", ",", "$1.234,"],
+] as const) {
+  test(`digits typed after the decimal separator do not join a ${currency} amount`, async () => {
+    const { user, writes, input } = await openCell(currency, 500_000);
+    await user.clear(input);
+    await user.keyboard(`1234${decimal}50`);
+    expect(shown(input)).toBe(held);
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(writes).toEqual([123_400]));
+  });
+
+  test(`deleting the decimal separator lets a ${currency} amount grow again`, async () => {
+    const { user, writes, input } = await openCell(currency, 500_000);
+    await user.clear(input);
+    await user.keyboard(`1234${decimal}50{Backspace}5{Enter}`);
+    await waitFor(() => expect(writes).toEqual([1_234_500]));
+  });
+
+  test(`a decimal separator typed inside a ${currency} amount deletes nothing`, async () => {
+    const { user, writes, input } = await openCell(currency, 123_425);
+    const before = input.value;
+    for (const digit of ["2", "3", "4"]) {
+      const caret = input.value.indexOf(digit);
+      input.setSelectionRange(caret, caret);
+      await user.keyboard(decimal);
+      expect(input.value).toBe(before);
+    }
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(writes).toEqual([]);
+  });
+
+  test(`an edit that leaves a ${currency} amount as shown keeps its stored fraction`, async () => {
+    const { user, writes, input } = await openCell(currency, 123_425);
+    const before = input.value;
+    await user.keyboard("x");
+    expect(input.value).toBe(before);
+    const caret = input.value.indexOf("2");
+    input.setSelectionRange(caret, caret);
+    await user.keyboard("{Backspace}");
+    expect(input.value).toBe(before);
+    const end = input.value.indexOf("4") + 1;
+    input.setSelectionRange(end, end);
+    await user.keyboard(`${decimal}5`);
+    await user.tab();
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(writes).toEqual([]);
+  });
+}
+
+test("a decimal separator typed over a digit of a yen amount removes only that digit", async () => {
+  const { user, writes, input } = await openCell("JPY", 123_400);
+  const at = input.value.indexOf("3");
+  input.setSelectionRange(at, at + 1);
+  await user.keyboard(".{Enter}");
+  await waitFor(() => expect(writes).toEqual([12_400]));
+});
+
+test("a yen amount that starts with the decimal separator takes no digits", async () => {
   const { user, writes, input } = await openCell("JPY", 500_000);
-  fireEvent.change(input, { target: { value: "1,234.50" } });
-  expect(shown(input)).toBe("¥1,234");
-  await user.keyboard("{Enter}");
-  await waitFor(() => expect(writes).toEqual([123_400]));
+  await user.clear(input);
+  await user.keyboard(".50{Enter}");
+  await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+  expect(writes).toEqual([]);
 });
 
 test("a cell shows a stored fraction rounded, as its button does, and left alone writes nothing", async () => {
@@ -139,7 +201,7 @@ const ITEM: CollectionItemFormValues = {
   releaseBarcode: null,
 };
 
-test("Edit Item shows a whole yen price and saves the stored one when it is left alone", async () => {
+test("Edit Item shows a whole yen price and saves the stored one when no edit changes it", async () => {
   const user = userEvent.setup();
   const prices: number[] = [];
   render(
@@ -160,6 +222,10 @@ test("Edit Item shows a whole yen price and saves the stored one when it is left
   expect(shown(price)).toBe("¥50");
   expect(price.placeholder).toBe("0");
 
+  await user.type(price, "x.5");
+  expect(shown(price)).toBe("¥50.");
+  await user.tab();
+  expect(shown(price)).toBe("¥50");
   await user.click(screen.getByRole("button", { name: "Update" }));
   await waitFor(() => expect(prices).toEqual([5025]));
 });
@@ -198,8 +264,8 @@ test("a dollar cell still opens, takes and saves cents", async () => {
   const { user, writes, input } = await openCell("USD", 5025);
   expect(shown(input)).toBe("$50.25");
   await user.clear(input);
-  await user.type(input, "1234.5");
-  expect(shown(input)).toBe("$1,234.5");
+  await user.type(input, "1234.56");
+  expect(shown(input)).toBe("$1,234.56");
   await user.keyboard("{Enter}");
-  await waitFor(() => expect(writes).toEqual([123_450]));
+  await waitFor(() => expect(writes).toEqual([123_456]));
 });
