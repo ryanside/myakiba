@@ -271,6 +271,35 @@ describe("each orders route answers as before", () => {
     expect(body.head.map((row) => row.orderId)).toEqual(ids.slice(0, 50));
   });
 
+  test.each(["shop", "total", "releaseDate"])(
+    "ids sorted by %s sends its first rows exactly as rows does",
+    async (sort) => {
+      await db.insert(order).values(
+        Array.from({ length: 60 }, (_, i) => ({
+          id: `same-${i}`,
+          userId,
+          title: `Same ${i}`,
+          shop: `Shop ${i % 7}`,
+          taxes: i % 5,
+          releaseDate: i % 3 === 0 ? null : `2026-0${1 + (i % 6)}-01`,
+          releaseDatePrecision: "month" as const,
+          createdAt: new Date(1_780_000_000_000 + i),
+        })),
+      );
+      for (const direction of ["asc", "desc"]) {
+        const { body } = (await call("GET", `/ids?sort=${sort}&order=${direction}`)) as {
+          body: OrderedOrders;
+        };
+        const first = body.ids.slice(0, 50);
+        expect(body.head).toHaveLength(50);
+        expect(await call("GET", `/rows?ids=${first.join(",")}`)).toEqual({
+          status: 200,
+          body: body.head,
+        });
+      }
+    },
+  );
+
   test("a fill and a delete each take 5,000 Orders", async () => {
     const orderIds = Array.from({ length: 5000 }, (_, i) => `many-${i}`);
     await db.insert(order).values(orderIds.map((id) => ({ id, userId, title: id })));

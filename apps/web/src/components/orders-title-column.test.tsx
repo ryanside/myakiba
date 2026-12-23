@@ -5,7 +5,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { searchSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
-import { answerOrders, order } from "../../test/order";
+import { order } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);

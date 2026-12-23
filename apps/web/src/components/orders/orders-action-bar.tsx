@@ -25,9 +25,14 @@ import {
 import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
+import { MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+import { cn } from "@/lib/utils";
 
 const OWNED_ITEMS_DELETE_HINT =
   'Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.';
+
+const showsCap = (max: number): string => ` (max ${max.toLocaleString("en-US")})`;
 
 export function OrdersActionBar({
   selectedOrderIds,
@@ -81,12 +86,16 @@ export function OrdersActionBar({
   const selectionParts: string[] = [];
   if (selectedOrderIds.size > 0) {
     selectionParts.push(
-      `${selectedOrderIds.size} ${selectedOrderIds.size === 1 ? "order" : "orders"}`,
+      `${selectedOrderIds.size.toLocaleString("en-US")} ${selectedOrderIds.size === 1 ? "order" : "orders"}`,
     );
   }
   if (selectedItemCount > 0) {
     selectionParts.push(`${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}`);
   }
+  const overWriteCap = selectedOrderIds.size > WRITE_LIMITS.ids;
+  const writeCap = overWriteCap ? showsCap(WRITE_LIMITS.ids) : "";
+  const overListCap = selectedOrderIds.size > MAX_LIST_BATCH_SIZE;
+  const listCap = overListCap ? showsCap(MAX_LIST_BATCH_SIZE) : "";
   const listTargets = Array.from(selectedOrderIds, (id) => ({ type: "order" as const, id }));
 
   return (
@@ -104,12 +113,14 @@ export function OrdersActionBar({
         <OrderForm
           renderTrigger={
             <ActionBarItem
-              disabled={selectedOrderIds.size < 2 || isMerging}
+              disabled={selectedOrderIds.size < 2 || overWriteCap || isMerging}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={GitMergeIcon} />
-              <span className="hidden md:block">{isMerging ? "Merging..." : "Merge"}</span>
+              <span className={cn(!overWriteCap && "hidden md:block")}>
+                {isMerging ? "Merging..." : `Merge${writeCap}`}
+              </span>
             </ActionBarItem>
           }
           orderIds={selectedOrderIds}
@@ -159,33 +170,35 @@ export function OrdersActionBar({
           targetTitle={
             selectedOrderIds.size === 1
               ? "the selected order"
-              : `the ${selectedOrderIds.size} selected orders`
+              : `the ${selectedOrderIds.size.toLocaleString("en-US")} selected orders`
           }
           onSuccess={onClearOrderSelection}
           renderTrigger={
             <ActionBarItem
-              aria-label="Add selected orders to List"
-              disabled={selectedOrderIds.size === 0}
+              aria-label={`Add selected orders to List${listCap}`}
+              disabled={selectedOrderIds.size === 0 || overListCap}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
-              <span className="hidden md:block">Add Orders to List</span>
+              <span className={cn(!overListCap && "hidden md:block")}>
+                Add Orders to List{listCap}
+              </span>
             </ActionBarItem>
           }
         />
         <WriteConfirmDialog
           renderTrigger={
             <ActionBarItem
-              disabled={selectedOrderIds.size === 0 || isDeletingOrders}
+              disabled={selectedOrderIds.size === 0 || overWriteCap || isDeletingOrders}
               onSelect={(event) => event.preventDefault()}
               variant="destructive"
             >
               <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingOrders ? "Deleting Orders" : "Delete Orders"}</span>
+              <span>{isDeletingOrders ? "Deleting Orders" : `Delete Orders${writeCap}`}</span>
             </ActionBarItem>
           }
-          title={`Delete ${selectedOrderIds.size} ${selectedOrderIds.size === 1 ? "order" : "orders"}?`}
+          title={`Delete ${selectedOrderIds.size.toLocaleString("en-US")} ${selectedOrderIds.size === 1 ? "order" : "orders"}?`}
           description={OWNED_ITEMS_DELETE_HINT}
           onConfirm={() => onDeleteOrders(selectedOrderIds)}
         />

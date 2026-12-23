@@ -155,3 +155,33 @@ test("Escape closes the popover first, and only then both selections", async () 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(selection()).toBe(""));
 });
+
+test("an action with a cap shows it and is disabled above it, and the others stay on", () => {
+  const select = (count: number) =>
+    renderBar({ orders: Array.from({ length: count }, (_, index) => `od-${index}`), items: false });
+  const actions = () =>
+    screen
+      .getAllByRole<HTMLButtonElement>("button")
+      .map((button) => `${button.textContent}${button.disabled ? " off" : ""}`)
+      .filter((action) => /Merge|List|Delete Orders|Fill/u.test(action));
+
+  select(500);
+  expect(actions()).toEqual(["Merge", "Fill", "Add Orders to List", "Delete Orders"]);
+  cleanup();
+
+  select(501);
+  expect(actions()).toEqual(["Merge", "Fill", "Add Orders to List (max 500) off", "Delete Orders"]);
+  expect(
+    screen.getByRole("button", { name: "Add selected orders to List (max 500)" }),
+  ).toBeDefined();
+  cleanup();
+
+  select(5001);
+  expect(actions()).toEqual([
+    "Merge (max 5,000) off",
+    "Fill",
+    "Add Orders to List (max 500) off",
+    "Delete Orders (max 5,000) off",
+  ]);
+  expect(screen.getByText("5,001 orders selected")).toBeDefined();
+});

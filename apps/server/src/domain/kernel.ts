@@ -530,6 +530,8 @@ function paginateDistinct<TFields extends Fields, TRows extends PgSelect, TTotal
  * Orders `rows` by the requested sort, then by `tiebreak`, and cuts the page.
  * `sortBy` names a column for every sort key the contract accepts, and the
  * tiebreak ends in a primary key, so the order is total and pages never overlap.
+ * The `first.fields` are computed for the first `first.count` matches only, and
+ * are null after them, so a long page can carry its first rows whole.
  */
 export function paginate<
   TSort extends string,
@@ -542,12 +544,25 @@ export function paginate<
   source: PageSource<TFields, TRows, TTotals> & {
     readonly sortBy: { readonly [K in TSort]: SortColumn };
     readonly tiebreak: readonly [...SortColumn[], AnyPgColumn<{ isPrimaryKey: true }>];
+    readonly first?: { readonly count: number; readonly fields: readonly (keyof TFields)[] };
   },
 ): Promise<PageOf<TRows, TTotals>> {
   const sort = source.sortBy[request.sort];
   const columns = [sort, ...source.tiebreak.filter((column) => column !== sort)];
+  const { first } = source;
+  const order = sql.join(columns.map(request.order === "asc" ? asc : desc), sql`, `);
+  const select = first
+    ? Object.fromEntries(
+        Object.entries(source.select).map(([key, field]) => [
+          key,
+          first.fields.includes(key)
+            ? sql`CASE WHEN ROW_NUMBER() OVER (ORDER BY ${order}) <= ${first.count} THEN ${field} END`
+            : field,
+        ]),
+      )
+    : source.select;
   return paginateBy(scope, request, {
-    select: source.select,
+    select: select as TFields,
     rows: source.rows,
     orderBy: columns.map((column) => [column, request.order] as const),
     totals: source.totals,

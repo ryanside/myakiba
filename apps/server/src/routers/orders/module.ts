@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
@@ -81,49 +82,50 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   );
 }
 
+const utcInstant = (column: AnyPgColumn) =>
+  sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+
+/** An `Order` as the API sends it, so a statement can also build it as JSON. */
+const orderFields = {
+  orderId: order.id,
+  title: order.title,
+  shop: order.shop,
+  releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
+  shippingMethod: order.shippingMethod,
+  orderDate: order.orderDate,
+  paymentDate: order.paymentDate,
+  shippingDate: order.shippingDate,
+  collectionDate: order.collectionDate,
+  status: order.status,
+  paid: order.paid,
+  total: orderTotal,
+  shippingFee: order.shippingFee,
+  taxes: order.taxes,
+  duties: order.duties,
+  tariffs: order.tariffs,
+  miscFees: order.miscFees,
+  notes: order.notes,
+  itemCount,
+  images: sql<string[]>`(${orderPreviewImagesSql})[1:4]`,
+  createdAt: utcInstant(order.createdAt),
+  updatedAt: utcInstant(order.updatedAt),
+};
+
+const orderJson = sql<Order | null>`json_build_object(${sql.join(
+  Object.entries(orderFields).map(([name, field]) => sql`${sql.raw(`'${name}'`)}, ${field}`),
+  sql`, `,
+)})`;
+
 /** The user's Orders with these ids, in the ids' order. An id that is not theirs is left out. */
 async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]): Promise<Order[]> {
   if (ids.length === 0) return [];
   const found = await tx
-    .select({
-      orderId: order.id,
-      title: order.title,
-      shop: order.shop,
-      releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-      shippingMethod: order.shippingMethod,
-      orderDate: order.orderDate,
-      paymentDate: order.paymentDate,
-      shippingDate: order.shippingDate,
-      collectionDate: order.collectionDate,
-      status: order.status,
-      paid: order.paid,
-      total: orderTotal,
-      shippingFee: order.shippingFee,
-      taxes: order.taxes,
-      duties: order.duties,
-      tariffs: order.tariffs,
-      miscFees: order.miscFees,
-      notes: order.notes,
-      itemCount,
-      images: orderPreviewImagesSql,
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-    })
+    .select(orderFields)
     .from(order)
     .leftJoin(collection, eq(order.id, collection.orderId))
     .where(and(eq(order.userId, userId), inArray(order.id, ids)))
     .groupBy(order.id);
-  const byId = new Map(
-    found.map((row): [string, Order] => [
-      row.orderId,
-      {
-        ...row,
-        images: row.images.slice(0, 4),
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      },
-    ]),
-  );
+  const byId = new Map(found.map((row): [string, Order] => [row.orderId, row]));
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
@@ -204,10 +206,10 @@ async function removeItems(
 
 export const Orders = {
   ids: query(
-    { action: "orders.ids", failure: "Failed to get orders", snapshot: true },
+    { action: "orders.ids", failure: "Failed to get orders" },
     async (scope, input: OrdersQuery) => {
       const userId = scope.viewer.userId;
-      const select = { id: order.id };
+      const select = { id: order.id, head: orderJson };
       const rows = (fields: typeof select) =>
         scope.tx
           .select(fields)
@@ -231,6 +233,7 @@ export const Orders = {
         { sort: input.sort, order: input.order, limit: MAX_ORDERED_IDS, offset: 0 },
         {
           select,
+          first: { count: ORDERED_HEAD_ROWS, fields: ["head"] },
           rows,
           sortBy: {
             title: order.title,
@@ -262,7 +265,7 @@ export const Orders = {
       );
 
       const ids = items.map(({ id }) => id);
-      const head = await ordersById(scope.tx, userId, ids.slice(0, ORDERED_HEAD_ROWS));
+      const head = items.flatMap((row) => row.head ?? []);
       scope.log.set({ orders: { resultCount: ids.length } });
       const ordered: OrderedOrders = { ids, head, ...totals };
       return Result.ok(ordered);

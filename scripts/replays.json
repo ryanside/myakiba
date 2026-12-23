@@ -861,7 +861,17 @@
         "an order action's promise settles after the server write (unfiltered list) > handleMoveItem: a rejected write rejects the caller's await"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
+      "atHead": [
+        "an order action's promise settles after the server write > handleMerge: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleMerge: a rejected write rejects the caller's await",
+        "an order action's promise settles after the server write > handleSplit: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleSplit: a rejected write rejects the caller's await",
+        "an order action's promise settles after the server write > handleDeleteItems: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleDeleteItems: a rejected write rejects the caller's await",
+        "an order action's promise settles after the server write > handleMoveItem: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleMoveItem: a rejected write rejects the caller's await"
+      ]
     },
     {
       "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
@@ -871,7 +881,9 @@
         "the Collection page > drops a row deleted from its row menu and keeps the other selected row",
         "the Orders page > drops an Order Item removed from its row menu and keeps the other selected item",
         "the Orders page > drops a deleted Order and its selected items and keeps another Order's"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
@@ -3514,7 +3526,9 @@
         "a failed order edit from fees > keeps the fallback when the server answers 503",
         "a failed order edit from fees > keeps the fallback when the server cannot be reached",
         "a failed order edit from dialog > shows the server's message when the order no longer exists"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "b87a9ccf",
@@ -3601,7 +3615,9 @@
       "fixed": [
         "the edit order sheet on the filtered list > keeps the draft after a 404 response",
         "the edit order sheet on the filtered list > keeps the draft after a 503 response"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "734e0b51",
@@ -3633,7 +3649,9 @@
       "fixed": [
         "the edit item sheet on filtered orders > keeps the typed draft after a failed save and updates pending controls",
         "the edit item sheet on filtered collection > keeps the typed draft after a failed save and updates pending controls"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "9a853b04",
@@ -4885,7 +4903,24 @@
         "/item/98777 shows its own picture"
       ],
       "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
-      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename."
+      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename.",
+      "atHead": [
+        "/collection shows a keyed picture by its URL and a legacy picture as stored",
+        "/orders/ids shows a keyed picture by its URL and a legacy picture as stored",
+        "/orders/order-1/items shows a keyed picture by its URL and a legacy picture as stored",
+        "/lists shows a keyed picture by its URL and a legacy picture as stored",
+        "/lists/list-1/members shows a keyed picture by its URL and a legacy picture as stored",
+        "/wishlist?today=2026-06-01 shows a keyed picture by its URL and a legacy picture as stored",
+        "/search/items?query=Figure shows a keyed picture by its URL and a legacy picture as stored",
+        "/search/command?search=Figure shows a keyed picture by its URL and a legacy picture as stored",
+        "/calendar?view=items&month=6&year=2026 shows a keyed picture by its URL and a legacy picture as stored",
+        "/calendar?view=orders&month=6&year=2026 shows a keyed picture by its URL and a legacy picture as stored",
+        "/dashboard/release-calendar?month=6&year=2026 shows a keyed picture by its URL and a legacy picture as stored",
+        "/analytics/shops/items?match=Shop shows a keyed picture by its URL and a legacy picture as stored",
+        "/expenses/shops/shop:Shop/expansion?scope=collection shows a keyed picture by its URL and a legacy picture as stored",
+        "/add/items?ids=keyed&ids=legacy shows a keyed picture by its URL and a legacy picture as stored",
+        "/item/98777 shows its own picture"
+      ]
     },
     {
       "fix": "5b24098e5697f5514e997ff0e81b1979fd764751",
@@ -5435,7 +5470,9 @@
         "an Order's money is a JSON number on every page that shows it > the Dashboard sends each kanban Order Total as a number",
         "an Order's money is a JSON number on every page that shows it > the Dashboard month sends each kanban Order Total as a number",
         "an Order's money is a JSON number on every page that shows it > the Calendar sends each Order Total as a number"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "85ff4a5110430de64cd59d9cfa61691821d2727b",
@@ -5751,7 +5788,12 @@
         "the selection footer counts every selected row, not only the page's > in an Order's items"
       ],
       "testAt": "0dbf0fad9063b0a6d501471b69cdd4ba8bd4e16e",
-      "reason": "The next fix in this PR drops \"of N\" from the footer and changes these tests' expected text, so this fix replays against the test file as it stood before that change."
+      "reason": "The next fix in this PR drops \"of N\" from the footer and changes these tests' expected text, so this fix replays against the test file as it stood before that change.",
+      "atHead": [
+        "the selection footer counts every selected row, not only the page's > on the Collection page",
+        "the selection footer counts every selected row, not only the page's > on the Orders page, where Select all takes every match and not only the rows in the page",
+        "the selection footer counts every selected row, not only the page's > in an Order's items"
+      ]
     },
     {
       "fix": "c278a271f0651ecd2c8d27d7bb1889c222c1df97",
@@ -5760,6 +5802,14 @@
       "fixed": [
         "the selection footer counts every selected row, not only the page's > on the Collection page",
         "the selection footer counts every selected row, not only the page's > on the Orders page",
+        "the selection footer keeps counting rows a search hides > on the Collection page",
+        "the selection footer keeps counting rows a search hides > on the Orders page"
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
+      "atHead": [
+        "the selection footer counts every selected row, not only the page's > on the Collection page",
+        "the selection footer counts every selected row, not only the page's > on the Orders page, where Select all takes every match and not only the rows in the page",
         "the selection footer keeps counting rows a search hides > on the Collection page",
         "the selection footer keeps counting rows a search hides > on the Orders page"
       ]
@@ -5889,6 +5939,11 @@
       "test": "apps/web/src/data/resources/orders.test.tsx",
       "fixed": [
         "a Paid click on the orders page > sets Paid on the Order and its items in one write, marking a filtered Order saving until it lands"
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
+      "atHead": [
+        "a Paid click on the orders page > sets Paid on the Order in one write and shows it before the server answers"
       ]
     },
     {
@@ -6084,7 +6139,7 @@
       "testAt": "5556c18d4bb36d534d564894936b067577c90213",
       "atHead": [
         "a merge starts from its source Orders > the draft takes the shared Shop, the earliest Order Date, the latest other dates, the least advanced status and the summed fees",
-        "a merge starts from its source Orders > the draft reads 1,000 Orders, as many as a merge takes",
+        "a merge starts from its source Orders > the draft reads 5,000 Orders, as many as a merge takes",
         "a merge starts from its source Orders > the draft leaves the Shop blank when the sources differ and Paid off when one source is unpaid",
         "a merge starts from its source Orders > the draft keeps every note in full past the notes limit, and merging it writes nothing",
         "a merge starts from its source Orders > merging with the draft keeps the source fees and every item's own values",
@@ -6092,7 +6147,7 @@
         "a New Order starts from the selected items > items take the shared Shop, the least advanced status, the earliest Order Date and the latest other dates, as Merge does",
         "a New Order starts from the selected items > an item outside any Order with every field blank gives a blank draft that starts Paid",
         "a New Order starts from the selected items > the draft's Paid follows each item's Order: Paid outside any Order or in a Paid Order, Unpaid once one item is in an Unpaid Order",
-        "a New Order starts from the selected items > the draft reads 1,000 items, as many as a move takes",
+        "a New Order starts from the selected items > the draft reads 5,000 items, as many as a move takes",
         "a New Order starts from the selected items > an id the viewer does not hold answers 404",
         "a New Order starts from the selected items > moving items to a New Order made from the draft keeps every item's own values"
       ],
@@ -6253,7 +6308,9 @@
       "fixed": [
         "a fill on the orders page > an Order fill of Paid names only the Orders in its toast, since Paid is the Order's alone",
         "a fill on the orders page > an Order fill of one Order names the Order, and its items only for a field that cascades"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
@@ -6261,7 +6318,9 @@
       "test": "apps/web/src/components/fill/saved-fill-menu.test.tsx",
       "fixed": [
         "an Orders fill of Paid starts checked, says nothing beside the checkbox, and sets only the Orders"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
@@ -6330,7 +6389,9 @@
       "test": "apps/web/src/components/orders-title-column.test.tsx",
       "fixed": [
         "a saved layout that hid the Title column still shows it, with its link, and the Columns picker never offers it"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "b6c008f36c257e05ad9267442e39b26d581b156d",
@@ -6410,7 +6471,9 @@
       "fixed": [
         "Orders sorted by Release Date fall back to when they were made, whatever their precision",
         "an Order's items sorted by Release Date fall back to when they were added, whatever their precision"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "60ad5bba6129eb84c989cb2404a34cd4ac0dbfa0",
@@ -6676,7 +6739,9 @@
       "fixed": [
         "every Order edit, Paid change and Order Fill waits for the one before it, whichever page made it",
         "a failed Order edit puts back only its own change when another page's edit follows it"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",

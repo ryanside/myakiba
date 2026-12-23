@@ -7,7 +7,8 @@ import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import type { CollectionPage } from "@myakiba/contracts/collection/types";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { collectionItem } from "../../../test/collection-item";
-import { answerOrders, order } from "../../../test/order";
+import { order } from "../../../test/order";
+import { answerOrders } from "../../../test/orders-list";
 
 const realForm = await import("@tanstack/react-form");
 const { useForm: useRealForm } = realForm;

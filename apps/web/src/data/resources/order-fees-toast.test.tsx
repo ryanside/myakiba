@@ -5,7 +5,8 @@ import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/sc
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { toast } from "@/components/ui/toast";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { answerOrders, order } from "../../../test/order";
+import { order } from "../../../test/order";
+import { answerOrders } from "../../../test/orders-list";
 
 afterEach(cleanup);
 
