@@ -3,7 +3,10 @@ import { useSyncExternalStore } from "react";
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
   bar: [
-    { key: "rim", short: "Rim", name: "In dark mode: black with the stickers' white rim" },
+    { key: "rim", short: "3px", name: "In dark mode: black with a 3px white rim" },
+    { key: "rim-2", short: "2px", name: "In dark mode: black with a 2px white rim" },
+    { key: "rim-1-5", short: "1.5px", name: "In dark mode: black with a 1.5px white rim" },
+    { key: "rim-1", short: "1px", name: "In dark mode: black with a 1px white rim" },
     { key: "flip", short: "Opposite", name: "In dark mode: white" },
   ],
 } as const;

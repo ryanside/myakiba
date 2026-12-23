@@ -88,12 +88,24 @@
 
 /* On a dark page the black bar is cut out like the shelf's items are: with a white rim. The rim is
    part of its width, so its ends stay on the page's edges. */
-.dark .home-nav[data-bar][data-color="rim"] .home-nav-bar {
+.dark .home-nav[data-bar][data-color^="rim"] .home-nav-bar {
   --rim: 3px;
 
   left: calc((100cqw - var(--frame)) / 2 - var(--over) + var(--rim));
   width: calc(var(--frame) + 2 * var(--over) - 2 * var(--rim));
   box-shadow: 0 0 0 var(--rim) #fff;
+}
+
+.dark .home-nav[data-bar][data-color="rim-2"] .home-nav-bar {
+  --rim: 2px;
+}
+
+.dark .home-nav[data-bar][data-color="rim-1-5"] .home-nav-bar {
+  --rim: 1.5px;
+}
+
+.dark .home-nav[data-bar][data-color="rim-1"] .home-nav-bar {
+  --rim: 1px;
 }
 
 .home-nav[data-bar] :is(.home-nav-start, .home-nav-end) {

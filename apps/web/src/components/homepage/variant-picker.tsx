@@ -44,7 +44,7 @@ export function VariantPicker() {
     >
       {open ? (
         <>
-          <Choices kind="bar" label="Bar" />
+          <Choices kind="bar" label="Rim" />
           <button
             type="button"
             title={`Show ${other} mode`}
