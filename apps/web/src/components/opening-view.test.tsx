@@ -97,6 +97,18 @@ describe.each([
     expect(await shownView()).toEqual(CARDS);
   });
 
+  test("keeps keyboard focus on its row in Settings when the window changes width", async () => {
+    resizeTo(DESKTOP);
+    await open("/settings");
+    const option = within(screen.getByRole("group", { name: `${name} view` })).getByRole("button", {
+      name: "Gallery",
+    });
+    act(() => option.focus());
+    resizeTo(PHONE);
+
+    expect(document.activeElement === option).toBe(true);
+  });
+
   test("shows in Settings as the view it would open in, at any width", async () => {
     const chosen = () =>
       within(screen.getByRole("group", { name: `${name} view` })).getByRole("button", {
