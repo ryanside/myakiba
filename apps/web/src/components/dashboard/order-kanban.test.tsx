@@ -277,11 +277,14 @@ async function settle(write: Write | undefined, outcome: "settle" | "fail" = "se
   await (fetchesHeld ? frame() : idle());
 }
 
-async function pickPaymentDate(orderId: string, dayLabel: RegExp) {
+async function pickDate(orderId: string, label: string, dayLabel: RegExp) {
   const user = userEvent.setup();
-  await user.click(within(card(orderId)).getByText("Payment"));
+  await user.click(within(card(orderId)).getByText(label));
   await user.click(screen.getByRole("button", { name: dayLabel }));
 }
+
+const pickPaymentDate = (orderId: string, dayLabel: RegExp) =>
+  pickDate(orderId, "Payment", dayLabel);
 
 describe("a dashboard kanban card keeps the user's change while its write is in flight", () => {
   test("a moved card stays in its new column when a refetch lands mid-write, then follows the server", async () => {
@@ -575,6 +578,52 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
         { orderId: "miku", change: { status: "Owned" } },
       ],
       afterWrites: { Ordered: [], Shipped: [], Owned: ["miku"] },
+    });
+  });
+});
+
+describe("a card's changes save in the order they were made", () => {
+  const dated = order("miku", "Ordered", {
+    paymentDate: "2026-03-10",
+    shippingDate: "2026-03-12",
+  });
+  const setPaymentDate = () => pickPaymentDate("miku", /March 20th, 2026/);
+  const clearShippingDate = () => pickDate("miku", "Shipped", /March 12th, 2026/);
+  const dropOnShipped = async () => {
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
+    // dnd-kit swallows clicks for 50 ms after a drop.
+    await act(() => Bun.sleep(60));
+  };
+  const paymentDateSaved = { orderId: "miku", change: { paymentDate: "2026-03-20" } };
+  const shippingDateCleared = { orderId: "miku", change: { shippingDate: null } };
+  const markedShipped = { orderId: "miku", change: { status: "Shipped" } };
+
+  test.each([
+    {
+      name: "the Shipping Date is cleared, then the card is dropped on Shipped",
+      changes: [clearShippingDate, dropOnShipped],
+      saved: [shippingDateCleared, markedShipped],
+    },
+    {
+      name: "the card is dropped on Shipped, then its Shipping Date is cleared",
+      changes: [dropOnShipped, clearShippingDate],
+      saved: [markedShipped, shippingDateCleared],
+    },
+    {
+      name: "two dates change, then the card is dropped on Shipped",
+      changes: [setPaymentDate, clearShippingDate, dropOnShipped],
+      saved: [paymentDateSaved, shippingDateCleared, markedShipped],
+    },
+  ])("$name", async ({ changes, saved }) => {
+    await renderBoard([dated]);
+
+    for (const change of changes) await change();
+    const sentBeforeAnswer = sentWrites();
+    for (const index of saved.keys()) await settle(writes[index]);
+
+    expect({ sentBeforeAnswer, sent: sentWrites() }).toEqual({
+      sentBeforeAnswer: saved.slice(0, 1),
+      sent: [...saved],
     });
   });
 });
