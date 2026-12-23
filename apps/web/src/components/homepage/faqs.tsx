@@ -113,13 +113,13 @@ function openedFromLink(): string[] {
 
 export default function FAQsSection() {
   return (
-    <HomeSection id="faqs" labelledBy="faqs-title" className={cn(INSET, "pt-16 md:pt-24 lg:pt-28")}>
-      <div className="grid gap-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:gap-y-10">
-        <h2 id="faqs-title" className={cn(HEADING, "lg:col-span-5")}>
-          Questions
-        </h2>
-        <div className="lg:col-span-7 lg:row-span-2 lg:pb-28">
-          <Accordion defaultValue={openedFromLink()}>
+    <HomeSection id="faqs" labelledBy="faqs-title">
+      <div className="grid lg:grid-cols-2">
+        <div className={cn(INSET, "py-16 md:py-24 lg:py-20")}>
+          <h2 id="faqs-title" className={HEADING}>
+            Questions
+          </h2>
+          <Accordion defaultValue={openedFromLink()} className="mt-8 lg:mt-10">
             {FAQ_ITEMS.map((item) => (
               <AccordionItem key={item.id} id={item.id} value={item.id} className="scroll-mt-16">
                 <AccordionTrigger className="cursor-pointer py-4 text-base **:data-[slot=accordion-trigger-icon]:mt-1">
@@ -143,7 +143,7 @@ export default function FAQsSection() {
             </a>
           </p>
         </div>
-        <Machine className="-mx-5 mt-6 md:mx-0 lg:col-span-5 lg:mt-0 lg:self-end" />
+        <Machine />
       </div>
     </HomeSection>
   );

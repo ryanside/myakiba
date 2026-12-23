@@ -17,7 +17,7 @@ export default function Capsules({ won }: { readonly won: Won }) {
   return (
     <>
       <canvas ref={ref} className="absolute top-0 left-0 [image-rendering:pixelated]" />
-      <div className="absolute inset-x-0 bottom-0 h-px bg-foreground" />
+      <div className="absolute inset-x-0 bottom-0 h-px bg-(--home-rule)" />
     </>
   );
 }

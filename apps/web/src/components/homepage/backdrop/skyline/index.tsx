@@ -5,9 +5,8 @@ import { ADD_EVENT } from "../backdrop";
 import type { AddDetail } from "../backdrop";
 import { layOut } from "./layout";
 import type { Fit, Street } from "./layout";
-import type { NightStreet } from "./night";
 import { createDay, createNight } from "./paint";
-import type { Day } from "./paint";
+import type { Day, Night } from "./paint";
 import { loadAssets } from "./plate";
 import type { SkylineAssets, Theme } from "./plate";
 
@@ -56,7 +55,7 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   let street: Street | undefined;
   let frame = new ImageData(1, 1);
   let pixels = new Uint32Array(frame.data.buffer);
-  let night: NightStreet | undefined;
+  let night: Night | undefined;
   let day: Day | undefined;
   let request = 0;
   let sizing = 0;
@@ -192,8 +191,8 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   };
 }
 
-/** Akihabara's main corner and real skyline: complete neon glow & wet reflections by night,
-    crisp true-color Tokyo daylight & living street by day. */
+/** Akihabara's main corner and real skyline: neon glow under a dark blue sky by night, flat daylight
+    colours by day. */
 export default function SkylineD() {
   const ref = useRef<HTMLCanvasElement>(null);
   const { reduce } = useMotionPreference();

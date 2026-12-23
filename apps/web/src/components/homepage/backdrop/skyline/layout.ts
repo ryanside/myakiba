@@ -130,7 +130,7 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
         }
       }
 
-      // Real mid-distance Akihabara skyline across the center gap, continuing down to kerb for wet reflections
+      // Real mid-distance Akihabara skyline across the center gap, continuing down to the kerb
       if (gapRight > gapLeft && x >= gapLeft - 14 && x < gapRight + 14 && y >= midTop && y < kerb) {
         const u = (x - (gapLeft - 14)) / (gapSpan + 28);
         const mx = Math.min(MID_COLUMNS - 1, Math.max(0, Math.floor(u * MID_COLUMNS)));

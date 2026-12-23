@@ -1,37 +1,38 @@
 import { pack } from "@/components/homepage/dither";
 import { haloOf, lampsApart } from "./glow";
-import { createRoad } from "./road";
+import { paintRoad } from "./road";
 import { FAR_CITY, lampPixels, SKY } from "./scene";
-import type { Level, Scene } from "./scene";
+import type { Level, Rgb, Scene } from "./scene";
 
 /** What a wall shows of a sign's light, and what the bare air does. */
 const ON_WALL = 0.5;
 const IN_AIR = 0.5;
-
-/** The page's own black, which the light in the air fades into. */
-const PAGE = 10;
 
 /** How much of the daylight colour a wall keeps at night, and how bright it is unlit. */
 const NIGHT_COLOR = 0.75;
 const AMBIENT = 0.2;
 const FAR_AMBIENT = 0.26;
 
-/** Draws the street at night. A `phase` below 0 stands still. */
-export type NightStreet = (target: Uint32Array, level: Level, phase: number) => void;
+/** Draws the street at night, each sign as bright as `level` says. */
+type NightStreet = (target: Uint32Array, level: Level) => void;
 
 export function createNightStreet(
   scene: Scene,
   quiet: Float32Array,
   dim: ReadonlySet<number>,
+  sky: (x: number, y: number) => Rgb,
 ): NightStreet {
   const { columns, rows, kerb, ground, surface, light, shine } = scene;
   const lamps = lampPixels(scene, dim);
   const halos = [...lamps].flatMap(([id, pixels]) =>
     lampsApart(scene, pixels).map((apart) => haloOf(scene, id, apart, quiet)),
   );
-  const road = createRoad(scene, lamps, "dark");
+  const air = Array.from({ length: kerb * columns }, (_, at) =>
+    ground[at] === SKY ? sky(at % columns, Math.floor(at / columns)) : null,
+  );
   const caught = new Float32Array(columns * rows * 3);
   const still = new Uint32Array(columns * rows);
+  paintRoad(still, scene, "dark");
   let shown = "";
 
   const paintTown = (levels: ReadonlyMap<number, number>) => {
@@ -50,9 +51,11 @@ export function createNightStreet(
     const rgb = [0, 0, 0];
     for (let at = 0; at < kerb * columns; at++) {
       const kind = ground[at];
-      if (kind === SKY) {
-        const air = (c: number) => Math.round(PAGE + (caught[at * 3 + c] ?? 0) * (1 - PAGE / 255));
-        still[at] = pack(air(0), air(1), air(2), 255);
+      const bare = air[at];
+      if (bare) {
+        const lit = (c: 0 | 1 | 2) =>
+          Math.round(bare[c] + (caught[at * 3 + c] ?? 0) * (1 - bare[c] / 255));
+        still[at] = pack(lit(0), lit(1), lit(2), 255);
         continue;
       }
       const own = light[at] ?? 0;
@@ -73,12 +76,11 @@ export function createNightStreet(
     }
   };
 
-  return (target, level, phase) => {
+  return (target, level) => {
     const levels = new Map([...lamps.keys()].map((id) => [id, level(id)]));
     const key = [...levels.values()].join(" ");
     if (key !== shown) paintTown(levels);
     shown = key;
     target.set(still);
-    road(target, (id) => levels.get(id) ?? 0, phase);
   };
 }

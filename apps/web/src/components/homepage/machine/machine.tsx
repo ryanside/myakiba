@@ -5,6 +5,7 @@ import { PIXEL } from "../backdrop/capsules/scene";
 import type { Box } from "../backdrop/capsules/scene";
 import { TOYS } from "../backdrop/capsules/toys";
 import "./machine.css";
+import { SignGround } from "../sign-ground";
 import { useVariant } from "../variants";
 import { planMachine } from "./plan";
 import type { Plan } from "./plan";
@@ -30,8 +31,9 @@ function resultOf({ phase }: Visit): string {
   return phase.again ? CAPSULE_COPY.foundAgain(toy) : CAPSULE_COPY.found(toy);
 }
 
-/** A capsule machine that stands on the line under it. Its capsules fall into the next section. */
-export function Machine({ className }: { readonly className?: string }) {
+/** A capsule machine on a lit ground. It stands on the line under it. Its capsules fall into the next section. */
+export function Machine() {
+  const effect = useVariant("effect");
   const stage = useRef<HTMLDivElement>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
 
@@ -53,7 +55,10 @@ export function Machine({ className }: { readonly className?: string }) {
   }, []);
 
   return (
-    <div className={className}>
+    <div className="relative flex items-end px-5 pt-12 md:pt-16">
+      <div className="absolute inset-0 isolate overflow-hidden">
+        <SignGround key={effect} color="cyan" />
+      </div>
       <div ref={stage} className="machine">
         {plan && <Fittings plan={plan} />}
       </div>

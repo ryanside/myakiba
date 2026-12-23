@@ -156,10 +156,10 @@
   }
 }
 
+/* Coins stand to the left of the machine, so the stage moves by half their room to centre it. */
 @media (width >= 1024px) {
   .machine {
-    width: min(100% + 4rem, 464px);
-    height: 480px;
-    margin-inline: -4rem 0;
+    left: -32px;
+    height: 560px;
   }
 }
