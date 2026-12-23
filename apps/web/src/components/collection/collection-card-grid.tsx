@@ -42,6 +42,12 @@ export type CollectionTileHandlers = {
   readonly dateFormat: DateFormat;
 };
 
+/**
+ * Fills its box from outside the layout. As a percentage height inside the app's nested flex boxes,
+ * each new line of pictures took WebKit 50 ms to lay out.
+ */
+export const TILE_PICTURE_CLASS_NAME = "absolute inset-0 size-full object-cover object-top";
+
 const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 110;
 const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-4/5" />;
@@ -156,9 +162,8 @@ function CollectionCard({
           <img
             src={item.itemImage}
             alt={item.itemTitle}
-            className="size-full object-cover object-top"
+            className={TILE_PICTURE_CLASS_NAME}
             loading="lazy"
-            decoding="async"
           />
         ) : (
           <div className="flex size-full items-center justify-center">

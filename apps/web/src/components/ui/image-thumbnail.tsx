@@ -48,7 +48,6 @@ export function ImageThumbnail({
           alt={decorative ? "" : title}
           className={cn("w-full object-cover object-top", layout === "fixed" && "h-full")}
           loading={loading}
-          decoding="async"
         />
       </div>
     );
@@ -71,14 +70,12 @@ export function ImageThumbnail({
           displayImages.length === 3 && "row-span-2",
         )}
         loading={loading}
-        decoding="async"
       />
       <img
         src={displayImages[1]}
         alt={decorative ? "" : `${title} item 2`}
         className="h-full w-full object-cover object-top"
         loading={loading}
-        decoding="async"
       />
       {displayImages[2] ? (
         <img
@@ -86,7 +83,6 @@ export function ImageThumbnail({
           alt={decorative ? "" : `${title} item 3`}
           className="h-full w-full object-cover object-top"
           loading={loading}
-          decoding="async"
         />
       ) : null}
       {displayImages[3] ? (
@@ -95,7 +91,6 @@ export function ImageThumbnail({
           alt={decorative ? "" : `${title} item 4`}
           className="h-full w-full object-cover object-top"
           loading={loading}
-          decoding="async"
         />
       ) : null}
       {hasRemainingCountOverlay ? (
