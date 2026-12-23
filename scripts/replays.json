@@ -6665,6 +6665,18 @@
       "bug": "A link to an Item that the kept Add page held unselected opened with it still unselected, so the next Order could be created without it.",
       "test": "apps/web/src/components/add/add-wishlist.test.tsx",
       "fixed": ["a link's Item is selected, even when the kept page holds it unselected"]
+    },
+    {
+      "fix": "dd0f0354f0fc985d604cd1965e12c5fa9e3f2df5",
+      "bug": "Remove from Wishlist in the Add page's success toast answered that it removed an Item that another tab had already taken off.",
+      "test": "apps/web/src/components/add/add-wishlist.test.tsx",
+      "fixed": [
+        "a Wishlist tile's Add to Order saves nothing itself, and after the save the toast takes the Item off",
+        "a Wishlist tile's Add to Collection saves nothing itself, and after the save the toast takes the Item off",
+        "of several saved Items, only those on the Wishlist come off it, and View list stays",
+        "a removal that fails for one Item says so, and counts the one that came off",
+        "an Item another tab already took off is never said to be removed now"
+      ]
     }
   ],
   "lint": [
