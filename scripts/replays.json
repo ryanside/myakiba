@@ -880,8 +880,8 @@
       "bug": "An Order Item removed from its row menu on an Order's page stayed in the page's selection, so the action bar counted it and the next bulk action sent its id.",
       "test": "apps/web/src/components/order-page-removed-items.test.tsx",
       "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"],
-      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
-      "reason": "Keep the harness that answers the delete's question, because Undo retired that question and the fix is older than it."
+      "testAt": "a6d2c1eddf9b9f8f877eb379f3701908925fd32e",
+      "reason": "Keep the harness that answers the delete's question, because Undo retired that question, and the fix is older than Paid living on the Order alone."
     },
     {
       "fix": "52f1b8fa30b31e10ac0a20c8b190e223439e04a1",
