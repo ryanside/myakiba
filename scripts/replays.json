@@ -6701,7 +6701,9 @@
         "two presses of Remove member with no gap between them send one delete",
         "two presses of Delete order items with no gap between them send one delete",
         "the keys undo while focus rests on a closed dropdown"
-      ]
+      ],
+      "testAt": "8efb9da373f9df12a928ae5bfd4ff6116bd9e3d9",
+      "reason": "Keep the words of that fix, because a partial Undo of several records now counts what came back instead of what was deleted."
     },
     {
       "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
@@ -6717,6 +6719,48 @@
         "Cmd+Z undoes from a checkbox inside an expanded row",
         "Cmd+Z undoes from a closed Status dropdown inside an expanded row",
         "Escape in an open menu inside an expanded row closes it first, and only then the selection"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "Undoing a delete of several records said the delete's own count after one of them was deleted forever or had come back before, and an account change left the next account's Undos waiting behind one that would never answer, with Restoring… on screen.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo of two Lists counts only what came back once one was deleted forever",
+        "an Undo of three Order Items counts only what came back once one was deleted forever",
+        "a second Undo of what stayed counts only what that one brought back",
+        "an Undo of items that all stayed in other orders never says one came back",
+        "an account change before Restoring… shows keeps it from showing later",
+        "a delete and its Undo still waiting for the network hold up nothing of the next account's"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A write answered after its account went away still showed its toast, ran its screen's callback and put the old account's rows back in the cache, and a delete sent from a List's menu and then from its page went out twice.",
+      "test": "apps/web/src/data/account-change.test.tsx",
+      "fixed": [
+        "a write that saved after its account went away says and changes nothing",
+        "a write that failed after its account went away says and changes nothing",
+        "a delete sent from two places goes out once, and each place then does its own part"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A dialog stayed open for the next account, and a delete waiting for the network went out as that account.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "a dialog one account opened is gone once another account signs in",
+        "a delete still waiting for the network never goes out as another account"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A late answer to a delete on an Order's or a List's page pulled the collector back from the page they had opened since.",
+      "test": "apps/web/src/components/late-delete-answer.test.tsx",
+      "fixed": [
+        "a late answer to a delete on its Order's page leaves the collector where they went",
+        "a late answer to a delete on its List's page leaves the collector where they went"
       ]
     }
   ],
