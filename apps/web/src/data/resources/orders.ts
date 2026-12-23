@@ -40,9 +40,8 @@ import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
-import type { Rollback } from "../client";
 import { batchedLoad, dropIds, KEPT_FOR_BACK_MS } from "../ordered-list";
-import { editCachedRow } from "../row-edit";
+import { editCachedRow, patchCached, patchUntilRead } from "../row-edit";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -167,39 +166,24 @@ function withChange(order: Order, change: OrderChange): Order {
 
 /** Puts a saved change on the cached Order, so it still shows if the refetch fails. */
 function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
-  queryClient.setQueryData<Order>(
-    orderKey(change.orderId),
-    (order) => order && withChange(order, change),
-  );
+  patchCached<Order>(queryClient, orderKey(change.orderId), (order) => withChange(order, change));
 }
 
-/**
- * Shows an Order Item's write on its Order before the server answers. What puts it back takes only
- * this change out, so an Order edit saved meanwhile stays.
- */
-async function addToOrder(
-  queryClient: QueryClient,
-  orderId: string,
-  { total, itemCount = 0 }: { readonly total: number; readonly itemCount?: number },
-): Promise<Rollback> {
-  const queryKey = orderKey(orderId);
-  await Promise.all([
-    queryClient.cancelQueries({ queryKey }),
+/** Stops the reads that could put back the Order an Order Item's write is about to change. */
+const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
+  Promise.all([
+    queryClient.cancelQueries({ queryKey: orderKey(orderId) }),
     queryClient.cancelQueries({ queryKey: ORDER_IDS_KEY }),
   ]);
-  const add = (sign: 1 | -1) =>
-    queryClient.setQueryData<Order>(
-      queryKey,
-      (order) =>
-        order && {
-          ...order,
-          total: order.total + sign * total,
-          itemCount: order.itemCount + sign * itemCount,
-        },
-    );
-  add(1);
-  return () => add(-1);
-}
+
+/** Adds to an Order's total and item count. */
+const adding =
+  (total: number, itemCount = 0) =>
+  (order: Order): Order => ({
+    ...order,
+    total: order.total + total,
+    itemCount: order.itemCount + itemCount,
+  });
 
 /**
  * Every Order edit, Paid change and Order Fill in the tab, so the last one made is the last one
@@ -346,22 +330,35 @@ export const editOrderItemCommand = defineCommand({
   optimistic: async (queryClient, { orderId, change }) => {
     const itemPages = { queryKey: orderItemsOf(orderId) };
     await queryClient.cancelQueries(itemPages);
-    const shownPrice = () =>
-      queryClient
-        .getQueriesData<Page<OrderItem>>(itemPages)
-        .flatMap(([, page]) => page?.items ?? [])
-        .find(({ id }) => id === change.id)?.price ?? 0;
-    const oldPrice = shownPrice();
+    if (change.price !== undefined) await cancelOrderReads(queryClient, orderId);
+
+    /** The price in the first cached page that holds the item, and when that page was read. */
+    const shown = () => {
+      for (const { queryKey, state } of queryClient.getQueryCache().findAll(itemPages)) {
+        const page = queryClient.getQueryData<Page<OrderItem>>(queryKey);
+        const item = page?.items.find(({ id }) => id === change.id);
+        if (item) return { price: item.price, readAt: state.dataUpdatedAt };
+      }
+      return { price: 0, readAt: 0 };
+    };
+    const before = shown();
     const undoItem = editCachedRow<Page<OrderItem>, OrderItem>(
       queryClient,
       itemPages,
       (page, edit) => ({ ...page, items: page.items.map(edit) }),
       change,
     );
-    const restoreOrder = await addToOrder(queryClient, orderId, { total: shownPrice() - oldPrice });
+    const added = shown().price - before.price;
+    if (added === 0) return Result.ok(undoItem);
+
+    const undoTotal = patchUntilRead(queryClient, orderKey(orderId), adding(added));
     return Result.ok(() => {
+      const edited = shown();
       undoItem();
-      restoreOrder();
+      // The total loses what the shown price lost, so a newer price stays in both. An item read
+      // since shows the server's price, and then the total loses the whole edit.
+      const isRead = edited.readAt > before.readAt;
+      undoTotal(adding(isRead ? -added : shown().price - edited.price));
     });
   },
   successTitle: () => "Item updated",
@@ -374,32 +371,34 @@ export const deleteOrderItemCommand = defineCommand({
   persist: ({ orderId, itemId }: { readonly orderId: string; readonly itemId: string }) =>
     deleteOrderItem(orderId, itemId),
   optimistic: async (queryClient, { orderId, itemId }) => {
-    await queryClient.cancelQueries({ queryKey: orderItemsOf(orderId) });
-    const previousOrderItems = queryClient.getQueriesData<Page<OrderItem>>({
-      queryKey: orderItemsOf(orderId),
-    });
+    const itemPages = { queryKey: orderItemsOf(orderId) };
+    await Promise.all([
+      queryClient.cancelQueries(itemPages),
+      cancelOrderReads(queryClient, orderId),
+    ]);
 
     let removedPrice = 0;
-    queryClient.setQueriesData<Page<OrderItem>>({ queryKey: orderItemsOf(orderId) }, (old) => {
-      if (!old) return old;
-      const removedItem = old.items.find((item) => item.id === itemId);
-      if (removedItem) removedPrice = removedItem.price;
-      return {
-        items: old.items.filter((item) => item.id !== itemId),
-        totalCount: old.totalCount - 1,
-      };
-    });
-
-    const restoreOrder = await addToOrder(queryClient, orderId, {
-      total: -removedPrice,
-      itemCount: -1,
-    });
+    const undoPages = queryClient
+      .getQueriesData<Page<OrderItem>>(itemPages)
+      .map(([queryKey, cached]) => {
+        const place = cached?.items.findIndex(({ id }) => id === itemId) ?? -1;
+        const removed = cached?.items[place];
+        if (removed) removedPrice = removed.price;
+        const undoPage = patchUntilRead<Page<OrderItem>>(queryClient, queryKey, (page) => ({
+          items: page.items.filter(({ id }) => id !== itemId),
+          totalCount: page.totalCount - 1,
+        }));
+        return () =>
+          undoPage((page) => ({
+            items: removed ? page.items.toSpliced(place, 0, removed) : page.items,
+            totalCount: page.totalCount + 1,
+          }));
+      });
+    const undoTotal = patchUntilRead(queryClient, orderKey(orderId), adding(-removedPrice, -1));
 
     return Result.ok(() => {
-      for (const [queryKey, data] of previousOrderItems) {
-        queryClient.setQueryData(queryKey, data);
-      }
-      restoreOrder();
+      for (const undoPage of undoPages) undoPage();
+      undoTotal(adding(removedPrice, 1));
     });
   },
   successTitle: () => "Item deleted",

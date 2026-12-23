@@ -11,7 +11,12 @@ import type { Rollback, RootedRead } from "./client";
  * A list that loads as you scroll reads the id of every match in order, then each row by its id,
  * so an edit, a jump and a trip Back never depend on how far the list was loaded.
  */
-type OrderedIds = { readonly ids: readonly string[]; readonly totalCount: number };
+type OrderedIds = {
+  readonly ids: readonly string[];
+  readonly totalCount: number;
+  /** The ids as the last read answered them, while a write hides some. */
+  readonly idsRead?: readonly string[];
+};
 
 /** One row of an ordered list, by id. */
 export type RowRead<Row> = RootedRead<"orders", string, Row, ApiFailure>;
@@ -63,21 +68,27 @@ export function batchedLoad<Row, Failure>({
   };
 }
 
-/** Takes ids out of every cached list under `queryKey`, and returns what puts them back. */
+/**
+ * Takes ids out of every cached list under `queryKey`, and returns what puts these ids back where
+ * the last read had them. An id another write hides stays hidden, and a list read since is left alone.
+ */
 export async function dropIds(
   queryClient: QueryClient,
   queryKey: readonly string[],
   dropped: ReadonlySet<string>,
 ): Promise<Rollback> {
   await queryClient.cancelQueries({ queryKey });
-  const previous = queryClient.getQueriesData<OrderedIds>({ queryKey });
-  queryClient.setQueriesData<OrderedIds>({ queryKey }, (list) => {
-    if (!list) return list;
-    const ids = list.ids.filter((id) => !dropped.has(id));
-    return { ...list, ids, totalCount: list.totalCount - (list.ids.length - ids.length) };
-  });
+  const show = (isShown: (id: string, shown: ReadonlySet<string>) => boolean) =>
+    queryClient.setQueriesData<OrderedIds>({ queryKey }, (list) => {
+      if (!list) return list;
+      const { ids: before, idsRead = before } = list;
+      const shown = new Set(before);
+      const ids = idsRead.filter((id) => isShown(id, shown));
+      return { ...list, ids, idsRead, totalCount: list.totalCount + ids.length - before.length };
+    });
+  show((id, shown) => shown.has(id) && !dropped.has(id));
   return () => {
-    for (const [key, list] of previous) queryClient.setQueryData(key, list);
+    show((id, shown) => shown.has(id) || dropped.has(id));
   };
 }
 

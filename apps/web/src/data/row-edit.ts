@@ -1,5 +1,33 @@
-import type { QueryClient, QueryFilters } from "@tanstack/react-query";
+import type { QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
 import { withoutEdit } from "@/lib/changed-fields";
+
+/** Changes a cached query and keeps the time it was read, so that time moves only when a read lands. */
+export function patchCached<Data>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  patch: (data: Data) => Data,
+): void {
+  const readAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt;
+  if (readAt === undefined) return;
+  queryClient.setQueryData<Data>(queryKey, (data) => data && patch(data), { updatedAt: readAt });
+}
+
+/**
+ * Shows an unsaved change in a cached query, and returns what takes it out again. A read that
+ * landed since has replaced the change already, so the undo then does nothing.
+ */
+export function patchUntilRead<Data>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  patch: (data: Data) => Data,
+): (undo: (data: Data) => Data) => void {
+  const readAt = () => queryClient.getQueryState(queryKey)?.dataUpdatedAt;
+  const patchedRead = readAt();
+  patchCached(queryClient, queryKey, patch);
+  return (undo) => {
+    if (readAt() === patchedRead) patchCached(queryClient, queryKey, undo);
+  };
+}
 
 /**
  * Shows an unsaved edit of one row in every cached query that matches, and returns what takes it
@@ -14,9 +42,8 @@ export function editCachedRow<Data, Row extends { readonly id: string }>(
   const undos = queryClient.getQueriesData<Data>(filters).map(([queryKey]) => {
     let before: Row | undefined;
     const patch = (edit: (row: Row) => Row) =>
-      queryClient.setQueryData<Data>(
-        queryKey,
-        (data) => data && mapRows(data, (row) => (row.id === change.id ? edit(row) : row)),
+      patchCached<Data>(queryClient, queryKey, (data) =>
+        mapRows(data, (row) => (row.id === change.id ? edit(row) : row)),
       );
     patch((row) => {
       before = row;
