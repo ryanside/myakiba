@@ -1,5 +1,5 @@
 import { defaultRangeExtractor, useWindowVirtualizer, windowScroll } from "@tanstack/react-virtual";
-import type { Range } from "@tanstack/react-virtual";
+import type { Range, VirtualItem } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /** Rows mounted past each edge of the window, so a fast scroll and the Tab key find them there. */
@@ -160,19 +160,28 @@ export function useWindowRows({
   }, [virtualizer, remeasure, layout]);
 
   const mounted = virtualizer.getVirtualItems();
+  /**
+   * The height of the unmounted rows before `item`. Rows next to each other have none by their
+   * index, since their sums can differ by a rounding error, and CSS drops a height below 0.
+   */
+  const spaceBefore = (item: VirtualItem, before: VirtualItem | undefined): number => {
+    // In WebKit the library can hold the rows back while a wheel turns, past the top of the list.
+    if (before === undefined) return Math.max(0, item.start - scrollMargin);
+    return item.index === before.index + 1 ? 0 : item.start - before.end;
+  };
   const rows = mounted.map((item, position) => ({
     key: String(item.key),
     index: item.index,
-    /**
-     * The height of the unmounted rows between this row and the mounted one before it. Neighbors can
-     * differ by a rounding error below 0, and CSS ignores a negative height, so the old one would stay.
-     */
-    spaceBefore: Math.max(0, item.start - (mounted[position - 1]?.end ?? scrollMargin)),
+    /** The height of the unmounted rows between this row and the mounted one before it. */
+    spaceBefore: spaceBefore(item, mounted[position - 1]),
   }));
-  const end = mounted.at(-1)?.end ?? scrollMargin;
+  const last = mounted.at(-1);
+  const isEndMounted = last?.index === keys.length - 1;
   return {
     rows,
-    spaceAfter: Math.max(0, virtualizer.getTotalSize() + scrollMargin - end),
+    spaceAfter: isEndMounted
+      ? 0
+      : virtualizer.getTotalSize() + scrollMargin - (last?.end ?? scrollMargin),
     firstShown: virtualizer.range?.startIndex ?? 0,
     lastShown: virtualizer.range?.endIndex ?? 0,
     measure: virtualizer.measureElement,
