@@ -90,7 +90,7 @@ function fakeServer() {
 
 /** One screen of the tab: the Order's page or the Orders table. */
 async function open(url: string, feeLabel: string) {
-  const { container } = await renderAppRoute(url, PAGES, queryClient);
+  const { container, goTo } = await renderAppRoute(url, PAGES, queryClient);
   const feeTrigger = () =>
     [...container.querySelectorAll("button")].find((button) =>
       button.getAttribute("aria-label")?.endsWith(`, edit ${feeLabel}`),
@@ -114,6 +114,7 @@ async function open(url: string, feeLabel: string) {
   };
   return {
     container,
+    goTo: (next: string) => act(async () => goTo(next)),
     fee: () => feeTrigger()?.textContent,
     /** Each amount the page has shown, in order. */
     shown,
@@ -245,6 +246,38 @@ test.each(CASES)(
     const changes = chosen.filter((cents, index) => cents !== chosen[index - 1]).map(dollars);
     // A place opened late starts partway through, but never goes back.
     for (const { shown } of places) expect(shown).toEqual(changes.slice(-shown.length));
+  },
+);
+
+test.each([
+  ["succeeds", 2000],
+  ["fails", 1000],
+] as const)(
+  "a list filtered while a fee saves shows the right fee before the new list answers, when the save %s",
+  async (outcome, cents) => {
+    const { saves, reads } = fakeServer();
+    const table = await openTable(WHOLE_LIST);
+    await table.loaded();
+    table.setFee(2000);
+    await settle();
+
+    const newList = Promise.withResolvers<null>();
+    reads.held = newList.promise;
+    await table.goTo(FILTERED_LIST);
+    await settle();
+    await act(async () => saves[0]?.answer(statusOf(outcome)));
+    await settle();
+    expect(table.fee()).toBe(dollars(cents));
+    expect(table.container.textContent).toContain(dollars(5000 + cents));
+    fireEvent.click(within(table.container).getByRole("button", { name: "Edit order" }));
+    const shipping = await screen.findByLabelText<HTMLInputElement>("Shipping");
+    expect(shipping.value).toBe(dollars(cents));
+
+    await act(async () => newList.resolve(null));
+    await settle();
+    expect(table.shown).toEqual(
+      outcome === "succeeds" ? ["$10.00", "$20.00"] : ["$10.00", "$20.00", "$10.00"],
+    );
   },
 );
 

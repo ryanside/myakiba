@@ -9,7 +9,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { InvalidateQueryFilters, keepPreviousData } from "@tanstack/react-query";
+import type { InvalidateQueryFilters } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
 import { useCallback } from "react";
 import { toast } from "@/components/ui/toast";
@@ -180,7 +180,6 @@ export function useInfiniteRead<
 }
 
 type ReadCache = {
-  readonly placeholderData?: typeof keepPreviousData;
   readonly staleTime?: number;
   readonly gcTime?: 0;
   readonly retry?: false;
@@ -200,17 +199,19 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
 
 export function rootedRead<F extends Family, Input, Data, Failure>(
   family: F,
-  { key, load, keepPrevious, placeholderData, ...cache }: RootedReadSpec<F, Input, Data, Failure>,
+  { key, load, keepPrevious, ...cache }: RootedReadSpec<F, Input, Data, Failure>,
 ) {
   const options = (input: Input) =>
     queryOptions<Data, ReadFailure<Failure>, Data, ReturnType<typeof key>>({
       ...cache,
-      placeholderData: keepPrevious
-        ? (previousData) =>
-            previousData !== undefined && keepPrevious(previousData, input)
-              ? previousData
-              : undefined
-        : placeholderData,
+      // This must be a new function on each render. Given the same one again, react-query shows the
+      // copy it took when the input changed, without what a save has since written into that data.
+      placeholderData:
+        keepPrevious &&
+        ((previousData) =>
+          previousData !== undefined && keepPrevious(previousData, input)
+            ? previousData
+            : undefined),
       queryKey: key(input),
       queryFn: () => settle(() => load(input)),
     });

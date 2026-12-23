@@ -39,12 +39,12 @@ export type AppPage = {
   readonly validateSearch: AnyValidator;
 };
 
-/** Renders `url` among `pages` inside the signed-in `(app)` layout. */
+/** Renders `url` among `pages` inside the signed-in `(app)` layout. `goTo` moves that screen to another URL. */
 export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
   queryClient: QueryClient,
-): Promise<RenderResult> {
+): Promise<RenderResult & { readonly goTo: (url: string) => void }> {
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
     getParentRoute: () => root,
@@ -52,16 +52,18 @@ export async function renderAppRoute(
     component: Outlet,
     beforeLoad: () => ({ session: signedInSession() }),
   });
+  const history = createMemoryHistory({ initialEntries: [url] });
   const router = createRouter({
     routeTree: root.addChildren([
       app.addChildren(pages.map((page) => createRoute({ getParentRoute: () => app, ...page }))),
     ]),
-    history: createMemoryHistory({ initialEntries: [url] }),
+    history,
   });
   await router.load();
-  return render(
+  const rendered = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return { ...rendered, goTo: (next) => history.push(next) };
 }

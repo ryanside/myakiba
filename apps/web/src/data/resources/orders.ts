@@ -1,9 +1,4 @@
-import {
-  keepPreviousData,
-  replaceEqualDeep,
-  useIsMutating,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
@@ -83,7 +78,7 @@ export const orders = {
   list: rootedRead("orders", {
     key: (filters: OrdersListInput) => ["orders", filters] as const,
     load: getOrders,
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
   detail: rootedRead("orders", {
@@ -96,7 +91,7 @@ export const orders = {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
       [...orderItemsOf(orderId), query] as const,
     load: ({ orderId, query }) => getOrderItems(orderId, query),
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
   itemReleases: rootedRead("orders", {
