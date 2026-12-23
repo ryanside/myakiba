@@ -5,12 +5,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import type { ReactNode } from "react";
-import {
-  EXTENSION_FAQ_ID,
-  EXTENSION_UPDATE_FAQ_ID,
-  STORE_NAMES,
-} from "@/components/extension/extension-notice";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
+import { EXTENSION_FAQ_ID, EXTENSION_UPDATE_FAQ_ID, STORE_NAMES } from "@/lib/extension-names";
 import { Section } from "@/components/homepage/kit";
 import { DISCORD_URL } from "@/components/homepage/links";
 import type { ExtensionStore } from "@/lib/extension-listings";

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { RouterProvider } from "@tanstack/react-router";
 import type { AnyRouter } from "@tanstack/react-router";
 import { Result } from "better-result";
 import { forgetAccountStorage } from "@/lib/account-storage";
@@ -9,13 +8,8 @@ import type { SessionSource } from "@/lib/session";
 import { toast } from "@/components/ui/toast";
 import { SessionReloadFailed } from "@/lib/errors/session-reload-failed";
 
-export function AuthRouterProvider({
-  router,
-  sessions,
-}: {
-  router: AnyRouter;
-  sessions: SessionSource;
-}) {
+/** Follows who is signed in. It settles the router's session, and a change clears the last account's data. */
+export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions: SessionSource }) {
   const sessionState = authClient.useSession();
   const { data: session } = sessionState;
   const state = classifySession(sessionState);
@@ -50,5 +44,5 @@ export function AuthRouterProvider({
     void reload();
   }, [router, sessions, session, userId, state, clearServerData, resetServerData]);
 
-  return <RouterProvider router={router} />;
+  return null;
 }

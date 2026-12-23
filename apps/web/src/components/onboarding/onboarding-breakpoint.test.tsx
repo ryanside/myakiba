@@ -34,11 +34,12 @@ async function openAppShellAsNewAccount() {
   stubFetch(() => Response.json(null));
   answerAuth(() => Response.json({ status: true }));
   const session = signedInSession({ user: { hasSeenOnboarding: false } });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
     getParentRoute: () => root,
     id: "(app)",
-    beforeLoad: () => ({ session }),
+    beforeLoad: () => ({ session, queryClient }),
     component: appRoute.options.component,
   });
   const dashboard = createRoute({
@@ -51,9 +52,7 @@ async function openAppShellAsNewAccount() {
     history: createMemoryHistory({ initialEntries: ["/dashboard"] }),
   });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );

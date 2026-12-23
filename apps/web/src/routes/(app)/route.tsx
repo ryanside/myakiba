@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ import { AppCommand } from "@/components/command/app-command";
 import { ExtensionRequiredDialog } from "@/components/extension/extension-required-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import { env } from "@myakiba/env/web";
 
@@ -68,6 +70,17 @@ function AppRouteError(props: ErrorComponentProps) {
 }
 
 function RouteComponent() {
+  const { queryClient } = Route.useRouteContext();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+function App() {
   const hasNotified = useRef(false);
   const { session } = Route.useRouteContext();
 

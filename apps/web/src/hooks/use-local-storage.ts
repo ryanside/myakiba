@@ -1,8 +1,8 @@
 import { useState, useCallback, useMemo, useSyncExternalStore } from "react";
-import { functionalUpdate } from "@tanstack/react-table";
-import { parseJson } from "@myakiba/utils/parse-json";
+import { functionalUpdate } from "@tanstack/react-router";
+import { decodeJson } from "@myakiba/utils/parse-json";
+import type { JsonValue } from "@myakiba/utils/parse-json";
 import { Result } from "better-result";
-import * as z from "zod";
 
 const storageChanges = new EventTarget();
 // Keep shared preferences usable when storage is full or unavailable.
@@ -15,13 +15,22 @@ function readStoredValue(key: string): string | null {
   return Result.try(() => globalThis.localStorage.getItem(key)).unwrapOr(null);
 }
 
-// A caller without a schema trusts what it stored, as it always has.
-const storedJson = z.unknown();
+/** The part of a Zod schema this file uses, so a page without Zod can check a plain value by hand. */
+export type StoredSchema<T> = {
+  readonly safeParse: (
+    value: JsonValue,
+  ) => { readonly success: true; readonly data: T } | { readonly success: false };
+};
 
-function parseStoredValue<T>(item: string | null, initialValue: T, schema?: z.ZodType<T>): T {
+function parseStoredValue<T>(item: string | null, initialValue: T, schema?: StoredSchema<T>): T {
   if (item === null) return initialValue;
 
-  return parseJson(schema ?? (storedJson as z.ZodType<T>), item).unwrapOr(initialValue);
+  const decoded = decodeJson(item);
+  if (decoded.isErr()) return initialValue;
+  // A caller without a schema trusts what it stored, as it always has.
+  if (!schema) return decoded.value as T;
+  const parsed = schema.safeParse(decoded.value);
+  return parsed.success ? parsed.data : initialValue;
 }
 
 function notify(key: string) {
@@ -38,7 +47,7 @@ function writeStoredValue(key: string, serialized: string) {
 function useLocalStorage<T>(
   key: string,
   initialValue: T,
-  schema?: z.ZodType<T>,
+  schema?: StoredSchema<T>,
 ): readonly [T, (value: T | ((prev: T) => T)) => void] {
   // oxlint-disable-next-line react/hook-use-state -- Capture the initial fallback once; storage subscriptions own subsequent changes (until 2027-04-16, approved by root, pending operator review)
   const [defaultValue] = useState(() => initialValue);
@@ -117,7 +126,7 @@ function useHasLocalStorage(keys: readonly string[]): boolean {
 }
 
 /** Reads a stored value outside React, such as in a route loader. */
-function readLocalStorage<T>(key: string, initialValue: T, schema?: z.ZodType<T>): T {
+function readLocalStorage<T>(key: string, initialValue: T, schema?: StoredSchema<T>): T {
   return parseStoredValue(readStoredValue(key), initialValue, schema);
 }
 
