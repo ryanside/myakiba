@@ -5,7 +5,8 @@ const ORDER_COUNT = 2000;
 const ITEM_COUNT = 2000;
 /** An Order of 1,000 items, one of 3, and 2 in every other. */
 const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
-const IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="60" fill="teal"/></svg>')}`;
+/** Pictures of very different heights. The check's server answers each one late. */
+const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
 const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
@@ -27,7 +28,7 @@ const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
   miscFees: 0,
   notes: "",
   itemCount: itemCountOf(index),
-  images: index % 4 === 0 ? [] : [IMAGE],
+  images: Array.from({ length: index % 4 }, (__, picture) => pictureOf(index * 4 + picture)),
   createdAt: "2026-01-05T00:00:00.000Z",
   updatedAt: "2026-01-05T00:00:00.000Z",
 }));
@@ -46,7 +47,7 @@ const itemAt = (
   itemId: `item-${index}`,
   itemExternalId: 100 + index,
   itemTitle: title,
-  itemImage: index % 4 === 0 ? null : IMAGE,
+  itemImage: index % 4 === 0 ? null : pictureOf(index),
   itemCategory: "Prepainted",
   itemScale: "1/7",
   releaseId: null,

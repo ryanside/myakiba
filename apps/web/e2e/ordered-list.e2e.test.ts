@@ -13,6 +13,16 @@ const WEB = path.join(import.meta.dir, "..");
 const out = mkdtempSync(path.join(tmpdir(), "ordered-list-"));
 let server: ReturnType<typeof Bun.serve>;
 
+/** A picture from half as high as it is wide to twice as high, which takes a while to come. */
+async function latePicture(index: number): Promise<Response> {
+  await Bun.sleep(120);
+  const height = 40 + (((index * 1597 + 511) % 3989) % 120);
+  return new Response(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="${height}"><rect width="80" height="${height}" fill="hsl(${(index * 47) % 360} 50% 50%)"/></svg>`,
+    { headers: { "content-type": "image/svg+xml", "cache-control": "max-age=600" } },
+  );
+}
+
 beforeAll(() => {
   const build = Bun.spawnSync(
     [
@@ -40,7 +50,10 @@ beforeAll(() => {
   server = Bun.serve({
     port: 0,
     async fetch(request) {
-      const file = Bun.file(path.join(out, new URL(request.url).pathname));
+      const { pathname } = new URL(request.url);
+      const picture = /^\/pictures\/(\d+)/u.exec(pathname);
+      if (picture) return await latePicture(Number(picture[1]));
+      const file = Bun.file(path.join(out, pathname));
       return new Response((await file.exists()) ? file : Bun.file(path.join(out, "index.html")));
     },
   });
@@ -110,7 +123,9 @@ const blankWindows = (page: Page): Promise<number> =>
         // One point can fall in the gap between two lines of tiles, or beside a last line that is short.
         filled = [0, 40].some((below) =>
           [100, 600].some((x) =>
-            document.elementFromPoint(x, window.innerHeight / 2 + below)?.closest("tr, .contents"),
+            document
+              .elementFromPoint(x, window.innerHeight / 2 + below)
+              ?.closest("tr, [data-slot=tile]"),
           ),
         );
       }
@@ -124,7 +139,7 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   const look = () =>
     page.evaluate(() => ({
       height: document.documentElement.scrollHeight,
-      shown: [...document.querySelectorAll(".contents > *")].filter((tile) => {
+      shown: [...document.querySelectorAll(".contents > *, [data-tile]")].filter((tile) => {
         const { top, bottom } = tile.getBoundingClientRect();
         return bottom > 0 && top < window.innerHeight;
       }).length,
@@ -146,6 +161,116 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   // A line that turns out taller than its estimate adds a few pixels.
   expect(largestJump).toBeLessThan(1000);
 }
+
+/** Waits for the pictures on screen. */
+const waitForPictures = async (page: Page): Promise<void> => {
+  const late = () =>
+    page.evaluate(() => {
+      const pictures = [
+        ...document.querySelectorAll<HTMLImageElement>("[data-slot=tile] img"),
+      ].filter((picture) => {
+        const { top, bottom } = picture.getBoundingClientRect();
+        return bottom > 0 && top < window.innerHeight;
+      });
+      return pictures.length === 0
+        ? ["no picture on screen"]
+        : pictures.filter(({ complete }) => !complete).map(({ src }) => src);
+    });
+  const end = Date.now() + 10_000;
+  for (let waiting = await late(); waiting.length > 0; waiting = await late()) {
+    if (Date.now() > end) throw new Error(`Pictures never came: ${waiting.join(", ")}`);
+    await page.waitForTimeout(50);
+  }
+};
+
+/** Each masonry tile on screen and its place in the window. */
+const placesOfTiles = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((tile) => {
+      const { left, top, bottom } = tile.getBoundingClientRect();
+      const isShown = bottom > 0 && top < window.innerHeight;
+      return isShown ? [{ id: tile.dataset["tile"], left, top: Math.round(top) }] : [];
+    }),
+  );
+
+/** Scrolls a masonry gallery in steps and says what is wrong between its tiles, and which tiles slid. */
+const scrollMasonry = (page: Page, step: number, steps: number) =>
+  page.evaluate(
+    async ([by, count]) => {
+      const look = () => {
+        const tiles = new Map<string, DOMRect>();
+        for (const tile of document.querySelectorAll<HTMLElement>("main .group\\/item")) {
+          const box = tile.getBoundingClientRect();
+          const name = tile.querySelector("[role=checkbox]")?.getAttribute("aria-label");
+          if (name) tiles.set(name, box);
+        }
+        return tiles;
+      };
+      const isShown = ({ top, bottom }: DOMRect) => bottom > 0 && top < window.innerHeight;
+      // A frame lays out, then tells the page's observers of new sizes, then paints. An observer made
+      // now is told after the page's own.
+      const lookAsPainted = () =>
+        new Promise<ReturnType<typeof look>>((resolve) => {
+          new ResizeObserver((_, observer) => {
+            observer.disconnect();
+            resolve(look());
+          }).observe(document.body);
+        });
+      // A picture that comes late moves the tiles below it.
+      const columnsThatGrow = (from: ReturnType<typeof look>, to: ReturnType<typeof look>) =>
+        new Set(
+          [...to].flatMap(([name, { left, height }]) =>
+            Math.abs((from.get(name)?.height ?? height) - height) > 0.1 ? [left] : [],
+          ),
+        );
+      const wrongGaps = new Set<number>();
+      const changedColumn = new Set<string>();
+      let mostSlid = 0;
+      let mostMounted = 0;
+      let before = look();
+      for (let done = 0; done < count; done += 1) {
+        const mounted = new Set(document.querySelectorAll("[data-slot=tile]"));
+        window.scrollBy(0, by);
+        await new Promise(requestAnimationFrame);
+        const now = await lookAsPainted();
+        const columns = new Map<number, DOMRect[]>();
+        const moves: number[] = [];
+        const isGrowing = columnsThatGrow(before, now);
+        for (const [name, box] of now) {
+          if (!isShown(box)) continue;
+          columns.set(box.left, [...(columns.get(box.left) ?? []), box]);
+          const was = before.get(name);
+          if (was === undefined || !isShown(was)) continue;
+          if (was.left !== box.left) changedColumn.add(name);
+          if (!isGrowing.has(box.left)) moves.push(box.top - was.top);
+        }
+        for (const column of columns.values()) {
+          column.sort((a, b) => a.top - b.top);
+          for (const [index, box] of column.entries()) {
+            const above = column[index - 1];
+            const gap = above === undefined ? 8 : box.top - above.bottom;
+            if (Math.abs(gap - 8) > 0.5) wrongGaps.add(Math.round(gap));
+          }
+        }
+        if (moves.length > 0)
+          mostSlid = Math.max(mostSlid, Math.max(...moves) - Math.min(...moves));
+        const fresh = [...document.querySelectorAll("[data-slot=tile]")];
+        mostMounted = Math.max(mostMounted, fresh.filter((tile) => !mounted.has(tile)).length);
+        before = now;
+      }
+      const edges = [...document.querySelectorAll("main .group\\/item")].map((tile) =>
+        tile.getBoundingClientRect(),
+      );
+      return {
+        wrongGaps: [...wrongGaps],
+        changedColumn: [...changedColumn],
+        mostSlid: Math.round(mostSlid),
+        mostMounted,
+        columns: new Set(edges.map(({ left }) => left)).size,
+      };
+    },
+    [step, steps] as const,
+  );
 
 type ItemList = {
   readonly url: string;
@@ -239,6 +364,77 @@ describe.each<[string, BrowserType]>([
       await page.close();
     },
   );
+
+  describe.each<[string, number]>([
+    ["Orders", 1280],
+    ["Orders", 360],
+    ["Collection", 1280],
+    ["Collection", 360],
+  ])("the masonry of %s at %i px", (place, width) => {
+    const open = async () => {
+      const page = await (place === "Orders"
+        ? openOrders(browser, "masonry", "", width)
+        : openItems(browser, COLLECTION, "masonry", width));
+      // The first tiles arrive with motion.
+      await page.waitForTimeout(700);
+      return page;
+    };
+    const steady = { wrongGaps: [], changedColumn: [], mostSlid: 0 };
+
+    test("has one gap everywhere and mounts a few tiles at a time, as pictures come late", async () => {
+      const page = await open();
+      const down = await scrollMasonry(page, 80, 100);
+      expect(down).toMatchObject(steady);
+      expect(down.mostMounted).toBeLessThanOrEqual(down.columns + 2);
+      expect(await scrollMasonry(page, -80, 60)).toMatchObject(steady);
+      await page.close();
+    });
+
+    test("Back finds every tile at the same pixel", async () => {
+      const page = await open();
+      await scrollTo(page, 12_000);
+      await scrollMasonry(page, 80, 20);
+      await waitForPictures(page);
+      const before = await placesOfTiles(page);
+      expect(before.length).toBeGreaterThan(1);
+      // A real click first scrolls a tile that is partly out of the window into it.
+      await page.locator(`[data-tile="${before[0]?.id}"] a`).dispatchEvent("click");
+      await page.waitForFunction(() => document.querySelector("[data-tile]") === null);
+      await page.goBack();
+      await page.locator("[data-tile]").first().waitFor();
+      await waitForPictures(page);
+      await page.waitForTimeout(300);
+      expect(await placesOfTiles(page)).toEqual(before);
+      await page.close();
+    });
+
+    test("Tab goes through the tiles in the list's order", async () => {
+      const page = await open();
+      await page.locator("[data-tile] a").first().focus();
+      const reached: number[] = [];
+      for (let press = 0; press < 90; press += 1) {
+        const index = await page.evaluate(
+          () => document.activeElement?.closest<HTMLElement>("[data-tile]")?.dataset["index"],
+        );
+        if (index === undefined) throw new Error(`Tab ${press} left the tiles`);
+        if (Number(index) !== reached.at(-1)) reached.push(Number(index));
+        await page.keyboard.press("Tab");
+        // As fast as a held key repeats.
+        await page.waitForTimeout(30);
+      }
+      expect(reached).toEqual(Array.from({ length: reached.length }, (_, index) => index));
+      expect(reached.length).toBeGreaterThan(10);
+      await page.close();
+    });
+
+    test("holds its columns still while it scrolls up from a place no scroll has shown", async () => {
+      const page = await open();
+      await scrollTo(page, 60_000);
+      await page.waitForTimeout(400);
+      expect(await scrollMasonry(page, -80, 100)).toMatchObject(steady);
+      await page.close();
+    });
+  });
 
   test("End shows the last Order and Home the first, past rows no scroll has shown", async () => {
     const page = await openOrders(browser);
@@ -440,6 +636,7 @@ describe.each<[string, BrowserType]>([
     async (view) => {
       const page = await openOrders(browser, view, "?sort=title&order=asc");
       await scrollTo(page, 6000);
+      await waitForPictures(page);
       const editButton = (title: string) =>
         page
           .getByRole("checkbox", { name: `Select ${title}`, exact: true })
