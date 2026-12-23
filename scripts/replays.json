@@ -889,7 +889,9 @@
       "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
       "bug": "An Order Item removed from its row menu on an Order's page stayed in the page's selection, so the action bar counted it and the next bulk action sent its id.",
       "test": "apps/web/src/components/order-page-removed-items.test.tsx",
-      "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"]
+      "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"],
+      "testAt": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
+      "reason": "Pinned at its fix because the Order page's items now load by id and Paid moved to the Order, and this fix's code does neither."
     },
     {
       "fix": "52f1b8fa30b31e10ac0a20c8b190e223439e04a1",
@@ -6701,7 +6703,9 @@
       "test": "apps/web/src/components/order-page-edit.test.tsx",
       "fixed": [
         "the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 loads the Order page's items by id, which this fix's code does not do, so the test file and harness stay at c2f740a97, the last commit before L2."
     },
     {
       "fix": "14a723208745061d5810d47680a0b61775f97d08",
@@ -7246,6 +7250,33 @@
         "a price edit that fails after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
         "a price edit that fails after the old price was read again > shows on the Item's page, opened while it saves"
       ]
+    },
+    {
+      "fix": "5a805a44f7616b41c592714175a4c95d50c16b8e",
+      "bug": "After a reload, a masonry gallery scrolled straight to the page's top moved the page back down by up to 59 px as its columns lined up.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "after a reload at 500 px, a scroll to the page's top ends there",
+        "after a reload at 650 px, a scroll to the page's top ends there",
+        "after a reload at 800 px, a scroll to the page's top ends there",
+        "after a reload at 900 px, a scroll to the page's top ends there",
+        "after a reload at 1000 px, a scroll to the page's top ends there"
+      ]
+    },
+    {
+      "fix": "a15571307c9f8fe2c55876683172b5b3dee7e57d",
+      "bug": "An Order's total skipped a price that was still saving on the Collection page, so an edit made on the Order after it showed a total too low until the next read.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a failed item edit puts back its own field alone > on an Order's page, a saved price counts in full in a total that never held a price waiting on Collection",
+        "a failed item edit puts back its own field alone > on an Order's page, a failed price counts in full in a total that never held a price waiting on Collection"
+      ]
+    },
+    {
+      "fix": "726a5bc0d517a66a39b352b06da7bd5b7fcbb9c2",
+      "bug": "In WebKit, a row that loaded while the Lists or Settings page's stylesheet did had no height, so a reload at the end of a list showed rows about 22 too high.",
+      "test": "apps/web/src/app-stylesheet.test.ts",
+      "fixed": ["no page of the signed-in app brings a stylesheet of its own"]
     }
   ],
   "lint": [
