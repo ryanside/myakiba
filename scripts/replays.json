@@ -6650,6 +6650,15 @@
         "a page the user returns to during a commit that fails can send it again",
         "a title is kept while it is typed, and Escape brings back the one before"
       ]
+    },
+    {
+      "fix": "19ddd43fa0c381a313b680553bc53de98943ca5d",
+      "bug": "Removing the Add page's last row within 5 seconds of a reload, before the extension answered, left the Order's typed fields in the tab, so they came back with the next Item added and were saved.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": [
+        "leaving after the last row is removed drops the form before the extension answers",
+        "a reload after the last row is removed drops the form before the extension answers"
+      ]
     }
   ],
   "lint": [
