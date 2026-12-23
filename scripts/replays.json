@@ -7095,6 +7095,23 @@
       "fixed": ["a saved move does not pass for a newer read of the list"]
     },
     {
+      "fix": "5b54a78a32e54881754af3344dd626d795e3e04c",
+      "bug": "An item moved to the Order it was already in lost its place there and jumped to the top.",
+      "test": "apps/server/src/routers/orders/move.test.ts",
+      "fixed": [
+        "where a row lands once the lists are arranged > an item moved to the Order it is in keeps its place, also beside one that joins"
+      ]
+    },
+    {
+      "fix": "10bc3d61bb89320aae9fbb7c4195d6b670e81b8d",
+      "bug": "A shop rename also wrote rows that took the old shop after it had locked its rows, so it and a move at once deadlocked and one of them answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "an Order that takes the old shop while a rename runs keeps it, and a move of it at once finishes",
+        "a Collection Item that takes the old shop while a rename runs keeps it, and a move of it at once finishes"
+      ]
+    },
+    {
       "fix": "a43a2c00c04d59098a7526030c8832d289f3661b",
       "bug": "A list first read while a move was saving kept the order from before the move.",
       "test": "apps/web/src/components/manual-order.test.tsx",
