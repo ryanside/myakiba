@@ -6857,6 +6857,7 @@
       "bug": "A first read that started before a save and answered after it put the old value back on the page, and the fee's column opened on its own older edit instead of a newer one from another place. A failed refetch took the page away.",
       "test": "apps/web/src/components/order-edits.test.tsx",
       "fixed": [
+        "a list filtered while a fee saves shows the right fee before the new list answers, when the save fails",
         "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
         "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
         "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
