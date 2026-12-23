@@ -1,6 +1,6 @@
 import { Finisher } from "../../effect/finisher";
 import { makeClosingScene } from "./closing-scene";
-import { makeGround } from "./ground";
+import { paintGround } from "./ground";
 import { connectHeap } from "./heap";
 import type { Delivery } from "./heap";
 import { makePainter } from "./painter";
@@ -77,7 +77,7 @@ export function runStage(
   const prepare = () => {
     if (!scene || !layout) return;
     const theme = themeNow();
-    painter = makePainter(sheet, theme, makeGround(layout, scene.balls, theme));
+    painter = makePainter(sheet, theme, paintGround(layout, scene.balls, theme));
     paint();
   };
 

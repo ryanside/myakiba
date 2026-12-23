@@ -1,5 +1,3 @@
-import { CARRY } from "./ground";
-import type { Ground } from "./ground";
 import { PAPERS } from "./palette";
 import type { Paper, Theme } from "./palette";
 import type { Ball } from "./physics";
@@ -11,14 +9,11 @@ const SHADOW_ROWS = 3;
 /** How far off the ground a capsule still casts one. */
 const SHADOW_FADES = 5;
 
-/** How far from a capsule its glow can change a dot, in the widest block of the zoom. */
-const GLOW = CARRY + 9;
-
 type Sprite = { turn: number; readonly pixels: Uint32Array };
 
 /** Paints a scene over its ground into a canvas, sends on only the part that changed and answers
     which part that was. */
-export function makePainter(canvas: HTMLCanvasElement, theme: Theme, ground: Ground) {
+export function makePainter(canvas: HTMLCanvasElement, theme: Theme, ground: Uint32Array) {
   const context = canvas.getContext("2d");
   if (!context) return null;
   const { width, height } = canvas;
@@ -73,7 +68,7 @@ export function makePainter(canvas: HTMLCanvasElement, theme: Theme, ground: Gro
 
   return {
     paint(scene: Scene): Box {
-      ground.paint(page, scene.balls);
+      page.set(ground);
       for (const ball of scene.balls) shadow(ball, scene.groundUnder(ball));
       for (const ball of scene.balls) stamp(ball);
       scene.prizes?.paint({ width, height, pixels: page }, paper);
@@ -116,7 +111,7 @@ function reachOf(balls: readonly Ball[]): Box {
   let reach = NOWHERE;
   for (const ball of balls) {
     if (ball.asleep) continue;
-    const room = Math.ceil(ball.radius) + GLOW;
+    const room = Math.ceil(ball.radius * 1.2) + 18;
     const left = Math.floor(ball.x) - room;
     const top = Math.floor(ball.y) - room;
     reach = join(reach, { left, top, right: left + room * 2 + 1, bottom: top + room * 2 + 1 });
