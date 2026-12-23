@@ -254,12 +254,26 @@
   }
 }
 
-/* Below the wide layout only the dashboard shows the app's sidebar. The other screens start at
-   their page: the sidebar is 224 of a screen's 1440 pixels, and the rest keeps its size. */
-@media (width < 1024px) {
-  .home-window-page > * {
-    width: calc(100% * 1440 / 1216);
-    margin-left: calc(-100% * 224 / 1216);
+/* Only the dashboard shows the app's sidebar. The other screens start at their page, and the app lays
+   itself out in a narrower window than the dashboard's, so its text is large enough to read and
+   nothing is cut off at the right. A screen draws at a 1440th of its box's width per pixel. */
+.home-window-page {
+  --sidebar: 224;
+  --page: 1056;
+
+  container-type: inline-size;
+  aspect-ratio: 1056 / 714;
+
+  & > * {
+    width: min(1440px, 100cqw * 1440 / var(--page));
+    height: 100%;
+    margin-left: max(var(--sidebar) * -1px, -100cqw * var(--sidebar) / var(--page));
+    aspect-ratio: auto !important;
+  }
+
+  & > [role="img"] > div {
+    width: max((var(--sidebar) + var(--page)) * 1px, var(--sidebar) * 1px + 100cqw) !important;
+    height: max(714px, 100cqw * 714 / 1056) !important;
   }
 }
 
