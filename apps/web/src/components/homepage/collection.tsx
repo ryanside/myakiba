@@ -1,5 +1,3 @@
-import { CollectionLayoutsDemo } from "@/components/demos/collection-layouts";
-import { ScoreCloseupDemo } from "@/components/demos/score-closeup";
 import { BoothFigure, Section } from "@/components/homepage/kit";
 
 export function Collection() {
@@ -13,7 +11,7 @@ export function Collection() {
         <BoothFigure
           item={{
             cube: "Collection",
-            Demo: CollectionLayoutsDemo,
+            demo: "layouts",
             title: "Browse your collection the way you want",
             caption: "Hide, resize and pin columns, or switch the gallery to masonry.",
           }}
@@ -22,7 +20,7 @@ export function Collection() {
         <BoothFigure
           item={{
             cube: "Collection",
-            Demo: ScoreCloseupDemo,
+            demo: "score",
             title: "Edit details in place",
             caption: "Prices, scores, counts, releases, shops and dates.",
           }}

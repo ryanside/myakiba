@@ -11,11 +11,13 @@ const THEME_SCRIPT = `
 const INDEX_HTML =
   `<!doctype html><html><head><script>${THEME_SCRIPT}</script>` +
   `<script type="module" src="/assets/index.js"></script></head><body></body></html>`;
+const HOME_HTML = INDEX_HTML.replace("<body>", "<body><h1>myakiba</h1>");
 const dist = await mkdtemp(path.join(tmpdir(), "html-headers-"));
 await mkdir(path.join(dist, "nested"));
 await mkdir(path.join(dist, "assets"));
 await writeFile(path.join(dist, "assets", "index.js"), "export {};");
 await writeFile(path.join(dist, "index.html"), INDEX_HTML);
+await writeFile(path.join(dist, "home.html"), HOME_HTML);
 await writeFile(path.join(dist, "nested", "index.html"), INDEX_HTML);
 await writeFile(path.join(dist, "nested", "page.html"), INDEX_HTML);
 const htmlFiles = [...new Bun.Glob("**/*.html").scanSync(dist)];
@@ -74,6 +76,7 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
         "script-src": ["'self'", "https://challenges.cloudflare.com", `'sha256-${hash}'`],
         "frame-src": ["https://challenges.cloudflare.com"],
         "frame-ancestors": ["'none'"],
+        "font-src": ["'self'", "data:"],
         "object-src": ["'none'"],
         "base-uri": ["'self'"],
         "img-src": ["'self'", "data:", "https:"],
@@ -81,6 +84,16 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
       });
     },
   );
+
+  test.each([
+    ["/", HOME_HTML],
+    ["/index.html", INDEX_HTML],
+    ["/dashboard", INDEX_HTML],
+  ])("only the homepage arrives with its markup: %s", async (pathname, html) => {
+    const response = await page(pathname);
+
+    expect(await response.text()).toBe(html);
+  });
 
   // Link checkers, such as the Chrome Web Store's privacy policy check, ask for any type or name none.
   test.each([

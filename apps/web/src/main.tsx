@@ -42,12 +42,17 @@ if (!rootElement) {
   throw new Error("Root element not found");
 }
 
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <AuthRouterProvider router={router} sessions={sessions} />
-      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
-    </QueryClientProvider>,
-  );
+// The homepage arrives with its markup already in place. Its route loads first, so the first render
+// replaces that markup in one step.
+if (rootElement.hasChildNodes()) {
+  await router.load();
+  document.documentElement.dataset.loaded = "";
 }
+
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+  <QueryClientProvider client={queryClient}>
+    <AuthRouterProvider router={router} sessions={sessions} />
+    {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+  </QueryClientProvider>,
+);

@@ -1,6 +1,3 @@
-import { CustomsFeesDemo } from "@/components/demos/customs-fees";
-import { OrderCascadeDemo } from "@/components/demos/order-cascade";
-import { OrderLifecycleDemo } from "@/components/demos/order-lifecycle";
 import { BoothRow } from "@/components/homepage/booth-row";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { Section } from "@/components/homepage/kit";
@@ -28,19 +25,19 @@ export function Orders() {
         items={[
           {
             cube: "Orders",
-            Demo: OrderCascadeDemo,
+            demo: "cascade",
             title: "Update an order once",
             caption: "Its items get the same status, shop, dates and shipping method.",
           },
           {
             cube: "Orders",
-            Demo: OrderLifecycleDemo,
+            demo: "lifecycle",
             title: "Move a preorder to Owned",
             caption: "Paid is separate from Ordered, Shipped and Owned.",
           },
           {
             cube: "Orders",
-            Demo: CustomsFeesDemo,
+            demo: "fees",
             title: "Add fees as they come in",
             caption: "Customs, shipping and taxes count toward what you’ve spent.",
           },

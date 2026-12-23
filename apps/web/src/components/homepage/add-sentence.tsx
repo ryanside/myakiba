@@ -251,6 +251,7 @@ export function AddSentence({
   const cell = (i: number) =>
     cn(
       "col-start-1 row-start-1 w-max justify-self-start",
+      measured === null && i !== index && "absolute",
       i !== index && (swapping && i === previous ? "mk-add-sentence-leave" : "opacity-0"),
     );
 

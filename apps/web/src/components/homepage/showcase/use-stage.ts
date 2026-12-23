@@ -23,6 +23,10 @@ export async function loadModels() {
   return loadCast();
 }
 
+/** How far ahead of the reader a stage starts, and how long the first screen has to itself. */
+const AHEAD = "1200px";
+const SETTLE_MS = 2500;
+
 /** Runs a stage while its canvas is on screen, and holds it still when motion is reduced. */
 export function useStage<S extends Stage>(
   open: (canvas: HTMLCanvasElement) => Promise<S>,
@@ -59,6 +63,7 @@ export function useStage<S extends Stage>(
       if (stage) {
         latest.current.before(stage);
         stage.frame(seconds, latest.current.reduce ? 9 : moment);
+        canvas.dataset.drawn = "";
       }
       handle = requestAnimationFrame(tick);
     };
@@ -94,16 +99,31 @@ export function useStage<S extends Stage>(
         fit();
         sizes.observe(canvas);
         sight.observe(canvas);
-        canvas.dataset.ready = "";
       } catch (error) {
         reportDefect(error);
       }
     };
-    void start();
+    let started = false;
+    const begin = () => {
+      if (started || canvas.clientWidth === 0) return;
+      started = true;
+      nearing.disconnect();
+      void start();
+    };
+    const nearing = new IntersectionObserver(
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting === true) begin();
+      },
+      { rootMargin: AHEAD },
+    );
+    nearing.observe(canvas);
+    const settled = window.setTimeout(begin, SETTLE_MS);
     window.addEventListener("pointermove", point, { passive: true });
     return () => {
       live = false;
       stop();
+      nearing.disconnect();
+      window.clearTimeout(settled);
       sizes.disconnect();
       sight.disconnect();
       window.removeEventListener("pointermove", point);

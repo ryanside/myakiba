@@ -1,12 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { AddSentence } from "@/components/homepage/add-sentence";
-import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
 import { HERO_SHELF, HERO_STRIP, WALL } from "@/components/homepage/showcase/cubes";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { CubeStrip, CubeWall } from "@/components/homepage/showcase/cube-wall";
 import { useNarrow } from "@/components/homepage/showcase/use-narrow";
+import { ShowcaseScreen } from "@/components/showcase/showcase-screen";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 /** The cubes in the arrangement the screen has room for. */
@@ -15,7 +15,7 @@ function HeroShelf({ leavesFor, ...rest }: Omit<ComponentProps<typeof CubeWall>,
   const narrow = useNarrow();
   if (phone) {
     return (
-      <div className="mx-auto aspect-[1.36] max-w-lg">
+      <div className="home-shelf mx-auto aspect-[1.36] max-w-lg">
         <CubeWall key="shelf" plan={HERO_SHELF} {...rest} />
       </div>
     );
@@ -32,6 +32,7 @@ function HeroShelf({ leavesFor, ...rest }: Omit<ComponentProps<typeof CubeWall>,
     A small screen has no room beside the words, so there the cubes stand above the dashboard. */
 export function Hero() {
   const [focus, setFocus] = useState<CubeName | null>(null);
+  const now = useMemo(() => new Date(), []);
   const hops = useRef<CubeName[]>([]);
   const windowRef = useRef<HTMLDivElement>(null);
   const hop = useCallback((cube: CubeName) => {
@@ -55,7 +56,7 @@ export function Hero() {
         className="home-frame home-hero-app animate-appear [--appear-delay:180ms]"
       >
         <div className="home-window">
-          <FramedScreen name="dashboard" />
+          <ShowcaseScreen name="dashboard" now={now} className="w-full" />
         </div>
       </div>
       <div className="home-hero-wall">

@@ -113,18 +113,28 @@ function unpack(file: Uint8Array, start: number, item: z.infer<typeof contents>[
   return { geometry, parts: names };
 }
 
-async function inflated(response: Response): Promise<Uint8Array> {
-  const packed = await response.blob();
-  const plain = packed.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+async function fetchModels(): Promise<Uint8Array> {
+  const { body } = await fetch(modelsUrl);
+  if (body === null) throw new Error("The models' file is empty");
+  // Read as a stream: Chromium cannot make a blob of a file that its preload is still fetching.
+  const plain = body.pipeThrough(new DecompressionStream("deflate-raw"));
   return new Uint8Array(await new Response(plain).arrayBuffer());
 }
 
-async function fetchModels(): Promise<Uint8Array> {
-  return inflated(await fetch(modelsUrl));
+/** A network change drops a preload, and the page's own request gets that failure too, once. */
+async function fetchModelsAgain(): Promise<Uint8Array> {
+  try {
+    return await fetchModels();
+  } catch {
+    return fetchModels();
+  }
 }
 
 async function fetchCast(): Promise<Cast> {
-  const [file, sheet] = await Promise.all([fetchModels(), new TextureLoader().loadAsync(sheetUrl)]);
+  const [file, sheet] = await Promise.all([
+    fetchModelsAgain(),
+    new TextureLoader().loadAsync(sheetUrl),
+  ]);
   const length = new DataView(file.buffer).getUint32(0, true);
   const list = parseJson(contents, new TextDecoder().decode(file.subarray(4, 4 + length))).unwrap();
   sheet.flipY = false;

@@ -1,5 +1,5 @@
-import { ExpensesPresetsDemo } from "@/components/demos/expenses-presets";
-import { Booth, DemoStage, Section } from "@/components/homepage/kit";
+import { DemoStage } from "@/components/homepage/demos";
+import { Booth, Section } from "@/components/homepage/kit";
 
 export function Expenses() {
   return (
@@ -9,7 +9,7 @@ export function Expenses() {
       line="Break down spend by month, shop, category and shipping method. Unpaid orders keep their own total."
     >
       <Booth cube="Expenses">
-        <DemoStage Demo={ExpensesPresetsDemo} className="home-crop" />
+        <DemoStage demo="expenses" className="home-crop" />
       </Booth>
     </Section>
   );

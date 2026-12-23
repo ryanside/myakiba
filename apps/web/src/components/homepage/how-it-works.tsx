@@ -1,8 +1,8 @@
 import { BookmarkAdd01Icon, PackageAddIcon, PuzzleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import { PickToAddDemo } from "@/components/demos/pick-to-add";
-import { Booth, DemoStage, Section } from "@/components/homepage/kit";
+import { DemoStage } from "@/components/homepage/demos";
+import { Booth, Section } from "@/components/homepage/kit";
 import { extensionAvailability } from "@/lib/extension-availability";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
 import type { ExtensionStore } from "@/lib/extension-listings";
@@ -67,7 +67,7 @@ export function HowItWorks() {
       line="Item details come from MyFigureCollection (MFC), so you never type them in."
     >
       <Booth cube="How it works" className="md:px-6 md:pt-6 md:pb-8">
-        <DemoStage Demo={PickToAddDemo} className="home-pick" />
+        <DemoStage demo="pick" className="home-pick" />
       </Booth>
       <ol className="mt-8 grid gap-x-8 gap-y-6 md:grid-cols-3">
         {steps.map((step) => (

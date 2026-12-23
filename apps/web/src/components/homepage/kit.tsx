@@ -1,10 +1,10 @@
-import type { ComponentType, CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { PuzzleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
-import { useDemoTheme } from "@/components/demos/demo-props";
-import type { DemoProps } from "@/components/demos/demo-props";
 import { colorOf } from "@/components/homepage/chapters";
+import { DemoStage } from "@/components/homepage/demos";
+import type { DemoName } from "@/components/homepage/demos";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { Button } from "@/components/ui/button";
 import { extensionAvailability } from "@/lib/extension-availability";
@@ -100,22 +100,6 @@ export function Booth({
   );
 }
 
-/** A demo that grows with its tile. A box under 560px wide shows the demo's compact layout. */
-export function DemoStage({
-  Demo,
-  className,
-}: {
-  readonly Demo: ComponentType<DemoProps>;
-  readonly className?: string;
-}) {
-  const theme = useDemoTheme();
-  return (
-    <div data-ss-fill className={className}>
-      <Demo theme={theme} />
-    </div>
-  );
-}
-
 function Caption({ title, children }: { readonly title: string; readonly children?: string }) {
   return (
     <>
@@ -131,14 +115,14 @@ function Caption({ title, children }: { readonly title: string; readonly childre
 
 export type BoothItem = {
   readonly cube: CubeName;
-  readonly Demo: ComponentType<DemoProps>;
+  readonly demo: DemoName;
   readonly title: string;
   readonly caption?: string;
 };
 
 /** A cube with its caption under it. `inView` is false while a row that swipes shows only its edge. */
 export function BoothFigure({
-  item: { cube, Demo, title, caption },
+  item: { cube, demo, title, caption },
   inView = true,
   className,
   boothClassName,
@@ -151,7 +135,7 @@ export function BoothFigure({
   return (
     <figure className={className}>
       <Booth cube={cube} className={boothClassName}>
-        <DemoStage Demo={Demo} />
+        <DemoStage demo={demo} />
       </Booth>
       <figcaption
         className={cn(

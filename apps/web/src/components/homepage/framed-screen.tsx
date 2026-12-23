@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { useNear } from "@/components/homepage/demos";
 import type { ShowcaseScreenName } from "@/components/showcase/screens";
 
 const HomeScreen = lazy(() => import("@/components/homepage/screens"));
@@ -8,9 +9,14 @@ export function ScreenPlaceholder() {
 }
 
 export function FramedScreen({ name }: { readonly name: ShowcaseScreenName }) {
-  return (
+  const { ref, near } = useNear();
+  return near ? (
     <Suspense fallback={<ScreenPlaceholder />}>
       <HomeScreen name={name} />
     </Suspense>
+  ) : (
+    <div ref={ref}>
+      <ScreenPlaceholder />
+    </div>
   );
 }

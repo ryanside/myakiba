@@ -1,17 +1,39 @@
 /* The page is black and white. The showcase, its items and the app bring the colour. */
 
+/* The dashboard's greeting ends in ˶˃ ᵕ ˂˶. Alone, these letters save the page the 130 KB file that has them.
+   Inter has no ᵕ, so that one comes from the system's font, as it did. */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("../../prerender/inter-marks.woff2") format("woff2");
+  unicode-range: U+02C2-02C3, U+02F6;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  src: local("Helvetica"), local("Segoe UI"), local("Roboto");
+  unicode-range: U+1D55;
+}
+
 .home-page {
   --home-gutter: 20px;
   --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
   --home-cabinet: #fff;
   --home-hair: oklch(0.8 0.004 286);
   --home-sticker-line: oklch(0.55 0.004 286);
+  --home-shelf: url("../../assets/homepage/shelf-light.webp");
+  --home-strip: url("../../assets/homepage/strip-light.webp");
 }
 
 .dark .home-page {
   --home-cabinet: #26262a;
   --home-hair: oklch(0.38 0.004 286);
   --home-sticker-line: transparent;
+  --home-shelf: url("../../assets/homepage/shelf-dark.webp");
+  --home-strip: url("../../assets/homepage/strip-dark.webp");
   --category-prepainted: oklch(0.7 0.16 148);
 }
 
@@ -48,6 +70,20 @@
 .home-hero-app {
   order: 2;
   margin-top: 0.25rem;
+}
+
+/* A picture of the shelf before its colours, until the 3D one is drawn over it. scripts/shelf-pictures.ts takes it. */
+.home-shelf {
+  background: var(--home-shelf) center / 100% 100% no-repeat;
+}
+
+.home-strip > div {
+  background: var(--home-strip) center / 100% 100% no-repeat;
+}
+
+.home-shelf:has(> [data-drawn]),
+.home-strip > :has(> [data-drawn]) {
+  background: none;
 }
 
 /* On a tablet a shelf starts at the page's left edge and runs off the right of the screen.
@@ -196,6 +232,10 @@
       0 100%
     );
   }
+}
+
+.home-room {
+  container-type: inline-size;
 }
 
 /* A demo's window runs to the tile's edge and is cut there, so it does not also fade out. */
