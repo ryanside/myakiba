@@ -1,5 +1,5 @@
 import { ExpensesPresetsDemo } from "@/components/demos/expenses-presets";
-import { Booth, Caption, DemoStage, PageWindow, Section } from "@/components/homepage/kit";
+import { Booth, DemoStage, Section } from "@/components/homepage/kit";
 
 export function Expenses() {
   return (
@@ -8,17 +8,9 @@ export function Expenses() {
       title="What you’ve spent, and what’s still unpaid."
       line="Break down spend by month, shop, category and shipping method. Unpaid orders keep their own total."
     >
-      <PageWindow name="expenses" />
-      <figure>
-        <Booth cube="Expenses">
-          <DemoStage Demo={ExpensesPresetsDemo} className="home-crop" />
-        </Booth>
-        <figcaption className="mt-4">
-          <Caption title="See where your money has gone">
-            By month, shop, category and shipping method.
-          </Caption>
-        </figcaption>
-      </figure>
+      <Booth cube="Expenses">
+        <DemoStage Demo={ExpensesPresetsDemo} className="home-crop" />
+      </Booth>
     </Section>
   );
 }
