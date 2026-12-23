@@ -58,8 +58,8 @@ function Lead({
 /** One whole page of the app in its window. */
 export function PageWindow({ name }: { readonly name: ShowcaseScreenName }) {
   return (
-    <div className="home-window home-page-window">
-      <FramedScreen name={name} className="home-page-screen" />
+    <div className="home-window">
+      <FramedScreen name={name} />
     </div>
   );
 }
@@ -67,18 +67,15 @@ export function PageWindow({ name }: { readonly name: ShowcaseScreenName }) {
 /** A cube of the showcase with a demo standing in it. */
 export function Booth({
   cube,
-  floorless = false,
   className,
   children,
 }: {
   readonly cube: CubeName;
-  readonly floorless?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
     <div
-      data-floorless={floorless ? "" : undefined}
       className={cn("home-booth", className)}
       style={{ "--booth": colorOf(cube) } as CSSProperties}
     >
@@ -131,18 +128,16 @@ export type BoothItem = {
 
 function BoothFigure({
   item: { cube, Demo, title, caption },
-  floorless = false,
   className,
   boothClassName,
 }: {
   readonly item: BoothItem;
-  readonly floorless?: boolean;
   readonly className?: string;
   readonly boothClassName?: string;
 }) {
   return (
     <figure className={className}>
-      <Booth cube={cube} floorless={floorless} className={boothClassName}>
+      <Booth cube={cube} className={boothClassName}>
         <DemoStage Demo={Demo} />
       </Booth>
       <figcaption className="mt-4 pr-4">
@@ -172,7 +167,7 @@ export function BoothRow({
   );
 }
 
-/** Two cubes side by side, each with its caption under it. */
+/** Two cubes side by side, each with its caption under it. The tile's foot cuts the demo's window. */
 export function BoothPair({ items }: { readonly items: readonly [BoothItem, BoothItem] }) {
   return (
     <div className="mt-10 grid gap-x-5 gap-y-10 md:mt-14 xl:grid-cols-2">
@@ -180,9 +175,8 @@ export function BoothPair({ items }: { readonly items: readonly [BoothItem, Boot
         <BoothFigure
           key={item.title}
           item={item}
-          floorless
           className="min-w-0"
-          boothClassName="xl:h-[31rem]"
+          boothClassName="max-[613px]:aspect-[358/318] xl:aspect-[358/318]"
         />
       ))}
     </div>

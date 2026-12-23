@@ -10,7 +10,7 @@ export function Analytics() {
     >
       <PageWindow name="analytics" />
       <figure className="mt-10 md:mt-14">
-        <Booth cube="Analytics">
+        <Booth cube="Analytics" className="max-[613px]:aspect-[358/350]">
           <DemoStage Demo={AnalyticsExpandDemo} className="mx-auto max-w-[58rem]" />
         </Booth>
         <figcaption className="mt-4">

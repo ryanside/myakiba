@@ -11,7 +11,7 @@ export function Expenses() {
       <PageWindow name="expenses" />
       <figure className="mt-10 md:mt-14">
         <Booth cube="Expenses">
-          <DemoStage Demo={ExpensesPresetsDemo} />
+          <DemoStage Demo={ExpensesPresetsDemo} className="home-crop" />
         </Booth>
         <figcaption className="mt-4">
           <Caption title="See where your money has gone">

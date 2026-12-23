@@ -5,13 +5,7 @@ import { prepareShowcaseScreens } from "@/components/showcase/prepare";
 import { ShowcaseScreen } from "@/components/showcase/showcase-screen";
 import { reportDefect } from "@/lib/as-panic";
 
-export default function HomeScreen({
-  name,
-  frame,
-}: {
-  readonly name: ShowcaseScreenName;
-  readonly frame: string;
-}) {
+export default function HomeScreen({ name }: { readonly name: ShowcaseScreenName }) {
   const now = useMemo(() => new Date(), []);
   const [ready, setReady] = useState(false);
 
@@ -31,13 +25,9 @@ export default function HomeScreen({
     };
   }, [name]);
 
-  return (
-    <div className={frame}>
-      {ready ? (
-        <ShowcaseScreen name={name} now={now} className="w-full animate-data-in" />
-      ) : (
-        <ScreenPlaceholder />
-      )}
-    </div>
+  return ready ? (
+    <ShowcaseScreen name={name} now={now} className="w-full animate-data-in" />
+  ) : (
+    <ScreenPlaceholder />
   );
 }

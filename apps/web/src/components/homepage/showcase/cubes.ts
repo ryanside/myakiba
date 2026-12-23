@@ -109,6 +109,9 @@ export type CubeName = (typeof CUBES)[number]["name"];
 
 /** Where the cubes stand and how the camera looks at them. */
 export type Arrangement = {
+  /** A wall stands at an angle and runs off the canvas. A shelf is seen from the front, and a strip
+      is a shelf that fills its canvas from end to end, so the page can slide it. */
+  readonly view: "wall" | "shelf" | "strip";
   readonly cols: number;
   readonly rows: number;
   readonly places: Partial<Record<CubeName, readonly [col: number, row: number]>>;
@@ -118,6 +121,7 @@ export type Arrangement = {
 
 /** The hero's wall: it stands at an angle and runs off the top, the bottom and the right. */
 export const WALL: Arrangement = {
+  view: "wall",
   cols: 3,
   rows: 5,
   places: {
@@ -137,6 +141,7 @@ export const WALL: Arrangement = {
 
 /** The page's last picture: the same cubes as one long low shelf. */
 export const SHELF: Arrangement = {
+  view: "shelf",
   cols: 7,
   rows: 2,
   tagsRight: ["Orders"],
@@ -151,5 +156,44 @@ export const SHELF: Arrangement = {
     Lists: [5, 0],
     Analytics: [4, 1],
     "Next preorder": [6, 0],
+  },
+};
+
+/** The hero's cubes on a small screen. The figure and what stands by it come first. */
+export const HERO_STRIP: Arrangement = {
+  view: "strip",
+  cols: 7,
+  rows: 2,
+  tagsRight: ["Orders"],
+  places: {
+    Collection: [0, 0],
+    Orders: [1, 0],
+    Wishlist: [1, 1],
+    Releases: [2, 1],
+    Expenses: [3, 0],
+    Lists: [4, 0],
+    Analytics: [3, 1],
+    "Next preorder": [5, 0],
+    "How it works": [6, 0],
+    Questions: [6, 1],
+  },
+};
+
+/** The page's last picture on a small screen. It starts at the preorder still on its way. */
+export const CLOSING_STRIP: Arrangement = {
+  view: "strip",
+  cols: 7,
+  rows: 2,
+  places: {
+    "Next preorder": [0, 0],
+    Wishlist: [1, 0],
+    Lists: [2, 0],
+    Analytics: [1, 1],
+    Collection: [3, 0],
+    Releases: [4, 0],
+    Expenses: [5, 0],
+    Orders: [4, 1],
+    "How it works": [6, 0],
+    Questions: [6, 1],
   },
 };

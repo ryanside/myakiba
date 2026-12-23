@@ -18,7 +18,18 @@ import type { Coat } from "./toon";
 
 const ROOM = 1.5;
 
-type Piece = { readonly name: CubeName; readonly turn: Group; readonly coat: Coat; near: number };
+type Piece = {
+  readonly name: CubeName;
+  readonly turn: Group;
+  readonly coat: Coat;
+  near: number;
+  /** Seconds it has stood here. */
+  age: number;
+};
+
+/** It faces the reader, a little to the right, and sways evenly to both sides from there. */
+const FACING = 0.12;
+const SWAY = 0.2;
 
 const ease = (from: number, to: number, seconds: number, rate: number) =>
   to + (from - to) * Math.exp(-rate * seconds);
@@ -120,10 +131,10 @@ export class Pedestal {
       wall: ink("#c9cddd"),
       radius: 0.8,
     });
-    this.pieces.push({ name, turn, coat, near: 0 });
+    this.pieces.push({ name, turn, coat, near: 0, age: 0 });
   }
 
-  frame(seconds: number, moment: number): void {
+  frame(seconds: number): void {
     this.table.updateMatrixWorld(true);
     for (const piece of this.pieces) {
       const here = piece.name === this.shown;
@@ -134,8 +145,9 @@ export class Pedestal {
       if (here && !this.still) piece.near = Math.min(1, piece.near);
       piece.turn.visible = piece.near > 0.02;
       piece.turn.scale.setScalar(Math.max(0.001, piece.near));
+      piece.age = piece.near < 0.05 || this.still ? 0 : piece.age + seconds;
       piece.turn.rotation.y =
-        -0.35 + Math.sin(moment * 0.45) * 0.5 + this.pointer.x * 0.3 + (1 - piece.near) * 2.4;
+        FACING + Math.sin(piece.age * 0.6) * SWAY + this.pointer.x * 0.15 - (1 - piece.near) * 0.5;
       piece.coat.paint.value = this.still
         ? this.progress
         : ease(piece.coat.paint.value, here ? this.progress : 0, seconds, 5);

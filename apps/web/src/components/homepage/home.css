@@ -40,26 +40,34 @@
 
 .home-hero-wall {
   order: 1;
-  height: 20rem;
-  margin-top: 1.5rem;
-  /* The app covers the wall's foot. Beside it, the wall ends before the app's corner is passed. */
-  mask-image: linear-gradient(to top, transparent 1.5rem, #000 4.5rem);
-
-  & > div {
-    height: 100%;
-  }
-}
-
-@media (640px <= width < 1024px) {
-  .home-hero-wall {
-    height: 30rem;
-  }
+  margin-top: 2rem;
 }
 
 .home-hero-app {
-  z-index: 1;
   order: 2;
-  margin-top: -4.5rem;
+  margin-top: 0.75rem;
+}
+
+/* A shelf and an app page both start at the page's left edge and run off the right of the screen.
+   The canvas shows 8.28 by 2.56 cubes, with the shelf's own left side 0.15 of a cube in. */
+.home-strip {
+  --tall: 16rem;
+
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  & > div {
+    width: calc(var(--tall) * 8.28 / 2.56);
+    height: var(--tall);
+    margin-left: calc(var(--home-gutter) - var(--tall) * 0.15 / 2.56);
+  }
+}
+
+@media (width >= 640px) {
+  .home-strip {
+    --tall: 20rem;
+  }
 }
 
 @media (width >= 1024px) {
@@ -72,7 +80,6 @@
   }
 
   .home-hero-app {
-    z-index: 0;
     margin-top: clamp(2.25rem, 6vh, 4.5rem);
   }
 
@@ -80,9 +87,7 @@
     position: absolute;
     z-index: 1;
     inset: 0 0 0 44%;
-    height: auto;
     margin: 0;
-    mask-image: none;
     pointer-events: none;
 
     & > div {
@@ -190,9 +195,34 @@
   }
 }
 
-/* Its demo fades out at the bottom, so there is no floor to see under it. */
-.home-booth[data-floorless]::after {
-  display: none;
+/* A demo's window runs to the tile's edge and is cut there, so it does not also fade out. */
+.home-booth [class$="-mask"] {
+  mask-image: none !important;
+}
+
+/* On a phone these demos keep the layout they have on a computer, and the tile's right edge cuts
+   it. The near one shows its page up to the button that is pressed. */
+@media (width < 640px) {
+  .home-crop {
+    width: 40rem;
+  }
+}
+
+@media (width < 480px) {
+  .home-crop-near {
+    --near: 0.9;
+
+    width: 35rem;
+    margin-bottom: calc(35rem * 440 / 960 * (var(--near) - 1));
+    transform: scale(var(--near));
+    transform-origin: 0 0;
+  }
+}
+
+@media (width < 390px) {
+  .home-crop-near {
+    --near: 0.77;
+  }
 }
 
 .home-swipe {
@@ -202,11 +232,6 @@
 }
 
 @media (width >= 1280px) {
-  /* Its demo fades out at the bottom, so there is no floor to see under it. */
-  .home-booth[data-floorless]::after {
-    display: none;
-  }
-
   .home-swipe {
     overflow: visible;
     margin-inline: 0;
@@ -229,37 +254,10 @@
   box-shadow: 0 0 0 1.25px var(--home-hair);
 }
 
-/* On a phone the dashboard lays its page out in one narrow column and the window shows that
-   column alone, from 236 to 710 of the screen's 1440 pixels. */
+/* On a phone the window is wider than the screen, so the page stays large enough to read and the
+   screen's edge cuts it. */
 @media (width < 640px) {
-  .home-hero-window {
-    height: 31rem;
-  }
-
-  .home-page-window {
-    height: 27rem;
-  }
-
-  .home-page-screen {
-    width: calc(100% * 1440 / 640);
-    margin-left: calc(-100% * 236 / 640);
-  }
-
-  .home-hero-screen {
-    width: calc(100% * 1440 / 474);
-    margin-left: calc(-100% * 236 / 474);
-
-    & [class~="max-w-[88rem]"] {
-      max-width: 434px;
-      margin: 0;
-    }
-
-    & [class~="grid-cols-4"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    & [class*="minmax(0,1.25fr)"] {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .home-window {
+    width: calc(100% + 14rem);
   }
 }

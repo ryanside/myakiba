@@ -2,14 +2,17 @@ import { useCallback, useRef, useState } from "react";
 import { AddSentence } from "@/components/homepage/add-sentence";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
-import { WALL } from "@/components/homepage/showcase/cubes";
+import { HERO_STRIP, WALL } from "@/components/homepage/showcase/cubes";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
-import { CubeWall } from "@/components/homepage/showcase/cube-wall";
+import { CubeStrip, CubeWall } from "@/components/homepage/showcase/cube-wall";
+import { useNarrow } from "@/components/homepage/showcase/use-narrow";
 
-/** The wall stands in front of the dashboard. Scrolling swings it aside, so the app is what stays. */
+/** The wall stands in front of the dashboard. Scrolling swings it aside, so the app is what stays.
+    A small screen has no room beside the words, so there the cubes stand above the dashboard. */
 export function Hero() {
   const [focus, setFocus] = useState<CubeName | null>(null);
   const hops = useRef<CubeName[]>([]);
+  const narrow = useNarrow();
   const windowRef = useRef<HTMLDivElement>(null);
   const hop = useCallback((cube: CubeName) => {
     hops.current = [cube];
@@ -31,20 +34,24 @@ export function Hero() {
         ref={windowRef}
         className="home-frame home-hero-app animate-appear [--appear-delay:180ms]"
       >
-        <div className="home-window home-hero-window">
-          <FramedScreen name="dashboard" className="home-hero-screen" />
+        <div className="home-window">
+          <FramedScreen name="dashboard" />
         </div>
       </div>
       <div className="home-hero-wall">
-        <div>
-          <CubeWall
-            plan={WALL}
-            focus={focus}
-            onFocus={setFocus}
-            hops={hops}
-            leavesFor={windowRef}
-          />
-        </div>
+        {narrow ? (
+          <CubeStrip plan={HERO_STRIP} focus={focus} onFocus={setFocus} hops={hops} />
+        ) : (
+          <div>
+            <CubeWall
+              plan={WALL}
+              focus={focus}
+              onFocus={setFocus}
+              hops={hops}
+              leavesFor={windowRef}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

@@ -126,9 +126,9 @@ const SHADE = {
 } as const;
 
 function finishOf(name: string): Finish {
-  if (/^(face|head|hand|skin)/.test(name))
+  if (/^(face|head|hand|skin|ear)/.test(name))
     return { shade: SHADE.skin, flat: name === "face" || name === "head" };
-  if (/^(back|side|fringe|tail|flick|nape)/.test(name)) return { shade: SHADE.hair };
+  if (/^(back|side|fringe|tail|nape)/.test(name)) return { shade: SHADE.hair };
   return { shade: SHADE.cloth, gloss: name.startsWith("shoe") ? 0.985 : undefined };
 }
 

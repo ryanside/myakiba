@@ -81,3 +81,24 @@ export function CubeWall({
     />
   );
 }
+
+/** On a small screen the cubes stand in one long strip, which slides sideways under a finger. */
+export function CubeStrip({
+  plan,
+  focus,
+  onFocus,
+  hops,
+}: {
+  readonly plan: Arrangement;
+  readonly focus: CubeName | null;
+  readonly onFocus: (name: CubeName | null) => void;
+  readonly hops?: { current: CubeName[] };
+}) {
+  return (
+    <div className="home-strip">
+      <div>
+        <CubeWall plan={plan} focus={focus} onFocus={onFocus} {...(hops && { hops })} />
+      </div>
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { StickerPass } from "./composite";
-import { CUBES, SHELF } from "./cubes";
+import { CUBES } from "./cubes";
 import type { Arrangement, Cube, CubeName } from "./cubes";
 import { FONT, Outline, drawn, plate, roundedRect } from "./geometry";
 import type { Cast } from "./items/cast";
@@ -26,12 +26,14 @@ const BAR = 0.11;
 const DEPTH = 0.72;
 const STEP = 1 + BAR;
 
+/** How much of the scene a strip's canvas is high. home.css sizes the canvas to match. */
+const STRIP_TALL = 2.56;
+
 type Booth = {
   readonly cube: Cube & { readonly name: CubeName };
   readonly root: Group;
   readonly item: Group;
   readonly coat: Coat;
-  readonly rest: readonly [number, number];
   paint: number;
   goal: number;
   spin: number;
@@ -238,7 +240,6 @@ export class ShowcaseWall {
         root,
         item: stand,
         coat,
-        rest: [0, 0],
         paint: 0,
         goal: 0,
         spin: 0,
@@ -253,27 +254,32 @@ export class ShowcaseWall {
     this.pass.resize(
       Math.round(width * ratio),
       Math.round(height * ratio),
-      4.6 * ratio,
-      0.75 * ratio,
+      (this.plan.view === "strip" ? 2.8 : 4.6) * ratio,
+      (this.plan.view === "strip" ? 0.6 : 0.75) * ratio,
     );
     this.camera.aspect = width / height;
-    const { cols, rows } = this.plan;
-    const shelf = this.plan === SHELF;
+    const { cols, rows, view } = this.plan;
+    const shelf = view === "shelf";
     // The whole shelf fits a wide window. The wall always runs off the top and the bottom.
-    const tall = shelf
-      ? Math.max(rows * STEP + 0.62, Math.min(3.2, ((cols + 0.62) * STEP) / this.camera.aspect))
-      : Math.min(4.1, 4.3 / this.camera.aspect);
+    const talls = {
+      wall: Math.min(4.1, 4.3 / this.camera.aspect),
+      shelf: Math.max(
+        rows * STEP + 0.62,
+        Math.min(3.2, ((cols + 0.62) * STEP) / this.camera.aspect),
+      ),
+      strip: STRIP_TALL,
+    };
+    const tall = talls[view];
     const across = tall * this.camera.aspect;
     this.camera.position.set(0, 0, tall / 2 / Math.tan((this.camera.fov * Math.PI) / 360));
     this.camera.updateProjectionMatrix();
+    if (view === "strip") return;
     const wide = cols * STEP;
-    // A short window looks at the figure's cube.
-    const level = tall < 3 ? -0.42 : -0.1;
     this.home.set(
       shelf
         ? Math.min(0, across / 2 - wide / 2 - 0.32)
-        : Math.max(0.42 - across / 2 + (cols * STEP) / 2, across / 2 - (cols * STEP) / 2 + 0.32),
-      shelf ? 0.02 : level,
+        : Math.max(0.42 - across / 2 + wide / 2, across / 2 - wide / 2 + 0.32),
+      shelf ? 0.02 : -0.1,
     );
   }
 
@@ -318,7 +324,9 @@ export class ShowcaseWall {
     this.arrival = this.still ? 1 : ease(this.arrival, 1, seconds, 3.2);
     const away = 1 - this.arrival;
     this.rig.rotation.order = "ZXY";
-    if (this.plan === SHELF) {
+    if (this.plan.view === "strip") {
+      this.rig.rotation.set(0.1, 0, 0);
+    } else if (this.plan.view === "shelf") {
       this.rig.position.set(this.home.x, this.home.y, 0);
       this.rig.rotation.set(0.2 - this.lean.y * 0.02, this.lean.x * 0.07, 0);
     } else {
@@ -346,8 +354,13 @@ export class ShowcaseWall {
       booth.coat.paint.value = booth.paint;
       const on = this.focus === booth.cube.name;
       booth.spin = ease(booth.spin, on ? 1 : 0, seconds, 6);
+      // A strip is looked at from its middle and slid by the page, so its items turn to the reader.
+      const facing =
+        this.plan.view === "strip" ? Math.atan2(-booth.root.position.x, this.camera.position.z) : 0;
       booth.item.rotation.y =
-        Math.sin(moment * 0.7 + i * 1.7) * 0.07 + booth.spin * Math.sin(moment * 2.2) * 0.42;
+        facing +
+        Math.sin(moment * 0.7 + i * 1.7) * 0.07 +
+        booth.spin * Math.sin(moment * 2.2) * 0.42;
       booth.lift = Math.max(0, booth.lift - seconds * 1.7);
       const hop = Math.abs(Math.sin(booth.lift * Math.PI * 2)) * 0.13 * booth.lift;
       booth.item.position.set(0, hop, 0.02 + booth.spin * 0.16);

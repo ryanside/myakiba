@@ -7,16 +7,10 @@ export function ScreenPlaceholder() {
   return <div className="aspect-[1440/900] w-full bg-background" />;
 }
 
-export function FramedScreen({
-  name,
-  className,
-}: {
-  readonly name: ShowcaseScreenName;
-  readonly className: string;
-}) {
+export function FramedScreen({ name }: { readonly name: ShowcaseScreenName }) {
   return (
     <Suspense fallback={<ScreenPlaceholder />}>
-      <HomeScreen name={name} frame={className} />
+      <HomeScreen name={name} />
     </Suspense>
   );
 }
