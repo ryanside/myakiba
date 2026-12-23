@@ -1,9 +1,11 @@
 import { MAX_ADD_ROWS } from "@myakiba/contracts/add/constants";
 import { CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
+import type { AddSearch } from "@/lib/add-search";
+import { destinationFormSchema, presetDestination } from "./commit-input";
 
 const dateOverride = z.iso.date().nullable().optional();
 
@@ -38,6 +40,7 @@ export type DraftRow = z.infer<typeof draftRowSchema>;
 
 const storedDraft = accountSlot("add-draft", z.array(draftRowSchema).max(MAX_ADD_ROWS).readonly());
 const storedWaiting = accountSlot("add-waiting", z.array(z.string()).readonly());
+const storedForm = accountSlot("add-form", destinationFormSchema);
 const appRouteApi = getRouteApi("/(app)");
 
 type DraftState = {
@@ -124,4 +127,42 @@ export function useAddDraft(presetItem: string | undefined) {
     storedWaiting.write(userId, state.waiting);
   }, [userId, state.rows, state.waiting]);
   return { rows: state.rows, waiting: state.waiting, dispatch } as const;
+}
+
+/**
+ * The destination and its fields, kept for the account as its rows are. A link's `to` applies when
+ * the user arrives by it, on top of what was kept. A page with nothing to add keeps no form.
+ */
+export function useDestinationForm({
+  to,
+  arriving,
+  keep,
+}: {
+  readonly to: AddSearch["to"];
+  /** False on a reload or a return to the page, which must show the form as it was left. */
+  readonly arriving: boolean;
+  readonly keep: boolean;
+}) {
+  const userId = appRouteApi.useRouteContext().session.user.id;
+  const [form, setForm] = useState(() => {
+    const kept = storedForm.read(userId);
+    if (kept === null) return presetDestination(to);
+    return arriving ? presetDestination(to, kept) : kept;
+  });
+  useEffect(() => {
+    if (keep) storedForm.write(userId, form);
+    else storedForm.clear();
+  }, [userId, form, keep]);
+  return [form, setForm] as const;
+}
+
+/** Drops what a commit saved from the tab, for one that answers after the user left the page. */
+export function forgetCommitted(userId: string, itemIds: readonly string[]) {
+  const left = draftReducer(readDraft({ userId, presetItem: undefined }), {
+    type: "remove",
+    itemIds,
+  });
+  storedDraft.write(userId, left.rows);
+  storedWaiting.write(userId, left.waiting);
+  storedForm.clear();
 }

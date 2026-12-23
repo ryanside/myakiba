@@ -44,6 +44,13 @@ export const lists = {
     load: getList,
     staleTime: 30_000,
   }),
+  /** A List chosen on the Add page. It never retries, so a deleted one's 404 shows at once. */
+  chosen: rootedRead("lists", {
+    key: detailKey,
+    load: getList,
+    staleTime: 30_000,
+    retry: false,
+  }),
   members: rootedInfiniteRead("lists", {
     key: membersKey,
     loadPage: (listId: string, offset) => getListMembers(listId, LIST_PAGE_SIZE, offset),

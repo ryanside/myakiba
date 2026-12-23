@@ -1,63 +1,83 @@
 import type { addItemSchema } from "@myakiba/contracts/add/schema";
 import { releaseDateOnDay } from "@myakiba/contracts/shared/release-date";
-import type {
-  CONDITIONS,
-  ORDER_STATUSES,
-  SHIPPING_METHODS,
-} from "@myakiba/contracts/shared/constants";
+import { CONDITIONS, ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { Result } from "better-result";
-import type * as z from "zod";
+import * as z from "zod";
 import type { AddChoices } from "@/data/resources/add";
 import { MONEY_INPUT_HINT, parseMoneyInputToMinorUnits } from "@/lib/money-input";
 import type { AddSearch } from "@/lib/add-search";
 import type { DraftRow } from "./add-draft";
 
 export type AddItem = z.infer<typeof addItemSchema>;
-type OrderStatus = (typeof ORDER_STATUSES)[number];
-type ShippingMethod = (typeof SHIPPING_METHODS)[number];
-type Condition = (typeof CONDITIONS)[number];
 
-export type SharedFields = {
-  readonly collectionDate: string | null;
-  readonly shop: string;
-  readonly shippingMethod: ShippingMethod;
-  readonly condition: Condition;
-  readonly count: number;
-};
+const dateOrNull = z.iso.date().nullable();
 
-export type OrderFields = {
-  /** Null keeps the title `defaultOrderTitle` writes from the selected rows. */
-  readonly title: string | null;
-  readonly status: OrderStatus;
-  readonly paid: boolean;
-  readonly shop: string;
-  readonly orderDate: string | null;
-  readonly releaseDate: string | null;
-  readonly paymentDate: string | null;
-  readonly shippingDate: string | null;
-  readonly collectionDate: string | null;
-  readonly shippingMethod: ShippingMethod;
-  readonly shippingFee: string;
-  readonly taxes: string;
-  readonly duties: string;
-  readonly tariffs: string;
-  readonly miscFees: string;
-  readonly notes: string;
-};
+const sharedFieldsSchema = z
+  .object({
+    collectionDate: dateOrNull,
+    shop: z.string(),
+    shippingMethod: z.enum(SHIPPING_METHODS),
+    condition: z.enum(CONDITIONS),
+    count: z.number().int(),
+  })
+  .readonly();
 
-type OrderChoice =
-  | { readonly kind: "new"; readonly fields: OrderFields }
-  | {
-      readonly kind: "existing";
-      readonly order: { readonly id: string; readonly title: string | null } | null;
-    };
+export type SharedFields = z.infer<typeof sharedFieldsSchema>;
+
+const orderFieldsSchema = z
+  .object({
+    /** Null keeps the title `defaultOrderTitle` writes from the selected rows. */
+    title: z.string().nullable(),
+    status: z.enum(ORDER_STATUSES),
+    paid: z.boolean(),
+    shop: z.string(),
+    orderDate: dateOrNull,
+    releaseDate: dateOrNull,
+    paymentDate: dateOrNull,
+    shippingDate: dateOrNull,
+    collectionDate: dateOrNull,
+    shippingMethod: z.enum(SHIPPING_METHODS),
+    shippingFee: z.string(),
+    taxes: z.string(),
+    duties: z.string(),
+    tariffs: z.string(),
+    miscFees: z.string(),
+    notes: z.string(),
+  })
+  .readonly();
+
+export type OrderFields = z.infer<typeof orderFieldsSchema>;
+
+const orderChoiceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("new"), fields: orderFieldsSchema }).readonly(),
+  z
+    .object({
+      kind: z.literal("existing"),
+      order: z
+        .object({
+          id: z.string(),
+          /** A kept Order may be renamed or gone by the reload, so its title is read again. */
+          title: z
+            .string()
+            .nullable()
+            .transform((): string | null => null),
+        })
+        .readonly()
+        .nullable(),
+    })
+    .readonly(),
+]);
+
+type OrderChoice = z.infer<typeof orderChoiceSchema>;
 
 export type Ownership =
   | { readonly kind: "collection"; readonly shared: SharedFields }
   | { readonly kind: "order"; readonly order: OrderChoice }
   | { readonly kind: "none" };
 
-export type ChosenList = { readonly id: string; readonly title: string };
+const chosenListSchema = z.object({ id: z.string(), title: z.string() }).readonly();
+
+export type ChosenList = z.infer<typeof chosenListSchema>;
 
 export type Destination = {
   /** Null until the user or a preset chooses. Nothing remembers an earlier choice. */
@@ -66,16 +86,20 @@ export type Destination = {
   readonly lists: readonly ChosenList[];
 };
 
-/** The destination's state. Trying another kind keeps what was typed for the first one. */
-export type DestinationForm = {
-  readonly kind: Ownership["kind"] | null;
-  readonly shared: SharedFields;
-  readonly order: OrderChoice;
-  /** The other of New and Existing Order, kept while that one is chosen. It is never saved. */
-  readonly otherOrder?: OrderChoice;
-  readonly wishlist: boolean;
-  readonly lists: readonly ChosenList[];
-};
+/** The destination's state, as a reload reads it. Trying another kind keeps what was typed for the first one. */
+export const destinationFormSchema = z
+  .object({
+    kind: z.enum(["collection", "order", "none"]).nullable(),
+    shared: sharedFieldsSchema,
+    order: orderChoiceSchema,
+    /** The other of New and Existing Order, kept while that one is chosen. No commit sends it. */
+    otherOrder: orderChoiceSchema.optional(),
+    wishlist: z.boolean(),
+    lists: z.array(chosenListSchema).readonly(),
+  })
+  .readonly();
+
+export type DestinationForm = z.infer<typeof destinationFormSchema>;
 
 export function destinationOf(form: DestinationForm): Destination {
   const { kind, shared, order, wishlist, lists } = form;
@@ -127,30 +151,34 @@ export const DEFAULT_ORDER_FIELDS: OrderFields = {
   notes: "",
 };
 
-/** The form a link's `to` presets. Only the URL presets anything. */
-export function presetDestination(to?: AddSearch["to"]): DestinationForm {
-  const base: DestinationForm = {
-    kind: null,
-    shared: DEFAULT_SHARED,
-    order: { kind: "new", fields: DEFAULT_ORDER_FIELDS },
-    wishlist: false,
-    lists: [],
-  };
+const BLANK_FORM: DestinationForm = {
+  kind: null,
+  shared: DEFAULT_SHARED,
+  order: { kind: "new", fields: DEFAULT_ORDER_FIELDS },
+  wishlist: false,
+  lists: [],
+};
+
+/**
+ * The form a link's `to` opens. The link says where the rows go, so the Wishlist and Lists chosen
+ * before it go too, and what was typed for a Collection or an Order stays.
+ */
+export function presetDestination(
+  to?: AddSearch["to"],
+  form: DestinationForm = BLANK_FORM,
+): DestinationForm {
+  if (to === undefined) return form;
+  const base: DestinationForm = { ...form, wishlist: to === "wishlist", lists: [] };
   switch (to) {
-    case undefined:
-      return base;
     case "collection":
-      return { ...base, kind: "collection" };
     case "order-new":
-      return { ...base, kind: "order" };
-    case "wishlist":
-      return { ...base, kind: "none", wishlist: true };
     case "none":
-      return { ...base, kind: "none" };
+      return choose(base, to);
+    case "wishlist":
+      return choose(base, "none");
     default:
       return {
-        ...base,
-        kind: "order",
+        ...choose(base, "order-existing"),
         order: { kind: "existing", order: { id: to.slice("order:".length), title: null } },
       };
   }

@@ -34,7 +34,7 @@ import {
 } from "@/components/form-fields";
 import { orderFieldId } from "./commit-input";
 import type { OrderFields } from "./commit-input";
-import { FieldGroup, THUMBNAIL } from "./row-fields";
+import { FieldGroup, hasOwnValue, plannedPrice, THUMBNAIL } from "./row-fields";
 
 const FEES = [
   { field: "shippingFee", label: "Shipping Fee" },
@@ -44,11 +44,48 @@ const FEES = [
   { field: "miscFees", label: "Miscellaneous Fees" },
 ] as const;
 
-function feeTotal(fields: OrderFields): number {
-  return FEES.reduce((sum, { field }) => {
-    const parsed = parseMoneyInputToMinorUnits(fields[field]);
-    return parsed.isOk() ? sum + parsed.value : sum;
-  }, 0);
+/** Null once any amount is, as a sum without it is not what the Order will save. */
+function sumOf(amounts: readonly (number | null)[]): number | null {
+  return amounts.reduce(
+    (sum, amount) => (sum === null || amount === null ? null : sum + amount),
+    0,
+  );
+}
+
+const feeTotal = (fields: OrderFields) =>
+  sumOf(FEES.map(({ field }) => parseMoneyInputToMinorUnits(fields[field]).unwrapOr(null)));
+
+/** What the selected rows save as prices, or null while one is loading or cannot be read. */
+function priceTotal(c: AddController): number | null {
+  if (c.pending) return null;
+  return sumOf(
+    c.selectedRows.map(({ row, item }) =>
+      c.unreadReleases.has(row.itemId) && !hasOwnValue(row, "price")
+        ? null
+        : plannedPrice(row, c.releaseOf(row, item), c.currency),
+    ),
+  );
+}
+
+function Amount({
+  label,
+  value,
+  currency,
+  className,
+}: {
+  readonly label: string;
+  readonly value: number | null;
+  readonly currency: AddController["currency"];
+  readonly className?: string;
+}) {
+  return (
+    <span className={className}>
+      {label}{" "}
+      {value === null
+        ? "—"
+        : formatCurrencyFromMinorUnits(value, currency, getCurrencyLocale(currency))}
+    </span>
+  );
 }
 
 function OrderPicture({ images }: { readonly images: readonly string[] }) {
@@ -97,6 +134,7 @@ const OrderIcon = () => (
 );
 
 const SECTION = "flex flex-col gap-3";
+const TOTAL = "text-sm font-medium tabular-nums";
 
 /** The Order the sentence names: a new one's fields, or the existing one to join. */
 export function OrderDetails({ controller: c }: { readonly controller: AddController }) {
@@ -126,6 +164,16 @@ function ExistingOrder({ controller: c }: { readonly controller: AddController }
               onChange={(next) => c.setForm({ ...form, order: { kind: "existing", order: next } })}
             />
           </div>
+        }
+        aside={
+          order ? (
+            <Amount
+              label="Total after adding"
+              value={sumOf([order.total, priceTotal(c)])}
+              currency={c.currency}
+              className={TOTAL}
+            />
+          ) : null
         }
       />
     </section>
@@ -175,11 +223,22 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
           </div>
         }
         aside={
-          fees > 0 ? (
-            <span className="text-sm text-muted-foreground tabular-nums">
-              Fees {formatCurrencyFromMinorUnits(fees, c.currency, getCurrencyLocale(c.currency))}
-            </span>
-          ) : null
+          <div className="flex flex-wrap items-baseline gap-x-4">
+            {fees === 0 ? null : (
+              <Amount
+                label="Fees"
+                value={fees}
+                currency={c.currency}
+                className="text-sm text-muted-foreground tabular-nums"
+              />
+            )}
+            <Amount
+              label="Total"
+              value={sumOf([priceTotal(c), fees])}
+              currency={c.currency}
+              className={TOTAL}
+            />
+          </div>
         }
       />
       <FieldGroup title="Basics" className="@4xl:grid-cols-5">

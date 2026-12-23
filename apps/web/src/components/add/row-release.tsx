@@ -20,7 +20,8 @@ type Release = NonNullable<AddItem["latestRelease"]>;
 
 /**
  * The release each row saves with: its choice once that has loaded, else the Item's latest. Only a
- * row with a choice reads anything, so a hundred untouched rows make no request.
+ * row with a choice reads anything, so a hundred untouched rows make no request. Until a choice
+ * loads, its Item is in `unreadReleases`.
  */
 export function useRowReleases(
   rows: readonly DraftRow[],
@@ -45,8 +46,12 @@ export function useRowReleases(
     }
   });
   const loaded = new Map(found.map(({ itemId, release }) => [itemId, release]));
-  return (row: DraftRow, item: AddItem): AddItem["latestRelease"] =>
+  const unreadReleases: ReadonlySet<string> = new Set(
+    found.flatMap(({ itemId, releases }) => (releases === undefined ? [itemId] : [])),
+  );
+  const releaseOf = (row: DraftRow, item: AddItem): AddItem["latestRelease"] =>
     loaded.get(row.itemId) ?? item.latestRelease;
+  return { releaseOf, unreadReleases };
 }
 
 function releaseFacts(release: Release, c: AddController): readonly string[] {
