@@ -9,8 +9,9 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
+import type { OrderChange } from "@/queries/orders";
 import { createOrdersColumns } from "./orders-columns";
 import { OrderPendingContext } from "./order-pending-context";
 
@@ -47,7 +48,7 @@ function order(orderId: string): Order {
   };
 }
 
-const edits: [EditedOrder, CascadeOptions][] = [];
+const edits: [OrderChange, CascadeOptions][] = [];
 const paidSets: [string, boolean][] = [];
 
 const columns = createOrdersColumns({

@@ -174,9 +174,6 @@ type SubmitPath = {
 };
 
 const trigger = <button type="button">Open</button>;
-const clickSubmit = (name: string) => async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole("button", { name }));
-};
 
 const SUBMIT_PATHS: SubmitPath[] = [
   {
@@ -191,7 +188,10 @@ const SUBMIT_PATHS: SubmitPath[] = [
         currency="USD"
       />
     ),
-    submit: clickSubmit("Update"),
+    submit: async (user) => {
+      await user.type(screen.getByLabelText("Title"), " renamed");
+      await user.click(screen.getByRole("button", { name: "Update" }));
+    },
     clearsSelection: false,
   },
   {
@@ -476,6 +476,35 @@ describe("the edit-order sheet", () => {
         await changeShop(user);
       });
       expect(call).toEqual([expect.objectContaining({ orderId: "od-alpha", shop: "HLJ" }), []]);
+    }),
+  );
+
+  test(
+    "closes and saves nothing when nothing changed",
+    untilBodyDone(async () => {
+      const send = mock(async (..._args: unknown[]): Saving => Result.ok());
+      const queryClient = new QueryClient();
+      const releaseDate = { start: "2026-04-01", precision: "day" } as const;
+      const sheet = (orderData: Order) => (
+        <QueryClientProvider client={queryClient}>
+          <OrderForm
+            type="edit-order"
+            renderTrigger={trigger}
+            orderData={orderData}
+            callbackFn={send}
+            currency="USD"
+          />
+        </QueryClientProvider>
+      );
+      const { rerender } = render(sheet({ ...order, releaseDate }));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      rerender(sheet({ ...order, releaseDate: { ...releaseDate }, shop: "HLJ" }));
+      await user.click(screen.getByRole("button", { name: "Update" }));
+
+      await waitFor(() => expect(formIsOpen()).toBe(false));
+      expect(send.mock.calls).toEqual([]);
+      queryClient.clear();
     }),
   );
 

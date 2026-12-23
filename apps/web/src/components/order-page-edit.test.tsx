@@ -35,7 +35,10 @@ const LISTED = {
   lists: [{ id: "list", title: "Waiting on", memberCount: 1 }],
 };
 
-async function openOrderPage(fields: Partial<Order> = {}, answerWrite = async () => {}) {
+async function openOrderPage(
+  fields: Partial<Order> = {},
+  answerWrite = async () => new Response("Order updated successfully"),
+) {
   const order: Order = {
     ...baseOrder,
     orderId: "od-alpha",
@@ -53,8 +56,7 @@ async function openOrderPage(fields: Partial<Order> = {}, answerWrite = async ()
       const { pathname } = new URL(request.url);
       if (request.method === "PUT") {
         writes.push({ path: pathname, body: await request.json() });
-        await answerWrite();
-        return new Response("Order updated successfully");
+        return answerWrite();
       }
       if (pathname.includes("/lists/targets")) return Response.json(LISTED);
       if (pathname.endsWith("/vocabulary")) {
@@ -73,7 +75,17 @@ async function openOrderPage(fields: Partial<Order> = {}, answerWrite = async ()
     </QueryClientProvider>,
   );
   await screen.findByRole("heading", { name: order.title });
-  return { user: userEvent.setup(), writes };
+  return { user: userEvent.setup(), writes, saved: order };
+}
+
+/** Holds each write until its own answer is given. */
+function heldWrites() {
+  const answers: ((status?: number) => void)[] = [];
+  const answerWrite = () =>
+    new Promise<Response>((resolve) => {
+      answers.push((status = 200) => resolve(new Response("Order updated", { status })));
+    });
+  return { answers, answerWrite };
 }
 
 const press = (user: UserEvent, name: string | RegExp) =>
@@ -203,12 +215,8 @@ test("Paid is ticked at once and written to the Order alone", async () => {
 });
 
 test("edits made while one is saving wait for it, in the order they were made", async () => {
-  const answers: (() => void)[] = [];
-  const held = () =>
-    new Promise<void>((resolve) => {
-      answers.push(resolve);
-    });
-  const { user, writes } = await openOrderPage({}, held);
+  const { answers, answerWrite } = heldWrites();
+  const { user, writes } = await openOrderPage({}, answerWrite);
   await choose(user, "Status", "Shipped");
   await waitFor(() => expect(answers).toHaveLength(1));
 
@@ -228,6 +236,24 @@ test("edits made while one is saving wait for it, in the order they were made", 
   await waitFor(() => expect(answers).toHaveLength(3));
   expect(writes[2]?.path).toBe("/api/orders/fill");
   answers[2]?.();
+});
+
+test("the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile", async () => {
+  const { answers, answerWrite } = heldWrites();
+  const { user, writes, saved } = await openOrderPage({}, answerWrite);
+  await choose(user, "Status", "Shipped");
+  await waitFor(() => expect(answers).toHaveLength(1));
+
+  await press(user, "Edit");
+  await user.type(await screen.findByLabelText("Title"), " Two");
+  Object.assign(saved, { status: "Shipped", shippingDate: "2026-03-10" });
+  answers[0]?.();
+  await waitFor(() => expect(document.body.textContent).toContain("03/10/2026"));
+  await press(user, "Update");
+
+  await waitFor(() => expect(writes).toHaveLength(2));
+  expect(writes[1]?.body).toEqual({ order: { title: "Alpha Order Two" }, cascadeOptions: [] });
+  answers[1]?.();
 });
 
 test("with the matching-items box unticked, an edit writes the Order and copies nothing", async () => {

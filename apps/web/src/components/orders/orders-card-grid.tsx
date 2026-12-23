@@ -16,10 +16,11 @@ import { PaymentBadge } from "@/components/orders/payment";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { cn } from "@/lib/utils";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 
 interface OrdersCardGridProps {
   readonly orders: readonly Order[];
@@ -28,7 +29,7 @@ interface OrdersCardGridProps {
   readonly onRowSelectionChange: (
     updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
   ) => void;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly currency: Currency;
   readonly locale: string;

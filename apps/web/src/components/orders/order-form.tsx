@@ -43,8 +43,10 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
-import type { EditedOrder, NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
+import type { NewOrder, OrderEdit, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
+import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
+import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { useRead } from "@/data/client";
 import { orders } from "@/data/resources/orders";
@@ -58,6 +60,7 @@ import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { PaidField } from "@/components/orders/payment";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { cascadeToItems } from "@/lib/order-cascade";
 
@@ -73,7 +76,7 @@ type MergeOrderFormProps = {
 type EditOrderFormProps = {
   renderTrigger: React.ReactElement;
   type: "edit-order";
-  callbackFn: (value: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  callbackFn: (value: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   orderData: Order;
   currency: Currency;
 };
@@ -83,22 +86,42 @@ type DeferredMergeOrderFormProps = Omit<MergeOrderFormProps, "renderTrigger">;
 type DeferredEditOrderFormProps = Omit<EditOrderFormProps, "renderTrigger">;
 
 export function OrderForm(props: OrderFormProps) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+  return props.type === "edit-order" ? (
+    <EditOrderSheet {...props} />
+  ) : (
+    <MergeOrderDialog {...props} />
+  );
+}
 
-  if (props.type === "edit-order") {
-    return (
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={props.renderTrigger} />
-        {open ? <OrderFormContent {...props} initial={props.orderData} close={close} /> : null}
-      </Sheet>
-    );
-  }
+function EditOrderSheet({ renderTrigger, ...props }: EditOrderFormProps) {
+  // The Order as it was when the sheet opened. The live one changes under it as other edits save.
+  const [opening, setOpening] = useState<Order | null>(null);
+
+  return (
+    <Sheet
+      open={opening !== null}
+      onOpenChange={(open) => setOpening(open ? props.orderData : null)}
+    >
+      <SheetTrigger render={renderTrigger} />
+      {opening ? (
+        <OrderFormContent
+          {...props}
+          orderData={opening}
+          initial={opening}
+          close={() => setOpening(null)}
+        />
+      ) : null}
+    </Sheet>
+  );
+}
+
+function MergeOrderDialog({ renderTrigger, ...props }: MergeOrderFormProps) {
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={props.renderTrigger} />
-      {open ? <MergeOrderFormContent {...props} close={close} /> : null}
+      <DialogTrigger render={renderTrigger} />
+      {open ? <MergeOrderFormContent {...props} close={() => setOpen(false)} /> : null}
     </Dialog>
   );
 }
@@ -133,6 +156,19 @@ function MergeOrderFormContent(
         <DialogDescription>{draft.isError ? draft.error.message : <Spinner />}</DialogDescription>
       </DialogHeader>
     </DialogContent>
+  );
+}
+
+const sameReleaseDate = (a: ReleaseDate | null, b: ReleaseDate | null): boolean =>
+  a === null || b === null ? a === b : releaseDateKey(a) === releaseDateKey(b);
+
+function changedFields(opening: NewOrder, edited: NewOrder): OrderEdit {
+  return Object.fromEntries(
+    Object.entries(edited).filter(([field, value]) =>
+      field === "releaseDate"
+        ? !sameReleaseDate(opening.releaseDate, edited.releaseDate)
+        : opening[field as keyof NewOrder] !== value,
+    ),
   );
 }
 
@@ -182,13 +218,15 @@ function OrderFormContent(
 
         if (type === "edit-order") {
           const { callbackFn, orderData: editOrderData } = props as DeferredEditOrderFormProps;
-          const transformedValue: EditedOrder = { orderId: editOrderData.orderId, ...base };
-          const changed = Object.entries(base)
-            .filter(([field, edited]) => editOrderData[field as keyof NewOrder] !== edited)
-            .map(([field]) => field);
+          const changed = changedFields(initial, base);
+          const fields = Object.keys(changed);
+          if (fields.length === 0) {
+            close();
+            return Result.ok();
+          }
           const saved = await callbackFn(
-            transformedValue,
-            alsoUpdateItems ? cascadeToItems(changed) : [],
+            { orderId: editOrderData.orderId, ...changed },
+            alsoUpdateItems ? cascadeToItems(fields) : [],
           );
           // A failed write already rolled back and said why, so the form stays open to retry.
           if (saved.isErr()) return saved;
