@@ -29,7 +29,8 @@ export function PopoverRatingCell({
   const shownText = Number(value) === 0 ? "" : value;
 
   const handleSubmit = async (newValue: string) => {
-    if (Number(newValue) === Number(value)) return;
+    // The popup still takes a press while it fades out.
+    if (!isOpen || Number(newValue) === Number(value)) return;
     await onSubmit(newValue);
   };
 

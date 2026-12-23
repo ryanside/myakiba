@@ -223,6 +223,7 @@ export function PopoverReleaseDateCell({
   };
 
   const handleReleaseSelect = async (picked: ReleaseDate | null): Promise<void> => {
+    if (!isOpen) return;
     setIsOpen(false);
     await onSubmit(picked);
   };

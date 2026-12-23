@@ -80,6 +80,7 @@ export function PopoverMultiInputCell({
           onSubmit={onSubmit}
           title={title}
           description={description}
+          isOpen={isOpen}
           close={() => setIsOpen(false)}
         />
       </PopoverContent>
@@ -94,6 +95,7 @@ function PopoverMultiInputForm({
   onSubmit,
   title,
   description,
+  isOpen,
   close,
 }: {
   readonly inputs: readonly PopoverInput[];
@@ -102,6 +104,7 @@ function PopoverMultiInputForm({
   readonly onSubmit: (newValues: Record<string, number>) => Saving;
   readonly title?: string;
   readonly description?: string;
+  readonly isOpen: boolean;
   readonly close: () => void;
 }) {
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -110,6 +113,8 @@ function PopoverMultiInputForm({
       inputs.map((input) => [input.name, minorUnitsToMajorString(input.value)]),
     ),
     onSubmit: async ({ value }) => {
+      // The popup still takes a press while it fades out.
+      if (!isOpen) return;
       close();
       const changed = inputs.flatMap(({ name, value: opened }) => {
         const amount = acceptedMoneyToMinorUnits(value[name] ?? "");
