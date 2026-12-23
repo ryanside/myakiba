@@ -23,7 +23,7 @@ type Lit = {
 };
 
 /** A light in the page's effect. The zoom's blocks start at the sheet's top left corner. */
-export function lit(width: number, height: number, { light, stops, cover, ink }: Lit) {
+function lit(width: number, height: number, { light, stops, cover, ink }: Lit) {
   const pen = sheet(width, height);
   const frame = new ImageData(pen.canvas.width, pen.canvas.height);
   const pixels = new Uint32Array(frame.data.buffer);
@@ -45,7 +45,7 @@ export function shine(pen: Pen, { x, y, width, height }: Area, light: Lit) {
 }
 
 /** A round pool of light: its middle, and how far it reaches across and down. */
-export type Pool = {
+type Pool = {
   readonly x: number;
   readonly y: number;
   readonly across: number;
@@ -61,7 +61,7 @@ function strengthOf({ x, y, across, down }: Pool, dotX: number, dotY: number): n
 }
 
 /** The pool that is strongest at a dot. Pools never mix, so each keeps its own clean colour. */
-export function strongest(pools: readonly Pool[], x: number, y: number): number {
+function strongest(pools: readonly Pool[], x: number, y: number): number {
   let best = 0;
   let most = 0;
   let i = 0;
