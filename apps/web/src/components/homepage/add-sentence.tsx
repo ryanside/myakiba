@@ -221,6 +221,7 @@ export function AddSentence({
   const shown = reduce ? START : beat;
   const index = shown.turn % PICKS.length;
   const glides = shown.turn > 0;
+  const tint = PICKS.map((pick) => colorOf(pick.cube))[index];
   const swapping = glides && shown.phase === "shown";
   const caught = shown.phase === "caught";
   const previous = (index + PICKS.length - 1) % PICKS.length;
@@ -270,7 +271,12 @@ export function AddSentence({
           </span>
         }
         place={
-          <span data-destination="" data-caught={caught ? "" : undefined} className="mk-add-tile">
+          <span
+            data-destination=""
+            data-caught={caught ? "" : undefined}
+            className="mk-add-tile"
+            style={{ "--tint": tint } as CSSProperties}
+          >
             {PICKS.map((pick, i) => (
               <span
                 key={pick.cube}

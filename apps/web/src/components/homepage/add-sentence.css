@@ -162,7 +162,7 @@ img.mk-add-flown {
 }
 
 /* A cube of the shelf seen from the front: a white rim, one thin line and the glare on its wall.
-   It is grey until the item lands, and then its colour rises from the floor. */
+   It is pale until the item lands, and then its full colour rises from the floor. */
 .mk-add-tile {
   position: relative;
   display: inline-flex;
@@ -173,8 +173,9 @@ img.mk-add-flown {
   padding-inline: 0.36em;
   border: 0.085em solid var(--home-cabinet);
   border-radius: 0.3em;
-  background: oklch(0.87 0.004 286);
+  background: color-mix(in oklab, var(--tint, transparent) 30%, oklch(0.93 0.004 286));
   background-clip: padding-box;
+  transition: background-color 240ms var(--ease-out);
   box-shadow: 0 0 0 1.25px var(--home-hair);
   color: #16181d;
 
@@ -195,7 +196,7 @@ img.mk-add-flown {
 }
 
 .dark .mk-add-tile {
-  background-color: oklch(0.72 0.004 286);
+  background-color: color-mix(in oklab, var(--tint, transparent) 38%, oklch(0.8 0.004 286));
 }
 
 .mk-add-tile[data-caught] {
