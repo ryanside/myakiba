@@ -7083,6 +7083,15 @@
       "fixed": ["a saved move does not pass for a newer read of the list"]
     },
     {
+      "fix": "a43a2c00c04d59098a7526030c8832d289f3661b",
+      "bug": "A list first read while a move was saving kept the order from before the move.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "a search first read while a move saves shows the move, and the one that waits behind it",
+        "an Order first expanded while a move of its items saves shows the move"
+      ]
+    },
+    {
       "fix": "c17776baa15666d88a88f4487ce739e53dcced42",
       "bug": "A failed Order Item removal or price edit changed back a total and a count that a read had replaced since, and a failed delete put back an Order that another delete had removed.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
