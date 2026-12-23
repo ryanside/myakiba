@@ -118,7 +118,7 @@ function SortableWishlistItem({
                   </ItemControl>
                 }
               />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuGroup>
                   <AddMenuItem search={{ item: wishlistItem.itemId, to: "order-new" }}>
                     <HugeiconsIcon icon={PackageIcon} aria-hidden="true" />
