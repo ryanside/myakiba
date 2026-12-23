@@ -6209,7 +6209,13 @@
       "fixed": [
         "the steps are Ordered, Shipped and Owned, with no Paid or Unpaid badge and no Payment line without a Payment Date",
         "a Payment Date shows on its own beside the steps, with no Paid badge"
-      ]
+      ],
+      "testAt": "9ce7ab659994c52e8f8d74e58d7a22d05118e2cc",
+      "atHead": [
+        "the steps are Ordered, Shipped and Owned with their dates, and nothing says Paid or Unpaid",
+        "each filled field shows its value"
+      ],
+      "reason": "The Item page now edits each field in place, so this file names the rows and their triggers instead; the test this fix flips stays at the last revision that had it."
     },
     {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
@@ -6368,7 +6374,13 @@
       "fix": "f51aab6e846972036536bc39d0dce76b6ad8497e",
       "bug": "The Item page's Collection Item card read $0.00 for a Collection Item with no price, while the Collection cards read No price and the Edit Item sheet it opens starts blank.",
       "test": "apps/web/src/components/item/collection-item-card.test.tsx",
-      "fixed": ["a Collection Item with no price reads No price, and a priced one its amount"]
+      "fixed": ["a Collection Item with no price reads No price, and a priced one its amount"],
+      "testAt": "9ce7ab659994c52e8f8d74e58d7a22d05118e2cc",
+      "atHead": [
+        "each blank field keeps its row and offers a way in",
+        "each filled field shows its value"
+      ],
+      "reason": "The Item page now edits each field in place, so this file names the rows and their triggers instead; the test this fix flips stays at the last revision that had it."
     },
     {
       "fix": "fa10e40d5def71bd6a320895fd71be9e80e1b865",
@@ -7013,6 +7025,24 @@
         "a failed item edit puts back its own field alone > on an Order's page, a title saved meanwhile stays before the refetch answers",
         "a failed item edit puts back its own field alone > on an Order's page, the total keeps a price saved meanwhile before the refetch answers",
         "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails"
+      ]
+    },
+    {
+      "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
+      "bug": "A refetch that failed replaced the Item page with its error, so an open editor and its draft were lost, and a refused Collection Item edit never said why.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a refetch that fails keeps the Item page and the open sheet's draft on screen",
+        "an item edit the server refuses says why"
+      ]
+    },
+    {
+      "fix": "b3d286f89ba67247804f5719a599025f4fc42c8b",
+      "bug": "A second Enter on a day while the date popover faded out cleared the date just picked.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "a second press on a day while a date cell fades out keeps the date just picked",
+        "a second press on a day while a release date cell fades out keeps the date just picked"
       ]
     }
   ],
