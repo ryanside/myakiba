@@ -582,7 +582,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
           newOrder: NEW_ORDER,
           cascadeOptions: [],
         }),
-      ORDER_ITEMS_NOT_FOUND,
+      { status: 404, body: "One or more orders not found" },
     ],
     [
       "a split of her Order Item",

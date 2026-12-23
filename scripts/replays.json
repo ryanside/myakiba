@@ -6627,6 +6627,18 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "1394e2882cc3926581a45d37b44a5a2d7164b129",
+      "bug": "An Order Merge, a split, a move, an Add commit and a shop rename named their records again after locking them, so a record an Undo brought back in between was moved, deleted or renamed though the request never locked it.",
+      "test": "apps/server/src/routers/trash/locks.test.ts",
+      "fixed": [
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Order Merge answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a split answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a move answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Add Page commit answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a shop rename leaves an Order that came back after it looked"
+      ]
     }
   ],
   "lint": [
