@@ -7069,6 +7069,7 @@
       "test": "apps/web/src/components/cells/popover-tags-cell.test.tsx",
       "fixed": [
         "tags whose save failed > are in the editor when it opens again, and Done sends them again",
+        "tags whose save failed > do not come back once the collector removed them",
         "tags whose save failed > are sent again by an editor opened while they were still saving"
       ]
     },
