@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps } from "react";
+import { joinEntrance } from "@/components/homepage/entrance";
 import { AddSentence } from "@/components/homepage/add-sentence";
+import { Cabinet } from "@/components/homepage/cabinet";
 import { StartActions } from "@/components/homepage/kit";
 import { HERO_SHELF, HERO_STRIP, WALL } from "@/components/homepage/showcase/cubes";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
@@ -37,26 +39,25 @@ export function Hero() {
   const now = useMemo(() => new Date(), []);
   const hops = useRef<CubeName[]>([]);
   const windowRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(joinEntrance, []);
   const hop = useCallback((cube: CubeName) => {
     hops.current = [cube];
   }, []);
 
   return (
     <section aria-labelledby="hero-title" className="home-hero">
+      <Cabinet />
       <div className="home-frame home-hero-words">
-        <AddSentence className="animate-appear" onAdd={hop} />
-        <div className="animate-appear mt-5 text-[1.1875rem] leading-[1.4] tracking-[-0.015em] text-pretty [--appear-delay:60ms]">
+        <AddSentence onAdd={hop} />
+        <div className="mt-5 text-[1.1875rem] leading-[1.4] tracking-[-0.015em] text-pretty">
           <h1 id="hero-title" className="inline font-medium text-foreground">
             A modern collection manager.
           </h1>{" "}
           <p className="inline text-foreground/65">Collection, orders, analytics and expenses.</p>
         </div>
-        <StartActions className="animate-appear mt-7 [--appear-delay:120ms]" />
+        <StartActions className="mt-7" />
       </div>
-      <div
-        ref={windowRef}
-        className="home-frame home-hero-app animate-appear [--appear-delay:180ms]"
-      >
+      <div ref={windowRef} className="home-frame home-hero-app">
         <div className="home-window">
           {/* `ShowcaseScreen` brings every screen's code. This is its dashboard alone. */}
           <ShowcaseFrame label="Dashboard" className="w-full">

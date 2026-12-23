@@ -6,6 +6,7 @@ import type { AnyRoute } from "@tanstack/react-router";
 import { startTransition } from "react";
 import type { ReactNode } from "react";
 import ReactDOM from "react-dom/client";
+import { noteEntrance } from "@/components/homepage/entrance";
 import { firstDrawn } from "@/components/homepage/showcase/use-stage";
 import { reportDefect } from "@/lib/as-panic";
 import { appStyles } from "@/lib/app-styles";
@@ -74,6 +75,7 @@ if (router.history.location.pathname === "/") {
   // The homepage arrives with its markup already in place. Its route loads first, so the first render
   // replaces that markup in one step.
   await router.load();
+  noteEntrance();
   startTransition(() => render());
   await afterFirstScreen();
   // A click asks again, so a failure here loses nothing.

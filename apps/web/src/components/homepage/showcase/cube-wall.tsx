@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { cabinetStands } from "@/components/homepage/entrance";
 import { cn } from "@/lib/utils";
 import { CUBES } from "./cubes";
 import type { Arrangement, CubeName } from "./cubes";
@@ -35,7 +36,9 @@ export function CubeWall({
         loadModels(),
         fontReady(600),
       ]);
-      return Wall.open(canvas, plan, cast);
+      const wall = await Wall.open(canvas, plan, cast);
+      await cabinetStands();
+      return wall;
     },
     [plan],
   );

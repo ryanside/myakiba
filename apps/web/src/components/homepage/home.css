@@ -22,6 +22,10 @@
   --home-gutter: 20px;
   --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
   --home-cabinet: #fff;
+  --home-cabinet-side: #e6e9f4;
+  --home-cabinet-inside: #d9d9d9;
+  --home-cabinet-wall: #cdcdcd;
+  --home-cabinet-floor: #dfdfdf;
   --home-hair: oklch(0.8 0.004 286);
   --home-sticker-line: oklch(0.55 0.004 286);
   --home-shelf: url("../../assets/homepage/shelf-light.webp");
@@ -30,6 +34,10 @@
 
 .dark .home-page {
   --home-cabinet: #26262a;
+  --home-cabinet-side: #1b1b1e;
+  --home-cabinet-inside: #5a5a5a;
+  --home-cabinet-wall: #4f4f4f;
+  --home-cabinet-floor: #626264;
   --home-hair: oklch(0.38 0.004 286);
   --home-sticker-line: transparent;
   --home-shelf: url("../../assets/homepage/shelf-dark.webp");

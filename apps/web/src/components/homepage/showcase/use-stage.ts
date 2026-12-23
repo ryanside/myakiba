@@ -106,6 +106,7 @@ export function useStage<S extends Stage>(
         sizes.observe(canvas);
         sight.observe(canvas);
       } catch (error) {
+        canvas.dataset.failed = "";
         reportDefect(error);
       }
     };

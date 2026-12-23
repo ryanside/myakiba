@@ -35,7 +35,15 @@ type Booth = {
   goal: number;
   spin: number;
   lift: number;
+  /** When its item lands in a wall, in seconds after the wall is there. */
+  readonly lands: number;
 };
+
+/** How far an item is out of its floor, a little past its size before it settles. */
+function risen(seconds: number): number {
+  const left = 1 - Math.min(1, Math.max(0, seconds / 0.5));
+  return 1 - left ** 3 * (1 - 2.2 * (1 - left));
+}
 
 const ease = (from: number, to: number, seconds: number, rate: number) =>
   to + (from - to) * Math.exp(-rate * seconds);
@@ -76,7 +84,6 @@ export class ShowcaseWall {
   private readonly pointer = { x: 0, y: 0 };
   private readonly lean = { x: 0, y: 0 };
   private readonly home = { x: 0, y: 0 };
-  private arrival = 0;
   /** How far out the page's scroll asks the wall to be, and how far it has got. */
   private going = 0;
   private gone = 0;
@@ -232,6 +239,7 @@ export class ShowcaseWall {
         goal: 0,
         spin: 0,
         lift: 0,
+        lands: (col + row) * 0.08,
       });
     }
     this.scene.gather();
@@ -321,8 +329,6 @@ export class ShowcaseWall {
     if (Math.abs(this.gone - this.going) < 0.002) this.gone = this.going;
     if (this.gone === 1 && this.empty) return;
     this.empty = this.gone === 1;
-    this.arrival = this.still ? 1 : ease(this.arrival, 1, seconds, 3.2);
-    const away = 1 - this.arrival;
     if (this.plan.view === "strip") {
       this.rig.rotation.set(0.1, 0, 0);
     } else if (this.plan.view === "shelf") {
@@ -330,21 +336,17 @@ export class ShowcaseWall {
       this.rig.rotation.set(0.2 - this.lean.y * 0.02, this.lean.x * 0.07, 0);
     } else {
       const out = this.gone ** 1.5;
-      this.rig.position.set(
-        this.home.x + away * 0.5 + out * 5.6,
-        this.home.y - away * 0.9 + out * 0.5,
-        0,
-      );
-      this.rig.rotation.set(
-        0.26 - this.lean.y * 0.035,
-        0.42 + this.lean.x * 0.06 + away * 0.3 + out * 0.5,
-        0.1 + away * 0.08,
-      );
+      this.rig.position.set(this.home.x + out * 5.6, this.home.y + out * 0.5, 0);
+      this.rig.rotation.set(0.26 - this.lean.y * 0.035, 0.42 + this.lean.x * 0.06 + out * 0.5, 0.1);
     }
     for (const [i, booth] of this.booths.entries()) {
       const lit = this.focus === null || this.focus === booth.cube.name;
       const proto = booth.cube.prototype === true && this.focus !== booth.cube.name;
-      const turn = this.plan.view === "shelf" ? 0.2 + i * 0.05 : 0.9 + i * 0.13;
+      const wall = this.plan.view === "wall";
+      const turn = wall ? booth.lands + 0.6 : 0.2 + i * 0.05;
+      const size = this.still || !wall ? 1 : risen(moment - booth.lands);
+      booth.item.visible = size > 0.2;
+      if (booth.item.visible) booth.item.scale.setScalar(size);
       const goal = lit && !proto && moment > turn ? 1 : 0;
       booth.paint = this.still
         ? goal
