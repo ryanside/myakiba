@@ -35,7 +35,7 @@ const LISTED = {
   lists: [{ id: "list", title: "Waiting on", memberCount: 1 }],
 };
 
-async function openOrderPage(fields: Partial<Order> = {}) {
+async function openOrderPage(fields: Partial<Order> = {}, answerWrite = async () => {}) {
   const order: Order = {
     ...baseOrder,
     orderId: "od-alpha",
@@ -53,6 +53,7 @@ async function openOrderPage(fields: Partial<Order> = {}) {
       const { pathname } = new URL(request.url);
       if (request.method === "PUT") {
         writes.push({ path: pathname, body: await request.json() });
+        await answerWrite();
         return new Response("Order updated successfully");
       }
       if (pathname.includes("/lists/targets")) return Response.json(LISTED);
@@ -199,6 +200,34 @@ test("Paid is ticked at once and written to the Order alone", async () => {
       },
     ]),
   );
+});
+
+test("edits made while one is saving wait for it, in the order they were made", async () => {
+  const answers: (() => void)[] = [];
+  const held = () =>
+    new Promise<void>((resolve) => {
+      answers.push(resolve);
+    });
+  const { user, writes } = await openOrderPage({}, held);
+  await choose(user, "Status", "Shipped");
+  await waitFor(() => expect(answers).toHaveLength(1));
+
+  await choose(user, "Status", "Owned");
+  await user.click(screen.getByRole("checkbox", { name: "Paid" }));
+
+  expect(screen.getByRole("combobox", { name: "Status" }).textContent).toContain("Owned");
+  expect(screen.getByRole("checkbox", { name: "Paid" }).getAttribute("aria-checked")).toBe("true");
+  expect(writes).toHaveLength(1);
+
+  answers[0]?.();
+  await waitFor(() => expect(answers).toHaveLength(2));
+  expect(writes[1]?.body).toMatchObject({ order: { status: "Owned" } });
+  expect(writes).toHaveLength(2);
+
+  answers[1]?.();
+  await waitFor(() => expect(answers).toHaveLength(3));
+  expect(writes[2]?.path).toBe("/api/orders/fill");
+  answers[2]?.();
 });
 
 test("with the matching-items box unticked, an edit writes the Order and copies nothing", async () => {

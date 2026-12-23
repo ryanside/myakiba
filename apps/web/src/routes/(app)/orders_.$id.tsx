@@ -63,7 +63,7 @@ function RouteComponent(): ReactNode {
     isMovingItems,
     isSplitting,
     isFillingItems,
-  } = useOrdersMutations();
+  } = useOrdersMutations({ editQueue: `order-${id}` });
 
   const pendingContextValue = useMemo(
     () => ({ isOrderPending, isCollectionItemPending }),

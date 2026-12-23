@@ -71,7 +71,11 @@ export function useOrdersQuery() {
   } as const;
 }
 
-export function useOrdersMutations(options?: { readonly filters?: OrderFilters }) {
+export function useOrdersMutations(options?: {
+  readonly filters?: OrderFilters;
+  /** Queues Order edits and Paid changes, so the last one made is the last one saved. */
+  readonly editQueue?: string;
+}) {
   const list = options?.filters ?? NO_FILTERS;
   const filtersActive = hasActiveFiltersOrSorting(list);
 
@@ -88,8 +92,9 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
   );
   const listRef = useRef(list);
 
-  const editOrderMutation = useResourceMutation(editOrderCommand);
-  const setOrderPaidMutation = useResourceMutation(setOrderPaidCommand);
+  const editOptions = { queue: options?.editQueue };
+  const editOrderMutation = useResourceMutation(editOrderCommand, editOptions);
+  const setOrderPaidMutation = useResourceMutation(setOrderPaidCommand, editOptions);
   const deleteOrdersMutation = useResourceMutation(deleteOrdersCommand);
   const mergeOrdersMutation = useResourceMutation(mergeOrdersCommand);
   const splitOrdersMutation = useResourceMutation(splitOrdersCommand);

@@ -425,6 +425,8 @@ type WriteOptions<Input, Output> = {
   readonly onFailed?: (input: Input, failureToast: FailureToast) => void;
   /** Writes that share a key count as one save in progress for `useIsMutating`. */
   readonly mutationKey?: readonly unknown[];
+  /** Writes that share a queue run one after another, each once the one before it has settled. */
+  readonly queue?: string;
 };
 
 /** Runs one step of a write. Whatever it throws is a defect. */
@@ -526,6 +528,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const queryClient = useQueryClient();
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
+    ...(options.queue !== undefined && { scope: { id: options.queue } }),
     mutationFn: async (input: Input): Saving<Output> => {
       const settled = await attempt(() => runCommand(spec, queryClient, input, options));
       return settled.mapError((cause) => {
