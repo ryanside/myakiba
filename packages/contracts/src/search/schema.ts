@@ -8,6 +8,7 @@ import {
 import { releaseDateSchema } from "../shared/release-date";
 
 export const orderSearchSortSchema = z.enum([
+  "manual",
   "title",
   "shop",
   "orderDate",
@@ -29,6 +30,7 @@ export const orderSearchSortSchema = z.enum([
 ]);
 
 export const collectionSearchSortSchema = z.enum([
+  "manual",
   "itemTitle",
   "itemCategory",
   "itemScale",

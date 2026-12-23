@@ -755,6 +755,51 @@ test("an Order fill and a refresh that moves one of its items to a later release
   expect(await selectedDates()).toEqual({ "c-1": null, "c-2": "2018-12-20" });
 });
 
+describe("a move and a refresh that moves an Order's item to a later release at once both finish", () => {
+  test.each([
+    ["Orders", "/orders/order", "order-1", "Orders moved"],
+    ["an Order's items", "/orders/order-1/items/order", "c-2", "Order items moved"],
+  ] as const)("a move of %s", async (_, route, movedId, moved) => {
+    const itemId = await upload(page98777);
+    const [stored] = await db.select({ id: item_release.id }).from(item_release);
+    await db.insert(order).values([
+      { id: "order-1", userId, title: "Preorder", releaseDate: "2018-11-15" },
+      { id: "order-2", userId, title: "Later", releaseDate: "2018-11-15" },
+    ]);
+    await db.insert(collection).values([
+      { id: "c-1", userId, itemId, orderId: "order-1", status: "Ordered" },
+      { id: "c-2", userId, itemId, orderId: "order-1", status: "Ordered", releaseId: stored?.id },
+    ]);
+    const move = () =>
+      app
+        .handle(
+          new Request(`http://localhost/api${route}`, {
+            method: "PUT",
+            headers: { "x-test-user": userId, "content-type": "application/json" },
+            body: JSON.stringify({ movedIds: [movedId], anchorId: null, placement: "after" }),
+          }),
+        )
+        .then(answer);
+
+    for (const [index, held] of [order, collection].entries()) {
+      const refresh = () => resync(index === 0 ? derivedRescheduledPage : page98777);
+      const id = held === order ? "order-1" : "c-2";
+      const answers = await db.transaction(async (tx) => {
+        await tx.select({ id: held.id }).from(held).where(eq(held.id, id)).for("update");
+        const refreshing = refresh();
+        await requestsWaitingOnLocks(1);
+        const moving = move();
+        await Promise.race([requestsWaitingOnLocks(2), moving]);
+        return { both: Promise.all([refreshing, moving]) };
+      });
+      expect(await answers.both).toMatchObject([
+        refreshed("refreshed"),
+        { status: 200, body: moved },
+      ]);
+    }
+  });
+});
+
 test("a delete of two items, a refresh that moves one of them and an add of the other and their Item to a List at once all finish", async () => {
   const itemId = await upload(page98777);
   const [stored] = await db.select({ id: item_release.id }).from(item_release);

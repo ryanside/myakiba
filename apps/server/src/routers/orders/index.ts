@@ -6,6 +6,7 @@ import {
   orderEditSchema,
   orderItemsQuerySchema,
 } from "@myakiba/contracts/orders/schema";
+import { positionOrderInputSchema } from "@myakiba/contracts/shared/position-order";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
@@ -55,6 +56,12 @@ const ordersRouter = privateApi("/orders")
       orderIds: idListSchema.optional(),
     }),
   })
+  .put("/order", (ctx) => serve(ctx, Orders.move, ctx.body), { body: positionOrderInputSchema })
+  .put(
+    "/:orderId/items/order",
+    (ctx) => serve(ctx, Orders.moveOrderItems, { ...ctx.params, ...ctx.body }),
+    { params: orderIdParamSchema, body: positionOrderInputSchema },
+  )
   .put("/fill", (ctx) => serve(ctx, Orders.fill, { ...ctx.body, ...ctx.query }), {
     body: fillOrdersBodySchema,
     query: todayQuerySchema,

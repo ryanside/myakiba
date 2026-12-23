@@ -1,0 +1,361 @@
+import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { Elysia } from "elysia";
+import { initLogger } from "evlog";
+import { asc, sql } from "drizzle-orm";
+import * as z from "zod";
+import * as authSchema from "@myakiba/db/schema/auth";
+import { collection, item, order } from "@myakiba/db/schema/figure";
+import { createTestDatabase } from "../../../test/database";
+
+initLogger({ enabled: false });
+
+await mock.module("@myakiba/auth/server", () => ({
+  auth: {
+    handler: () => new Response(null, { status: 404 }),
+    api: {
+      getSession: async ({ headers }: { headers: Headers }) => {
+        const id = headers.get("x-test-user");
+        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
+      },
+    },
+  },
+}));
+
+const db = await createTestDatabase();
+const { default: ordersRouter } = await import("./index");
+const { default: collectionRouter } = await import("../collection/index");
+const app = new Elysia({ prefix: "/api" }).use(ordersRouter).use(collectionRouter);
+
+const userId = "user-1";
+const day = (date: number) => new Date(Date.UTC(2026, 0, date));
+const MOVED = { status: 200, body: "Orders moved" };
+const ITEMS_MOVED = { status: 200, body: "Order items moved" };
+
+/** The newest Order is order-1, and the newest item of order-1 is a. */
+beforeEach(async () => {
+  await db.execute('TRUNCATE "user", item CASCADE');
+  await db
+    .insert(authSchema.user)
+    .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });
+  await db
+    .insert(item)
+    .values({ id: "item-1", ownerId: userId, externalId: 186, title: "Nendoroid Hatsune Miku" });
+  await db.insert(order).values(
+    ["order-1", "order-2", "order-3", "order-4"].map((id, index) => ({
+      id,
+      userId,
+      title: id,
+      createdAt: day(20 - index),
+      updatedAt: day(1),
+    })),
+  );
+  await db.insert(collection).values([
+    ...["a", "b", "c", "d"].map((id, index) => ({
+      id,
+      userId,
+      itemId: "item-1",
+      orderId: "order-1",
+      createdAt: day(20 - index),
+    })),
+    { id: "e", userId, itemId: "item-1", orderId: "order-2", createdAt: day(5) },
+  ]);
+});
+
+const request = <Body>(method: string, path: string, body?: Body) =>
+  app.handle(
+    new Request(`http://localhost/api${path}`, {
+      method,
+      headers: { "x-test-user": userId, "content-type": "application/json" },
+      ...(body && { body: JSON.stringify(body) }),
+    }),
+  );
+const send = async <Body>(method: string, path: string, body?: Body) => {
+  const response = await request(method, path, body);
+  return { status: response.status, body: await response.text() };
+};
+type Place = readonly [anchorId: string | null, placement: "before" | "after"];
+const moveOf = (movedIds: readonly string[], [anchorId, placement]: Place) => ({
+  movedIds,
+  anchorId,
+  placement,
+});
+const move = (movedIds: readonly string[], ...place: Place) =>
+  send("PUT", "/orders/order", moveOf(movedIds, place));
+const moveItems = (orderId: string, movedIds: readonly string[], ...place: Place) =>
+  send("PUT", `/orders/${orderId}/items/order`, moveOf(movedIds, place));
+
+const orderedSchema = z.object({
+  ids: z.array(z.string()),
+  head: z.array(z.object({ orderId: z.string() })),
+});
+const pageSchema = z.object({ items: z.array(z.object({ id: z.string() })) });
+const readOrders = async (query = "") => {
+  const response = await request("GET", `/orders/ids${query}`);
+  return orderedSchema.parse(await response.json());
+};
+const listed = async (query = "") => {
+  const { ids } = await readOrders(query);
+  return ids;
+};
+const itemIdsAt = async (path: string) => {
+  const response = await request("GET", path);
+  const { items } = pageSchema.parse(await response.json());
+  return items.map(({ id }) => id);
+};
+const itemsOf = (orderId: string) => itemIdsAt(`/orders/${orderId}/items`);
+const collectionIds = () => itemIdsAt("/collection");
+
+const NEW_ORDER = {
+  status: "Ordered",
+  paid: false,
+  title: "Another Order",
+  shop: "",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "n/a",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
+
+test("until something is moved, Manual lists Orders as Date added does, newest first", async () => {
+  const newestFirst = ["order-1", "order-2", "order-3", "order-4"];
+
+  expect(await listed()).toEqual(newestFirst);
+  expect(await listed("?sort=createdAt")).toEqual(newestFirst);
+});
+
+test("a move is there on the next read, in the first rows too, and Manual ignores a direction", async () => {
+  expect(await move(["order-4"], "order-1", "after")).toEqual(MOVED);
+
+  const asked = ["order-1", "order-4", "order-2", "order-3"];
+  const { ids, head } = await readOrders();
+  expect(ids).toEqual(asked);
+  expect(head.map(({ orderId }) => orderId)).toEqual(asked);
+  expect(await listed("?sort=manual&order=asc")).toEqual(asked);
+  expect(await listed("?sort=createdAt")).toEqual(["order-1", "order-2", "order-3", "order-4"]);
+});
+
+test("several Orders move together in the order they had, and to either end", async () => {
+  await move(["order-3", "order-1"], null, "after");
+  expect(await listed()).toEqual(["order-2", "order-4", "order-1", "order-3"]);
+
+  await move(["order-3"], null, "before");
+  expect(await listed()).toEqual(["order-3", "order-2", "order-4", "order-1"]);
+});
+
+test("a move writes no detail of an Order, not even when it was updated", async () => {
+  const details = async () => {
+    const rows = await db.select().from(order).orderBy(asc(order.id));
+    return rows.map(({ manualRank: _manualRank, ...rest }) => rest);
+  };
+  const before = await details();
+
+  await move(["order-4"], null, "before");
+
+  expect(await details()).toEqual(before);
+});
+
+test.each([
+  ["an Order that is gone", { movedIds: ["gone"], anchorId: "order-1", placement: "before" }, 404],
+  ["a place that is gone", { movedIds: ["order-1"], anchorId: "gone", placement: "before" }, 404],
+  ["an extra key", { movedIds: ["order-1"], anchorId: null, placement: "before", userId }, 422],
+  [
+    "one Order twice",
+    { movedIds: ["order-1", "order-1"], anchorId: null, placement: "before" },
+    422,
+  ],
+])("a move with %s is refused and changes nothing", async (_, body, status) => {
+  await move(["order-4"], "order-1", "after");
+  const before = await listed();
+
+  expect(await send("PUT", "/orders/order", body)).toMatchObject({ status });
+
+  expect(await listed()).toEqual(before);
+});
+
+describe("an Order's items", () => {
+  test("take the order they are moved into, and the Collection page keeps its own", async () => {
+    const collectionBefore = await collectionIds();
+
+    expect(await moveItems("order-1", ["d"], "a", "before")).toEqual(ITEMS_MOVED);
+
+    expect(await itemsOf("order-1")).toEqual(["d", "a", "b", "c"]);
+    expect(await collectionIds()).toEqual(collectionBefore);
+  });
+
+  test("cannot be moved through another Order", async () => {
+    expect(await moveItems("order-2", ["a"], "e", "before")).toMatchObject({ status: 404 });
+    expect(await moveItems("gone", ["a"], "b", "after")).toMatchObject({ status: 404 });
+    expect(await itemsOf("order-1")).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("where a row lands once the lists are arranged", () => {
+  beforeEach(async () => {
+    await move(["order-4"], null, "before");
+    await moveItems("order-1", ["d"], null, "before");
+    await moveItems("order-2", ["e"], null, "before");
+    await send("PUT", "/collection/order", moveOf(["e"], [null, "before"]));
+  });
+
+  test("a new Order is on top", async () => {
+    await db.insert(order).values({ id: "order-new", userId, title: "New" });
+
+    expect(await listed()).toEqual(["order-new", "order-4", "order-1", "order-2", "order-3"]);
+  });
+
+  test("an item added to an Order is on top of its items, and on top of the Collection", async () => {
+    await db.insert(collection).values({ id: "new", userId, itemId: "item-1", orderId: "order-1" });
+
+    expect(await itemsOf("order-1")).toEqual(["new", "d", "a", "b", "c"]);
+    expect(await collectionIds()).toEqual(["new", "e", "a", "b", "c", "d"]);
+  });
+
+  test("an item moved into an Order is on top of its items and keeps its Collection place", async () => {
+    const collectionBefore = await collectionIds();
+
+    await send("PUT", "/orders/move-items", { targetOrderId: "order-2", collectionIds: ["c"] });
+
+    expect(await itemsOf("order-2")).toEqual(["c", "e"]);
+    expect(await itemsOf("order-1")).toEqual(["d", "a", "b"]);
+    expect(await collectionIds()).toEqual(collectionBefore);
+  });
+
+  test("an item that left an Order comes back on top of it", async () => {
+    await send("DELETE", "/orders/order-1/items/c");
+    await send("PUT", "/orders/move-items", { targetOrderId: "order-1", collectionIds: ["c"] });
+
+    expect(await itemsOf("order-1")).toEqual(["c", "d", "a", "b"]);
+  });
+
+  test("merged Orders become one on top, with their items newest first", async () => {
+    await send("POST", "/orders/merge", {
+      orderIds: ["order-1", "order-2"],
+      newOrder: NEW_ORDER,
+    });
+
+    const [merged = "", ...rest] = await listed();
+    expect(rest).toEqual(["order-4", "order-3"]);
+    expect(await itemsOf(merged)).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  test("a split makes an Order on top, with its items newest first", async () => {
+    await send("POST", "/orders/split", { collectionIds: ["d", "a"], newOrder: NEW_ORDER });
+
+    const [split = "", ...rest] = await listed();
+    expect(rest).toEqual(["order-4", "order-1", "order-2", "order-3"]);
+    expect(await itemsOf(split)).toEqual(["a", "d"]);
+    expect(await itemsOf("order-1")).toEqual(["b", "c"]);
+  });
+});
+
+async function waitForLockWaits(count: number) {
+  for (;;) {
+    const [waiting] = await db.execute<{ count: number }>(
+      sql`SELECT count(*)::int AS count FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+    );
+    if (waiting && waiting.count >= count) return;
+    await Bun.sleep(10);
+  }
+}
+
+async function holding(table: "order" | "collection", id: string) {
+  const locked = Promise.withResolvers<null>();
+  const release = Promise.withResolvers<null>();
+  const held = db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR NO KEY UPDATE`,
+    );
+    locked.resolve(null);
+    await release.promise;
+  });
+  await locked.promise;
+  return async () => {
+    release.resolve(null);
+    await held;
+  };
+}
+
+const today = "?today=2026-06-15";
+const OTHER_WRITES = {
+  "an Order fill": () =>
+    send("PUT", `/orders/fill${today}`, {
+      orderIds: ["order-3", "order-2", "order-1"],
+      fill: { field: "shop", value: "AmiAmi" },
+    }),
+  "an Order edit": () =>
+    send("PUT", `/orders/order-2${today}`, { order: { shop: "X" }, cascadeOptions: ["shop"] }),
+  "a merge": () =>
+    send("POST", "/orders/merge", { orderIds: ["order-3", "order-2"], newOrder: NEW_ORDER }),
+  "a delete": () => send("DELETE", "/orders", { orderIds: ["order-3", "order-2"] }),
+  "another Order move": () => move(["order-3"], "order-1", "before"),
+  "an item fill": () =>
+    send("PUT", `/collection/fill${today}`, {
+      ids: ["e", "c", "b"],
+      fill: { field: "notes", value: "Checked" },
+    }),
+  "an item delete": () => send("DELETE", "/orders/items", { collectionIds: ["c", "b"] }),
+  "a move of items to another Order": () =>
+    send("PUT", "/orders/move-items", { targetOrderId: "order-2", collectionIds: ["c", "b"] }),
+  "a Collection move": () => send("PUT", "/collection/order", moveOf(["d"], ["a", "before"])),
+  "another move of its items": () => moveItems("order-1", ["c"], "a", "before"),
+};
+const MOVES = {
+  "an Order move": () => move(["order-4"], "order-1", "after"),
+  "a move of an Order's items": () => moveItems("order-1", ["d"], "a", "after"),
+};
+const HELD = [
+  ["order", "order-2"],
+  ["collection", "b"],
+] as const;
+const meetings = Object.entries(MOVES).flatMap(([moveName, startMove]) =>
+  Object.entries(OTHER_WRITES).flatMap(([otherName, startOther]) =>
+    HELD.flatMap(([table, id]) => [
+      [moveName, otherName, table, id, startMove, startOther] as const,
+      [otherName, moveName, table, id, startOther, startMove] as const,
+    ]),
+  ),
+);
+
+describe("two writes at once both finish when they meet at a held row", () => {
+  test.each(meetings)(
+    "%s, then %s, at the %s %s",
+    async (_first, _second, table, id, ...starts) => {
+      const [startFirst, startSecond] = starts;
+      const release = await holding(table, id);
+      const first = startFirst();
+      await Promise.race([waitForLockWaits(1), first]);
+      const second = startSecond();
+      await Promise.race([waitForLockWaits(2), first, second]);
+      await release();
+
+      const [{ status: firstStatus }, { status: secondStatus }] = await Promise.all([
+        first,
+        second,
+      ]);
+      expect(firstStatus).toBe(200);
+      // The first write may have taken an Order or an item that the second one names.
+      expect([200, 404]).toContain(secondStatus);
+    },
+  );
+});
+
+test("two moves made at once both stay", async () => {
+  const release = await holding("order", "order-2");
+  const first = move(["order-4"], "order-1", "before");
+  await waitForLockWaits(1);
+  const second = move(["order-3"], "order-1", "after");
+  await waitForLockWaits(2);
+  await release();
+
+  expect(await Promise.all([first, second])).toEqual([MOVED, MOVED]);
+  expect(await listed()).toEqual(["order-4", "order-1", "order-3", "order-2"]);
+});

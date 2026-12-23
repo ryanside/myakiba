@@ -1,13 +1,11 @@
 import * as z from "zod";
 import { WRITE_LIMITS } from "./write-limits";
 
-export const MAX_POSITION_MOVE_SIZE = 500;
-
-export const positionOrderInputSchema = z.object({
+export const positionOrderInputSchema = z.strictObject({
   movedIds: z
     .array(z.string().trim().min(1).max(WRITE_LIMITS.id))
     .min(1)
-    .max(MAX_POSITION_MOVE_SIZE)
+    .max(WRITE_LIMITS.ids)
     .refine((movedIds) => new Set(movedIds).size === movedIds.length, {
       error: "Moved IDs must be unique",
     }),

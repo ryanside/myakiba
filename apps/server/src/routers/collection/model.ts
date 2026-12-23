@@ -16,7 +16,7 @@ const commaSeparatedConditionArray = createCommaSeparatedEnumArraySchema(CONDITI
 const commaSeparatedCategoryArray = createCommaSeparatedEnumArraySchema(CATEGORIES);
 
 export const collectionQuerySchema = collectionSearchSchema.extend({
-  ...pageFields(collectionSearchSortSchema, "createdAt"),
+  ...pageFields(collectionSearchSortSchema, "manual"),
   shop: commaSeparatedStringArraySchema,
   shipMethod: commaSeparatedShipMethodArray,
   relCurrency: commaSeparatedStringArraySchema,
