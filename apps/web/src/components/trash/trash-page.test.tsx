@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { onlineManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
 import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
@@ -69,6 +70,7 @@ beforeEach(() => {
   server.failReads = false;
   queryClient = createQueryClient();
   stubFetch(async (request) => {
+    if (!onlineManager.isOnline()) throw new TypeError("Failed to fetch");
     const { pathname } = new URL(request.url);
     if (request.method === "GET") {
       if (pathname === "/api/trash") {
@@ -214,6 +216,28 @@ test("Empty Trash asks first, then leaves the page empty", async () => {
   expect(server.writes).toEqual([{ all: true }]);
   expect(screen.queryByRole("button", { name: "Empty Trash" })).toBeNull();
   await waitFor(() => expect(focused()).toBe("main-content"));
+});
+
+test.each([
+  ["Empty Trash", "Empty Trash", "Couldn't empty Trash"],
+  ["Delete Miku forever", "Delete forever", "Couldn't delete"],
+])("%s fails at once offline, and never goes out later", async (opens, confirms, failed) => {
+  const user = await openPage("/trash");
+  await screen.findByText("Miku");
+  await user.click(button(opens));
+  const asked = await screen.findByRole("dialog");
+  onlineManager.setOnline(false);
+  try {
+    await user.click(within(asked).getByRole("button", { name: confirms }));
+    await screen.findByText(failed);
+  } finally {
+    await act(async () => onlineManager.setOnline(true));
+  }
+  await act(() => Bun.sleep(100));
+
+  expect(server.writes).toEqual([]);
+  // The dialog still open hides the page behind it.
+  expect(screen.getAllByRole("listitem", { hidden: true })).toHaveLength(3);
 });
 
 test("a page that did not load says so and offers nothing to empty", async () => {

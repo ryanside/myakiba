@@ -37,6 +37,7 @@ const { Dialog, DialogContent, DialogTitle } = await import("@/components/ui/dia
 const { toast, Toaster } = await import("@/components/ui/toast");
 const { useResourceMutation } = await import("@/data/client");
 const { deleteListsCommand } = await import("@/data/resources/lists");
+const { purgeTrashCommand } = await import("@/data/resources/trash");
 const { forgetDeletions } = await import("@/data/undo");
 
 const other = signedInSession({
@@ -58,6 +59,7 @@ let dashboardMounts = 0;
 
 function Dashboard() {
   const { run } = useResourceMutation(deleteListsCommand);
+  const { run: purge } = useResourceMutation(purgeTrashCommand);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
     dashboardMounts += 1;
@@ -66,6 +68,12 @@ function Dashboard() {
     <>
       <button type="button" onClick={() => run(["list-1"])}>
         Delete
+      </button>
+      <button type="button" onClick={() => purge({ all: true })}>
+        Empty Trash
+      </button>
+      <button type="button" onClick={() => purge({ ids: ["t-1", "t-2"] })}>
+        Delete forever
       </button>
       <button type="button" onClick={() => setEditing(true)}>
         Edit
@@ -79,12 +87,13 @@ function Dashboard() {
   );
 }
 
-/** Opens the app the way it starts, signed in, on a page that can delete one List. */
+/** Opens the app the way it starts, signed in, on a page that can delete one List or empty Trash. */
 async function openApp() {
   let account: ReturnType<typeof signedInSession> | null = signedInSession();
   answerAuth(() => Response.json(account));
   const writes: string[] = [];
   stubFetch((request) => {
+    if (!onlineManager.isOnline()) throw new TypeError("Failed to fetch");
     if (request.method === "GET") return Response.json({ items: [], totalCount: 0 });
     const { pathname } = new URL(request.url);
     writes.push(`${request.method} ${pathname}`);
@@ -189,7 +198,7 @@ test("a dialog is gone once its account signs out", async () => {
   expect(screen.queryByRole("dialog", { name: "Edit List" })).toBeNull();
 });
 
-test("a delete still waiting for the network never goes out as another account", async () => {
+test("a delete still waiting for the network is dropped once the tab hears of another account", async () => {
   const { writes, signInAsAnother } = await openApp();
   onlineManager.setOnline(false);
   try {
@@ -203,3 +212,24 @@ test("a delete still waiting for the network never goes out as another account",
   await act(() => Bun.sleep(100));
   expect(writes).toEqual([]);
 });
+
+test.each([
+  ["Empty Trash", "Couldn't empty Trash"],
+  ["Delete forever", "Couldn't delete"],
+])(
+  "%s confirmed offline never goes out as the account that signed in elsewhere",
+  async (name, failed) => {
+    const { writes, signInAsAnother } = await openApp();
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await screen.findByText(failed);
+    } finally {
+      // The network is back before this tab reads the session again.
+      await act(async () => onlineManager.setOnline(true));
+    }
+    await signInAsAnother();
+    await act(() => Bun.sleep(100));
+    expect(writes).toEqual([]);
+  },
+);

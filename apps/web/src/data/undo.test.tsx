@@ -556,6 +556,33 @@ test("a second Undo of what stayed counts only what that one brought back", asyn
   await toastSaying("Restored", "1 List");
 });
 
+test("the notice of a partial Undo stays until a retry brings the rest back", async () => {
+  const { remove, undoKey } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+  const leaves = (title: string) => () =>
+    Response.json({ ...ALL_BACK, left: [{ id: title, title, reason: "orderGone" }] });
+  server.onRestore = leaves("Rin");
+  await undoKey();
+  await screen.findByText(/Rin: Its order is gone/u);
+
+  server.onRestore = () => new Response("Not now", { status: 409 });
+  await undoKey();
+  await screen.findByText("Couldn't restore");
+  await settled();
+  expect(screen.queryByText(/Rin: Its order is gone/u)).not.toBeNull();
+
+  server.onRestore = leaves("Len");
+  await undoKey();
+  await screen.findByText(/Len: Its order is gone/u);
+  await waitFor(() => expect(screen.queryByText(/Rin: Its order is gone/u)).toBeNull());
+
+  server.onRestore = () => Response.json(ALL_BACK);
+  await undoKey();
+  await toastSaying("Restored", "Miku");
+  await waitFor(() => expect(screen.queryByText("Not fully restored")).toBeNull());
+});
+
 test("an Undo of items that all stayed in other orders never says one came back", async () => {
   const { user, undoKey } = renderScreen();
   server.onDelete = () => deleted("items", { count: 2, trashed: 0, title: null });
