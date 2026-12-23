@@ -14,6 +14,9 @@ import type { Wordmark } from "./footer/wordmark";
 /** How much less the rays fade the way across than the way down, so the fade lies flat. */
 const FLAT = 0.42;
 
+/** How strong the rays still are in the page's bottom corners, so they run off its end. */
+const END = 0.14;
+
 /** The page's own black and white, one channel of it. */
 const PAGE = { light: 255, dark: 10 } as const;
 
@@ -115,7 +118,8 @@ const compose: Compose = (surface, canvas) => {
     }
     const rays = raysFrom(light, letterRuns, letterAt(light.x));
     const near = foot + (height - foot) * 0.12 - light.y;
-    const far = height - light.y;
+    const corner = Math.hypot(Math.max(light.x, width - light.x) * FLAT, height - light.y);
+    const far = near + (corner - near) / (1 - END);
     const strength: Field = (x, y) =>
       1 - (Math.hypot((x - light.x) * FLAT, y + 0.5 - light.y) - near) / (far - near);
     for (let y = foot; y < height; y++) {
