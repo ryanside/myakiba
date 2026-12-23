@@ -25,6 +25,12 @@ const without = (skipped: Partial<typeof NOTHING_SKIPPED>, restored = 1) => ({
 });
 const NOT_IN_TRASH = { status: 404, body: "This is no longer in Trash" };
 const ORDER_GONE = { status: 409, body: "Its order is gone. Restore the order first." };
+const RECORD_GONE = {
+  status: 409,
+  body: "What you removed was deleted too. Restore that first.",
+};
+
+const LATER_ID = "b0000000-0000-4000-8000-000000000001";
 
 const placeOf = async (id: string) => {
   const [row] = await db
@@ -217,6 +223,34 @@ describe("what changed since the delete stays, and the answer says what did not 
     expect(await placeOf("c-owned")).toEqual({ orderId: "order-2", status: "Owned" });
   });
 
+  test("the later Order wins also when both were deleted in one millisecond", async () => {
+    await remove("/orders", { orderIds: ["order-1"] });
+    await move("order-2", "c-owned");
+    await remove("/orders", { orderIds: ["order-2"] });
+    // The earlier delete also comes first by id, the order the rows are read in.
+    await db.execute(sql`UPDATE trash SET
+      id = CASE title WHEN 'AmiAmi preorder' THEN ${RELEASE}::uuid ELSE ${LATER_ID}::uuid END,
+      deleted_at = date_trunc('milliseconds', now()::timestamp)
+        + CASE title WHEN 'AmiAmi preorder' THEN interval '1 us' ELSE interval '2 us' END`);
+
+    await restoreFromPage("AmiAmi preorder", "HLJ preorder");
+
+    expect(await placeOf("c-owned")).toEqual({ orderId: "order-2", status: "Owned" });
+  });
+
+  test("what comes back does not depend on which row is the newer one", async () => {
+    const before = await stored();
+    await remove("/orders", { orderIds: ["order-1"] });
+    await remove("/collection/c-owned");
+    await db
+      .update(trash)
+      .set({ deletedAt: sql`now() - interval '1 day'` })
+      .where(eq(trash.kind, "collectionItem"));
+
+    expect(await restoreFromPage("AmiAmi preorder", "Rin")).toEqual(allBack(2));
+    expect(await stored()).toEqual(before);
+  });
+
   test("an Owned item whose Order is gone comes back outside any Order", async () => {
     const removed = await remove("/collection/c-owned");
     await remove("/orders", { orderIds: ["order-1"] });
@@ -225,17 +259,41 @@ describe("what changed since the delete stays, and the answer says what did not 
     expect(await placeOf("c-owned")).toEqual({ orderId: null, status: "Owned" });
   });
 
-  test("an Ordered item whose Order is gone waits in Trash until its Order is back", async () => {
-    const before = await stored();
-    const removed = await remove("/orders/order-1/items/c-ordered");
-    const wholeOrder = await remove("/orders", { orderIds: ["order-1"] });
+  test("an Owned item whose Order is gone rejoins an earlier one restored with it", async () => {
+    await remove("/orders", { orderIds: ["order-1"] });
+    await move("order-2", "c-owned");
+    await remove("/collection/c-owned");
+    await remove("/orders", { orderIds: ["order-2"] });
 
-    expect(await undo(removed)).toEqual(ORDER_GONE);
-    expect(await placeOf("c-ordered")).toBeUndefined();
+    expect(await restoreFromPage("Rin", "AmiAmi preorder")).toEqual(allBack(2));
+    expect(await placeOf("c-owned")).toEqual({ orderId: "order-1", status: "Owned" });
+  });
 
-    expect(await undo(wholeOrder)).toEqual(allBack(1));
-    expect(await undo(removed)).toEqual(allBack(1));
-    expect(await stored()).toEqual(before);
+  describe.each([
+    ["an Ordered item", "c-ordered", "Miku"],
+    ["a Shipped item", "c-shipped", "Saber"],
+  ])("%s whose Order is gone", (_, id, title) => {
+    test("waits in Trash until its Order is back", async () => {
+      const before = await stored();
+      const removed = await remove(`/orders/order-1/items/${id}`);
+      const wholeOrder = await remove("/orders", { orderIds: ["order-1"] });
+
+      expect(await undo(removed)).toEqual(ORDER_GONE);
+      expect(await placeOf(id)).toBeUndefined();
+
+      expect(await undo(wholeOrder)).toEqual(allBack(1));
+      expect(await undo(removed)).toEqual(allBack(1));
+      expect(await stored()).toEqual(before);
+    });
+
+    test("comes back together with its Order", async () => {
+      const before = await stored();
+      await remove(`/orders/order-1/items/${id}`);
+      await remove("/orders", { orderIds: ["order-1"] });
+
+      expect(await restoreFromPage(title, "AmiAmi preorder")).toEqual(allBack(2));
+      expect(await stored()).toEqual(before);
+    });
   });
 
   test("a removed Owned item whose Order is gone waits for its Order too", async () => {
@@ -247,6 +305,34 @@ describe("what changed since the delete stays, and the answer says what did not 
     await undo(wholeOrder);
     expect(await undo(removed)).toEqual(allBack(1));
     expect(await stored()).toEqual(before);
+  });
+
+  test("a removed Owned item deleted since keeps its Undo until the item is back", async () => {
+    const before = await stored();
+    const removed = await remove("/orders/order-1/items/c-owned");
+    const deleted = await remove("/collection/c-owned");
+
+    expect(await undo(removed)).toEqual(RECORD_GONE);
+
+    expect(await undo(deleted)).toEqual(allBack(1));
+    expect(await undo(removed)).toEqual(allBack(1));
+    expect(await stored()).toEqual(before);
+  });
+
+  test("a removal of two Owned items, one deleted since, brings back the other and keeps the first", async () => {
+    await db.update(collection).set({ status: "Owned" }).where(eq(collection.id, "c-2"));
+    const removed = await remove("/orders/items", { collectionIds: ["c-owned", "c-2"] });
+    const deleted = await remove("/collection/c-owned");
+
+    expect(await undo(removed)).toMatchObject({
+      status: 200,
+      body: { restored: 1, left: [{ title: "Rin", reason: "recordGone" }] },
+    });
+    expect(await placeOf("c-2")).toEqual({ orderId: "order-2", status: "Owned" });
+
+    await undo(deleted);
+    expect(await undo(removed)).toEqual(allBack(1));
+    expect(await placeOf("c-owned")).toEqual({ orderId: "order-1", status: "Owned" });
   });
 
   test("a restore that can bring back only some rows leaves the others in Trash and names them", async () => {
@@ -293,6 +379,26 @@ describe("what changed since the delete stays, and the answer says what did not 
     expect(await inTrash("Asuka")).toBeString();
   });
 
+  test("an Order whose items' Items are all gone comes back empty", async () => {
+    const deleted = await remove("/orders", { orderIds: ["order-2"] });
+    await db.delete(item).where(eq(item.id, "item-2"));
+
+    expect(await undo(deleted)).toEqual(without({ itemsGone: 1 }));
+    expect(await send("GET", "/orders/order-2")).toMatchObject({
+      status: 200,
+      body: { title: "HLJ preorder", itemCount: 0 },
+    });
+    expect(await memberIds("list-2")).toEqual(["m-order-2nd", "m-owned", "m-other-order"]);
+  });
+
+  test("a Collection Item whose List is gone comes back without that place", async () => {
+    const deleted = await remove("/collection/c-loose");
+    await remove("/lists", { listIds: ["list-1"] });
+
+    expect(await undo(deleted)).toEqual(without({ listPlaces: 1 }));
+    expect(await placeOf("c-loose")).toEqual({ orderId: null, status: "Owned" });
+  });
+
   test("a place in a List that is gone is skipped", async () => {
     const deleted = await remove("/orders", { orderIds: ["order-1"] });
     await remove("/lists", { listIds: ["list-1"] });
@@ -309,6 +415,24 @@ describe("what changed since the delete stays, and the answer says what did not 
 
     expect(await undo(list1)).toEqual(allBack(1));
     expect(await undo(order1)).toEqual(allBack(1));
+    expect(await stored()).toEqual(before);
+  });
+
+  test("an Order deleted before a List it was in loses that place when it comes back first", async () => {
+    const order1 = await remove("/orders", { orderIds: ["order-1"] });
+    const list1 = await remove("/lists", { listIds: ["list-1"] });
+
+    expect(await undo(order1)).toEqual(without({ listPlaces: 2 }));
+    expect(await undo(list1)).toEqual(allBack(1));
+    expect(await memberIds("list-1")).toEqual(["m-item", "m-loose"]);
+  });
+
+  test("an Order and a List it was in come back whole when restored together", async () => {
+    const before = await stored();
+    await remove("/orders", { orderIds: ["order-1"] });
+    await remove("/lists", { listIds: ["list-1"] });
+
+    expect(await restoreFromPage("AmiAmi preorder", "Favorites")).toEqual(allBack(2));
     expect(await stored()).toEqual(before);
   });
 
@@ -330,6 +454,18 @@ describe("what changed since the delete stays, and the answer says what did not 
       body: "Its list is gone. Restore the list first.",
     });
     await undo(list1);
+    expect(await undo(members)).toEqual(allBack(1));
+    expect(await stored()).toEqual(before);
+  });
+
+  test("List Members whose records were all deleted since keep their Undo until one is back", async () => {
+    const before = await stored();
+    const members = await remove("/lists/list-1/members", { memberIds: ["m-order", "m-ordered"] });
+    const order1 = await remove("/orders", { orderIds: ["order-1"] });
+
+    expect(await undo(members)).toEqual(RECORD_GONE);
+
+    expect(await undo(order1)).toEqual(allBack(1));
     expect(await undo(members)).toEqual(allBack(1));
     expect(await stored()).toEqual(before);
   });
@@ -450,10 +586,12 @@ describe("Trash", () => {
 
   test("a row past 30 days is gone, and the next delete sweeps it", async () => {
     const old = await remove("/orders", { orderIds: ["order-1"] });
+    const id = await inTrash("AmiAmi preorder");
     await db.update(trash).set({ deletedAt: sql`now() - interval '30 days'` });
 
     expect(await send("GET", "/trash")).toMatchObject({ body: { items: [], totalCount: 0 } });
     expect(await undo(old)).toEqual(NOT_IN_TRASH);
+    expect(await send("DELETE", "/trash", { ids: [id] })).toEqual(NOT_IN_TRASH);
     expect(await trashCount()).toBe(1);
 
     const recent = await remove("/collection/c-loose");
@@ -500,6 +638,19 @@ describe("Trash", () => {
     expect(await undo(order1)).toEqual(NOT_IN_TRASH);
     expect(await send("DELETE", "/trash", { ids: [id] })).toEqual(NOT_IN_TRASH);
     expect(await undo(loose)).toEqual(allBack(1));
+  });
+
+  test("Empty Trash counts no row past 30 days", async () => {
+    await remove("/orders", { orderIds: ["order-1", "order-2"] });
+    await db
+      .update(trash)
+      .set({ deletedAt: sql`now() - interval '31 days'` })
+      .where(eq(trash.title, "AmiAmi preorder"));
+
+    expect(await send("DELETE", "/trash", { all: true })).toEqual({
+      status: 200,
+      body: { count: 1 },
+    });
   });
 
   test("Empty Trash deletes all it shows and keeps the Undo of a removal", async () => {

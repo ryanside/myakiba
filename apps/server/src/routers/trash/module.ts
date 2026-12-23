@@ -10,7 +10,7 @@ import { restoreRows } from "@/lib/trash/restore";
 import { stillInTrash } from "@/lib/trash/trash";
 
 const shownTo = (userId: string) =>
-  and(eq(trash.userId, userId), inArray(trash.kind, SHOWN_TRASH_KINDS));
+  and(eq(trash.userId, userId), inArray(trash.kind, SHOWN_TRASH_KINDS), stillInTrash);
 
 /** An Order's items include the Owned ones it only let go. */
 const itemCount = sql<number | null>`CASE ${trash.kind}
@@ -32,11 +32,7 @@ export const Trash = {
       const page = await paginateBy(scope, input, {
         select,
         rows: (fields: typeof select) =>
-          scope.tx
-            .select(fields)
-            .from(trash)
-            .where(and(shownTo(scope.viewer.userId), stillInTrash))
-            .$dynamic(),
+          scope.tx.select(fields).from(trash).where(shownTo(scope.viewer.userId)).$dynamic(),
         orderBy: [
           [trash.deletedAt, "desc"],
           [trash.id, "desc"],

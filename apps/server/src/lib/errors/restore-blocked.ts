@@ -5,6 +5,7 @@ const REASON_MESSAGE = {
   orderGone: "Its order is gone. Restore the order first.",
   itemGone: "Its item is no longer in your item database.",
   listGone: "Its list is gone. Restore the list first.",
+  recordGone: "What you removed was deleted too. Restore that first.",
   unreadable: "This can't be restored.",
 } as const satisfies Record<TrashReason, string>;
 

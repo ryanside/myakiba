@@ -405,7 +405,10 @@ export const trash = pgTable(
     orderId: text("order_id"),
     version: integer("version").notNull(),
     snapshot: jsonb("snapshot").$type<unknown>().notNull(),
-    deletedAt: timestamp("deleted_at").notNull().defaultNow(),
+    /** Not `now()`, the transaction's start, since a delete that waits for another takes effect after it. */
+    deletedAt: timestamp("deleted_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (t) => [
     index("trash_user_id_batch_id_idx").on(t.userId, t.batchId),

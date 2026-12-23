@@ -405,6 +405,7 @@ void (true satisfies Equal<
           | "Its order is gone. Restore the order first."
           | "Its item is no longer in your item database."
           | "Its list is gone. Restore the list first."
+          | "What you removed was deleted too. Restore that first."
           | "This can't be restored."
         >
       | S<500, "Failed to restore">;

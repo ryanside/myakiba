@@ -26,7 +26,8 @@ export type PurgeBody = z.infer<typeof purgeBodySchema>;
 /** What every delete answers. `count` is how many records it deleted or took out. */
 export type Deleted = { readonly batchId: string; readonly count: number };
 
-export type TrashReason = "orderGone" | "itemGone" | "listGone" | "unreadable";
+/** `recordGone` is a removal whose Order Item, or every record it took out of a List, was deleted since. */
+export type TrashReason = "orderGone" | "itemGone" | "listGone" | "recordGone" | "unreadable";
 
 /** Every row asked for is in exactly one of `restored`, `left` and `missing`. */
 export type Restored = {

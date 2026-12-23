@@ -3,9 +3,9 @@ import path from "node:path";
 import { eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import * as z from "zod";
 import { collection, item } from "@myakiba/db/schema/figure";
-import { trashApp } from "../../../test/trash";
+import { NOTHING_SKIPPED, trashApp } from "../../../test/trash";
 
-const { db, send, remove, undo, stored, seed } = await trashApp();
+const { db, send, remove, undo, restoreFromPage, stored, seed } = await trashApp();
 
 const MFC_ID = 98_777;
 const page = await Bun.file(
@@ -425,5 +425,40 @@ describe("a write acts only on the rows it locked, also when an Undo brings one 
 
     expect(await renamed).toEqual({ status: 200, body: { collectionItems: 1, orders: 0 } });
     expect(await stored()).toMatchObject({ orders });
+  });
+});
+
+describe("the later of two deletes is the one that waited for the other", () => {
+  test("an Owned item moved into an Order goes back into it, though that delete began first", async () => {
+    await reset();
+    const release = await holding(order2);
+    const moved = start(moveItems);
+    await waitForLockWaits(1, () => false);
+    const second = start(() => send("DELETE", "/orders", { orderIds: ["order-2"] }));
+    await waitForLockWaits(2, () => false);
+    await oneOrder();
+    await release();
+    expect(await Promise.all([moved.status, second.status])).toEqual([200, 200]);
+
+    await restoreFromPage("AmiAmi preorder", "HLJ preorder");
+
+    expect(await itemsOutside(["order-2"])).not.toContain("c-owned");
+  });
+
+  test("an Owned item its Order let go of while the delete of it waited comes back whole", async () => {
+    await reset();
+    const before = await stored();
+    const release = await holding({ table: "collection", id: "c-loose" });
+    const items = start(() => send("DELETE", "/collection", { ids: ["c-loose", "c-owned"] }));
+    await waitForLockWaits(1, () => false);
+    await oneOrder();
+    await release();
+    expect(await items.status).toBe(200);
+
+    expect(await restoreFromPage("AmiAmi preorder", "Rin", "Asuka")).toMatchObject({
+      status: 200,
+      body: { restored: 3, skipped: NOTHING_SKIPPED },
+    });
+    expect(await stored()).toEqual(before);
   });
 });

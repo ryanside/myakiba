@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { Result } from "better-result";
 import type { RestoreBody, Restored, TrashReason } from "@myakiba/contracts/trash/schema";
@@ -26,6 +26,9 @@ const present = (ids: Iterable<string | null>) =>
   [...new Set(ids)].filter((id): id is string => id !== null);
 
 const timestampOf = (text: string) => sql`${text}::timestamp`;
+
+/** When the delete took effect, in microseconds, which a JavaScript Date drops. */
+const deletedMicros = sql`extract(epoch from ${trash.deletedAt}) * 1000000`.mapWith(Number);
 
 function membersOf(record: TrashRecord): readonly ListMemberRow[] {
   return record.kind === "detachedItem" ? [] : record.snapshot.members;
@@ -119,7 +122,11 @@ async function lockTargets(tx: Tx, userId: string, records: readonly TrashRecord
 
 type Targets = Awaited<ReturnType<typeof lockTargets>>;
 
-/** Decides what comes back and what does not. `records` run newest first, so the latest delete wins. */
+/**
+ * Decides what comes back and what does not: first the records, then which items rejoin an Order,
+ * then the List places, since each step depends on all of the one before. `records` run newest
+ * first, so the latest delete of an item decides which Order it rejoins.
+ */
 function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targets) {
   const orders = records.flatMap((r) => (r.kind === "order" ? [r.snapshot.order] : []));
   const lists = records.flatMap((r) => (r.kind === "list" ? [r.snapshot.list] : []));
@@ -130,8 +137,8 @@ function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targ
   const rejoins = new Map<string, string>();
   /** Items that go into another Order than the one they left, which is a move into it. */
   const moved: string[] = [];
-  const places: ListMemberRow[] = [];
-  const left: { readonly record: R; readonly reason: TrashReason }[] = [];
+  const orderless: string[] = [];
+  const left = new Map<R, TrashReason>();
   const skipped = {
     itemsInAnotherOrder: 0,
     itemsGone: 0,
@@ -146,6 +153,29 @@ function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targ
     if (!releaseIsLive) skipped.releasesGone += 1;
     items.set(row.id, { ...row, orderId, releaseId: releaseIsLive ? row.releaseId : null });
   };
+  for (const record of records) {
+    if (record.kind === "order") {
+      for (const row of record.snapshot.items) {
+        if (targets.items.has(row.itemId)) bringBack(row, record.snapshot.order.id);
+        else skipped.itemsGone += 1;
+      }
+    }
+    if (record.kind === "collectionItem") {
+      const row = record.snapshot.item;
+      const orderIsLive = record.orderId !== null && liveOrders.has(record.orderId);
+      const orderIsGone = record.orderId !== null && !orderIsLive;
+      if (!targets.items.has(row.itemId)) left.set(record, "itemGone");
+      // Outside an Order a Collection Item is always Owned.
+      else if (orderIsGone && row.status !== "Owned") left.set(record, "orderGone");
+      else {
+        if (orderIsGone) orderless.push(row.id);
+        if (orderIsLive && record.orderId !== row.orderId) moved.push(row.id);
+        bringBack(row, orderIsLive ? record.orderId : null);
+      }
+    }
+  }
+
+  const itemIsLive = (id: string) => items.has(id) || targets.orderOfCollectionItem.has(id);
   const rejoin = (id: string, orderId: string, leftOrderId = orderId) => {
     const back = items.get(id);
     const current =
@@ -156,70 +186,38 @@ function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targ
       return;
     }
     if (back) items.set(id, { ...back, orderId });
-    else if (targets.orderOfCollectionItem.has(id)) rejoins.set(id, orderId);
-    else {
-      skipped.itemsGone += 1;
-      return;
-    }
+    else rejoins.set(id, orderId);
     if (orderId !== leftOrderId) moved.push(id);
   };
-
   for (const record of records) {
-    switch (record.kind) {
-      case "order": {
-        const { order: restored, items: deleted, detached } = record.snapshot;
-        for (const row of deleted) {
-          if (targets.items.has(row.itemId)) bringBack(row, restored.id);
-          else skipped.itemsGone += 1;
-        }
-        for (const { id } of detached) rejoin(id, restored.id);
-        break;
+    if (record.kind === "order") {
+      for (const { id } of record.snapshot.detached) {
+        if (itemIsLive(id)) rejoin(id, record.snapshot.order.id);
+        else skipped.itemsGone += 1;
       }
-      case "collectionItem": {
-        const row = record.snapshot.item;
-        const orderIsLive = record.orderId !== null && liveOrders.has(record.orderId);
-        if (!targets.items.has(row.itemId)) {
-          left.push({ record, reason: "itemGone" });
-          continue;
-        }
-        // Outside an Order a Collection Item is always Owned.
-        if (record.orderId !== null && !orderIsLive && row.status !== "Owned") {
-          left.push({ record, reason: "orderGone" });
-          continue;
-        }
-        if (record.orderId !== null && !orderIsLive) skipped.ordersGone += 1;
-        if (orderIsLive && record.orderId !== row.orderId) moved.push(row.id);
-        bringBack(row, orderIsLive ? record.orderId : null);
-        break;
-      }
-      case "detachedItem": {
-        if (record.orderId === null || !liveOrders.has(record.orderId)) {
-          left.push({ record, reason: "orderGone" });
-          continue;
-        }
-        rejoin(record.snapshot.id, record.orderId, record.snapshot.orderId);
-        break;
-      }
-      case "listMembers":
-        if (!record.snapshot.members.some(({ listId }) => liveLists.has(listId))) {
-          left.push({ record, reason: "listGone" });
-          continue;
-        }
-        break;
-      case "list":
-        break;
     }
-    places.push(...membersOf(record));
+    if (record.kind === "detachedItem") {
+      const { id, orderId: leftOrderId } = record.snapshot;
+      if (record.orderId === null || !liveOrders.has(record.orderId)) left.set(record, "orderGone");
+      else if (itemIsLive(id)) rejoin(id, record.orderId, leftOrderId);
+      else left.set(record, "recordGone");
+    }
   }
 
-  const members = places.filter(
-    ({ listId, itemId, collectionId, orderId }) =>
-      liveLists.has(listId) &&
-      ((itemId !== null && targets.items.has(itemId)) ||
-        (orderId !== null && liveOrders.has(orderId)) ||
-        (collectionId !== null &&
-          (items.has(collectionId) || targets.orderOfCollectionItem.has(collectionId)))),
-  );
+  skipped.ordersGone = orderless.filter((id) => items.get(id)?.orderId === null).length;
+
+  const recordIsLive = ({ itemId, collectionId, orderId }: ListMemberRow) =>
+    (itemId !== null && targets.items.has(itemId)) ||
+    (orderId !== null && liveOrders.has(orderId)) ||
+    (collectionId !== null && itemIsLive(collectionId));
+  for (const record of records) {
+    if (record.kind !== "listMembers") continue;
+    const { members } = record.snapshot;
+    if (!members.some(({ listId }) => liveLists.has(listId))) left.set(record, "listGone");
+    else if (!members.some(recordIsLive)) left.set(record, "recordGone");
+  }
+  const places = records.filter((record) => !left.has(record)).flatMap(membersOf);
+  const members = places.filter((place) => liveLists.has(place.listId) && recordIsLive(place));
   skipped.listPlaces = places.length - members.length;
   return { orders, lists, items: [...items.values()], rejoins, moved, members, left, skipped };
 }
@@ -237,7 +235,7 @@ export async function restoreRows(
   const asked: SQL =
     "batchId" in which ? eq(trash.batchId, which.batchId) : inArray(trash.id, which.ids);
   const rows = await tx
-    .select()
+    .select({ ...getTableColumns(trash), deletedMicros })
     .from(trash)
     .where(and(eq(trash.userId, userId), asked, stillInTrash))
     .orderBy(asc(trash.id))
@@ -246,14 +244,17 @@ export async function restoreRows(
 
   const unreadable: { readonly record: (typeof rows)[number]; readonly reason: TrashReason }[] = [];
   const records = rows
-    .toSorted((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime())
+    .toSorted((a, b) => b.deletedMicros - a.deletedMicros)
     .flatMap((row) => {
       const record = readTrashRow(row);
       if (!record) unreadable.push({ record: row, reason: "unreadable" });
       return record ? [record] : [];
     });
   const plan = planRestore(records, await lockTargets(tx, userId, records));
-  const left = [...unreadable, ...plan.left];
+  const left = [
+    ...unreadable,
+    ...Array.from(plan.left, ([record, reason]) => ({ record, reason })),
+  ];
   const [blocked] = left;
   if (blocked && left.length === rows.length) {
     return Result.err(new RestoreBlocked({ reason: blocked.reason }));
