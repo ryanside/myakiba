@@ -244,6 +244,18 @@
   opacity: 1 !important;
 }
 
+/* The app's dark blue bars nearly vanish on a black page, so here they are a lighter blue and fade less
+   towards the foot. */
+.dark .home-booth .mk-expenses-presets {
+  & [data-bar] {
+    --chart-1: var(--color-blue-400);
+  }
+
+  & :has(> * > [data-bar]) {
+    mask-image: linear-gradient(to bottom, #000 20%, transparent 160%);
+  }
+}
+
 /* On a phone this demo keeps the layout it has on a computer, and the tile's right edge cuts it. */
 @media (width < 640px) {
   .home-crop {
