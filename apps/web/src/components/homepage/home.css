@@ -37,17 +37,17 @@
 }
 
 .home-hero-words {
-  padding-top: 7rem;
+  padding-top: 6rem;
 }
 
 .home-hero-wall {
   order: 1;
-  margin-top: 2rem;
+  margin-top: 1.25rem;
 }
 
 .home-hero-app {
   order: 2;
-  margin-top: 0.75rem;
+  margin-top: 0.25rem;
 }
 
 /* On a tablet a shelf starts at the page's left edge and runs off the right of the screen.
