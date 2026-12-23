@@ -111,7 +111,7 @@ function openedFromLink(): string[] {
 
 export default function FAQsSection() {
   return (
-    <Section id="faqs" title="Questions">
+    <Section id="faqs" title="Questions.">
       <Accordion defaultValue={openedFromLink()}>
         {FAQ_ITEMS.map((item) => (
           <AccordionItem key={item.id} id={item.id} value={item.id} className="scroll-mt-16">
