@@ -1,6 +1,10 @@
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Order } from "@myakiba/contracts/orders/types";
 
 const ORDER_COUNT = 2000;
+const ITEM_COUNT = 2000;
+/** An Order of 1,000 items, one of 3, and 2 in every other. */
+const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
 const IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="60" fill="teal"/></svg>')}`;
 
 const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
@@ -22,11 +26,70 @@ const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
   tariffs: 0,
   miscFees: 0,
   notes: "",
-  itemCount: 2,
+  itemCount: itemCountOf(index),
   images: index % 4 === 0 ? [] : [IMAGE],
   createdAt: "2026-01-05T00:00:00.000Z",
   updatedAt: "2026-01-05T00:00:00.000Z",
 }));
+
+const itemAt = (
+  index: number,
+  {
+    id,
+    orderId,
+    title,
+  }: { readonly id: string; readonly orderId: string | null; readonly title: string },
+): CollectionItem => ({
+  id,
+  orderId,
+  orderTitle: orderId,
+  itemId: `item-${index}`,
+  itemExternalId: 100 + index,
+  itemTitle: title,
+  itemImage: index % 4 === 0 ? null : IMAGE,
+  itemCategory: "Prepainted",
+  itemScale: "1/7",
+  releaseId: null,
+  releaseDate: null,
+  releasePrice: null,
+  releaseType: null,
+  releaseCurrency: null,
+  releaseBarcode: null,
+  status: orderId === null ? "Owned" : "Ordered",
+  price: 4500 + index,
+  count: 1,
+  shop: "AmiAmi",
+  orderDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "n/a",
+  condition: "New",
+  score: "0",
+  tags: [],
+  notes: "",
+  createdAt: "2026-01-05T00:00:00.000Z",
+  updatedAt: "2026-01-05T00:00:00.000Z",
+});
+const collection = Array.from({ length: ITEM_COUNT }, (_, index) =>
+  itemAt(index, {
+    id: `co-${index}`,
+    orderId: null,
+    title: `Item ${String(index).padStart(4, "0")}`,
+  }),
+);
+const orderItems = new Map(
+  orders.map(({ orderId, itemCount }) => [
+    orderId,
+    Array.from({ length: itemCount }, (_, index) =>
+      itemAt(index, {
+        id: `${orderId}-item-${index}`,
+        orderId,
+        title: `Item ${index} of ${orderId}`,
+      }),
+    ),
+  ]),
+);
 
 /** Every request the page made, as its method and path with its query. */
 export const requests: string[] = [];
@@ -39,83 +102,94 @@ declare global {
   }
 }
 
-const rowIds = (url: URL): string[] =>
-  url.searchParams.getAll("ids").flatMap((ids) => ids.split(","));
+const NO_TOTALS = {
+  totalSpent: 0,
+  activeOrders: 0,
+  unpaidCosts: 0,
+  totalValue: 0,
+  paidItemCount: 0,
+  totalItemsThisMonth: 0,
+};
 
-function answer(url: URL, change: Partial<Order> | undefined): Response {
-  const byId = new Map(orders.map((order) => [order.orderId, order]));
-  if (url.pathname === "/api/orders/ids") {
-    const search = url.searchParams.get("search") ?? "";
-    const matches = orders.filter((order) => order.title.includes(search));
-    if (url.searchParams.get("sort") === "title") {
-      const direction = url.searchParams.get("order") === "asc" ? 1 : -1;
-      matches.sort((a, b) => direction * a.title.localeCompare(b.title));
-    }
-    return Response.json({
-      ids: matches.map((order) => order.orderId),
-      head: matches.slice(0, 50),
-      totalCount: matches.length,
-      totalSpent: 0,
-      activeOrders: 0,
-      unpaidCosts: 0,
-    });
-  }
-  if (url.pathname === "/api/orders/rows") {
-    const ids = rowIds(url);
+type Listed = { readonly id: string; readonly title: string; readonly price: number };
+const asListed = ({ id, itemTitle, price }: CollectionItem): Listed => ({
+  id,
+  title: itemTitle,
+  price,
+});
+const orderAsListed = ({ orderId, title, total }: Order): Listed => ({
+  id: orderId,
+  title,
+  price: total,
+});
+
+/** Answers a list's id read, its rows read or a page of it. */
+function answerList<Row extends object>(
+  url: URL,
+  rows: readonly Row[],
+  listed: (row: Row) => Listed,
+): Response {
+  const search = url.searchParams;
+  if (url.pathname.endsWith("/rows")) {
+    const byId = new Map(rows.map((row) => [listed(row).id, row]));
+    const ids = search.getAll("ids").flatMap((id) => id.split(","));
     return Response.json(ids.flatMap((id) => byId.get(id) ?? []));
   }
-  const [, id = "", rest] = /^\/api\/orders\/([^/]+)(\/items)?$/u.exec(url.pathname) ?? [];
-  const order = byId.get(id);
-  if (rest) {
-    const items = Array.from({ length: 2 }, (_, index) => ({
-      id: `${id}-item-${index}`,
-      orderId: id,
-      itemId: `item-${index}`,
-      itemExternalId: 100 + index,
-      releaseId: null,
-      status: "Ordered",
-      itemTitle: `Item ${index} of ${id}`,
-      itemImage: null,
-      itemCategory: "Prepainted",
-      price: 4500,
-      count: 1,
-      shop: "",
-      orderDate: null,
-      paymentDate: null,
-      shippingDate: null,
-      collectionDate: null,
-      shippingMethod: "n/a",
-      soldFor: null,
-      soldDate: null,
-      condition: "New",
-      score: "0",
-      tags: [],
-      notes: "",
-      releaseDate: null,
-    }));
-    return Response.json({ items, totalCount: items.length });
-  }
-  if (order && change) {
-    order.total += (change.shippingFee ?? order.shippingFee) - order.shippingFee;
-    Object.assign(order, change);
-    return new Response("Order updated successfully");
-  }
-  if (order) return Response.json(order);
-  return Response.json({ shops: [], tags: [], scales: [] });
+  const matches = rows.filter((row) => listed(row).title.includes(search.get("search") ?? ""));
+  const direction = search.get("order") === "asc" ? 1 : -1;
+  const sort = search.get("sort");
+  if (sort === "title")
+    matches.sort((a, b) => direction * listed(a).title.localeCompare(listed(b).title));
+  if (sort === "price") matches.sort((a, b) => direction * (listed(a).price - listed(b).price));
+  const totalCount = matches.length;
+  if (!url.pathname.endsWith("/ids")) return Response.json({ items: matches, totalCount });
+  return Response.json({
+    ids: matches.map((row) => listed(row).id),
+    head: matches.slice(0, 50),
+    totalCount,
+    ...NO_TOTALS,
+  });
 }
 
-/** Answers the page's requests from 2,000 Orders held in memory. */
-export function serveOrders(): void {
+type Change = Partial<CollectionItem> & { readonly order?: Partial<Order> };
+
+function answer(url: URL, change: Change | undefined): Response {
+  const [, resource, id = "", items] =
+    /^\/api\/(orders|collection)\/([^/]+)(\/items)?/u.exec(url.pathname) ?? [];
+  const isList = id === "ids" || id === "rows";
+  if (resource === "collection") {
+    if (isList) return answerList(url, collection, asListed);
+    const item = [collection, ...orderItems.values()].flat().find((each) => each.id === id);
+    if (item) Object.assign(item, change);
+    return new Response("Collection item updated successfully");
+  }
+  if (resource === "orders" && !url.pathname.endsWith("/item-releases")) {
+    if (isList) return answerList(url, orders, orderAsListed);
+    const order = orders.find((each) => each.orderId === id);
+    if (items) return answerList(url, orderItems.get(id) ?? [], asListed);
+    if (order && change?.order) {
+      order.total += (change.order.shippingFee ?? order.shippingFee) - order.shippingFee;
+      Object.assign(order, change.order);
+      return new Response("Order updated successfully");
+    }
+    if (order) return Response.json(order);
+  }
+  if (resource === "orders") return Response.json([]);
+  return Response.json({ shops: [], tags: [], scales: [], lists: [] });
+}
+
+/** Answers the page's requests from 2,000 Orders and 2,000 Collection Items held in memory. */
+export function serveLists(): void {
   window.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       const url = new URL(request.url);
       requests.push(`${request.method} ${url.pathname}${url.search}`);
-      const body = request.method === "PUT" ? await request.json() : undefined;
+      const change = request.method === "PUT" ? await request.json() : undefined;
       await new Promise((resolve) => {
         setTimeout(resolve, window.latency);
       });
-      return answer(url, body?.order);
+      return answer(url, change);
     },
     { preconnect: () => {} },
   );
