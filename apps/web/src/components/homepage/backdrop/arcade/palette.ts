@@ -1,5 +1,3 @@
-import { hex } from "../crossing/sprite";
-
 /** Greys for the machines. Colour belongs to screens, buttons, the seat and the signs. */
 export type Palette = {
   readonly dark: boolean;
@@ -30,9 +28,3 @@ const DARK: Palette = {
 };
 
 export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);
-
-export function mix(from: string, to: string, share: number): string {
-  const [a, b] = [hex(from), hex(to)];
-  const at = (i: 0 | 1 | 2) => Math.round(a[i] + (b[i] - a[i]) * share);
-  return `#${[at(0), at(1), at(2)].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-}

@@ -27,11 +27,13 @@ export type Places = {
 };
 
 /** The sign stands under the app window's right side, and the train midway from there to its left.
-    On a narrow page the train keeps clear of the sign and its rear runs off the page. */
+    On a page too narrow for both, a good part of the train's rear runs off the page. */
 export function placeStation(width: number, left: number, right: number): Places {
   const sign = right - SIGN;
+  const clear = sign - APART - LENGTH;
   const middle = Math.round((left + sign - LENGTH) / 2);
-  return { width, sign, stop: Math.min(middle, sign - APART - LENGTH) };
+  const cut = Math.round(-LENGTH / 4);
+  return { width, sign, stop: Math.min(clear, clear < APART ? cut : middle) };
 }
 
 /** Everything that stays: the platform's edge, its yellow line, the sign and the one who waits. */
