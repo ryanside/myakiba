@@ -9,10 +9,6 @@ export const VARIANTS = {
     { key: "screen", short: "Screen", name: "8 · Screen close-up" },
     { key: "bands", short: "Bands", name: "9 · Flat bands" },
   ],
-  hero: [
-    { key: "a", short: "A", name: "A · Street corner" },
-    { key: "d", short: "D", name: "D · Baseline, finished" },
-  ],
 } as const;
 
 export type VariantKind = keyof typeof VARIANTS;

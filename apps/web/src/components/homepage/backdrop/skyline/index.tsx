@@ -10,9 +10,8 @@ import { createDay, createNight } from "./paint";
 import type { Day } from "./paint";
 import { loadAssets } from "./plate";
 import type { SkylineAssets, Theme } from "./plate";
-import "./skyline-d.css";
 
-/** Keeps the exact beloved baseline dot size, snapped to whole device pixels so dots stay square. */
+/** The size of a dot, snapped to whole device pixels so dots stay square. */
 function dotSize(width: number): number {
   const ratio = window.devicePixelRatio || 1;
   const ideal =

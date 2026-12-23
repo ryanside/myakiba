@@ -1,8 +1,8 @@
-import cornerUrl from "@/assets/homepage/skyline-d/corner.webp";
-import midDarkUrl from "@/assets/homepage/skyline-d/mid-dark.webp";
-import midLightUrl from "@/assets/homepage/skyline-d/mid-light.webp";
-import midPlateUrl from "@/assets/homepage/skyline-d/mid-plate.webp";
-import plateUrl from "@/assets/homepage/skyline-d/plate.webp";
+import cornerUrl from "@/assets/homepage/skyline/corner.webp";
+import midDarkUrl from "@/assets/homepage/skyline/mid-dark.webp";
+import midLightUrl from "@/assets/homepage/skyline/mid-light.webp";
+import midPlateUrl from "@/assets/homepage/skyline/mid-plate.webp";
+import plateUrl from "@/assets/homepage/skyline/plate.webp";
 
 export const PHOTO_COLUMNS = 467;
 export const PHOTO_ROWS = 311;

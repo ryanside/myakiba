@@ -1,4 +1,4 @@
-# Sources for Candidate D (`skyline-d`)
+# Sources for the hero skyline
 
 1. **Foreground Akihabara corner (`corner.webp`, `plate.webp`)**
    - Source: `original.png` (owner's baseline Akihabara corner photo, same source as `apps/web/src/assets/backgrounds/11-akihabara-bright-bitgrain.webp`).

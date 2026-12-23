@@ -3,29 +3,21 @@ import { AddSentence } from "@/components/homepage/add-sentence";
 import { Backdrop } from "@/components/homepage/backdrop/backdrop";
 import { FramedScreen } from "@/components/homepage/framed-screen";
 import { StartActions } from "@/components/homepage/kit";
-import { useVariant } from "@/components/homepage/variants";
 
-/** Temporary: the variant picker shows one of these until one is chosen. */
-const CANDIDATES = {
-  a: lazy(() => import("@/components/homepage/backdrop/skyline-a")),
-  d: lazy(() => import("@/components/homepage/backdrop/skyline-d")),
-};
+const Skyline = lazy(() => import("@/components/homepage/backdrop/skyline"));
 
 export function Hero() {
-  const chosen = useVariant("hero");
-  const Scene = CANDIDATES[chosen];
   return (
     <section
       aria-labelledby="hero-title"
-      data-hero={chosen}
       className="relative isolate -mt-13 overflow-hidden pt-28 pb-16 sm:pt-32 md:pb-24"
     >
-      <Backdrop key={chosen}>
-        <Scene />
+      <Backdrop>
+        <Skyline />
       </Backdrop>
       <div
         data-hero-words
-        className="home-frame flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center"
+        className="home-frame -mt-1.5 flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center"
       >
         <AddSentence className="animate-appear" />
         <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">
@@ -37,10 +29,7 @@ export function Hero() {
         <StartActions className="animate-appear mt-6 [--appear-delay:120ms] sm:mt-7 sm:justify-center" />
       </div>
 
-      <div
-        data-hero-app
-        className="home-frame animate-appear mt-14 [--appear-delay:180ms] sm:mt-18"
-      >
+      <div className="home-frame animate-appear mt-20 [--appear-delay:180ms] sm:mt-27 xl:mt-31">
         <div className="rounded-2xl bg-background/70 p-1.5 ring-1 ring-foreground/8 backdrop-blur-sm md:rounded-[1.375rem] md:p-2 dark:bg-white/8 dark:ring-white/10">
           <div
             data-hero-window

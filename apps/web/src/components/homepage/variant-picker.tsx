@@ -6,15 +6,7 @@ import type { VariantKind } from "./variants";
 const CHIP =
   "h-6 min-w-6 rounded-full px-1.5 text-xs color-motion focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-foreground aria-pressed:text-background not-aria-pressed:hover:bg-muted";
 
-function Choices({
-  kind,
-  label,
-  onChoose,
-}: {
-  readonly kind: VariantKind;
-  readonly label: string;
-  readonly onChoose: () => void;
-}) {
+function Choices({ kind, label }: { readonly kind: VariantKind; readonly label: string }) {
   const chosen = useVariant(kind);
   return (
     <div
@@ -22,11 +14,6 @@ function Choices({
       aria-label={label}
       className="flex items-center border-border sm:border-r sm:pr-1.5"
     >
-      {kind === "effect" ? null : (
-        <span aria-hidden className="pr-1 pl-1.5 text-xs text-muted-foreground">
-          {label}
-        </span>
-      )}
       {VARIANTS[kind].map(({ key, short, name }) => (
         <button
           key={key}
@@ -34,10 +21,7 @@ function Choices({
           title={name}
           aria-label={name}
           aria-pressed={chosen === key}
-          onClick={() => {
-            chooseVariant(kind, key);
-            onChoose();
-          }}
+          onClick={() => chooseVariant(kind, key)}
           className={CHIP}
         >
           {short}
@@ -47,11 +31,7 @@ function Choices({
   );
 }
 
-/** Waits a frame, so the new hero has its height before the page moves to it. */
-const showHero = () =>
-  requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
-
-/** Temporary: switches the hero and the effect between their candidates. */
+/** Temporary: switches the effect between its candidates. */
 export function VariantPicker() {
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
@@ -63,8 +43,7 @@ export function VariantPicker() {
     >
       {open ? (
         <>
-          <Choices kind="effect" label="Effect" onChoose={() => {}} />
-          <Choices kind="hero" label="Hero" onChoose={showHero} />
+          <Choices kind="effect" label="Effect" />
           <button
             type="button"
             title={`Show ${other} mode`}
