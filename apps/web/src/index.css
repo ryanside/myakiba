@@ -2,6 +2,11 @@
 @import "./typeset.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Every page's own styles come with the app's. In WebKit, a row that joins the page while a
+   stylesheet loads has no height, so a stylesheet that a page brings later makes the window jump. */
+@import "./components/page-background.css";
+@import "./components/ui/folder.css";
+@import "./components/settings/settings.css";
 
 .typeset-docs {
   --typeset-font-body: var(--font-inter);

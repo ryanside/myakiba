@@ -348,6 +348,30 @@ describe("a failed item edit puts back its own field alone", () => {
     expect(total()).toContain("$12.50");
   });
 
+  test.each([
+    ["saved", 200, "$15.00"],
+    ["failed", 500, "$10.00"],
+  ])(
+    "on an Order's page, a %s price counts in full in a total that never held a price waiting on Collection",
+    async (_, status, settled) => {
+      const server = fakeServer();
+      const user = await open(COLLECTION);
+      await type(user, "$10.00, edit Price", "12.50");
+      const onCollection = await server.write(0);
+      cleanup();
+      const page = await openScreen(ORDER);
+      expect(total()).toContain("$10.00");
+
+      await type(page.user, "$12.50, edit Price", "15.00");
+      const onOrder = await server.write(1);
+      expect(total()).toContain("$15.00");
+      server.reads.answer = "never";
+      await onOrder.answer(status);
+      await onCollection.answer(500);
+      expect(total()).toContain(settled);
+    },
+  );
+
   test("in the Collection table, a price saved meanwhile stays when the refetch fails", async () => {
     const server = fakeServer();
     const user = await open(COLLECTION);
