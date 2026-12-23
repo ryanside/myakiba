@@ -257,27 +257,25 @@ export function PopoverReleaseDateCell({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
-      {isOpen && (
-        <PopoverContent className="w-auto p-0" align="start">
-          {orderId && (
-            <ReleaseSelect
-              orderId={orderId}
-              value={value}
-              dateFormat={dateFormat}
-              onSelect={handleReleaseSelect}
-            />
-          )}
-          {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
-          <Calendar
-            mode="single"
-            selected={value?.precision === "day" ? dateValue : undefined}
-            onSelect={handleSelect}
-            defaultMonth={dateValue ?? new Date()}
-            captionLayout="dropdown"
-            autoFocus={!orderId}
+      <PopoverContent className="w-auto p-0" align="start">
+        {orderId && (
+          <ReleaseSelect
+            orderId={orderId}
+            value={value}
+            dateFormat={dateFormat}
+            onSelect={handleReleaseSelect}
           />
-        </PopoverContent>
-      )}
+        )}
+        {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
+        <Calendar
+          mode="single"
+          selected={value?.precision === "day" ? dateValue : undefined}
+          onSelect={handleSelect}
+          defaultMonth={dateValue ?? new Date()}
+          captionLayout="dropdown"
+          autoFocus={!orderId}
+        />
+      </PopoverContent>
     </Popover>
   );
 }
