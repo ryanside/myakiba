@@ -81,6 +81,9 @@ function moved<Row>(rows: readonly Row[], idOf: (row: Row) => string, move: Posi
   return (move.placement === "before" ? ends : ends.toReversed()).flat();
 }
 
+/** An edit of one Collection Item. */
+const ITEM_PATH = /^\/api\/collection\/co-\d+$/u;
+
 /** Three rows on every page, in the order of the last saved move to an end. More Orders follow them when a test asks. */
 function fakeServer(orderCount: number) {
   let orders = Array.from({ length: orderCount }, (_, index) => ({
@@ -120,6 +123,10 @@ function fakeServer(orderCount: number) {
             act(async () => {
               if (status === 200 && url.pathname === ORDERS.move)
                 orders = moved(orders, ({ orderId }) => orderId, move);
+              else if (status === 200 && ITEM_PATH.test(url.pathname))
+                items = items.map((item) =>
+                  url.pathname.endsWith(`/${item.id}`) ? { ...item, ...move } : item,
+                );
               else if (status === 200) items = moved(items, ({ id }) => id, move);
               resolve(new Response("The server refused the move", { status }));
               await Bun.sleep(20);
@@ -331,6 +338,39 @@ test("an Order first expanded while a move of its items saves shows the move", a
       (row) => row.dataset["row"],
     );
   await waitFor(() => expect(items()).toEqual(["co-2", "co-3", "co-1"]));
+});
+
+describe.each([
+  [COLLECTION.name, COLLECTION],
+  [ORDER_PAGE.name, ORDER_PAGE],
+] as const)("on %s, an item's new price and its move that save at once", (_name, page) => {
+  test.each([
+    ["price", 0, 1],
+    ["move", 1, 0],
+  ] as const)("both show when the %s saves first", async (_first, first, second) => {
+    const list = await open(page.url);
+    const alpha = () => within(screen.getByText("Alpha").closest("tr") ?? document.body);
+    const expectBoth = () => {
+      expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
+      expect(alpha().getByRole("button", { name: "$12.50, edit Price" })).toBeTruthy();
+    };
+    await list.user.click(alpha().getByRole("button", { name: "Empty, edit Price" }));
+    await list.user.keyboard("{Control>}a{/Control}12.50{Enter}");
+    await waitFor(() => expect(list.server.moves).toHaveLength(1));
+    await list.openRowMenu("Alpha");
+    await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+    await waitFor(() => expect(list.server.moves).toHaveLength(2));
+    expectBoth();
+    await act(() => queryClient.refetchQueries({ type: "active" }));
+    expectBoth();
+
+    await list.server.moves[first]?.answer();
+    expectBoth();
+    await list.server.moves[second]?.answer();
+    expectBoth();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expectBoth();
+  });
 });
 
 describe("dragging a selected Order with the keyboard", () => {
