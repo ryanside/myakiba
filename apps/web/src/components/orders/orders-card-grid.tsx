@@ -97,7 +97,7 @@ export function OrdersCardGrid({
           {...handlers}
         />
       )}
-      dropLine={CARD_DROP}
+      dropLines={CARD_DROP}
       skeleton={CARD_SKELETON}
       failure={ORDER_ROW_FAILED}
     />

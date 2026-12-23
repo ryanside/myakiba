@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import { useDropRow } from "@/components/arranged-rows";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { DropIndicator } from "@/components/media-tile";
-import type { DropGeometry } from "@/components/media-tile";
+import type { DropGeometry, DropLines } from "@/components/media-tile";
 import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
@@ -26,7 +26,7 @@ type TilesProps<F extends WritableFamily, Row> = {
   /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
   /** Where a drop's line sits in the gap. */
-  readonly dropLine: DropGeometry;
+  readonly dropLines: DropLines;
   readonly skeleton: ReactNode;
   readonly failure: string;
 };
@@ -85,7 +85,7 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   gap,
   estimateTileHeight,
   renderTile,
-  dropLine,
+  dropLines,
   skeleton,
   failure,
 }: TilesProps<F, Row>): React.JSX.Element {
@@ -138,7 +138,12 @@ export function OrderedTiles<F extends WritableFamily, Row>({
     >
       {rows.flatMap(({ key: line, index }, position) => [
         ...ids.slice(index * columns, (index + 1) * columns).map((id) => (
-          <TileFrame key={id} id={id} dropLine={dropLine} hold={hold}>
+          <TileFrame
+            key={id}
+            id={id}
+            dropLine={columns === 1 ? dropLines.stacked : dropLines.beside}
+            hold={hold}
+          >
             <OrderedTile
               id={id}
               read={read}
@@ -209,7 +214,7 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   renderTile,
   skeleton,
   failure,
-}: Omit<TilesProps<F, Row>, "dropLine">): React.JSX.Element {
+}: Omit<TilesProps<F, Row>, "dropLines">): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
   const { isLaidOut, width, columns, shownWidth } = useColumns(gridRef, {
     heights,

@@ -95,7 +95,7 @@ export function CollectionGalleryGrid({
           {...handlers}
         />
       )}
-      dropLine={GALLERY_DROP}
+      dropLines={GALLERY_DROP}
       skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
       failure={COLLECTION_ROW_FAILED}
     />

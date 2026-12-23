@@ -105,7 +105,7 @@ export function CollectionCardGrid({
           {...handlers}
         />
       )}
-      dropLine={CARD_DROP}
+      dropLines={CARD_DROP}
       skeleton={CARD_SKELETON}
       failure={COLLECTION_ROW_FAILED}
     />

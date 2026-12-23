@@ -96,7 +96,7 @@ export function OrdersGalleryGrid({
           {...handlers}
         />
       )}
-      dropLine={GALLERY_DROP}
+      dropLines={GALLERY_DROP}
       skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
       failure={ORDER_ROW_FAILED}
     />
