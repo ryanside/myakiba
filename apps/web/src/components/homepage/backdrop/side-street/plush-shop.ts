@@ -4,7 +4,7 @@ import type { Pattern, Sprite } from "../crane-games/plush";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { poly } from "./draw";
-import { SILL, drawEaves, drawShade, drawGlare, letter } from "./front";
+import { SILL, drawEaves, drawShade, drawGlare, letter, widthOf } from "./front";
 import type { Front, Lit, Shop } from "./front";
 import { ARRIVALS, PLUSH } from "./lettering";
 import type { Palette } from "./palette";
@@ -35,16 +35,16 @@ const sit = (pen: Pen, name: Name, radius: number, x: number, floor: number) =>
   place(pen, plushFor(name, radius), x, floor - Math.round(radius * 0.97));
 
 function drawWindow(pen: Pen, x: number, y: number, w: number, h: number) {
-  box(pen, "#f4f4f4", x, y, w, h);
-  box(pen, "#e6e6e6", x, y + h - 34, w, 34);
+  box(pen, "#fbeef0", x, y, w, h);
+  box(pen, "#f3dfe3", x, y + h - 34, w, 34);
   const [low, high] = [y + h - 32, y + h - 62];
   for (const [step, deep] of [
     [high, 30],
     [low, 32],
   ] as const) {
-    box(pen, "#b4b4b4", x, step, w, deep);
-    box(pen, "#e0e0e0", x, step, w, 5);
-    box(pen, "#8c8c8c", x, step + 5, w, 1);
+    box(pen, "#c99a6a", x, step, w, deep);
+    box(pen, "#ecc998", x, step, w, 5);
+    box(pen, "#a97a4c", x, step + 5, w, 1);
     if (step === high) {
       sit(pen, "sheep", 15, x + 20, step + 3);
       sit(pen, "octopus", 15, x + 58, step + 3);
@@ -57,7 +57,7 @@ function drawWindow(pen: Pen, x: number, y: number, w: number, h: number) {
 
 function drawAwning(pen: Pen, palette: Palette, x: number, y: number, w: number) {
   const { ink, tone } = palette;
-  const [red, white] = [tone("#3a3a3c", 0.26), tone("#ffffff", 0.26)];
+  const [red, white] = [tone("#e8302a", 0.26), tone("#ffffff", 0.26)];
   const pitch = 13;
   const count = Math.round(w / pitch);
   const at = (i: number, spread: number) =>
@@ -81,7 +81,7 @@ function drawAwning(pen: Pen, palette: Palette, x: number, y: number, w: number)
     const [from, to] = [at(i, 8), at(i + 1, 8)];
     box(
       pen,
-      i % 2 === 0 ? tone("#262628", 0.26) : tone("#d5d5da", 0.26),
+      i % 2 === 0 ? tone("#b81f1c", 0.26) : tone("#d5d5da", 0.26),
       from,
       y + AWNING - 6,
       to - from,
@@ -95,9 +95,9 @@ function drawAwning(pen: Pen, palette: Palette, x: number, y: number, w: number)
 function drawDoor(pen: Pen, palette: Palette, x: number, y: number, h: number) {
   const w = DOOR.width;
   box(pen, palette.ink, x - 2, y - 2, w + 4, h + 2);
-  box(pen, "#f6f6f6", x, y, w, h);
-  box(pen, "#d2d2d2", x, y + h - 26, w, 26);
-  box(pen, "#e6e6e6", x + 5, y + h - 34, w - 10, 8);
+  box(pen, "#fff4e6", x, y, w, h);
+  box(pen, "#e2cdb0", x, y + h - 26, w, 26);
+  box(pen, "#f3dfc4", x + 5, y + h - 34, w - 10, 8);
   for (const [row, names] of (
     [
       ["shiba", "seal"],
@@ -107,7 +107,7 @@ function drawDoor(pen: Pen, palette: Palette, x: number, y: number, h: number) {
   ).entries()) {
     const shelf = y + 35 + row * 22;
     for (const [i, name] of names.entries()) sit(pen, name, 9, x + 14 + i * 18, shelf);
-    box(pen, "#a2a2a2", x + 3, shelf, w - 6, 2);
+    box(pen, "#b98a5c", x + 3, shelf, w - 6, 2);
   }
   box(pen, "#ffffff", x + 8, y + 3, w - 16, 2);
 }
@@ -116,7 +116,7 @@ function drawDoor(pen: Pen, palette: Palette, x: number, y: number, h: number) {
 function drawBoard(pen: Pen, palette: Palette, x: number, foot: number) {
   const { ink, tone } = palette;
   const top = foot - 66;
-  const leg = tone("#7a7a7a", 0.35);
+  const leg = tone("#a9743f", 0.35);
   poly(pen, ink, [
     [x + 1, top - 1],
     [x + 29, top - 1],
@@ -129,7 +129,7 @@ function drawBoard(pen: Pen, palette: Palette, x: number, foot: number) {
     [x + 32, foot - 1],
     [x - 2, foot - 1],
   ]);
-  box(pen, tone("#262626", 0.25), x + 3, top + 4, 24, 55);
+  box(pen, tone("#20332b", 0.25), x + 3, top + 4, 24, 55);
   box(pen, ink, x + 2, foot - 5, 26, 5);
   letter(pen, "#fdfdf6", ARRIVALS, x + 15.5, top + 31.5);
 }
@@ -150,8 +150,8 @@ function drawWagon(pen: Pen, palette: Palette, x: number, foot: number) {
   }
   const wire = tone("#d2d5da", 0.35);
   box(pen, ink, x - 1, top + 3, 60, 28);
-  box(pen, tone("#e9e9e9", 0.35), x, top + 4, 58, 26);
-  box(pen, tone("#b4b4b4", 0.35), x, top + 26, 58, 4);
+  box(pen, tone("#ffd92e", 0.35), x, top + 4, 58, 26);
+  box(pen, tone("#d9ac00", 0.35), x, top + 26, 58, 4);
   box(pen, wire, x, top + 4, 58, 2);
   box(pen, "#ffffff", x + 17, top + 10, 24, 12);
   letter(pen, "#c4161c", YEN_500, x + 29.5, top + 16);
@@ -172,12 +172,28 @@ const YEN_500 = [
   "..#.....##..###..###.",
 ] as const;
 
+const COLOURS = ["#e8302a", "#f08a00", "#2f9e4a", "#1f7be0", "#d83a86"] as const;
+
+/** Each letter of the name in its own colour. */
+function drawName(pen: Pen, x: number, y: number) {
+  const pitch = widthOf(PLUSH) / COLOURS.length;
+  const left = Math.round(x - widthOf(PLUSH) / 2);
+  for (const [i, color] of COLOURS.entries()) {
+    pen.save();
+    pen.beginPath();
+    pen.rect(left + Math.round(i * pitch), y - 20, Math.round(pitch), 40);
+    pen.clip();
+    letter(pen, color, PLUSH, x, y);
+    pen.restore();
+  }
+}
+
 function draw(pen: Pen, palette: Palette, { x, foot, glass, top }: Front): readonly Lit[] {
   const { ink, tone } = palette;
   box(pen, ink, x, top, WIDTH, foot - top);
-  box(pen, tone("#ececec"), x + 1, top, WIDTH - 2, foot - top);
-  box(pen, tone("#cccccc"), x + WIDTH - 4, top, 3, foot - top);
-  for (let y = foot - 7; y > glass; y -= 7) box(pen, tone("#d8d8d8"), x + 1, y, WIDTH - 5, 1);
+  box(pen, tone("#f4f1ea"), x + 1, top, WIDTH - 2, foot - top);
+  box(pen, tone("#d6d2c8"), x + WIDTH - 4, top, 3, foot - top);
+  for (let y = foot - 7; y > glass; y -= 7) box(pen, tone("#dedad0"), x + 1, y, WIDTH - 5, 1);
 
   const view = { x: x + WINDOW.left, y: glass, w: WINDOW.width, h: foot - SILL - glass };
   box(pen, ink, view.x - 3, view.y - 3, view.w + 6, view.h + 6);
@@ -195,7 +211,7 @@ function draw(pen: Pen, palette: Palette, { x, foot, glass, top }: Front): reado
   box(pen, ink, sign.x, sign.y, sign.w, sign.h);
   box(pen, "#fffdf6", sign.x + 1, sign.y + 1, sign.w - 2, sign.h - 2);
   box(pen, "#e9e5d8", sign.x + 1, sign.y + sign.h - 3, sign.w - 2, 2);
-  letter(pen, "#1a1a1a", PLUSH, x + WIDTH / 2, sign.y + sign.h / 2);
+  drawName(pen, x + WIDTH / 2, sign.y + sign.h / 2);
 
   drawShade(pen, palette, x + 22, foot + 5, 50);
   drawWagon(pen, palette, x + 18, foot + 5);

@@ -7,7 +7,7 @@ import { BODY, SKIN } from "./walker";
 const { middle: X, foot: F } = BODY;
 
 const BLACK = tonesOf("#2a2b31", 0.5);
-const LOAFER = tonesOf("#2c2c2c");
+const LOAFER = tonesOf("#4a2c20");
 
 /** Both legs, straight down to shoes that point at us or away. */
 function drawLegs(pen: Pen, legs: Tones, sock: Tones | undefined, shoe: Tones, apart: number) {
@@ -81,9 +81,9 @@ function drawItaBag(pen: Pen, x: number, y: number) {
 /** Someone at a shop window with their back to us. `lean` moves the head from side to side. */
 export function drawLooker(lean: -1 | 0 | 1, ink: string): HTMLCanvasElement {
   const pen = sheet(BODY.width, BODY.height);
-  const coat = tonesOf("#4c4c4c", 0.36);
-  const hair = tonesOf("#303030", 0.42);
-  const skirt = tonesOf("#8c8c8c", 0.34);
+  const coat = tonesOf("#4b5063", 0.36);
+  const hair = tonesOf("#5b3727", 0.42);
+  const skirt = tonesOf("#8b8d95", 0.34);
   const y = F - 64;
   drawLegs(pen, BLACK, undefined, LOAFER, 5);
   solid(pen, skirt, (own, color) =>
@@ -161,7 +161,7 @@ function drawFlyers(pen: Pen, x: number, y: number) {
 }
 
 function drawMaidHead(pen: Pen, x: number, y: number, blink: boolean, bowed: boolean) {
-  const hair = tonesOf("#303030", 0.4);
+  const hair = tonesOf("#6a4030", 0.4);
   for (const side of [-1, 1] as const) {
     solid(pen, hair, (own, color) => {
       limb(own, color, [x + side * 12, y - 5], [x + side * 17, y + 9], 4.4, 4);
@@ -185,12 +185,12 @@ function drawMaidHead(pen: Pen, x: number, y: number, blink: boolean, bowed: boo
     if (blink || bowed) box(pen, "#17131c", at - 1, eye + 3, 4, 1);
     else {
       box(pen, "#17131c", at, eye - 1, 3, 6);
-      box(pen, "#5a5a5a", at + 1, eye + 2, 1, 2);
+      box(pen, "#7a4030", at + 1, eye + 2, 1, 2);
       box(pen, "#ffffff", at, eye, 1, 2);
     }
-    box(pen, "#cfcfcf", x + side * 8 - 1, eye + 5, 3, 2);
+    box(pen, "#f4a08e", x + side * 8 - 1, eye + 5, 3, 2);
   }
-  box(pen, "#7a7a7a", x - 1, eye + 7, 3, 1);
+  box(pen, "#b4594f", x - 1, eye + 7, 3, 1);
   solid(pen, hair, (own, color) =>
     poly(own, color, [
       [x - 13, y - 4],

@@ -11,7 +11,7 @@ export const STRIDE = 12;
 /** How far one whole walk carries a person, in dots. */
 export const REACH = 62;
 
-export const SKIN = tonesOf("#ededed", 0.2);
+export const SKIN = tonesOf("#f3c7a5", 0.2);
 
 export type Outfit = {
   readonly hair: string;
@@ -181,8 +181,8 @@ function drawFace(pen: Pen, y: number, brow: string) {
   box(pen, "#17131c", X + 5, y - 1, 1, 1);
   box(pen, "#ffffff", X + 7, y, 1, 2);
   box(pen, brow, X + 5, y - 4, 4, 1);
-  box(pen, "#cfcfcf", X + 3, y + 6, 4, 2);
-  box(pen, "#7a7a7a", X + 8, y + 8, 2, 1);
+  box(pen, "#f4a08e", X + 3, y + 6, 4, 2);
+  box(pen, "#b4594f", X + 8, y + 8, 2, 1);
 }
 
 /** Straight locks with a fringe over the brow. `back` is how far the hair falls behind the neck. */

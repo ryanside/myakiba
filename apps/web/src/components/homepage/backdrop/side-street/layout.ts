@@ -32,6 +32,8 @@ export type Street = {
   /** Where people stand: at the showcase, and with flyers at the foot of the stairs. */
   readonly looker: number;
   readonly maid: number;
+  /** The utility poles at the kerb. */
+  readonly poles: readonly number[];
 };
 
 /** CSS pixels to one of the street's dots. */
@@ -87,5 +89,6 @@ export function layStreet({ width: across, height: down, window }: Room): Street
     lots: lotsFrom(start, width),
     looker: start + FIGURES_AT + 188,
     maid: start + STAIRS_AT + STAIRS.width + 1,
+    poles: [-1, 0, 1, 2].map((i) => start + SHUT_SHOP.width - 9 + i * LENGTH),
   };
 }

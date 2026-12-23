@@ -3,7 +3,7 @@ import type { Pen } from "../train/pixels";
 import type { Lit } from "./front";
 import type { Street } from "./layout";
 import { settleShine } from "./shine";
-import type { Rgb, Shine } from "./shine";
+import type { Part, Rgb, Shine } from "./shine";
 
 /** Light spreads softly, so it is worked out on a grid this many dots coarser. */
 const CELL = 2;
@@ -174,6 +174,53 @@ const read = (grid: Grid, x: number, y: number): Rgb => [
   at(grid, x, y, 1),
   at(grid, x, y, 2),
 ];
+
+/** How high the shops' light climbs, and how far the sign's own light reaches around it. */
+const CLIMB = 190;
+const HALO = 46;
+const PAPER: Rgb = [1, 0.88, 0.66];
+const BLUE: Rgb = [0.12, 0.4, 1];
+/** The blue foot of the tall sign. */
+const FOOTING = 34;
+
+function haloOf({ x: left, y: top, w, h }: Part, x: number, y: number): number {
+  const beside = Math.max(0, left - x, x - left - w);
+  const over = Math.max(0, top - y, y - top - h);
+  return Math.max(0, 1 - Math.hypot(beside, over) / HALO) ** 2;
+}
+
+/** Lights a part of the walls over the shops: colour climbs from every lit front, and the tall sign
+    stands in its own glow. */
+export function glowOver(pen: Pen, street: Street, lights: readonly Lit[], sign: Part | undefined) {
+  const { window } = street;
+  const source = sourceOf(pen, street, lights);
+  const fronts = blurred(source, 14, Math.ceil(source.rows / 2));
+  const shine: Shine = (x, y) => {
+    const high = Math.max(0, 1 - (window.bottom - y) / CLIMB) ** 2;
+    const climbing = purer(
+      read(fronts, Math.max(0, x / CELL), source.rows / 2),
+      0.8,
+      (most) => Math.min(1, most * 3) * high,
+    );
+    const halo = sign ? haloOf(sign, x, y) : 0;
+    // The two would mix to purple, so the stronger one has the wall.
+    if (!sign || halo <= Math.max(...climbing)) return climbing;
+    const [r, g, b] = y < sign.y + sign.h - FOOTING ? PAPER : BLUE;
+    return [r * halo, g * halo, b * halo];
+  };
+  return ({ x: left, y: top, w, h }: Part) => {
+    const image = pen.getImageData(left, top, w, h);
+    const { data } = image;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        for (const [c, light] of settleShine(shine, left + x, top + y, 2).entries())
+          data[i + c] = (data[i + c] ?? 0) + 150 * light;
+      }
+    }
+    pen.putImageData(image, left, top);
+  };
+}
 
 /** Lights the painted ground: what is under the light shows its own colour, the rest stays dark. */
 export function lightGround(pen: Pen, street: Street, lights: readonly Lit[]) {
