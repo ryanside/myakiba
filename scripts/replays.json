@@ -6658,6 +6658,35 @@
       "fixed": [
         "an Undo and another write at once both finish > an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back"
       ]
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "The undo keys did nothing on a Russian, Greek or Hebrew keyboard, where the Z key types another letter, while the toast offered them.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "the Z key undoes on a Russian keyboard, where it types я",
+        "the Z key undoes on a Greek keyboard, where it types ζ",
+        "the Z key undoes on a Hebrew keyboard, where it types ז"
+      ]
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "A second press while a delete ran sent another delete, from the Item page, a List's menu, the List page and an Order Item's row.",
+      "test": "apps/web/src/components/one-click-deletes.test.tsx",
+      "fixed": [
+        "a second press of the Item page's delete never reaches the Collection Item that moved up",
+        "a List's menu cannot delete it twice",
+        "the List page's delete stays off until the page has been left",
+        "an Order Item the action bar is removing cannot be removed from its row too"
+      ]
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "The Orders page removed selected items a second time while their Orders were being deleted.",
+      "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
+      "fixed": [
+        "the Orders page > keeps items from being removed while their Orders are being deleted"
+      ]
     }
   ],
   "lint": [
