@@ -123,7 +123,15 @@ export const Items = {
                       ELSE ARRAY[]::text[]
                     END,
                     'sourceLabel', eti.source_label,
-                    'materialPercentage', eti.material_percentage
+                    'materialPercentage', eti.material_percentage,
+                    'inCollection', EXISTS (
+                      SELECT 1
+                      FROM ${entry_to_item} shared
+                      INNER JOIN ${collection} c ON c.item_id = shared.item_id
+                      WHERE shared.entry_id = eti.entry_id
+                        AND c.user_id = ${scope.viewer.userId}
+                        AND c.status = 'Owned'
+                    )
                   )
                   ORDER BY e.category, LOWER(COALESCE(eti.source_label, e.name)), e.name, e.id
                 )

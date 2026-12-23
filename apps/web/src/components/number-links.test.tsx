@@ -1,0 +1,283 @@
+import { afterEach, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  defaultParseSearch,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { toast, Toaster } from "@/components/ui/toast";
+import { refreshWarning } from "@/data/resources/item";
+import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
+import { signedInSession } from "../../test/session";
+import { MonthlyTab } from "./dashboard/monthly-tab";
+import { OverviewTab } from "./dashboard/overview-tab";
+import { SpendHeadline } from "./expenses/dashboard-shell";
+import { ItemDetails } from "./item/item-details";
+import type { ItemDetail } from "./item/types";
+
+afterEach(() => {
+  toast.close();
+  cleanup();
+});
+
+async function renderInApp(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <main tabIndex={-1}>
+          <Outlet />
+        </main>
+        <Toaster />
+      </>
+    ),
+  });
+  const layout = createRoute({
+    getParentRoute: () => root,
+    id: "(app)",
+    component: Outlet,
+    beforeLoad: () => ({ session: signedInSession() }),
+  });
+  const page = (path: string) =>
+    createRoute({ getParentRoute: () => layout, path, component: () => <p>{path}</p> });
+  const router = createRouter({
+    routeTree: root.addChildren([
+      layout.addChildren([
+        createRoute({ getParentRoute: () => layout, path: "/", component: () => ui }),
+        ...["/collection", "/orders", "/expenses", "/item/$externalId"].map(page),
+      ]),
+    ]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const opened = (name: string | RegExp) => {
+  const link = screen.getByRole("link", { name });
+  const { pathname, search } = new URL(link.getAttribute("href") ?? "", "http://myakiba.test");
+  return { page: pathname, search: defaultParseSearch(search) };
+};
+
+const shown = {
+  dataUpdatedAt: 0,
+  isLoading: false,
+  isError: false,
+  error: null,
+  currency: "USD",
+  locale: "en-US",
+  dateFormat: "MM/DD/YYYY",
+} as const;
+
+const dashboard = {
+  collectionStats: { totalItems: 4, totalSpent: 1000 },
+  categoriesOwned: [],
+  orders: [],
+  ordersSummary: {
+    totalActiveOrderCount: 2,
+    totalShippingAllTime: 0,
+    totalTaxesAllTime: 0,
+    totalDutiesAllTime: 0,
+    totalTariffsAllTime: 0,
+    totalMiscFeesAllTime: 0,
+  },
+  unpaidOrderCount: 3,
+  unpaidCosts: 3600,
+  monthlyOrders: [],
+} satisfies DashboardResponse;
+
+test("each Dashboard Overview card opens the page that lists what it counts", async () => {
+  await renderInApp(<OverviewTab {...shown} data={dashboard} />);
+
+  expect(opened(/^Total Items\s*4\s*in Collection$/)).toEqual({ page: "/collection", search: {} });
+  expect(opened(/^Total Spent\s*\$10\.00\s*in Expenses$/)).toEqual({
+    page: "/expenses",
+    search: { range: "all-time" },
+  });
+  expect(opened(/^Active Orders\s*2\s*in Orders$/)).toEqual({
+    page: "/orders",
+    search: { status: ["Ordered", "Shipped"] },
+  });
+  expect(opened(/^Unpaid Costs\s*\$36\.00\s*3 orders\s*in Orders$/)).toEqual({
+    page: "/orders",
+    search: { paid: false },
+  });
+});
+
+const monthly = {
+  itemCount: 7,
+  orderCount: 2,
+  unpaidOrderCount: 1,
+  paidAmount: 1100,
+  unpaidAmount: 2020,
+  shopBreakdown: [],
+  costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
+  orders: [],
+} satisfies MonthlyData;
+
+test("each Dashboard Monthly card of Orders opens the shown month's Orders", async () => {
+  await renderInApp(<MonthlyTab {...shown} data={monthly} month={2} year={2028} />);
+
+  const february = { releaseDateStart: "2028-02-01", releaseDateEnd: "2028-02-29" };
+  expect(opened(/^Total Orders\s*2\s*in Orders$/)).toEqual({ page: "/orders", search: february });
+  expect(opened(/^Paid Costs/)).toEqual({ page: "/orders", search: { ...february, paid: true } });
+  expect(opened(/^Unpaid Costs\s*\$20\.20\s*1 order\s*in Orders$/)).toEqual({
+    page: "/orders",
+    search: { ...february, paid: false },
+  });
+  expect(screen.queryByRole("link", { name: /Total Items/ })).toBeNull();
+});
+
+test("a card is no link until its number is in", async () => {
+  await renderInApp(<OverviewTab {...shown} isLoading data={undefined} />);
+
+  expect(screen.getByText("Total Items")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Total|Orders|Costs/ })).toBeNull();
+});
+
+test.each([
+  { orders: 300_000, items: 80_000, text: "$3,000.00 in Orders and $800.00 in Collection" },
+  { orders: 300_000, items: 0, text: "$3,000.00 in Orders" },
+  { orders: 0, items: 80_000, text: "$800.00 in Collection" },
+])("the Undated Spend line reads $text and opens each part", async ({ orders, items, text }) => {
+  const { container } = await renderHeadline({ orders, items });
+
+  expect(container.textContent).toContain(`${text} not included (no date)`);
+  if (orders > 0) {
+    expect(opened("$3,000.00 in Orders")).toEqual({
+      page: "/orders",
+      search: { paid: true, undated: true, shop: ["HLJ"] },
+    });
+  }
+  if (items > 0) {
+    expect(opened("$800.00 in Collection")).toEqual({
+      page: "/collection",
+      search: { undated: true, shop: ["HLJ"] },
+    });
+  }
+  expect(screen.getAllByRole("link")).toHaveLength(Number(orders > 0) + Number(items > 0));
+});
+
+test("a headline with no Undated Spend shows no line", async () => {
+  await renderHeadline({ orders: 0, items: 0 });
+
+  expect(screen.queryByText(/not included/)).toBeNull();
+});
+
+async function renderHeadline(undatedSpend: { readonly orders: number; readonly items: number }) {
+  await renderInApp(
+    <SpendHeadline
+      headline={{ spend: 190_000, undatedSpend }}
+      shop={["HLJ"]}
+      isLoading={false}
+      currency="USD"
+      locale="en-US"
+    />,
+  );
+  return { container: screen.getByRole("main") };
+}
+
+const entry = (fields: Partial<ItemDetail["entries"][number]>): ItemDetail["entries"][number] => ({
+  id: "entry-miku",
+  category: "Characters",
+  name: "Hatsune Miku",
+  role: null,
+  roles: [],
+  sourceLabel: null,
+  materialPercentage: null,
+  inCollection: true,
+  ...fields,
+});
+
+test("an Item Entry badge opens Collection filtered to it, unless nothing there has it", async () => {
+  const item: ItemDetail = {
+    id: "item-miku",
+    externalId: 1,
+    source: "mfc",
+    title: "Miku",
+    mfcTitle: null,
+    numbering: null,
+    category: "Prepainted",
+    version: [],
+    scale: "1/7",
+    height: null,
+    width: null,
+    depth: null,
+    image: null,
+    createdAt: new Date("2026-10-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-10-01T00:00:00.000Z"),
+    releases: [],
+    entries: [
+      entry({}),
+      entry({ id: "entry-gsc", category: "Companies", name: "GSC", roles: ["Manufacturer"] }),
+      entry({ id: "entry-rin", name: "Kagamine Rin", inCollection: false }),
+    ],
+  };
+  await renderInApp(<ItemDetails item={item} isLoading={false} />);
+
+  expect(opened("Hatsune Miku in Collection")).toEqual({
+    page: "/collection",
+    search: { entries: ["entry-miku"] },
+  });
+  expect(opened("GSC (Manufacturer) in Collection")).toEqual({
+    page: "/collection",
+    search: { entries: ["entry-gsc"] },
+  });
+  expect(screen.getByText("Kagamine Rin").closest("a")).toBeNull();
+});
+
+const cleared = (count: number) =>
+  refreshWarning(98_777, {
+    saved: "refreshed",
+    picture: count > 0 ? "absent" : "over_quota",
+    selections: { moved: 0, cleared: count },
+  });
+
+test("a refresh that cleared releases opens the Item that lists them, then drops its link", async () => {
+  const router = await renderInApp(<p>Add page</p>);
+  act(() => {
+    toast.add({ type: "warning", ...cleared(2) });
+  });
+
+  const link = await screen.findByRole("link", { name: "View item" });
+  expect(link.getAttribute("href")).toBe("/item/98777");
+  fireEvent.click(link);
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
+  expect(screen.queryByRole("link", { name: "View item" })).toBeNull();
+  expect(screen.getByText(/^Release date cleared on 2 items/)).toBeTruthy();
+});
+
+test("a Cmd+click on View item leaves this page as it is", async () => {
+  const router = await renderInApp(<p>Add page</p>);
+  act(() => {
+    toast.add({ type: "warning", ...cleared(1) });
+  });
+
+  fireEvent.click(await screen.findByRole("link", { name: "View item" }), { metaKey: true });
+
+  await act(async () => {});
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("a refresh that cleared no release has nothing to open", async () => {
+  await renderInApp(<p>Add page</p>);
+  act(() => {
+    toast.add({ type: "warning", ...cleared(0) });
+  });
+
+  expect(await screen.findByText(/without the new picture/)).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
+});

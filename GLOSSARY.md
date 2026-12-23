@@ -177,7 +177,7 @@ For an Order, the Realized Expense Date is the first available Payment Date, Col
 _Avoid_: Transaction date
 
 **Undated Spend**:
-Spend with no Realized Expense Date. It appears in all-time totals and breakdowns that do not use dates, but not in views with a date range or charts arranged by date.
+Spend with no Realized Expense Date. It appears in all-time totals and breakdowns that do not use dates, but not in views with a date range or charts arranged by date. A date range on the Expenses page says how much it leaves out, in two parts: the Order Totals of undated Paid Orders, and the prices of undated Collection Items outside an Order. Each part opens the Orders or Collection page filtered to what it adds up.
 
 **Average Order Spend**:
 Order Spend divided by the number of Paid Orders.

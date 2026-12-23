@@ -149,6 +149,7 @@ function RouteComponent(): ReactNode {
         {activeQuery.error ? null : (
           <SpendHeadline
             headline={activeQuery.data?.headline}
+            shop={search.shop}
             isLoading={activeQuery.isPending}
             currency={currency}
             locale={locale}

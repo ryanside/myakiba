@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { CollectionBreakdown } from "@/components/dashboard/collection-breakdown";
 import OrderKanban from "@/components/dashboard/order-kanban";
@@ -67,23 +68,37 @@ export function OverviewTab({
   return (
     <>
       <KPIGroup>
-        <KPICard title="Total Items" value={collectionStats.totalItems} isLoading={isLoading} />
+        <KPICard
+          title="Total Items"
+          value={collectionStats.totalItems}
+          isLoading={isLoading}
+          opens={{ page: "Collection", link: <Link to="/collection" /> }}
+        />
         <KPICard
           title="Total Spent"
           value={formatCurrencyFromMinorUnits(totalSpent, currency, locale)}
           isLoading={isLoading}
+          opens={{
+            page: "Expenses",
+            link: <Link to="/expenses" search={{ range: "all-time" }} />,
+          }}
         />
         <KPICard
           title="Active Orders"
           value={ordersSummary.totalActiveOrderCount}
-          subvalueTitle="unpaid"
-          subvalue={unpaidOrderCount}
           isLoading={isLoading}
+          opens={{
+            page: "Orders",
+            link: <Link to="/orders" search={{ status: ["Ordered", "Shipped"] }} />,
+          }}
         />
         <KPICard
           title="Unpaid Costs"
           value={formatCurrencyFromMinorUnits(unpaidCosts, currency, locale)}
+          subvalueTitle={unpaidOrderCount === 1 ? "order" : "orders"}
+          subvalue={unpaidOrderCount}
           isLoading={isLoading}
+          opens={{ page: "Orders", link: <Link to="/orders" search={{ paid: false }} /> }}
         />
       </KPIGroup>
       <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">

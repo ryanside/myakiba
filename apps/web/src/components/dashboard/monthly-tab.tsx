@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
+import { Link } from "@tanstack/react-router";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
+import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 import { CostBreakdown } from "@/components/dashboard/cost-breakdown";
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { ReleaseCalendar } from "@/components/dashboard/release-calendar";
@@ -57,6 +59,8 @@ export function MonthlyTab({
     costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
     orders: [],
   };
+  const { start, end } = getDateOnlyMonthBounds(year, month);
+  const releasing = { releaseDateStart: start, releaseDateEnd: end };
 
   return (
     <>
@@ -65,19 +69,28 @@ export function MonthlyTab({
         <KPICard
           title="Total Orders"
           value={orderCount}
-          subvalueTitle="unpaid"
-          subvalue={unpaidOrderCount}
           isLoading={isLoading}
+          opens={{ page: "Orders", link: <Link to="/orders" search={releasing} /> }}
         />
         <KPICard
           title="Paid Costs"
           value={formatCurrencyFromMinorUnits(paidAmount, currency, locale)}
           isLoading={isLoading}
+          opens={{
+            page: "Orders",
+            link: <Link to="/orders" search={{ paid: true, ...releasing }} />,
+          }}
         />
         <KPICard
           title="Unpaid Costs"
           value={formatCurrencyFromMinorUnits(unpaidAmount, currency, locale)}
+          subvalueTitle={unpaidOrderCount === 1 ? "order" : "orders"}
+          subvalue={unpaidOrderCount}
           isLoading={isLoading}
+          opens={{
+            page: "Orders",
+            link: <Link to="/orders" search={{ paid: false, ...releasing }} />,
+          }}
         />
       </KPIGroup>
       <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-3">

@@ -35,6 +35,8 @@ export const collectionSearchSchema = z.object({
   scale: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   condition: z.array(z.enum(CONDITIONS)).optional(),
+  /** Collection Items outside an Order with no Realized Expense Date. */
+  undated: z.boolean().optional(),
   ids: z.array(itemIdField).max(MAX_ADD_ROWS).optional(),
 });
 

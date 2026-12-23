@@ -121,8 +121,8 @@ const savePickCommand = defineCommand({
         { fallback: "myakiba could not save this item." },
       ),
     ),
-  warningToast: (_pick, saved) => {
-    if (saved.saved === "refreshed") return refreshWarning(saved);
+  warningToast: ({ mfcItemId }, saved) => {
+    if (saved.saved === "refreshed") return refreshWarning(mfcItemId, saved);
     return saved.saved === "created" && saved.picture === "over_quota"
       ? {
           id: "picture-quota",

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
@@ -8,6 +9,7 @@ import { getCategoryColor } from "@/lib/category-colors";
 import { formatReleaseDate } from "@/lib/date-display";
 import { formatReleasePrice } from "@/lib/locale";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { cn } from "@/lib/utils";
 import type { ItemDetail } from "@/components/item/types";
 
 export function ItemDetails({
@@ -80,11 +82,24 @@ export function ItemDetails({
         entry.materialPercentage === null ? null : `${entry.materialPercentage}%`,
       ].filter((annotation): annotation is string => annotation !== null);
       const badge = (
-        <Badge key={entry.id} variant="secondary" className="animate-data-in whitespace-normal">
+        <Badge
+          key={entry.id}
+          variant="secondary"
+          className={cn(
+            "animate-data-in whitespace-normal",
+            entry.inCollection && "hover:underline",
+          )}
+          render={
+            entry.inCollection ? (
+              <Link to="/collection" search={{ entries: [entry.id] }} />
+            ) : undefined
+          }
+        >
           {entry.sourceLabel ?? entry.name}
           {annotations.length > 0 ? (
             <span className="text-muted-foreground ml-1">({annotations.join(", ")})</span>
           ) : null}
+          {entry.inCollection ? <span className="sr-only"> in Collection</span> : null}
         </Badge>
       );
       const categoryEntries = relatedFields.get(entry.category);

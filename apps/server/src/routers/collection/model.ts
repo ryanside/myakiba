@@ -26,6 +26,7 @@ export const collectionQuerySchema = collectionSearchSchema.extend({
   scale: commaSeparatedStringArraySchema,
   tags: commaSeparatedStringArraySchema,
   condition: commaSeparatedConditionArray,
+  undated: z.stringbool().optional(),
   ids: commaSeparatedStringArraySchema.pipe(z.array(itemIdField).max(MAX_ADD_ROWS).optional()),
 });
 

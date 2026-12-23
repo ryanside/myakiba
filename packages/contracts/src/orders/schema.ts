@@ -33,6 +33,8 @@ export const orderFiltersSchema = z.object({
   status: z.array(z.enum(ORDER_STATUSES)).optional(),
   paid: z.boolean().optional(),
   overdue: z.boolean().optional(),
+  /** Orders with no Realized Expense Date. */
+  undated: z.boolean().optional(),
   totalMin: z.coerce.number().int().optional(),
   totalMax: z.coerce.number().int().optional(),
   paidItemsMin: z.coerce.number().int().optional(),

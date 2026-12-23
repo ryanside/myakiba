@@ -13,6 +13,7 @@ import type { keepPreviousData } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
 import { useCallback } from "react";
 import { toast } from "@/components/ui/toast";
+import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { call } from "./api";
@@ -326,6 +327,7 @@ export type FailureToast = {
   readonly description?: string;
   /** In milliseconds. 0 keeps it until it is dismissed. */
   readonly timeout?: number;
+  readonly data?: ToastExtras;
 };
 
 /** A failure toast titled `title` that shows a declared failure's message as its title or under it. */
