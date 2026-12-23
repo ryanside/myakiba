@@ -29,7 +29,6 @@ type Row = typeof order.$inferInsert;
 type Board = {
   readonly orders: readonly { readonly orderId: string; readonly status: OrderStatus }[];
   readonly columnTotals: Readonly<Record<OrderStatus, number>>;
-  readonly ownedOrderCount: number;
 };
 
 async function get<T>(userId: string, path: string): Promise<T> {
@@ -131,7 +130,6 @@ describe("the Overview board", () => {
       Owned: columnOf(board, "Owned").length,
     }).toEqual({ Ordered: 60, Shipped: 40, Owned: 75 });
     expect(board.columnTotals).toEqual({ Ordered: 60, Shipped: 40, Owned: 80 });
-    expect(board.ownedOrderCount).toBe(await ordersPageCount("full", { status: "Owned" }));
   });
 
   test("cuts the latest releases from a full Ordered column and counts them as the Orders page does", async () => {

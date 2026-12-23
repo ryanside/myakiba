@@ -106,12 +106,9 @@ export function MonthlyTab({
         orders={orders}
         columnTotals={columnTotals}
         ordersPages={{
-          Ordered: { search: { status: ["Ordered"], ...releasing }, count: columnTotals.Ordered },
-          Shipped: { search: { status: ["Shipped"], ...releasing }, count: columnTotals.Shipped },
-          Owned: {
-            search: { status: ["Owned"], colDateStart: start, colDateEnd: end },
-            count: columnTotals.Owned,
-          },
+          Ordered: { status: ["Ordered"], ...releasing },
+          Shipped: { status: ["Shipped"], ...releasing },
+          Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
         }}
         ordersUpdatedAt={dataUpdatedAt}
         isLoading={isLoading}

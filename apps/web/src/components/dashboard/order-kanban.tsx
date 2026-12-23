@@ -44,17 +44,12 @@ import { getCurrencyLocale } from "@/lib/locale";
 import { Skeleton } from "../ui/skeleton";
 import Loader from "../loader";
 
-/** The Orders page that lists every Order of a column, and how many it lists. */
-interface OrdersPageLink {
-  readonly search: OrderFilters;
-  readonly count: number;
-}
-
 interface OrdersKanbanProps {
   orders: readonly DashboardKanbanOrder[];
   /** How many Orders belong in each column, with the ones the server cut. */
   columnTotals: Readonly<Record<OrderStatus, number>>;
-  ordersPages: Readonly<Record<OrderStatus, OrdersPageLink>>;
+  /** The filters of the Orders page each cut column links to. */
+  ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
   ordersUpdatedAt: number;
   isLoading: boolean;
   currency: Currency;
@@ -443,7 +438,7 @@ interface OrderColumnProps {
   readonly columnId: OrderStatus;
   readonly orders: readonly DashboardKanbanOrder[];
   readonly cutCount: number;
-  readonly ordersPage: OrdersPageLink;
+  readonly ordersPage: OrderFilters;
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
@@ -518,12 +513,8 @@ function OrderColumn({
         {cutCount > 0 ? (
           <div className="flex flex-wrap justify-between gap-x-3 px-0.5 pb-2 text-xs text-muted-foreground tabular-nums">
             <span>{cutCount} more not shown</span>
-            <Link
-              to="/orders"
-              search={ordersPage.search}
-              className="text-foreground hover:underline"
-            >
-              View {ordersPage.count} {col.title} orders
+            <Link to="/orders" search={ordersPage} className="text-foreground hover:underline">
+              View {col.title} orders
             </Link>
           </div>
         ) : null}
@@ -788,24 +779,20 @@ function OrderKanbanBoard({
     >
       <HeldOrderTracker onHeldOrderChange={setHeldOrderId} />
       <KanbanBoard className="min-h-0 flex-1 grid-cols-1 gap-3 sm:min-w-[720px] sm:grid-cols-3">
-        {ORDER_STATUSES.map((columnId) => {
-          const fetchedCount = snapshot.columns[columnId].length;
-          const { search, count } = ordersPages[columnId];
-          return (
-            <OrderColumn
-              key={columnId}
-              columnId={columnId}
-              orders={columns[columnId]}
-              cutCount={columnTotals[columnId] - fetchedCount}
-              ordersPage={{ search, count: count + columns[columnId].length - fetchedCount }}
-              isLoading={isLoading}
-              currency={currency}
-              dateFormat={dateFormat}
-              onDateChange={handleDateChange}
-              onPaidChange={handlePaidChange}
-            />
-          );
-        })}
+        {ORDER_STATUSES.map((columnId) => (
+          <OrderColumn
+            key={columnId}
+            columnId={columnId}
+            orders={columns[columnId]}
+            cutCount={columnTotals[columnId] - snapshot.columns[columnId].length}
+            ordersPage={ordersPages[columnId]}
+            isLoading={isLoading}
+            currency={currency}
+            dateFormat={dateFormat}
+            onDateChange={handleDateChange}
+            onPaidChange={handlePaidChange}
+          />
+        ))}
       </KanbanBoard>
       <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
     </Kanban>

@@ -183,7 +183,6 @@ const ordersSummaryRead = prepared("orders_summary", (tx) =>
         sql`CASE WHEN ${order.status} != 'Owned'
               THEN 1 ELSE 0 END`,
       )}, 0)`.mapWith(Number),
-      ownedOrderCount: count(sql`CASE WHEN ${order.status} = 'Owned' THEN 1 END`),
       totalShippingAllTime:
         sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.shippingFee} ELSE 0 END`)}, 0)`.mapWith(
           Number,
@@ -361,9 +360,8 @@ export const Dashboard = {
         totalItems: 0,
         totalSpent: 0,
       };
-      const { ownedOrderCount, ...ordersSummary } = ordersSummaryRows[0] ?? {
+      const ordersSummary = ordersSummaryRows[0] ?? {
         totalActiveOrderCount: 0,
-        ownedOrderCount: 0,
         totalShippingAllTime: 0,
         totalTaxesAllTime: 0,
         totalDutiesAllTime: 0,
@@ -388,7 +386,6 @@ export const Dashboard = {
         collectionStats,
         categoriesOwned,
         ...boardOf(kanbanRows),
-        ownedOrderCount,
         ordersSummary,
         unpaidOrderCount,
         unpaidCosts,

@@ -69,7 +69,6 @@ const overviewOf = (board: Board): DashboardResponse => ({
   ...board,
   collectionStats: { totalItems: 0, totalSpent: 0 },
   categoriesOwned: [],
-  ownedOrderCount: 300,
   ordersSummary: {
     totalActiveOrderCount: 0,
     totalShippingAllTime: 0,
@@ -203,10 +202,10 @@ test("a cut Overview column counts every Order and links to the Orders page that
 
   expect(badgeOf("Ordered")).toBe("13");
   expect(column("Ordered").queryByText("12 more not shown")).not.toBeNull();
-  expect(linkIn("Ordered")?.textContent).toBe("View 13 Ordered orders");
+  expect(linkIn("Ordered")?.textContent).toBe("View Ordered orders");
   expect(linkIn("Shipped")).toBeNull();
   expect(column("Owned").queryByText("5 more not shown")).not.toBeNull();
-  expect(linkIn("Owned")?.textContent).toBe("View 300 Owned orders");
+  expect(linkIn("Owned")?.textContent).toBe("View Owned orders");
 
   await act(async () => linkIn("Ordered")?.click());
   expect(router.state.location.pathname).toBe("/orders");
@@ -226,7 +225,7 @@ test.each([
     });
 
     expect(column(status).queryByText("3 more not shown")).not.toBeNull();
-    expect(linkIn(status)?.textContent).toBe(`View 4 ${status} orders`);
+    expect(linkIn(status)?.textContent).toBe(`View ${status} orders`);
     await act(async () => linkIn(status)?.click());
     expect(router.state.location.search).toEqual({ status: [status], ...dates });
   },
@@ -240,7 +239,6 @@ test("a card dropped into a cut column keeps its place, and every count follows 
 
   await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
   const dropped = [cardsIn("Shipped"), badgeOf("Ordered"), badgeOf("Shipped")];
-  const links = [linkIn("Ordered")?.textContent, linkIn("Shipped")?.textContent];
   await answer(true);
   await refetchLands({
     orders: [...cards("Ordered", ["luka", "kaito"]), ...cards("Shipped", ["miku", "rin"])],
@@ -248,7 +246,6 @@ test("a card dropped into a cut column keeps its place, and every count follows 
   });
 
   expect(dropped).toEqual([["rin", "miku", "len"], "4", "8"]);
-  expect(links).toEqual(["View 4 Ordered orders", "View 8 Shipped orders"]);
   expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["luka", "kaito"], "4"]);
   expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin", "miku"], "8"]);
   expect(column("Shipped").queryByText("6 more not shown")).not.toBeNull();
@@ -265,5 +262,21 @@ test("a failed drop into a cut column puts the card and every count back", async
 
   expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["miku", "luka"], "5"]);
   expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "7"]);
-  expect(linkIn("Shipped")?.textContent).toBe("View 7 Shipped orders");
+});
+
+test("a card dropped where its month does not list it leaves the link true and goes with the refetch", async () => {
+  const shipped = cards("Shipped", ["rin"]);
+  const { refetchLands } = await renderTab("december", {
+    orders: [...shipped, ...cards("Owned", ["miku"])],
+    columnTotals: { Ordered: 0, Shipped: 2, Owned: 1 },
+  });
+
+  await drag(handleOf("miku"), { x: 700, y: 10 }, { x: 400, y: 150 });
+  await answer(true);
+  const saved = [cardsIn("Shipped"), linkIn("Shipped")?.textContent];
+  await refetchLands({ orders: shipped, columnTotals: { Ordered: 0, Shipped: 2, Owned: 0 } });
+
+  expect(saved).toEqual([["rin", "miku"], "View Shipped orders"]);
+  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "2"]);
+  expect(column("Shipped").queryByText("1 more not shown")).not.toBeNull();
 });
