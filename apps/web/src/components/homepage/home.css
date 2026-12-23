@@ -263,12 +263,6 @@
   }
 }
 
-@media (width < 640px) {
-  .home-window-page {
-    width: calc((100% + 14rem) * 1216 / 1440);
-  }
-}
-
 /* The name as a die-cut sticker: ink on holographic foil, with the white rim and hairline the
    shelf's items have. */
 .home-sticker {

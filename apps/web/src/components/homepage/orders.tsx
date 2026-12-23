@@ -1,7 +1,8 @@
 import { CustomsFeesDemo } from "@/components/demos/customs-fees";
 import { OrderCascadeDemo } from "@/components/demos/order-cascade";
 import { OrderLifecycleDemo } from "@/components/demos/order-lifecycle";
-import { BoothRow, PageWindow, Section } from "@/components/homepage/kit";
+import { BoothRow } from "@/components/homepage/booth-row";
+import { PageWindow, Section } from "@/components/homepage/kit";
 
 export function Orders() {
   return (

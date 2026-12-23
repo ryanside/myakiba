@@ -1,7 +1,8 @@
 import { CommandMenuDemo } from "@/components/demos/command-menu";
 import { ListAnythingDemo } from "@/components/demos/list-anything";
 import { WishlistRankDemo } from "@/components/demos/wishlist-rank";
-import { BoothRow, Section } from "@/components/homepage/kit";
+import { BoothRow } from "@/components/homepage/booth-row";
+import { Section } from "@/components/homepage/kit";
 
 export function More() {
   return (

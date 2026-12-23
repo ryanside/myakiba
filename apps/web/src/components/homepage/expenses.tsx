@@ -9,7 +9,7 @@ export function Expenses() {
       line="Break down spend by month, shop, category and shipping method. Unpaid orders keep their own total."
     >
       <PageWindow name="expenses" />
-      <figure className="mt-10 md:mt-14">
+      <figure>
         <Booth cube="Expenses">
           <DemoStage Demo={ExpensesPresetsDemo} className="home-crop" />
         </Booth>

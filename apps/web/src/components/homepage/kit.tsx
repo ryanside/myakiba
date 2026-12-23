@@ -9,6 +9,7 @@ import { FramedScreen } from "@/components/homepage/framed-screen";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import type { ShowcaseScreenName } from "@/components/showcase/screens";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability } from "@/lib/extension-availability";
 import { cn } from "@/lib/utils";
@@ -59,10 +60,12 @@ function Lead({
   );
 }
 
-/** One page of the app in its window. A small screen leaves the app's sidebar out. */
+/** One page of the app in its window. A phone leaves it out: the demos after it show the same thing at
+    a size that can be read there. */
 export function PageWindow({ name }: { readonly name: ShowcaseScreenName }) {
+  if (useIsMobile()) return null;
   return (
-    <div className="home-window home-window-page">
+    <div className="home-window home-window-page mb-14">
       <FramedScreen name={name} />
     </div>
   );
@@ -130,12 +133,15 @@ export type BoothItem = {
   readonly caption?: string;
 };
 
-function BoothFigure({
+/** A cube with its caption under it. `inView` is false while a row that swipes shows only its edge. */
+export function BoothFigure({
   item: { cube, Demo, title, caption },
+  inView = true,
   className,
   boothClassName,
 }: {
   readonly item: BoothItem;
+  readonly inView?: boolean;
   readonly className?: string;
   readonly boothClassName?: string;
 }) {
@@ -144,37 +150,22 @@ function BoothFigure({
       <Booth cube={cube} className={boothClassName}>
         <DemoStage Demo={Demo} />
       </Booth>
-      <figcaption className="mt-4 pr-4">
+      <figcaption
+        className={cn(
+          "mt-4 pr-4 transition-opacity duration-200 ease-out",
+          !inView && "max-xl:opacity-0",
+        )}
+      >
         <Caption title={title}>{caption}</Caption>
       </figcaption>
     </figure>
   );
 }
 
-/** Three cubes across. On a phone they sit in one row that swipes. */
-export function BoothRow({
-  items,
-}: {
-  readonly items: readonly [BoothItem, BoothItem, BoothItem];
-}) {
-  return (
-    <div className="home-swipe mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto md:mt-14 xl:grid xl:grid-cols-3 xl:gap-5">
-      {items.map((item) => (
-        <BoothFigure
-          key={item.title}
-          item={item}
-          className="w-[18.5rem] shrink-0 snap-start xl:w-auto xl:min-w-0"
-          boothClassName="aspect-[358/360]"
-        />
-      ))}
-    </div>
-  );
-}
-
 /** Two cubes side by side, each with its caption under it. The tile's foot cuts the demo's window. */
 export function BoothPair({ items }: { readonly items: readonly [BoothItem, BoothItem] }) {
   return (
-    <div className="mt-10 grid gap-x-5 gap-y-10 md:mt-14 xl:grid-cols-2">
+    <div className="grid gap-x-5 gap-y-10 xl:grid-cols-2">
       {items.map((item) => (
         <BoothFigure
           key={item.title}
