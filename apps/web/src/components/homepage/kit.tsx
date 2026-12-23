@@ -5,11 +5,8 @@ import { Link } from "@tanstack/react-router";
 import { useDemoTheme } from "@/components/demos/demo-props";
 import type { DemoProps } from "@/components/demos/demo-props";
 import { colorOf } from "@/components/homepage/chapters";
-import { FramedScreen } from "@/components/homepage/framed-screen";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
-import type { ShowcaseScreenName } from "@/components/showcase/screens";
 import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability } from "@/lib/extension-availability";
 import { cn } from "@/lib/utils";
@@ -79,21 +76,6 @@ function Lead({
           {line}
         </p>
       )}
-    </div>
-  );
-}
-
-/** One page of the app in its window. A phone leaves it out: the demos before it show the same thing at
-    a size that can be read there. */
-export function PageWindow({
-  name,
-}: {
-  readonly name: Extract<ShowcaseScreenName, "collection" | "orders">;
-}) {
-  if (useIsMobile()) return null;
-  return (
-    <div className={cn("home-window home-window-page mt-14", `home-window-${name}`)}>
-      <FramedScreen name={name} />
     </div>
   );
 }
@@ -180,22 +162,6 @@ export function BoothFigure({
         <Caption title={title}>{caption}</Caption>
       </figcaption>
     </figure>
-  );
-}
-
-/** Two cubes side by side, each with its caption under it. The tile's foot cuts the demo's window. */
-export function BoothPair({ items }: { readonly items: readonly [BoothItem, BoothItem] }) {
-  return (
-    <div className="grid gap-x-5 gap-y-10 xl:grid-cols-2">
-      {items.map((item) => (
-        <BoothFigure
-          key={item.title}
-          item={item}
-          className="min-w-0"
-          boothClassName="max-[613px]:aspect-[358/318] xl:aspect-[358/318]"
-        />
-      ))}
-    </div>
   );
 }
 

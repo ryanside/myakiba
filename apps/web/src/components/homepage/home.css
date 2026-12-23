@@ -327,6 +327,8 @@
 .home-window-page {
   --sidebar: 224;
   --page: 1056;
+  /* The window stops under its table's fifth row. */
+  --tall: 597;
 
   box-sizing: content-box;
   container-type: inline-size;
@@ -345,15 +347,6 @@
     width: max((var(--sidebar) + var(--page)) * 1px, var(--sidebar) * 1px + 100cqw) !important;
     height: 714px !important;
   }
-}
-
-/* Each window stops under its table's fifth row. */
-.home-window-collection {
-  --tall: 625;
-}
-
-.home-window-orders {
-  --tall: 597;
 }
 
 /* The name as a die-cut sticker: ink on holographic foil, with the white rim and hairline the

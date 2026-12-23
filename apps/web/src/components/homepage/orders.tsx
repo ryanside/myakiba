@@ -2,7 +2,20 @@ import { CustomsFeesDemo } from "@/components/demos/customs-fees";
 import { OrderCascadeDemo } from "@/components/demos/order-cascade";
 import { OrderLifecycleDemo } from "@/components/demos/order-lifecycle";
 import { BoothRow } from "@/components/homepage/booth-row";
-import { PageWindow, Section } from "@/components/homepage/kit";
+import { FramedScreen } from "@/components/homepage/framed-screen";
+import { Section } from "@/components/homepage/kit";
+import { useIsMobile } from "@/hooks/use-mobile";
+
+/** The app's Orders page in its window. A phone leaves it out: the demos before it show the same thing
+    at a size that can be read there. */
+function OrdersWindow() {
+  if (useIsMobile()) return null;
+  return (
+    <div className="home-window home-window-page mt-14">
+      <FramedScreen name="orders" />
+    </div>
+  );
+}
 
 export function Orders() {
   return (
@@ -33,7 +46,7 @@ export function Orders() {
           },
         ]}
       />
-      <PageWindow name="orders" />
+      <OrdersWindow />
     </Section>
   );
 }
