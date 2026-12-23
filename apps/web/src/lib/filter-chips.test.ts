@@ -64,7 +64,9 @@ const CASES: readonly [ChipFilters, string][] = [
     { expenseDateStart: "2026-06-01", expenseDateEnd: "2026-06-30" },
     "Expense Date: 01/06/2026 – 30/06/2026",
   ],
-  [{ relPriceMin: 100, relPriceMax: 200 }, "Release Price: £1.00 – £2.00"],
+  [{ relPriceMin: 1_000_000 }, "Release Price: 10,000 or more"],
+  [{ relPriceMax: 1550 }, "Release Price: 15.50 or less"],
+  [{ relPriceMin: 1_000_000, relPriceMax: 2_000_000 }, "Release Price: 10,000 – 20,000"],
   [{ relCurrency: ["JPY", "USD"] }, "Release Price Currency: JPY, USD"],
 ];
 
@@ -106,6 +108,24 @@ test("a chosen release month and the typed dates it replaces are one chip", () =
     },
   ]);
 });
+
+const RELEASE_PRICES: readonly [ChipFilters, string][] = [
+  [{ relCurrency: ["JPY"], relPriceMin: 1_000_000 }, "Release Price: JP¥10,000 or more"],
+  [
+    { relCurrency: ["USD"], relPriceMin: 1000, relPriceMax: 2550 },
+    "Release Price: US$10.00 – US$25.50",
+  ],
+  [{ relCurrency: ["JPY", "USD"], relPriceMin: 1_000_000 }, "Release Price: 10,000 or more"],
+  [{ relCurrency: [], relPriceMin: 1_000_000 }, "Release Price: 10,000 or more"],
+  [{ relCurrency: ["not-a-currency"], relPriceMin: 1_000_000 }, "Release Price: 10,000 or more"],
+];
+
+test.each(RELEASE_PRICES)(
+  "a Release Price is in its one picked currency, never the viewer's: %j",
+  (filters, text) => {
+    expect(chipsOf(filters).find(({ keys }) => keys.includes("relPriceMin"))?.text).toBe(text);
+  },
+);
 
 test("a filter that narrows nothing has no chip", () => {
   expect(chipsOf({ shop: [], ids: [], overdue: false })).toEqual([]);

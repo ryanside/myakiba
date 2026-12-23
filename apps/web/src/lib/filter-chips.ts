@@ -1,5 +1,6 @@
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { OrdersPageSearch } from "@myakiba/contracts/orders/schema";
+import { CURRENCIES } from "@myakiba/contracts/shared/constants";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
@@ -51,13 +52,32 @@ function values<Key extends KeyOf<readonly string[]>>(
   });
 }
 
+type ShowAmount = (minorUnits: number, filters: ChipFilters, formats: Formats) => string;
+
+const inUserCurrency: ShowAmount = (minorUnits, _filters, { currency, locale }) =>
+  formatCurrencyFromMinorUnits(minorUnits, currency, locale);
+
+/**
+ * The server compares each release's own price, unconverted. So the amount has a currency only when
+ * the page is filtered to one, and is a plain number when several can match.
+ */
+const inReleaseCurrency: ShowAmount = (minorUnits, { relCurrency = [] }, { locale }) => {
+  const currency =
+    relCurrency.length === 1 ? CURRENCIES.find((known) => known === relCurrency[0]) : undefined;
+  if (currency) return formatCurrencyFromMinorUnits(minorUnits, currency, locale);
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: minorUnits % 100 === 0 ? 0 : 2,
+  }).format(minorUnits / 100);
+};
+
 function amounts<Min extends KeyOf<number>, Max extends KeyOf<number>>(
   min: Min,
   max: Max,
   label: string,
+  show: ShowAmount = inUserCurrency,
 ) {
-  return chip<Min | Max>([min, max], (filters, { currency, locale }) => {
-    const shown = (amount: number) => formatCurrencyFromMinorUnits(amount, currency, locale);
+  return chip<Min | Max>([min, max], (filters, formats) => {
+    const shown = (amount: number) => show(amount, filters, formats);
     const least: number | undefined = filters[min];
     const most: number | undefined = filters[max];
     if (least === undefined)
@@ -129,7 +149,7 @@ const FILTER_CHIPS = {
   ...dates("shipDateStart", "shipDateEnd", "Shipping Date"),
   ...dates("colDateStart", "colDateEnd", "Collection Date"),
   ...dates("expenseDateStart", "expenseDateEnd", "Expense Date"),
-  ...amounts("relPriceMin", "relPriceMax", "Release Price"),
+  ...amounts("relPriceMin", "relPriceMax", "Release Price", inReleaseCurrency),
   ...values("relCurrency", "Release Price Currency"),
 } satisfies Record<FilterKey, FilterChip>;
 
