@@ -105,7 +105,7 @@ export class ShowcaseWall {
     wall.renderer.make([...SHADERS, STICKER]);
     await breathe();
     await wall.build();
-    await wall.scene.send(wall.renderer);
+    await wall.scene.preload(wall.renderer);
     await wall.renderer.ready();
     return wall;
   }

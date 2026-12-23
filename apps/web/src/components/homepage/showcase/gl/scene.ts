@@ -92,7 +92,7 @@ export class Scene {
   }
 
   /** Sends everything to the card bit by bit, so the first picture does not have to. */
-  async send(renderer: Renderer): Promise<void> {
+  async preload(renderer: Renderer): Promise<void> {
     for (const { mesh, material } of this.draws) {
       renderer.solid(mesh.solid);
       if (material.picture) renderer.picture(material.picture);

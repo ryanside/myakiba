@@ -80,7 +80,7 @@ export class Pedestal {
     await breathe();
     pedestal.add(first);
     await breathe();
-    await pedestal.scene.send(pedestal.renderer);
+    await pedestal.scene.preload(pedestal.renderer);
     await pedestal.renderer.ready();
     return pedestal;
   }
