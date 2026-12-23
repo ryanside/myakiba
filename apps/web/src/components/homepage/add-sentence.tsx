@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { colorOf } from "@/components/homepage/chapters";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
+import bookUrl from "@/components/homepage/stickers/book.webp";
+import boxUrl from "@/components/homepage/stickers/box.webp";
+import figureUrl from "@/components/homepage/stickers/figure.webp";
+import plushUrl from "@/components/homepage/stickers/plush.webp";
+import robotUrl from "@/components/homepage/stickers/robot.webp";
+import sideUrl from "@/components/homepage/stickers/figure-side.webp";
+import type { VariantKey } from "@/components/homepage/variants";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import "./add-sentence.css";
@@ -16,8 +24,29 @@ const FIGURE_PILL =
 const PLACE_PILL =
   "inline-flex h-[1.3em] items-center rounded-full bg-primary px-[0.5em] text-primary-foreground";
 
+/** What the destination is: a pill, a cube of the shelf, or only its words. */
+const PLACE = {
+  now: PLACE_PILL,
+  tile: "mk-add-tile",
+  words: "inline-flex",
+  shelf: "inline-flex",
+} as const satisfies Record<Look, string>;
+
+type Look = VariantKey<"headline">;
+
+/** An item of the shelf, cut out as a sticker 240 pixels tall. */
+type Sticker = { readonly src: string; readonly width: number };
+
+const BOOK: Sticker = { src: bookUrl, width: 183 };
+const BOX: Sticker = { src: boxUrl, width: 182 };
+const FIGURE: Sticker = { src: figureUrl, width: 172 };
+const SIDE: Sticker = { src: sideUrl, width: 138 };
+const PLUSH: Sticker = { src: plushUrl, width: 152 };
+const ROBOT: Sticker = { src: robotUrl, width: 158 };
+
 type Pick = {
   readonly figures: readonly string[];
+  readonly stickers: readonly Sticker[];
   readonly label: string;
   readonly destination: string;
   readonly cube: CubeName;
@@ -26,24 +55,28 @@ type Pick = {
 const PICKS: readonly Pick[] = [
   {
     figures: ["/example-item1.webp"],
+    stickers: [BOOK],
     label: "an artbook",
     destination: "your collection",
     cube: "Collection",
   },
   {
     figures: ["/example-item2.webp", "/example-item4.webp", "/example-item5.webp"],
+    stickers: [FIGURE, ROBOT, BOX],
     label: "3 figures",
     destination: "one order",
     cube: "Orders",
   },
   {
     figures: ["/example-item3.webp"],
+    stickers: [PLUSH],
     label: "a plushie",
     destination: "your wishlist",
     cube: "Wishlist",
   },
   {
     figures: ["/example-item6.webp", "/example-item7.webp"],
+    stickers: [SIDE, BOX],
     label: "2 scales",
     destination: "a List",
     cube: "Lists",
@@ -54,7 +87,8 @@ type Flyer = {
   readonly src: string;
   readonly left: number;
   readonly top: number;
-  readonly size: number;
+  readonly width: number;
+  readonly height: number;
   readonly dx: number;
   readonly dy: number;
   readonly peak: number;
@@ -94,14 +128,16 @@ function holdOf(beat: Beat): number {
   return beat.phase === "shown" && beat.turn === 0 ? FIRST_MS : HOLD_MS[beat.phase];
 }
 
-function measureFlyers(root: HTMLElement): readonly Flyer[] {
+type Landing = (cube: CubeName) => { readonly x: number; readonly y: number } | null;
+
+function measureFlyers(root: HTMLElement, spot: ReturnType<Landing> = null): readonly Flyer[] {
   const pill = root.querySelector("[data-destination]");
   if (!pill) return [];
   const host = root.getBoundingClientRect();
   const target = pill.getBoundingClientRect();
   const fontSize = Number.parseFloat(getComputedStyle(root).fontSize);
-  const x = target.left + target.height * 0.62;
-  const y = target.top + target.height / 2;
+  const x = Math.min(spot?.x ?? target.left + target.height * 0.62, window.innerWidth - fontSize);
+  const y = spot?.y ?? target.top + target.height / 2;
   const images = root.querySelectorAll<HTMLImageElement>("[data-figure][data-current] img");
   return [...images].map((image, i) => {
     const rect = image.getBoundingClientRect();
@@ -110,7 +146,8 @@ function measureFlyers(root: HTMLElement): readonly Flyer[] {
       src: image.getAttribute("src") ?? "",
       left: rect.left - host.left,
       top: rect.top - host.top,
-      size: rect.width,
+      width: rect.width,
+      height: rect.height,
       dx: x - (rect.left + rect.width / 2),
       dy,
       peak: Math.min(0, dy) - 1.3 * fontSize,
@@ -135,10 +172,15 @@ type Motion = {
 export function AddSentence({
   className,
   onAdd,
+  look = "now",
+  landing,
 }: {
   readonly className?: string;
   /** Hears where each pick has landed. */
   readonly onAdd?: (cube: CubeName) => void;
+  readonly look?: Look;
+  /** Where a pick lands when it leaves the sentence for the shelf. */
+  readonly landing?: Landing;
 }) {
   const { reduce } = useMotionPreference();
   const [beat, setBeat] = useState<Beat>(START);
@@ -163,7 +205,10 @@ export function AddSentence({
       if (!onScreen || document.hidden) return;
       timer = window.setTimeout(() => {
         timer = undefined;
-        const next = advance(beatRef.current, () => measureFlyers(root));
+        const next = advance(beatRef.current, () => {
+          const thrown = PICKS[beatRef.current.turn % PICKS.length];
+          return measureFlyers(root, look === "shelf" && thrown ? landing?.(thrown.cube) : null);
+        });
         beatRef.current = next;
         setBeat(next);
         if (next.phase === "caught") {
@@ -185,7 +230,7 @@ export function AddSentence({
       observer.disconnect();
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [reduce, onAdd]);
+  }, [reduce, onAdd, look, landing]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -263,10 +308,17 @@ export function AddSentence({
       style={style}
     >
       <Words
+        look={look}
         figure={
           <span className={box} style={glide("figure")}>
             {PICKS.map((pick, i) => (
-              <PickFigure key={pick.label} pick={pick} className={cell(i)} motion={motion(i)} />
+              <PickFigure
+                key={pick.label}
+                look={look}
+                pick={pick}
+                className={cell(i)}
+                motion={motion(i)}
+              />
             ))}
           </span>
         }
@@ -275,17 +327,36 @@ export function AddSentence({
             data-destination=""
             data-caught={caught ? "" : undefined}
             className={cn(
-              PLACE_PILL,
-              "mk-add-sentence-place relative transition-colors ease-out",
-              caught ? "bg-emerald-600 duration-[160ms] dark:bg-emerald-400" : "duration-[220ms]",
+              PLACE[look],
+              look === "now" && "mk-add-sentence-place relative transition-colors ease-out",
+              look === "now" &&
+                (caught
+                  ? "bg-emerald-600 duration-[160ms] dark:bg-emerald-400"
+                  : "duration-[220ms]"),
             )}
           >
-            <span className="mk-add-sentence-ring pointer-events-none absolute inset-0 rounded-[inherit]" />
-            <Check open={caught} />
+            {look === "now" ? (
+              <>
+                <span className="mk-add-sentence-ring pointer-events-none absolute inset-0 rounded-[inherit]" />
+                <Check open={caught} />
+              </>
+            ) : null}
+            {look === "tile"
+              ? PICKS.map((pick, i) => (
+                  <span
+                    key={pick.cube}
+                    data-painted={caught && i === index ? "" : undefined}
+                    className="mk-add-tile-paint"
+                    style={{ background: colorOf(pick.cube) }}
+                  />
+                ))
+              : null}
             <span className={box} style={glide("place")}>
               {PICKS.map((pick, i) => (
                 <PickPlace
                   key={pick.destination}
+                  look={look}
+                  painted={caught && i === index}
                   pick={pick}
                   className={cell(i)}
                   entering={swapping && i === index}
@@ -297,17 +368,20 @@ export function AddSentence({
       />
 
       {shown.phase !== "shown" &&
-        shown.flyers.map((flyer, i) => <ThrownFigure key={`${shown.turn}-${i}`} flyer={flyer} />)}
+        shown.flyers.map((flyer, i) => (
+          <ThrownFigure key={`${shown.turn}-${i}`} look={look} flyer={flyer} />
+        ))}
 
       <span ref={copiesRef} className="pointer-events-none invisible absolute inset-x-0 top-0">
         {PICKS.map((pick) => (
           <span key={pick.label} data-copy className={cn(SENTENCE, "absolute inset-x-0 top-0")}>
             <Words
-              figure={<PickFigure pick={pick} className="w-max" />}
+              look={look}
+              figure={<PickFigure look={look} pick={pick} className="w-max" />}
               place={
-                <span className={PLACE_PILL}>
-                  <Check open />
-                  <PickPlace pick={pick} className="w-max" />
+                <span className={PLACE[look]}>
+                  {look === "now" ? <Check open /> : null}
+                  <PickPlace look={look} pick={pick} className="w-max" />
                 </span>
               }
             />
@@ -338,12 +412,20 @@ function Check({ open }: { readonly open: boolean }) {
   );
 }
 
-function Words({ figure, place }: { readonly figure: ReactNode; readonly place: ReactNode }) {
+function Words({
+  look,
+  figure,
+  place,
+}: {
+  readonly look: Look;
+  readonly figure: ReactNode;
+  readonly place: ReactNode;
+}) {
   return (
     <>
       <span className={LINE}>
         <span>Add</span>
-        <span className={FIGURE_PILL}>{figure}</span>
+        <span className={look === "now" ? FIGURE_PILL : "inline-flex"}>{figure}</span>
       </span>
       <span className={LINE}>
         <span>to</span>
@@ -354,21 +436,44 @@ function Words({ figure, place }: { readonly figure: ReactNode; readonly place: 
 }
 
 function PickPlace({
+  look,
   pick,
   className,
   entering = false,
+  painted = false,
 }: {
+  readonly look: Look;
   readonly pick: Pick;
   readonly className: string;
   readonly entering?: boolean;
+  readonly painted?: boolean;
 }) {
+  const words = look === "words" || look === "shelf";
   return (
     <span
       data-place
-      className={cn(className, "whitespace-nowrap", entering && "mk-add-sentence-rise")}
-      style={entering ? { animationDelay: "90ms" } : undefined}
+      data-painted={painted ? "" : undefined}
+      className={cn(
+        className,
+        "relative whitespace-nowrap",
+        entering && "mk-add-sentence-rise",
+        look === "tile" && "mk-add-tile-name",
+        words && "mk-add-words",
+      )}
+      style={
+        {
+          animationDelay: entering ? "90ms" : undefined,
+          "--color": colorOf(pick.cube),
+          "--ink": pick.cube === "Wishlist" ? "#fff" : "#16181d",
+        } as CSSProperties
+      }
     >
       {pick.destination}
+      {words ? (
+        <span data-painted={painted ? "" : undefined} className="mk-add-words-paint">
+          {pick.destination}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -379,14 +484,20 @@ const AVATAR =
 const STILL: Motion = { current: false, entering: false, dimmed: false };
 
 function PickFigure({
+  look,
   pick,
   className,
   motion = STILL,
 }: {
+  readonly look: Look;
   readonly pick: Pick;
   readonly className: string;
   readonly motion?: Motion;
 }) {
+  const stagger = (i: number): CSSProperties => ({
+    animationDelay: `${POP_STAGGER[i] ?? 0}ms`,
+    transitionDelay: `${THROW_STAGGER[i] ?? 0}ms`,
+  });
   return (
     <span
       data-figure=""
@@ -394,28 +505,40 @@ function PickFigure({
       className={cn("flex items-center gap-[0.25em] whitespace-nowrap", className)}
     >
       <span className="flex">
-        {pick.figures.map((src, i) => (
-          <img
-            key={src}
-            src={src}
-            alt=""
-            width={64}
-            height={64}
-            decoding="async"
-            draggable={false}
-            className={cn(
-              AVATAR,
-              "size-[1.05em] transition-opacity duration-[120ms] ease-out",
-              i > 0 && "-ml-[0.42em] ring-[0.06em] ring-background",
-              motion.entering && "mk-add-sentence-pop",
-              motion.dimmed && "opacity-20",
-            )}
-            style={{
-              animationDelay: `${POP_STAGGER[i] ?? 0}ms`,
-              transitionDelay: `${THROW_STAGGER[i] ?? 0}ms`,
-            }}
-          />
-        ))}
+        {look === "now"
+          ? pick.figures.map((src, i) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                width={64}
+                height={64}
+                decoding="async"
+                draggable={false}
+                className={cn(
+                  AVATAR,
+                  "size-[1.05em] transition-opacity duration-[120ms] ease-out",
+                  i > 0 && "-ml-[0.42em] ring-[0.06em] ring-background",
+                  motion.entering && "mk-add-sentence-pop",
+                  motion.dimmed && "opacity-20",
+                )}
+                style={stagger(i)}
+              />
+            ))
+          : pick.stickers.map(({ src, width }, i) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                width={width}
+                height={240}
+                decoding="async"
+                draggable={false}
+                data-gone={motion.dimmed ? "" : undefined}
+                className={cn("mk-add-sticker", motion.entering && "mk-add-sentence-pop")}
+                style={stagger(i)}
+              />
+            ))}
       </span>
       <span
         className={cn(motion.entering && "mk-add-sentence-rise")}
@@ -427,25 +550,27 @@ function PickFigure({
   );
 }
 
-function ThrownFigure({ flyer }: { readonly flyer: Flyer }) {
+function ThrownFigure({ look, flyer }: { readonly look: Look; readonly flyer: Flyer }) {
   const style = {
     left: flyer.left,
     top: flyer.top,
-    width: flyer.size,
-    height: flyer.size,
+    width: flyer.width,
+    height: flyer.height,
     "--dx": `${flyer.dx}px`,
     "--dy": `${flyer.dy}px`,
     "--peak": `${flyer.peak}px`,
     "--delay": `${flyer.delay}ms`,
   } as CSSProperties;
   return (
-    <span data-flyer="" className="mk-add-sentence-flyer" style={style}>
+    <span data-flyer="" data-look={look} className="mk-add-sentence-flyer" style={style}>
       <span className="mk-add-sentence-fly">
         <img
           src={flyer.src}
           alt=""
           draggable={false}
-          className={cn(AVATAR, "size-full ring-[0.06em] ring-background")}
+          className={
+            look === "now" ? cn(AVATAR, "size-full ring-[0.06em] ring-background") : "size-full"
+          }
         />
       </span>
     </span>

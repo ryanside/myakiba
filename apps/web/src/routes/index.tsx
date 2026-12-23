@@ -13,6 +13,7 @@ import { More } from "@/components/homepage/more";
 import { Orders } from "@/components/homepage/orders";
 import { Releases } from "@/components/homepage/releases";
 import { Turntable } from "@/components/homepage/showcase/turntable";
+import { VariantPicker } from "@/components/homepage/variant-picker";
 import "@/components/homepage/home.css";
 
 export const Route = createFileRoute("/")({
@@ -41,6 +42,7 @@ function HomeComponent() {
         <Closing />
       </main>
       <HomeFooter />
+      <VariantPicker />
     </div>
   );
 }

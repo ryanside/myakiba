@@ -1,0 +1,250 @@
+/* The navigation as an island: a solid piece with the shelf's rim colour and its one thin line. */
+.home-nav {
+  --pad: 0.375rem;
+  --lead: 0.875rem;
+  --frame: min(100cqw - 2 * var(--home-gutter), 1560px);
+  --column: var(--frame);
+  --rest-start: calc((var(--wide, 0px) - var(--frame)) / 2 - var(--lead));
+  --rest-end: calc((var(--frame) - var(--wide, 0px)) / 2 + var(--pad));
+
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  height: 3.25rem;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.home-nav[data-look="chapter"] {
+  position: relative;
+}
+
+.home-nav-bar {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  height: 2.75rem;
+  align-items: center;
+  padding-inline: var(--lead) var(--pad);
+  translate: -50% 0;
+
+  /* The island itself, under both groups. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--home-island);
+    box-shadow: 0 0 0 1.25px var(--home-hair);
+    opacity: 0;
+    transform: scale(1.12, 0.9);
+  }
+}
+
+.home-nav-start,
+.home-nav-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.home-nav-start {
+  transform: translateX(var(--rest-start));
+}
+
+.home-nav-end {
+  gap: 0.375rem;
+  margin-left: 1.25rem;
+  transform: translateX(var(--rest-end));
+}
+
+/* The groups travel first and the island closes under them as they arrive. */
+.home-nav[data-ready] {
+  & .home-nav-start,
+  & .home-nav-end {
+    transition: transform 520ms cubic-bezier(0.3, 0.9, 0.25, 1);
+  }
+
+  & .home-nav-bar::before {
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 520ms cubic-bezier(0.3, 0.9, 0.25, 1);
+  }
+}
+
+.home-nav[data-island] {
+  & .home-nav-start,
+  & .home-nav-end {
+    transform: none;
+  }
+
+  & .home-nav-bar::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  &[data-ready] .home-nav-bar::before {
+    transition:
+      opacity 200ms var(--ease-out) 120ms,
+      transform 520ms cubic-bezier(0.3, 0.9, 0.25, 1);
+  }
+}
+
+/* Beside the shelf: both groups stay over the words, and the second ends where the words may end. */
+@media (width >= 1024px) {
+  .home-nav:is([data-look="side"], [data-look="chapter"]) {
+    --column: min(43cqw - 0.86 * var(--home-gutter), 42rem);
+    --rest-end: max(
+      var(--rest-start),
+      calc(var(--column) - (var(--frame) + var(--wide, 0px)) / 2 + var(--pad))
+    );
+  }
+}
+
+@media (width >= 1280px) {
+  .home-nav:is([data-look="side"], [data-look="chapter"]) {
+    --column: min(46cqw - 0.92 * var(--home-gutter), 42rem);
+  }
+}
+
+/* Here both groups move the same way, so the island comes along with them. */
+.home-nav[data-look="side"]:not([data-island]) .home-nav-bar::before {
+  transform: translateX(var(--rest-start));
+}
+
+/* The second group stands on the shelf until it joins, so it brings its own piece of the island. */
+.home-nav[data-look="join"] .home-nav-end::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--pad));
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--home-island);
+  box-shadow: 0 0 0 1.25px var(--home-hair);
+  transition: opacity 160ms var(--ease-out) 160ms;
+}
+
+.home-nav[data-look="join"]:not([data-island]) {
+  --rest-end: calc((var(--frame) - var(--wide, 0px)) / 2);
+}
+
+.home-nav[data-look="join"][data-island] .home-nav-end::before {
+  opacity: 0;
+}
+
+/* Reading on folds the island to the logo and the way in. */
+.home-nav-fold {
+  display: grid;
+  grid-template-columns: 1fr;
+  transition:
+    grid-template-columns 380ms cubic-bezier(0.3, 0.9, 0.25, 1),
+    opacity 200ms var(--ease-out),
+    visibility 0s;
+
+  & > div {
+    min-width: 0;
+  }
+}
+
+.home-nav[data-folded]:not(:focus-within) .home-nav-fold {
+  grid-template-columns: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-columns 380ms cubic-bezier(0.3, 0.9, 0.25, 1),
+    opacity 140ms var(--ease-out),
+    visibility 0s 140ms;
+
+  & > div {
+    overflow: hidden;
+    padding-inline: 0;
+  }
+}
+
+/* The small island that comes back with the chapter's name. */
+.home-chip {
+  position: fixed;
+  z-index: 40;
+  top: 0.5rem;
+  left: 50%;
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: 0.875rem 0.375rem;
+  border-radius: 999px;
+  background: var(--home-island);
+  box-shadow: 0 0 0 1.25px var(--home-hair);
+  transform: translate(-50%, -4rem);
+  visibility: hidden;
+  transition:
+    transform 260ms cubic-bezier(0.5, 0, 0.8, 0.4),
+    visibility 0s 260ms;
+
+  &[data-shown] {
+    transform: translate(-50%, 0);
+    visibility: visible;
+    transition: transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+}
+
+.home-chip-here {
+  display: grid;
+  overflow: hidden;
+  font-size: 0.875rem;
+  white-space: nowrap;
+
+  & > a {
+    display: flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.375rem;
+    opacity: 0;
+    transform: translateY(60%);
+    transition:
+      transform 320ms var(--ease-out),
+      opacity 160ms var(--ease-out);
+
+    &[data-here] {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* A cube of the shelf. Its colour rises as the chapter is read. */
+.home-chip-cube {
+  position: relative;
+  overflow: hidden;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border-radius: 0.25rem;
+  background: oklch(0.8 0.004 286);
+
+  & > span {
+    position: absolute;
+    inset: 0;
+    transform: scaleY(calc(0.15 + 0.85 * var(--read, 0)));
+    transform-origin: bottom;
+  }
+}
+
+@media (width < 640px) {
+  .home-chip {
+    gap: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-nav *,
+  .home-nav-bar::before,
+  .home-nav-end::before,
+  .home-chip,
+  .home-chip * {
+    transition: none !important;
+  }
+}

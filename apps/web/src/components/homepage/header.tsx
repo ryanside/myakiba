@@ -1,15 +1,25 @@
-import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ChapterHeader, IslandHeader } from "@/components/homepage/islands";
+import { scrollToTop, useScrolled } from "@/components/homepage/nav-parts";
+import { useVariant } from "@/components/homepage/variants";
 import { Button } from "@/components/ui/button";
 import { DiscordLogo, GitHubLogo } from "@/components/ui/brand-icons";
 import { cn } from "@/lib/utils";
 
 const NAV_LINK = "block text-sm text-foreground/75 color-motion hover:text-foreground";
 
+/** Temporary: shows the navigation the switcher has chosen. */
 export function HomeHeader() {
+  const look = useVariant("nav");
+  if (look === "now") return <BarHeader />;
+  if (look === "chapter") return <ChapterHeader />;
+  return <IslandHeader key={look} look={look} />;
+}
+
+function BarHeader() {
   const scrolled = useScrolled();
 
   return (
@@ -107,21 +117,4 @@ export function HomeHeader() {
       </div>
     </header>
   );
-}
-
-export function scrollToTop() {
-  window.scrollTo({ top: 0 });
-}
-
-function useScrolled(): boolean {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 0);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
-
-  return scrolled;
 }

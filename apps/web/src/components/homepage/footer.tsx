@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { scrollToTop } from "@/components/homepage/header";
+import { scrollToTop } from "@/components/homepage/nav-parts";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
 import { NameSticker } from "@/components/homepage/sticker";
 

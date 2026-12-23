@@ -4,12 +4,14 @@
   --home-gutter: 20px;
   --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
   --home-cabinet: #fff;
+  --home-island: #fff;
   --home-hair: oklch(0.8 0.004 286);
   --home-sticker-line: oklch(0.55 0.004 286);
 }
 
 .dark .home-page {
   --home-cabinet: #26262a;
+  --home-island: #18181a;
   --home-hair: oklch(0.38 0.004 286);
   --home-sticker-line: transparent;
   --category-prepainted: oklch(0.7 0.16 148);
@@ -37,7 +39,13 @@
 }
 
 .home-hero-words {
+  z-index: 2;
   padding-top: 7rem;
+  pointer-events: none;
+
+  & > * {
+    pointer-events: auto;
+  }
 }
 
 .home-hero-wall {
