@@ -1,9 +1,7 @@
-import { useEffect, useRef } from "react";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SuggestInput } from "@/components/ui/suggest-input";
-import { isComposingKey } from "@/lib/composing-key";
 import { cn } from "@/lib/utils";
 import { useInlineEdit } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
@@ -79,7 +77,7 @@ export function InlineTextCell({
   disabled,
   suggest,
 }: InlineTextCellProps): React.ReactElement {
-  const edit = useInlineEdit({
+  const { triggerRef, ...edit } = useInlineEdit({
     label,
     value,
     onSubmit,
@@ -90,17 +88,6 @@ export function InlineTextCell({
     toDraft: (text) => text,
     parse: (draft) => draft,
   });
-  const preview = useRef<HTMLButtonElement>(null);
-  // Enter and Escape remove the focused input, so focus returns to the preview, without editing.
-  const returningFocus = useRef(false);
-  const isEditing = edit.draft !== null;
-
-  // A save can disable the preview for a moment, so this waits. By then focus may have moved on.
-  useEffect(() => {
-    if (isEditing || disabled || !returningFocus.current) return;
-    if (document.activeElement === document.body) preview.current?.focus();
-    else returningFocus.current = false;
-  }, [isEditing, disabled]);
 
   return (
     <div
@@ -111,7 +98,7 @@ export function InlineTextCell({
     >
       {edit.draft === null ? (
         <Button
-          ref={preview}
+          ref={triggerRef}
           type="button"
           variant="ghost"
           aria-label={edit.triggerLabel}
@@ -121,8 +108,7 @@ export function InlineTextCell({
             edit.handleOpen();
           }}
           onFocus={() => {
-            if (returningFocus.current) returningFocus.current = false;
-            else edit.handleOpen();
+            if (!edit.isReturningFocus()) edit.handleOpen();
           }}
           className={cn(
             CELL_TRIGGER_CLASS_NAME,
@@ -144,13 +130,6 @@ export function InlineTextCell({
       ) : (
         <Editor
           {...edit.editorHandlers}
-          onKeyDown={async (event) => {
-            if (isComposingKey(event)) return;
-            if (event.key === "Enter" || event.key === "Escape") returningFocus.current = true;
-            // Focus is on the preview by the key's next event, which would click it open again.
-            if (event.key === "Enter") event.preventDefault();
-            await edit.editorHandlers.onKeyDown(event);
-          }}
           autoFocus
           aria-label={label}
           // Holds the width where `field-sizing` is not supported, and is ignored where it is.
@@ -162,10 +141,7 @@ export function InlineTextCell({
           value={edit.draft}
           onValueChange={(next) => edit.setDraft(next)}
           suggest={suggest}
-          onPick={async (picked) => {
-            returningFocus.current = true;
-            await edit.commit(picked);
-          }}
+          onPick={(picked) => edit.commit(picked)}
         />
       )}
     </div>

@@ -47,7 +47,7 @@ export function InlineCurrencyCell({
 }: InlineCurrencyCellProps) {
   const [invalid, setInvalid] = useState(false);
   const hintId = useId();
-  const edit = useInlineEdit({
+  const { triggerRef, ...edit } = useInlineEdit({
     label,
     value,
     onSubmit,
@@ -107,6 +107,7 @@ export function InlineCurrencyCell({
 
   return (
     <Button
+      ref={triggerRef}
       onClick={() => {
         setInvalid(false);
         edit.handleOpen();

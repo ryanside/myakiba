@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { toast } from "@/components/ui/toast";
 import type { Saving } from "@/data/client";
@@ -30,6 +30,10 @@ interface InlineEditOptions<Value, Draft extends string | number> {
 interface InlineEdit<Draft> {
   shownText: string;
   triggerLabel: string;
+  /** Goes on the trigger, which takes focus back when Enter, Escape or a picked suggestion closes the editor. */
+  triggerRef: (trigger: HTMLButtonElement | null) => void;
+  /** Whether focus on the trigger is that return, so a trigger that opens on focus stays closed. */
+  isReturningFocus: () => boolean;
   /** What the editor holds, or null while the cell is closed. */
   draft: Draft | null;
   setDraft: (draft: Draft) => void;
@@ -71,6 +75,19 @@ function useInlineEdit<Value, Draft extends string | number>({
   const holdsFailedDraft = useRef(false);
   const submissions = useRef(0);
   const shownText = format(value);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useCallback((node: HTMLButtonElement | null) => {
+    trigger.current = node;
+  }, []);
+  const returningFocus = useRef(false);
+  const isEditing = draft !== null;
+
+  // A save can disable the trigger for a moment, so this waits. By then focus may have moved on.
+  useEffect(() => {
+    if (isEditing || disabled || !returningFocus.current) return;
+    if (document.activeElement === document.body) trigger.current?.focus();
+    returningFocus.current = false;
+  }, [isEditing, disabled]);
 
   const save = async (current: Draft): Promise<void> => {
     if (liveDraft.current === null) return;
@@ -106,6 +123,8 @@ function useInlineEdit<Value, Draft extends string | number>({
   return {
     shownText,
     triggerLabel: editLabel(shownText || placeholder, label),
+    triggerRef,
+    isReturningFocus: () => returningFocus.current,
     draft,
     setDraft: (typed) => {
       holdsFailedDraft.current = false;
@@ -116,7 +135,10 @@ function useInlineEdit<Value, Draft extends string | number>({
       opening.current = toDraft(value);
       changeDraft(opening.current);
     },
-    commit: (current) => runSubmit(() => save(current)),
+    commit: (current) => {
+      returningFocus.current = true;
+      return runSubmit(() => save(current));
+    },
     editorHandlers: {
       onBlur: async () => {
         if (!disabled && !holdsFailedDraft.current) await runSubmit(saveTyped);
@@ -124,8 +146,12 @@ function useInlineEdit<Value, Draft extends string | number>({
       onKeyDown: async (event) => {
         if (isComposingKey(event)) return;
         if (event.key === "Enter") {
+          // Focus is on the trigger by the key's next event, which would click it open again.
+          event.preventDefault();
+          returningFocus.current = true;
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
+          returningFocus.current = true;
           changeDraft(null);
         }
       },
