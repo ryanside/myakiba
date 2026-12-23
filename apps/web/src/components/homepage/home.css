@@ -233,6 +233,11 @@
   mask-image: none !important;
 }
 
+/* The opened artist's pictures are there as the row opens, not after a beat of empty squares. */
+.home-booth .mk-analytics-expand-thumb img {
+  opacity: 1;
+}
+
 /* On a phone this demo keeps the layout it has on a computer, and the tile's right edge cuts it. */
 @media (width < 640px) {
   .home-crop {
