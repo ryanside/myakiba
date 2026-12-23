@@ -6777,7 +6777,8 @@
         "after a change of page, the Total and the Edit Order sheet still hold the fee being saved",
         "after a change of filter, the Total and the Edit Order sheet still hold the fee being saved",
         "after a change of sort, the Total and the Edit Order sheet still hold the fee being saved",
-        "the fees popover opens on a newer amount from the fee's own column"
+        "the fees popover opens on a newer amount from the fee's own column",
+        "a fee that fails to save leaves the Total and the sheet once its save settles"
       ]
     }
   ],
