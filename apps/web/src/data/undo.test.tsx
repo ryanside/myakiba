@@ -367,3 +367,42 @@ test("another account cannot undo this one's deletes", async () => {
   await settled();
   expect(server.writes).toEqual(["delete Miku"]);
 });
+
+test("an account change drops the Undos still waiting and says nothing about the one under way", async () => {
+  const { remove, undoKey } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+  await remove("Rin");
+  await toastSaying("Moved to Trash", "Rin");
+  const answer = heldAnswer();
+  server.onRestore = () => answer.promise;
+  await undoKey();
+  await undoKey();
+  await wrote("delete Miku", "delete Rin", "restore batch-Rin");
+
+  act(forgetDeletions);
+  await answer.send(
+    Response.json({ ...ALL_BACK, left: [{ id: "t-1", title: "Rin", reason: "orderGone" }] }),
+  );
+  await undoKey();
+  await settled();
+
+  expect(server.writes).toEqual(["delete Miku", "delete Rin", "restore batch-Rin"]);
+  expect(document.querySelector("[data-slot='toast']:not([data-ending-style])")).toBeNull();
+});
+
+test("an account change says nothing about an Undo that then fails", async () => {
+  const { remove, undoKey } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+  const answer = heldAnswer();
+  server.onRestore = () => answer.promise;
+  await undoKey();
+  await wrote("delete Miku", "restore batch-Miku");
+
+  act(forgetDeletions);
+  await answer.send(new Response("This is no longer in Trash", { status: 404 }));
+  await settled();
+
+  expect(document.querySelector("[data-slot='toast']:not([data-ending-style])")).toBeNull();
+});

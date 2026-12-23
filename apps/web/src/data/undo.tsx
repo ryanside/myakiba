@@ -33,6 +33,9 @@ let deletions: readonly Deletion[] = [];
 /** Undos run one after another, since an Order Item goes back only into an Order that is back. */
 let lastUndo: Promise<void> = Promise.resolve();
 
+/** False once the deletion is undone, failed, or its account went away. */
+const isKept = (deletion: Deletion) => deletions.includes(deletion);
+
 function forget(deletion: Deletion) {
   deletions = deletions.filter((other) => other !== deletion);
 }
@@ -55,7 +58,7 @@ export function offersUndo(wordsOf: (deleted: Deleted) => Words) {
     };
     deletions = [...deletions, deletion];
     return (deleted: Deleted | null) => {
-      if (deleted === null || !deletions.includes(deletion)) {
+      if (deleted === null || !isKept(deletion)) {
         forget(deletion);
         resolve(null);
         return;
@@ -96,7 +99,7 @@ function offerUndo(deletion: Deletion, { trashed }: Deleted, { title, descriptio
 }
 
 function undo(deletion: Deletion) {
-  if (deletion.undoing || !deletions.includes(deletion)) return;
+  if (deletion.undoing || !isKept(deletion)) return;
   deletion.undoing = true;
   lastUndo = restoreAfter(lastUndo, deletion);
 }
@@ -110,7 +113,7 @@ async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
   );
   const answer = await deletion.answer;
   // The delete said so itself when it failed.
-  if (answer !== null) await restoreBatch(deletion, answer);
+  if (answer !== null && isKept(deletion)) await restoreBatch(deletion, answer);
   clearTimeout(slow);
   toast.close(loadingId);
 }
@@ -122,10 +125,10 @@ async function restoreBatch(
   const saved = await runWrite(
     deletion.queryClient,
     restoreTrashCommand,
-    { body: { batchId }, title: undone, description },
+    { body: { batchId }, title: undone, description, isWanted: () => isKept(deletion) },
     { onFailed: (_input, shown, failure) => undoFailed(deletion, shown, failure) },
   );
-  if (saved.isErr()) return;
+  if (saved.isErr() || !isKept(deletion)) return;
   if (saved.value.left.length > 0) tryLast(deletion);
   else forget(deletion);
   // After the result's toast, so focus on Undo moves there and not off the page.
@@ -133,6 +136,7 @@ async function restoreBatch(
 }
 
 function undoFailed(deletion: Deletion, shown: FailureToast, failure: Error | null) {
+  if (!isKept(deletion)) return;
   const gone = ApiNotFound.is(failure);
   if (gone) forget(deletion);
   else if (ApiRejected.is(failure) && failure.status === 409) tryLast(deletion);
@@ -153,7 +157,10 @@ export function undoNewest(): boolean {
   return true;
 }
 
-/** Forgets every delete and takes its toast away, for when the signed-in account goes away. */
+/**
+ * Forgets every delete and takes its toast away, for when the signed-in account goes away. An Undo
+ * still waiting never starts, and one under way ends without a word.
+ */
 export function forgetDeletions() {
   for (const { id } of deletions) toast.close(id);
   deletions = [];

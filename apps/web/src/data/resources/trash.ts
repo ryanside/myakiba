@@ -90,6 +90,8 @@ type Restore = {
   /** What to say once everything is back. */
   readonly title: string;
   readonly description: string;
+  /** Whether anyone is still there to hear the result. */
+  readonly isWanted?: () => boolean;
 };
 
 export const restoreTrashCommand = defineCommand({
@@ -99,12 +101,13 @@ export const restoreTrashCommand = defineCommand({
   optimistic: async (queryClient, { body }) =>
     Result.ok("ids" in body ? await takeRowsOut(queryClient, body.ids) : null),
   saved: (queryClient) => cancelFamilies(queryClient, collectionWriteFamilies),
-  successTitle: ({ title }, restored) => (missingFrom(restored).length === 0 ? title : undefined),
+  successTitle: ({ title, isWanted }, restored) =>
+    missingFrom(restored).length === 0 && isWanted?.() !== false ? title : undefined,
   successDescription: ({ description }) => description,
-  warningToast: ({ title }, restored) => {
+  warningToast: ({ title, isWanted }, restored) => {
     const missing = missingFrom(restored);
     const stayed = restored.left.length;
-    return missing.length === 0
+    return missing.length === 0 || isWanted?.() === false
       ? undefined
       : {
           title:
