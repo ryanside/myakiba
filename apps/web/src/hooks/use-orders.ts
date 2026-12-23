@@ -34,7 +34,7 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Order the filters match, in order, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
-  const { data, isPending, isError, error } = useRead(
+  const { data, isPending, isLoadingError, error } = useRead(
     ordersResource.ids,
     ordersListInput(filters, useToday()),
   );
@@ -46,7 +46,7 @@ export function useOrdersQuery() {
     activeOrders: data?.activeOrders ?? 0,
     unpaidCosts: data?.unpaidCosts ?? 0,
     isPending,
-    isError,
+    isLoadingError,
     error,
   } as const;
 }

@@ -54,7 +54,7 @@ function getLastColAttribute(
   return undefined;
 }
 
-function DataGridTableBase({ children }: { children: ReactNode }) {
+function DataGridTableBase({ children, className }: { children: ReactNode; className?: string }) {
   const { props, table } = useDataGrid();
 
   return (
@@ -67,6 +67,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
         !props.tableLayout?.columnsResizable && "",
         !props.tableLayout?.columnsDraggable && "border-separate border-spacing-0",
         props.tableClassNames?.base,
+        className,
       )}
       style={props.tableLayout?.columnsResizable ? { width: table.getTotalSize() } : undefined}
     >

@@ -28,7 +28,22 @@ type OrderedTilesProps<Row> = {
   readonly failure: string;
 };
 
-/** Tiles of a list that loads as you scroll. It mounts the lines near the window. */
+/** A line's height: from the rule above it, or the top of the tiles, down to its own rule. */
+function heightOfLine(rule: HTMLElement): number {
+  let above = rule.previousElementSibling;
+  while (above && !above.matches("[data-index]")) above = above.previousElementSibling;
+  const tiles = rule.parentElement;
+  const top =
+    above?.getBoundingClientRect().bottom ??
+    (tiles ? tiles.getBoundingClientRect().top + Number.parseFloat(tiles.style.paddingTop) : 0);
+  return rule.getBoundingClientRect().top - top;
+}
+
+/**
+ * Tiles of a list that loads as you scroll. It mounts the lines near the window. The tiles share
+ * one parent, with an empty rule across it below each line, so a tile that an edit moves to
+ * another line keeps its element, with the focus and any open sheet.
+ */
 export function OrderedTiles<Row>({
   ids,
   read,
@@ -51,13 +66,19 @@ export function OrderedTiles<Row>({
     () => Array.from({ length: Math.ceil(ids.length / perLine) }, (_, line) => String(line)),
     [ids.length, perLine],
   );
-  const { rows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
+  const lineOf = useMemo(
+    () => new Map(ids.map((id, index) => [id, Math.floor(index / perLine)])),
+    [ids, perLine],
+  );
+  const { rows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } = useWindowRows({
     keys: lines,
     layout: `${arrangement}:${columns}:${tileWidth}:${width}`,
     heights,
     estimatedHeight:
       (arrangement === "masonry" ? MASONRY_COLUMN : 1) * (estimateTileHeight(shownWidth) + gap.y),
     overscan: arrangement === "masonry" ? 1 : 2,
+    rowOf: lineOf,
+    heightIn: heightOfLine,
     topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
   });
   const painted = useRef(false);
@@ -66,30 +87,35 @@ export function OrderedTiles<Row>({
   }, []);
   useReadAhead(read, ids, firstShown * perLine, (lastShown + 1) * perLine - 1);
 
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const observer = new ResizeObserver(remeasure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [remeasure]);
+
   return (
-    <div ref={gridRef} className="flow-root [overflow-anchor:none]">
-      {rows.map(({ key, index, spaceBefore }) => (
-        <div
-          key={key}
-          ref={measure}
-          data-index={index}
-          onFocus={() => hold(key)}
-          onPointerDownCapture={() => hold(key)}
-          className={cn(arrangement === "lines" && "grid")}
-          style={
-            arrangement === "lines"
-              ? {
-                  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-                  columnGap: gap.x,
-                  marginTop: spaceBefore,
-                  paddingBottom: gap.y,
-                }
-              : { columnWidth: tileWidth, columnGap: gap.x, marginTop: spaceBefore }
-          }
-        >
-          {ids.slice(index * perLine, (index + 1) * perLine).map((id) => (
+    <div
+      ref={gridRef}
+      className={cn("[overflow-anchor:none]", arrangement === "lines" && "grid")}
+      style={{
+        columnGap: gap.x,
+        paddingTop: rows[0]?.spaceBefore ?? 0,
+        ...(arrangement === "lines"
+          ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
+          : { columnWidth: tileWidth }),
+      }}
+    >
+      {rows.flatMap(({ key: line, index }, position) => [
+        ...ids.slice(index * perLine, (index + 1) * perLine).map((id) => (
+          <div
+            key={id}
+            className="contents"
+            onFocus={() => hold(id)}
+            onPointerDownCapture={() => hold(id)}
+          >
             <OrderedTile
-              key={id}
               id={id}
               read={read}
               showRow={showRow}
@@ -98,10 +124,21 @@ export function OrderedTiles<Row>({
               failure={failure}
               painted={painted}
             />
-          ))}
-        </div>
-      ))}
-      <div style={{ height: spaceAfter }} />
+          </div>
+        )),
+        <div
+          key={`below ${line}`}
+          ref={measure}
+          data-index={index}
+          aria-hidden="true"
+          className={arrangement === "lines" ? "col-span-full" : "[column-span:all]"}
+          style={{
+            height: rows[position + 1]?.spaceBefore ?? spaceAfter,
+            // A masonry tile brings its own gap.
+            marginTop: arrangement === "lines" ? gap.y : 0,
+          }}
+        />,
+      ])}
     </div>
   );
 }

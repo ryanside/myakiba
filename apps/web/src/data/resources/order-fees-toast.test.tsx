@@ -146,13 +146,6 @@ describe.each(Object.entries(lists))("the edit order sheet on the %s list", (_na
         await act(async () => {
           response.resolve(new Response("Order could not be saved", { status }));
         });
-        await waitFor(() =>
-          expect(
-            screen
-              .getByRole("button", { name: "Edit order", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(false),
-        );
         expect(screen.getByRole("dialog", { name: "Edit Order" })).toBeTruthy();
         expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe(
           "My unsaved order title",

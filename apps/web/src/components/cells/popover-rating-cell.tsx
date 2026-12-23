@@ -3,7 +3,6 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Rating } from "../ui/rating";
 import { useState } from "react";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { cn } from "@/lib/utils";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
@@ -17,11 +16,10 @@ interface PopoverRatingCellProps {
 
 export function PopoverRatingCell({ value, onSubmit, disabled = false }: PopoverRatingCellProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [displayValue, submit] = usePendingValue(value, onSubmit);
 
   const handleSubmit = async (newValue: string) => {
-    if (Number(newValue) === Number(displayValue)) return;
-    await submit(newValue);
+    if (Number(newValue) === Number(value)) return;
+    await onSubmit(newValue);
   };
 
   return (
@@ -33,7 +31,7 @@ export function PopoverRatingCell({ value, onSubmit, disabled = false }: Popover
             className={cn(CELL_TRIGGER_CLASS_NAME, "justify-start text-foreground")}
             disabled={disabled}
           >
-            {Number(displayValue) === 0 ? <EmptyValue /> : displayValue}
+            {Number(value) === 0 ? <EmptyValue /> : value}
           </Button>
         }
       />
@@ -45,7 +43,7 @@ export function PopoverRatingCell({ value, onSubmit, disabled = false }: Popover
               <div>
                 <Rating
                   size="md"
-                  rating={Number(displayValue) || 0}
+                  rating={Number(value) || 0}
                   onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
                   editable={true}
                   showValue={true}

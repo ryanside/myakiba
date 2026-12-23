@@ -1,7 +1,6 @@
 import type { Order } from "@myakiba/contracts/orders/types";
 
 const ORDER_COUNT = 2000;
-const LATENCY_MS = 25;
 const IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="60" fill="teal"/></svg>')}`;
 
 const orders: Order[] = Array.from({ length: ORDER_COUNT }, (_, index) => ({
@@ -35,6 +34,8 @@ export const requests: string[] = [];
 declare global {
   interface Window {
     requests: string[];
+    /** How long each answer takes, in milliseconds. */
+    latency: number;
   }
 }
 
@@ -111,7 +112,7 @@ export function serveOrders(): void {
       requests.push(`${request.method} ${url.pathname}${url.search}`);
       const body = request.method === "PUT" ? await request.json() : undefined;
       await new Promise((resolve) => {
-        setTimeout(resolve, LATENCY_MS);
+        setTimeout(resolve, window.latency);
       });
       return answer(url, body?.order);
     },

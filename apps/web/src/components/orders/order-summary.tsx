@@ -7,7 +7,6 @@ import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
 import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-cell";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Saving } from "@/data/client";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import type { EditOrderField } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 import { PaidToggle } from "./payment";
@@ -50,18 +49,6 @@ function CostRow({
   );
 }
 
-function OrderPaid({
-  paid,
-  onSetPaid,
-}: {
-  readonly paid: boolean;
-  readonly onSetPaid: (paid: boolean) => Saving;
-}): ReactNode {
-  const id = useId();
-  const [shown, submit] = usePendingValue(paid, onSetPaid);
-  return <PaidToggle id={id} paid={shown} onPaidChange={submit} />;
-}
-
 export function OrderSummary({
   order,
   isLoading,
@@ -79,6 +66,7 @@ export function OrderSummary({
   readonly onEditField: EditOrderField;
   readonly onSetPaid: (paid: boolean) => Saving;
 }): ReactNode {
+  const paidId = useId();
   const activeStep = order ? STATUS_TO_STEP[order.status] : 0;
 
   const totalAmount = order?.total ?? 0;
@@ -133,7 +121,7 @@ export function OrderSummary({
         ) : (
           <div className="animate-data-in flex items-center gap-4 text-sm">
             <span className="text-muted-foreground">Payment</span>
-            <OrderPaid paid={order.paid} onSetPaid={onSetPaid} />
+            <PaidToggle id={paidId} paid={order.paid} onPaidChange={onSetPaid} />
             <div>
               <PopoverDatePickerCell
                 label="Payment Date"

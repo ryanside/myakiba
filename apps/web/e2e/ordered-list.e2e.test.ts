@@ -64,12 +64,15 @@ const placeOf = async (element: Locator) => {
   return { x: box.x, y: box.y };
 };
 
-async function openOrders(browser: Browser, view = "table"): Promise<Page> {
+async function openOrders(browser: Browser, view = "table", search = ""): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(10_000);
   await page.addInitScript((mode) => {
-    localStorage.setItem("orders:viewMode", JSON.stringify(mode));
+    const isMasonry = mode === "masonry";
+    localStorage.setItem("orders:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
+    localStorage.setItem("orders:galleryLayout", JSON.stringify(isMasonry ? mode : "square"));
   }, view);
-  await page.goto(`${server.url.href}orders`);
+  await page.goto(`${server.url.href}orders${search}`);
   await page.getByText("Order 0000").first().waitFor();
   return page;
 }
@@ -112,8 +115,12 @@ describe.each<[string, BrowserType]>([
           // A jump fills in one frame. A busy machine can take a few more.
           for (let frame = 0; frame < 5 && !filled; frame += 1) {
             await new Promise(requestAnimationFrame);
-            const middle = document.elementFromPoint(640, window.innerHeight / 2);
-            filled = Boolean(middle?.closest("[data-index]"));
+            // Two points, since one can fall in the gap between two lines of tiles.
+            filled = [0, 40].some((below) =>
+              document
+                .elementFromPoint(600, window.innerHeight / 2 + below)
+                ?.closest("tr, .contents"),
+            );
           }
           if (!filled) blankWindows += 1;
         }
@@ -263,4 +270,101 @@ describe.each<[string, BrowserType]>([
     expect(await placeOf(shop)).toEqual({ ...shopBefore, x: shopBefore.x - 200 });
     await page.close();
   });
+
+  test("a rename that moves its row leaves the page in place, the focus on the row and another row's open editor", async () => {
+    const page = await openOrders(browser, "table", "?sort=title&order=asc");
+    await scrollTo(page, 40_000);
+    const { id, row } = await rowInView(page);
+    const above = page.locator(`tr[data-row="order-${Number(id.slice(6)) - 1}"]`);
+    const title = row.getByRole("button", { name: /Order title/u });
+    const editor = page.getByRole("textbox", { name: "Order title" });
+    await title.click();
+    const scrolledTo = await page.evaluate(() => window.scrollY);
+    await editor.fill("Order 0000 renamed");
+    await editor.press("Enter");
+    await page.waitForFunction(
+      (moved) =>
+        document.querySelector(`tr[data-row="${moved}"]`)?.getAttribute("aria-rowindex") === "3",
+      id,
+    );
+    await page.waitForTimeout(300);
+    const moved = (await page.evaluate(() => window.scrollY)) - scrolledTo;
+    expect(Math.abs(moved)).toBeLessThan(3);
+    expect(await title.evaluate((element) => element === document.activeElement)).toBe(true);
+
+    await page.evaluate(() => {
+      window.latency = 600;
+    });
+    await above.getByRole("button", { name: /Order title/u }).click();
+    await editor.fill("Order 0000 too");
+    await editor.press("Enter");
+    const next = page.locator(`tr[data-row="order-${Number(id.slice(6)) - 2}"]`);
+    await next.getByRole("button", { name: /Order title/u }).click();
+    await editor.fill("Still typing");
+    const placeInList = await next.getAttribute("aria-rowindex");
+    await page.waitForTimeout(2500);
+    expect(Number(await next.getAttribute("aria-rowindex"))).toBe(Number(placeInList) + 1);
+    expect(await editor.inputValue()).toBe("Still typing");
+    expect(await editor.evaluate((element) => element === document.activeElement)).toBe(true);
+    await page.close();
+  });
+
+  test.each(["grid", "gallery", "masonry"])(
+    "a rename in the %s view that moves its tile keeps the focus on it, and another tile's open sheet",
+    async (view) => {
+      const page = await openOrders(browser, view, "?sort=title&order=asc");
+      await scrollTo(page, 6000);
+      const editButton = (title: string) =>
+        page
+          .getByRole("checkbox", { name: `Select ${title}`, exact: true })
+          .locator("xpath=following::button[contains(., 'Edit order')][1]");
+      const names = await page.evaluate(() =>
+        [...document.querySelectorAll("[role=checkbox][aria-label^='Select Order']")]
+          .filter((box) => {
+            const { top } = box.getBoundingClientRect();
+            return top > 0 && top < window.innerHeight;
+          })
+          .map((box) => box.getAttribute("aria-label")?.slice("Select ".length) ?? ""),
+      );
+      const [open = "", second = ""] = names;
+      const moved = names.at(-1) ?? "";
+      const sheetTitle = page.getByLabel("Title", { exact: true });
+      const isFocused = (title: string) =>
+        editButton(title).evaluate((element) => element === document.activeElement);
+      const rename = async (from: string, to: string) => {
+        await editButton(from).press("Enter");
+        await sheetTitle.fill(to);
+        await sheetTitle.press("Enter");
+        await sheetTitle.waitFor({ state: "detached" });
+      };
+
+      // One tile fewer above moves each tile by one, so within its line it keeps its height.
+      const heightOf = async (title: string) => {
+        const { y } = await placeOf(editButton(title));
+        return y;
+      };
+      const before = await heightOf(open);
+      await rename(moved, "Order 0000 renamed");
+      await page.waitForTimeout(500);
+      if (view === "masonry") {
+        expect(await editButton(open).isVisible()).toBe(true);
+      } else {
+        expect(Math.abs((await heightOf(open)) - before)).toBeLessThan(3);
+      }
+      expect(await isFocused("Order 0000 renamed")).toBe(true);
+
+      await page.evaluate(() => {
+        window.latency = 700;
+      });
+      await rename(second, "Order 0000 too");
+      await editButton(open).press("Enter");
+      await sheetTitle.fill("Still typing");
+      await page.waitForTimeout(2500);
+      expect(await sheetTitle.inputValue()).toBe("Still typing");
+      await page.keyboard.press("Escape");
+      await sheetTitle.waitFor({ state: "detached" });
+      expect(await isFocused(open)).toBe(true);
+      await page.close();
+    },
+  );
 });

@@ -95,29 +95,6 @@ test("every Order edit, Paid change and Order Fill waits for the one before it, 
   await act(() => Promise.all(saves));
 });
 
-test("a failed Order edit puts back only its own change when another page's edit follows it", async () => {
-  const { sent, queryClient, orderPage, ordersTable } = openPages();
-  const rowKey = orders.row.key("od-alpha");
-  queryClient.setQueryData<Order>(rowKey, alpha);
-  const saves: Saving[] = [];
-  act(() => {
-    saves.push(orderPage.current.handleEditOrder({ orderId: "od-alpha", status: "Shipped" }, []));
-  });
-  await waitFor(() => expect(sent).toHaveLength(1));
-  act(() => {
-    saves.push(ordersTable.current.handleEditOrder({ orderId: "od-alpha", title: "Beta" }, []));
-  });
-  sent[0]?.answer(500);
-  await waitFor(() => expect(sent).toHaveLength(2));
-
-  expect(queryClient.getQueryData<Order>(rowKey)).toMatchObject({
-    title: "Beta",
-    status: alpha.status,
-  });
-  sent[1]?.answer(200);
-  await act(() => Promise.all(saves));
-});
-
 /** Stands in for the clock: each request's limit runs out only when its test says so. */
 function heldLimits() {
   const limits: { readonly ms: number; readonly runOut: () => void }[] = [];
@@ -136,49 +113,48 @@ const unanswered = (request: Request) =>
   });
 
 test.each([
-  ["an edit", "PUT", ["error", "ok"]],
-  ["a read its refetch waits for", "GET", ["ok", "ok"]],
-])(
-  "%s that never answers holds the next Order edit for 30 seconds, not for good",
-  async (_request, silent, statuses) => {
-    const { limits, restore } = heldLimits();
-    const { queryClient, orderPage, ordersTable, wrapper } = openPages();
-    const requests: string[] = [];
-    let answering = false;
-    globalThis.fetch = Object.assign(
-      async (input: string | URL | Request, init?: RequestInit) => {
-        const request = new Request(input, init);
-        requests.push(request.method);
-        if (request.method === silent && !answering) return unanswered(request);
-        return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
-      },
-      { preconnect: realFetch.preconnect },
-    );
-    try {
-      queryClient.setQueryData(orders.detail.key("od-alpha"), alpha);
-      renderHook(() => useRead(orders.detail, "od-alpha"), { wrapper });
-      const saves: Saving[] = [];
-      act(() => {
-        saves.push(
-          orderPage.current.handleEditOrder({ orderId: "od-alpha", title: "Beta" }, []),
-          ordersTable.current.handleEditOrder({ orderId: "od-bravo", title: "Bravo" }, []),
-        );
-      });
-      await waitFor(() => expect(requests).toContain(silent));
-      const held = requests.length;
-      await act(() => Bun.sleep(20));
-      expect(requests).toHaveLength(held);
+  ["an edit that never answers holds the next Order edit for 30 seconds, not for good", "PUT"],
+  ["a read that never answers holds no Order edit", "GET"],
+])("%s", async (_name, silent) => {
+  const { limits, restore } = heldLimits();
+  const { queryClient, orderPage, ordersTable, wrapper } = openPages();
+  const saves: string[] = [];
+  let answering = false;
+  globalThis.fetch = Object.assign(
+    async (input: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(input, init);
+      if (request.method === "PUT") saves.push(request.url);
+      if (request.method === silent && !answering) return unanswered(request);
+      return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
+    },
+    { preconnect: realFetch.preconnect },
+  );
+  try {
+    queryClient.setQueryData(orders.detail.key("od-alpha"), alpha);
+    renderHook(() => useRead(orders.detail, "od-alpha"), { wrapper });
+    const settling: Saving[] = [];
+    act(() => {
+      settling.push(
+        orderPage.current.handleEditOrder({ orderId: "od-alpha", title: "Beta" }, []),
+        ordersTable.current.handleEditOrder({ orderId: "od-bravo", title: "Bravo" }, []),
+      );
+    });
+    await act(() => Bun.sleep(20));
+    expect(saves).toHaveLength(silent === "PUT" ? 1 : 2);
 
-      answering = true;
+    answering = true;
+    if (silent === "PUT") {
       const limit = limits.at(-1);
       expect(limit?.ms).toBe(30_000);
       await act(async () => limit?.runOut());
-
-      const settled = await act(() => Promise.all(saves));
-      expect<string[]>(settled.map((saved) => saved.status)).toEqual(statuses);
-      expect(requests.filter((method) => method === "PUT")).toHaveLength(2);
-    } finally {
-      restore();
     }
-  },
-);
+    const settled = await act(() => Promise.all(settling));
+    expect<string[]>(settled.map((saved) => saved.status)).toEqual([
+      silent === "PUT" ? "error" : "ok",
+      "ok",
+    ]);
+    expect(saves).toHaveLength(2);
+  } finally {
+    restore();
+  }
+});

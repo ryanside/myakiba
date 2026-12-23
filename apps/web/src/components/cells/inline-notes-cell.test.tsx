@@ -94,14 +94,31 @@ test("a failed save keeps the typed text in the editor and leaves focus where it
   expect(saves).toEqual(["Old and a long paragraph"]);
 });
 
-test("a failed save does not bring its older text back over a newer save", async () => {
+/** Holds each save until it is answered. The value shows the last save still waiting, as an Order's does. */
+function openHeldNotes(saved: string) {
   const answers: ((saved: Awaited<Saving>) => void)[] = [];
-  const hold = () =>
-    new Promise<Awaited<Saving>>((resolve) => {
-      answers.push(resolve);
-    });
-  render(<InlineNotesCell value="" onSubmit={hold} />);
-  const user = userEvent.setup();
+  function Notes() {
+    const [waiting, setWaiting] = useState<readonly string[]>([]);
+    return (
+      <InlineNotesCell
+        value={waiting.at(-1) ?? saved}
+        onSubmit={async (next) => {
+          setWaiting((texts) => [...texts, next]);
+          const answer = await new Promise<Awaited<Saving>>((resolve) => {
+            answers.push(resolve);
+          });
+          setWaiting((texts) => texts.filter((text) => text !== next));
+          return answer;
+        }}
+      />
+    );
+  }
+  render(<Notes />);
+  return { answers, user: userEvent.setup() };
+}
+
+test("a failed save does not bring its older text back over a newer save", async () => {
+  const { answers, user } = openHeldNotes("");
   await user.click(preview());
   await user.keyboard("Older{Control>}{Enter}{/Control}");
   await user.click(preview());
@@ -156,29 +173,18 @@ test("Escape drops a failed draft that came back", async () => {
 });
 
 test("notes opened again while their save waits are kept when that save fails", async () => {
-  const save = Promise.withResolvers<Awaited<Saving>>();
-  const saves: string[] = [];
-  render(
-    <InlineNotesCell
-      value="Old"
-      onSubmit={(next) => {
-        saves.push(next);
-        return save.promise;
-      }}
-    />,
-  );
-  const user = userEvent.setup();
+  const { answers, user } = openHeldNotes("Old");
   await user.click(preview());
   await user.keyboard(" and new{Control>}{Enter}{/Control}");
   await user.click(preview());
   const cause = new Error("Offline");
   await act(async () =>
-    save.resolve(Result.err(new WriteFailed({ cause, message: cause.message }))),
+    answers[0]?.(Result.err(new WriteFailed({ cause, message: cause.message }))),
   );
 
   await user.tab();
   expect(editor().value).toBe("Old and new");
-  expect(saves).toEqual(["Old and new"]);
+  expect(answers).toHaveLength(1);
 });
 
 test("notes of only spaces clear the field", async () => {

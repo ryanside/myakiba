@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { toast } from "@/components/ui/toast";
 import type { Saving } from "@/data/client";
-import { usePendingValue } from "@/hooks/use-pending-value";
+import { isComposingKey } from "@/lib/composing-key";
 import { runSubmit } from "@/lib/form-submit";
 
 interface InlineEditOptions<Value, Draft extends string | number> {
@@ -70,7 +70,18 @@ function useInlineEdit<Value, Draft extends string | number>({
   /** The editor holds a failed draft nobody has typed in since, so leaving it saves nothing. */
   const holdsFailedDraft = useRef(false);
   const submissions = useRef(0);
-  const [shown, submit] = usePendingValue(value, async (next) => {
+  const shownText = format(value);
+
+  const save = async (current: Draft): Promise<void> => {
+    if (liveDraft.current === null) return;
+    changeDraft(null);
+    const next = parse(current);
+    if (next === null || Object.is(next, value)) return;
+    const validation = validate?.(next) ?? true;
+    if (validation !== true) {
+      toast.add({ type: "error", title: validation });
+      return;
+    }
     submissions.current += 1;
     const submission = submissions.current;
     const saved = await onSubmit(next);
@@ -80,21 +91,6 @@ function useInlineEdit<Value, Draft extends string | number>({
       holdsFailedDraft.current = liveDraft.current === failed;
       opening.current = null;
     }
-    return saved;
-  });
-  const shownText = format(shown);
-
-  const save = async (current: Draft): Promise<void> => {
-    if (liveDraft.current === null) return;
-    changeDraft(null);
-    const next = parse(current);
-    if (next === null || Object.is(next, shown)) return;
-    const validation = validate?.(next) ?? true;
-    if (validation !== true) {
-      toast.add({ type: "error", title: validation });
-      return;
-    }
-    await submit(next);
   };
 
   const saveTyped = async (): Promise<void> => {
@@ -117,7 +113,7 @@ function useInlineEdit<Value, Draft extends string | number>({
     },
     handleOpen: () => {
       holdsFailedDraft.current = false;
-      opening.current = toDraft(shown);
+      opening.current = toDraft(value);
       changeDraft(opening.current);
     },
     commit: (current) => runSubmit(() => save(current)),
@@ -126,6 +122,7 @@ function useInlineEdit<Value, Draft extends string | number>({
         if (!disabled && !holdsFailedDraft.current) await runSubmit(saveTyped);
       },
       onKeyDown: async (event) => {
+        if (isComposingKey(event)) return;
         if (event.key === "Enter") {
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {

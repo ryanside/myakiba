@@ -25,7 +25,6 @@ import { addMonths, format, parseISO, startOfMonth } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { editLabel } from "@/hooks/use-inline-edit";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
@@ -214,22 +213,21 @@ export function PopoverReleaseDateCell({
 }: PopoverReleaseDateCellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const valueId = useId();
-  const [displayValue, submit] = usePendingValue(value, onSubmit);
-  const dateValue = displayValue ? parseDateOnly(displayValue.start) : undefined;
+  const dateValue = value ? parseDateOnly(value.start) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
     setIsOpen(false);
-    await submit(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
+    await onSubmit(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
   };
 
   const handleReleaseSelect = async (picked: ReleaseDate | null): Promise<void> => {
     setIsOpen(false);
-    await submit(picked);
+    await onSubmit(picked);
   };
 
   const getDisplayValue = (): string | null => {
-    if (!(displayValue && dateValue)) return null;
-    return formatReleaseDate(displayValue, triggerVariant === "outline" ? "long" : dateFormat);
+    if (!(value && dateValue)) return null;
+    return formatReleaseDate(value, triggerVariant === "outline" ? "long" : dateFormat);
   };
   const formattedDisplay = getDisplayValue();
 
@@ -264,15 +262,15 @@ export function PopoverReleaseDateCell({
           {orderId && (
             <ReleaseSelect
               orderId={orderId}
-              value={displayValue}
+              value={value}
               dateFormat={dateFormat}
               onSelect={handleReleaseSelect}
             />
           )}
-          {offerMonths && <MonthSelect value={displayValue} onSelect={handleReleaseSelect} />}
+          {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
           <Calendar
             mode="single"
-            selected={displayValue?.precision === "day" ? dateValue : undefined}
+            selected={value?.precision === "day" ? dateValue : undefined}
             onSelect={handleSelect}
             defaultMonth={dateValue ?? new Date()}
             captionLayout="dropdown"

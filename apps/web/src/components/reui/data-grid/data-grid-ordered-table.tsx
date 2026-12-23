@@ -41,8 +41,9 @@ export function DataGridOrderedTable<TData extends object>(props: OrderedTablePr
   const { isLoading } = useDataGrid();
   const headRef = useRef<HTMLTableSectionElement>(null);
 
+  // The browser's own scroll anchoring would follow the focused row when an edit moves it.
   return (
-    <DataGridTableBase>
+    <DataGridTableBase className="[overflow-anchor:none]">
       <DataGridTableHeader ref={headRef} />
       {(() => {
         if (isLoading) {

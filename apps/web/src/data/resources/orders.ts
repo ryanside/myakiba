@@ -1,4 +1,4 @@
-import { keepPreviousData, useIsMutating, useMutationState } from "@tanstack/react-query";
+import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
@@ -35,7 +35,7 @@ import {
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
-import { useCallback } from "react";
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
@@ -89,20 +89,14 @@ export const orders = {
     load: async (filters, context) => {
       const answered = await getOrderIds(filters);
       return answered.map(({ head, ...ordered }) => {
-        // A read must not write over an edit: neither one that cancelled it, nor one still saving
-        // when it started. Once that edit settles, its own refetch brings the rows up to date.
-        const isEditing = context.client.isMutating({ predicate: isOrderEdit }) > 0;
+        // A write stops the reads that started before it saved, and their rows are older than it.
         if (!context.signal.aborted) {
-          for (const order of head) {
-            context.client.setQueryData<Order>(orderKey(order.orderId), (cached) =>
-              isEditing && cached ? cached : order,
-            );
-          }
+          for (const order of head) context.client.setQueryData(orderKey(order.orderId), order);
         }
         return ordered;
       });
     },
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
@@ -129,7 +123,7 @@ export const orders = {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
       [...orderItemsOf(orderId), query] as const,
     load: ({ orderId, query }) => getOrderItems(orderId, query),
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
@@ -170,27 +164,46 @@ function withChange(order: Order, change: OrderChange): Order {
   return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
 }
 
-/** Shows a change on the Order wherever it is shown: its own page and any list. */
-async function patchOrder(
+/** Puts a saved change on the cached Order, so it still shows if the refetch fails. */
+function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
+  queryClient.setQueryData<Order>(
+    orderKey(change.orderId),
+    (order) => order && withChange(order, change),
+  );
+}
+
+/**
+ * Shows an Order Item's write on its Order before the server answers. What puts it back takes only
+ * this change out, so an Order edit saved meanwhile stays.
+ */
+async function addToOrder(
   queryClient: QueryClient,
   orderId: string,
-  patch: (order: Order) => Order,
+  { total, itemCount = 0 }: { readonly total: number; readonly itemCount?: number },
 ): Promise<Rollback> {
   const queryKey = orderKey(orderId);
   await Promise.all([
     queryClient.cancelQueries({ queryKey }),
     queryClient.cancelQueries({ queryKey: ORDER_IDS_KEY }),
   ]);
-  const previous = queryClient.getQueryData<Order>(queryKey);
-  queryClient.setQueryData<Order>(queryKey, (order) => (order ? patch(order) : order));
-  return () => {
-    if (previous) queryClient.setQueryData<Order>(queryKey, previous);
-  };
+  const add = (sign: 1 | -1) =>
+    queryClient.setQueryData<Order>(
+      queryKey,
+      (order) =>
+        order && {
+          ...order,
+          total: order.total + sign * total,
+          itemCount: order.itemCount + sign * itemCount,
+        },
+    );
+  add(1);
+  return () => add(-1);
 }
 
 /**
  * Every Order edit, Paid change and Order Fill in the tab, so the last one made is the last one
- * saved, and a failed one's rollback never puts an older Order back over a newer edit.
+ * saved. A pending edit in it is the only place an unsaved Order edit lives: the cache holds what
+ * the server confirmed.
  */
 export const ORDER_EDITS = "order-edits";
 
@@ -198,10 +211,6 @@ const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS
 
 /** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
-
-/** Matches an Order edit that waits its turn. The one being saved is already in the cache. */
-const waitsItsTurn = (mutation: Mutation) =>
-  mutation.state.status === "pending" && mutation.state.isPaused && isOrderEdit(mutation);
 
 /** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
 type WaitingInput = {
@@ -211,20 +220,29 @@ type WaitingInput = {
 };
 
 /**
- * Puts an Order's waiting edits on the cached Order, oldest first, so a page shows, and an editor
- * opens on, what the collector last chose.
+ * Puts the edits an Order still waits to save on the Order the server confirmed, oldest first, so
+ * a page shows, and an editor opens on, what the collector last chose. It reads the queue itself:
+ * `useMutationState` reports an edit a moment late, and the closed editor would show the old value.
  */
-export function useWaitingEdits(): (cached: Order) => Order {
-  const inputs = useMutationState({
-    filters: { predicate: waitsItsTurn },
-    select: ({ state }) => state.variables as WaitingInput,
-  });
+export function useWaitingEdits(): (confirmed: Order) => Order {
+  const queue = useQueryClient().getMutationCache();
+  const waiting = useRef<readonly WaitingInput[]>([]);
+  const inputs = useSyncExternalStore(
+    useCallback((changed) => queue.subscribe(changed), [queue]),
+    () => {
+      const pending = queue
+        .findAll({ status: "pending", predicate: isOrderEdit })
+        .map(({ state }) => state.variables as WaitingInput);
+      waiting.current = replaceEqualDeep(waiting.current, pending);
+      return waiting.current;
+    },
+  );
   return useCallback(
-    (cached) =>
+    (confirmed) =>
       inputs.reduce((order, { values, orderId = "", paid }) => {
         const change = paid === undefined ? values : { orderId, paid };
         return change?.orderId === order.orderId ? withChange(order, change) : order;
-      }, cached),
+      }, confirmed),
     [inputs],
   );
 }
@@ -232,7 +250,7 @@ export function useWaitingEdits(): (cached: Order) => Order {
 export const editOrderCommand = defineCommand({
   queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
+  refetchBy: "unawaited",
   persist: ({
     values,
     cascadeOptions,
@@ -240,8 +258,7 @@ export const editOrderCommand = defineCommand({
     readonly values: OrderChange;
     readonly cascadeOptions: CascadeOptions;
   }) => editOrder(values, cascadeOptions),
-  optimistic: async (queryClient, { values }) =>
-    Result.ok(await patchOrder(queryClient, values.orderId, (order) => withChange(order, values))),
+  saved: async (queryClient, { values }) => confirmOrder(queryClient, values),
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update order. Please try again."),
@@ -251,11 +268,10 @@ export const editOrderCommand = defineCommand({
 export const setOrderPaidCommand = defineCommand({
   queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
+  refetchBy: "unawaited",
   persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean }) =>
     fillOrderPaid(orderId, paid),
-  optimistic: async (queryClient, { orderId, paid }) =>
-    Result.ok(await patchOrder(queryClient, orderId, (order) => ({ ...order, paid }))),
+  saved: async (queryClient, { orderId, paid }) => confirmOrder(queryClient, { orderId, paid }),
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
@@ -353,9 +369,7 @@ export const editOrderItemCommand = defineCommand({
     const priceChanged = oldPrice !== undefined && oldPrice !== values.price;
     const priceDelta = priceChanged ? values.price - (oldPrice as number) : 0;
 
-    const restoreOrder = await patchOrder(queryClient, itemOrderId, (order) =>
-      priceChanged ? { ...order, total: order.total + priceDelta } : order,
-    );
+    const restoreOrder = await addToOrder(queryClient, itemOrderId, { total: priceDelta });
 
     return Result.ok(() => {
       for (const [queryKey, data] of previousOrderItems) {
@@ -390,11 +404,10 @@ export const deleteOrderItemCommand = defineCommand({
       };
     });
 
-    const restoreOrder = await patchOrder(queryClient, orderId, (order) => ({
-      ...order,
-      total: order.total - removedPrice,
-      itemCount: order.itemCount - 1,
-    }));
+    const restoreOrder = await addToOrder(queryClient, orderId, {
+      total: -removedPrice,
+      itemCount: -1,
+    });
 
     return Result.ok(() => {
       for (const [queryKey, data] of previousOrderItems) {

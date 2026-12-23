@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Saving } from "@/data/client";
 import { useInlineEdit } from "@/hooks/use-inline-edit";
+import { isComposingKey } from "@/lib/composing-key";
 import { cn } from "@/lib/utils";
 import { CELL_EDITOR_CLASS_NAME, CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
@@ -49,6 +50,7 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
         maxLength={WRITE_LIMITS.notes}
         onChange={(event) => edit.setDraft(event.target.value)}
         onKeyDown={async (event) => {
+          if (isComposingKey(event)) return;
           if (event.key === "Enter") {
             if (!event.metaKey && !event.ctrlKey) return;
             // Otherwise the same key press clicks the text, which takes focus, and opens it again.

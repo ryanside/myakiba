@@ -1,4 +1,3 @@
-import { keepPreviousData } from "@tanstack/react-query";
 import type { Query } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
@@ -51,7 +50,7 @@ export const collection = {
   list: rootedRead("collection", {
     key: (filters: CollectionFilters) => ["collection", filters] as const,
     load: getCollection,
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
 };

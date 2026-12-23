@@ -9,7 +9,6 @@ import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { editLabel } from "@/hooks/use-inline-edit";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
@@ -37,15 +36,15 @@ export function PopoverDatePickerCell({
   placeholder,
 }: PopoverDatePickerCellProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [displayValue, submit] = usePendingValue(value, onSubmit);
-  const dateValue = displayValue ? parseDateOnly(displayValue) : undefined;
+  const dateValue = value ? parseDateOnly(value) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
     setIsOpen(false);
-    await submit(date ? format(date, "yyyy-MM-dd") : null);
+    const picked = date ? format(date, "yyyy-MM-dd") : null;
+    if (picked !== value) await onSubmit(picked);
   };
 
-  const shownText = displayValue ? formatDateOnlyForDisplay(displayValue, dateFormat) : "";
+  const shownText = value ? formatDateOnlyForDisplay(value, dateFormat) : "";
 
   const defaultTrigger = (
     <Button

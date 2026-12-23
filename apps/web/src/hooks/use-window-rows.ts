@@ -36,6 +36,8 @@ export class RowHeights {
   }
 }
 
+const heightOfElement = (element: HTMLElement): number => element.getBoundingClientRect().height;
+
 /**
  * Mounts only the rows near the window, which is the page's one scroller. Spacers stand in for
  * the rest, so the page keeps its full height. The last row clicked or focused stays mounted
@@ -47,6 +49,8 @@ export function useWindowRows({
   heights,
   estimatedHeight,
   overscan = OVERSCAN,
+  rowOf,
+  heightIn = heightOfElement,
   topOf,
 }: {
   readonly keys: readonly string[];
@@ -54,6 +58,10 @@ export function useWindowRows({
   readonly heights: RowHeights;
   readonly estimatedHeight: number;
   readonly overscan?: number;
+  /** The row that shows each item, when a row shows several. `hold` then takes an item. */
+  readonly rowOf?: ReadonlyMap<string, number>;
+  /** A row's height, read from the element `measure` was given. */
+  readonly heightIn?: (element: HTMLElement) => number;
   /** Where the first row starts in the window. */
   readonly topOf: () => number | undefined;
 }) {
@@ -67,11 +75,12 @@ export function useWindowRows({
   const rangeExtractor = useCallback(
     (range: Range) => {
       const shown = defaultRangeExtractor(range);
-      const held = heldKey.current === null ? undefined : indexByKey.get(heldKey.current);
+      const held =
+        heldKey.current === null ? undefined : (rowOf ?? indexByKey).get(heldKey.current);
       if (held === undefined || shown.includes(held)) return shown;
       return [...shown, held].toSorted((a, b) => a - b);
     },
-    [indexByKey],
+    [indexByKey, rowOf],
   );
   const scrollsByKey = useRef(false);
   useEffect(() => {
@@ -98,17 +107,18 @@ export function useWindowRows({
     // a key, and moving the page then stops it short of where it was going.
     else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
   }, []);
+  const measuredHeight = (element: HTMLElement): number => {
+    const key = keys[Number(element.dataset["index"])];
+    // An element without a layout, such as one in a hidden page, keeps the height it had.
+    const height = heightIn(element) || heightOf(key);
+    if (key !== undefined) heightByKey.set(key, height);
+    return height;
+  };
   const virtualizer = useWindowVirtualizer<HTMLElement, string>({
     count: keys.length,
     getItemKey: useCallback((index: number) => keys[index] ?? String(index), [keys]),
     estimateSize: (index) => heightOf(keys[index]),
-    measureElement: (element) => {
-      const key = keys[Number(element.dataset["index"])];
-      // An element without a layout, such as one in a hidden page, keeps the height it had.
-      const height = element.getBoundingClientRect().height || heightOf(key);
-      if (key !== undefined) heightByKey.set(key, height);
-      return height;
-    },
+    measureElement: measuredHeight,
     overscan,
     scrollMargin,
     rangeExtractor,
@@ -125,13 +135,21 @@ export function useWindowRows({
     return () => observer.disconnect();
   }, [measureTop]);
 
+  /** Reads every mounted row again. The library's `measureElement` skips one while the page scrolls. */
+  const remeasure = useCallback(() => {
+    for (const element of virtualizer.elementsCache.values()) {
+      if (!element.isConnected) continue;
+      const height = virtualizer.options.measureElement(element, undefined, virtualizer);
+      virtualizer.resizeItem(Number(element.dataset["index"]), height);
+    }
+  }, [virtualizer]);
   const measuredLayout = useRef(layout);
   useLayoutEffect(() => {
     if (measuredLayout.current === layout) return;
     measuredLayout.current = layout;
     virtualizer.measure();
-    for (const element of virtualizer.elementsCache.values()) virtualizer.measureElement(element);
-  }, [virtualizer, layout]);
+    remeasure();
+  }, [virtualizer, remeasure, layout]);
 
   const mounted = virtualizer.getVirtualItems();
   const rows = mounted.map((item, position) => ({
@@ -147,6 +165,7 @@ export function useWindowRows({
     firstShown: virtualizer.range?.startIndex ?? 0,
     lastShown: virtualizer.range?.endIndex ?? 0,
     measure: virtualizer.measureElement,
+    remeasure,
     hold: useCallback((key: string) => {
       heldKey.current = key;
     }, []),

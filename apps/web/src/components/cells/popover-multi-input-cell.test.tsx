@@ -1,9 +1,8 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { defineCommand, useResourceMutation } from "@/data/client";
-import type { Saving } from "@/data/client";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Toaster, toast } from "@/components/ui/toast";
 import { PopoverMultiInputCell } from "./popover-multi-input-cell";
@@ -113,56 +112,4 @@ test("sends only the fees changed since it opened, and its total follows a later
   expect(await screen.findByRole("button", { name: "$73.00" })).toBeTruthy();
   rerender(cell(2000, 500));
   expect(screen.getByRole("button", { name: "$75.00" })).toBeTruthy();
-});
-
-test("opens on the fees still waiting to save, and keeps each until its own save settles", async () => {
-  const saved = { shippingFee: 1000, taxes: 0 };
-  const held: { readonly values: Record<string, number>; readonly settle: () => void }[] = [];
-  const onSubmit = (values: Record<string, number>): Saving =>
-    new Promise((resolve) => {
-      held.push({
-        values,
-        settle: () => {
-          Object.assign(saved, values);
-          rerender(cell());
-          resolve(Result.ok());
-        },
-      });
-    });
-  const cell = () => (
-    <PopoverMultiInputCell
-      inputs={[
-        { title: "Shipping", type: "currency", value: saved.shippingFee, name: "shippingFee" },
-        { title: "Taxes", type: "currency", value: saved.taxes, name: "taxes" },
-      ]}
-      totalAmount={5000 + saved.shippingFee + saved.taxes}
-      currency="USD"
-      locale="en-US"
-      onSubmit={onSubmit}
-    />
-  );
-  const setFee = async (total: string, fee: string, amount: string) => {
-    fireEvent.click(await screen.findByRole("button", { name: total }));
-    const input = await screen.findByLabelText<HTMLInputElement>(fee);
-    const opened = input.value;
-    fireEvent.change(input, { target: { value: amount } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.queryByLabelText(fee)).toBeNull());
-    return opened;
-  };
-  const { rerender } = render(cell());
-
-  expect(await setFee("$60.00", "Shipping", "20.00")).toBe("$10.00");
-  expect(await setFee("$70.00", "Shipping", "10.00")).toBe("$20.00");
-  await setFee("$60.00", "Taxes", "5.00");
-  expect(held.map(({ values }) => values)).toEqual([
-    { shippingFee: 2000 },
-    { shippingFee: 1000 },
-    { taxes: 500 },
-  ]);
-  for (const { settle } of held) {
-    expect(await screen.findByRole("button", { name: "$65.00" })).toBeTruthy();
-    await act(async () => settle());
-  }
-  expect(await screen.findByRole("button", { name: "$65.00" })).toBeTruthy();
 });
