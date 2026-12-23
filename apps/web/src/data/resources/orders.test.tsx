@@ -44,20 +44,21 @@ const server = {
   listReads: 0,
   rowReads: [] as string[][],
   draftReads: 0,
-  heldReads: null as Promise<void> | null,
+  heldReads: null as Promise<null> | null,
+  heldItemReads: null as Promise<null> | null,
   writes: [] as Write[],
 };
 
-function holdListReads() {
-  let release = () => {};
-  server.heldReads = new Promise((resolve) => {
-    release = resolve;
-  });
+const holdReads = (reads: "heldReads" | "heldItemReads") => () => {
+  const { promise, resolve } = Promise.withResolvers<null>();
+  server[reads] = promise;
   return async () => {
-    server.heldReads = null;
-    await act(async () => release());
+    server[reads] = null;
+    await act(async () => resolve(null));
   };
-}
+};
+const holdListReads = holdReads("heldReads");
+const holdItemReads = holdReads("heldItemReads");
 
 const listRow = (order: ServerOrder) => ({
   ...order,
@@ -126,7 +127,10 @@ await mock.module("@/queries/orders", () => ({
   getOrder: async () => {
     throw new Error("no order page in these tests");
   },
-  getOrderItems: async () => Result.ok({ items: ALPHA_ITEMS, totalCount: ALPHA_ITEMS.length }),
+  getOrderItems: async () => {
+    await server.heldItemReads;
+    return Result.ok({ items: ALPHA_ITEMS, totalCount: ALPHA_ITEMS.length });
+  },
   getOrderItemReleases: async () => Result.ok([]),
   getMergeDraft: async (orderIds: readonly string[]) => {
     server.draftReads++;
@@ -192,6 +196,7 @@ afterEach(() => {
   server.rowReads.length = 0;
   server.draftReads = 0;
   server.heldReads = null;
+  server.heldItemReads = null;
   server.writes.length = 0;
   url.filters = {};
   toastAdd.mockClear();
@@ -251,6 +256,7 @@ function renderOrdersPage(initialFilters: OrderFilters) {
     </QueryClientProvider>,
   );
   return {
+    rereadItems: () => act(() => queryClient.refetchQueries({ queryKey: ["orderItems"] })),
     filterTo: async (next: OrderFilters) => {
       await act(async () => {
         url.filters = next;
@@ -787,5 +793,129 @@ describe.each<[string, (actions: Actions) => Saving, string, string]>([
     await waitFor(() => expect(shown()).toEqual({ count: "1", orders: ["Alpha 1000"] }));
 
     await failAndExpect(writing, "Alpha 1000");
+  });
+});
+
+describe("a price edit of an Order Item while another write of it saves", () => {
+  const alpha = () => ({
+    order: shown().orders[0],
+    price: screen.getByLabelText("Alpha's items").textContent?.match(/Miku (\d+)/)?.[1],
+  });
+  const showsAlpha = (order: string, price: string) =>
+    waitFor(() => expect(alpha()).toEqual({ order, price }));
+
+  async function load() {
+    const orders = renderOrdersPage({});
+    await loaded();
+    await showsAlpha("Alpha 1000", "300");
+    const editPrice = async (price: number) => {
+      const writes = server.writes.length;
+      const saving = orders.act((actions) =>
+        actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-1", price }),
+      );
+      await waitFor(() => expect(server.writes).toHaveLength(writes + 1));
+      return saving;
+    };
+    return { orders, editPrice };
+  }
+
+  const holdEveryRead = () => {
+    const releaseLists = holdListReads();
+    const releaseItems = holdItemReads();
+    return async () => {
+      await releaseLists();
+      await releaseItems();
+    };
+  };
+
+  /** Answers a write while every read waits, so the page shows what the write left. */
+  async function answerAndExpect(
+    index: number,
+    outcome: "finish" | "fail",
+    order: string,
+    price: string,
+  ) {
+    await answer(index, outcome);
+    await act(() => Bun.sleep(10));
+    expect(alpha()).toEqual({ order, price });
+  }
+
+  type Answer = Parameters<typeof answerAndExpect>;
+  test.each<[string, Answer, Answer]>([
+    [
+      "both fail in order: the saved price is back",
+      [0, "fail", "Alpha 1100", "400"],
+      [1, "fail", "Alpha 1000", "300"],
+    ],
+    [
+      "both fail in reverse: the saved price is back",
+      [1, "fail", "Alpha 1050", "350"],
+      [0, "fail", "Alpha 1000", "300"],
+    ],
+    [
+      "the first fails and the second saves: the second shows",
+      [0, "fail", "Alpha 1100", "400"],
+      [1, "finish", "Alpha 1100", "400"],
+    ],
+    [
+      "the first saves and the second fails: the first shows",
+      [0, "finish", "Alpha 1100", "400"],
+      [1, "fail", "Alpha 1050", "350"],
+    ],
+  ])("%s", async (_case, first, second) => {
+    const { editPrice } = await load();
+    void editPrice(350);
+    await showsAlpha("Alpha 1050", "350");
+    void editPrice(400);
+    await showsAlpha("Alpha 1100", "400");
+
+    const releaseReads = holdEveryRead();
+    await answerAndExpect(...first);
+    await answerAndExpect(...second);
+    await releaseReads();
+  });
+
+  test("both fail after the list was read between them: the total is the server's", async () => {
+    const { orders, editPrice } = await load();
+    void editPrice(350);
+    await showsAlpha("Alpha 1050", "350");
+    await orders.filterTo({ search: "Alpha" });
+    await showsAlpha("Alpha 1000", "350");
+    void editPrice(400);
+    await showsAlpha("Alpha 1050", "400");
+
+    const releaseReads = holdEveryRead();
+    await answerAndExpect(0, "fail", "Alpha 1050", "400");
+    await answerAndExpect(1, "fail", "Alpha 1000", "300");
+    await releaseReads();
+  });
+
+  test("both fail after only the items were read between them: the total follows the price", async () => {
+    const { orders, editPrice } = await load();
+    void editPrice(350);
+    await showsAlpha("Alpha 1050", "350");
+    await orders.rereadItems();
+    await showsAlpha("Alpha 1050", "300");
+    void editPrice(400);
+    await showsAlpha("Alpha 1100", "400");
+
+    const releaseReads = holdEveryRead();
+    await answerAndExpect(0, "fail", "Alpha 1100", "400");
+    await answerAndExpect(1, "fail", "Alpha 1000", "300");
+    await releaseReads();
+  });
+
+  test("an edit that fails once its item is removed leaves the total to the removal", async () => {
+    const { orders, editPrice } = await load();
+    void editPrice(350);
+    await showsAlpha("Alpha 1050", "350");
+    void orders.act((actions) => actions.handleDeleteItem(ALPHA.orderId, "co-alpha-1"));
+    await waitFor(() => expect(shown().orders[0]).toBe("Alpha 700"));
+
+    const releaseReads = holdEveryRead();
+    await answer(0, "fail");
+    await act(() => Bun.sleep(10));
+    expect(shown().orders[0]).toBe("Alpha 700");
+    await releaseReads();
   });
 });
