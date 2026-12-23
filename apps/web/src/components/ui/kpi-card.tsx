@@ -50,7 +50,7 @@ export function KPICard({
       className: cn(
         "flex min-w-0 flex-col gap-0.5",
         link &&
-          "group/kpi relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+          "group/kpi relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       ),
       children,
     },

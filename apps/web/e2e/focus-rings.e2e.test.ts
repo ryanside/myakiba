@@ -58,7 +58,7 @@ afterAll(async () => {
 type Cut = { readonly control: string; readonly clippedBy: string; readonly px: number };
 
 /**
- * How far each ancestor that clips cuts into the focused element's ring, on any side. A scroller
+ * How far the window and each ancestor that clips cut into the focused element's ring, on any side. A scroller
  * counts only where the element's own box is in view, since the rest is out of view by scrolling.
  */
 function cutsOfFocused(): { control: string; cuts: Cut[] } | null {
@@ -85,6 +85,11 @@ function cutsOfFocused(): { control: string; cuts: Cut[] } | null {
     (element.id.startsWith("base-ui") ? "" : element.id) ||
     `${element.dataset.slot ?? element.tagName.toLowerCase()} "${element.textContent?.trim()}"`;
   const cuts: Cut[] = [];
+  const pastWindow = [-box.left, box.right - innerWidth, -box.top, box.bottom - innerHeight];
+  const cutByWindow = Math.max(...pastWindow.map((past) => (past > 0.5 ? 0 : past + outset)));
+  if (cutByWindow > 0.5) {
+    cuts.push({ control, clippedBy: "window", px: Math.round(cutByWindow * 10) / 10 });
+  }
   for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
     const clip = getComputedStyle(ancestor);
     const edge = ancestor.getBoundingClientRect();
@@ -112,7 +117,7 @@ function cutsOfFocused(): { control: string; cuts: Cut[] } | null {
   return { control, cuts };
 }
 
-test("no container cuts off the focus ring of a field, cell or header it holds", async () => {
+test("neither a container nor the window cuts off the focus ring of a field, cell, header or card", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(server.url.href);
   await page.getByRole("textbox", { name: "Shop" }).first().waitFor();
@@ -140,6 +145,7 @@ test("no container cuts off the focus ring of a field, cell or header it holds",
       "Shop",
       "$170.00, edit Price",
       'select-trigger "Select release"',
+      'a "Total Items4in Collection"',
     ]),
   );
   expect(cuts).toEqual([]);
