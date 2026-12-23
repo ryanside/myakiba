@@ -395,6 +395,7 @@ export default function OrdersDataGrid() {
                             read={orders.row}
                             showRow={withWaitingEdits}
                             heights={view.heights}
+                            rowHeight={viewMode === "compact" ? 45 : 53}
                             failure={ORDER_ROW_FAILED}
                           />
                         </ScrollArea>

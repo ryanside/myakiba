@@ -301,6 +301,7 @@ export const CollectionDataGrid = () => {
                         ids={ids}
                         read={collection.row}
                         heights={heights}
+                        rowHeight={viewMode === "compact" ? 49 : 57}
                         failure={COLLECTION_ROW_FAILED}
                       />
                     </ScrollArea>

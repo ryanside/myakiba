@@ -21,7 +21,6 @@ import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
 const SKELETON_ROWS = 12;
-const ROW_HEIGHT = { default: 53, dense: 45 } as const;
 
 type OrderedTableProps<F extends WritableFamily, TData> = {
   /** Every row's id, in order. */
@@ -29,6 +28,8 @@ type OrderedTableProps<F extends WritableFamily, TData> = {
   readonly read: RowRead<F, TData>;
   readonly showRow?: ShowRow<TData>;
   readonly heights: RowHeights;
+  /** How tall a row is before it mounts and is measured. */
+  readonly rowHeight: number;
   /** What a row that failed to load says. */
   readonly failure: string;
 };
@@ -76,6 +77,7 @@ function OrderedRows<F extends WritableFamily, TData extends object>({
   read,
   showRow,
   heights,
+  rowHeight,
   failure,
   headRef,
 }: OrderedTableProps<F, TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
@@ -85,7 +87,7 @@ function OrderedRows<F extends WritableFamily, TData extends object>({
     keys: ids,
     layout: `table:${density}`,
     heights,
-    estimatedHeight: ROW_HEIGHT[density],
+    estimatedHeight: rowHeight,
     topOf: useCallback(() => headRef.current?.getBoundingClientRect().bottom, [headRef]),
   });
   useReadAhead(read, ids, firstShown, lastShown);

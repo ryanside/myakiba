@@ -102,9 +102,11 @@ const blankWindows = (page: Page): Promise<number> =>
       // A jump fills in one frame. A busy machine can take a few more.
       for (let frame = 0; frame < 5 && !filled; frame += 1) {
         await new Promise(requestAnimationFrame);
-        // Two points, since one can fall in the gap between two lines of tiles.
+        // One point can fall in the gap between two lines of tiles, or beside a last line that is short.
         filled = [0, 40].some((below) =>
-          document.elementFromPoint(600, window.innerHeight / 2 + below)?.closest("tr, .contents"),
+          [100, 600].some((x) =>
+            document.elementFromPoint(x, window.innerHeight / 2 + below)?.closest("tr, .contents"),
+          ),
         );
       }
       if (!filled) blanks += 1;
@@ -510,12 +512,13 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("a price that moves its row in the sort leaves the page in place and the focus on the row", async () => {
+    test("a price that moves its row in the sort leaves the page in place and the row its element", async () => {
       const page = await openItems(browser, list);
       await list.sortByPrice(page);
       await page.getByText(list.first, { exact: true }).first().waitFor();
       await scrollTo(page, 20_000);
       const { id, row } = await rowInView(page);
+      const mounted = await row.elementHandle();
       await price(row).click();
       const scrolledTo = await page.evaluate(() => window.scrollY);
       const input = page.getByRole("textbox", { name: "Price" });
@@ -528,7 +531,7 @@ describe.each<[string, BrowserType]>([
       await page.waitForTimeout(300);
       const moved = (await page.evaluate(() => window.scrollY)) - scrolledTo;
       expect(Math.abs(moved)).toBeLessThan(3);
-      expect(await price(row).evaluate((element) => element === document.activeElement)).toBe(true);
+      expect(await row.evaluate((element, was) => element === was, mounted)).toBe(true);
       await page.close();
     });
 

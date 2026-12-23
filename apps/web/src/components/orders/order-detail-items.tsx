@@ -103,6 +103,7 @@ export function OrderDetailItems({
                   ids={ids}
                   read={read}
                   heights={view.heights}
+                  rowHeight={49}
                   failure={ORDER_ITEM_ROW_FAILED}
                 />
               </ScrollArea>
