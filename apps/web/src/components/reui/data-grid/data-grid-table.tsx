@@ -318,13 +318,12 @@ function DataGridTableBodyRowExpandded<TData>({ row }: { row: Row<TData> }) {
   );
 }
 
-/** The tinted panel under an expanded row. A click or a key in it stays out of the row. */
+/** The tinted panel under an expanded row. A click in it stays out of the row. */
 function DataGridExpandedPanel({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       role="presentation"
       onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
       {...props}
       className={cn("space-y-2.5 bg-muted/30 p-4", className)}
     />
