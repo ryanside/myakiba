@@ -76,8 +76,11 @@ if (router.history.location.pathname === "/") {
   // replaces that markup in one step.
   await router.load();
   void noteEntrance();
-  // The router would send a reader who has scrolled the markup already back to its top.
-  if (window.scrollY > 0) router._scroll.next = false;
+  // The router would send a reader who scrolls the markup already back to its top. Only a page that is opened
+  // again has a place to go back to.
+  const [visit] = performance.getEntriesByType("navigation");
+  const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
+  if (isNew || window.scrollY > 0) router._scroll.next = false;
   startTransition(() => render());
   await afterFirstScreen();
   // A click asks again, so a failure here loses nothing.
