@@ -31,7 +31,7 @@ export function Expenses() {
       </HomeSection>
       <HomeSection labelledBy="expenses-title">
         <figure>
-          <Tile sign="blue" className="md:px-6 lg:px-10">
+          <Tile sign="yellow" className="md:px-6 lg:px-10">
             <DemoStage Demo={ExpensesPresetsDemo} />
           </Tile>
           <figcaption className={cn(INSET, "py-7 md:py-9")}>

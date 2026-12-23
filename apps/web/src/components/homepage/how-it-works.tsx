@@ -65,7 +65,7 @@ export function HowItWorks() {
       <SectionHead id="how-it-works-title" title="How it works." align="center">
         Item details come from MyFigureCollection (MFC), so you never type them in.
       </SectionHead>
-      <Tile sign="lime" className="md:p-6 lg:px-16 lg:pt-10 lg:pb-12">
+      <Tile sign="purple" className="md:p-6 lg:px-16 lg:pt-10 lg:pb-12">
         <DemoStage Demo={PickToAddDemo} />
       </Tile>
       <ol className="grid border-t border-(--home-rule) max-md:divide-y md:grid-cols-3 md:divide-x">
