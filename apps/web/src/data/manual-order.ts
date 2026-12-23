@@ -4,7 +4,7 @@ import type { Result } from "better-result";
 import { useMemo } from "react";
 import type { ApiFailure } from "./api";
 import type { WritableFamily } from "./catalog";
-import { defineCommand, messageAs } from "./client";
+import { defineCommand, invalidate, messageAs } from "./client";
 import type { RefetchKey } from "./client";
 import type { OrderedIds } from "./ordered-list";
 import { useWaitingInputs } from "./waiting-inputs";
@@ -80,7 +80,7 @@ export function manualOrderCommand<
     persist,
     saved: async (queryClient, move) => confirmMove(queryClient, arranged(move), move),
     settled: (queryClient, move) => {
-      for (const queryKey of lists(move)) void queryClient.invalidateQueries({ queryKey });
+      for (const queryKey of lists(move)) void invalidate(queryClient, { queryKey });
     },
     // A drag shows where the row went. A move to an end takes it out of sight.
     successTitle: ({ anchorId, placement }) => {
