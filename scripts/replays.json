@@ -7286,6 +7286,16 @@
         "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both saved",
         "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
       ]
+    },
+    {
+      "fix": "070124f48b3a50e0f9b775e469caeec8856f2aa3",
+      "bug": "After a reload, a masonry gallery moved every tile up to 670 px down at once when a wheel brought its top back into view.",
+      "test": "apps/web/src/lib/masonry.test.ts",
+      "fixed": [
+        "a masonry gallery > opened again at 700 px, has its columns meet halfway as its top comes back into view",
+        "a masonry gallery > opened again at 1000 px, has its columns meet halfway as its top comes back into view",
+        "a masonry gallery > opened again at 1500 px, has its columns meet halfway as its top comes back into view"
+      ]
     }
   ],
   "lint": [
