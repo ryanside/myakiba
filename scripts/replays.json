@@ -6933,6 +6933,14 @@
       ]
     },
     {
+      "fix": "4cf086da21e239046dc9232c408feae92b7eb9b4",
+      "bug": "A fee saved while the filter changed went back to its old amount, in the table and in the Edit Order sheet, until the new list answered.",
+      "test": "apps/web/src/components/order-edits.test.tsx",
+      "fixed": [
+        "a list filtered while a fee saves shows the right fee before the new list answers, when the save succeeds"
+      ]
+    },
+    {
       "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
       "bug": "After a write, a load still running kept its older answer as fresh.",
       "test": "apps/web/src/data/client.test.ts",
