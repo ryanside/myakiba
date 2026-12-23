@@ -66,10 +66,11 @@ export function PopoverMultiInputCell({
     locale,
   );
 
-  const handleSubmit = async (newValues: Record<string, number>): Promise<void> => {
+  const handleSubmit = async (newValues: Record<string, number>): Saving => {
     setPending(newValues);
-    await onSubmit(newValues);
+    const saved = await onSubmit(newValues);
     setPending((current) => (current === newValues ? null : current));
+    return saved;
   };
 
   return (
@@ -112,7 +113,7 @@ function PopoverMultiInputCellContent({
   readonly inputs: readonly PopoverInput[];
   readonly currency: string;
   readonly locale: string;
-  readonly onSubmit: (newValues: Record<string, number>) => Promise<void>;
+  readonly onSubmit: (newValues: Record<string, number>) => Saving;
   readonly title?: string;
   readonly description?: string;
   readonly close: () => void;
