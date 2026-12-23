@@ -1201,6 +1201,10 @@
         "a refetch that cannot reach the server shows a readable message on the order page",
         "a refetch of a deleted order shows the server's message on the order page"
       ],
+      "atHead": [
+        "a first load that cannot reach the server shows a readable message on the order page",
+        "a refetch of a deleted order shows the server's message on the order page"
+      ],
       "testAt": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
       "reason": "The change that made Paid its own yes/no gives this file's fixtures paid and payment fields and three statuses that do not exist at this fix, so its harness stays at the fix."
     },
@@ -1209,6 +1213,9 @@
       "bug": "a 4xx with a blank body left the order page's error panel empty",
       "test": "apps/web/src/components/orders/order-detail-error.test.tsx",
       "fixed": ["a refetch answered with a blank 400 shows a readable message on the order page"],
+      "atHead": [
+        "a first load answered with a blank 400 shows a readable message on the order page"
+      ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
       "reason": "The change that made Paid its own yes/no gives this file's fixtures paid and payment fields and three statuses that do not exist at this fix, so its harness stays at the fix."
     },
