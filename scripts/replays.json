@@ -7319,6 +7319,15 @@
       "bug": "In WebKit, a row that loaded while the Lists or Settings page's stylesheet did had no height, so a reload at the end of a list showed rows about 22 too high.",
       "test": "apps/web/src/app-stylesheet.test.ts",
       "fixed": ["no page of the signed-in app brings a stylesheet of its own"]
+    },
+    {
+      "fix": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
+      "bug": "Removing an Order Item whose price was still saving on the Collection page took the new price out of the Order's total, which only counted the old one, so the total went below zero.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both saved",
+        "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
+      ]
     }
   ],
   "lint": [

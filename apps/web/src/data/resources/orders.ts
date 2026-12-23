@@ -222,14 +222,15 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) 
   );
 
 /**
- * The price an Order's list shows for an item, by the last read that holds it, with `edits` on it.
+ * The price an Order's total counts for an item: the last one read, with the waiting edits made on
+ * this Order on it, but not one made on Collection. `until` leaves out that edit and the newer ones.
  * None once it is removed.
  */
-function shownPrice(
+function countedPrice(
   queryClient: QueryClient,
   orderId: string,
   id: string,
-  edits = waitingInputs<ItemEdit>(queryClient, ITEM_EDITS),
+  until?: ItemEdit,
 ): number | undefined {
   const isListed = queryClient
     .getQueriesData<{ readonly ids: readonly string[] }>({ queryKey: itemIdsKey(orderId) })
@@ -237,7 +238,7 @@ function shownPrice(
   const rowKey = itemRowKey(orderId, id);
   const row = isListed ? queryClient.getQueryData<OrderItem>(rowKey) : undefined;
   const pages = queryClient.getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) });
-  const shown = [
+  const read = [
     { queryKey: rowKey, item: row },
     ...pages.map(([queryKey, page]) => ({
       queryKey,
@@ -248,7 +249,11 @@ function shownPrice(
       item ? [{ item, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }] : [],
     )
     .toSorted((a, b) => b.readAt - a.readAt);
-  return shown[0] && withItemEdits(shown[0].item, edits).price;
+  const waiting = waitingInputs<ItemEdit & { readonly orderId?: string }>(queryClient, ITEM_EDITS);
+  const counted = waiting
+    .slice(0, until && waiting.indexOf(until))
+    .filter((edit) => edit.orderId === orderId);
+  return read[0] && withItemEdits(read[0].item, counted).price;
 }
 
 /** Adds to an Order's total and item count. */
@@ -421,13 +426,7 @@ export const editOrderItemCommand = defineCommand({
     if (price === undefined) return Result.ok(null);
     await cancelOrderReads(queryClient, orderId);
 
-    // The total counts only the edits made on this Order, not one that waits on Collection.
-    const waiting = waitingInputs<ItemEdit & { readonly orderId?: string }>(
-      queryClient,
-      ITEM_EDITS,
-    ).filter((waits) => waits.orderId === orderId);
-    const older = waiting.slice(0, waiting.indexOf(edit));
-    const oldPrice = shownPrice(queryClient, orderId, id, older);
+    const oldPrice = countedPrice(queryClient, orderId, id, edit);
     if (oldPrice === undefined) return Result.ok(null);
 
     // The total can be read when the items are not, so it keeps its own count of the unsaved prices.
@@ -440,7 +439,8 @@ export const editOrderItemCommand = defineCommand({
     return Result.ok(() => {
       const before = counted.takeOff();
       // An item removed meanwhile took its price out of the total with it.
-      if (before.price === undefined || shownPrice(queryClient, orderId, id) === undefined) return;
+      if (before.price === undefined || countedPrice(queryClient, orderId, id) === undefined)
+        return;
       undoTotal(adding(before.price - price));
     });
   },
@@ -460,7 +460,7 @@ export const deleteOrderItemCommand = defineCommand({
       cancelOrderReads(queryClient, orderId),
     ]);
 
-    const removedPrice = shownPrice(queryClient, orderId, itemId) ?? 0;
+    const removedPrice = countedPrice(queryClient, orderId, itemId) ?? 0;
     const undoPages = queryClient
       .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
       .map(([queryKey, cached]) => {
@@ -482,8 +482,8 @@ export const deleteOrderItemCommand = defineCommand({
     return Result.ok(() => {
       showId();
       for (const undoPage of undoPages) undoPage();
-      // An edit of the item that failed meanwhile shows its old price again.
-      undoTotal(adding(shownPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
+      // An edit of the item that failed meanwhile counts its old price again.
+      undoTotal(adding(countedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },
   successTitle: () => "Item deleted",

@@ -91,7 +91,13 @@ function fakeServer() {
   const reads = { answer: "saved" as "saved" | "error" | "never" };
   const itemSorts: (string | null)[] = [];
 
+  let isRemoved = false;
   const save = (path: string, body: Body) => {
+    if (path === "/api/orders/od-alpha/items/co-miku") {
+      isRemoved = true;
+      order.total = 0;
+      return;
+    }
     if (path === "/api/collection/co-miku") {
       Object.assign(item, body);
       order.total = item.price;
@@ -104,8 +110,8 @@ function fakeServer() {
   stubFetch(async (request) => {
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === "PUT") {
-      const body = (await request.json()) as Body;
+    if (request.method === "PUT" || request.method === "DELETE") {
+      const body = request.method === "PUT" ? ((await request.json()) as Body) : {};
       return new Promise<Response>((resolve) => {
         writes.push({
           path,
@@ -127,7 +133,7 @@ function fakeServer() {
       return answerOrders(url, [order]);
     if (readsOrderItems(url)) {
       if (path.endsWith("/ids")) itemSorts.push(url.searchParams.get("sort"));
-      return answerOrderItems(url, [item]);
+      return answerOrderItems(url, isRemoved ? [] : [item]);
     }
     if (path === "/api/orders/od-alpha") return Response.json(order);
     if (path === "/api/item/1006") {
@@ -369,6 +375,36 @@ describe("a failed item edit puts back its own field alone", () => {
       await onOrder.answer(status);
       await onCollection.answer(500);
       expect(total()).toContain(settled);
+    },
+  );
+
+  test.each([
+    ["saved", 200, "$0.00"],
+    ["refused, and every read after it", 500, "$10.00"],
+  ])(
+    "on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both %s",
+    async (_, status, settled) => {
+      const server = fakeServer();
+      const user = await open(COLLECTION);
+      await type(user, "$10.00, edit Price", "12.50");
+      const onCollection = await server.write(0);
+      cleanup();
+      const page = await openScreen(ORDER);
+      expect(total()).toBe("Total$10.00");
+
+      await page.user.click(screen.getByRole("button", { name: "Open menu" }));
+      await page.user.click(await screen.findByText("Remove item"));
+      const dialog = within(await screen.findByRole("dialog", { name: "Remove item?" }));
+      await page.user.click(dialog.getByRole("button", { name: "Remove" }));
+      const removal = await server.write(1);
+      expect(total()).toBe("Total$0.00");
+
+      server.reads.answer = status === 200 ? "never" : "error";
+      await removal.answer(status);
+      expect(total()).toBe(`Total${settled}`);
+      await onCollection.answer(status);
+      await act(() => Bun.sleep(50));
+      expect(total()).toBe(`Total${settled}`);
     },
   );
 
