@@ -384,14 +384,14 @@
     padding: 2px 5px;
     box-sizing: border-box;
     border-radius: var(--radius-sm);
-    background: color-mix(in oklab, var(--success) 10%, transparent);
+    background: color-mix(in oklab, var(--badge-tone, var(--success)) 10%, transparent);
     font-size: 12px;
     line-height: 16px;
     color: var(--success-foreground);
   }
 
   & .ss-stage[data-theme="dark"] .mk-command-menu-badge {
-    background: color-mix(in oklab, var(--success) 20%, transparent);
+    background: color-mix(in oklab, var(--badge-tone, var(--success)) 20%, transparent);
   }
 
   & .mk-command-menu-meta {
@@ -787,7 +787,7 @@
   }
 
   & .mk-command-menu-badge[data-status="ordered"] {
-    background: color-mix(in oklab, var(--info) 10%, transparent);
+    --badge-tone: var(--info);
     color: var(--info-foreground);
   }
 
