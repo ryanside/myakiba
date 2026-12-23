@@ -9,11 +9,17 @@ export function More() {
     <Section id="more" title="Also in myakiba." line="A wishlist, private lists and ⌘K search.">
       <BoothRow
         items={[
-          { cube: "Wishlist", Demo: WishlistRankDemo, title: "A wishlist you arrange yourself" },
+          {
+            cube: "Wishlist",
+            Demo: WishlistRankDemo,
+            title: "A wishlist you arrange yourself",
+            caption: "Drag items into place, or filter by Upcoming and Released.",
+          },
           {
             cube: "Lists",
             Demo: ListAnythingDemo,
             title: "Lists that hold items, orders and what you own",
+            caption: "Add to several at once, and reorder by hand.",
           },
           {
             cube: "Search",

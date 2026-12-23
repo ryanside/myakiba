@@ -16,6 +16,7 @@ export function Collection() {
             cube: "Collection",
             Demo: CollectionLayoutsDemo,
             title: "Browse your collection the way you want",
+            caption: "Hide, resize and pin columns, or switch the gallery to masonry.",
           },
           {
             cube: "Collection",
