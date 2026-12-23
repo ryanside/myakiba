@@ -148,8 +148,7 @@ class MousePenSensor extends PointerSensor {
 /** How near a side of columns that scroll sideways a held card brings the next column in. */
 const SIDE_PX = 72;
 const FIRST_STEP_MS = 350;
-/** Leaves about a second to react once a column has scrolled in. */
-const NEXT_STEP_MS = 1500;
+const NEXT_STEP_MS = 1200;
 
 /**
  * Columns wider than their board scroll one at a time while a card is held at a side. dnd-kit's own
@@ -158,7 +157,7 @@ const NEXT_STEP_MS = 1500;
 function useColumnSteps() {
   const boardRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useMotionPreference().reduce;
-  const startLeft = useRef(0);
+  const pointer = useRef<Coordinates | null>(null);
   const side = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -168,42 +167,35 @@ function useColumnSteps() {
   }, []);
   useEffect(() => stop, [stop]);
 
-  const start = useCallback(() => {
-    startLeft.current = boardRef.current?.scrollLeft ?? 0;
-  }, []);
-
-  const track = useCallback(
-    ({ activatorEvent, delta }: DragMoveEvent) => {
-      const board = boardRef.current;
-      const from = getEventCoordinates(activatorEvent);
-      if (!board || !from || board.scrollWidth <= board.clientWidth) return;
-      const { left, right } = board.getBoundingClientRect();
-      // `delta` counts the board's own scroll, which moves the columns and not the pointer.
-      const x = from.x + delta.x - (board.scrollLeft - startLeft.current);
-      const next = Number(x > right - SIDE_PX) - Number(x < left + SIDE_PX);
-      if (next === side.current) return;
-      stop();
-      side.current = next;
-      if (next === 0) return;
-      const step = () => {
-        const column = board.querySelector('[data-slot="kanban-column"]');
-        board.scrollBy({
-          left: next * (column?.clientWidth ?? board.clientWidth),
-          behavior: reducedMotion ? "instant" : "smooth",
-        });
-        timer.current = setTimeout(step, NEXT_STEP_MS);
-      };
-      timer.current = setTimeout(step, FIRST_STEP_MS);
-    },
-    [reducedMotion, stop],
-  );
+  const track = useCallback(() => {
+    const board = boardRef.current;
+    if (!board || !pointer.current || board.scrollWidth <= board.clientWidth) return;
+    const { left, right } = board.getBoundingClientRect();
+    const { x } = pointer.current;
+    const next = Number(x > right - SIDE_PX) - Number(x < left + SIDE_PX);
+    if (next === side.current) return;
+    stop();
+    side.current = next;
+    if (next === 0) return;
+    const step = () => {
+      const column = board.querySelector('[data-slot="kanban-column"]');
+      board.scrollBy({
+        left: next * (column?.clientWidth ?? board.clientWidth),
+        behavior: reducedMotion ? "instant" : "smooth",
+      });
+      timer.current = setTimeout(step, NEXT_STEP_MS);
+    };
+    timer.current = setTimeout(step, FIRST_STEP_MS);
+  }, [reducedMotion, stop]);
 
   /** At a side the pointer is over a sliver of the next column, so the card goes by the column in view. */
-  const inView = useCallback((pointer: Coordinates): Coordinates => {
+  const inView = useCallback((at: Coordinates | null): Coordinates | null => {
+    // A drag event's own `delta` counts the board's scroll until the card changes column.
+    pointer.current = at;
     const board = boardRef.current;
-    if (!board || board.scrollWidth <= board.clientWidth) return pointer;
+    if (!at || !board || board.scrollWidth <= board.clientWidth) return at;
     const { left, right } = board.getBoundingClientRect();
-    return { x: Math.min(Math.max(pointer.x, left + SIDE_PX), right - SIDE_PX), y: pointer.y };
+    return { x: Math.min(Math.max(at.x, left + SIDE_PX), right - SIDE_PX), y: at.y };
   }, []);
 
   const autoScroll = useMemo(
@@ -211,7 +203,7 @@ function useColumnSteps() {
     [],
   );
 
-  return { boardRef, start, track, stop, inView, autoScroll };
+  return { boardRef, track, stop, inView, autoScroll };
 }
 
 export interface KanbanMoveEvent<T, TColumnId extends string = string> {
@@ -252,14 +244,7 @@ function Kanban<T, TColumnId extends string = string>({
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   const originalContainerRef = useRef<TColumnId | null>(null);
   const originalIndexRef = useRef<number | null>(null);
-  const {
-    boardRef,
-    start: startSteps,
-    track: trackSteps,
-    stop: stopSteps,
-    inView,
-    autoScroll,
-  } = useColumnSteps();
+  const { boardRef, track: trackSteps, stop: stopSteps, inView, autoScroll } = useColumnSteps();
 
   const sensors = useSensors(
     useSensor(MousePenSensor, {
@@ -292,11 +277,7 @@ function Kanban<T, TColumnId extends string = string>({
 
   const collisionDetectionStrategy = useCallback<CollisionDetection>(
     (dragged) => {
-      const { pointerCoordinates } = dragged;
-      const args = {
-        ...dragged,
-        pointerCoordinates: pointerCoordinates && inView(pointerCoordinates),
-      };
+      const args = { ...dragged, pointerCoordinates: inView(dragged.pointerCoordinates) };
       if (isColumn(args.active.id)) {
         return closestCenter({
           ...args,
@@ -332,7 +313,6 @@ function Kanban<T, TColumnId extends string = string>({
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       setActiveId(event.active.id);
-      startSteps();
       if (isColumn(event.active.id)) {
         originalContainerRef.current = null;
         originalIndexRef.current = null;
@@ -344,7 +324,7 @@ function Kanban<T, TColumnId extends string = string>({
           : null;
       }
     },
-    [columns, findContainer, getItemValue, isColumn, startSteps],
+    [columns, findContainer, getItemValue, isColumn],
   );
 
   const handleDragOver = useCallback(
