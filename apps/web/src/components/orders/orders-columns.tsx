@@ -508,7 +508,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 136,
+      size: 108,
       meta: {
         headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,
