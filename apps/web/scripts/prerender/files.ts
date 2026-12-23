@@ -31,7 +31,6 @@ export type Files = {
   readonly later: ReadonlySet<string>;
 };
 
-/** Chunks with everything they import. */
 export function filesOf(...keys: readonly string[]): Files {
   const scripts = new Set<string>();
   const styles = new Set<string>();
@@ -70,7 +69,6 @@ const assets = [
   ...new Set(Object.values(manifest).flatMap(({ assets: named, file }) => [...named, file])),
 ];
 
-/** The built files a pattern names. */
 export function assetsLike(pattern: RegExp): readonly string[] {
   const found = assets.filter((file) => pattern.test(file));
   if (found.length === 0) throw new Error(`prerender: no file like ${pattern}`);

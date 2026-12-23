@@ -455,7 +455,6 @@ export function makePodium(paint: Painter): Group {
   return group;
 }
 
-/** The edges of a book's pages. */
 function leaves(): Picture {
   return drawn(8, 128, (pen) => {
     pen.fillStyle = "#fff8e6";

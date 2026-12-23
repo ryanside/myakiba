@@ -36,7 +36,6 @@ export function makeFigure(paint: Painter, { figure, sheet }: Cast): Group {
   return group;
 }
 
-/** The plush of the same character, sitting. */
 export function makePlush(paint: Painter, { plush, sheet }: Cast): Group {
   const group = new Group();
   const body = sculpted(paint, plush, sheet);

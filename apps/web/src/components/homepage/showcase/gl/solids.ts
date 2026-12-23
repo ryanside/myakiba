@@ -17,7 +17,6 @@ export type Solid = {
 /** A corner, and which way the surface faces there. */
 type Point = readonly [spot: Vector, slant: Vector];
 
-/** A row of corner numbers for a solid with `count` corners. */
 export const cornersOf = (count: number, list: ArrayLike<number>) =>
   count > 65_535 ? new Uint32Array(list) : new Uint16Array(list);
 

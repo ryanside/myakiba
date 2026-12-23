@@ -3,8 +3,6 @@ import { cornersOf } from "./solids";
 import type { Solid } from "./solids";
 import { triangles } from "./triangles";
 
-/** Parts cut from a flat outline. */
-
 /** `Math.hypot` rounds the last digit another way, and that digit picks between equal cuts. */
 const square = (x: number, y: number) => x * x + y * y;
 
@@ -205,7 +203,6 @@ function creased(spots: Float32Array, faces: Uint32Array, crease: number): Solid
   };
 }
 
-/** Steps to a curve, and to a round edge. */
 const FINE = 28;
 const EDGE = 4;
 
@@ -277,7 +274,6 @@ export function plate(outline: Outline, depth: number, bevel = 0.02): Solid {
   return creased(spots, faces, 0.6);
 }
 
-/** A flat part with no thickness. */
 export function cutout(outline: Outline): Solid {
   const parts = rings(outline, 20);
   const points = parts.flat();

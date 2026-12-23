@@ -6,7 +6,6 @@
 import { POWERS, Reader } from "./bits";
 import type { Bits } from "./bits";
 
-/** One sculpted item, in plain numbers. */
 export type Body = {
   readonly positions: Float32Array;
   readonly normals: Float32Array;
@@ -427,7 +426,6 @@ export function* body(bits: Bits, guide?: Guide): Generator<undefined, Body> {
   return { positions, normals, uvs, indices, groups };
 }
 
-/** Reads the items one at a time. */
 export function bodiesOf(file: Uint8Array): () => Generator<undefined, Body> {
   const reader = new Reader(file);
   return () => body(reader);

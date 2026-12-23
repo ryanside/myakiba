@@ -91,7 +91,6 @@ void main() {
 
 export const STICKER: Shader = { vertex: VERTEX, fragment: FRAGMENT };
 
-/** Covers the canvas. */
 const PAGE = plane(2, 2);
 
 /** Draws a scene twice at once, its colours and its part numbers, then the sticker lines on top. */

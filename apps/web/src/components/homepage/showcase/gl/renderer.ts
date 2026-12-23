@@ -1,7 +1,6 @@
 import { breathe } from "./breathe";
 import type { Solid } from "./solids";
 
-/** A picture to lay over a part. */
 export type Picture = {
   readonly source: HTMLCanvasElement | ImageBitmap;
   /** Its places count from the bottom up. */

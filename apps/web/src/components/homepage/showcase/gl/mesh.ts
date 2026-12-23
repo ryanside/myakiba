@@ -4,7 +4,6 @@ import type { Solid } from "./solids";
 import { placed, reach } from "./space";
 import type { Reach, Vector } from "./space";
 
-/** A solid with its finish, or with one for each run of its corners. */
 export class Mesh extends Group {
   readonly solid: Solid;
   readonly finishes: readonly Material[];

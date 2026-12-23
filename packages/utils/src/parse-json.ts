@@ -3,7 +3,6 @@ import type { z } from "zod";
 import { InvalidJson } from "./errors/invalid-json";
 import { JsonSchemaMismatch } from "./errors/json-schema-mismatch";
 
-/** What any JSON text decodes to. */
 export type JsonValue =
   | string
   | number

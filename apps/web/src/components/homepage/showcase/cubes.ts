@@ -117,7 +117,6 @@ export const WALL: Arrangement = {
   },
 };
 
-/** The page's last picture: the same cubes as one long low shelf. */
 export const SHELF: Arrangement = {
   view: "shelf",
   cols: 7,

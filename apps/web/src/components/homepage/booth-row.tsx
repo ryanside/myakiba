@@ -3,7 +3,6 @@ import { BoothFigure } from "@/components/homepage/kit";
 import type { BoothItem } from "@/components/homepage/kit";
 import { cn } from "@/lib/utils";
 
-/** Which figures of a row are in full view. */
 function watch(row: HTMLElement, onChange: (inView: ReadonlySet<Element>) => void): () => void {
   const inView = new Set<Element>();
   const observer = new IntersectionObserver(

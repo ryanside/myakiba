@@ -33,7 +33,6 @@ export function oddsOf() {
   };
 }
 
-/** 1, 2, 4 and so on. */
 export const POWERS = Float64Array.from({ length: 32 }, (_, i) => 2 ** i);
 
 /** Reads the answers back from a file. */

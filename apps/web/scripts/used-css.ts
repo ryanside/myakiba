@@ -33,7 +33,6 @@ type Options = {
   readonly atRest?: boolean;
 };
 
-/** The block or statement that starts at `from`. */
 function blockAt(css: string, from: number): Block {
   let depth = 0;
   let open = -1;
@@ -129,7 +128,6 @@ function wantedBy(bare: string): Wanted {
   };
 }
 
-/** The page of a finished markup. */
 export function pageOf(html: string): Page {
   const elements = [...html.matchAll(/<([a-z][\w-]*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>/giu)].map(
     ([, tag = "", written = ""]) => {

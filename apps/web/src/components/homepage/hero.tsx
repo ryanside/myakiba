@@ -13,7 +13,6 @@ import { Screen as Dashboard } from "@/components/showcase/screens/dashboard";
 import { ShowcaseFrame } from "@/components/showcase/showcase-frame";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-/** The cubes in the arrangement the screen has room for. */
 function HeroShelf({ leavesFor, ...rest }: Omit<ComponentProps<typeof CubeWall>, "plan">) {
   const phone = useIsMobile();
   const narrow = useNarrow();

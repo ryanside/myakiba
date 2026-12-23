@@ -76,7 +76,10 @@ export function useStage<S extends Stage>(
     const stop = () => cancelAnimationFrame(handle);
     const fit = () => {
       const { clientWidth, clientHeight } = canvas;
-      if (clientWidth > 0 && clientHeight > 0) stage?.resize(clientWidth, clientHeight, 2);
+      if (!stage || clientWidth === 0 || clientHeight === 0) return;
+      stage.resize(clientWidth, clientHeight, 2);
+      // A new size empties the canvas, and this frame's turn to draw has passed.
+      if (canvas.dataset.drawn !== undefined) stage.frame(0, latest.current.reduce ? 9 : moment);
     };
     const point = (event: PointerEvent) =>
       stage?.point(

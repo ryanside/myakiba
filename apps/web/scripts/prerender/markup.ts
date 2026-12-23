@@ -28,7 +28,6 @@ export type FirstPage = {
   readonly later: readonly string[];
 };
 
-/** The homepage as each browser gets it. */
 async function renderPages(): Promise<Record<keyof typeof BROWSERS, string>> {
   await build({
     root: WEB,
@@ -48,7 +47,6 @@ async function renderPages(): Promise<Record<keyof typeof BROWSERS, string>> {
   return pages;
 }
 
-/** One page with every browser's buttons in it. */
 function withEveryButton(pages: Record<keyof typeof BROWSERS, string>): string {
   const buttons = Object.entries(pages).map(([name, page]) =>
     (page.match(SECOND_BUTTON) ?? []).map((button) =>
@@ -90,7 +88,6 @@ function withFirstPictures(html: string): FirstPage {
 const withShortPaths = (html: string) =>
   html.replaceAll(/ d="[^"]*"/gu, (drawn) => drawn.replaceAll(/(\.\d\d)\d+/gu, "$1"));
 
-/** The homepage's markup, as the file the server sends has it. */
 export async function firstPage(): Promise<FirstPage> {
   return withFirstPictures(withShortPaths(withEveryButton(await renderPages())));
 }
