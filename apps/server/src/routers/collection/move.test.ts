@@ -1,6 +1,7 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
+import { eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
@@ -22,6 +23,7 @@ const app = new Elysia({ prefix: "/api" }).use(collectionRouter).use(ordersRoute
 
 const userId = "user-1";
 
+/** The rows go in from the last id to the first, so a write that locks them as found is not in id order. */
 beforeEach(async () => {
   await db.execute('TRUNCATE "user", item CASCADE');
   await db
@@ -32,11 +34,11 @@ beforeEach(async () => {
     .values({ id: "item-1", ownerId: userId, externalId: 186, title: "Nendoroid Hatsune Miku" });
   await db.insert(order).values({ id: "order-1", userId, title: "AmiAmi preorder" });
   await db.insert(collection).values([
-    ...["a", "b", "c"].map((id, index) => ({
+    ...["c", "b", "a"].map((id, index) => ({
       id,
       userId,
       itemId: "item-1",
-      createdAt: new Date(Date.UTC(2026, 0, 20 - index)),
+      createdAt: new Date(Date.UTC(2026, 0, 18 + index)),
     })),
     {
       id: "ordered",
@@ -126,4 +128,61 @@ test("an item that is not in the Collection is not moved", async () => {
   expect(await move(["ordered"], "a", "after")).toMatchObject({ status: 404 });
   expect(await move(["a"], "ordered", "after")).toMatchObject({ status: 404 });
   expect(await listed()).toEqual(["a", "b", "c"]);
+});
+
+async function waitForLockWaits(count: number) {
+  for (;;) {
+    const [waiting] = await db.execute<{ count: number }>(
+      sql`SELECT count(*)::int AS count FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+    );
+    if (waiting && waiting.count >= count) return;
+    await Bun.sleep(10);
+  }
+}
+
+/** Starts the first write, then the second, while b is held, so that they meet there. */
+async function meetingAtB<Answer>(first: () => Promise<Answer>, second: () => Promise<Answer>) {
+  const locked = Promise.withResolvers<null>();
+  const release = Promise.withResolvers<null>();
+  const held = db.transaction(async (tx) => {
+    await tx
+      .select({ id: collection.id })
+      .from(collection)
+      .where(eq(collection.id, "b"))
+      .for("no key update");
+    locked.resolve(null);
+    await release.promise;
+  });
+  await locked.promise;
+  const earlier = first();
+  await waitForLockWaits(1);
+  const later = second();
+  await Promise.race([waitForLockWaits(2), later]);
+  release.resolve(null);
+  await held;
+  return Promise.all([earlier, later]);
+}
+
+test("a move locks the Collection in id order, so it and a fill at once both finish", async () => {
+  const answers = await meetingAtB(
+    () =>
+      send("PUT", "/collection/fill?today=2026-06-15", {
+        ids: ["a", "b", "c"],
+        fill: { field: "notes", value: "Checked" },
+      }),
+    () => move(["c"], null, "before"),
+  );
+
+  expect(answers).toMatchObject([{ status: 200 }, { status: 200 }]);
+});
+
+test("two moves made at once both stay", async () => {
+  const answers = await meetingAtB(
+    () => move(["c"], null, "before"),
+    () => move(["a"], null, "after"),
+  );
+
+  expect(answers).toMatchObject([{ status: 200 }, { status: 200 }]);
+  expect(await listed()).toEqual(["c", "b", "a"]);
 });

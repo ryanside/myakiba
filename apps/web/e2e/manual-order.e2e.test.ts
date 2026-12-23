@@ -364,6 +364,7 @@ describe.each<[string, BrowserType]>([
     await page.mouse.move(x, y + 20, { steps: 4 });
     await page.getByText("2 orders", { exact: true }).waitFor();
     await page.mouse.move(target.x, target.y, { steps: 6 });
+    await page.getByText("2 orders is over position 6 of 2000.").waitFor({ state: "attached" });
     await page.mouse.up();
     await moveSaved(page, list);
     await page.waitForTimeout(300);

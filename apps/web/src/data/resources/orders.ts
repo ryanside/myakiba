@@ -421,7 +421,11 @@ export const editOrderItemCommand = defineCommand({
     if (price === undefined) return Result.ok(null);
     await cancelOrderReads(queryClient, orderId);
 
-    const waiting = waitingInputs<ItemEdit>(queryClient, ITEM_EDITS);
+    // The total counts only the edits made on this Order, not one that waits on Collection.
+    const waiting = waitingInputs<ItemEdit & { readonly orderId?: string }>(
+      queryClient,
+      ITEM_EDITS,
+    ).filter((waits) => waits.orderId === orderId);
     const older = waiting.slice(0, waiting.indexOf(edit));
     const oldPrice = shownPrice(queryClient, orderId, id, older);
     if (oldPrice === undefined) return Result.ok(null);

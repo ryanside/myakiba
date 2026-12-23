@@ -6,7 +6,6 @@ import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { getPageBackground } from "@/lib/page-background";
 import { cn } from "@/lib/utils";
-import "@/components/page-background.css";
 
 type NavItem = { readonly title: string; readonly url: string; readonly prefix?: true };
 

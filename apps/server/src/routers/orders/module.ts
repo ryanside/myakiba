@@ -697,7 +697,11 @@ export const Orders = {
         .for("no key update");
       const moved = await scope.tx
         .update(collection)
-        .set({ orderId: input.targetOrderId, orderRank: null })
+        .set({
+          orderId: input.targetOrderId,
+          // An item already in the target Order keeps its place there.
+          orderRank: sql`CASE WHEN ${collection.orderId} = ${input.targetOrderId} THEN ${collection.orderRank} END`,
+        })
         .where(movable)
         .returning({ id: collection.id });
       if (!foundAll(input.collectionIds, moved.length)) {
