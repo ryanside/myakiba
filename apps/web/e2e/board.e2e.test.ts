@@ -208,7 +208,7 @@ test("a mouse drops a card in the column under it, at 1280 px", async () => {
 });
 
 test.each([360, 1280])(
-  "the keyboard moves a card to the next column and shows it, at %i px",
+  "the keyboard moves a card to the next column, shows it and keeps the focus on it, at %i px",
   async (width) => {
     const page = await openWithKeys(width);
 
@@ -223,6 +223,8 @@ test.each([360, 1280])(
     const card = await handleOf(page, "Ordered-0").boundingBox();
     expect(card && card.x >= 0 && card.x + card.width <= width).toBe(true);
     expect(await cardsOf(page, "Shipped")).toContain("Ordered-0");
+    const handle = handleOf(page, "Ordered-0");
+    expect(await handle.evaluate((element) => element === document.activeElement)).toBe(true);
     expect(await page.evaluate(() => window.writes)).toMatchObject([
       { path: "/api/orders/Ordered-0", body: { order: { status: "Shipped" } } },
     ]);

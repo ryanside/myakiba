@@ -294,6 +294,50 @@ async function settle(write: Write | undefined, outcome: "settle" | "fail" = "se
   await (fetchesHeld ? frame() : idle());
 }
 
+const focusedCard = () => {
+  const focused = document.activeElement;
+  const id = focused?.closest<HTMLElement>('[data-slot="kanban-item"]')?.dataset.value;
+  const column = focused?.closest<HTMLElement>('[data-slot="kanban-column"]')?.dataset.value;
+  return id ? `${id} in ${column}` : "nothing";
+};
+
+/** Runs `step` with React rendering as it does in a browser, since `act` joins its renders into one. */
+async function asInBrowser(step: () => void) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
+  try {
+    step();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+  } finally {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  }
+}
+
+const pressKey = (target: Node, code: string) =>
+  asInBrowser(() => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { code, key: code, bubbles: true }));
+  });
+
+/** Takes a card in hand with the keyboard and holds it over the next column. */
+async function holdOverNextColumn(orderId: string) {
+  const handle = handleOf(orderId);
+  if (handle instanceof HTMLElement) handle.focus();
+  await pressKey(handle, "Space");
+  await waitFor(() => expect(screen.getByRole("status").textContent).toContain("was moved over"));
+  await pressKey(document, "ArrowRight");
+  await waitFor(() => expect(cardsIn("Ordered")).not.toContain(orderId));
+}
+
+async function settleAsInBrowser(write: Write | undefined) {
+  if (!write) throw new Error("no write in flight");
+  server = server.map((candidate) =>
+    candidate.orderId === write.orderId ? afterServerWrite(candidate, write.change) : candidate,
+  );
+  await asInBrowser(write.settle);
+  await idle();
+}
+
 async function pickDate(orderId: string, label: string, dayLabel: RegExp) {
   const user = userEvent.setup();
   await user.click(within(card(orderId)).getByText(label));
@@ -506,6 +550,46 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
 
     expect(shownTitle("miku")).toBe("miku deluxe preorder");
   });
+
+  const inBothSorts = test.each<BoardSort>(["date", "manual"]);
+
+  inBothSorts(
+    "a card the keyboard dropped in another column keeps the focus while it saves and once it saved, by %s",
+    async (sort) => {
+      boardSort = sort;
+      await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
+
+      await holdOverNextColumn("miku");
+      await pressKey(document, "Space");
+      const whileSaving = focusedCard();
+      const stopWatching = watchColumnsOf("miku");
+      await settleAsInBrowser(writes[0]);
+
+      expect({ whileSaving, movedAgain: stopWatching(), saved: focusedCard() }).toEqual({
+        whileSaving: "miku in Shipped",
+        movedAgain: [],
+        saved: "miku in Shipped",
+      });
+    },
+  );
+
+  inBothSorts(
+    "a card held over another column keeps the focus when Escape sends it back, by %s",
+    async (sort) => {
+      boardSort = sort;
+      await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
+
+      await holdOverNextColumn("miku");
+      const inHand = board();
+      await pressKey(document, "Escape");
+
+      expect({ inHand, focus: focusedCard(), sent: sentWrites() }).toEqual({
+        inHand: { Ordered: [], Shipped: ["miku", "rin"], Owned: [] },
+        focus: "miku in Ordered",
+        sent: [],
+      });
+    },
+  );
 
   test("a card moved to Owned leaves the board when a mid-write refetch no longer lists it and stays gone after its write settles", async () => {
     const { refetchLands } = await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
