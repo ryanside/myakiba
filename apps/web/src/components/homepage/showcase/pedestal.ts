@@ -34,7 +34,7 @@ const SWAY = 0.2;
 const ease = (from: number, to: number, seconds: number, rate: number) =>
   to + (from - to) * Math.exp(-rate * seconds);
 
-/** The turntable beside the page. It shows one item, painted as far as the page is read. */
+/** The turntable beside the page. It shows one item, painted as far as it is told. */
 export class Pedestal {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();

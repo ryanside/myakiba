@@ -24,14 +24,15 @@ const open = async (canvas: HTMLCanvasElement) => {
   return new Table(canvas, cast);
 };
 
-/** Stays beside the page: the current chapter's item, painted as it is read, and the way around. */
+/** Stays beside the page: the current chapter's item, painted as the chapter starts, and the way around. */
 export function Turntable({ className }: { readonly className?: string }) {
   const [current, setCurrent] = useState<Chapter>(CHAPTERS[0]);
   const listRef = useRef<HTMLOListElement>(null);
 
   const before = useCallback((pedestal: Pedestal) => {
     const { chapter, progress } = reading();
-    pedestal.show(chapter.cube, 0.12 + progress * 0.88);
+    // Whole well before the chapter ends, so it stands in colour for most of it.
+    pedestal.show(chapter.cube, Math.min(1, 0.3 + progress * 2.2));
     listRef.current?.style.setProperty("--read", String(progress));
   }, []);
   const { canvasRef } = useStage(open, before);
