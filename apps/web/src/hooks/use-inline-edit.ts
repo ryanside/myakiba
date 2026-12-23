@@ -33,7 +33,7 @@ interface InlineEdit<Draft> {
   handleOpen: () => void;
   /** Saves `draft` at once, as a picked suggestion does. */
   commit: (draft: Draft) => Promise<void>;
-  /** Enter or leaving the editor saves. Escape closes it without saving. */
+  /** Enter or leaving the editor saves what was typed since it opened. Escape closes it without saving. */
   editorHandlers: {
     onBlur: () => Promise<void>;
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => Promise<void>;
@@ -62,6 +62,8 @@ function useInlineEdit<Value, Draft extends string | number>({
     liveDraft.current = next;
     setDraft(next);
   };
+  /** What the editor opened on. The live value can change while it is open. */
+  const opening = useRef<Draft | null>(null);
   const submissions = useRef(0);
   const [shown, submit] = usePendingValue(value, async (next) => {
     submissions.current += 1;
@@ -69,14 +71,15 @@ function useInlineEdit<Value, Draft extends string | number>({
     const saved = await onSubmit(next);
     const isLatest = submission === submissions.current;
     if (keepFailedDraft && saved.isErr() && isLatest && liveDraft.current === null) {
+      opening.current = null;
       changeDraft(toDraft(next));
     }
     return saved;
   });
   const shownText = format(shown);
 
-  const save = async (current: Draft | null = liveDraft.current): Promise<void> => {
-    if (current === null || liveDraft.current === null) return;
+  const save = async (current: Draft): Promise<void> => {
+    if (liveDraft.current === null) return;
     changeDraft(null);
     const next = parse(current);
     if (next === null || Object.is(next, shown)) return;
@@ -88,20 +91,33 @@ function useInlineEdit<Value, Draft extends string | number>({
     await submit(next);
   };
 
+  const saveTyped = async (): Promise<void> => {
+    const current = liveDraft.current;
+    if (current === null) return;
+    if (opening.current !== null && Object.is(parse(current), parse(opening.current))) {
+      changeDraft(null);
+      return;
+    }
+    await save(current);
+  };
+
   return {
     shownText,
     triggerLabel: editLabel(shownText || placeholder, label),
     draft,
     setDraft: changeDraft,
-    handleOpen: () => changeDraft(toDraft(shown)),
+    handleOpen: () => {
+      opening.current = toDraft(shown);
+      changeDraft(opening.current);
+    },
     commit: (current) => runSubmit(() => save(current)),
     editorHandlers: {
       onBlur: async () => {
-        if (!disabled) await runSubmit(() => save());
+        if (!disabled) await runSubmit(saveTyped);
       },
       onKeyDown: async (event) => {
         if (event.key === "Enter") {
-          await runSubmit(() => save());
+          await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
           changeDraft(null);
         }

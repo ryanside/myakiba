@@ -2,10 +2,12 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { Result } from "better-result";
 import type { Saving } from "@/data/client";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
+import { InlineNotesCell } from "./inline-notes-cell";
 import { InlineTextCell } from "./inline-text-cell";
 
 afterEach(() => {
@@ -220,4 +222,116 @@ describe("an inline count cell", () => {
 
     await waitFor(() => expect(writes).toEqual([1]));
   });
+});
+
+type LiveCell = {
+  readonly name: string;
+  /** The cell on the value it opens on, or on another that a save put there since. */
+  readonly cell: (changed: boolean, onSubmit: (value: string | number) => Saving) => ReactElement;
+  readonly trigger: string;
+  readonly typed: string;
+  readonly opened: string;
+};
+
+const SHOPS = ["AmiAmi", "HLJ"];
+
+const liveCells: readonly LiveCell[] = [
+  {
+    name: "title",
+    cell: (changed, onSubmit) => (
+      <InlineTextCell label="Title" value={changed ? "Beta" : "Alpha"} onSubmit={onSubmit} />
+    ),
+    trigger: "Alpha, edit Title",
+    typed: "Gamma",
+    opened: "Alpha",
+  },
+  {
+    name: "Shop",
+    cell: (changed, onSubmit) => (
+      <InlineTextCell
+        label="Shop"
+        value={changed ? "HLJ" : "AmiAmi"}
+        suggest={() => SHOPS}
+        onSubmit={onSubmit}
+      />
+    ),
+    trigger: "AmiAmi, edit Shop",
+    typed: "Solaris",
+    opened: "AmiAmi",
+  },
+  {
+    name: "fee",
+    cell: (changed, onSubmit) => (
+      <InlineCurrencyCell
+        label="Taxes"
+        value={changed ? 2000 : 1000}
+        currency="USD"
+        locale="en-US"
+        onSubmit={onSubmit}
+      />
+    ),
+    trigger: "$10.00, edit Taxes",
+    typed: "30",
+    opened: "10",
+  },
+  {
+    name: "Count",
+    cell: (changed, onSubmit) => (
+      <InlineCountCell label="Count" value={changed ? 3 : 2} onSubmit={onSubmit} />
+    ),
+    trigger: "2, edit Count",
+    typed: "4",
+    opened: "2",
+  },
+  {
+    name: "Notes",
+    cell: (changed, onSubmit) => (
+      <InlineNotesCell value={changed ? "Box 2" : "Box 1"} onSubmit={onSubmit} />
+    ),
+    trigger: "Box 1, edit Notes",
+    typed: "Box 3",
+    opened: "Box 1",
+  },
+];
+
+describe.each(liveCells)("a $name editor whose value changes under it", (cell) => {
+  const openThenChange = () => {
+    const { writes, onSubmit } = recordedWrites<string | number>();
+    const { rerender } = render(cell.cell(false, onSubmit));
+    fireEvent.click(screen.getByRole("button", { name: cell.trigger }));
+    rerender(cell.cell(true, onSubmit));
+    const label = cell.trigger.split(", edit ")[1] ?? "";
+    const editor = screen.getByLabelText(label);
+    return { writes, editor, closed: () => screen.findByRole("button", { name: /, edit / }) };
+  };
+
+  test("saves nothing when it is left untouched", async () => {
+    const { writes, editor, closed } = openThenChange();
+    fireEvent.blur(editor);
+    await closed();
+    expect(writes).toEqual([]);
+  });
+
+  test("saves nothing when the text it opened on is typed back", async () => {
+    const { writes, editor, closed } = openThenChange();
+    fireEvent.change(editor, { target: { value: cell.typed } });
+    fireEvent.change(editor, { target: { value: cell.opened } });
+    fireEvent.blur(editor);
+    await closed();
+    expect(writes).toEqual([]);
+  });
+});
+
+test("a picked suggestion saves even when it is the Shop the editor opened on", async () => {
+  const { writes, onSubmit } = recordedWrites<string>();
+  const shopCell = (shop: string) => (
+    <InlineTextCell label="Shop" value={shop} suggest={() => SHOPS} onSubmit={onSubmit} />
+  );
+  const { rerender } = render(shopCell("AmiAmi"));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "AmiAmi, edit Shop" }));
+  rerender(shopCell("HLJ"));
+  await user.click(screen.getByLabelText("Shop"));
+  await user.click(await screen.findByRole("option", { name: "AmiAmi" }));
+  expect(writes).toEqual(["AmiAmi"]);
 });
