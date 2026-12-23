@@ -7039,6 +7039,16 @@
       ]
     },
     {
+      "fix": "4899fb8cd64e61331fdd16cd8ab5fe6191a9eaf3",
+      "bug": "On Collection, Select all took the old search's items while a new search's ids loaded, and an item deleted elsewhere stayed selected there and on its Order's page.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "Select all waits for the rows it would take > on the Collection page, while a search loads",
+        "a selected row that another tab deleted leaves the selection > on the Collection page",
+        "a selected row that another tab deleted leaves the selection > on an Order's own page"
+      ]
+    },
+    {
       "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
       "bug": "Two edits of one item's price that both failed left the first refused price on the item, and the Order's total followed it.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
