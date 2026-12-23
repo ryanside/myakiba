@@ -7,7 +7,7 @@ const LINK = "py-1 color-motion hover:text-foreground";
 
 export function HomeFooter() {
   return (
-    <footer className="home-frame flex flex-col items-center gap-6 pt-14 pb-10 text-sm text-foreground/50 lg:pt-16">
+    <footer className="home-frame flex flex-col items-center gap-6 pt-14 pb-10 text-sm text-foreground/65 lg:pt-16">
       <Link
         to="/"
         aria-label="myakiba home"

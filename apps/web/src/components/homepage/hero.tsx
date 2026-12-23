@@ -26,7 +26,7 @@ export function Hero() {
           <h1 id="hero-title" className="inline font-medium text-foreground">
             A modern collection manager.
           </h1>{" "}
-          <p className="inline text-foreground/45">Collection, orders, analytics and expenses.</p>
+          <p className="inline text-foreground/65">Collection, orders, analytics and expenses.</p>
         </div>
         <StartActions className="animate-appear mt-7 [--appear-delay:120ms]" />
       </div>

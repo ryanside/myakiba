@@ -57,7 +57,7 @@ export function Turntable({ className }: { readonly className?: string }) {
                   aria-current={here ? "location" : undefined}
                   className={cn(
                     "group flex items-center gap-3 py-[0.3125rem] text-[0.9375rem] tracking-[-0.01em] color-motion",
-                    here ? "text-foreground" : "text-foreground/40 hover:text-foreground",
+                    here ? "text-foreground" : "text-foreground/65 hover:text-foreground",
                   )}
                 >
                   <span className="relative h-[3px] w-6 shrink-0 overflow-hidden rounded-full bg-foreground/12">

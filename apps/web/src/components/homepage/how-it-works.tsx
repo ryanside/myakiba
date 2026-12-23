@@ -73,7 +73,7 @@ export function HowItWorks() {
         {steps.map((step) => (
           <li
             key={step.lead}
-            className="text-base tracking-[-0.01em] text-pretty text-foreground/50"
+            className="text-base tracking-[-0.01em] text-pretty text-foreground/65"
           >
             <HugeiconsIcon icon={step.icon} className="mb-2.5 size-5 text-foreground" />
             <span className="font-medium text-foreground">

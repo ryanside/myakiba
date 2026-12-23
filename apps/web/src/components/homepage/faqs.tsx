@@ -119,12 +119,12 @@ export default function FAQsSection() {
               {item.question}
             </AccordionTrigger>
             <AccordionContent>
-              <p className="text-base leading-relaxed text-foreground/55">{item.answer}</p>
+              <p className="text-base leading-relaxed text-foreground/65">{item.answer}</p>
             </AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
-      <p className="mt-6 text-base text-foreground/50">
+      <p className="mt-6 text-base text-foreground/65">
         Something else?{" "}
         <a
           href={DISCORD_URL}

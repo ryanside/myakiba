@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export const LEAD =
   "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2rem] lg:text-[2.25rem]";
 
-/** One part of the page: its name, then one quieter line in the same size, then what it shows. */
+/** One part of the page: its name, one smaller line about it, then what it shows. */
 export function Section({
   id,
   title,
@@ -46,11 +46,15 @@ function Lead({
   readonly line?: string | undefined;
 }) {
   return (
-    <div className={cn(LEAD, "mb-8 max-w-[50rem] md:mb-11")}>
-      <h2 id={id} className="inline">
+    <div className="mb-8 md:mb-11">
+      <h2 id={id} className={cn(LEAD, "max-w-[50rem] text-balance")}>
         {title}
-      </h2>{" "}
-      {line === undefined ? null : <p className="inline text-foreground/40">{line}</p>}
+      </h2>
+      {line === undefined ? null : (
+        <p className="mt-3 max-w-[44rem] text-[1.0625rem] leading-[1.45] tracking-[-0.012em] text-balance text-foreground/65 md:text-[1.1875rem]">
+          {line}
+        </p>
+      )}
     </div>
   );
 }
@@ -111,7 +115,7 @@ export function Caption({
     <>
       <h3 className="text-base font-medium tracking-[-0.01em] text-balance">{title}</h3>
       {children === undefined ? null : (
-        <p className="mt-0.5 text-base tracking-[-0.01em] text-pretty text-foreground/50">
+        <p className="mt-0.5 text-base tracking-[-0.01em] text-pretty text-foreground/65">
           {children}
         </p>
       )}
