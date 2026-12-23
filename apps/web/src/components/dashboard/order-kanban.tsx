@@ -189,9 +189,10 @@ function OrderCard({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <RecordLink
               record={{ kind: "order", id: order.orderId }}
-              className="line-clamp-1 text-sm leading-tight font-medium hover:underline"
+              // A finger can hold the card by its title, so the browser must not take the link.
+              draggable={false}
+              className="line-clamp-1 text-sm leading-tight font-medium [-webkit-touch-callout:none] hover:underline"
               onPointerDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
             >
               {order.title}
             </RecordLink>

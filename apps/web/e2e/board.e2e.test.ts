@@ -229,6 +229,26 @@ test.each([360, 1280])(
   },
 );
 
+test("a card held by its title is picked up, and a tap on the title opens the Order", async () => {
+  const { page, touch, close } = await openOnPhone(3);
+  const title = await page.getByRole("link", { name: "Ordered 0" }).boundingBox();
+  if (!title) throw new Error("the title is not on screen");
+  const at: Point = [title.x + 20, title.y + title.height / 2];
+
+  await touch("touchStart", at);
+  await page.waitForTimeout(400);
+  const held = await page.locator('[data-slot="kanban"]').getAttribute("data-dragging");
+  await touch("touchEnd");
+  await page.waitForTimeout(400);
+  const afterHold = page.url();
+  await page.touchscreen.tap(at[0], at[1]);
+  await page.waitForURL(/\/orders\/Ordered-0/u);
+
+  expect(held).toBe("true");
+  expect(afterHold).toContain("/dashboard");
+  await close();
+});
+
 const choose = async (page: Page, sort: "By date" | "Manual") => {
   await page.getByRole("button", { name: sort, exact: true }).click();
   await page.waitForTimeout(300);

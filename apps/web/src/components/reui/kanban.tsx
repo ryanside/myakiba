@@ -765,6 +765,11 @@ function KanbanItemHandle({ className, render, cursor = true, ...props }: Kanban
     ref: setActivatorNodeRef,
     ...attributes,
     ...listeners,
+    // Letting go of a held card ends in a click, which would follow a link under the finger. The
+    // capture phase runs before dnd-kit ends the drag.
+    onTouchEndCapture: (event: React.TouchEvent) => {
+      if (isDragging) event.preventDefault();
+    },
     className: cn(cursor && (isDragging ? "cursor-grabbing!" : "cursor-grab!"), className),
     children: props.children,
   };
