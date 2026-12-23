@@ -154,12 +154,12 @@ test("the sheet has no Paid field, and an update sends no paid", async () => {
   expect(Object.keys(saves[0] ?? {}).includes("paid")).toBe(false);
 });
 
-async function openEdit(price: number, saves: CollectionItemChange[]) {
+async function openEdit(price: number, saves: CollectionItemChange[], score = ITEM.score) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
         renderTrigger={<Button>Edit</Button>}
-        itemData={{ ...ITEM, price }}
+        itemData={{ ...ITEM, price, score }}
         callbackFn={async (values) => {
           saves.push(values);
           return Result.ok();
@@ -196,4 +196,15 @@ test("clearing a price saves no price", async () => {
 
   await waitFor(() => expect(saves).toHaveLength(1));
   expect(saves[0]?.price).toBe(0);
+});
+
+test("a click on the star an item already has saves nothing", async () => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, "8.0");
+
+  await user.click(screen.getByRole("button", { name: "8 stars" }));
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual([]);
 });
