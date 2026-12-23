@@ -88,6 +88,13 @@ test.each(pickers)("%s steps from December into the next year", async (_, Picker
   expect(picked).toEqual(["2027-01-15"]);
 });
 
+test.each(pickers)("%s picks a day in the next year with the keyboard", async (_, Picker) => {
+  const { user, picked } = await open(Picker, "2026-12-09");
+  while (!screen.getByRole("grid").contains(document.activeElement)) await user.tab();
+  await user.keyboard("{Shift>}{PageDown}{/Shift}{ArrowDown}{ArrowRight}{Enter}");
+  expect(picked).toEqual(["2027-12-17"]);
+});
+
 test.each(pickers)("%s opens a saved date outside the list on its own month", async (_, Picker) => {
   for (const [saved, grid] of [
     ["2050-03-09", "March 2050"],
