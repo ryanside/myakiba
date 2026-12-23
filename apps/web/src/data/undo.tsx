@@ -18,7 +18,7 @@ const QUICK_MS = 400;
 type Words = {
   readonly title: string;
   readonly description: string;
-  readonly undone: Omit<Restore, "body">;
+  readonly undone: Omit<Restore, "body" | "noticeId">;
 };
 
 type Deletion = {
@@ -28,6 +28,8 @@ type Deletion = {
   /** The server's answer, still to come while the delete is in flight. It is null when it failed. */
   readonly answer: Promise<(Words & { readonly batchId: string }) | null>;
   undoing: boolean;
+  /** The notice of its last Undo when that one left something in Trash. */
+  noticeId?: string;
 };
 
 /**
@@ -130,10 +132,11 @@ async function restoreBatch(
   deletion: Deletion,
   { batchId, undone }: NonNullable<Awaited<Deletion["answer"]>>,
 ) {
+  const noticeId = `${deletion.id}:notice:${crypto.randomUUID()}`;
   const saved = await runWrite(
     deletion.queryClient,
     restoreTrashCommand,
-    { body: { batchId }, ...undone },
+    { body: { batchId }, ...undone, noticeId },
     { onFailed: (_input, shown, failure) => undoFailed(deletion, shown, failure) },
   );
   if (saved.isErr() || !isKept(deletion)) return;
@@ -141,6 +144,8 @@ async function restoreBatch(
   else forget(deletion);
   // After the result's toast, so focus on Undo moves there and not off the page.
   toast.close(deletion.id);
+  if (deletion.noticeId !== undefined) toast.close(deletion.noticeId);
+  deletion.noticeId = noticeId;
 }
 
 function undoFailed(deletion: Deletion, shown: FailureToast, failure: Error | null) {

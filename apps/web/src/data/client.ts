@@ -389,6 +389,11 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
    * joins this write from any screen, so a second press sends nothing even before its button turns off.
    */
   readonly sent?: (queryClient: QueryClient) => (output: Output | null) => void;
+  /**
+   * `"always"` sends the write at once even offline, so it fails there and is never kept to send
+   * later, when another account may be signed in. Without it, a write waits for the network.
+   */
+  readonly networkMode?: "always";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
   readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
   /**
@@ -602,6 +607,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const waiting = useRef<{ readonly input: Input; readonly start: () => Saving<Output> }[]>([]);
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
+    ...(spec.networkMode && { networkMode: spec.networkMode }),
     mutationFn: (input: Input): Saving<Output> => {
       const own = waiting.current.find((write) => write.input === input);
       if (!own) return supervise(() => runCommand(spec, queryClient, input, options));

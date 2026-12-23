@@ -91,6 +91,8 @@ export type Restore = {
   readonly title: string;
   /** Names the one record this is for, or counts what came back of several, which may not be all. */
   readonly describe: (restored: Restored, isAll: boolean) => string;
+  /** The id of the notice that says what stayed, for a caller that closes it later. */
+  readonly noticeId?: string;
 };
 
 export const restoreTrashCommand = defineCommand({
@@ -102,11 +104,12 @@ export const restoreTrashCommand = defineCommand({
   saved: (queryClient) => cancelFamilies(queryClient, collectionWriteFamilies),
   successTitle: ({ title }, restored) => (missingFrom(restored).length === 0 ? title : undefined),
   successDescription: ({ describe }, restored) => describe(restored, true),
-  warningToast: ({ describe }, restored) => {
+  warningToast: ({ describe, noticeId }, restored) => {
     const missing = missingFrom(restored);
     return missing.length === 0
       ? undefined
       : {
+          ...(noticeId !== undefined && { id: noticeId }),
           title: "Not fully restored",
           description: [describe(restored, false), ...missing].join("\n"),
           timeout: 0,
@@ -120,6 +123,7 @@ export const restoreTrashCommand = defineCommand({
 
 export const purgeTrashCommand = defineCommand({
   invalidates: ["trash"],
+  networkMode: "always",
   persist: (body: PurgeBody) => purgeTrash(body),
   successTitle: (body) => ("all" in body ? "Trash emptied" : "Deleted forever"),
   failureToast: (body, failure) => ({
