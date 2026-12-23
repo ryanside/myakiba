@@ -1,158 +1,91 @@
-import { lazy, startTransition, Suspense, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { useDemoTheme } from "@/components/demos/demo-props";
-import { firstDrawn } from "@/components/homepage/showcase/use-stage";
+import { useLater } from "@/components/homepage/later";
 import type { DemoProps } from "@/components/demos/demo-props";
-
-type Loaded = { readonly default: ComponentType<DemoProps> };
+import { cn } from "@/lib/utils";
 
 type HomeDemo = {
-  readonly Demo: ComponentType<DemoProps>;
+  readonly load: () => Promise<ComponentType<DemoProps>>;
   /** How tall its stage is beside a width of 960, and in the compact layout beside 358. */
   readonly tall: number;
   readonly compactTall: number;
+  /** Its folding rows look up their height as they are drawn, so it cannot be drawn out of the layout. */
+  readonly folds: boolean;
 };
 
-const demo = (load: () => Promise<Loaded>, tall = 440, compactTall = 400): HomeDemo => ({
-  Demo: lazy(load),
-  tall,
-  compactTall,
-});
+const demo = (
+  load: HomeDemo["load"],
+  { tall = 440, compactTall = 400, folds = false }: Partial<Omit<HomeDemo, "load">> = {},
+): HomeDemo => ({ load, tall, compactTall, folds });
 
 /** Every demo of the page, each in a file of its own that loads as the page comes near it. */
 const DEMOS = {
   pick: demo(
     async () => {
       const { PickToAddDemo } = await import("@/components/demos/pick-to-add");
-      return { default: PickToAddDemo };
+      return PickToAddDemo;
     },
-    440,
-    440,
+    { compactTall: 440 },
   ),
   layouts: demo(async () => {
     const { CollectionLayoutsDemo } = await import("@/components/demos/collection-layouts");
-    return { default: CollectionLayoutsDemo };
+    return CollectionLayoutsDemo;
   }),
   score: demo(async () => {
     const { ScoreCloseupDemo } = await import("@/components/demos/score-closeup");
-    return { default: ScoreCloseupDemo };
+    return ScoreCloseupDemo;
   }),
   cascade: demo(async () => {
     const { OrderCascadeDemo } = await import("@/components/demos/order-cascade");
-    return { default: OrderCascadeDemo };
+    return OrderCascadeDemo;
   }),
   lifecycle: demo(
     async () => {
       const { OrderLifecycleDemo } = await import("@/components/demos/order-lifecycle");
-      return { default: OrderLifecycleDemo };
+      return OrderLifecycleDemo;
     },
-    500,
-    440,
+    { tall: 500, compactTall: 440 },
   ),
   fees: demo(async () => {
     const { CustomsFeesDemo } = await import("@/components/demos/customs-fees");
-    return { default: CustomsFeesDemo };
+    return CustomsFeesDemo;
   }),
-  releases: demo(async () => {
-    const { ReleaseCalendarDemo } = await import("@/components/demos/release-calendar");
-    return { default: ReleaseCalendarDemo };
-  }),
+  releases: demo(
+    async () => {
+      const { ReleaseCalendarDemo } = await import("@/components/demos/release-calendar");
+      return ReleaseCalendarDemo;
+    },
+    { folds: true },
+  ),
   expenses: demo(
     async () => {
       const { ExpensesPresetsDemo } = await import("@/components/demos/expenses-presets");
-      return { default: ExpensesPresetsDemo };
+      return ExpensesPresetsDemo;
     },
-    480,
-    420,
+    { tall: 480, compactTall: 420 },
   ),
   analytics: demo(async () => {
     const { AnalyticsExpandDemo } = await import("@/components/demos/analytics-expand");
-    return { default: AnalyticsExpandDemo };
+    return AnalyticsExpandDemo;
   }),
   wishlist: demo(async () => {
     const { WishlistRankDemo } = await import("@/components/demos/wishlist-rank");
-    return { default: WishlistRankDemo };
+    return WishlistRankDemo;
   }),
   lists: demo(async () => {
     const { ListAnythingDemo } = await import("@/components/demos/list-anything");
-    return { default: ListAnythingDemo };
+    return ListAnythingDemo;
   }),
-  search: demo(async () => {
-    const { CommandMenuDemo } = await import("@/components/demos/command-menu");
-    return { default: CommandMenuDemo };
-  }),
+  search: demo(
+    async () => {
+      const { CommandMenuDemo } = await import("@/components/demos/command-menu");
+      return CommandMenuDemo;
+    },
+    { folds: true },
+  ),
 } as const satisfies Record<string, HomeDemo>;
 
 export type DemoName = keyof typeof DEMOS;
-
-/** Far enough ahead that a reader who scrolls does not meet an empty tile. */
-const AHEAD = "1400px";
-
-/** The places whose content is not there yet, from the top of the page down. */
-const waiting = new Set<() => void>();
-
-const pause = (ms: number) =>
-  new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-
-/** The browser's next free moment. Safari does not tell, so there it is a short pause. */
-const freeMoment = () =>
-  "requestIdleCallback" in window
-    ? new Promise((resolve) => {
-        window.requestIdleCallback(resolve, { timeout: 500 });
-      })
-    : pause(50);
-
-/** Longer than this the rest of the page does not wait for the first screen's shelf. */
-const SETTLE_MS = 6000;
-
-/** Fills the page one place at a time once the first screen is there, so a scroll finds all of it. */
-export function useFillAhead() {
-  useEffect(() => {
-    let live = true;
-    const fill = async () => {
-      await Promise.race([firstDrawn, pause(SETTLE_MS)]);
-      for (const show of waiting) {
-        await freeMoment();
-        if (!live) return;
-        show();
-      }
-    };
-    void fill();
-    return () => {
-      live = false;
-    };
-  }, []);
-}
-
-/** Turns true once the page is about to reach the element, or its turn comes, and stays so. */
-export function useNear() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const stop = () => {
-      observer.disconnect();
-      waiting.delete(show);
-    };
-    const show = () => {
-      stop();
-      startTransition(() => setNear(true));
-    };
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.at(-1)?.isIntersecting === true) show();
-      },
-      { rootMargin: AHEAD },
-    );
-    observer.observe(element);
-    waiting.add(show);
-    return stop;
-  }, []);
-  return { ref, near };
-}
 
 /** Keeps the demo's place until it is there, so nothing under it moves. */
 function Room({ tall, compactTall }: Pick<HomeDemo, "tall" | "compactTall">) {
@@ -173,18 +106,20 @@ export function DemoStage({
   readonly className?: string;
 }) {
   const theme = useDemoTheme();
-  const { ref, near } = useNear();
-  const { Demo, tall, compactTall } = DEMOS[name];
-  const room = <Room tall={tall} compactTall={compactTall} />;
+  const { load, tall, compactTall, folds } = DEMOS[name];
+  const { placeRef, contentRef, content: Demo, standing } = useLater(load, !folds);
   return (
-    <div ref={ref} data-ss-fill className={className}>
-      {near ? (
-        <Suspense fallback={room}>
+    <div ref={placeRef} data-ss-fill className={cn("relative", className)}>
+      {Demo && (
+        <div
+          ref={contentRef}
+          hidden={standing === "aside"}
+          className={standing === "over" ? "absolute inset-x-0 top-0" : undefined}
+        >
           <Demo theme={theme} />
-        </Suspense>
-      ) : (
-        room
+        </div>
       )}
+      {Demo && standing === "in place" ? null : <Room tall={tall} compactTall={compactTall} />}
     </div>
   );
 }
