@@ -301,6 +301,21 @@ test.each([ORDERS, COLLECTION])(
   },
 );
 
+test("a saved move does not pass for a newer read of the list", async () => {
+  const list = await open("/orders");
+  const readAt = () => queryClient.getQueryState(["orders", "ids", {}])?.dataUpdatedAt;
+  const lastRead = readAt();
+  expect(lastRead).toBeNumber();
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  const answerLists = list.server.holdLists();
+  await list.server.moves[0]?.answer();
+  expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
+  expect(readAt()).toBe(lastRead);
+  await act(async () => answerLists());
+});
+
 test("clearing a sort from its column header returns to Manual Order", async () => {
   const list = await open("/orders?sort=title&order=asc");
   await list.user.click(screen.getByRole("button", { name: "Order" }));
