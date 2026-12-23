@@ -5,7 +5,6 @@ import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
-import { cn } from "@/lib/utils";
 
 /** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. A taller block mounts too many tiles in one frame. */
 const MASONRY_COLUMN = 3;
@@ -101,7 +100,7 @@ export function OrderedTiles<Row>({
   return (
     <div
       ref={gridRef}
-      className={cn("[overflow-anchor:none]", arrangement === "lines" && "grid")}
+      className={arrangement === "lines" ? "grid" : undefined}
       style={{
         columnGap: gap.x,
         paddingTop: rows[0]?.spaceBefore ?? spaceAfter,

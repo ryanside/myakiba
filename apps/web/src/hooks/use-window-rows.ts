@@ -149,6 +149,15 @@ export function useWindowRows({
     if (key !== undefined) heightByKey.set(key, height);
     return height;
   };
+  // The list keeps its rows in place itself. The browser's own scroll anchoring would move them
+  // again, also before the stylesheet applies, and would follow a focused row that an edit moves.
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty("overflow-anchor", "none");
+    return () => {
+      style.removeProperty("overflow-anchor");
+    };
+  }, []);
   const virtualizer = useWindowVirtualizer<HTMLElement, string>({
     // It takes its offset from the window when it starts.
     enabled: isPlaced,
