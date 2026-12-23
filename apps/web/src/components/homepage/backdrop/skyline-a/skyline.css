@@ -80,8 +80,4 @@
 
 .corner-road {
   top: calc(243 * var(--dot));
-
-  .dark & {
-    top: calc(235 * var(--dot));
-  }
 }

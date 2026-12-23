@@ -7,12 +7,12 @@ import type { Rgb, Theme } from "./place";
 
 /** The signs that stand against the sky, and how strong their light is: left, top, right, bottom. */
 const SIGNS = [
-  { box: [178, 97, 222, 130], color: [255, 176, 32], power: 0.66 },
-  { box: [210, 116, 237, 150], color: [255, 90, 128], power: 0.5 },
-  { box: [162, 122, 178, 147], color: [240, 40, 28], power: 0.5 },
-  { box: [316, 95, 330, 131], color: [42, 92, 255], power: 0.62 },
-  { box: [404, 119, 430, 152], color: [255, 42, 32], power: 0.66 },
-  { box: [140, 132, 152, 150], color: [48, 201, 138], power: 0.4 },
+  { box: [176, 95, 218, 132], color: [255, 176, 32], power: 0.66 },
+  { box: [204, 117, 229, 150], color: [255, 90, 128], power: 0.5 },
+  { box: [160, 117, 175, 147], color: [240, 40, 28], power: 0.5 },
+  { box: [298, 101, 308, 135], color: [42, 92, 255], power: 0.62 },
+  { box: [356, 117, 374, 147], color: [255, 42, 32], power: 0.5 },
+  { box: [136, 122, 161, 147], color: [48, 201, 138], power: 0.4 },
 ] as const;
 
 /** How far a sign's light reaches, in dots. */
@@ -30,7 +30,7 @@ const DAY: readonly Rgb[] = [
 ];
 
 function signLight(): Lights {
-  const lights = new Lights(CORNER.width, CORNER.kerb.dark);
+  const lights = new Lights(CORNER.width, CORNER.kerb);
   const far = REACH * 3;
   for (const { box, color, power } of SIGNS) {
     const [left, top, right, bottom] = box;
@@ -78,7 +78,7 @@ const day: Draw = (x, y) => {
 
 /** The sky behind the town: white to blue by day, black with the signs' own light by night. */
 export function paintSky(theme: Theme): ImageData {
-  const sky = new ImageData(CORNER.width, CORNER.kerb[theme]);
+  const sky = new ImageData(CORNER.width, CORNER.kerb);
   const pixels = new Uint32Array(sky.data.buffer);
   const draw = theme === "dark" ? night() : day;
   for (let at = 0; at < pixels.length; at++) {

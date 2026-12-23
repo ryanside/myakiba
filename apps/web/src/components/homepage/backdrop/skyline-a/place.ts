@@ -1,8 +1,8 @@
 /** The corner in its own dots, as deep as it is on a wide page. The town stands on the kerb, and the
     road runs from there down. */
-export const CORNER = { width: 491, height: 515, kerb: { light: 243, dark: 235 } } as const;
+export const CORNER = { width: 491, height: 515, kerb: 243 } as const;
 
-export type Theme = keyof typeof CORNER.kerb;
+export type Theme = "light" | "dark";
 export type Rgb = readonly [r: number, g: number, b: number];
 
 /** The colour this share of the way from one to another. */

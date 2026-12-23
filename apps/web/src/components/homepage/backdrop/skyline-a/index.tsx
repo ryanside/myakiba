@@ -21,12 +21,12 @@ const pictures = {
 
 /** Each sign's place in the switched-off picture, in dots: left, top, right, bottom. */
 const SIGNS = [
-  { name: "zone", box: [402, 41, 431, 80] },
-  { name: "plush", box: [210, 37, 239, 77] },
-  { name: "figures", box: [272, 66, 323, 101] },
-  { name: "game", box: [162, 42, 179, 71] },
-  { name: "capsule", box: [241, 51, 272, 91] },
-  { name: "hobby", box: [316, 17, 330, 56] },
+  { name: "zone", box: [354, 41, 377, 72] },
+  { name: "plush", box: [202, 37, 230, 74] },
+  { name: "figures", box: [256, 68, 303, 103] },
+  { name: "game", box: [159, 38, 176, 71] },
+  { name: "capsule", box: [230, 52, 257, 91] },
+  { name: "hobby", box: [297, 22, 309, 60] },
 ] as const;
 
 function signClip([left, top, right, bottom]: (typeof SIGNS)[number]["box"]): string {
@@ -66,8 +66,8 @@ function show(canvas: HTMLCanvasElement | null, picture: ImageData | undefined) 
   canvas.getContext("2d")?.putImageData(picture, 0, 0);
 }
 
-/** The Sotokanda corner of Akihabara: a night with its signs in the wet road, and the day
-    after. */
+/** The Sotokanda corner of Akihabara: one town, by day and with its signs lit at night,
+    over the wet road. */
 export default function Skyline() {
   const ref = useRef<HTMLDivElement>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);

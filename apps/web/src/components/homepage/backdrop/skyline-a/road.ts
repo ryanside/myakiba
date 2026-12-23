@@ -14,11 +14,11 @@ type Pool = {
 
 /** One pool under each of the town's big signs. The road stays black between them. */
 const POOLS: readonly Pool[] = [
-  { at: [38, 455], size: [46, 50], color: [255, 170, 40], power: 0.62 },
+  { at: [58, 455], size: [46, 50], color: [255, 170, 40], power: 0.62 },
   { at: [186, 462], size: [58, 62], color: [255, 168, 20], power: 1 },
   { at: [250, 468], size: [44, 50], color: [255, 58, 136], power: 0.86 },
   { at: [306, 458], size: [44, 46], color: [40, 150, 255], power: 0.72 },
-  { at: [430, 458], size: [62, 66], color: [255, 40, 40], power: 0.98 },
+  { at: [394, 458], size: [62, 66], color: [255, 40, 40], power: 0.98 },
 ];
 
 /** The light drifts round once in so many instants, and then again. */
@@ -87,7 +87,7 @@ function poolsAt(instant: number): Lights {
  */
 export function paintRoad(theme: Theme, rows: number, instant: number): ImageData {
   const { asphalt, paint, kerb, gives } = GROUND[theme];
-  const top = CORNER.kerb[theme];
+  const top = CORNER.kerb;
   const { width, height } = CORNER;
   const drop = height - rows;
   const road = new ImageData(width, Math.max(1, rows - top));
