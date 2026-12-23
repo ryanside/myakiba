@@ -122,7 +122,7 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   return (
     <div
       ref={gridRef}
-      className="grid [overflow-anchor:none]"
+      className="grid"
       style={{
         columnGap: gap.x,
         paddingTop: rows[0]?.spaceBefore ?? spaceAfter,
@@ -208,7 +208,7 @@ export function MasonryTiles<F extends WritableFamily, Row>({
     [estimate, skeleton],
   );
   return (
-    <div className="[overflow-anchor:none]" style={{ height }}>
+    <div style={{ height }}>
       {/* It has no height of its own, so watching its width tells nothing when a tile is placed. */}
       <div ref={gridRef} className="relative">
         {tiles.map(({ id, index, column, top }) => (

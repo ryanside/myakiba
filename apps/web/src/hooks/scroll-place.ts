@@ -125,8 +125,20 @@ class ListPlace {
   }
 }
 
-/** Reads the place before the list replaces its skeleton, which can scroll the window. */
+/**
+ * The place of a list that keeps its rows still itself. It is read before the list replaces its
+ * skeleton, which can scroll the window.
+ */
 export function useListPlace(): RefObject<ListPlace | null> {
+  // The browser's own scroll anchoring would move the rows again, also before the stylesheet
+  // applies, and would follow a focused row that an edit moves.
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty("overflow-anchor", "none");
+    return () => {
+      style.removeProperty("overflow-anchor");
+    };
+  }, []);
   const readPlace = useStartingPlace();
   const place = useRef<ListPlace | null>(null);
   place.current ??= new ListPlace(readPlace());

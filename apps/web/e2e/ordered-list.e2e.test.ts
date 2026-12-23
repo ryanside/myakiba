@@ -693,6 +693,34 @@ describe.each<[string, BrowserType]>([
     },
   );
 
+  test.each(["table", "masonry"])(
+    "a reload of the %s view whose stylesheet comes after the list shows the same row",
+    async (view) => {
+      const landings = await Promise.all(
+        [400, 900].map(async (y) => {
+          const page = await openOrders(browser, view);
+          await scrollTo(page, y);
+          await settle(page, view);
+          const before = await firstShown(page);
+          await page.route("**/*.css", async (route) => {
+            await Bun.sleep(1500);
+            await route.continue();
+          });
+          await page.reload();
+          await page.getByText("2,000 orders").waitFor();
+          await settle(page, view);
+          const after = await firstShown(page);
+          await page.close();
+          return { before, after };
+        }),
+      );
+      for (const { before, after } of landings) {
+        expect(after.number).toBe(before.number);
+        expect(Math.abs(after.top - before.top)).toBeLessThan(5);
+      }
+    },
+  );
+
   test.each(["table", "grid", "gallery", "masonry"])(
     "a reload of the %s view whose list got shorter ends at its last Order",
     async (view) => {
