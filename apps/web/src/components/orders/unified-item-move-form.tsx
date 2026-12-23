@@ -38,7 +38,7 @@ import type { OrderDraft, NewOrder } from "@myakiba/contracts/orders/schema";
 import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Spinner } from "@/components/ui/spinner";
-import { orders } from "@/data/resources/orders";
+import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
 import { Textarea } from "../ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRead, useRootedInfiniteRead } from "@/data/client";
@@ -379,7 +379,11 @@ type NewOrderDestinationProps = {
 function NewOrderDestination(props: NewOrderDestinationProps) {
   const dialogOpening = useMemo(() => crypto.randomUUID(), []);
   const collectionIds = [...props.collectionIds].toSorted();
-  const draft = useRead(orders.newOrderDraft, { dialogOpening, collectionIds });
+  const draft = useRead(
+    orders.newOrderDraft,
+    { dialogOpening, collectionIds },
+    { enabled: !useOrderEditsUnsaved() },
+  );
   if (draft.isSuccess) {
     return (
       <NewOrderForm

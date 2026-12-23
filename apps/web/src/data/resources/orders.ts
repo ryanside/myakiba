@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutationState } from "@tanstack/react-query";
+import { keepPreviousData, useIsMutating, useMutationState } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
@@ -174,9 +174,14 @@ async function patchOrder(
  */
 export const ORDER_EDITS = "order-edits";
 
+const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
+
+/** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
+export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
+
 /** Matches an Order edit that waits its turn. The one being saved is already in the cache. */
-const waitsItsTurn = ({ state, options }: Mutation) =>
-  state.status === "pending" && state.isPaused && options.scope?.id === ORDER_EDITS;
+const waitsItsTurn = (mutation: Mutation) =>
+  mutation.state.status === "pending" && mutation.state.isPaused && isOrderEdit(mutation);
 
 /** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
 type WaitingInput = {

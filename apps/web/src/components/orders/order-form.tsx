@@ -49,7 +49,7 @@ import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { useRead } from "@/data/client";
-import { orders } from "@/data/resources/orders";
+import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "../ui/textarea";
 import { minorUnitsToMajorString } from "@myakiba/utils/currency";
@@ -137,7 +137,11 @@ function MergeOrderFormContent(
 ) {
   const dialogOpening = useMemo(() => crypto.randomUUID(), []);
   const orderIds = [...props.orderIds].toSorted();
-  const draft = useRead(orders.mergeDraft, { dialogOpening, orderIds });
+  const draft = useRead(
+    orders.mergeDraft,
+    { dialogOpening, orderIds },
+    { enabled: !useOrderEditsUnsaved() },
+  );
   if (draft.isSuccess) {
     return (
       <OrderFormContent
