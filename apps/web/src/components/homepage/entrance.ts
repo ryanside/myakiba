@@ -1,8 +1,6 @@
 /** When the page's entrance began on the document's clock. It is `over` once it has played. */
 let began: number | "over" | undefined;
 
-const STILL = new Set(["home-enter-open", "home-enter-draw", "home-enter-lines"]);
-
 function parts(root: Element | null): readonly CSSAnimation[] {
   return (root?.getAnimations({ subtree: true }) ?? []).filter(
     (part): part is CSSAnimation =>
@@ -33,10 +31,8 @@ export function joinEntrance(): void {
   began = "over";
 }
 
-/** Settles once the empty shelf stands still, ready for its 3D twin. Its cubes may still be opening. */
+/** Settles once the empty shelf stands still, ready for its 3D twin. */
 export async function cabinetStands(): Promise<void> {
-  const moving = parts(document.querySelector(".home-cabinet")).filter(
-    ({ animationName }) => !STILL.has(animationName),
-  );
+  const moving = parts(document.querySelector(".home-cabinet"));
   await Promise.allSettled(moving.map(({ finished }) => finished));
 }

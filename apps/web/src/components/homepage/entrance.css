@@ -1,33 +1,8 @@
-/* The page's one entrance, played once as it opens. */
+/* The page's one entrance, played once as it opens: the words rise, and the shelf is drawn, then filled in. */
 @keyframes home-enter-rise {
   from {
     opacity: 0;
     transform: translateY(var(--from, 1.25rem));
-  }
-}
-
-@keyframes home-enter-slide {
-  from {
-    transform: translateX(var(--from));
-  }
-}
-
-@keyframes home-enter-open {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-}
-
-@keyframes home-enter-uncover {
-  from {
-    opacity: 1;
-  }
-}
-
-@keyframes home-enter-draw {
-  from {
-    stroke-dashoffset: 1.05;
   }
 }
 
@@ -38,8 +13,27 @@
   }
 }
 
+@keyframes home-enter-uncover {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes home-enter-lines {
+  0%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes home-enter-draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  :root:is([data-enter="panel"], [data-enter="outline"]):not([data-reduce-motion]) .home-hero {
+  :root:not([data-reduce-motion]) .home-hero {
     --settle: cubic-bezier(0.16, 1, 0.3, 1);
 
     & > .home-hero-words > [data-phase] > :nth-child(-n + 2) {
@@ -63,25 +57,9 @@
 
       animation: home-enter-rise 1100ms var(--settle) 240ms backwards;
     }
-  }
 
-  :root:not([data-reduce-motion]) .home-cabinet-cube {
-    --turn: calc((var(--col) + var(--row)) * 50ms);
-  }
-
-  :root[data-enter="panel"]:not([data-reduce-motion]) .home-cabinet-cube {
-    animation: home-enter-open 460ms var(--ease-out) calc(300ms + var(--turn)) backwards;
-  }
-
-  :root[data-enter="panel"]:not([data-reduce-motion]) .home-cabinet-stand {
-    --from: 62vw;
-
-    animation: home-enter-slide 950ms cubic-bezier(0.45, 0, 0.1, 1) 40ms backwards;
-  }
-
-  :root[data-enter="outline"]:not([data-reduce-motion]) {
     & .home-cabinet-body {
-      animation: home-enter-turn 1000ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      animation: home-enter-turn 1000ms var(--settle) backwards;
     }
 
     /* In the page's own colour, so the dashboard is never seen through a shelf that is only lines. */
@@ -107,41 +85,8 @@
   }
 }
 
-@keyframes home-enter-lines {
-  0%,
-  70% {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) and (width < 1024px) {
-  :root[data-enter]:not([data-reduce-motion]) .home-hero {
-    --settle: cubic-bezier(0.16, 1, 0.3, 1);
-
-    & > .home-hero-words > [data-phase] > :nth-child(-n + 2) {
-      animation: home-enter-rise 900ms var(--settle) backwards;
-    }
-
-    & > .home-hero-words > [data-phase] > :nth-child(2) {
-      animation-delay: 80ms;
-    }
-
-    & > .home-hero-words > :nth-child(2) {
-      animation: home-enter-rise 800ms var(--settle) 200ms backwards;
-    }
-
-    & > .home-hero-words > :nth-child(3) {
-      animation: home-enter-rise 800ms var(--settle) 270ms backwards;
-    }
-
-    & > .home-hero-wall {
-      animation: home-enter-rise 1000ms var(--settle) 200ms backwards;
-    }
-
-    & > .home-hero-app {
-      --from: 7rem;
-
-      animation: home-enter-rise 1100ms var(--settle) 240ms backwards;
-    }
+  :root:not([data-reduce-motion]) .home-hero > .home-hero-wall {
+    animation: home-enter-rise 1000ms var(--settle) 200ms backwards;
   }
 }
