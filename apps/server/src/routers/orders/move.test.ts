@@ -297,6 +297,12 @@ const OTHER_WRITES = {
     send("POST", "/orders/merge", { orderIds: ["order-3", "order-2"], newOrder: NEW_ORDER }),
   "a delete": () => send("DELETE", "/orders", { orderIds: ["order-3", "order-2"] }),
   "another Order move": () => move(["order-3"], "order-1", "before"),
+  "another move on the board": () =>
+    send("PUT", `/orders/order-3/board-move${today}`, {
+      status: "Owned",
+      anchorId: "order-1",
+      placement: "before",
+    }),
   "an item fill": () =>
     send("PUT", `/collection/fill${today}`, {
       ids: ["e", "c", "b"],
@@ -310,6 +316,12 @@ const OTHER_WRITES = {
 };
 const MOVES = {
   "an Order move": () => move(["order-4"], "order-1", "after"),
+  "a move on the Dashboard board": () =>
+    send("PUT", `/orders/order-4/board-move${today}`, {
+      status: "Shipped",
+      anchorId: "order-1",
+      placement: "after",
+    }),
   "a move of an Order's items": () => moveItems("order-1", ["d"], "a", "after"),
 };
 const HELD = [

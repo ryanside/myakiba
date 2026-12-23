@@ -19,18 +19,20 @@ import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-ce
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
+import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
 import { useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import {
+  moveKanbanOrderCommand,
   updateKanbanOrderDateCommand,
   updateKanbanOrderPaidCommand,
   updateKanbanOrderStatusCommand,
   withCardWrite,
 } from "@/data/resources/dashboard";
-import type { Board, CardWrite } from "@/data/resources/dashboard";
+import type { Beside, Board, CardWrite } from "@/data/resources/dashboard";
 import { ORDER_EDITS } from "@/data/resources/orders";
 import { useWaitingInputs } from "@/data/waiting-inputs";
 import type { OrderDateChange, OrderDateField } from "@/queries/orders";
@@ -48,6 +50,7 @@ import { Skeleton } from "../ui/skeleton";
 import Loader from "../loader";
 
 interface OrdersKanbanProps {
+  sort: BoardSort;
   orders: readonly DashboardKanbanOrder[];
   /** How many Orders belong in each column, with the ones the server cut. */
   columnTotals: Readonly<Record<OrderStatus, number>>;
@@ -114,12 +117,24 @@ function inShownOrder(
   });
 }
 
-function useShownOrder(read: readonly DashboardKanbanOrder[]): readonly DashboardKanbanOrder[] {
-  const [last, setLast] = React.useState({ read, orders: read });
+function useShownOrder(
+  read: readonly DashboardKanbanOrder[],
+  sort: BoardSort,
+): readonly DashboardKanbanOrder[] {
+  const [last, setLast] = React.useState({ read, sort, orders: read });
   if (last.read === read) return last.orders;
-  const orders = inShownOrder(last.orders, read);
-  setLast({ read, orders });
+  const keepsPlaces = sort === "date" && last.sort === "date";
+  const orders = keepsPlaces ? inShownOrder(last.orders, read) : read;
+  setLast({ read, sort, orders });
   return orders;
+}
+
+/** The card the dropped one is beside: the one above it, or the one below when it is on top. */
+function besideOf(column: readonly DashboardKanbanOrder[], index: number): Beside | null {
+  const above = column[index - 1];
+  if (above) return { anchorId: above.orderId, placement: "after" };
+  const below = column[index + 1];
+  return below ? { anchorId: below.orderId, placement: "before" } : null;
 }
 
 function dateOf(order: DashboardKanbanOrder, field: OrderDateField): OrderDateChange {
@@ -375,6 +390,7 @@ function HoldTracker({ onHoldChange }: { readonly onHoldChange: (held: boolean) 
 }
 
 export default function OrderKanban({
+  sort,
   orders,
   columnTotals,
   ordersPages,
@@ -382,37 +398,44 @@ export default function OrderKanban({
   currency,
   dateFormat,
 }: OrdersKanbanProps) {
-  const confirmed = useShownOrder(orders);
+  const confirmed = useShownOrder(orders, sort);
   const waiting = useWaitingInputs<CardWrite | object>(ORDER_EDITS);
   const board = React.useMemo(
     () =>
       viewOf(
         waiting
           .filter((input): input is CardWrite => "orderId" in input)
-          .reduce<Board>(withCardWrite, { orders: [...confirmed], columnTotals }),
+          .reduce<Board>(withCardWrite, { sort, orders: [...confirmed], columnTotals }),
       ),
-    [waiting, confirmed, columnTotals],
+    [waiting, sort, confirmed, columnTotals],
   );
   const [held, setHeld] = React.useState<BoardView | null>(null);
   const { columns, cutCounts } = held ?? board;
 
   const statusWrite = useResourceMutation(updateKanbanOrderStatusCommand);
+  const placeWrite = useResourceMutation(moveKanbanOrderCommand);
   const dateWrite = useResourceMutation(updateKanbanOrderDateCommand);
   const paidWrite = useResourceMutation(updateKanbanOrderPaidCommand);
 
   const handleMove = async ({
     event,
     activeContainer,
+    activeIndex,
     overContainer,
     overIndex,
     columns: dropped,
   }: KanbanMoveEvent<DashboardKanbanOrder, OrderStatus>): Promise<void> => {
-    if (activeContainer === overContainer) return;
-    await statusWrite.run({
+    const column = dropped[overContainer];
+    const drop = {
       orderId: String(event.active.id),
-      status: overContainer,
-      above: dropped[overContainer].slice(0, overIndex).map(({ orderId }) => orderId),
-    });
+      above: column.slice(0, overIndex).map(({ orderId }) => orderId),
+    };
+    const beside = sort === "manual" ? besideOf(column, overIndex) : null;
+    if (activeContainer !== overContainer) {
+      await statusWrite.run({ ...drop, status: overContainer, beside });
+    } else if (beside && activeIndex !== overIndex) {
+      await placeWrite.run({ ...drop, beside });
+    }
   };
 
   return (

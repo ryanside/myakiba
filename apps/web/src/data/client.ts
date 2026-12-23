@@ -198,7 +198,11 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = Omit<ReadCache, "r
     context: Pick<QueryFunctionContext, "client" | "signal">,
   ) => Promise<Result<Data, Failure>>;
   /** Shows the previous input's data while this input loads, when it still applies. */
-  readonly keepPrevious?: (previousData: Data, input: Input) => boolean;
+  readonly keepPrevious?: (
+    previousData: Data,
+    input: Input,
+    previousKey: readonly unknown[],
+  ) => boolean;
 };
 
 export function rootedRead<F extends Family, Input, Data, Failure>(
@@ -212,8 +216,9 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
       // copy it took when the input changed, without what a save has since written into that data.
       placeholderData:
         keepPrevious &&
-        ((previousData) =>
-          previousData !== undefined && keepPrevious(previousData, input)
+        ((previousData, previousQuery) =>
+          previousData !== undefined &&
+          keepPrevious(previousData, input, previousQuery?.queryKey ?? [])
             ? previousData
             : undefined),
       queryKey: key(input),

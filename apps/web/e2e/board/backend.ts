@@ -49,6 +49,7 @@ function answer(url: URL): Response {
   return Response.json({
     collectionStats: { totalItems: 0, totalSpent: 0 },
     categoriesOwned: [],
+    sort: url.searchParams.get("sort"),
     orders: board,
     columnTotals: {
       Ordered: countOf("Ordered"),
@@ -69,6 +70,13 @@ function answer(url: URL): Response {
   });
 }
 
+function place(movedId: string, anchorId: string, placement: "before" | "after"): void {
+  const moved = board.filter((order) => order.orderId === movedId);
+  const rest = board.filter((order) => order.orderId !== movedId);
+  const anchor = rest.findIndex((order) => order.orderId === anchorId);
+  board = rest.toSpliced(anchor + (placement === "after" ? 1 : 0), 0, ...moved);
+}
+
 /** Answers the Dashboard's requests from Orders held in memory. */
 export function serveBoard(): void {
   window.writes = writes;
@@ -79,10 +87,10 @@ export function serveBoard(): void {
       if (request.method === "GET") return answer(url);
       const body = await request.json();
       writes.push({ method: request.method, path: url.pathname, body });
-      const [, orderId] = /^\/api\/orders\/([^/]+)$/u.exec(url.pathname) ?? [];
-      board = board.map((order) =>
-        order.orderId === orderId ? { ...order, ...body.order } : order,
-      );
+      const [, orderId = ""] = /^\/api\/orders\/([^/]+)/u.exec(url.pathname) ?? [];
+      const change = body.order ?? (body.status && { status: body.status });
+      board = board.map((order) => (order.orderId === orderId ? { ...order, ...change } : order));
+      if (body.anchorId) place(body.movedIds?.[0] ?? orderId, body.anchorId, body.placement);
       return Response.json("Order updated successfully");
     },
     { preconnect: () => {} },

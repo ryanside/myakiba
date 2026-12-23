@@ -7157,7 +7157,9 @@
         "the Overview board > keeps every active Order when the Owned ones overflow their column",
         "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
         "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
-      ]
+      ],
+      "testAt": "d4314df114ec4b621536e6f3462daceb65115327",
+      "reason": "At this fix the Orders page still read GET /orders in pages; HEAD's copy counts its Orders through GET /orders/ids."
     },
     {
       "fix": "308cee2e72f69630ad7f48e22deda61176d3fd33",

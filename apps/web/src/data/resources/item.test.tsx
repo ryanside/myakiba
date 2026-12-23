@@ -73,8 +73,8 @@ test("an Item Refresh refetches the item, its releases, and the collection, orde
 test("an Item Refresh refetches the dashboard, analytics, searches, Wishlist, lists and expenses that show it", async () => {
   const queryClient = new QueryClient();
   const shown = [
-    ["dashboard"],
-    ["dashboard", "monthly", 10, 2026],
+    ["dashboard", "overview", "date"],
+    ["dashboard", "monthly", 10, 2026, "date"],
     ["analytics"],
     ["app-command", "search", "miku"],
     ["item-database-items", { search: "miku" }],

@@ -174,7 +174,7 @@ test("a defect in a Kanban status write shows retry advice and the safe text, ne
 
   expect(
     await lastToastAfter(() =>
-      result.current.run({ orderId: "od-alpha", status: "Shipped", above: [] }),
+      result.current.run({ orderId: "od-alpha", status: "Shipped", above: [], beside: null }),
     ),
   ).toEqual({
     type: "error",

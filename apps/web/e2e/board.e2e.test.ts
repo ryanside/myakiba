@@ -48,15 +48,18 @@ afterAll(async () => {
 const PHONE = { width: 360, height: 740 };
 type Point = readonly [x: number, y: number];
 
+const scrollToBoard = (page: Page) =>
+  page.locator('[data-slot="kanban"]').evaluate((board) => {
+    window.scrollTo(0, board.getBoundingClientRect().top + window.scrollY - 80);
+  });
+
 /** The board on a phone, scrolled to its top, and a finger. */
 async function openOnPhone(cards: number) {
   const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await page.goto(`${server.url}dashboard?cards=${cards}`);
   await page.locator('[data-slot="kanban-item"]').first().waitFor();
-  await page.locator('[data-slot="kanban"]').evaluate((board) => {
-    window.scrollTo(0, board.getBoundingClientRect().top + window.scrollY - 80);
-  });
+  await scrollToBoard(page);
   const client = await context.newCDPSession(page);
   const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: Point) =>
     client.send("Input.dispatchTouchEvent", {
@@ -175,6 +178,7 @@ async function openWithKeys(width: number) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${server.url}dashboard?cards=3`);
   await page.locator('[data-slot="kanban-item"]').first().waitFor();
+  await scrollToBoard(page);
   return page;
 }
 
@@ -224,3 +228,80 @@ test.each([360, 1280])(
     await page.close();
   },
 );
+
+const choose = async (page: Page, sort: "By date" | "Manual") => {
+  await page.getByRole("button", { name: sort, exact: true }).click();
+  await page.waitForTimeout(300);
+};
+const FIRST_BELOW_SECOND = {
+  path: "/api/orders/order",
+  body: { movedIds: ["Ordered-0"], anchorId: "Ordered-1", placement: "after" },
+};
+
+test("in Manual a finger, a mouse and the keyboard each move a card within its column", async () => {
+  const phone = await openOnPhone(3);
+  await choose(phone.page, "Manual");
+  const start = await handleOf(phone.page, "Ordered-0").boundingBox();
+  if (!start) throw new Error("the card is not on screen");
+  const from: Point = [start.x + 60, start.y + 20];
+  await phone.touch("touchStart", from);
+  await phone.page.waitForTimeout(400);
+  await phone.slide(from, [from[0], from[1] + start.height]);
+  await phone.page.waitForTimeout(200);
+  await phone.touch("touchEnd");
+  await phone.page.waitForTimeout(600);
+  const byFinger = await phone.page.evaluate(() => window.writes);
+  expect(await cardsOf(phone.page, "Ordered")).toEqual(["Ordered-1", "Ordered-0", "Ordered-2"]);
+  await phone.close();
+
+  const mouse = await openWithKeys(1280);
+  await choose(mouse, "Manual");
+  const card = await handleOf(mouse, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  await mouse.mouse.move(card.x + 60, card.y + 20);
+  await mouse.mouse.down();
+  await mouse.mouse.move(card.x + 60, card.y + 20 + card.height, { steps: 15 });
+  await mouse.waitForTimeout(200);
+  await mouse.mouse.up();
+  await mouse.waitForTimeout(600);
+  const byMouse = await mouse.evaluate(() => window.writes);
+  await mouse.close();
+
+  const keys = await openWithKeys(1280);
+  await choose(keys, "Manual");
+  await handleOf(keys, "Ordered-0").focus();
+  await keys.keyboard.press("Space");
+  await keys.waitForTimeout(200);
+  await keys.keyboard.press("ArrowDown");
+  await keys.waitForTimeout(300);
+  await keys.keyboard.press("Space");
+  await keys.waitForTimeout(600);
+  const byKeyboard = await keys.evaluate(() => window.writes);
+  await keys.close();
+
+  expect(byFinger).toMatchObject([FIRST_BELOW_SECOND]);
+  expect(byMouse).toMatchObject([FIRST_BELOW_SECOND]);
+  expect(byKeyboard).toMatchObject([FIRST_BELOW_SECOND]);
+});
+
+test("the choice outlives a reload, and By date a card dropped in its own column goes back", async () => {
+  const page = await openWithKeys(1280);
+  await choose(page, "Manual");
+  await page.reload();
+  const manual = page.getByRole("button", { name: "Manual", exact: true });
+  await manual.waitFor();
+  expect(await manual.getAttribute("aria-pressed")).toBe("true");
+  await choose(page, "By date");
+
+  const card = await handleOf(page, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  await page.mouse.move(card.x + 60, card.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(card.x + 60, card.y + 20 + card.height, { steps: 15 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+
+  expect(await cardsOf(page, "Ordered")).toEqual(["Ordered-0", "Ordered-1", "Ordered-2"]);
+  expect(await page.evaluate(() => window.writes)).toEqual([]);
+  await page.close();
+});

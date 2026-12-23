@@ -61,6 +61,7 @@ await mock.module("@/queries/orders", () => ({
   deleteOrderItem: write("delete item"),
   deleteOrderItems: write("delete items"),
   moveItem: write("move items"),
+  moveOrders: write("move orders"),
   fillOrders: write("fill orders"),
   fillOrderPaid: write("set paid"),
 }));

@@ -307,6 +307,7 @@ const ordersItemReleases = () => serve(caller, Orders.itemReleases, inputOf(Orde
 const ordersMerge = () => serve(caller, Orders.merge, inputOf(Orders.merge));
 const ordersSplit = () => serve(caller, Orders.split, inputOf(Orders.split));
 const ordersMoveItems = () => serve(caller, Orders.moveItems, inputOf(Orders.moveItems));
+const ordersMoveOnBoard = () => serve(caller, Orders.moveOnBoard, inputOf(Orders.moveOnBoard));
 const ordersUpdate = () => serve(caller, Orders.update, inputOf(Orders.update));
 const ordersRemove = () => serve(caller, Orders.remove, inputOf(Orders.remove));
 const ordersRemoveItems = () => serve(caller, Orders.removeItems, inputOf(Orders.removeItems));
@@ -321,6 +322,7 @@ void (true satisfies Equal<
     merge: Failures<typeof ordersMerge>;
     split: Failures<typeof ordersSplit>;
     moveItems: Failures<typeof ordersMoveItems>;
+    moveOnBoard: Failures<typeof ordersMoveOnBoard>;
     update: Failures<typeof ordersUpdate>;
     remove: Failures<typeof ordersRemove>;
     removeItems: Failures<typeof ordersRemoveItems>;
@@ -341,6 +343,10 @@ void (true satisfies Equal<
       | S<404, "Order items not found">
       | S<404, "Order not found">
       | S<500, "Failed to move items">;
+    moveOnBoard:
+      | S<404, "One or more orders not found">
+      | S<404, "Order not found">
+      | S<500, "Failed to move order">;
     update: S<404, "Order not found"> | S<500, "Failed to update order">;
     remove: S<404, "One or more orders not found"> | S<500, "Failed to delete orders">;
     removeItems:

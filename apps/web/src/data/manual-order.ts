@@ -56,6 +56,7 @@ export function manualOrderCommand<const F extends WritableFamily>({
   family,
   lists,
   arranged,
+  alsoShownIn = [],
   persist,
   failureTitle,
 }: {
@@ -65,6 +66,8 @@ export function manualOrderCommand<const F extends WritableFamily>({
   readonly lists: RefetchKey<F>["queryKey"];
   /** The key of the list that rows are moved in. */
   readonly arranged: readonly unknown[];
+  /** The keys of the other reads that show these rows in Manual Order. */
+  readonly alsoShownIn?: readonly (readonly unknown[])[];
   readonly persist: (move: PositionOrderInput) => Promise<Result<unknown, ApiFailure>>;
   readonly failureTitle: string;
 }) {
@@ -75,7 +78,9 @@ export function manualOrderCommand<const F extends WritableFamily>({
     persist,
     saved: async (queryClient, move) => confirmMove(queryClient, arranged, move),
     settled: (queryClient) => {
-      void queryClient.invalidateQueries({ queryKey: lists });
+      for (const queryKey of [lists, ...alsoShownIn]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
     // A drag shows where the row went. A move to an end takes it out of sight.
     successTitle: ({ anchorId, placement }) => {

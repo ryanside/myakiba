@@ -60,8 +60,12 @@ const reads = [
   ["Lists", () => getLists(25, 0), "Failed to get lists"],
   ["List detail", () => getList("list-1"), "Failed to get list"],
   ["List members", () => getListMembers("list-1", 25, 0), "Failed to load List"],
-  ["Dashboard overview", getDashboard, "Failed to get dashboard"],
-  ["Dashboard monthly", () => getMonthlyDashboard(11, 2026), "Failed to get monthly dashboard"],
+  ["Dashboard overview", () => getDashboard("date"), "Failed to get dashboard"],
+  [
+    "Dashboard monthly",
+    () => getMonthlyDashboard(11, 2026, "date"),
+    "Failed to get monthly dashboard",
+  ],
   [
     "Item Database",
     () => getItemDatabaseItems({ query: undefined, page: 1, pageSize: 25 }),

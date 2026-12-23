@@ -26,7 +26,9 @@ async function moveCardAndReadToast() {
     ),
   });
 
-  await act(() => result.current.run({ orderId: "od-alpha", status: "Shipped", above: [] }));
+  await act(() =>
+    result.current.run({ orderId: "od-alpha", status: "Shipped", above: [], beside: null }),
+  );
   const toasts = added.mock.calls.map(([options]) => options);
   added.mockRestore();
   return toasts;

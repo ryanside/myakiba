@@ -264,6 +264,7 @@ export const moveOrdersCommand = manualOrderCommand({
   family: "orders",
   lists: ORDER_IDS_KEY,
   arranged: [...ORDER_IDS_KEY, {}],
+  alsoShownIn: [["dashboard"]],
   persist: moveOrders,
   failureTitle: "Failed to move orders",
 });

@@ -1,5 +1,17 @@
+import type { BoardMove } from "@myakiba/contracts/orders/schema";
+import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { afterEach, beforeAll, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -26,6 +38,7 @@ type Write = {
 const writes: Write[] = [];
 let server: readonly DashboardKanbanOrder[] = [];
 let queryClient = new QueryClient();
+let boardSort: BoardSort = "date";
 let heldFetches: Promise<unknown> = Promise.resolve();
 let fetchesHeld = false;
 
@@ -64,6 +77,9 @@ const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
   ...realOrders,
   updateOrderStatus: (orderId: string, status: string) => sendWrite(orderId, { status }),
+  moveOrderOnBoard: (orderId: string, move: BoardMove) => sendWrite(orderId, move),
+  moveOrders: ({ movedIds: [orderId = ""], ...beside }: PositionOrderInput) =>
+    sendWrite(orderId, beside),
   updateOrderDate: (
     orderId: string,
     change: { field: string; date: string | ReleaseDate | null },
@@ -93,6 +109,7 @@ afterEach(async () => {
   cleanup();
   writes.length = 0;
   server = [];
+  boardSort = "date";
   heldFetches = Promise.resolve();
   fetchesHeld = false;
 });
@@ -123,7 +140,7 @@ function Dashboard() {
     queryFn: async () => {
       await heldFetches;
       const orders = structuredClone(server);
-      return { orders, columnTotals: countByStatus(orders) };
+      return { sort: boardSort, orders, columnTotals: countByStatus(orders) };
     },
   });
   return (
@@ -155,6 +172,7 @@ function MonthlyDashboard({ month }: { readonly month: number }) {
         unpaidAmount: 0,
         shopBreakdown: [],
         costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
+        sort: "date" as const,
         orders,
         columnTotals: countByStatus(orders),
       };
@@ -706,7 +724,112 @@ describe("a dashboard kanban card's Paid checkbox", () => {
   });
 });
 
+describe("a card dropped in Manual", () => {
+  const columns = () => [
+    order("miku", "Ordered"),
+    order("rin", "Ordered"),
+    order("len", "Ordered"),
+    order("kaito", "Shipped"),
+    order("meiko", "Shipped"),
+  ];
+  const shown = { Ordered: ["miku", "rin", "len"], Shipped: ["kaito", "meiko"], Owned: [] };
+  const DOWN = [
+    { x: 100, y: 10 },
+    { x: 100, y: 170 },
+  ] as const;
+
+  beforeEach(() => {
+    boardSort = "manual";
+  });
+
+  test("in its own column keeps its new place, sends one move beside the card above, and a failed one returns it", async () => {
+    await renderBoard(columns());
+
+    await drag(handleOf("miku"), ...DOWN);
+    const dropped = board();
+    await settle(writes[0], "fail");
+
+    expect({ sent: sentWrites(), dropped, failed: board() }).toEqual({
+      sent: [{ orderId: "miku", change: { anchorId: "rin", placement: "after" } }],
+      dropped: { ...shown, Ordered: ["rin", "miku", "len"] },
+      failed: shown,
+    });
+  });
+
+  test("in another column sends its status and its place together, and a failed one returns it", async () => {
+    await renderBoard(columns());
+
+    await drag(handleOf("rin"), { x: 100, y: 110 }, { x: 400, y: 10 });
+    const dropped = board();
+    await settle(writes[0], "fail");
+
+    expect({ sent: sentWrites(), dropped, failed: board() }).toEqual({
+      sent: [
+        {
+          orderId: "rin",
+          change: { status: "Shipped", anchorId: "kaito", placement: "before" },
+        },
+      ],
+      dropped: { Ordered: ["miku", "len"], Shipped: ["rin", "kaito", "meiko"], Owned: [] },
+      failed: shown,
+    });
+  });
+
+  test("in an empty column sends its status alone", async () => {
+    await renderBoard(columns());
+
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 700, y: 50 });
+
+    expect(sentWrites()).toEqual([{ orderId: "miku", change: { status: "Owned" } }]);
+  });
+
+  test("where it already was sends nothing", async () => {
+    await renderBoard(columns());
+
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 100, y: 40 });
+
+    expect({ sent: sentWrites(), board: board() }).toEqual({ sent: [], board: shown });
+  });
+
+  test("a second drop waits for the first, and a read puts every column in the server's order", async () => {
+    const { refetchLands } = await renderBoard(columns());
+
+    await drag(handleOf("miku"), ...DOWN);
+    await drag(handleOf("len"), { x: 100, y: 210 }, { x: 400, y: 170 });
+    const waiting = { sent: writes.length, board: board() };
+    const releaseFetches = holdFetches();
+    await settle(writes[0]);
+    const second = sentWrites()[1];
+    await settle(writes[1]);
+    const saved = board();
+    await releaseFetches();
+    const [miku, rin, len, kaito, meiko] = columns();
+    if (!miku || !rin || !len || !kaito || !meiko) throw new Error("an Order is missing");
+    await refetchLands([rin, miku, meiko, kaito, { ...len, status: "Shipped" }]);
+
+    expect(waiting.sent).toBe(1);
+    expect(second).toMatchObject({ orderId: "len", change: { status: "Shipped" } });
+    expect(saved).toEqual(waiting.board);
+    expect(board()).toEqual({
+      Ordered: ["rin", "miku"],
+      Shipped: ["meiko", "kaito", "len"],
+      Owned: [],
+    });
+  });
+});
+
 describe("a read of the board By date", () => {
+  test("a card dropped in its own column returns to its place and sends nothing", async () => {
+    await renderBoard([order("miku", "Ordered"), order("rin", "Ordered")]);
+
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 100, y: 170 });
+
+    expect({ sent: sentWrites(), board: board() }).toEqual({
+      sent: [],
+      board: { Ordered: ["miku", "rin"], Shipped: [], Owned: [] },
+    });
+  });
+
   const shipped = (orderId: string, shippingDate: string) =>
     order(orderId, "Shipped", { shippingDate });
 

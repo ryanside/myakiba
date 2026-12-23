@@ -64,8 +64,10 @@ const cards = (status: OrderStatus, ids: readonly string[]): DashboardKanbanOrde
   }));
 
 type Board = Pick<DashboardResponse, "orders" | "columnTotals">;
+const sort = "date";
 
 const overviewOf = (board: Board): DashboardResponse => ({
+  sort,
   ...board,
   collectionStats: { totalItems: 0, totalSpent: 0 },
   categoriesOwned: [],
@@ -83,6 +85,7 @@ const overviewOf = (board: Board): DashboardResponse => ({
 });
 
 const monthOf = (board: Board): MonthlyData => ({
+  sort,
   ...board,
   itemCount: 0,
   orderCount: 0,

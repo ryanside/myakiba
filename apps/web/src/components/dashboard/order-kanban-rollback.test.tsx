@@ -121,7 +121,7 @@ function Dashboard() {
     queryFn: async () => {
       await heldFetches;
       const orders = structuredClone(server);
-      return { orders, columnTotals: countByStatus(orders) };
+      return { sort: "date" as const, orders, columnTotals: countByStatus(orders) };
     },
   });
   return (

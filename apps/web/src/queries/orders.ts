@@ -8,6 +8,7 @@ import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { cascadeToItems } from "@/lib/order-cascade";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import type {
+  BoardMove,
   CascadeOptions,
   EditedOrder,
   OrderDraft,
@@ -204,6 +205,13 @@ export function updateOrderStatus(orderId: string, status: OrderStatus) {
       .put({ order: { status }, cascadeOptions: cascadeToItems(["status"]) }, onToday()),
     { fallback: "Failed to update order status. Please try again." },
   );
+}
+
+/** Moves a card to another column of the Dashboard board, beside another card. */
+export function moveOrderOnBoard(orderId: string, move: BoardMove) {
+  return call(app.api.orders({ orderId })["board-move"].put(move, onToday()), {
+    fallback: "Failed to move order. Please try again.",
+  });
 }
 
 export function fillOrderPaid(orderId: string, paid: boolean) {

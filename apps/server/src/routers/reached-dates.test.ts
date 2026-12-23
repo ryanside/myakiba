@@ -386,9 +386,12 @@ describe("a write that could reach a status needs the collector's today", () => 
   const YEAR_ZERO = "?today=0000-01-01";
   const shippedEdit = { order: { status: "Shipped" }, cascadeOptions: [] };
   const paidFill = { orderIds: ["o-ordered"], fill: { field: "paid", value: true } };
+  const boardMove = { status: "Shipped", anchorId: "o-dated", placement: "after" };
   const ownedFill = { ids: ["i-ordered"], fill: { field: "status", value: "Owned" } };
   const WRITES = [
     ["an Order edit without it", "/orders/o-ordered", shippedEdit, ""],
+    ["a move on the board without it", "/orders/o-ordered/board-move", boardMove, ""],
+    ["a move on the board in year zero", "/orders/o-ordered/board-move", boardMove, YEAR_ZERO],
     ["an Order fill without it", "/orders/fill", paidFill, ""],
     ["a Collection fill without it", "/collection/fill", ownedFill, ""],
     [

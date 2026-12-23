@@ -89,7 +89,7 @@ describe("an order that fails to load", () => {
 
 test("a dashboard that cannot reach the server fails with a readable message", async () => {
   answerWith(unreachable);
-  expect(await getDashboard()).toMatchObject({
+  expect(await getDashboard("date")).toMatchObject({
     status: "error",
     error: { message: "Failed to get dashboard" },
   });

@@ -44,7 +44,7 @@ const columnOf = ({ orders }: Board, status: OrderStatus) =>
 
 const ordersPageCount = async (userId: string, filters: Record<string, string>) => {
   const query = new URLSearchParams(filters);
-  const page = await get<{ readonly totalCount: number }>(userId, `/orders?${query}`);
+  const page = await get<{ readonly totalCount: number }>(userId, `/orders/ids?${query}`);
   return page.totalCount;
 };
 
@@ -150,6 +150,35 @@ describe("the Overview board", () => {
   });
 });
 
+test.each([
+  ["Overview", "/dashboard"],
+  ["Monthly", "/dashboard/monthly?month=11&year=2026"],
+])(
+  "in Manual, the %s board cuts each column by hand order and says how many it leaves out",
+  async (tab, path) => {
+    const id = `manual-${tab}`;
+    await collector(id, [
+      ...many(`${tab}-placed`, 80, (index) => ({
+        status: "Ordered",
+        releaseDate: daysAfter("2026-11-01", index % 30),
+        manualRank: index,
+      })),
+      { id: `${tab}-new`, status: "Ordered", releaseDate: "2026-11-30" },
+    ]);
+
+    const board = await get<Board>(id, `${path}${path.includes("?") ? "&" : "?"}sort=manual`);
+    const cards = columnOf(board, "Ordered");
+
+    expect([cards.length, cards[0], cards[1], cards.at(-1)]).toEqual([
+      75,
+      `${tab}-new`,
+      `${tab}-placed-079`,
+      `${tab}-placed-006`,
+    ]);
+    expect(board.columnTotals.Ordered).toBe(81);
+  },
+);
+
 test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
   await collector("pictures", [{ id: "pictured", status: "Ordered" }]);
   await db.insert(item).values(
@@ -173,14 +202,14 @@ test("a card shows the pictures its Order shows on the Orders page, each once an
   );
 
   type Pictured = { readonly orders: readonly { readonly itemImages: readonly string[] }[] };
-  type Listed = { readonly items: readonly { readonly images: readonly string[] }[] };
+  type Listed = { readonly head: readonly { readonly images: readonly string[] }[] };
   const board = await get<Pictured>("pictures", "/dashboard");
-  const listed = await get<Listed>("pictures", "/orders");
+  const listed = await get<Listed>("pictures", "/orders/ids");
 
   expect(board.orders.map((card) => card.itemImages)).toEqual([
     ["e", "d", "c", "a"].map((name) => `https://example.com/${name}.jpg`),
   ]);
-  expect(board.orders[0]?.itemImages).toEqual([...(listed.items[0]?.images ?? [])]);
+  expect(board.orders[0]?.itemImages).toEqual([...(listed.head[0]?.images ?? [])]);
 });
 
 test("the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month", async () => {
