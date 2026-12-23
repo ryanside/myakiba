@@ -905,6 +905,23 @@ describe("a price edit of an Order Item while another write of it saves", () => 
     await releaseReads();
   });
 
+  test("two edits of different items both fail: each gets its own price back", async () => {
+    const { orders, editPrice } = await load();
+    void editPrice(350);
+    await showsAlpha("Alpha 1050", "350");
+    void orders.act((actions) =>
+      actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-2", price: 800 }),
+    );
+    await showsAlpha("Alpha 1150", "350");
+    await waitFor(() => expect(server.writes).toHaveLength(2));
+
+    const releaseReads = holdEveryRead();
+    await answerAndExpect(0, "fail", "Alpha 1100", "300");
+    await answerAndExpect(1, "fail", "Alpha 1000", "300");
+    expect(screen.getByLabelText("Alpha's items").textContent).toBe("2: Miku 300, Luka 700");
+    await releaseReads();
+  });
+
   test("an edit that fails once its item is removed leaves the total to the removal", async () => {
     const { orders, editPrice } = await load();
     void editPrice(350);

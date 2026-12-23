@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
@@ -233,5 +233,106 @@ describe("the selection footer keeps counting rows a search hides", () => {
     expect(bar.textContent).not.toContain("filtered out");
     deleted.resolve(new Response("Failed", { status: 500 }));
     await waitFor(() => expect(isShown("od-01")).toBe(true));
+  });
+});
+
+describe("the selection on the Orders page holds only Orders the collector chose and still has", () => {
+  const selectAll = () => screen.getByRole("checkbox", { name: "Select all" });
+  const named = (prefix: string, count: number) =>
+    ids(prefix, count).map((orderId) => ({ ...order, orderId, title: orderId }));
+
+  test("Select all waits for the ids of a new search, and takes only those", async () => {
+    const rows = [...named("red", 60), ...named("blue", 60)];
+    const blueAnswers = Promise.withResolvers<null>();
+    let isBlueAsked = false;
+    stubFetch(async (request) => {
+      const url = new URL(request.url);
+      if (url.searchParams.get("search") === "blue") {
+        isBlueAsked = true;
+        await blueAnswers.promise;
+      }
+      return answerOrders(url, rows);
+    });
+    const user = await renderPage("/orders?search=red");
+    await screen.findByText("red-00");
+    await user.click(selectAll());
+    expect(selectAll().getAttribute("aria-checked")).toBe("true");
+    await user.click(selectAll());
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search Orders" }), {
+      target: { value: "blue" },
+    });
+    await waitFor(() => expect(isBlueAsked).toBe(true));
+    await select(user, "red-00");
+    await user.click(selectAll());
+    expect({
+      footer: ordersFooter(),
+      checked: selectAll().getAttribute("aria-checked"),
+      disabled: selectAll().getAttribute("aria-disabled"),
+    }).toEqual({ footer: "1 selected · 60 orders", checked: "false", disabled: "true" });
+
+    blueAnswers.resolve(null);
+    await screen.findByText("blue-00");
+    await user.click(selectAll());
+    expect(actionBar()).toContain("61 orders selected · 1 filtered out");
+  });
+
+  test("an Order that was deleted elsewhere leaves the selection once the whole list is read", async () => {
+    let rows = named("od", 3);
+    stubFetch((request) => answerOrders(new URL(request.url), rows));
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    await user.click(selectAll());
+    rows = rows.slice(1);
+    await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    await waitFor(() => expect(isShown("od-00")).toBe(false));
+    expect(actionBar()).toContain("2 orders selected");
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
+  test("an Order that a list cut at its limit leaves out stays selected", async () => {
+    let rows = named("od", 3);
+    stubFetch(async (request) => {
+      const answered = answerOrders(new URL(request.url), rows);
+      return Response.json({ ...(await answered.json()), totalCount: 20_003 });
+    });
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    await select(user, "od-00", "od-01");
+    rows = rows.slice(1);
+    await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    await waitFor(() => expect(isShown("od-00")).toBe(false));
+    expect(actionBar()).toContain("2 orders selected");
+  });
+
+  test("an Order made elsewhere and found by a search stays selected in an older list of every Order", async () => {
+    let rows = named("od", 3);
+    stubFetch((request) => answerOrders(new URL(request.url), rows));
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    rows = [...rows, ...named("new", 1)];
+    const search = screen.getByRole("textbox", { name: "Search Orders" });
+    await user.type(search, "new");
+    await screen.findByText("new-00");
+    await select(user, "new-00");
+    await user.clear(search);
+    await screen.findByText("od-00");
+    expect(actionBar()).toContain("1 order selected");
+  });
+
+  test("Delete sends every selected Order, not only the rows that came first", async () => {
+    const rows = named("od", 60);
+    const sent: unknown[] = [];
+    stubFetch(async (request) => {
+      if (request.method !== "DELETE") return answerOrders(new URL(request.url), rows);
+      sent.push(await request.json());
+      return new Response("Failed", { status: 500 });
+    });
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    await user.click(selectAll());
+    await user.click(screen.getByRole("button", { name: "Delete Orders" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(sent).toEqual([{ orderIds: ids("od", 60) }]));
   });
 });
