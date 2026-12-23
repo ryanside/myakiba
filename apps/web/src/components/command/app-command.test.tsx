@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,31 +10,92 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import * as z from "zod";
 
 const LISTS = [
   { listId: "list-themed", listTitle: "Themed displays" },
   { listId: "list-wishlist", listTitle: "Wishlist overflow" },
 ];
+const NOTHING: SearchCommandData = {
+  itemResults: [],
+  characterResults: [],
+  orderResults: [],
+  listResults: [],
+};
+const MIKU: SearchCommandData = {
+  ...NOTHING,
+  orderResults: [
+    {
+      orderId: "order-1",
+      orderTitle: "Miku preorder",
+      itemImages: [],
+      shop: "Miku",
+      status: "Shipped",
+      paid: false,
+    },
+    {
+      orderId: "order-2",
+      orderTitle: "Miku and Rin",
+      itemImages: [],
+      shop: "",
+      status: "Ordered",
+      paid: true,
+    },
+  ],
+  itemResults: [
+    {
+      itemId: "item-1",
+      externalId: 186,
+      title: "Miku",
+      image: null,
+      category: "Prepainted",
+      collectionCount: 0,
+      onOrderCount: 0,
+      wishlisted: true,
+    },
+  ],
+  characterResults: [
+    { entryId: "entry-1", name: "Miku", ownedCount: 2 },
+    { entryId: "entry-2", name: "Miku Nakano", ownedCount: 0 },
+  ],
+};
+const SHOPS = [
+  { value: "Miku", uses: 4, ownedUses: 1, orderUses: 3, lastUsedAt: "2026-01-01T00:00:00.000Z" },
+  { value: "Loose Shop", uses: 1, ownedUses: 1, orderUses: 0, lastUsedAt: "2026-01-01T00:00:00Z" },
+];
+
+type Answer =
+  | { readonly data: { readonly searchData: SearchCommandData }; readonly error: null }
+  | { readonly data: null; readonly error: { readonly status: number; readonly value: string } };
+
+let answerSearch: (search: string) => Promise<Answer>;
+
+beforeEach(() => {
+  answerSearch = async (search) => ({
+    data: {
+      searchData: {
+        ...(search === "miku" ? MIKU : NOTHING),
+        listResults: LISTS.filter(({ listTitle }) =>
+          listTitle.toLowerCase().includes(search.toLowerCase()),
+        ),
+      },
+    },
+    error: null,
+  });
+});
 
 await mock.module("@/lib/treaty-client", () => ({
   app: {
     api: {
       search: {
         command: {
-          get: async ({ query }: { readonly query: { readonly search: string } }) => ({
-            data: {
-              searchData: {
-                collectionResults: [],
-                orderResults: [],
-                listResults: LISTS.filter(({ listTitle }) =>
-                  listTitle.toLowerCase().includes(query.search.toLowerCase()),
-                ),
-              },
-            },
-            error: null,
-          }),
+          get: ({ query }: { readonly query: { readonly search: string } }) =>
+            answerSearch(query.search),
         },
+      },
+      vocabulary: {
+        get: async () => ({ data: { shops: SHOPS, tags: [], scales: [] }, error: null }),
       },
     },
   },
@@ -60,7 +121,11 @@ function renderPalette() {
     validateSearch: z.object({ section: z.string().optional() }),
   });
   const router = createRouter({
-    routeTree: root.addChildren([page("/"), settings, page("/lists/$listId")]),
+    routeTree: root.addChildren([
+      settings,
+      ...["/", "/lists/$listId", "/orders", "/orders/$id", "/items", "/item/$externalId"].map(page),
+      page("/collection"),
+    ]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
   render(
@@ -73,7 +138,7 @@ function renderPalette() {
   return router;
 }
 
-async function search(text: string) {
+async function searchFor(text: string) {
   const user = userEvent.setup();
   const router = renderPalette();
   await user.click(await screen.findByRole("button", { name: "Search" }));
@@ -88,7 +153,7 @@ function groupHeadings(): (string | null)[] {
 }
 
 test("typing a Settings row's name and pressing Enter opens Settings at that row", async () => {
-  const { user, router } = await search("currency");
+  const { user, router } = await searchFor("currency");
   const row = await screen.findByRole("option", { name: /^Currency/u });
   expect(row.textContent).toBe("CurrencyPreferences");
 
@@ -100,7 +165,7 @@ test("typing a Settings row's name and pressing Enter opens Settings at that row
 });
 
 test("a Settings row is found by the words the Settings search box knows it by", async () => {
-  await search("dark");
+  await searchFor("dark");
 
   const row = await screen.findByRole("option", { name: /^Theme/u });
 
@@ -108,23 +173,105 @@ test("a Settings row is found by the words the Settings search box knows it by",
 });
 
 test("a List is found by its title, and its row opens that List", async () => {
-  const { user, router } = await search("themed");
+  const { user, router } = await searchFor("themed");
 
   await user.click(await screen.findByRole("option", { name: "Themed displays" }));
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/lists/list-themed"));
 });
 
-test("Settings and Lists sit between the pages and the Orders", async () => {
-  await search("wishlist");
+test("the groups come in one order", async () => {
+  answerSearch = async () => ({
+    data: { searchData: { ...MIKU, listResults: LISTS } },
+    error: null,
+  });
+
+  await searchFor("wishlist");
   await screen.findByRole("option", { name: "Wishlist overflow" });
 
-  expect(groupHeadings()).toEqual(["Navigate", "Actions", "Settings", "Lists", "Orders", "Items"]);
+  expect(groupHeadings()).toEqual([
+    "Navigate",
+    "Actions",
+    "Settings",
+    "Lists",
+    "Orders",
+    "Items",
+    "Characters",
+  ]);
 });
 
-test("a query that matches no Settings row and no List shows neither group", async () => {
-  await search("miku");
-  await screen.findByText("No items matched “miku”");
+test("a group with no match does not show", async () => {
+  await searchFor("loose");
+  await screen.findByRole("option", { name: /^Loose Shop/u });
+  expect(groupHeadings()).toEqual(["Shops"]);
+});
 
-  expect(groupHeadings()).toEqual(["Orders", "Items"]);
+const optionTexts = () => screen.getAllByRole("option").map((option) => option.textContent);
+
+test("each kind of result says what the collector has of it, and never an id", async () => {
+  await searchFor("miku");
+  await screen.findByRole("option", { name: /^Miku preorder/u });
+
+  expect(groupHeadings()).toEqual(["Orders", "Items", "Characters", "Shops"]);
+  expect(optionTexts()).toEqual([
+    "Miku preorderMikuShippedUnpaid",
+    "Miku and RinOrderedPaid",
+    "View all orders for “miku”",
+    "MikuPrepaintedOn your Wishlist",
+    "View all items for “miku”",
+    "Miku2 in Collection",
+    "Miku NakanoIn Item Database",
+    "Miku3 in Orders",
+  ]);
+});
+
+test.each([
+  [/^Miku preorder/u, "/orders/order-1", {}],
+  [/^View all orders/u, "/orders", { search: "miku" }],
+  [/^MikuPrepainted/u, "/item/186", {}],
+  [/^View all items/u, "/items", { query: "miku" }],
+  [/^Miku2 in Collection/u, "/collection", { entries: ["entry-1"] }],
+  [/^Miku Nakano/u, "/items", { query: "Miku Nakano" }],
+  [/^Miku3 in Orders/u, "/orders", { shop: ["Miku"] }],
+])("the arrow keys and Enter open %s", async (text, pathname, searchParams) => {
+  const { user, router } = await searchFor("miku");
+  await screen.findByRole("option", { name: /^Miku preorder/u });
+  const position = optionTexts().findIndex((option) => text.test(option ?? ""));
+
+  await user.keyboard(`${"{ArrowDown}".repeat(position)}{Enter}`);
+
+  await waitFor(() => expect(router.state.location.pathname).toBe(pathname));
+  expect<unknown>(router.state.location.search).toEqual(searchParams);
+});
+
+test("while the search loads, nothing is there to open, and then the first result is chosen", async () => {
+  const answer = answerSearch;
+  const { promise: loading, resolve: load } = Promise.withResolvers<"loaded">();
+  answerSearch = async (text) => {
+    await loading;
+    return answer(text);
+  };
+  await searchFor("miku");
+  await screen.findByText("Searching…");
+  expect(groupHeadings()).toEqual([]);
+
+  load("loaded");
+
+  const first = await screen.findByRole("option", { name: /^Miku preorder/u });
+  await waitFor(() => expect(first.getAttribute("aria-selected")).toBe("true"));
+});
+
+test("a search that finds nothing says so once and offers no page", async () => {
+  await searchFor("zzz");
+
+  await screen.findByText("No results found.");
+  expect(screen.queryAllByRole("option")).toEqual([]);
+});
+
+test("a search that fails says so once and still finds Shops", async () => {
+  answerSearch = async () => ({ data: null, error: { status: 500, value: "Failed to search" } });
+  await searchFor("loose");
+
+  await screen.findByText("Could not search");
+  expect(await screen.findByRole("option", { name: /^Loose Shop/u })).toBeDefined();
 });

@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
+import * as z from "zod";
 import {
   itemDatabaseSearchResponseSchema,
+  searchCommandDataSchema,
   suggestedEntriesResponseSchema,
 } from "@myakiba/contracts/search/schema";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -106,22 +108,122 @@ const call = async (path: string) => {
 };
 
 describe("each search route answers as before", () => {
-  test("command search finds only the viewer's collection items and orders", async () => {
+  test("command search finds the viewer's Items, characters and Orders", async () => {
+    await db
+      .insert(entry_to_item)
+      .values({ ownerId: userId, entryId: "entry-2", itemId: "item-1", role: "" });
+    await db.insert(wishlistItem).values({ userId, itemId: "item-2" });
+    await db
+      .update(order)
+      .set({ shop: "AmiAmi", status: "Shipped", paid: true })
+      .where(eq(order.id, "order-1"));
+
     expect(await call("/command?search=miku")).toEqual({
       status: 200,
       body: {
         searchData: {
-          collectionResults: [
+          itemResults: [
+            {
+              itemId: "item-2",
+              externalId: 1860,
+              title: "Figma Miku",
+              image: null,
+              category: null,
+              collectionCount: 0,
+              onOrderCount: 0,
+              wishlisted: true,
+            },
             {
               itemId: "item-1",
-              itemExternalId: 186,
-              itemTitle: "Nendoroid Hatsune Miku",
-              itemImage: null,
-              itemCategory: null,
+              externalId: 186,
+              title: "Nendoroid Hatsune Miku",
+              image: null,
+              category: null,
+              collectionCount: 1,
+              onOrderCount: 0,
+              wishlisted: false,
+            },
+            {
+              itemId: "item-3",
+              externalId: 300,
+              title: "Rin",
+              image: null,
+              category: null,
+              collectionCount: 0,
+              onOrderCount: 0,
+              wishlisted: false,
             },
           ],
-          orderResults: [{ orderId: "order-1", orderTitle: "Miku preorder", itemImages: [] }],
+          characterResults: [{ entryId: "entry-2", name: "Another Miku", ownedCount: 1 }],
+          orderResults: [
+            {
+              orderId: "order-1",
+              orderTitle: "Miku preorder",
+              itemImages: [],
+              shop: "AmiAmi",
+              status: "Shipped",
+              paid: true,
+            },
+          ],
           listResults: [],
+        },
+      },
+    });
+  });
+
+  test.each(["miku", "186", "artist", "nendoroid hatsune miku", "mikku", "0186", "4580590123456"])(
+    "command search for %s shows the Items the Item Database page opens on",
+    async (search) => {
+      await db.insert(item).values(
+        Array.from({ length: 4 }, (_, index) => ({
+          id: `item-more-${index}`,
+          ownerId: userId,
+          externalId: 18_600 + index,
+          title: `Miku ${"extra ".repeat(index)}`,
+          createdAt: new Date(2026, 0, index + 1),
+        })),
+      );
+
+      const [menu, page] = await Promise.all([
+        call(`/command?search=${search}`),
+        call(`/items?query=${search}`),
+      ]);
+
+      const { searchData } = z.object({ searchData: searchCommandDataSchema }).parse(menu.body);
+      const { items } = itemDatabaseSearchResponseSchema.parse(page.body);
+      expect(searchData.itemResults.map((found) => found.itemId)).toEqual(
+        items.slice(0, 3).map((found) => found.itemId),
+      );
+    },
+  );
+
+  test("command search counts a character's Owned Collection Items, as the Collection page lists", async () => {
+    await db.insert(entry).values([
+      { id: "entry-exact", ownerId: userId, name: "Miku", category: "Characters" },
+      { id: "entry-wished", ownerId: userId, name: "Miku Nakano", category: "Characters" },
+      { id: "entry-no-items", ownerId: userId, name: "Miku Itemless", category: "Characters" },
+    ]);
+    await db.insert(entry_to_item).values([
+      { ownerId: userId, entryId: "entry-2", itemId: "item-1", role: "" },
+      { ownerId: userId, entryId: "entry-2", itemId: "item-3", role: "" },
+      { ownerId: userId, entryId: "entry-exact", itemId: "item-2", role: "" },
+      { ownerId: userId, entryId: "entry-wished", itemId: "item-2", role: "" },
+      { ownerId: "user-2", entryId: "aki-entry", itemId: "aki-2", role: "" },
+    ]);
+    await db.insert(collection).values([
+      { id: "c-second-copy", userId, itemId: "item-1" },
+      { id: "c-ordered", userId, itemId: "item-3", orderId: "order-2", status: "Ordered" },
+    ]);
+
+    expect(await call("/command?search=miku")).toMatchObject({
+      status: 200,
+      body: {
+        searchData: {
+          characterResults: [
+            { entryId: "entry-exact", name: "Miku", ownedCount: 0 },
+            { entryId: "entry-2", name: "Another Miku", ownedCount: 2 },
+            { entryId: "entry-wished", name: "Miku Nakano", ownedCount: 0 },
+          ],
         },
       },
     });

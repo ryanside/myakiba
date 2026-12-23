@@ -658,18 +658,23 @@
     color: var(--muted-foreground);
   }
 
-  /* A search's first row: its loading row, then its result in the same place,
-     the slot easing from the loading row's height to the result's */
+  /* A search's one loading row, then its groups in the same place, the slot
+     easing from the loading row's height to theirs */
   & .mk-command-menu-slot {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: center;
+    align-items: start;
     height: 48px;
+    overflow: hidden;
     transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   & .mk-command-menu-slot[data-searched] {
-    height: 52px;
+    height: 272px;
+  }
+
+  & .ss-stage[data-layout="compact"] .mk-command-menu-slot[data-searched] {
+    height: 224px;
   }
 
   & .mk-command-menu-slot > * {
@@ -693,11 +698,6 @@
   & .mk-command-menu-slot[data-searched] .mk-command-menu-slot-result {
     opacity: 1;
     transition: opacity 0.24s ease 0.06s;
-  }
-
-  & .mk-command-menu-separator {
-    height: 1px;
-    background: var(--border);
   }
 
   & .mk-command-menu-item {
@@ -774,6 +774,21 @@
     color: var(--muted-foreground);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  & .mk-command-menu-order-facts {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & .mk-command-menu-order-facts .mk-command-menu-badge {
+    margin-left: 0;
+  }
+
+  & .mk-command-menu-badge[data-status="ordered"] {
+    background: color-mix(in oklab, var(--info) 10%, transparent);
+    color: var(--info-foreground);
   }
 
   /* A search still running: the app's disabled row, its spinner turning */

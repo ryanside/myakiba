@@ -101,9 +101,6 @@
     "packages/contracts/src/orders/schema.ts editedOrderSchema",
     "packages/contracts/src/orders/schema.ts orderFiltersSchema",
     "packages/contracts/src/search/schema.ts itemDatabaseItemSchema",
-    "packages/contracts/src/search/schema.ts searchCommandCollectionResultSchema",
-    "packages/contracts/src/search/schema.ts searchCommandDataSchema",
-    "packages/contracts/src/search/schema.ts searchCommandOrderResultSchema",
     "packages/contracts/src/search/schema.ts searchEntriesResponseSchema",
     "packages/contracts/src/search/schema.ts searchEntryResultSchema",
     "packages/contracts/src/search/schema.ts searchOrderIdAndTitleSchema",
@@ -159,7 +156,6 @@
     "apps/web/src/lib/utils.ts ClassValue",
     "apps/web/src/queries/calendar.ts CalendarItemsResponse",
     "apps/web/src/queries/calendar.ts CalendarOrdersResponse",
-    "apps/web/src/queries/search.ts OrderCommandMatch",
     "packages/contracts/src/collection/types.ts CollectionStats",
     "packages/contracts/src/search/schema.ts CollectionSearchSort",
     "packages/contracts/src/search/schema.ts OrderSearchSort"

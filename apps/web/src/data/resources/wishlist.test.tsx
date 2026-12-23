@@ -123,6 +123,17 @@ const shown = () =>
 const itemPage = { externalId: 1006, title: "MEIKO Pop Up Parade", isWishlisted: false };
 
 describe("adding an Item to the Wishlist", () => {
+  test("a Cmd+K search made before it is out of date", async () => {
+    const queryClient = new QueryClient();
+    const searched = ["app-command", "search", "meiko"];
+    queryClient.setQueryData(searched, {});
+    const run = renderWishlistWithToggle(queryClient);
+
+    await act(() => run(membershipInput));
+
+    expect(queryClient.getQueryState(searched)?.isInvalidated).toBe(true);
+  });
+
   test("stays saving until the open Wishlist refetch returns, then resolves saved", async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(["item", 1006], itemPage);
