@@ -1,11 +1,16 @@
 import { useSyncExternalStore } from "react";
-import * as z from "zod";
 import { readLocalStorage, useLocalStorage } from "@/hooks/use-local-storage";
+import type { StoredSchema } from "@/hooks/use-local-storage";
 
 const PAGE_BACKGROUNDS_KEY = "appearance:pageBackgrounds";
 const REDUCE_MOTION_KEY = "appearance:reduceMotion";
 const DEVICE_REDUCES_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const flag = z.boolean();
+
+// Checked by hand, because the homepage reads these flags and nothing else there needs Zod.
+const flag: StoredSchema<boolean> = {
+  safeParse: (value) =>
+    value === true || value === false ? { success: true, data: value } : { success: false },
+};
 
 export function usePageBackgrounds() {
   return useLocalStorage(PAGE_BACKGROUNDS_KEY, true, flag);

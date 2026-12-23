@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ExpensesFilters, rangeDates, rangeOfYear } from "./filters";
-import type { ExpensesView } from "./filters";
+import { ExpensesFilters } from "./filters";
+import { rangeDates, rangeOfYear } from "./range";
+import type { ExpensesView } from "./range";
 
 afterEach(cleanup);
 

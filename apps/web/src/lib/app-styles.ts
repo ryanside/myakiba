@@ -1,4 +1,3 @@
-import type { RouterHistory } from "@tanstack/react-router";
 import { loadFont } from "@/lib/load-font";
 
 let loading: Promise<void> | undefined;
@@ -33,17 +32,4 @@ export function appStyles(): Promise<void> | undefined {
   const held = document.querySelector<HTMLTemplateElement>("template#app-styles");
   if (held) loading = load(held);
   return loading;
-}
-
-/** Every other page needs the whole stylesheet, so a reader who leaves sooner stays until it is there. */
-export function leaveWithAppStyles(history: RouterHistory) {
-  const release = history.block({
-    enableBeforeUnload: false,
-    blockerFn: async ({ nextLocation }) => {
-      if (nextLocation.pathname === "/") return false;
-      await appStyles();
-      release();
-      return false;
-    },
-  });
 }

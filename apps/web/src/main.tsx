@@ -1,41 +1,25 @@
 import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/orbitron/index.css";
-import { createRouter } from "@tanstack/react-router";
-import ReactDOM from "react-dom/client";
-import { routeTree } from "./routeTree.gen";
-import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import type { RouterAppContext } from "./routes/__root";
-import { AuthRouterProvider } from "@/components/auth/auth-router-provider";
-import { createSessionSource } from "@/lib/session";
-import { createQueryClient } from "@/data/client";
-import { leaveWithAppStyles } from "@/lib/app-styles";
+import { createRouter, RouterProvider } from "@tanstack/react-router";
+import type { AnyRoute } from "@tanstack/react-router";
+import { startTransition } from "react";
+import type { ReactNode } from "react";
+import ReactDOM from "react-dom/client";
+import { firstDrawn } from "@/components/homepage/showcase/use-stage";
+import { reportDefect } from "@/lib/as-panic";
+import { appStyles } from "@/lib/app-styles";
+import { addPagesLate } from "@/lib/late-pages";
 import { loadFont } from "@/lib/load-font";
 import { startScrollFadeFallback } from "@/lib/scroll-fade";
 import { routerOptions } from "./router-options";
+import { Route as rootRoute } from "./routes/__root";
+import { Route as indexRoute } from "./routes/index";
 
 // Browsers lay text out in a fallback face until its webfont arrives, then move it. Starting
 // Inter here, before the first route renders, lets the first layout use it.
 void loadFont('1em "Inter Variable"');
 startScrollFadeFallback();
-
-const queryClient = createQueryClient();
-const sessions = createSessionSource();
-
-const router = createRouter({
-  ...routerOptions,
-  routeTree,
-  context: {
-    queryClient,
-    readSession: sessions.read,
-  } satisfies RouterAppContext,
-});
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router;
-  }
-}
 
 const rootElement = document.querySelector("#app");
 
@@ -43,17 +27,57 @@ if (!rootElement) {
   throw new Error("Root element not found");
 }
 
-// The homepage arrives with its markup already in place. Its route loads first, so the first render
-// replaces that markup in one step.
-if (rootElement.hasChildNodes()) {
-  await router.load();
-  leaveWithAppStyles(router.history);
+const root = ReactDOM.createRoot(rootElement);
+const render = (runtime?: ReactNode) =>
+  root.render(
+    <>
+      <RouterProvider router={router} />
+      {runtime}
+    </>,
+  );
+
+// The router starts with the homepage alone, named as `routeTree.gen.ts` names it. The rest of the app is
+// more than the homepage itself, so a visitor of the homepage does not wait for it.
+const homepage = indexRoute.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => rootRoute,
+} as never);
+const router = createRouter({
+  ...routerOptions,
+  routeTree: rootRoute.addChildren([homepage]) as AnyRoute,
+});
+
+const loadPages = addPagesLate(router, async () => {
+  const [{ addPages, PagesRuntime }] = await Promise.all([import("./pages"), appStyles()]);
+  addPages(router);
+  render(
+    <PagesRuntime router={router}>
+      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+    </PagesRuntime>,
+  );
+});
+
+/** Once the homepage's shelf stands, or 6 s without it, and its demos have had a start on the network. */
+async function afterFirstScreen() {
+  await Promise.race([firstDrawn, pause(6000)]);
+  void appStyles();
+  await pause(1500);
 }
 
-const root = ReactDOM.createRoot(rootElement);
-root.render(
-  <QueryClientProvider client={queryClient}>
-    <AuthRouterProvider router={router} sessions={sessions} />
-    {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
-  </QueryClientProvider>,
-);
+const pause = (ms: number) =>
+  new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+
+if (router.history.location.pathname === "/") {
+  // The homepage arrives with its markup already in place. Its route loads first, so the first render
+  // replaces that markup in one step.
+  await router.load();
+  startTransition(() => render());
+  await afterFirstScreen();
+  // A click asks again, so a failure here loses nothing.
+  await loadPages().catch(reportDefect);
+} else {
+  await loadPages();
+}

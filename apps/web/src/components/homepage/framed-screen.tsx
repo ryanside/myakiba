@@ -1,13 +1,16 @@
 import { useCallback, useMemo } from "react";
 import { useLater } from "@/components/homepage/later";
-import { prepareShowcaseScreens } from "@/components/showcase/prepare";
 import type { ShowcaseScreenName } from "@/components/showcase/screens";
-import { ShowcaseScreen } from "@/components/showcase/showcase-screen";
 import { reportDefect } from "@/lib/as-panic";
 
 export function FramedScreen({ name }: { readonly name: ShowcaseScreenName }) {
   const now = useMemo(() => new Date(), []);
+  // Every screen's code comes with these, so they wait until the page comes near one.
   const prepare = useCallback(async () => {
+    const [{ prepareShowcaseScreens }, { ShowcaseScreen }] = await Promise.all([
+      import("@/components/showcase/prepare"),
+      import("@/components/showcase/showcase-screen"),
+    ]);
     try {
       await prepareShowcaseScreens([name]);
     } catch (error) {

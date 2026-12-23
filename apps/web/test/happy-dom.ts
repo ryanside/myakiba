@@ -7,6 +7,7 @@ declare global {
   interface Window {
     readonly happyDOM: {
       readonly setInnerWidth: (width: number) => void;
+      readonly setURL: (url: string) => void;
       readonly settings: {
         enableJavaScriptEvaluation: boolean;
         suppressInsecureJavaScriptEnvironmentWarning: boolean;

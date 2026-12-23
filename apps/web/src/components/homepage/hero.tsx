@@ -6,7 +6,9 @@ import { HERO_SHELF, HERO_STRIP, WALL } from "@/components/homepage/showcase/cub
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { CubeStrip, CubeWall } from "@/components/homepage/showcase/cube-wall";
 import { useNarrow } from "@/components/homepage/showcase/use-narrow";
-import { ShowcaseScreen } from "@/components/showcase/showcase-screen";
+import { AppShell } from "@/components/showcase/app-shell";
+import { Screen as Dashboard } from "@/components/showcase/screens/dashboard";
+import { ShowcaseFrame } from "@/components/showcase/showcase-frame";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 /** The cubes in the arrangement the screen has room for. */
@@ -56,7 +58,12 @@ export function Hero() {
         className="home-frame home-hero-app animate-appear [--appear-delay:180ms]"
       >
         <div className="home-window">
-          <ShowcaseScreen name="dashboard" now={now} className="w-full" />
+          {/* `ShowcaseScreen` brings every screen's code. This is its dashboard alone. */}
+          <ShowcaseFrame label="Dashboard" className="w-full">
+            <AppShell path="/dashboard">
+              <Dashboard now={now} />
+            </AppShell>
+          </ShowcaseFrame>
         </div>
       </div>
       <div className="home-hero-wall">

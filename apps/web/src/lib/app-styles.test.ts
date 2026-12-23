@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { createMemoryHistory } from "@tanstack/react-router";
-import { appStyles, leaveWithAppStyles } from "./app-styles";
+import { appStyles } from "./app-styles";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -38,21 +37,4 @@ test("a stylesheet that does not come holds nothing up", async () => {
   const waiting = appStyles();
   document.querySelector("link")?.dispatchEvent(new Event("error"));
   expect(await settled(waiting)).toBe(true);
-});
-
-test("a reader who leaves the homepage early goes once the styles are there", async () => {
-  document.body.innerHTML = '<template id="app-styles"><link></template>';
-  const history = createMemoryHistory({ initialEntries: ["/"] });
-  leaveWithAppStyles(history);
-
-  history.push("/#faq");
-  await Bun.sleep(5);
-  expect(history.location.href).toBe("/#faq");
-
-  history.push("/login");
-  await Bun.sleep(5);
-  expect(history.location.pathname).toBe("/");
-  document.querySelector("link")?.dispatchEvent(new Event("load"));
-  await Bun.sleep(5);
-  expect(history.location.pathname).toBe("/login");
 });
