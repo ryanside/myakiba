@@ -7141,6 +7141,22 @@
       "bug": "A click on the star an item already has in the Edit Item sheet sent its score again, as 8 for a stored 8.0.",
       "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
       "fixed": ["a click on the star an item already has saves nothing"]
+    },
+    {
+      "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
+      "bug": "A reload of a list lost the scroll place, because the router restores it once, while the list still loads and the page is too short.",
+      "test": "apps/web/src/hooks/use-kept-view.test.tsx",
+      "fixed": [
+        "a list that is still short when its page opens comes back to its place as it grows"
+      ]
+    },
+    {
+      "fix": "93f8e5220ac81a0af4ece51827b1da3965fbaadd",
+      "bug": "On a phone the action bar covered the last Orders and no scroll brought them out.",
+      "test": "apps/web/src/components/ui/action-bar.test.tsx",
+      "fixed": [
+        "an open bar leaves room to scroll the end of the page above it, and takes it back out of sight"
+      ]
     }
   ],
   "lint": [
