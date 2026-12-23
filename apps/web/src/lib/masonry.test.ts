@@ -256,6 +256,16 @@ describe("a masonry gallery", () => {
     },
   );
 
+  test.each([200, 400, 600])(
+    "opened at %i px with no tile to go back to, does not scroll the page as its pictures come",
+    (y) => {
+      const page = new Page(list(2000));
+      page.scrollY = y;
+      page.settle();
+      expect(page.scrollY).toBe(y);
+    },
+  );
+
   test("another sort or filter starts a new gallery", () => {
     const ids = list(2000);
     const page = new Page(ids);

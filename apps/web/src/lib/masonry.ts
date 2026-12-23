@@ -36,6 +36,8 @@ export class Masonry {
   /** Where each column's next tile would start. */
   #bottoms: number[] = [];
   #window: Span = { top: 0, bottom: 0 };
+  /** Whether the window moved since the last look. */
+  #isScrolling = false;
   #shift = 0;
   /** The tile the others are placed outward from until they are measured, and where it ends. */
   #start: { readonly index: number; readonly end: number } | undefined;
@@ -148,6 +150,7 @@ export class Masonry {
   /** Where the browser's window is over the gallery. */
   lookAt({ top, bottom }: Span): void {
     // The page has yet to scroll by the shift.
+    this.#isScrolling = Math.abs(top + this.#shift - this.#window.top) > 1;
     this.#window = { top: top + this.#shift, bottom: bottom + this.#shift };
   }
 
@@ -353,21 +356,33 @@ export class Masonry {
     const highest = Math.min(...this.#tops);
     const lowest = Math.max(...this.#tops);
     if (this.#first === 0) {
+      const middle = Math.round((highest + lowest) / 2);
+      if (this.#window.top > Math.max(0, lowest)) {
+        // The estimates put every column off by about as much. The window moves along with the
+        // tiles while the gallery's top is out of sight, so nobody sees it. A page at rest stays
+        // so, unless the gallery is still on its way to the tile it had.
+        if (middle !== 0 && (this.#start || this.#isScrolling)) this.#moveAll(-middle);
+        return;
+      }
+      if (highest === 0 && lowest === 0) return;
       // Placed upward, the columns end at different heights. That stays out of sight until the
-      // gallery's top comes into the window.
-      if (highest === lowest ? highest === 0 : this.#window.top > Math.max(0, lowest)) return;
-      // What the window shows above the gallery stays still, so only the tiles move then.
+      // gallery's top comes into the window. What the window shows above the gallery stays still,
+      // so only the tiles move then.
       const isAboveShown = this.#window.top <= 0;
       this.#move(
         this.#tops.map((top) => -top),
-        isAboveShown ? 0 : -Math.round((highest + lowest) / 2),
+        isAboveShown ? 0 : -middle,
       );
       return;
     }
     // The estimates left too little room above for the tiles still to come.
     const room = (this.#first / this.#columns) * this.#step;
     if (highest >= room / 2) return;
-    const shift = Math.round(room - highest);
+    this.#moveAll(Math.round(room - highest));
+  }
+
+  /** Moves every tile, and the window with them. */
+  #moveAll(shift: number): void {
     this.#move(
       this.#tops.map(() => shift),
       shift,
