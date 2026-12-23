@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
@@ -9,6 +9,7 @@ import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
+import { toast } from "@/components/ui/toast";
 import { Route as ItemRoute } from "@/routes/(app)/item_.$externalId";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
@@ -256,6 +257,37 @@ test("an Order's Shop and then an item's Count, saved before the page refreshes,
   await server.answer(0);
   await count.answer();
   expect(server.item).toMatchObject({ shop: "Solaris", count: 2 });
+});
+
+test("a refetch that fails keeps the Item page and the open sheet's draft on screen", async () => {
+  const server = fakeServer();
+  const user = await open(ITEM);
+  await press(user, "Edit collection item");
+  const sheet = within(await screen.findByRole("dialog", { name: "Edit Item" }));
+  await user.clear(sheet.getByLabelText("Price"));
+  await user.type(sheet.getByLabelText("Price"), "12.50");
+
+  server.reads.answer = "error";
+  await act(async () => {
+    await queryClient.invalidateQueries();
+  });
+  await act(() => Bun.sleep(10));
+
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Price" }).value).toBe("$12.50");
+  expect(screen.getByRole("heading", { name: "Hatsune Miku", hidden: true })).toBeTruthy();
+});
+
+test("an item edit the server refuses says why", async () => {
+  const shown = spyOn(toast, "add");
+  const server = fakeServer();
+  const user = await open(COLLECTION);
+
+  await type(user, "AmiAmi, edit Shop", "Solaris");
+  await server.answer(0, 409);
+
+  const titles = shown.mock.calls.map(([{ title }]) => title);
+  shown.mockRestore();
+  expect(titles).toEqual(["Answered"]);
 });
 
 describe("a failed item edit puts back its own field alone", () => {
