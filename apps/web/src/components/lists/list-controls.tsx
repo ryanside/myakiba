@@ -26,6 +26,7 @@ export function ListControls({
   viewMode,
   selected,
   active,
+  isDeleting,
   onToggleSelection,
   onUpdate,
   onDelete,
@@ -35,6 +36,7 @@ export function ListControls({
   readonly viewMode: GridListViewMode;
   readonly selected: boolean;
   readonly active: boolean;
+  readonly isDeleting: boolean;
   readonly onToggleSelection: () => void;
   readonly onUpdate: (listId: string, input: ListInput) => Saving;
   readonly onDelete: (listId: string) => Saving;
@@ -83,6 +85,7 @@ export function ListControls({
           <DropdownMenuGroup>
             <DropdownMenuItem
               variant="destructive"
+              disabled={isDeleting}
               onClick={() => {
                 setMenuOpen(false);
                 return onDelete(list.id);

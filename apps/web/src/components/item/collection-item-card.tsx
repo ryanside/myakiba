@@ -89,6 +89,7 @@ export function CollectionItemCard({
   onMoveToExisting,
   onMoveToNew,
   isOrderActionPending,
+  isDeleting,
   className,
 }: {
   readonly collectionItem: ItemCollectionEntry | null;
@@ -107,6 +108,8 @@ export function CollectionItemCard({
   ) => Saving;
   readonly onMoveToNew: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
   readonly isOrderActionPending: boolean;
+  /** Whether any delete on the page runs. The next card moves up under the pointer meanwhile. */
+  readonly isDeleting: boolean;
   readonly className?: string;
 }): ReactNode {
   const release = item?.releases.find((r) => r.id === collectionItem?.releaseId);
@@ -267,7 +270,7 @@ export function CollectionItemCard({
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground"
-            disabled={!collectionItem || !item}
+            disabled={!collectionItem || !item || isDeleting}
             onClick={() => collectionItem && onDelete(new Set([collectionItem.id]))}
           >
             <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />

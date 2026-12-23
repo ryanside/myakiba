@@ -86,6 +86,7 @@ async function card(collectionItem: ItemCollectionEntry, relatedOrder?: ItemRela
         onMoveToExisting={saved}
         onMoveToNew={saved}
         isOrderActionPending={false}
+        isDeleting={false}
       />
     ),
   });

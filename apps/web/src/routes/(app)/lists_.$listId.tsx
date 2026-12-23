@@ -66,7 +66,9 @@ function RouteComponent(): React.JSX.Element {
   const loadError = listQuery.error ?? membersQuery.error;
   const hasInitialError =
     (listQuery.isError && !listQuery.data) || (membersQuery.isError && !membersQuery.data);
-  const { updateList, deleteList, isDeleting } = useListMutations();
+  const { updateList, deleteList, isDeleting } = useListMutations({
+    onListsDeleted: () => navigate({ to: "/lists" }),
+  });
   const removeMembersMutation = useRemoveListMembersMutation(listId);
   const moveMutation = useMoveListMembersMutation(listId);
   const handleLoadMore = membersQuery.fetchNextPage;
@@ -75,10 +77,6 @@ function RouteComponent(): React.JSX.Element {
   const { selectedIds, setSelection, deselect } = useSelection();
   const removeMembers = removeMembersMutation.run;
   const selectedMemberIds = useMemo(() => [...selectedIds], [selectedIds]);
-  const handleDelete = async () => {
-    const deleted = await deleteList(listId);
-    if (deleted.isOk()) await navigate({ to: "/lists" });
-  };
   const handleRemove = useCallback(
     async (memberId: string): Saving => {
       const removed = await removeMembers([memberId]);
@@ -169,7 +167,7 @@ function RouteComponent(): React.JSX.Element {
                       size="icon"
                       aria-label="Delete List"
                       disabled={isDeleting}
-                      onClick={handleDelete}
+                      onClick={() => deleteList(listId)}
                     >
                       <HugeiconsIcon icon={Delete02Icon} />
                     </Button>

@@ -35,6 +35,7 @@ test("an item page offers the Add page with that Item as a row, preset from cont
       onMoveToExistingOrder={pending}
       onMoveToNewOrder={pending}
       isCollectionOrderPending={() => false}
+      isDeletingCollectionItems={false}
     />,
   );
   const collection = await screen.findByRole("link", { name: "Add to collection" });

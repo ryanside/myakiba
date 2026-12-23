@@ -26,6 +26,7 @@ function renderControls(
       viewMode="list"
       selected={false}
       active={false}
+      isDeleting={false}
       onToggleSelection={() => {}}
       onUpdate={async () => Result.ok()}
       onDelete={onDelete}

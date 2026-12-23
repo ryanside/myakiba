@@ -182,7 +182,7 @@ export function OrdersActionBar({
           <span>{isDeletingOrders ? "Deleting Orders" : "Delete Orders"}</span>
         </ActionBarItem>
         <ActionBarItem
-          disabled={selectedItemCount === 0 || isDeletingItems}
+          disabled={selectedItemCount === 0 || isDeletingItems || isDeletingOrders}
           onSelect={(event) => {
             event.preventDefault();
             return onDeleteItems(selectedItems.collectionIds);

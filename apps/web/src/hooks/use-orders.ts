@@ -275,11 +275,6 @@ export function useOrdersMutations(options?: {
   const handleDeleteItems = useCallback(
     async (collectionIds: ReadonlySet<string>): Saving => {
       const mutableCollectionIds = new Set(collectionIds);
-
-      if (!filtersActive) {
-        return deleteItemsMutation.run({ collectionIds: mutableCollectionIds });
-      }
-
       const ids = [...mutableCollectionIds];
       setPendingCollectionItemIdList((previous) => addPendingIds(previous, ids));
 
@@ -287,7 +282,7 @@ export function useOrdersMutations(options?: {
       setPendingCollectionItemIdList((previous) => removePendingIds(previous, ids));
       return saved;
     },
-    [filtersActive, deleteItemsMutation],
+    [deleteItemsMutation],
   );
 
   const handleMoveItem = useCallback(

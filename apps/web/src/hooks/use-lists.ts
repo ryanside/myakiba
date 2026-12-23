@@ -35,7 +35,12 @@ export function useListOptionsForTargetsQuery(targets: readonly ListTarget[], en
 
 export function useListMutations({
   showCreateErrorToast = true,
-}: { readonly showCreateErrorToast?: boolean } = {}) {
+  onListsDeleted,
+}: {
+  readonly showCreateErrorToast?: boolean;
+  /** Runs before the refetch, so a deleted List's page can leave before its List reads as gone. */
+  readonly onListsDeleted?: () => Promise<void>;
+} = {}) {
   const navigate = useNavigate();
 
   const createMutation = useResourceMutation(
@@ -57,7 +62,9 @@ export function useListMutations({
     },
   );
   const updateMutation = useResourceMutation(updateListCommand);
-  const deleteMutation = useResourceMutation(deleteListsCommand);
+  const deleteMutation = useResourceMutation(deleteListsCommand, {
+    ...(onListsDeleted && { onSaved: onListsDeleted }),
+  });
 
   return {
     createList: (input: ListInput) => createMutation.run(input),
