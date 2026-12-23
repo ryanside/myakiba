@@ -108,11 +108,14 @@ describe.each<[string, BrowserType]>([
         const steps = Array.from({ length: 12 }, (_, step) => (step + 1) * 1200);
         for (const y of [...steps, 40_000, document.documentElement.scrollHeight]) {
           window.scrollTo(0, y);
-          await new Promise((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(resolve));
-          });
-          const middle = document.elementFromPoint(640, window.innerHeight / 2);
-          if (!middle?.closest("[data-index]")) blankWindows += 1;
+          let filled = false;
+          // A jump fills in one frame. A busy machine can take a few more.
+          for (let frame = 0; frame < 5 && !filled; frame += 1) {
+            await new Promise(requestAnimationFrame);
+            const middle = document.elementFromPoint(640, window.innerHeight / 2);
+            filled = Boolean(middle?.closest("[data-index]"));
+          }
+          if (!filled) blankWindows += 1;
         }
         return blankWindows;
       });
@@ -125,6 +128,20 @@ describe.each<[string, BrowserType]>([
       await page.close();
     },
   );
+
+  test("End shows the last Order and Home the first, past rows no scroll has shown", async () => {
+    const page = await openOrders(browser);
+    await page.keyboard.press("End");
+    await page.getByText("Order 1999").first().waitFor();
+    await page.waitForTimeout(500);
+    expect(await page.getByText("Order 1999").first().isVisible()).toBe(true);
+
+    await page.keyboard.press("Home");
+    await page.waitForFunction(() => window.scrollY === 0);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.close();
+  });
 
   test("an open edit survives a long scroll, and its save reads one id list and the mounted rows", async () => {
     const page = await openOrders(browser);

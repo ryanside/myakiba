@@ -1,9 +1,19 @@
-import { defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useWindowVirtualizer, windowScroll } from "@tanstack/react-virtual";
 import type { Range } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /** Rows mounted past each edge of the window, so a fast scroll and the Tab key find them there. */
 const OVERSCAN = 8;
+
+const SCROLL_KEYS: ReadonlySet<string> = new Set([
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "ArrowUp",
+  "ArrowDown",
+  " ",
+]);
 
 /** What a list measured, kept so a page opened with Back is as tall as it was. */
 export class RowHeights {
@@ -63,6 +73,31 @@ export function useWindowRows({
     },
     [indexByKey],
   );
+  const scrollsByKey = useRef(false);
+  useEffect(() => {
+    const listening = new AbortController();
+    const options = { passive: true, capture: true, signal: listening.signal };
+    const byKey = ({ key }: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(key)) scrollsByKey.current = true;
+    };
+    const byHand = () => {
+      scrollsByKey.current = false;
+    };
+    window.addEventListener("keydown", byKey, options);
+    for (const type of ["wheel", "touchstart", "pointerdown"]) {
+      window.addEventListener(type, byHand, options);
+    }
+    return () => listening.abort();
+  }, []);
+
+  const scrollToFn = useCallback<typeof windowScroll>((offset, options, instance) => {
+    if (options.adjustments === undefined) windowScroll(offset, options, instance);
+    // A row above the window that turns out taller or shorter moves the page by the difference,
+    // so the rows on screen stay where they are. The library would move it from where the last
+    // scroll event left it, which undoes a jump made since. Safari animates a scroll made with
+    // a key, and moving the page then stops it short of where it was going.
+    else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
+  }, []);
   const virtualizer = useWindowVirtualizer<HTMLElement, string>({
     count: keys.length,
     getItemKey: useCallback((index: number) => keys[index] ?? String(index), [keys]),
@@ -77,6 +112,7 @@ export function useWindowRows({
     overscan,
     scrollMargin,
     rangeExtractor,
+    scrollToFn,
   });
 
   const measureTop = useCallback(() => {
