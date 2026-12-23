@@ -18,8 +18,8 @@ export function More() {
           {
             cube: "Lists",
             Demo: ListAnythingDemo,
-            title: "Lists that hold items, orders and what you own",
-            caption: "Add to several at once, and reorder by hand.",
+            title: "Lists for more than items",
+            caption: "Add items, orders and what you own to several lists, and reorder by hand.",
           },
           {
             cube: "Search",

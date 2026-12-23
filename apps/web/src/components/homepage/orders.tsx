@@ -35,7 +35,7 @@ export function Orders() {
           {
             cube: "Orders",
             Demo: OrderLifecycleDemo,
-            title: "Follow a preorder from Ordered to Owned",
+            title: "Move a preorder to Owned",
             caption: "Paid is separate from Ordered, Shipped and Owned.",
           },
           {
