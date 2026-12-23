@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { parseJson } from "@myakiba/utils/parse-json";
@@ -39,7 +39,12 @@ afterEach(() => {
 
 /** Answers reads from `read` and records every write, applying it with `apply` unless writes fail. */
 function serve(read: (path: string) => object, apply: (write: Write) => void) {
-  const server = { writes: [] as Write[], failWrites: false };
+  const server = {
+    writes: [] as Write[],
+    failWrites: false,
+    /** Set to keep the writes after it waiting for their answer. */
+    hold: undefined as Promise<void> | undefined,
+  };
   stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
     if (request.method === "GET") return Response.json(read(path));
@@ -47,6 +52,7 @@ function serve(read: (path: string) => object, apply: (write: Write) => void) {
     const body = text ? parseJson(RemovedIds, text).unwrap() : null;
     const write = { method: request.method, path, body };
     server.writes.push(write);
+    await server.hold;
     if (server.failWrites) return new Response("Write failed", { status: 500 });
     apply(write);
     return Response.json(movedToTrash());
@@ -225,6 +231,22 @@ describe("the Orders page", () => {
       path: "/api/orders/items",
       body: { collectionIds: ["co-miku"] },
     });
+  });
+
+  test("keeps items from being removed while their Orders are being deleted", async () => {
+    const server = serveOrders();
+    const user = await renderPage(`/orders?shop=${encodeURIComponent('["AmiAmi"]')}`);
+    await screen.findByText("Alpha");
+    await expand(user, "Alpha");
+    await screen.findByText("co-miku");
+    await select(user, "Alpha", "co-miku");
+    server.hold = new Promise(() => {});
+
+    await chooseFromActionBar(user, "Delete Orders");
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+    await chooseFromActionBar(user, "Remove Items");
+    await act(() => Bun.sleep(50));
+    expect(server.writes).toHaveLength(1);
   });
 
   test("drops a deleted Order and its selected items and keeps another Order's", async () => {

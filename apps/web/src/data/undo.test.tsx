@@ -1,11 +1,23 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Result } from "better-result";
 import { useState } from "react";
 import type { Deleted, Restored } from "@myakiba/contracts/trash/schema";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { z } from "zod";
+import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-cell";
+import { SelectCell } from "@/components/cells/select-cell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { toast, Toaster } from "@/components/ui/toast";
@@ -89,6 +101,13 @@ function Screen() {
         Delete order items
       </Button>
       <input aria-label="Notes" />
+      <SelectCell
+        label="Status"
+        value="Ordered"
+        options={["Ordered", "Owned"]}
+        onSubmit={async () => Result.ok()}
+      />
+      <PopoverDatePickerCell value="2026-03-04" onSubmit={async () => Result.ok()} />
       <Button onClick={() => setDialogOpen(true)}>Edit</Button>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -194,6 +213,32 @@ test("Ctrl+Z works too, and Shift+Cmd+Z undoes nothing", async () => {
   await wrote("delete Miku", "restore batch-Miku");
 });
 
+test.each([
+  ["Russian", "я"],
+  ["Greek", "ζ"],
+  ["Hebrew", "ז"],
+])("the Z key undoes on a %s keyboard, where it types %s", async (_layout, key) => {
+  const { remove } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+
+  fireEvent.keyDown(document.body, { key, code: "KeyZ", ctrlKey: true });
+  await wrote("delete Miku", "restore batch-Miku");
+});
+
+test.each([
+  ["German", "y"],
+  ["Dvorak", ";"],
+])("the key in Z's place on a %s keyboard types %s and undoes nothing", async (_layout, key) => {
+  const { remove } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+
+  fireEvent.keyDown(document.body, { key, code: "KeyZ", ctrlKey: true });
+  await settled();
+  expect(server.writes).toEqual(["delete Miku"]);
+});
+
 test("a delete the button undid is not undone again by the keys", async () => {
   const { user, remove, undoKey } = renderScreen();
   await remove("Miku");
@@ -261,6 +306,27 @@ test("the keys stay the browser's in a text field and in an open dialog", async 
   });
   await undoKey();
   await wrote("delete Miku", "restore batch-Miku");
+});
+
+test("the keys stay the browser's in an open cell editor", async () => {
+  const { user, remove, undoKey } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+
+  for (const [cell, editor] of [
+    [screen.getByRole("combobox", { name: "Status" }), "listbox"],
+    [screen.getByRole("button", { name: "03/04/2026" }), "dialog"],
+  ] as const) {
+    await user.click(cell);
+    await waitFor(() => {
+      const open = document.querySelector(`[role='${editor}']:not([data-slot='toast'])`);
+      if (!open?.contains(document.activeElement)) throw new Error(`the ${editor} has no focus`);
+    });
+    await undoKey();
+    await settled();
+    expect(server.writes).toEqual(["delete Miku"]);
+    await user.keyboard("{Escape}");
+  }
 });
 
 test("an Undo that got no answer can be tried again", async () => {
