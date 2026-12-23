@@ -6708,6 +6708,16 @@
       "bug": "A double press of Delete Orders with no gap sent two deletes, and the second said it failed.",
       "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
       "fixed": ["the Orders page > deletes Orders once for two presses with no gap between them"]
+    },
+    {
+      "fix": "c97221b6845c55a1e9844025821276dc588a8446",
+      "bug": "The undo keys did nothing while focus was inside an expanded Order row, which kept every key from the rest of the app, and Escape there could not clear the selection.",
+      "test": "apps/web/src/components/expanded-row-keys.test.tsx",
+      "fixed": [
+        "Cmd+Z undoes from a checkbox inside an expanded row",
+        "Cmd+Z undoes from a closed Status dropdown inside an expanded row",
+        "Escape in an open menu inside an expanded row closes it first, and only then the selection"
+      ]
     }
   ],
   "lint": [
