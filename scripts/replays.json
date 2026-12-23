@@ -7255,6 +7255,17 @@
       ]
     },
     {
+      "fix": "b003456458b110c6ca614156e9c10e9a6d1e7347",
+      "bug": "a keyboard drop in another column, or Escape after it, loses the focus: the card returns to its old column for a moment once its write saved, and the held view ends a render late",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the keyboard dropped in another column keeps the focus while it saves and once it saved, by date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card held over another column keeps the focus when Escape sends it back, by date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the keyboard dropped in another column keeps the focus while it saves and once it saved, by manual",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card held over another column keeps the focus when Escape sends it back, by manual"
+      ]
+    },
+    {
       "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
       "bug": "A reload of a list lost the scroll place, because the router restores it once, while the list still loads and the page is too short.",
       "test": "apps/web/src/hooks/use-kept-view.test.tsx",
