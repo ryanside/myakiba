@@ -21,7 +21,7 @@ function reading(): Reading {
 
 const open = async (canvas: HTMLCanvasElement) => {
   const [{ Pedestal: Table }, cast] = await Promise.all([import("./pedestal"), loadModels()]);
-  return new Table(canvas, cast);
+  return Table.open(canvas, cast, reading().chapter.cube);
 };
 
 /** Stays beside the page: the current chapter's item, painted as the chapter starts, and the way around. */

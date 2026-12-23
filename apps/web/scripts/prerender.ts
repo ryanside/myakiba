@@ -56,10 +56,9 @@ const extras = [
     .filter((file) => !entry.scripts.has(file) && !route.scripts.has(file))
     .map(script),
   ...home.later.map((src) => `<link rel="preload" as="image" href="${src}">`),
-  ...assetsLike(/\/cast-[^/]*\.(?:bin|avif)$/u).map((file) =>
-    file.endsWith(".bin")
-      ? `<link rel="preload" as="fetch" crossorigin href="/${file}">`
-      : `<link rel="preload" as="image" crossorigin="anonymous" href="/${file}">`,
+  ...assetsLike(/\/cast-[^/]*\.(?:bin|avif)$/u).map(
+    (file) =>
+      `<link rel="preload" as="fetch" crossorigin${file.endsWith(".avif") ? ' fetchpriority="low"' : ""} href="/${file}">`,
   ),
 ];
 

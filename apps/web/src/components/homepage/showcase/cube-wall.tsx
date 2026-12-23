@@ -35,7 +35,7 @@ export function CubeWall({
         loadModels(),
         fontReady(600),
       ]);
-      return new Wall(canvas, plan, cast);
+      return Wall.open(canvas, plan, cast);
     },
     [plan],
   );

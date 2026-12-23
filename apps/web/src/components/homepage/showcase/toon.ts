@@ -1,55 +1,64 @@
-import {
-  Color,
-  DoubleSide,
-  FrontSide,
-  GLSL3,
-  Matrix4,
-  Mesh,
-  ShaderMaterial,
-  Vector3,
-  Vector4,
-} from "three";
-import type { BufferGeometry, Object3D, Texture } from "three";
+import { ink, shadeOf } from "./gl/color";
+import type { Color } from "./gl/color";
+import type { Picture, Shader } from "./gl/renderer";
+import type { Coat, Material } from "./gl/scene";
+import type { Solid } from "./gl/solids";
+import { unit, unmoved } from "./gl/space";
+import { Mesh } from "./gl/mesh";
+import type { Group } from "./gl/group";
 
 /** Where the light stands, seen from inside a cube: over the left shoulder. */
-const LIGHT = new Vector3(-0.62, 0.74, 0.6).normalize();
+const LIGHT = unit([-0.62, 0.74, 0.6]);
 
-/** What every part of one cube shares: how far it is painted, and where the cube stands. */
-export type Coat = {
-  /** 0 is the unpainted prototype, 1 the painted figure. */
-  readonly paint: { value: number };
-  /** Turns a point of the world into a point of the cube. */
-  readonly inverse: { value: Matrix4 };
-  /** The cube's floor height the paint starts from, and how tall it is. */
-  readonly span: { value: Vector4 };
-  readonly dark: { value: number };
-};
-
-export function makeCoat(dark: { value: number }): Coat {
-  return {
-    paint: { value: 1 },
-    inverse: { value: new Matrix4() },
-    span: { value: new Vector4(0, 1, 0, 0) },
-    dark,
-  };
+export function makeCoat(dark: Coat["dark"], height = 1): Coat {
+  return { paint: 1, height, inverse: unmoved(), dark };
 }
 
-const VERTEX = `
+/** What every shader here starts with. `uFinish` holds a material's own numbers. */
+const SHARED = `
+uniform mat4 uProjection;
+uniform vec3 uEye;
+uniform mat4 uModel;
 uniform mat4 uInverse;
-uniform float uNear;
+uniform vec3 uCoat;
+uniform vec4 uFinish[4];
+const vec3 uLight = vec3(${LIGHT.join(", ")});
+#define uPaint uCoat.x
+#define uHeight uCoat.y
+#define uDark uCoat.z
+`;
+
+const CORNER = `
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 uv;
+`;
+
+const FINISH = `
+#define uColor uFinish[0].rgb
+#define uGloss uFinish[0].a
+#define uShade uFinish[1].rgb
+#define uFlat uFinish[1].a
+#define uNight uFinish[2]
+#define uId uFinish[3].xy
+#define uNear uFinish[3].z
+#define uGlare uFinish[3].w
+`;
+
+const VERTEX = `${SHARED}${CORNER}${FINISH}
 out vec3 vNormal;
 out vec3 vCube;
 out vec3 vView;
 out vec2 vUv;
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec4 world = uModel * vec4(position, 1.0);
   vCube = (uInverse * world).xyz;
-  vNormal = normalize(mat3(uInverse) * mat3(modelMatrix) * normal);
-  vView = normalize(mat3(uInverse) * (cameraPosition - world.xyz));
+  vNormal = normalize(mat3(uInverse) * mat3(uModel) * normal);
+  vView = normalize(mat3(uInverse) * (uEye - world.xyz));
   vUv = uv;
-  gl_Position = projectionMatrix * viewMatrix * world;
+  gl_Position = uProjection * world;
   // An item wins over the frame it stands in, so it leans out of its cube.
-  vec4 nearer = projectionMatrix * viewMatrix * vec4(world.xyz + normalize(cameraPosition - world.xyz) * uNear, 1.0);
+  vec4 nearer = uProjection * vec4(world.xyz + normalize(uEye - world.xyz) * uNear, 1.0);
   gl_Position.z = nearer.z / nearer.w * gl_Position.w;
 }`;
 
@@ -60,27 +69,15 @@ vec3 prototype(vec3 c, float dark) {
   return mix(vec3(0.74 + 0.22 * l), vec3(0.2 + 0.3 * l), dark);
 }
 /** Paint climbs from the cube's floor with a wavy edge. */
-float painted(vec3 at, float paint, vec4 span) {
-  float up = (at.y - span.x) / span.y;
+float painted(vec3 at, float paint, float height) {
+  float up = at.y / height;
   float edge = paint * 1.16 - 0.08 + 0.022 * sin(at.x * 13.0 + at.z * 7.0) + 0.014 * sin(at.x * 29.0);
   return paint >= 1.0 ? 1.0 : step(up, edge);
 }`;
 
-const FRAGMENT = `
-precision highp float;
+const FRAGMENT = `${SHARED}${FINISH}
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oId;
-uniform vec3 uColor;
-uniform vec3 uShade;
-uniform vec3 uLight;
-uniform float uPaint;
-uniform vec4 uSpan;
-uniform float uDark;
-uniform float uGloss;
-uniform float uFlat;
-uniform vec2 uId;
-uniform vec4 uNight;
-uniform float uGlare;
 #ifdef MAPPED
 uniform sampler2D uMap;
 #endif
@@ -115,32 +112,19 @@ void main() {
   float shine = smoothstep(uGloss, uGloss + 0.006, dot(n, half_));
   color = mix(color, vec3(1.0), shine * 0.92);
   vec3 grey = prototype(base, uDark) * mix(0.86, 1.0, shade);
-  if (uNight.a < 0.5) color = mix(grey, color, painted(vCube, uPaint, uSpan));
+  if (uNight.a < 0.5) color = mix(grey, color, painted(vCube, uPaint, uHeight));
   oColor = vec4(color, 1.0);
   oId = vec4(uId / 255.0, 0.0, 1.0);
 }`;
 
-/** The darker step of a colour: deeper and a little richer, never grey. */
-export function shadeOf(color: Color, depth = 0.74): Color {
-  const hsl = { h: 0, s: 0, l: 0 };
-  color.getHSL(hsl);
-  const cooler = hsl.s < 0.08 ? hsl.h : hsl.h;
-  const shade = new Color().setHSL(cooler, Math.min(1, hsl.s * 1.04), hsl.l * depth);
-  if (hsl.s < 0.08) shade.lerp(new Color(0.62, 0.64, 0.86).multiplyScalar(hsl.l), 0.45);
-  return shade;
-}
-
-/** Colours go to the screen as they are written: nothing here is lit by a real lamp. */
-export function ink(hex: string): Color {
-  const color = new Color();
-  color.setStyle(hex, "");
-  return color;
-}
+const PLAIN: Shader = { vertex: VERTEX, fragment: FRAGMENT };
+const MAPPED: Shader = { vertex: VERTEX, fragment: `#define MAPPED\n${FRAGMENT}` };
+const CUT: Shader = { vertex: VERTEX, fragment: `#define MAPPED\n#define CUT\n${FRAGMENT}` };
 
 export type Finish = {
   /** Where the highlight starts, from 0 to 1. 2 leaves it out. */
   readonly gloss?: number;
-  readonly map?: Texture;
+  readonly map?: Picture;
   /** Leaves out what is clear in the picture. */
   readonly cut?: boolean;
   readonly shade?: string;
@@ -151,8 +135,14 @@ export type Finish = {
   /** Shifts the streaks of light on the glass behind an item. 0 leaves them out. */
   readonly glare?: number;
   /** Belongs to a part that is already there, so no line runs round it. */
-  readonly like?: Mesh;
+  readonly like?: Mesh | undefined;
 };
+
+let made = 0;
+
+type Row = readonly [number, number, number, number];
+
+const rows = (...four: readonly [Row, Row, Row, Row]) => new Float32Array(four.flat());
 
 /** Paints the parts of one item and counts them, so a line is drawn wherever two meet. */
 export class Painter {
@@ -167,81 +157,58 @@ export class Painter {
     this.near = near;
   }
 
-  material(hex: string, finish: Finish = {}): ShaderMaterial {
+  material(hex: string, finish: Finish = {}): Material {
     this.part += 1;
     const color = ink(hex);
-    const { coat } = this;
-    const night = finish.night === undefined ? null : ink(finish.night);
-    const like = finish.like?.material;
-    const part =
-      like instanceof ShaderMaterial ? like.uniforms.uId?.value[1] : (this.part % 250) + 1;
-    return new ShaderMaterial({
-      glslVersion: GLSL3,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      side: finish.bothSides === true ? DoubleSide : FrontSide,
-      defines: {
-        ...(finish.map && { MAPPED: "" }),
-        ...(finish.cut === true && { CUT: "" }),
-      },
-      uniforms: {
-        uColor: { value: color },
-        uShade: { value: finish.shade === undefined ? shadeOf(color) : ink(finish.shade) },
-        uLight: { value: LIGHT },
-        uPaint: coat.paint,
-        uSpan: coat.span,
-        uDark: coat.dark,
-        uInverse: coat.inverse,
-        uGloss: { value: finish.gloss ?? 2 },
-        uFlat: { value: finish.flat === true ? 1 : 0 },
-        uId: { value: [this.item, part] },
-        uNear: { value: this.near },
-        uNight: { value: new Vector4(night?.r, night?.g, night?.b, night === null ? 0 : 1) },
-        uGlare: { value: finish.glare ?? 0 },
-        uMap: { value: finish.map ?? null },
-      },
-    });
+    const shade = finish.shade === undefined ? shadeOf(color) : ink(finish.shade);
+    const part = finish.like?.finishes[0]?.part ?? (this.part % 250) + 1;
+    const withMap = finish.cut === true ? CUT : MAPPED;
+    made += 1;
+    return {
+      order: made,
+      shader: finish.map ? withMap : PLAIN,
+      coat: this.coat,
+      part,
+      picture: finish.map,
+      bothSides: finish.bothSides === true,
+      values: rows(
+        [...color, finish.gloss ?? 2],
+        [...shade, finish.flat === true ? 1 : 0],
+        finish.night === undefined ? [0, 0, 0, 0] : [...ink(finish.night), 1],
+        [this.item, part, this.near, finish.glare ?? 0],
+      ),
+    };
   }
 
-  mesh(geometry: BufferGeometry, hex: string, finish: Finish = {}): Mesh {
-    return new Mesh(geometry, this.material(hex, finish));
-  }
-
-  /** Another mesh of the same part: no line where the two meet. */
-  more(geometry: BufferGeometry, like: Mesh): Mesh {
-    return new Mesh(geometry, like.material);
+  mesh(solid: Solid, hex: string, finish: Finish = {}): Mesh {
+    return new Mesh(solid, this.material(hex, finish));
   }
 }
 
-const SHADOW_VERTEX = `
-uniform mat4 uInverse;
-uniform vec3 uLight;
-uniform float uBack;
-uniform float uWall;
+const BOX = `
+#define uFloor uFinish[0].rgb
+#define uBack uFinish[0].a
+#define uBackColor uFinish[1].rgb
+#define uWall uFinish[1].a
+#define uBox uFinish[2]
+`;
+
+const SHADOW_VERTEX = `${SHARED}${CORNER}${BOX}
 out vec3 vAt;
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec4 world = uModel * vec4(position, 1.0);
   vec3 p = (uInverse * world).xyz;
   vec3 onFloor = p - uLight * (max(p.y, 0.0) / uLight.y);
   vec3 onWall = p - uLight * ((p.z - uBack) / uLight.z);
   onFloor.y = 0.004;
   onWall.z = uBack + 0.004;
   vAt = uWall > 0.5 ? onWall : onFloor;
-  gl_Position = projectionMatrix * viewMatrix * inverse(uInverse) * vec4(vAt, 1.0);
+  gl_Position = uProjection * inverse(uInverse) * vec4(vAt, 1.0);
 }`;
 
-const SHADOW_FRAGMENT = `
-precision highp float;
+const SHADOW_FRAGMENT = `${SHARED}${BOX}
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oId;
-uniform vec3 uFloor;
-uniform vec3 uBackColor;
-uniform float uBack;
-uniform float uWall;
-uniform float uPaint;
-uniform vec4 uSpan;
-uniform float uDark;
-uniform vec4 uBox;
 in vec3 vAt;
 ${PROTOTYPE}
 void main() {
@@ -251,9 +218,14 @@ void main() {
   vec3 color = uWall > 0.5 ? uBackColor : uFloor;
   vec3 grey = prototype(color, uDark) * 0.93;
   vec3 onTable = mix(color, vec3(0.075, 0.075, 0.085), uDark);
-  oColor = vec4(uBox.w > 0.0 ? onTable : mix(grey, color, painted(vAt, uPaint, uSpan)), 1.0);
+  oColor = vec4(uBox.w > 0.0 ? onTable : mix(grey, color, painted(vAt, uPaint, uHeight)), 1.0);
   oId = vec4(1.0 / 255.0, uWall > 0.5 ? 3.0 / 255.0 : 4.0 / 255.0, 0.0, 1.0);
 }`;
+
+const SHADOW: Shader = { vertex: SHADOW_VERTEX, fragment: SHADOW_FRAGMENT };
+
+/** Every shader a stage draws with, to have them made before it does. */
+export const SHADERS = [PLAIN, MAPPED, CUT, SHADOW];
 
 export type ShadowBox = {
   readonly back: number;
@@ -267,36 +239,25 @@ export type ShadowBox = {
 };
 
 /** Throws the item's flat, hard shadow onto its cube's floor and back wall. */
-export function castShadows(item: Object3D, coat: Coat, box: ShadowBox): void {
-  const make = (wall: number) =>
-    new ShaderMaterial({
-      glslVersion: GLSL3,
-      vertexShader: SHADOW_VERTEX,
-      fragmentShader: SHADOW_FRAGMENT,
-      side: DoubleSide,
-      uniforms: {
-        uInverse: coat.inverse,
-        uLight: { value: LIGHT },
-        uPaint: coat.paint,
-        uSpan: coat.span,
-        uDark: coat.dark,
-        uWall: { value: wall },
-        uBack: { value: box.back },
-        uBox: { value: new Vector4(box.halfWidth, box.height, box.front, box.radius ?? 0) },
-        uFloor: { value: box.floor },
-        uBackColor: { value: box.wall },
-      },
-    });
-  const materials = box.radius === undefined ? [make(0), make(1)] : [make(0)];
-  const solids: Mesh[] = [];
+export function castShadows(item: Group, coat: Coat, box: ShadowBox): void {
+  const make = (wall: number): Material => {
+    made += 1;
+    return {
+      order: made,
+      shader: SHADOW,
+      coat,
+      part: 0,
+      bothSides: true,
+      values: rows(
+        [...box.floor, box.back],
+        [...box.wall, wall],
+        [box.halfWidth, box.height, box.front, box.radius ?? 0],
+        [0, 0, 0, 0],
+      ),
+    };
+  };
+  const shadows = box.radius === undefined ? [make(0), make(1)] : [make(0)];
   item.traverse((part) => {
-    if (part instanceof Mesh && part.userData.noShadow !== true) solids.push(part);
+    if (part instanceof Mesh && !part.noShadow) part.shadows.push(...shadows);
   });
-  for (const solid of solids) {
-    for (const material of materials) {
-      const shadow = new Mesh(solid.geometry, material);
-      shadow.frustumCulled = false;
-      solid.add(shadow);
-    }
-  }
 }

@@ -1,17 +1,11 @@
-import {
-  GLSL3,
-  Mesh,
-  NearestFilter,
-  OrthographicCamera,
-  PlaneGeometry,
-  Scene,
-  ShaderMaterial,
-  Vector2,
-  WebGLRenderTarget,
-} from "three";
-import type { Camera, WebGLRenderer } from "three";
+import type { Renderer, Shader } from "./gl/renderer";
+import type { Camera } from "./gl/camera";
+import type { Scene } from "./gl/scene";
+import { plane } from "./gl/solids";
 
 const VERTEX = `
+layout(location = 0) in vec3 position;
+layout(location = 2) in vec2 uv;
 out vec2 vUv;
 void main() {
   vUv = uv;
@@ -21,7 +15,6 @@ void main() {
 /** Cuts every item out like a sticker: a white rim all the way round and one thin line outside it.
     Inside, a line of the darker colour runs wherever two parts meet. */
 const FRAGMENT = `
-precision highp float;
 uniform sampler2D uColor;
 uniform sampler2D uId;
 uniform vec2 uTexel;
@@ -96,58 +89,70 @@ void main() {
   oColor = vec4(result * alpha, alpha);
 }`;
 
+export const STICKER: Shader = { vertex: VERTEX, fragment: FRAGMENT };
+
+/** Covers the canvas. */
+const PAGE = plane(2, 2);
+
 /** Draws a scene twice at once, its colours and its part numbers, then the sticker lines on top. */
 export class StickerPass {
-  private readonly target: WebGLRenderTarget;
-  private readonly material: ShaderMaterial;
-  private readonly scene = new Scene();
-  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly renderer: Renderer;
+  private readonly dark: { readonly value: number };
+  private width = 4;
+  private height = 4;
+  private rim = 8;
+  private line = 1.4;
 
-  constructor(dark: { value: number }) {
-    this.target = new WebGLRenderTarget(4, 4, {
-      count: 2,
-      minFilter: NearestFilter,
-      magFilter: NearestFilter,
-    });
-    this.material = new ShaderMaterial({
-      glslVersion: GLSL3,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      premultipliedAlpha: true,
-      uniforms: {
-        uColor: { value: this.target.textures[0] },
-        uId: { value: this.target.textures[1] },
-        uTexel: { value: new Vector2(1, 1) },
-        uRim: { value: 8 },
-        uLine: { value: 1.4 },
-        uDark: dark,
-      },
-    });
-    this.scene.add(new Mesh(new PlaneGeometry(2, 2), this.material));
+  constructor(renderer: Renderer, dark: { readonly value: number }) {
+    this.renderer = renderer;
+    this.dark = dark;
   }
 
   /** The rim and the line are given in the canvas's own pixels. */
   resize(width: number, height: number, rim: number, line: number): void {
-    this.target.setSize(width, height);
-    this.material.uniforms.uTexel?.value.set(1 / width, 1 / height);
-    if (this.material.uniforms.uRim) this.material.uniforms.uRim.value = rim;
-    if (this.material.uniforms.uLine) this.material.uniforms.uLine.value = line;
+    this.width = width;
+    this.height = height;
+    this.rim = rim;
+    this.line = line;
   }
 
-  render(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
-    renderer.setRenderTarget(this.target);
-    renderer.clear();
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.clear();
-    renderer.render(this.scene, this.camera);
-  }
+  render(scene: Scene, camera: Camera): void {
+    const { renderer, width, height } = this;
+    const { gl, canvas } = renderer;
+    if (renderer.lost) return;
+    const target = renderer.sheet(width, height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT + gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    gl.activeTexture(gl.TEXTURE0);
+    scene.draw(renderer, camera);
 
-  dispose(): void {
-    this.target.dispose();
-    this.material.dispose();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    const { program, at } = renderer.program(STICKER);
+    gl.useProgram(program);
+    gl.uniform1i(at("uColor"), 0);
+    gl.uniform1i(at("uId"), 1);
+    gl.uniform2f(at("uTexel"), 1 / width, 1 / height);
+    gl.uniform1f(at("uRim"), this.rim);
+    gl.uniform1f(at("uLine"), this.line);
+    gl.uniform1f(at("uDark"), this.dark.value);
+    for (const [i, picture] of target.pictures.entries()) {
+      gl.activeTexture(i === 0 ? gl.TEXTURE0 : gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, picture);
+    }
+    gl.bindVertexArray(renderer.solid(PAGE));
+    gl.drawElements(gl.TRIANGLES, PAGE.corners.length, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(null);
+    // A picture that is still bound cannot be drawn on in the next frame.
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, null);
   }
 }
