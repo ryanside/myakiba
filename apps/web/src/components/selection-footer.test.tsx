@@ -105,7 +105,7 @@ function serveOrders() {
 }
 
 describe("the selection footer counts every selected row, not only the page's", () => {
-  test("on the Collection page, where Select all takes every match and not only the rows in the page", async () => {
+  test("on the Collection page", async () => {
     serveCollection();
     const user = await renderPage("/collection");
     await screen.findByText("co-00");
