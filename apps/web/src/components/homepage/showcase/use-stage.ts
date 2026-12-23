@@ -14,8 +14,13 @@ export type Stage = {
 };
 
 /** Text on the items is drawn on a canvas, which does not wait for the page's font. */
-async function fontReady(): Promise<void> {
-  await document.fonts.load('700 40px "Inter Variable"');
+export async function fontReady(weight: number): Promise<void> {
+  await document.fonts.load(`${weight} 40px "Inter Variable"`);
+}
+
+export async function loadModels() {
+  const { loadCast } = await import("./items/cast");
+  return loadCast();
 }
 
 /** Runs a stage while its canvas is on screen, and holds it still when motion is reduced. */
@@ -77,7 +82,7 @@ export function useStage<S extends Stage>(
 
     const start = async () => {
       try {
-        const [opened] = await Promise.all([open(canvas), fontReady()]);
+        const [opened] = await Promise.all([open(canvas), fontReady(700)]);
         if (!live) {
           opened.dispose();
           return;

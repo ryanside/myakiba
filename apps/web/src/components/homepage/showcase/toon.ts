@@ -100,6 +100,10 @@ void main() {
   dim = mix(dim, uNight.rgb * 0.62, night);
 #ifdef MAPPED
   vec4 map = texture(uMap, vUv);
+#ifdef CUT
+  if (map.a < 0.5) discard;
+  map.a = 1.0;
+#endif
   dim = mix(dim, map.rgb * (uShade / max(uColor, vec3(0.02))), map.a);
   base = mix(base, map.rgb, map.a);
 #endif
@@ -137,6 +141,8 @@ export type Finish = {
   /** Where the highlight starts, from 0 to 1. 2 leaves it out. */
   readonly gloss?: number;
   readonly map?: Texture;
+  /** Leaves out what is clear in the picture. */
+  readonly cut?: boolean;
   readonly shade?: string;
   readonly flat?: boolean;
   readonly bothSides?: boolean;
@@ -174,7 +180,10 @@ export class Painter {
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
       side: finish.bothSides === true ? DoubleSide : FrontSide,
-      defines: finish.map ? { MAPPED: "" } : {},
+      defines: {
+        ...(finish.map && { MAPPED: "" }),
+        ...(finish.cut === true && { CUT: "" }),
+      },
       uniforms: {
         uColor: { value: color },
         uShade: { value: finish.shade === undefined ? shadeOf(color) : ink(finish.shade) },

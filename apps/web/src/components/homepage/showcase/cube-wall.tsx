@@ -1,11 +1,11 @@
 import { useCallback } from "react";
-import type { PointerEvent } from "react";
+import type { PointerEvent, RefObject } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { CUBES } from "./cubes";
 import type { Arrangement, CubeName } from "./cubes";
 import type { ShowcaseWall } from "./wall";
-import { useStage } from "./use-stage";
+import { fontReady, loadModels, useStage } from "./use-stage";
 
 const cubeNamed = (name: string) => CUBES.find((cube) => cube.name === name);
 
@@ -15,6 +15,7 @@ export function CubeWall({
   focus,
   onFocus,
   hops,
+  leavesFor,
   className,
 }: {
   readonly plan: Arrangement;
@@ -22,21 +23,29 @@ export function CubeWall({
   readonly onFocus: (name: CubeName | null) => void;
   /** Items to make hop, taken off the list as they do. */
   readonly hops?: { current: CubeName[] };
+  /** What the wall uncovers: it has swung aside by the time this reaches the top of the window. */
+  readonly leavesFor?: RefObject<HTMLElement | null>;
   readonly className?: string;
 }) {
   const navigate = useNavigate();
   const open = useCallback(
     async (canvas: HTMLCanvasElement) => {
-      const [{ ShowcaseWall: Wall }] = await Promise.all([
+      const [{ ShowcaseWall: Wall }, cast] = await Promise.all([
         import("./wall"),
-        document.fonts.load('600 58px "Inter Variable"'),
+        loadModels(),
+        fontReady(600),
       ]);
-      return new Wall(canvas, plan);
+      return new Wall(canvas, plan, cast);
     },
     [plan],
   );
   const before = (wall: ShowcaseWall) => {
     wall.look(focus);
+    const uncovered = leavesFor?.current;
+    if (uncovered && window.innerWidth >= 1024) {
+      const top = uncovered.getBoundingClientRect().top;
+      wall.leave(window.scrollY / Math.max(1, top + window.scrollY - 72));
+    } else wall.leave(0);
     const hop = hops?.current.shift();
     if (hop !== undefined) wall.hop(hop);
   };
@@ -54,7 +63,11 @@ export function CubeWall({
     <canvas
       ref={canvasRef}
       aria-hidden
-      className={cn("block size-full", focus !== null && "cursor-pointer", className)}
+      className={cn(
+        "pointer-events-auto block size-full",
+        focus !== null && "cursor-pointer",
+        className,
+      )}
       onPointerMove={(event) => {
         if (event.pointerType === "mouse") onFocus(under(event));
       }}

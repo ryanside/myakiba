@@ -212,7 +212,10 @@ export function AddSentence({
     };
     void afterFonts();
     const observer = new ResizeObserver(measure);
-    if (copiesRef.current) observer.observe(copiesRef.current);
+    // The text can grow while the sentence stays as wide, so the words themselves are watched.
+    for (const part of copiesRef.current?.querySelectorAll("[data-figure], [data-place]") ?? []) {
+      observer.observe(part);
+    }
     return () => observer.disconnect();
   }, []);
 

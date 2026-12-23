@@ -61,15 +61,6 @@ export function strand(
   return geometry;
 }
 
-/** Full in the middle and pointed at the end, like a lock of hair. */
-export const lock =
-  (thick: number, start = 0.55) =>
-  (t: number): number =>
-    thick *
-    (t < 0.4
-      ? start + (1 - start) * Math.sin((t / 0.4) * (Math.PI / 2))
-      : Math.cos(((t - 0.4) / 0.6) * (Math.PI / 2)) ** 0.8);
-
 export function turned(profile: readonly (readonly [number, number])[], sides = 48): LatheGeometry {
   return new LatheGeometry(
     profile.map(([x, y]) => new Vector2(x, y)),

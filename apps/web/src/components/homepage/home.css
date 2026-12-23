@@ -25,63 +25,78 @@
   margin-inline: auto;
 }
 
-/* The words keep the left half. The wall takes the right, and a little more. */
+/* The words and the app keep the page's left edge. The wall stands in front of the app's right half
+   until the page is scrolled. */
 .home-hero {
   position: relative;
   display: flex;
   flex-direction: column;
-  overflow: clip;
   margin-top: -3.25rem;
 }
 
 .home-hero-words {
-  position: relative;
-  z-index: 1;
-  width: var(--home-frame);
-  margin-inline: auto;
   padding-top: 7rem;
-  pointer-events: none;
-
-  & > * {
-    pointer-events: auto;
-  }
 }
 
 .home-hero-wall {
-  height: 34rem;
+  order: 1;
+  height: 20rem;
   margin-top: 1.5rem;
+  /* The app covers the wall's foot. Beside it, the wall ends before the app's corner is passed. */
+  mask-image: linear-gradient(to top, transparent 1.5rem, #000 4.5rem);
+
+  & > div {
+    height: 100%;
+  }
+}
+
+@media (640px <= width < 1024px) {
+  .home-hero-wall {
+    height: 30rem;
+  }
+}
+
+.home-hero-app {
+  z-index: 1;
+  order: 2;
+  margin-top: -4.5rem;
 }
 
 @media (width >= 1024px) {
-  .home-hero {
-    height: max(100dvh, 42rem);
-    max-height: 76rem;
-  }
-
   .home-hero-words {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: space-between;
-    padding-top: clamp(6.5rem, 17vh, 11rem);
-    padding-bottom: clamp(2rem, 7vh, 5rem);
+    padding-top: clamp(6.25rem, 14vh, 10rem);
 
     & > * {
-      width: min(43%, 42rem);
+      max-width: min(43%, 42rem);
     }
   }
 
-  @media (width >= 1280px) {
-    .home-hero-words > * {
-      width: min(46%, 42rem);
-    }
+  .home-hero-app {
+    z-index: 0;
+    margin-top: clamp(2.25rem, 6vh, 4.5rem);
   }
 
   .home-hero-wall {
     position: absolute;
+    z-index: 1;
     inset: 0 0 0 44%;
     height: auto;
     margin: 0;
+    mask-image: none;
+    pointer-events: none;
+
+    & > div {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      overflow: clip;
+    }
+  }
+}
+
+@media (width >= 1280px) {
+  .home-hero-words > * {
+    max-width: min(46%, 42rem);
   }
 }
 

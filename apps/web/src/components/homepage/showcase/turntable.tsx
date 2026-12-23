@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { CHAPTERS } from "@/components/homepage/chapters";
 import type { Chapter } from "@/components/homepage/chapters";
 import type { Pedestal } from "./pedestal";
-import { useStage } from "./use-stage";
+import { loadModels, useStage } from "./use-stage";
 
 type Reading = { readonly chapter: Chapter; readonly progress: number };
 
@@ -20,8 +20,8 @@ function reading(): Reading {
 }
 
 const open = async (canvas: HTMLCanvasElement) => {
-  const { Pedestal: Table } = await import("./pedestal");
-  return new Table(canvas);
+  const [{ Pedestal: Table }, cast] = await Promise.all([import("./pedestal"), loadModels()]);
+  return new Table(canvas, cast);
 };
 
 /** Stays beside the page: the current chapter's item, painted as it is read, and the way around. */

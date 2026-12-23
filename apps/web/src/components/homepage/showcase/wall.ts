@@ -17,6 +17,7 @@ import { StickerPass } from "./composite";
 import { CUBES, SHELF } from "./cubes";
 import type { Arrangement, Cube, CubeName } from "./cubes";
 import { FONT, Outline, drawn, plate, roundedRect } from "./geometry";
+import type { Cast } from "./items/cast";
 import { Painter, castShadows, ink, makeCoat, shadeOf } from "./toon";
 import type { Coat } from "./toon";
 
@@ -84,11 +85,16 @@ export class ShowcaseWall {
   private readonly lean = new Vector2(0, 0);
   private readonly home = new Vector2(0, 0);
   private arrival = 0;
+  private gone = 0;
+  /** It has swung all the way out and the canvas is clear. */
+  private empty = false;
   private focus: string | null = null;
   private readonly plan: Arrangement;
+  private readonly cast: Cast;
   still = false;
 
-  constructor(canvas: HTMLCanvasElement, plan: Arrangement) {
+  constructor(canvas: HTMLCanvasElement, plan: Arrangement, cast: Cast) {
+    this.cast = cast;
     this.plan = plan;
     this.renderer = new WebGLRenderer({
       canvas,
@@ -194,8 +200,8 @@ export class ShowcaseWall {
       top.rotation.x = Math.PI / 2;
       top.position.set(0, h + 0.014, 0);
 
-      const paint = new Painter(coat, i + 2, 0.5);
-      const item = cube.make(paint);
+      const paint = new Painter(coat, i + 2, 1.1);
+      const item = cube.make(paint, this.cast);
       item.scale.setScalar(cube.scale);
       const stand = new Group();
       stand.position.z = 0.02;
@@ -259,11 +265,13 @@ export class ShowcaseWall {
     this.camera.position.set(0, 0, tall / 2 / Math.tan((this.camera.fov * Math.PI) / 360));
     this.camera.updateProjectionMatrix();
     const wide = cols * STEP;
+    // A short window looks at the figure's cube.
+    const level = tall < 3 ? -0.42 : -0.1;
     this.home.set(
       shelf
         ? Math.min(0, across / 2 - wide / 2 - 0.32)
         : Math.max(0.42 - across / 2 + (cols * STEP) / 2, across / 2 - (cols * STEP) / 2 + 0.32),
-      shelf ? 0.02 : -0.1,
+      shelf ? 0.02 : level,
     );
   }
 
@@ -281,6 +289,12 @@ export class ShowcaseWall {
     this.focus = name;
   }
 
+  /** Swings the wall out to the right, from 0 to 1. */
+  leave(part: number): void {
+    this.gone = Math.min(1, Math.max(0, part));
+    this.renderer.domElement.style.pointerEvents = this.gone > 0.4 ? "none" : "";
+  }
+
   /** An item hops when something is added to its part of the app. */
   hop(name: CubeName): void {
     const booth = this.booths.find(({ cube }) => cube.name === name);
@@ -295,6 +309,8 @@ export class ShowcaseWall {
   frame(seconds: number, moment: number): void {
     this.lean.x = ease(this.lean.x, this.pointer.x, seconds, 5);
     this.lean.y = ease(this.lean.y, this.pointer.y, seconds, 5);
+    if (this.gone === 1 && this.empty) return;
+    this.empty = this.gone === 1;
     this.arrival = this.still ? 1 : ease(this.arrival, 1, seconds, 3.2);
     const away = 1 - this.arrival;
     this.rig.rotation.order = "ZXY";
@@ -302,10 +318,15 @@ export class ShowcaseWall {
       this.rig.position.set(this.home.x, this.home.y, 0);
       this.rig.rotation.set(0.2 - this.lean.y * 0.02, this.lean.x * 0.07, 0);
     } else {
-      this.rig.position.set(this.home.x + away * 0.5, this.home.y - away * 0.9, 0);
+      const out = this.gone ** 1.5;
+      this.rig.position.set(
+        this.home.x + away * 0.5 + out * 5.6,
+        this.home.y - away * 0.9 + out * 0.5,
+        0,
+      );
       this.rig.rotation.set(
         0.26 - this.lean.y * 0.035,
-        0.42 + this.lean.x * 0.06 + away * 0.3,
+        0.42 + this.lean.x * 0.06 + away * 0.3 + out * 0.5,
         0.1 + away * 0.08,
       );
     }

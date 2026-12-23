@@ -7,7 +7,7 @@ import { Expenses } from "@/components/homepage/expenses";
 import FAQsSection from "@/components/homepage/faqs";
 import { HomeFooter } from "@/components/homepage/footer";
 import { HomeHeader } from "@/components/homepage/header";
-import { DashboardWindow, Hero } from "@/components/homepage/hero";
+import { Hero } from "@/components/homepage/hero";
 import { HowItWorks } from "@/components/homepage/how-it-works";
 import { More } from "@/components/homepage/more";
 import { Orders } from "@/components/homepage/orders";
@@ -25,7 +25,6 @@ function HomeComponent() {
       <HomeHeader />
       <main>
         <Hero />
-        <DashboardWindow />
         <div className="home-frame home-work">
           <div className="min-w-0">
             <HowItWorks />

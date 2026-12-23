@@ -12,6 +12,7 @@ import { StickerPass } from "./composite";
 import { CUBES } from "./cubes";
 import type { CubeName } from "./cubes";
 import { turned } from "./geometry";
+import type { Cast } from "./items/cast";
 import { Painter, castShadows, ink, makeCoat } from "./toon";
 import type { Coat } from "./toon";
 
@@ -32,11 +33,13 @@ export class Pedestal {
   private readonly table = new Group();
   private readonly pieces: Piece[] = [];
   private readonly pointer = new Vector2(0, 0);
+  private readonly cast: Cast;
   private shown: CubeName | null = null;
   private progress = 0;
   still = false;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, cast: Cast) {
+    this.cast = cast;
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false });
     this.renderer.setClearColor(0, 0);
     this.renderer.autoClear = false;
@@ -98,7 +101,7 @@ export class Pedestal {
     if (!cube) return;
     const coat = makeCoat(this.dark);
     coat.paint.value = 0;
-    const item = cube.make(new Painter(coat, index + 2, 0.5));
+    const item = cube.make(new Painter(coat, index + 2, 0.5), this.cast);
     const size = new Box3().setFromObject(item).getSize(new Vector3());
     const scale = Math.min(ROOM / size.y, 1.42 / Math.max(size.x, size.z));
     item.scale.setScalar(scale);

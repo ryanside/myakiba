@@ -1,9 +1,9 @@
 import type { Group } from "three";
-import { makeFigure } from "./items/figure";
+import type { Cast } from "./items/cast";
+import { makeFigure, makePlush } from "./items/figure";
 import {
   makeBlindBox,
   makeBooks,
-  makeBunny,
   makeCalendar,
   makeKeycaps,
   makeParcels,
@@ -21,7 +21,7 @@ export type Cube = {
   readonly wide: number;
   readonly tall: number;
   readonly back: string;
-  readonly make: (paint: Painter) => Group;
+  readonly make: (paint: Painter, cast: Cast) => Group;
   /** Stays unpainted: the one still on its way. */
   readonly prototype?: boolean;
   readonly scale: number;
@@ -29,7 +29,7 @@ export type Cube = {
 
 export const CUBES = [
   { name: "Search", href: "#more", wide: 1, tall: 1, back: "#ff7a1a", make: makeKeycaps, scale: 1 },
-  { name: "Wishlist", href: "#more", wide: 1, tall: 1, back: "#ff3f8e", make: makeBunny, scale: 1 },
+  { name: "Wishlist", href: "#more", wide: 1, tall: 1, back: "#8a3dff", make: makePlush, scale: 1 },
   { name: "Lists", href: "#more", wide: 1, tall: 1, back: "#a4e21a", make: makeBooks, scale: 1 },
   {
     name: "Collection",
@@ -38,7 +38,7 @@ export const CUBES = [
     tall: 2,
     back: "#19a7ff",
     make: makeFigure,
-    scale: 1.05,
+    scale: 1,
   },
   {
     name: "Orders",
@@ -81,7 +81,7 @@ export const CUBES = [
     href: "#how-it-works",
     wide: 1,
     tall: 1,
-    back: "#8a3dff",
+    back: "#ff3f8e",
     make: makePuzzle,
     scale: 1.1,
   },
@@ -123,12 +123,12 @@ export const WALL: Arrangement = {
   rows: 5,
   places: {
     Search: [0, 0],
-    Wishlist: [1, 0],
+    Expenses: [1, 0],
     Lists: [2, 0],
     Collection: [0, 1],
     Orders: [1, 1],
-    Releases: [1, 2],
-    Expenses: [2, 2],
+    Wishlist: [1, 2],
+    Releases: [2, 2],
     Analytics: [0, 3],
     "How it works": [0, 4],
     Questions: [1, 4],

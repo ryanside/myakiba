@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { FONT, Outline, drawn, plate, roundedRect, starOutline, strand, turned } from "../geometry";
 import type { Spot } from "../geometry";
 import type { Painter } from "../toon";
+import type { Cast } from "./cast";
+import { makeFigureBox } from "./figure-box";
 
 function put(parent: Group, mesh: Mesh, at: Spot = [0, 0, 0], turn: Spot = [0, 0, 0]): Mesh {
   mesh.position.set(...at);
@@ -66,7 +68,7 @@ function barcode(pen: CanvasRenderingContext2D, x: number, y: number, w: number,
   });
 }
 
-export function makeParcels(paint: Painter): Group {
+export function makeParcels(paint: Painter, cast: Cast): Group {
   const group = new Group();
   const big = carton(paint, 0.94, 0.52, 0.52, "#d99a55", "#fff3d6");
   big.rotation.y = 0.14;
@@ -124,40 +126,9 @@ export function makeParcels(paint: Painter): Group {
   small.name = "lid";
   group.add(small);
 
-  const tall = new Group();
+  const tall = makeFigureBox(paint, cast);
   tall.position.set(0.55, 0, 0.02);
   tall.rotation.y = -0.2;
-  put(tall, paint.mesh(slab(0.4, 0.62, 0.32, 0.016), "#ffffff"), [0, 0.31, 0]);
-  put(
-    tall,
-    sheet(paint, 0.33, 0.46, "#ff4fa0", (pen, w, h) => {
-      pen.fillStyle = "#1fa2ff";
-      pen.fillRect(0, 0, w, h);
-      pen.fillStyle = "#ffd21f";
-      pen.beginPath();
-      pen.moveTo(0, h);
-      pen.lineTo(w, h * 0.42);
-      pen.lineTo(w, h);
-      pen.fill();
-      pen.fillStyle = "#ffffff";
-      pen.beginPath();
-      pen.arc(w / 2, h * 0.36, w * 0.24, 0, Math.PI * 2);
-      pen.fill();
-      pen.beginPath();
-      pen.ellipse(w / 2, h * 0.88, w * 0.34, h * 0.32, 0, 0, Math.PI * 2);
-      pen.fill();
-      pen.beginPath();
-      pen.ellipse(w * 0.33, h * 0.14, w * 0.07, h * 0.13, -0.2, 0, Math.PI * 2);
-      pen.ellipse(w * 0.67, h * 0.14, w * 0.07, h * 0.13, 0.2, 0, Math.PI * 2);
-      pen.fill();
-      pen.fillStyle = "#16181d";
-      pen.beginPath();
-      pen.arc(w * 0.42, h * 0.36, 14, 0, Math.PI * 2);
-      pen.arc(w * 0.58, h * 0.36, 14, 0, Math.PI * 2);
-      pen.fill();
-    }),
-    [0, 0.33, 0.164],
-  );
   group.add(tall);
   return group;
 }
@@ -453,133 +424,6 @@ export function makePodium(paint: Painter): Group {
   rose.position.set(0.51, 0.19, 0);
   rose.name = "third";
   group.add(rose);
-  return group;
-}
-
-export function makeBunny(paint: Painter): Group {
-  const group = new Group();
-  const FUR = "#ffffff";
-  const SHADE = "#cfd3f2";
-  const turn = new Group();
-  turn.rotation.y = -0.22;
-  group.add(turn);
-  const body = put(
-    turn,
-    paint.mesh(new SphereGeometry(0.2, 40, 30), FUR, { shade: SHADE }),
-    [0, 0.19, -0.02],
-  );
-  body.scale.set(1, 0.95, 0.9);
-  for (const side of [-1, 1]) {
-    const foot = put(turn, paint.mesh(new SphereGeometry(0.085, 28, 20), FUR, { shade: SHADE }), [
-      side * 0.13,
-      0.075,
-      0.17,
-    ]);
-    foot.scale.set(0.9, 0.85, 1.15);
-    const pad = put(turn, paint.mesh(new SphereGeometry(0.04, 20, 14), "#ff8fb8"), [
-      side * 0.135,
-      0.08,
-      0.252,
-    ]);
-    pad.scale.set(1, 1, 0.4);
-    put(
-      turn,
-      paint.mesh(
-        strand(
-          [
-            [side * 0.15, 0.27, 0.03],
-            [side * 0.21, 0.2, 0.09],
-            [side * 0.17, 0.15, 0.16],
-          ],
-          (t) => 0.05 + 0.012 * t,
-        ),
-        FUR,
-        { shade: SHADE },
-      ),
-    );
-    const ear = new Group();
-    ear.name = side < 0 ? "ear-left" : "ear-right";
-    ear.position.set(side * 0.09, 0.6, -0.01);
-    turn.add(ear);
-    const bent = side > 0;
-    const line: readonly Spot[] = bent
-      ? [
-          [0, 0, 0],
-          [0.04, 0.12, 0],
-          [0.1, 0.17, 0.03],
-          [0.17, 0.09, 0.07],
-        ]
-      : [
-          [0, 0, 0],
-          [-0.03, 0.12, 0],
-          [-0.045, 0.21, 0],
-          [-0.05, 0.27, 0],
-        ];
-    put(
-      ear,
-      paint.mesh(
-        strand(
-          line,
-          (t) => 0.056 * (0.8 + 0.2 * Math.sin(t * Math.PI)) * Math.sqrt(Math.max(0, 1 - t ** 5)),
-          { flat: 0.62 },
-        ),
-        FUR,
-        { shade: SHADE },
-      ),
-    );
-    if (!bent)
-      put(
-        ear,
-        paint.mesh(
-          strand(
-            line.slice(0, 3).map(([x, y, z]): Spot => [x, y * 0.86 + 0.03, z + 0.03]),
-            (t) => 0.034 * Math.sin((0.12 + t * 0.8) * Math.PI),
-            { flat: 0.5 },
-          ),
-          "#ff8fb8",
-        ),
-      );
-  }
-  const head = put(
-    turn,
-    paint.mesh(new SphereGeometry(0.215, 44, 32), FUR, { shade: SHADE }),
-    [0, 0.47, 0.02],
-  );
-  head.scale.set(1.06, 0.9, 0.92);
-  for (const side of [-1, 1]) {
-    const eye = put(
-      turn,
-      paint.mesh(new SphereGeometry(0.024, 18, 14), "#16181d", { gloss: 0.9 }),
-      [side * 0.085, 0.475, 0.208],
-    );
-    eye.scale.set(1, 1.2, 0.5);
-    const cheek = put(
-      turn,
-      paint.mesh(new SphereGeometry(0.03, 18, 12), "#ffb0cb", { flat: true }),
-      [side * 0.14, 0.425, 0.186],
-    );
-    cheek.scale.set(1, 0.62, 0.4);
-  }
-  put(turn, paint.mesh(new SphereGeometry(0.017, 14, 10), "#ff4f8d"), [0, 0.445, 0.22]);
-  const RIBBON = "#e8262a";
-  for (const side of [-1, 1]) {
-    put(
-      turn,
-      paint.mesh(
-        strand(
-          [
-            [0, 0.3, 0.2],
-            [side * 0.06, 0.325, 0.215],
-            [side * 0.115, 0.305, 0.19],
-          ],
-          (t) => 0.014 + 0.032 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.75),
-          { flat: 0.6 },
-        ),
-        RIBBON,
-      ),
-    );
-  }
-  put(turn, paint.mesh(new SphereGeometry(0.026, 16, 12), RIBBON), [0, 0.3, 0.212]);
   return group;
 }
 
