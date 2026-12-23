@@ -49,24 +49,38 @@ export const VIEW_PREFERENCES = {
   },
 } as const;
 
+type ViewPreference<M extends string> = {
+  readonly key: string;
+  readonly fallback: NoInfer<M>;
+  readonly phoneFallback?: NoInfer<M>;
+  readonly schema: z.ZodType<M>;
+};
+
+function useDefaultView<M extends string>({
+  fallback,
+  phoneFallback = fallback,
+}: ViewPreference<M>): M {
+  return useIsMobile() ? phoneFallback : fallback;
+}
+
 /**
  * The view a page opens in: the one saved, or its default for this screen when none is saved or
  * the page doesn't know it. The default holds until the page opens again, so turning a phone never
  * swaps the view under an open edit.
  */
-export function useViewPreference<M extends string>({
-  key,
-  fallback,
-  phoneFallback = fallback,
-  schema,
-}: {
-  readonly key: string;
-  readonly fallback: NoInfer<M>;
-  readonly phoneFallback?: NoInfer<M>;
-  readonly schema: z.ZodType<M>;
-}) {
-  const isPhone = useIsMobile();
-  return useLocalStorage(key, isPhone ? phoneFallback : fallback, schema);
+export function useViewPreference<M extends string>(preference: ViewPreference<M>) {
+  return useLocalStorage(preference.key, useDefaultView(preference), preference.schema);
+}
+
+/** The view a page would open in now, for Settings. Its default follows the window's width. */
+export function useNextView<M extends string>(preference: ViewPreference<M>) {
+  const defaultView = useDefaultView(preference);
+  const [saved, setView] = useLocalStorage<M | null>(
+    preference.key,
+    null,
+    preference.schema.nullable(),
+  );
+  return [saved ?? defaultView, setView] as const;
 }
 
 /** Where each table keeps the columns the user hid, moved, resized or pinned. */

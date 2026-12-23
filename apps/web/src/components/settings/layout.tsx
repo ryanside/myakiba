@@ -6,8 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { VIEW_OPTIONS } from "@/components/ui/view-toggle";
 import type { ViewMode } from "@/components/ui/view-toggle";
 import { removeLocalStorage, useHasLocalStorage } from "@/hooks/use-local-storage";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
+import { TABLE_LAYOUTS, VIEW_PREFERENCES, useNextView } from "@/lib/layout-preferences";
 import { SettingsGroup } from "./settings-group";
 import { SETTINGS } from "./settings-registry";
 import type { SettingId } from "./settings-registry";
@@ -31,14 +30,11 @@ const TABLE_ROWS = [
 ] as const satisfies readonly { readonly setting: SettingId; readonly keys: readonly string[] }[];
 
 export function Layout() {
-  const isPhone = useIsMobile();
-
   return (
     <>
       <SettingsGroup title="Default views">
         {VIEW_ROWS.map((row) => (
-          // A new key reads the default again, since a page opened now would use the new width.
-          <ViewRow key={`${row.setting}:${isPhone}`} {...row} />
+          <ViewRow key={row.setting} {...row} />
         ))}
       </SettingsGroup>
       <SettingsGroup title="Tables">
@@ -52,7 +48,7 @@ export function Layout() {
 
 function ViewRow({ setting, page }: (typeof VIEW_ROWS)[number]) {
   const { modes } = VIEW_PREFERENCES[page];
-  const [view, setView] = useViewPreference<ViewMode>(VIEW_PREFERENCES[page]);
+  const [view, setView] = useNextView<ViewMode>(VIEW_PREFERENCES[page]);
 
   return (
     <SettingsRow setting={setting}>
