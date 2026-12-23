@@ -1,6 +1,7 @@
 import { PLASTICS } from "../backdrop/capsules/palette";
 import type { Ink, Paper } from "../backdrop/capsules/palette";
-import { facing, toneAt } from "../backdrop/capsules/surface";
+import { toneAt } from "../backdrop/capsules/shade";
+import { facing } from "../backdrop/capsules/sprite";
 import type { Sprite } from "../backdrop/capsules/surface";
 
 const RIDGES = 14;

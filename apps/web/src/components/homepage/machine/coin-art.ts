@@ -1,6 +1,8 @@
 import { ink } from "../backdrop/capsules/palette";
 import type { Paper } from "../backdrop/capsules/palette";
-import { dot, facing, makeSprite, stamp, toneAt } from "../backdrop/capsules/surface";
+import { toneAt } from "../backdrop/capsules/shade";
+import { facing } from "../backdrop/capsules/sprite";
+import { dot, makeSprite, stamp } from "../backdrop/capsules/surface";
 import type { Sprite } from "../backdrop/capsules/surface";
 
 /** Brass, as a five-yen coin is. */

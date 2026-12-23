@@ -1,5 +1,7 @@
 import { effectNow } from "../../effect/settle";
-import type { Ink, Paper, Plastic } from "./palette";
+import type { Field } from "../../effect/settle";
+import type { Paper, Plastic } from "./palette";
+import { blocky, rampOf, rungAt } from "./shade";
 import { TOYS, TOY_SIZE } from "./toys";
 
 /** How one capsule looks, whichever way it has rolled. Lengths are canvas pixels. */
@@ -11,21 +13,62 @@ export type Look = {
   readonly lean: number;
 };
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
-
-/** Where a tone gives way to the next at a pixel, from just over 0 to just under 1. */
-export function threshold(x: number, y: number): number {
-  return effectNow() === "dither" ? ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16 : 0.5;
-}
-
-export const LIGHT = { x: -0.5, y: -0.68, z: 0.536 } as const;
+const LIGHT = { x: -0.5, y: -0.68, z: 0.536 } as const;
 
 /** The square a capsule of this radius is painted in, with room for its lip. */
 export const spriteSize = (radius: number) => radius * 2 + 4;
 
-function tone<T extends Ink>(tones: readonly T[], level: number, dither: number): Ink {
-  const step = Math.floor(level * (tones.length - 1) + dither);
-  return tones[Math.min(tones.length - 1, Math.max(0, step))] ?? 0;
+/** How squarely a surface that leans this way faces the light, from -1 to 1. */
+export function facing(nx: number, ny: number): number {
+  const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+  return nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z;
+}
+
+/** The light on a ball at every dot of its square: on its near side, inside its far side, and in
+    its clear half. */
+type Shading = {
+  readonly near: Uint8Array;
+  readonly far: Uint8Array;
+  readonly glass: Uint8Array;
+};
+
+const shadings = new Map<string, Shading>();
+/** From this radius on, a ball has room for the zoom's wider blocks. */
+const BIG = 16;
+
+/** The light stays put as a ball rolls, so it is worked out once for each size. */
+function shadingOf(radius: number): Shading {
+  const key = `${effectNow()} ${radius}`;
+  const known = shadings.get(key);
+  if (known) return known;
+  const size = spriteSize(radius);
+  const ball = radius - 0.4;
+  // Moves the ball's middle to a corner of the effect's grid, so that its blocks lie evenly on it.
+  const shift = 32 - size / 2;
+  const widest = radius < BIG ? 2 : 4;
+  const spread = (tones: number, light: (nx: number, ny: number) => number) => {
+    const field: Field = (x, y) => {
+      const nx = (x + 0.5 - 32) / ball;
+      const ny = (y + 0.5 - 32) / ball;
+      const out = Math.max(1, Math.hypot(nx, ny));
+      return light(nx / out, ny / out);
+    };
+    return Uint8Array.from({ length: size * size }, (_, at) => {
+      const x = (at % size) + shift;
+      const y = Math.floor(at / size) + shift;
+      return rungAt(blocky(field, x, y, widest), x, y, tones - 1);
+    });
+  };
+  const made: Shading = {
+    near: spread(4, (nx, ny) => {
+      const bounce = Math.max(0, nx * 0.6 + ny * 0.7 - 0.62) * 0.7;
+      return 0.3 + 0.62 * Math.max(-0.35, facing(nx, ny)) + bounce;
+    }),
+    far: spread(4, (nx, ny) => 0.42 - 0.4 * facing(nx, ny)),
+    glass: spread(3, (nx, ny) => 0.1 + Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * 1.05),
+  };
+  shadings.set(key, made);
+  return made;
 }
 
 function toyMark(toy: number, radius: number, along: number, across: number): string {
@@ -52,6 +95,9 @@ export function paintCapsule(
 ): void {
   const { radius, plastic, lean } = look;
   const { tones } = plastic;
+  const shading = shadingOf(radius);
+  const ramp = rampOf(tones);
+  const glass = rampOf(paper.glass);
   const size = spriteSize(radius);
   const middle = size / 2;
   const ball = radius - 0.4;
@@ -89,8 +135,6 @@ export function paintCapsule(
       const across = -dx * upY + dy * upX;
       const near = along * flat + nz * ball * deep;
       const far = along * flat - nz * ball * deep;
-      const dither = threshold(x, y);
-      const facing = nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z;
       const mark =
         near < lip || half !== undefined ? "." : toyMark(look.toy, radius, along, across);
       const edge = !(covers(x - 1, y) && covers(x + 1, y) && covers(x, y - 1) && covers(x, y + 1));
@@ -98,21 +142,19 @@ export function paintCapsule(
       if (edge) {
         out[at] = near < lip || half === "cup" ? paper.outline : paper.glassOutline;
       } else if (near < -1) {
-        const bounce = Math.max(0, nx * 0.6 + ny * 0.7 - 0.62) * 0.7;
-        const lit = 0.3 + 0.62 * Math.max(-0.35, facing) + bounce;
-        out[at] = tone(tones, lit, dither);
+        out[at] = ramp[shading.near[at] ?? 0] ?? 0;
       } else if (near < 0) {
         out[at] = tones[0];
       } else if (near < lip) {
-        out[at] = facing > 0.1 ? tones[3] : tones[2];
+        out[at] = facing(nx, ny) > 0.1 ? tones[3] : tones[2];
       } else if (mark !== ".") {
         out[at] = mark === "o" ? paper.glint : plastic.toy;
       } else if (far < 0 && half !== "dome") {
-        out[at] = tone(tones, 0.42 - 0.4 * facing, dither);
+        out[at] = ramp[shading.far[at] ?? 0] ?? 0;
       } else if (far < 1.1 && half !== "dome") {
         out[at] = tones[2];
       } else {
-        out[at] = tone(paper.glass, 0.1 + nz * 1.05, dither);
+        out[at] = glass[shading.glass[at] ?? 0] ?? 0;
       }
 
       if (!edge && isGlint(nx, ny, radius)) out[at] = paper.glint;

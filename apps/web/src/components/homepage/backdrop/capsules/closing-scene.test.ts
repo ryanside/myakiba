@@ -12,6 +12,7 @@ const DESKTOP: Layout = {
     { left: 293, top: 129, right: 426, bottom: 149 },
   ],
   hatch: 137,
+  stand: null,
 };
 const PHONE: Layout = {
   ...DESKTOP,

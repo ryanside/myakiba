@@ -2,7 +2,10 @@ import { PLASTICS, ink } from "../backdrop/capsules/palette";
 import type { Ink, Theme } from "../backdrop/capsules/palette";
 import type { Box } from "../backdrop/capsules/scene";
 import { effectNow } from "../effect/settle";
-import { dot, facing, makeSprite, toneAt } from "../backdrop/capsules/surface";
+import type { Field } from "../effect/settle";
+import { blocky, toneAt } from "../backdrop/capsules/shade";
+import { facing } from "../backdrop/capsules/sprite";
+import { dot, makeSprite } from "../backdrop/capsules/surface";
 import type { Sprite } from "../backdrop/capsules/surface";
 import type { Plan } from "./plan";
 
@@ -15,6 +18,8 @@ type Stuff = {
   /** The back wall behind the capsules. */
   readonly wall: Tones;
   readonly sheen: Ink;
+  /** How much darker it is where no light falls on it. */
+  readonly unlit: number;
 };
 
 const STUFF = {
@@ -23,12 +28,14 @@ const STUFF = {
     line: ink("141414"),
     wall: [ink("8f8f92"), ink("b9b9bb"), ink("d8d8d9"), ink("efefef")],
     sheen: ink("ffffff"),
+    unlit: 0.24,
   },
   dark: {
     shell: [ink("4c4c4f"), ink("8b8b8e"), ink("d4d4d3"), ink("f6f6f4")],
     line: ink("050505"),
     wall: [ink("0b0b0b"), ink("171717"), ink("2a2a2a"), ink("444444")],
     sheen: ink("8a8a8a"),
+    unlit: 0.34,
   },
 } as const satisfies Record<Theme, Stuff>;
 
@@ -66,10 +73,15 @@ type Moulding = {
   /** How wide its rounded edge is. A negative one sinks into the machine. */
   readonly bevel?: number;
   readonly level?: number;
+  /** The light that falls on it, from 0 to 1, when that is not even. */
+  readonly light?: Field;
+  readonly unlit?: number;
 };
 
+const EVEN: Field = () => 1;
+
 function mould(to: Sprite, area: Box, { tones, line, ...edge }: Moulding): void {
-  const { top = 3, bottom = 3, bevel = 3, level = FLAT } = edge;
+  const { top = 3, bottom = 3, bevel = 3, level = FLAT, light = EVEN, unlit = 0 } = edge;
   const half = (area.right - area.left) / 2;
   for (let y = area.top; y < area.bottom; y++) {
     for (let x = area.left; x < area.right; x++) {
@@ -82,7 +94,8 @@ function mould(to: Sprite, area: Box, { tones, line, ...edge }: Moulding): void 
       const lean = Math.max(0, 1 - (depth - 1) / Math.abs(bevel)) * 0.85 * Math.sign(bevel);
       const across = (x + 0.5 - area.left) / half - 1;
       const turn = facing(nx * lean, ny * lean) - facing(0, 0);
-      dot(to, x, y, toneAt(tones, level + 0.75 * turn - 0.1 * Math.max(0, across) ** 3, x, y));
+      const lit = level - unlit * (1 - blocky(light, x, y, 8)) - 0.1 * Math.max(0, across) ** 3;
+      dot(to, x, y, toneAt(tones, lit + 0.75 * turn, x, y));
     }
   }
 }
@@ -110,22 +123,25 @@ export function paintBack(plan: Plan, theme: Theme): Sprite {
   const back = makeSprite(plan.width, plan.height);
   const { wall } = STUFF[theme];
   const { glass, chute } = plan;
-  for (let y = glass.top; y < glass.bottom; y++) {
-    for (let x = glass.left; x < glass.right; x++) {
-      const down = (y - glass.top) / (glass.bottom - glass.top);
-      const across = (x - glass.left) / (glass.right - glass.left);
-      const lit =
-        0.86 - 0.5 * down - 0.25 * Math.abs(across - 0.4) - (y - glass.top < 7 ? 0.35 : 0);
-      dot(back, x, y, toneAt(wall, lit, x, y));
+  const fill = (area: Box, tones: Tones, light: Field) => {
+    for (let y = area.top; y < area.bottom; y++) {
+      for (let x = area.left; x < area.right; x++) {
+        dot(back, x, y, toneAt(tones, blocky(light, x, y, 8), x, y));
+      }
     }
-  }
-  for (let y = chute.top; y < chute.bottom; y++) {
-    for (let x = chute.left; x < chute.right; x++) {
-      const down = (y - chute.top) / (chute.bottom - chute.top);
-      const out = Math.abs((x + 0.5 - chute.left) / (chute.right - chute.left) - 0.5) * 2;
-      dot(back, x, y, toneAt(DARK, down > 0.78 ? 0.62 - out * 0.3 : 0.34 * down, x, y));
-    }
-  }
+  };
+  // A lamp behind the hood shines down the window's wall.
+  fill(glass, wall, (x, y) => {
+    const down = (y - glass.top) / (glass.bottom - glass.top);
+    const across = (x - glass.left) / (glass.right - glass.left);
+    return 1 - 0.8 * down - 0.5 * Math.abs(across - 0.45);
+  });
+  // The room lights the chute's floor, and less of it the higher up its back.
+  fill(chute, DARK, (x, y) => {
+    const up = (chute.bottom - y) / (chute.bottom - chute.top);
+    const out = (x + 0.5 - (chute.left + chute.right) / 2) / (chute.right - chute.left);
+    return 1.15 - Math.hypot(up * 1.25, out * 1.1);
+  });
   return back;
 }
 
@@ -163,7 +179,23 @@ export function paintFront(plan: Plan, theme: Theme): Sprite {
   const { shell, line } = stuff;
   const { hood, sign, body, glass, slot, dial, chute, refund, foot } = plan;
 
-  mould(front, body, { tones: shell, line, top: 2, bottom: 2, bevel: 5 });
+  // It comes from the upper left, and the crank stands in its way.
+  const falling: Field = (x, y) => {
+    const across = (x - body.left) / (body.right - body.left);
+    const down = (y - glass.bottom) / (body.bottom - glass.bottom);
+    const behind = Math.hypot(x - dial.x - 9, y - dial.y - 11) - dial.radius;
+    const lit = Math.min(1.5 - 1.2 * across - 0.65 * down, 0.15 + Math.max(0, behind) / 24);
+    return Math.max(0, Math.min(1, lit));
+  };
+  mould(front, body, {
+    tones: shell,
+    line,
+    top: 2,
+    bottom: 2,
+    bevel: 5,
+    light: falling,
+    unlit: stuff.unlit,
+  });
   mould(front, grown(glass, 2), { tones: shell, line, top: 3, bottom: GLASS_ROUND + 2, bevel: 2 });
   cut(front, glass, 1, GLASS_ROUND);
   shine(front, glass, stuff.sheen);

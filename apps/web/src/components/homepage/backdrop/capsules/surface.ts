@@ -1,6 +1,6 @@
 import { Finisher } from "../../effect/finisher";
 import { PIXEL } from "./scene";
-import { LIGHT, paintCapsule, spriteSize, threshold } from "./sprite";
+import { paintCapsule, spriteSize } from "./sprite";
 import type { Half, Look } from "./sprite";
 import type { Ink, Paper } from "./palette";
 
@@ -55,18 +55,6 @@ export function stamp(to: Sprite, from: Sprite, x: number, y: number, scale = 1,
       if (colour !== 0) dot(to, left + column, top + row, colour);
     }
   }
-}
-
-/** The tone, darkest first, that a brightness from 0 to 1 dithers to at a pixel. */
-export function toneAt(tones: readonly Ink[], level: number, x: number, y: number): Ink {
-  const step = Math.floor(level * (tones.length - 1) + threshold(x, y));
-  return tones[Math.min(tones.length - 1, Math.max(0, step))] ?? 0;
-}
-
-/** How squarely a surface that leans this way faces the light, from -1 to 1. */
-export function facing(nx: number, ny: number): number {
-  const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-  return nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z;
 }
 
 type Pose = { readonly x: number; readonly y: number; readonly angle: number };
