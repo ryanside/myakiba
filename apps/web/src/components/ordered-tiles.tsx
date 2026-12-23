@@ -4,14 +4,12 @@ import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { useReadAhead, useRow } from "@/data/ordered-list";
 import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
+import { useMasonryTiles } from "@/hooks/use-masonry-tiles";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
-import { cn } from "@/lib/utils";
+import { Masonry } from "@/lib/masonry";
 
-/** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. A taller block mounts too many tiles in one frame. */
-const MASONRY_COLUMN = 3;
-
-type OrderedTilesProps<F extends WritableFamily, Row> = {
+type TilesProps<F extends WritableFamily, Row> = {
   /** Every tile's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<F, Row>;
@@ -20,8 +18,6 @@ type OrderedTilesProps<F extends WritableFamily, Row> = {
   readonly tileWidth: number;
   /** Pixels between tiles. */
   readonly gap: { readonly x: number; readonly y: number };
-  /** `lines` puts tiles in equal rows, and `masonry` fills columns with tiles of any height. */
-  readonly arrangement: "lines" | "masonry";
   readonly estimateTileHeight: (width: number) => number;
   /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
@@ -40,8 +36,31 @@ function heightOfLine(rule: HTMLElement): number {
   return rule.getBoundingClientRect().top - top;
 }
 
+/** The column count, and the width each tile gets. */
+function useColumns(
+  gridRef: RefObject<HTMLDivElement | null>,
+  {
+    heights,
+    tileWidth,
+    gap,
+  }: Pick<TilesProps<WritableFamily, unknown>, "heights" | "tileWidth" | "gap">,
+) {
+  const width = useWidth(gridRef, heights) || tileWidth;
+  const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
+  return { width, columns, shownWidth: (width - gap.x * (columns - 1)) / columns };
+}
+
+/** False while the first tiles paint. Only those arrive with motion. */
+function usePainted(): RefObject<boolean> {
+  const painted = useRef(false);
+  useEffect(() => {
+    painted.current = true;
+  }, []);
+  return painted;
+}
+
 /**
- * Tiles of a list that loads as you scroll. It mounts the lines near the window. The tiles share
+ * Tiles in equal lines, of a list that loads as you scroll. It mounts the lines near the window. The tiles share
  * one parent, with an empty rule across it below each line, so a tile that an edit moves to
  * another line keeps its element, with the focus and any open sheet.
  */
@@ -52,41 +71,33 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   heights,
   tileWidth,
   gap,
-  arrangement,
   estimateTileHeight,
   renderTile,
   skeleton,
   failure,
-}: OrderedTilesProps<F, Row>): React.JSX.Element {
+}: TilesProps<F, Row>): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
-  const width = useWidth(gridRef, heights);
-  const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
-  const shownWidth = (width - gap.x * (columns - 1)) / columns;
-  const perLine = arrangement === "masonry" ? columns * MASONRY_COLUMN : columns;
+  const { width, columns, shownWidth } = useColumns(gridRef, { heights, tileWidth, gap });
   const lines = useMemo(
-    () => Array.from({ length: Math.ceil(ids.length / perLine) }, (_, line) => String(line)),
-    [ids.length, perLine],
+    () => Array.from({ length: Math.ceil(ids.length / columns) }, (_, line) => String(line)),
+    [ids.length, columns],
   );
   const lineOf = useMemo(
-    () => new Map(ids.map((id, index) => [id, Math.floor(index / perLine)])),
-    [ids, perLine],
+    () => new Map(ids.map((id, index) => [id, Math.floor(index / columns)])),
+    [ids, columns],
   );
   const { rows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } = useWindowRows({
     keys: lines,
-    layout: `${arrangement}:${columns}:${tileWidth}:${width}`,
+    layout: `lines:${columns}:${tileWidth}:${width}`,
     heights,
-    estimatedHeight:
-      (arrangement === "masonry" ? MASONRY_COLUMN : 1) * (estimateTileHeight(shownWidth) + gap.y),
-    overscan: arrangement === "masonry" ? 1 : 2,
+    estimatedHeight: estimateTileHeight(shownWidth) + gap.y,
+    overscan: 2,
     rowOf: lineOf,
     heightIn: heightOfLine,
     topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
   });
-  const painted = useRef(false);
-  useEffect(() => {
-    painted.current = true;
-  }, []);
-  useReadAhead(read, ids, firstShown * perLine, (lastShown + 1) * perLine - 1);
+  const painted = usePainted();
+  useReadAhead(read, ids, firstShown * columns, (lastShown + 1) * columns - 1);
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
@@ -99,19 +110,18 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   return (
     <div
       ref={gridRef}
-      className={cn("[overflow-anchor:none]", arrangement === "lines" && "grid")}
+      className="grid [overflow-anchor:none]"
       style={{
         columnGap: gap.x,
         paddingTop: rows[0]?.spaceBefore ?? 0,
-        ...(arrangement === "lines"
-          ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
-          : { columnWidth: tileWidth }),
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
       }}
     >
       {rows.flatMap(({ key: line, index }, position) => [
-        ...ids.slice(index * perLine, (index + 1) * perLine).map((id) => (
+        ...ids.slice(index * columns, (index + 1) * columns).map((id) => (
           <div
             key={id}
+            data-slot="tile"
             className="contents"
             onFocus={() => hold(id)}
             onPointerDownCapture={() => hold(id)}
@@ -132,14 +142,72 @@ export function OrderedTiles<F extends WritableFamily, Row>({
           ref={measure}
           data-index={index}
           aria-hidden="true"
-          className={arrangement === "lines" ? "col-span-full" : "[column-span:all]"}
+          className="col-span-full"
           style={{
             height: rows[position + 1]?.spaceBefore ?? spaceAfter,
-            // A masonry tile brings its own gap.
-            marginTop: arrangement === "lines" ? gap.y : 0,
+            marginTop: gap.y,
           }}
         />,
       ])}
+    </div>
+  );
+}
+
+/**
+ * Tiles of any height that fill columns, of a list that loads as you scroll. It mounts the tiles
+ * near the window, each at a place of its own, in the list's order.
+ */
+export function MasonryTiles<F extends WritableFamily, Row>({
+  ids,
+  read,
+  showRow,
+  heights,
+  tileWidth,
+  gap,
+  estimateTileHeight,
+  renderTile,
+  skeleton,
+  failure,
+}: TilesProps<F, Row>): React.JSX.Element {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const { width, columns, shownWidth } = useColumns(gridRef, { heights, tileWidth, gap });
+  const estimate = estimateTileHeight(shownWidth);
+  const masonry = heights.masonry(
+    `masonry:${columns}:${tileWidth}:${width}`,
+    (byId) => new Masonry({ columns, gap: gap.y, estimate, heights: byId }),
+  );
+  const { tiles, height, first, last, hold } = useMasonryTiles({ gridRef, ids, masonry, heights });
+  const painted = usePainted();
+  useReadAhead(read, ids, first, last);
+
+  const placeholder = useMemo(
+    () => <div style={{ height: estimate }}>{skeleton}</div>,
+    [estimate, skeleton],
+  );
+  return (
+    <div ref={gridRef} className="relative [overflow-anchor:none]" style={{ height }}>
+      {tiles.map(({ id, index, column, top }) => (
+        <div
+          key={id}
+          data-slot="tile"
+          data-tile={id}
+          data-index={index}
+          className="absolute"
+          style={{ top, left: column * (shownWidth + gap.x), width: shownWidth }}
+          onFocus={() => hold(id)}
+          onPointerDownCapture={() => hold(id)}
+        >
+          <OrderedTile
+            id={id}
+            read={read}
+            showRow={showRow}
+            renderTile={renderTile}
+            skeleton={placeholder}
+            failure={failure}
+            painted={painted}
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -163,7 +231,7 @@ function useWidth(gridRef: RefObject<HTMLDivElement | null>, heights: RowHeights
 }
 
 type OrderedTileProps<F extends WritableFamily, Row> = Pick<
-  OrderedTilesProps<F, Row>,
+  TilesProps<F, Row>,
   "read" | "showRow" | "renderTile" | "skeleton" | "failure"
 > & { readonly id: string; readonly painted: RefObject<boolean> };
 

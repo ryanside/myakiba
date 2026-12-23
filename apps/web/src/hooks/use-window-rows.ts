@@ -1,6 +1,8 @@
 import { defaultRangeExtractor, useWindowVirtualizer, windowScroll } from "@tanstack/react-virtual";
 import type { Range, VirtualItem } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
+import type { Masonry } from "@/lib/masonry";
 
 /** Rows mounted past each edge of the window, so a fast scroll and the Tab key find them there. */
 const OVERSCAN = 8;
@@ -23,6 +25,7 @@ export class RowHeights {
   top = 0;
   #layout = "";
   #byKey = new Map<string, number>();
+  #masonry: { readonly heights: Map<string, number>; readonly tiles: Masonry } | undefined;
 
   /** Row heights by row key. Another layout, such as a density or a column count, starts empty. */
   of(layout: string): Map<string, number> {
@@ -33,6 +36,13 @@ export class RowHeights {
     return this.#byKey;
   }
 
+  /** Where a masonry gallery's tiles are, so Back finds each one in its place. */
+  masonry(layout: string, create: (heights: Map<string, number>) => Masonry): Masonry {
+    const heights = this.of(layout);
+    if (this.#masonry?.heights !== heights) this.#masonry = { heights, tiles: create(heights) };
+    return this.#masonry.tiles;
+  }
+
   rememberWidth(width: number): void {
     this.width = width;
   }
@@ -40,6 +50,30 @@ export class RowHeights {
   rememberTop(top: number): void {
     this.top = top;
   }
+}
+
+/**
+ * Whether a key made the last scroll. Safari animates such a scroll, and moving the page then stops
+ * it short of where it was going.
+ */
+export function useScrollsByKey(): RefObject<boolean> {
+  const scrollsByKey = useRef(false);
+  useEffect(() => {
+    const listening = new AbortController();
+    const options = { passive: true, capture: true, signal: listening.signal };
+    const byKey = ({ key }: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(key)) scrollsByKey.current = true;
+    };
+    const byHand = () => {
+      scrollsByKey.current = false;
+    };
+    window.addEventListener("keydown", byKey, options);
+    for (const type of ["wheel", "touchstart", "pointerdown"]) {
+      window.addEventListener(type, byHand, options);
+    }
+    return () => listening.abort();
+  }, []);
+  return scrollsByKey;
 }
 
 const heightOfElement = (element: HTMLElement): number => element.getBoundingClientRect().height;
@@ -88,31 +122,18 @@ export function useWindowRows({
     },
     [indexByKey, rowOf],
   );
-  const scrollsByKey = useRef(false);
-  useEffect(() => {
-    const listening = new AbortController();
-    const options = { passive: true, capture: true, signal: listening.signal };
-    const byKey = ({ key }: KeyboardEvent) => {
-      if (SCROLL_KEYS.has(key)) scrollsByKey.current = true;
-    };
-    const byHand = () => {
-      scrollsByKey.current = false;
-    };
-    window.addEventListener("keydown", byKey, options);
-    for (const type of ["wheel", "touchstart", "pointerdown"]) {
-      window.addEventListener(type, byHand, options);
-    }
-    return () => listening.abort();
-  }, []);
+  const scrollsByKey = useScrollsByKey();
 
-  const scrollToFn = useCallback<typeof windowScroll>((offset, options, instance) => {
-    if (options.adjustments === undefined) windowScroll(offset, options, instance);
-    // A row above the window that turns out taller or shorter moves the page by the difference,
-    // so the rows on screen stay where they are. The library would move it from where the last
-    // scroll event left it, which undoes a jump made since. Safari animates a scroll made with
-    // a key, and moving the page then stops it short of where it was going.
-    else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
-  }, []);
+  const scrollToFn = useCallback<typeof windowScroll>(
+    (offset, options, instance) => {
+      if (options.adjustments === undefined) windowScroll(offset, options, instance);
+      // A row above the window that turns out taller or shorter moves the page by the difference,
+      // so the rows on screen stay where they are. The library would move it from where the last
+      // scroll event left it, which undoes a jump made since.
+      else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
+    },
+    [scrollsByKey],
+  );
   const measuredHeight = (element: HTMLElement): number => {
     const key = keys[Number(element.dataset["index"])];
     // An element without a layout, such as one in a hidden page, keeps the height it had.
