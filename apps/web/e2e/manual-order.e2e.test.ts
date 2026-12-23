@@ -51,15 +51,22 @@ const ORDER_PAGE: List = {
 const handle = (page: Page, title: string) =>
   page.getByRole("button", { name: `Reorder ${title}`, exact: true });
 
-async function open(browser: Browser, { path, view, title }: List, width = 1280): Promise<Page> {
+async function open(
+  browser: Browser,
+  { path, view, title }: List,
+  { width = 1280, tileWidth = 160 } = {},
+): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: width < 500 });
   page.setDefaultTimeout(10_000);
-  await page.addInitScript((mode) => {
-    for (const list of ["orders", "collection"]) {
-      localStorage.setItem(`${list}:viewMode`, JSON.stringify(mode));
-      localStorage.setItem(`${list}:cardWidth`, "160");
-    }
-  }, view);
+  await page.addInitScript(
+    ([mode, cardWidth]) => {
+      for (const list of ["orders", "collection"]) {
+        localStorage.setItem(`${list}:viewMode`, JSON.stringify(mode));
+        localStorage.setItem(`${list}:cardWidth`, String(cardWidth));
+      }
+    },
+    [view, tileWidth] as const,
+  );
   await page.goto(`${server.href}${path}`);
   await handle(page, title).waitFor();
   return page;
@@ -206,6 +213,88 @@ describe.each<[string, BrowserType]>([
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
     await page.mouse.up();
     await expectMovedTo(page, list, anchor.id);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+    await page.close();
+  });
+
+  test.each<[string, List]>([
+    ["the Orders table", ordersIn("table")],
+    ["the Collection gallery", collectionIn("gallery")],
+    ["an Order's own page", ORDER_PAGE],
+  ])("a drag while a reload loads %s scrolls on from where it is", async (_place, list) => {
+    const page = await open(browser, list);
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await page.waitForTimeout(300);
+    await page.addInitScript(() => {
+      window.latency = 400;
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.scrollY > 2500);
+    const inView = await page.waitForFunction(() => {
+      for (const button of document.querySelectorAll('button[aria-label^="Reorder "]')) {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        if (y > 150 && y < 650) return { x: x + width / 2, y: y + height / 2 };
+      }
+      return null;
+    });
+    const start = await inView.jsonValue();
+    if (!start) throw new Error("No handle is in view");
+    const from = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, start.y + 20, { steps: 4 });
+    await page.mouse.move(start.x, 795, { steps: 10 });
+    let last = from;
+    while (last < from + 1500) {
+      await page.waitForTimeout(50);
+      const now = await page.evaluate(() => window.scrollY);
+      expect(now).toBeGreaterThanOrEqual(last);
+      last = now;
+    }
+    await page.mouse.move(start.x, 400, { steps: 4 });
+    await page.waitForTimeout(900);
+    const scrolledTo = await page.evaluate(() => window.scrollY);
+    expect(scrolledTo).toBeGreaterThanOrEqual(last);
+    await page.mouse.up();
+    await moveSaved(page, list);
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+    await page.close();
+  });
+
+  test.each<[string, List]>([
+    ["Orders cards", ordersIn("grid")],
+    ["the Orders gallery", ordersIn("gallery")],
+    ["Collection cards", collectionIn("grid")],
+    ["the Collection gallery", collectionIn("gallery")],
+  ])("in one column of %s the drop line lies between the two tiles", async (_place, list) => {
+    const page = await open(browser, list, { width: 360, tileWidth: 280 });
+    const boxOf = async (place: number) => {
+      const box = await page.locator("[data-tile]").nth(place).boundingBox();
+      if (!box) throw new Error(`Tile ${place} is not shown`);
+      return box;
+    };
+    for (const [from, over] of [
+      [0, 1],
+      [1, 0],
+    ] as const) {
+      const { x, y } = await centreOf(page, list.title.replace("0000", `000${from}`));
+      const target = await boxOf(over);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, target.y + target.height / 2, { steps: 6 });
+      const line = await page.locator("[data-tile] > [aria-hidden].bg-primary").boundingBox();
+      if (!line) throw new Error("No drop line shows");
+      expect(line.width).toBeGreaterThan(target.width / 2);
+      const middle = line.y + line.height / 2;
+      if (over < from) expect(middle).toBeLessThan(target.y);
+      else {
+        const next = await boxOf(over + 1);
+        expect(middle).toBeCloseTo((target.y + target.height + next.y) / 2, 0);
+      }
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+    }
     await page.close();
   });
 
@@ -312,7 +401,7 @@ describe("by touch in Chromium", () => {
 
   test("a swipe that starts on a handle scrolls, and a touch that holds drags past the first screen", async () => {
     const list = ordersIn("grid");
-    const page = await open(browser, list, 360);
+    const page = await open(browser, list, { width: 360 });
     const session = await page.context().newCDPSession(page);
     const swiped = await centreOf(page, "Order 0002");
     await touch(session, "touchStart", swiped.x, swiped.y);
