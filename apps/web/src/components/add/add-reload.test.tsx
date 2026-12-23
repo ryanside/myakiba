@@ -144,6 +144,68 @@ test("a reload after a commit, or after the last row is removed, starts clean", 
   await button("Choose where these go");
 });
 
+/** Types a Shop, reloads, and removes the only row while the extension has yet to answer. */
+async function emptyBeforePicksAnswer(user: User) {
+  const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
+  await button("Create order with 1");
+  await user.type(field("Shop"), "AmiAmi");
+  const extension = loadExtension({ answersPicks: false }, { picksAnswerMs: 60_000 });
+  const reloaded = reloadAddPage(router);
+  await button("Create order with 1");
+  expect(field("Shop").value).toBe("AmiAmi");
+  await user.click(await button("Remove Hatsune Miku"));
+  await screen.findByText("No items yet");
+  return { extension, router: reloaded };
+}
+
+test("leaving after the last row is removed drops the form before the extension answers", async () => {
+  const user = userEvent.setup();
+  const { router } = await emptyBeforePicksAnswer(user);
+
+  await router.navigate({ to: "/orders" });
+  await screen.findByRole("heading", { name: "/orders" });
+  await router.navigate({ to: "/add", search: { item: OTHER_ID, to: "order-new" } });
+
+  await button("Create order with 1");
+  expect(field("Shop").value).toBe("");
+});
+
+test("a reload after the last row is removed drops the form before the extension answers", async () => {
+  const user = userEvent.setup();
+  const { router } = await emptyBeforePicksAnswer(user);
+
+  const reloaded = reloadAddPage(router);
+  await screen.findByText("No items yet");
+  await reloaded.navigate({ to: "/orders" });
+  await screen.findByRole("heading", { name: "/orders" });
+  await reloaded.navigate({ to: "/add", search: { item: OTHER_ID, to: "order-new" } });
+
+  await button("Create order with 1");
+  expect(field("Shop").value).toBe("");
+});
+
+test("a pick that arrives after the last row is removed keeps the form on screen", async () => {
+  server.uploadAnswer = async (mfcItemId) => ({
+    data: { saved: "created", itemId: OTHER_ID, mfcItemId },
+    error: null,
+  });
+  const user = userEvent.setup();
+  const { extension, router } = await emptyBeforePicksAnswer(user);
+  const take = extension.posted.findLast(({ message }) => message.request.type === "take-picks");
+  expect(take).toBeDefined();
+
+  extension.emit(take?.message.requestId ?? null, {
+    type: "picks",
+    picks: [fakePick(112_233, "Rem")],
+  });
+  await button("Create order with 1");
+  expect(field("Shop").value).toBe("AmiAmi");
+
+  reloadAddPage(router);
+  await button("Create order with 1");
+  expect(field("Shop").value).toBe("AmiAmi");
+});
+
 test("a failed commit keeps the form through a reload", async () => {
   server.commitAnswer = async () => refused(503, "down");
   const user = userEvent.setup();

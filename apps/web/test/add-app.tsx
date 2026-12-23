@@ -249,9 +249,13 @@ await mock.module("@/lib/extension-bridge", () => ({
 const { AddPage } = await import("@/components/add/add-page");
 const { addSearchSchema } = await import("@/lib/add-search");
 
-export function loadExtension(options: Parameters<typeof fakeExtension>[0]) {
+/** `picksAnswerMs` is how long the page waits for picks before it takes silence as none. */
+export function loadExtension(
+  options: Parameters<typeof fakeExtension>[0],
+  { picksAnswerMs = 50 }: { readonly picksAnswerMs?: number } = {},
+) {
   extension = fakeExtension(options);
-  bridge = createExtensionBridge(extension.window, { picksAnswerMs: 50 });
+  bridge = createExtensionBridge(extension.window, { picksAnswerMs });
   return extension;
 }
 
