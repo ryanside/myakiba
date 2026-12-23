@@ -7,7 +7,6 @@ import type { Picture } from "./figures";
 import type { GoodName } from "./goods";
 import { BOARD, bagMouth } from "./layout";
 import type { Shop } from "./layout";
-import type { Palette } from "./palette";
 import { pileOf } from "./round";
 import type { Moment, Trip } from "./round";
 import { BAG, DISPLAY, bagPictures, drawDisplay, drawPointCard, drawTill, drawTray } from "./till";
@@ -84,27 +83,28 @@ function poseOf(
   blink: boolean,
 ): Pose {
   const bow = Math.round(moment.bow * 11);
-  const rest: Pose = { mood: blink ? "shut" : "open", look, bow, left: [-9, 37], right: [9, 37] };
+  const rest: Pose = { mood: blink ? "shut" : "open", look, bow, left: [-9, 27], right: [9, 27] };
   if (moment.take > 0) {
-    const [x, y] = [shop.tray + 20 - shop.clerk, shop.edge - 15 - (shop.back - 34)];
-    return { ...rest, look: -1, left: [mix(-9, x, moment.take), mix(37, y, moment.take)] };
+    const shoulders = shop.back + 6 - CLERK.height + CLERK.shoulder;
+    const [x, y] = [shop.tray + 20 - shop.clerk, shop.edge - 15 - shoulders];
+    const left: Point = [mix(-9, x, moment.take), mix(27, y, moment.take)];
+    return { ...rest, look: -1, bow: Math.round(moment.take * 9), left };
   }
   if (moment.message === "thanks") return { ...rest, mood: "glad" };
   if (!busy) return rest;
   const { toBag, fall } = busy.trip;
   if (toBag > 0 && fall < 1) {
     const reach = Math.max(2, Math.min(28, busy.x + 7 - shop.clerk));
-    return { ...rest, look: 1, right: [reach, 34 - Math.min(1, toBag * 1.7) * 14] };
+    return { ...rest, look: 1, right: [reach, 24 - Math.min(1, toBag * 1.7) * 14] };
   }
   if (fall >= 1) return rest;
-  return { ...rest, look: -1, left: [-19, aimAt(busy, shop) + 4], right: [-1, 36] };
+  return { ...rest, look: -1, left: [-19, aimAt(busy, shop) + 4], right: [2, 27] };
 }
 
 export type Watch = { readonly look: number; readonly blink: boolean };
 
 export function drawStage(
   pen: Pen,
-  palette: Palette,
   shop: Shop,
   moment: Moment,
   round: number,
@@ -120,18 +120,18 @@ export function drawStage(
   pen.beginPath();
   pen.rect(0, 0, shop.width, shop.back - 1);
   pen.clip();
-  drawClerk(pen, palette, at, pose);
+  drawClerk(pen, at, pose);
   pen.restore();
-  drawTill(pen, palette, {
+  drawTill(pen, {
     x: shop.till,
     y: shop.back + 14,
     paper: moment.paper,
     pole: shop.display.top + DISPLAY.height,
   });
   const { left, top } = shop.display;
-  drawDisplay(pen, palette, left, top, moment);
-  drawArm(pen, palette, at, pose, "right");
-  if (moment.take === 0) drawArm(pen, palette, at, pose, "left");
+  drawDisplay(pen, left, top, moment);
+  drawArm(pen, at, pose, "right");
+  if (moment.take === 0) drawArm(pen, at, pose, "left");
   const waiting = seen.filter(({ trip }) => trip.toBag === 0);
   const packed = moment.fresh === undefined ? seen.filter(({ trip }) => trip.toBag > 0) : [];
   drawBag(pen, shop, packed.toReversed(), moment);
@@ -141,10 +141,10 @@ export function drawStage(
   if (busy && busy.trip.toBag === 0) {
     drawReflection(pen, busy, shop);
     drawGood(pen, busy);
-    drawBeam(pen, palette, shop, busy, at, moment.beam);
+    drawBeam(pen, shop, busy, at, moment.beam);
   }
   drawTray(pen, shop.tray, shop.edge - 20, moment.money);
-  if (moment.take > 0) drawArm(pen, palette, at, pose, "left");
+  if (moment.take > 0) drawArm(pen, at, pose, "left");
   if (moment.card > 0) {
     drawPointCard(pen, shop.card, shop.edge - 18 + Math.round((1 - moment.card) * 80));
   }
@@ -169,7 +169,7 @@ function drawBag(pen: Pen, shop: Shop, packed: readonly Seen[], { away, fresh = 
 }
 
 /** The scanner in the clerk's hand, and its red line across the thing. */
-function drawBeam(pen: Pen, palette: Palette, shop: Shop, busy: Seen, at: Point, beam: number) {
+function drawBeam(pen: Pen, shop: Shop, busy: Seen, at: Point, beam: number) {
   const x = shop.clerk - 27;
   const y = at[1] + CLERK.shoulder + aimAt(busy, shop) - 4;
   if (beam > 0) {
@@ -178,5 +178,5 @@ function drawBeam(pen: Pen, palette: Palette, shop: Shop, busy: Seen, at: Point,
     box(pen, "#ff2222", x - long, y + 2, long, 2);
     box(pen, "#ffc0b8", x - long + 3, y + 2, Math.max(0, long - 6), 1);
   }
-  drawScanner(pen, palette, x, y);
+  drawScanner(pen, x, y);
 }

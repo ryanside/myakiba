@@ -2,18 +2,15 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { sized } from "../train/pixels";
 import type { Pen } from "../train/pixels";
-import { useDark, useFrames, useMeasured } from "../train/stage";
+import { useFrames, useMeasured } from "../train/stage";
 import { layShop } from "./layout";
 import type { Shop } from "./layout";
-import { paletteFor } from "./palette";
-import type { Palette } from "./palette";
 import { ROUND, STILL, momentAt } from "./round";
 import { drawShop } from "./shop";
 import { drawStage } from "./stage";
 
 type Scene = {
   readonly shop: Shop;
-  readonly palette: Palette;
   readonly pen: Pen;
 };
 
@@ -42,7 +39,6 @@ function shopIn(root: HTMLElement, scale: number): Shop | undefined {
 /** The till of a figure shop: you put your things down, and the clerk rings them up. */
 export default function Counter() {
   const { reduce } = useMotionPreference();
-  const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
   const shopRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
@@ -56,8 +52,8 @@ export default function Counter() {
     if (!scene) return;
     const moment = momentAt(time, roundRef.current);
     const watch = { look: lookRef.current, blink: time % 3.7 > 3.58 };
-    const { pen, palette, shop } = scene;
-    drawStage(pen, palette, shop, moment, roundRef.current, watch);
+    const { pen, shop } = scene;
+    drawStage(pen, shop, moment, roundRef.current, watch);
   }, []);
 
   const measure = useCallback(() => {
@@ -66,11 +62,9 @@ export default function Counter() {
     const scale = root.offsetWidth >= ROOMY ? 3 : 2;
     const shop = shopIn(root, scale);
     if (!shop) return;
-    const palette = paletteFor(dark);
-    drawShop(sized(back, shop.width, shop.height), palette, shop);
+    drawShop(sized(back, shop.width, shop.height), shop);
     sceneRef.current = {
       shop,
-      palette,
       pen: sized(stage, shop.width, shop.height),
     };
     for (const canvas of [back, stage]) {
@@ -78,7 +72,7 @@ export default function Counter() {
       canvas.style.height = `${shop.height * scale}px`;
     }
     show(reduce ? STILL : timeRef.current);
-  }, [dark, reduce, show]);
+  }, [reduce, show]);
 
   const frame = useCallback(
     (seconds: number) => {

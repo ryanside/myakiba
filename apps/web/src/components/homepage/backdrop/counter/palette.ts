@@ -1,100 +1,45 @@
-/** Greys for the shop. Colour belongs to what is for sale and to what lights up. */
-export type Palette = {
-  readonly dark: boolean;
-  readonly page: string;
-  readonly ink: string;
-  readonly line: string;
-  readonly thin: string;
-  /** The board under the app window and the rail on its edge. */
-  readonly board: string;
-  readonly boardShade: string;
-  readonly rail: string;
-  readonly lamp: string;
-  /** The wall and the counter's top where no light falls on them. */
-  readonly wall: string;
-  readonly top: string;
-  readonly lip: string;
-  readonly front: string;
-  readonly frontShade: string;
-  readonly kick: string;
-  readonly metal: string;
-  readonly metalLight: string;
-  readonly metalShade: string;
-  readonly clerk: Readonly<Record<string, string>>;
-};
+import type { Ramp } from "../train/light";
 
-const LIGHT: Palette = {
-  dark: false,
-  page: "#ffffff",
-  ink: "#141414",
-  line: "#2e2e2e",
-  thin: "#b9b9b9",
-  board: "#ffffff",
-  boardShade: "#dcdcdc",
-  rail: "#f1f1f1",
+/** A figure shop under white tubes, the same by day and by night. */
+export const PALETTE = {
+  line: "#1f1c1a",
+  /** The wall and the counter where the tubes do not reach, and the light the tubes lay on them. */
+  wall: "#eeeae2",
+  underBoard: "#d6cfc3",
+  top: "#eae5dc",
+  light: [
+    [255, 253, 249, 0],
+    [255, 253, 249, 0.6],
+    [255, 253, 249, 1],
+  ] satisfies Ramp,
+  ceiling: "#f7f4ee",
   lamp: "#ffffff",
-  wall: "#f1f1f1",
-  top: "#fafafa",
-  lip: "#ffffff",
-  front: "#eeeeee",
-  frontShade: "#d2d2d2",
-  kick: "#2b2b2b",
-  metal: "#d9d9d9",
-  metalLight: "#f6f6f6",
-  metalShade: "#a3a3a3",
-  clerk: {
-    d: "#141414",
-    h: "#262626",
-    H: "#141414",
-    i: "#5a5a5a",
-    s: "#efefef",
-    S: "#d2d2d2",
-    e: "#141414",
-    w: "#ffffff",
-    W: "#d6d6d6",
-    m: "#6a6a6a",
-    a: "#3a3a3a",
-    A: "#262626",
-    y: "#ffd400",
-    g: "#2fae55",
-  },
-};
+  board: "#ffffff",
+  rail: "#f4f0e9",
+  tag: "#ffffff",
+  front: "#e6e0d6",
+  frontShade: "#cfc8bc",
+  glass: "#c3bcb0",
+  kick: "#2b2725",
+  metal: "#dcd9d4",
+  metalLight: "#faf9f6",
+  metalShade: "#a5a19b",
+} as const;
 
-const DARK: Palette = {
-  dark: true,
-  page: "#0a0a0a",
-  ink: "#e9e9e9",
-  line: "#050505",
-  thin: "#4a4a4a",
-  board: "#3b3b3b",
-  boardShade: "#1f1f1f",
-  rail: "#2a2a2a",
-  lamp: "#fff8e2",
-  wall: "#161616",
-  top: "#262626",
-  lip: "#6c6b68",
-  front: "#161616",
-  frontShade: "#0e0e0e",
-  kick: "#050505",
-  metal: "#6f6f6f",
-  metalLight: "#a9a9a9",
-  metalShade: "#444444",
-  clerk: {
-    d: "#080808",
-    h: "#343434",
-    H: "#1c1c1c",
-    i: "#7a7a7a",
-    s: "#e9e4d8",
-    S: "#b9b4a8",
-    e: "#0c0c0c",
-    w: "#f4f1e8",
-    W: "#b4b1a8",
-    m: "#6a5f5a",
-    a: "#4a4a4a",
-    A: "#333333",
-    y: "#ffd400",
-    g: "#2fae55",
-  },
-};
-
-export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);
+/** The clerk's own colours, by the letters they are drawn with. */
+export const CLERK_INKS = {
+  d: "#1b1717",
+  h: "#33292a",
+  H: "#1f1819",
+  i: "#6b5553",
+  s: "#ffdcc4",
+  S: "#f0b596",
+  e: "#1b1717",
+  w: "#ffffff",
+  W: "#d9d5ce",
+  m: "#b5544f",
+  a: "#27466f",
+  A: "#1b3353",
+  y: "#ffd400",
+  g: "#2fae55",
+} as const;

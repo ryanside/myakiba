@@ -3,7 +3,7 @@ import type { Pen } from "../train/pixels";
 import { pictureOf } from "./figures";
 import type { Picture } from "./figures";
 import { PIECES, POINTS, THANKS, TOTAL, WELCOME } from "./lettering";
-import type { Palette } from "./palette";
+import { PALETTE } from "./palette";
 
 const DIGITS = new Map<string, readonly string[]>([
   ["0", ["###", "#.#", "#.#", "#.#", "###"]],
@@ -54,14 +54,14 @@ export const DISPLAY = { width: 74, height: 33 } as const;
 type Shown = { readonly message: Message; readonly total: number; readonly count: number };
 
 /** The display turned towards the customer. */
-export function drawDisplay(pen: Pen, palette: Palette, x: number, y: number, shown: Shown) {
-  drawHousing(pen, palette, x, y);
+export function drawDisplay(pen: Pen, x: number, y: number, shown: Shown) {
+  drawHousing(pen, x, y);
   printShown(pen, x, y, shown);
 }
 
-function drawHousing(pen: Pen, palette: Palette, x: number, y: number) {
+function drawHousing(pen: Pen, x: number, y: number) {
   const { width, height } = DISPLAY;
-  const { metal, metalLight, metalShade } = palette;
+  const { metal, metalLight, metalShade } = PALETTE;
   const edge = "#101010";
   box(pen, edge, x + 1, y, width - 2, height);
   box(pen, edge, x, y + 1, width, height - 2);
@@ -97,8 +97,8 @@ export type Till = {
   readonly pole: number;
 };
 
-export function drawTill(pen: Pen, palette: Palette, { x, y, paper, pole }: Till) {
-  const { metal, metalLight, metalShade } = palette;
+export function drawTill(pen: Pen, { x, y, paper, pole }: Till) {
+  const { metal, metalLight, metalShade } = PALETTE;
   const edge = "#101010";
   const { width } = TILL;
   box(pen, edge, x, y - 15, width, 15);

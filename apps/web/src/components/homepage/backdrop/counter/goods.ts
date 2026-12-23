@@ -129,8 +129,8 @@ const CARTONS = {
   },
 } as const satisfies Readonly<Record<string, Carton>>;
 
-const DEPTH = 6;
-const LID = 5;
+export const DEPTH = 6;
+export const LID = 5;
 const FOOT = 11;
 
 function drawScene(pen: Pen, carton: Carton, x: number, y: number, w: number, h: number) {
@@ -178,24 +178,42 @@ const TITLES = [
   [".#..###.#.#.##.#..", "###..#..#.#.#..#..", "#.#..#..###.##.##."],
 ] as const;
 
-function drawCarton(carton: Carton): Picture {
-  const { width, height, card, shade, light, ink } = carton;
-  const pen = sheet(width + DEPTH, height + LID);
-  const front = LID;
+type Body = {
+  readonly width: number;
+  readonly height: number;
+  readonly card: string;
+  readonly shade: string;
+  readonly light: string;
+};
+
+/** A closed carton seen a little from above and from its right. `y` is the top of its front. */
+export function drawBody(
+  pen: Pen,
+  { width, height, card, shade, light }: Body,
+  x: number,
+  y: number,
+) {
   for (let i = 0; i <= LID; i++) {
-    const lean = Math.round((i * DEPTH) / LID);
-    box(pen, EDGE, lean, front - i, width, 1);
-    if (i > 0 && i < LID) box(pen, light, lean + 1, front - i, width - 2, 1);
+    const lean = x + Math.round((i * DEPTH) / LID);
+    box(pen, EDGE, lean, y - i, width, 1);
+    if (i > 0 && i < LID) box(pen, light, lean + 1, y - i, width - 2, 1);
   }
   for (let i = 0; i < DEPTH; i++) {
     const rise = Math.round(((i + 1) * LID) / DEPTH);
-    box(pen, EDGE, width + i, front - rise, 1, height + 0);
-    if (i < DEPTH - 1) box(pen, shade, width + i, front - rise + 1, 1, height - 2);
+    box(pen, EDGE, x + width + i, y - rise, 1, height);
+    if (i < DEPTH - 1) box(pen, shade, x + width + i, y - rise + 1, 1, height - 2);
   }
-  box(pen, EDGE, 0, front, width, height);
-  box(pen, card, 1, front + 1, width - 2, height - 2);
-  box(pen, light, 1, front + 1, width - 2, 1);
-  box(pen, light, 1, front + 1, 1, height - 2);
+  box(pen, EDGE, x, y, width, height);
+  box(pen, card, x + 1, y + 1, width - 2, height - 2);
+  box(pen, light, x + 1, y + 1, width - 2, 1);
+  box(pen, light, x + 1, y + 1, 1, height - 2);
+}
+
+function drawCarton(carton: Carton): Picture {
+  const { width, height, ink } = carton;
+  const pen = sheet(width + DEPTH, height + LID);
+  const front = LID;
+  drawBody(pen, carton, 0, front);
   const [wx, wy, ww, wh] = [3, front + 4, width - 6, height - FOOT - 5];
   box(pen, EDGE, wx + 1, wy - 1, ww - 2, wh + 2);
   box(pen, EDGE, wx, wy, ww, wh);
@@ -217,7 +235,7 @@ function drawCarton(carton: Carton): Picture {
   return pictureOf(pen);
 }
 
-const CAT = `
+export const CAT = `
 ...dd..........
 ..drrd.........
 ..drrrd........
@@ -249,7 +267,7 @@ drrpprrrrrrwdwd
 ..dRrdrwwrrdRRR
 ...ddddddddd...`;
 
-const BUNNY = `
+export const BUNNY = `
 ...ddd.........
 ..drrrd........
 ..drprd........
@@ -284,7 +302,7 @@ drrpprrrrrrrdrd
 ..dRrpprrRd....
 ...dddddddd....`;
 
-function drawPlush(half: string, inks: Readonly<Record<string, string>>): Picture {
+export function drawPlush(half: string, inks: Readonly<Record<string, string>>): Picture {
   const rows = half
     .split("\n")
     .slice(1)
