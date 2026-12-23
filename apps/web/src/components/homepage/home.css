@@ -259,11 +259,36 @@
   box-shadow: 0 0 0 1.25px var(--home-hair);
 }
 
-/* On a phone the window is wider than the screen, so the page stays large enough to read and the
-   screen's edge cuts it. */
-@media (width < 640px) {
-  .home-window {
-    width: calc(100% + 14rem);
+/* A phone shows the dashboard as the app does there: no sidebar, two totals across and one column.
+   The box is as wide as a 1440 pixel screen would be, and the page in it is 390 of those pixels. */
+@media (width < 768px) {
+  .home-hero-app > .home-window {
+    container-type: inline-size;
+    aspect-ratio: 390 / 560;
+
+    & > * {
+      width: calc(100cqw * 1440 / 390);
+      height: 100%;
+      margin-left: calc(-100cqw * 224 / 390);
+      aspect-ratio: auto !important;
+    }
+
+    & > [role="img"] > div {
+      width: 614px !important;
+      height: 560px !important;
+    }
+
+    & .px-8 {
+      padding-inline: 1rem;
+    }
+
+    & .grid-cols-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & [class*="minmax(0,1.25fr)"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 
