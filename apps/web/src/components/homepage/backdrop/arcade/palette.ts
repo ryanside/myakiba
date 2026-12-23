@@ -10,10 +10,9 @@ export type Palette = {
   readonly glass: string;
   readonly chrome: string;
   readonly chromeShade: string;
-  /** How much of a screen's light the shell, a player's outline and the floor take. */
+  /** How much of a screen's light the shell and a player's outline take. */
   readonly spill: number;
   readonly rim: number;
-  readonly floor: number;
 };
 
 const LIGHT: Palette = {
@@ -26,7 +25,6 @@ const LIGHT: Palette = {
   chromeShade: "#5c5c5c",
   spill: 0,
   rim: 0,
-  floor: 0.6,
 };
 
 const DARK: Palette = {
@@ -39,7 +37,6 @@ const DARK: Palette = {
   chromeShade: "#474747",
   spill: 0.5,
   rim: 0.8,
-  floor: 0.92,
 };
 
 export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);

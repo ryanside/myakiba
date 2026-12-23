@@ -52,7 +52,7 @@ function drawWay(pen: Pen, palette: Palette, x: number, y: number, h: number) {
     const face = `rgb(${lit - 58} ${lit - 61} ${lit - 66})`;
     box(pen, face, x + inset, level, w - inset * 2, RISE);
     box(pen, tread, x + inset, level, w - inset * 2, 3);
-    box(pen, "#e0b400", x + inset, level + 3, w - inset * 2, 1);
+    box(pen, "#8a8a88", x + inset, level + 3, w - inset * 2, 1);
   }
   box(pen, "#c9ccd1", x + 5, top - 16, 2, 4);
   for (let i = 0; i < STEPS * RISE; i += 1) {
@@ -64,12 +64,12 @@ function drawWay(pen: Pen, palette: Palette, x: number, y: number, h: number) {
 function draw(pen: Pen, palette: Palette, { x, foot, glass, top }: Front): readonly Lit[] {
   const { ink, tone } = palette;
   box(pen, ink, x, top, WIDTH, foot - top);
-  box(pen, tone("#c9bfae"), x + 1, top, WIDTH - 2, foot - top);
+  box(pen, tone("#c6c6c4"), x + 1, top, WIDTH - 2, foot - top);
   for (let y = foot - 12; y > top; y -= 12) {
-    box(pen, tone("#b5ab99"), x + 1, y, WIDTH - 2, 1);
+    box(pen, tone("#b0b0ae"), x + 1, y, WIDTH - 2, 1);
     const odd = ((foot - y) / 12) % 2;
     for (let brick = x + 12 + odd * 12; brick < x + WIDTH - 1; brick += 24) {
-      box(pen, tone("#b5ab99"), brick, y - 11, 1, 11);
+      box(pen, tone("#b0b0ae"), brick, y - 11, 1, 11);
     }
   }
   const way = { x: x + WAY.left, y: glass + 2, w: WAY.width, h: foot - glass - 2 };
@@ -77,8 +77,8 @@ function draw(pen: Pen, palette: Palette, { x, foot, glass, top }: Front): reado
 
   const plate = { x: x + 14, w: 62, h: 19 };
   const boards = [
-    { floor: FLOOR_3, name: MODELS_SMALL, color: "#1f5fd0" },
-    { floor: FLOOR_2, name: CAFE_SMALL, color: "#e0528c" },
+    { floor: FLOOR_3, name: MODELS_SMALL, color: "#2a2a2a" },
+    { floor: FLOOR_2, name: CAFE_SMALL, color: "#2a2a2a" },
   ] as const;
   const room = Math.min(boards.length, Math.floor((glass - top - 4) / plate.h));
   const first = glass - 4 - room * plate.h;

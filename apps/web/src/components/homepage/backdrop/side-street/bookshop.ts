@@ -112,25 +112,25 @@ function drawSpines(pen: Pen, x: number, floor: number, w: number, tall: number,
 }
 
 function drawWindow(pen: Pen, x: number, y: number, w: number, h: number) {
-  box(pen, "#f7e6c6", x, y, w, h);
-  box(pen, "#fff6e0", x, y, w, 16);
+  box(pen, "#ededed", x, y, w, h);
+  box(pen, "#fafafa", x, y, w, 16);
   const tiers = h > 100 ? [44, 26] : [h - 62, 22];
   const [posters = 0, spines = 0] = tiers;
   for (const n of [0, 1, 2] as const) drawPoster(pen, n, x + 5 + n * 40, y + 3, 34, posters - 4);
   const shelf = y + posters + spines;
-  box(pen, "#e3c796", x, y + posters + 2, w, spines - 2);
+  box(pen, "#d6d6d6", x, y + posters + 2, w, spines - 2);
   drawSpines(pen, x + 2, shelf - 3, w - 4, 19, 31);
-  box(pen, "#8a5f38", x, shelf - 3, w, 3);
-  box(pen, "#b98a58", x, shelf - 3, w, 1);
+  box(pen, "#7c7c7c", x, shelf - 3, w, 3);
+  box(pen, "#a8a8a8", x, shelf - 3, w, 1);
   const floor = y + h;
-  box(pen, "#dcbc88", x, shelf, w, floor - shelf);
-  box(pen, "#a9774a", x, floor - 9, w, 9);
-  box(pen, "#c99a68", x, floor - 9, w, 2);
+  box(pen, "#d0d0d0", x, shelf, w, floor - shelf);
+  box(pen, "#9a9a9a", x, floor - 9, w, 9);
+  box(pen, "#bcbcbc", x, floor - 9, w, 2);
   const high = Math.min(33, floor - shelf - 12);
   for (const [i, n] of [5, 4, 1, 2].entries()) {
     const left = x + 5 + i * 30;
     drawCover(pen, n, left, floor - 8 - high, 24, high);
-    box(pen, "#7a5230", left - 1, floor - 8, 26, 2);
+    box(pen, "#6a6a6a", left - 1, floor - 8, 26, 2);
   }
 }
 
@@ -138,43 +138,43 @@ function drawDoor(pen: Pen, palette: Palette, x: number, y: number, h: number) {
   const w = DOOR.width;
   const { ink, tone } = palette;
   box(pen, ink, x - 1, y - 1, w + 2, h + 1);
-  box(pen, tone("#7a4f2e", 0.42), x, y, w, h);
+  box(pen, tone("#5c5d60", 0.42), x, y, w, h);
   const pane = { x: x + 7, y: y + 8, w: w - 14, h: h - 38 };
   box(pen, ink, pane.x - 1, pane.y - 1, pane.w + 2, pane.h + 2);
-  box(pen, "#fbe9c8", pane.x, pane.y, pane.w, pane.h);
+  box(pen, "#f2f2f2", pane.x, pane.y, pane.w, pane.h);
   for (let row = 0; row < Math.floor(pane.h / 21); row++) {
     const floor = pane.y + 20 + row * 21;
     drawSpines(pen, pane.x, floor, 11, 14, 7 + row);
     drawSpines(pen, pane.x + pane.w - 11, floor, 11, 14, 17 + row);
-    box(pen, "#8a5f38", pane.x, floor, 11, 2);
-    box(pen, "#8a5f38", pane.x + pane.w - 11, floor, 11, 2);
+    box(pen, "#7c7c7c", pane.x, floor, 11, 2);
+    box(pen, "#7c7c7c", pane.x + pane.w - 11, floor, 11, 2);
   }
   oval(pen, "#ffffff", pane.x + pane.w / 2, pane.y + 9, 4, 3);
   drawGlare(pen, pane.x, pane.y, pane.w, pane.h, 30);
-  box(pen, tone("#5e3a20", 0.42), x + 7, y + h - 23, w - 14, 16);
-  box(pen, tone("#93633c", 0.42), x + 7, y + h - 23, w - 14, 1);
-  box(pen, "#e6b32e", x + w - 5, y + Math.round(h * 0.52), 2, 9);
+  box(pen, tone("#46474a", 0.42), x + 7, y + h - 23, w - 14, 16);
+  box(pen, tone("#77787b", 0.42), x + 7, y + h - 23, w - 14, 1);
+  box(pen, "#d0d0d0", x + w - 5, y + Math.round(h * 0.52), 2, 9);
 }
 
 function draw(pen: Pen, palette: Palette, { x, foot, glass, top }: Front): readonly Lit[] {
   const { ink, tone } = palette;
-  const green = "#2f5245";
+  const front = "#4a4b4e";
   box(pen, ink, x, top, WIDTH, foot - top);
-  box(pen, tone(green, 0.5), x + 1, top, WIDTH - 2, foot - top);
+  box(pen, tone(front, 0.5), x + 1, top, WIDTH - 2, foot - top);
   for (const at of [3, 138, WIDTH - 5]) {
-    box(pen, tone("#46705f", 0.5), x + at, glass - 2, 2, foot - glass + 2);
-    box(pen, tone("#203a30", 0.5), x + at + 2, glass - 2, 1, foot - glass + 2);
+    box(pen, tone("#66676a", 0.5), x + at, glass - 2, 2, foot - glass + 2);
+    box(pen, tone("#2e2f31", 0.5), x + at + 2, glass - 2, 1, foot - glass + 2);
   }
   const sign = { x: x + 4, y: top + 9, w: WIDTH - 8, h: glass - top - 14 };
   box(pen, ink, sign.x, sign.y, sign.w, sign.h);
-  box(pen, tone("#24463a", 0.24), sign.x + 1, sign.y + 1, sign.w - 2, sign.h - 2);
-  box(pen, tone("#d9b76a", 0.2), sign.x + 3, sign.y + 3, sign.w - 6, 1);
-  box(pen, tone("#d9b76a", 0.2), sign.x + 3, sign.y + sign.h - 4, sign.w - 6, 1);
-  letter(pen, "#fff3d2", BOOKS, sign.x + sign.w / 2, sign.y + sign.h / 2);
+  box(pen, tone("#2a2b2d", 0.24), sign.x + 1, sign.y + 1, sign.w - 2, sign.h - 2);
+  box(pen, tone("#a8a8a8", 0.2), sign.x + 3, sign.y + 3, sign.w - 6, 1);
+  box(pen, tone("#a8a8a8", 0.2), sign.x + 3, sign.y + sign.h - 4, sign.w - 6, 1);
+  letter(pen, "#fafafa", BOOKS, sign.x + sign.w / 2, sign.y + sign.h / 2);
 
   const view = { x: x + WINDOW.left, y: glass + 2, w: WINDOW.width, h: foot - SILL - glass - 2 };
   box(pen, ink, view.x - 3, view.y - 3, view.w + 6, view.h + 6);
-  box(pen, tone("#5d8a78", 0.4), view.x - 2, view.y - 2, view.w + 4, view.h + 4);
+  box(pen, tone("#8a8b8e", 0.4), view.x - 2, view.y - 2, view.w + 4, view.h + 4);
   drawWindow(pen, view.x, view.y, view.w, view.h);
   drawGlare(pen, view.x, view.y, view.w, view.h, 60);
 

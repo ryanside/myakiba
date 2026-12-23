@@ -1,5 +1,3 @@
-import type { Ramp } from "../train/light";
-
 /** Greys for the shop. Colour belongs to what is for sale and to what lights up. */
 export type Palette = {
   readonly dark: boolean;
@@ -12,14 +10,9 @@ export type Palette = {
   readonly boardShade: string;
   readonly rail: string;
   readonly lamp: string;
-  /** The wall and the counter's top where no light falls on them, and the lamps' light. */
+  /** The wall and the counter's top where no light falls on them. */
   readonly wall: string;
   readonly top: string;
-  readonly light: Ramp;
-  /** The light in the glass case. */
-  readonly caseLight: Ramp;
-  /** The display's light, which is lost by day. */
-  readonly glow?: Ramp;
   readonly lip: string;
   readonly front: string;
   readonly frontShade: string;
@@ -40,20 +33,10 @@ const LIGHT: Palette = {
   boardShade: "#dcdcdc",
   rail: "#f1f1f1",
   lamp: "#ffffff",
-  wall: "#c8c8c8",
-  top: "#cdcdcd",
-  light: [
-    [255, 255, 255, 0],
-    [255, 255, 255, 0.6],
-    [255, 255, 255, 1],
-  ],
-  caseLight: [
-    [255, 255, 255, 0],
-    [255, 255, 255, 0.6],
-    [255, 255, 255, 1],
-  ],
+  wall: "#f1f1f1",
+  top: "#fafafa",
   lip: "#ffffff",
-  front: "#cacaca",
+  front: "#eeeeee",
   frontShade: "#d2d2d2",
   kick: "#2b2b2b",
   metal: "#d9d9d9",
@@ -87,25 +70,10 @@ const DARK: Palette = {
   boardShade: "#1f1f1f",
   rail: "#2a2a2a",
   lamp: "#fff8e2",
-  wall: "#0f0f0f",
-  top: "#141414",
-  light: [
-    [255, 184, 40, 0],
-    [255, 184, 40, 0.15],
-    [255, 232, 170, 0.46],
-  ],
-  caseLight: [
-    [255, 184, 40, 0],
-    [255, 184, 40, 0.28],
-    [255, 232, 170, 0.75],
-  ],
-  glow: [
-    [77, 255, 195, 0],
-    [20, 200, 140, 0.5],
-    [77, 255, 195, 0.75],
-  ],
+  wall: "#161616",
+  top: "#262626",
   lip: "#6c6b68",
-  front: "#101010",
+  front: "#161616",
   frontShade: "#0e0e0e",
   kick: "#050505",
   metal: "#6f6f6f",

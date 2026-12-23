@@ -43,7 +43,7 @@ const TORSO = 22;
 export function drawHair(pen: Pen, { style, hair }: Look, x: number, y: number) {
   const shade = mix(hair, "#000000", 0.4);
   const shine = mix(hair, "#ffffff", 0.22);
-  const inks = { H: hair, L: shine, K: shade, S: "#f0c3a0", T: "#c98f6c" };
+  const inks = { H: hair, L: shine, K: shade, S: "#ebebeb", T: "#bdbdbd" };
   stamp(pen, HEAD, inks, x, y);
   if (style === "long") {
     box(pen, hair, x, y + 8, 17, 16);
@@ -53,7 +53,7 @@ export function drawHair(pen: Pen, { style, hair }: Look, x: number, y: number) 
     box(pen, shine, x + 3, y + 9, 1, 6);
   } else if (style === "tails") {
     for (const side of [x - 4, x + 16]) {
-      box(pen, "#e8203a", side + 1, y + 5, 3, 2);
+      box(pen, "#8a8a8a", side + 1, y + 5, 3, 2);
       box(pen, hair, side, y + 7, 5, 15);
       box(pen, hair, side + 1, y + 22, 3, 3);
       box(pen, shade, side + 3, y + 9, 1, 14);
@@ -89,10 +89,10 @@ export function drawStool(pen: Pen, palette: Palette, middle: number, foot: numb
   box(pen, palette.chromeShade, middle - 6, seat + 15, 12, 1);
   box(pen, palette.ink, middle - 11, seat - 1, 22, 7);
   box(pen, palette.ink, middle - 9, seat - 2, 18, 9);
-  box(pen, "#e8203a", middle - 10, seat, 20, 3);
-  box(pen, "#e8203a", middle - 8, seat - 1, 16, 1);
-  box(pen, "#ff7583", middle - 7, seat, 8, 1);
-  box(pen, "#9c1023", middle - 10, seat + 3, 20, 2);
+  box(pen, palette.dark ? "#4a4a4a" : "#3a3a3a", middle - 10, seat, 20, 3);
+  box(pen, palette.dark ? "#4a4a4a" : "#3a3a3a", middle - 8, seat - 1, 16, 1);
+  box(pen, "#8a8a8a", middle - 7, seat, 8, 1);
+  box(pen, "#1f1f1f", middle - 10, seat + 3, 20, 2);
   box(pen, palette.chrome, middle - 8, seat + 5, 16, 1);
 }
 

@@ -1,5 +1,3 @@
-import type { Ramp } from "./light";
-
 /** Greys for the ink and the steel. Colour belongs to the stripe, the sign and what people carry. */
 export type Palette = {
   readonly dark: boolean;
@@ -11,8 +9,6 @@ export type Palette = {
   /** The town beyond the track, and its windows. */
   readonly far: string;
   readonly farLine: string;
-  /** What the lit train throws on the floor. By day it is not seen. */
-  readonly spill?: Ramp;
   readonly pantograph: string;
   readonly steel: string;
   readonly steelLine: string;
@@ -87,11 +83,6 @@ const DARK: Palette = {
   thin: "#7a7a7a",
   far: "#151515",
   farLine: "#202020",
-  spill: [
-    [255, 190, 40, 0],
-    [255, 208, 90, 0.4],
-    [255, 240, 190, 0.85],
-  ],
   pantograph: "#c4c4c4",
   steel: "#1b1b1b",
   steelLine: "#5b5b5b",

@@ -1,66 +1,47 @@
 import { settle } from "@/components/homepage/effect/settle";
 import type { Field } from "@/components/homepage/effect/settle";
+import { AMBER, CREAM, GOLD, RED, TEAL, givenBack, shineOf } from "../lamps";
+import type { Lamp } from "../lamps";
 import { settleShine } from "../side-street/shine";
 import type { Shine } from "../side-street/shine";
 import type { Rgb } from "./sprite";
-import { SUN, TILT } from "./street";
+import { SUN } from "./street";
 import type { Street } from "./street";
 
 /** How the light changes the tone of a dot of road. */
 type OnRoad = (tone: number, column: number, row: number) => Rgb;
 
-/** Light that lies on the road, wide and round, seen from above at a slant. In CSS pixels. */
-type Pool = {
-  readonly x: number;
-  readonly y: number;
-  readonly reach: number;
-  readonly color: Rgb;
-};
-
 /** The shops at the street's edges, out of sight, and the lamp over the crossing. */
-function poolsOf({ width, height, building, crosswalks }: Street): readonly Pool[] {
+function poolsOf({ width, height, building, crosswalks }: Street): readonly Lamp[] {
   const wide = Math.max(190, Math.min(540, width * 0.32));
   const open = crosswalks[0]?.y ?? height;
   return [
-    { x: -wide * 0.12, y: open + wide * 0.18, reach: wide, color: [1, 0.66, 0.24] },
-    { x: width + wide * 0.1, y: open - wide * 0.12, reach: wide, color: [1, 0.17, 0.16] },
-    { x: width * 0.52, y: open - wide * 0.15, reach: wide * 0.76, color: [1, 0.9, 0.7] },
+    { x: -wide * 0.12, y: open + wide * 0.18, reach: wide, color: AMBER },
+    { x: width + wide * 0.1, y: open - wide * 0.12, reach: wide, color: RED },
+    { x: width * 0.52, y: open - wide * 0.15, reach: wide * 0.76, color: CREAM },
     {
       x: -wide * 0.1,
       y: building.top + (building.bottom - building.top) * 0.5,
       reach: wide * 0.6,
-      color: [0.2, 0.82, 0.9],
+      color: TEAL,
     },
     {
       x: width + wide * 0.1,
       y: building.top + (building.bottom - building.top) * 0.42,
       reach: wide * 0.6,
-      color: [1, 0.74, 0.3],
+      color: GOLD,
     },
   ];
 }
 
 /** By night: what the shops and the lamp throw on the road. Fresh paint gives back more of it. */
 export function lampsOver(street: Street): OnRoad {
-  const pools = poolsOf(street);
-  const shine: Shine = (column, row) => {
-    const x = (column + 0.5) * street.scale;
-    const y = (row + 0.5) * street.scale;
-    let [r, g, b] = [0, 0, 0];
-    for (const pool of pools) {
-      const away = Math.hypot(x - pool.x, (y - pool.y) / TILT) / pool.reach;
-      if (away >= 1) continue;
-      const power = (1 - away * away) ** 2;
-      r += pool.color[0] * power;
-      g += pool.color[1] * power;
-      b += pool.color[2] * power;
-    }
-    return [r, g, b];
-  };
+  const lit = shineOf(poolsOf(street));
+  const shine: Shine = (column, row) =>
+    lit((column + 0.5) * street.scale, (row + 0.5) * street.scale);
   return (tone, column, row) => {
     const [r, g, b] = settleShine(shine, column, row, 2);
-    const lit = (light: number) => tone + light * (30 + tone * 4.2);
-    return [lit(r), lit(g), lit(b)];
+    return [givenBack(tone, r), givenBack(tone, g), givenBack(tone, b)];
   };
 }
 

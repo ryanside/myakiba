@@ -1,78 +1,36 @@
-import { sheet } from "../train/pixels";
+import { hasFlank } from "../flank";
+import { AMBER, CREAM, RED, layLamps } from "../lamps";
 import type { Pen } from "../train/pixels";
-import { blend, glowing, mainInk } from "./ink";
 import type { Hall } from "./layout";
-import { lit, poolLight, strongest } from "./light";
-import type { Pool, Rgb } from "./light";
-import { readable } from "./shapes";
 
-/** The part of a patch, from this strength on, that takes the colour of the screen's picture. */
-const CORE = 0.45;
-/** How quickly a patch follows its screen, for each time it is drawn. */
-const FOLLOW = 0.12;
-/** How far a patch's heart leans from its machine's own colour to its screen's. */
-const LEAN = 0.3;
+const TILES = { light: [255, 236], dark: [10, 30] } as const;
+/** How wide a tile is at the machines, and how much wider for each row nearer to us. */
+const TILE = 27;
+const NEARER = 0.009;
+/** Where each row of tiles ends, below the machines. */
+const ROWS = [6, 14, 24, 36, 51, 70] as const;
 
-type Patch = {
-  readonly core: HTMLCanvasElement;
-  readonly tint: Pen;
-  readonly left: number;
-  readonly own: Rgb;
-  ink: Rgb | undefined;
-};
-
-/** The light of the machines on the polished floor: one patch for each, in its own colour. The
-    patches are drawn once, and only their hearts are coloured anew as the games go on. */
-export class Floor {
-  readonly #pen: Pen;
-  readonly #still: HTMLCanvasElement;
-  readonly #patches: readonly Patch[];
-  readonly #glimpse = readable(9, 9);
-
-  constructor({ width, height, base }: Hall, cover: number, pools: readonly Pool[]) {
-    const depth = height - base;
-    const { light, ink } = poolLight(pools);
-    this.#pen = sheet(width, depth);
-    this.#still = lit(width, depth, { light, ink, cover, stops: 2 });
-    this.#patches = pools.map((pool, i) => {
-      const left = Math.floor((pool.x - pool.across) / 8) * 8;
-      const wide = Math.ceil(pool.across * 2) + 8;
-      const core = lit(wide, depth, {
-        light: (x, y) =>
-          strongest(pools, x + left, y) === i ? (light(x + left, y) - CORE) / (1 - CORE) : 0,
-        ink: () => [255, 255, 255],
-        cover: 1,
-      });
-      return { core, tint: sheet(wide, depth), left, own: pool.ink, ink: undefined };
-    });
-  }
-
-  /** Colours the heart of patch `i` by what `screen` shows now. */
-  follow(i: number, screen: HTMLCanvasElement): void {
-    const patch = this.#patches[i];
-    if (!patch) return;
-    const { canvas } = this.#glimpse;
-    this.#glimpse.drawImage(screen, 0, 0, canvas.width, canvas.height);
-    const seen = mainInk(this.#glimpse.getImageData(0, 0, canvas.width, canvas.height).data);
-    if (seen) patch.ink = patch.ink ? blend(patch.ink, seen, FOLLOW) : seen;
-  }
-
-  draw(to: Pen, y: number): void {
-    const pen = this.#pen;
-    pen.globalCompositeOperation = "copy";
-    pen.drawImage(this.#still, 0, 0);
-    pen.globalCompositeOperation = "source-atop";
-    for (const { core, tint, left, own, ink } of this.#patches) {
-      if (!ink) continue;
-      tint.globalCompositeOperation = "copy";
-      tint.drawImage(core, 0, 0);
-      tint.globalCompositeOperation = "source-in";
-      tint.fillStyle = `rgb(${glowing(blend(own, ink, LEAN))
-        .map(Math.round)
-        .join(" ")})`;
-      tint.fillRect(0, 0, tint.canvas.width, tint.canvas.height);
-      pen.drawImage(tint.canvas, left, 0);
+/** Checked tiles that lead away from us to the machines, and the hall's own light on them. */
+export function drawFloor(pen: Pen, dark: boolean, { width, height, base, window }: Hall) {
+  const deep = height - base;
+  const image = pen.createImageData(width, deep);
+  const tones = TILES[dark ? "dark" : "light"];
+  for (let y = 0; y < deep; y++) {
+    const row = ROWS.findIndex((end) => y < end);
+    const wide = TILE * (1 + y * NEARER);
+    for (let x = 0; x < width; x++) {
+      const column = Math.floor((x - width / 2) / wide + 0.5);
+      const tone = tones[Math.abs(column + row) % 2 === 0 ? 0 : 1];
+      image.data.set([tone, tone, tone, 255], (y * width + x) * 4);
     }
-    to.drawImage(pen.canvas, 0, y);
   }
+  pen.putImageData(image, 0, base);
+  if (!dark) return;
+  const reach = Math.max(64, width * 0.32);
+  const lamp = { x: width / 2, y: base + deep * 0.5, reach: reach * 0.76, color: CREAM };
+  const edges = [
+    { x: -reach * 0.12, y: base + deep * 0.6, reach, color: AMBER },
+    { x: width + reach * 0.1, y: base + deep * 0.4, reach, color: RED },
+  ];
+  layLamps(pen, { x: 0, y: base, w: width, h: deep }, hasFlank(window) ? [lamp, ...edges] : [lamp]);
 }

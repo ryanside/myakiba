@@ -4,7 +4,7 @@ import type { Field } from "../../effect/settle";
 import { sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 
-export type Rgb = readonly [r: number, g: number, b: number];
+type Rgb = readonly [r: number, g: number, b: number];
 
 type Area = {
   readonly x: number;
@@ -23,7 +23,7 @@ type Lit = {
 };
 
 /** A light in the page's effect. The zoom's blocks start at the sheet's top left corner. */
-export function lit(width: number, height: number, { light, stops, cover, ink }: Lit) {
+function lit(width: number, height: number, { light, stops, cover, ink }: Lit) {
   const pen = sheet(width, height);
   const frame = new ImageData(pen.canvas.width, pen.canvas.height);
   const pixels = new Uint32Array(frame.data.buffer);
@@ -42,49 +42,4 @@ export function lit(width: number, height: number, { light, stops, cover, ink }:
 
 export function shine(pen: Pen, { x, y, width, height }: Area, light: Lit) {
   pen.drawImage(lit(width, height, light), x, y);
-}
-
-/** A round pool of light: its middle, and how far it reaches across and down. */
-export type Pool = {
-  readonly x: number;
-  readonly y: number;
-  readonly across: number;
-  readonly down: number;
-  readonly ink: Rgb;
-};
-
-function strengthOf({ x, y, across, down }: Pool, dotX: number, dotY: number): number {
-  const beside = Math.abs(dotX - x);
-  const below = Math.abs(dotY - y);
-  if (beside >= across || below >= down) return 0;
-  return Math.max(0, 1 - Math.hypot(beside / across, below / down));
-}
-
-/** The pool that is strongest at a dot. Pools never mix, so each keeps its own clean colour. */
-export function strongest(pools: readonly Pool[], x: number, y: number): number {
-  let best = 0;
-  let most = 0;
-  let i = 0;
-  for (const pool of pools) {
-    const strength = strengthOf(pool, x, y);
-    if (strength > most) {
-      best = i;
-      most = strength;
-    }
-    i += 1;
-  }
-  return best;
-}
-
-/** The heart of a pool, this share of it, is as bright as the light gets. */
-const HEART = 0.2;
-
-export function poolLight(pools: readonly Pool[]): Pick<Lit, "light" | "ink"> {
-  return {
-    light: (x, y) => {
-      const pool = pools[strongest(pools, x, y)];
-      return pool ? strengthOf(pool, x, y) / (1 - HEART) : 0;
-    },
-    ink: (x, y) => pools[strongest(pools, x, y)]?.ink ?? [0, 0, 0],
-  };
 }

@@ -30,7 +30,6 @@ export class Train {
   /** The left edge of each door, from the left end of the train. */
   readonly doors: readonly number[];
   /** The middle of each wide window. */
-  readonly windows: readonly number[];
   readonly #plans: readonly CarPlan[];
   #pen: Pen | undefined;
   #palette: Palette;
@@ -53,7 +52,6 @@ export class Train {
         riders: seatRiders(w, random, nextColor),
       })),
     );
-    this.windows = this.#panes.filter(({ w }) => w > 20).map(({ x, w }) => x + w / 2);
     this.doors = this.#plans.flatMap((_, i) =>
       doorsOf().map((x) => i * CAR + (i === CARS - 1 ? BODY - x - DOOR : x)),
     );

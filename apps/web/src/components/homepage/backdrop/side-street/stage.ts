@@ -1,3 +1,4 @@
+import { drawHouses, lightFlank } from "../flank";
 import { box, sheet } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { oval } from "./draw";
@@ -14,13 +15,13 @@ import type { Outfit } from "./walker";
 
 const PASSERS = [
   {
-    hair: "#4a2f22",
+    hair: "#2a2a2a",
     style: "long",
-    top: "#ece6da",
+    top: "#ececec",
     hem: 33,
     legs: "#2a2a2e",
     skirt: "#4a4c55",
-    shoes: "#5a3a26",
+    shoes: "#3a3a3a",
     carries: "paperBag",
     bag: "#ff4f93",
   },
@@ -30,28 +31,28 @@ const PASSERS = [
     glasses: true,
     top: "#8f9196",
     hem: 36,
-    legs: "#33415f",
+    legs: "#3c3c3c",
     shoes: "#e9e9e9",
     carries: "posters",
     bag: "#33353b",
   },
   {
-    hair: "#2b211d",
+    hair: "#262626",
     style: "cap",
     hat: "#ececec",
     top: "#3a3c42",
     hem: 37,
-    legs: "#b9a98c",
+    legs: "#a8a8a8",
     shoes: "#3a3a3a",
     carries: "carton",
     bag: "#1f7be0",
   },
   {
-    hair: "#6b4a34",
+    hair: "#3a3a3a",
     style: "bob",
     top: "#f4f4f2",
     hem: 38,
-    legs: "#5a6f94",
+    legs: "#6a6a6a",
     shoes: "#2f2f2f",
     carries: "paperBag",
     bag: "#ffd23f",
@@ -293,6 +294,8 @@ function drawLedge(pen: Pen, palette: Palette, { lots, window }: Street) {
 function paint(canvas: HTMLCanvasElement, street: Street, palette: Palette) {
   const pen = size(canvas, street.width, street.height);
   const { foot, glass, window, width } = street;
+  drawHouses(pen, palette.dark, window, { width, foot: window.bottom, grain: 2 });
+  lightFlank(pen, palette.dark, window, width);
   drawGround(pen, palette, street);
   const lights = street.lots.flatMap(({ shop, x }) =>
     shop.draw(pen, palette, {

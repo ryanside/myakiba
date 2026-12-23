@@ -27,11 +27,16 @@ function measureRoom(root: HTMLElement, scale: number): Room {
   return {
     width: Math.ceil(host.width / scale),
     height: Math.ceil(host.height / scale),
-    right: Math.round((view.right - host.left) / scale),
+    window: {
+      left: Math.round((view.left - host.left) / scale),
+      right: Math.round((view.right - host.left) / scale),
+      top: Math.round((view.top - host.top) / scale),
+      bottom: Math.round((view.bottom - host.top) / scale),
+    },
   };
 }
 
-/** A game centre: a row of machines under the app window, and their light on the floor. */
+/** A game centre: a row of machines under the app window. */
 export default function Arcade() {
   const { reduce } = useMotionPreference();
   const dark = useDark();

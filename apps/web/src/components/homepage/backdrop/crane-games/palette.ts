@@ -28,8 +28,6 @@ export type Palette = {
   readonly glare: string;
   readonly tile: string;
   readonly grout: string;
-  /** How much of the polished floor the light of the cases covers. */
-  readonly shine: number;
 };
 
 const LIGHT: Palette = {
@@ -57,7 +55,6 @@ const LIGHT: Palette = {
   glare: "rgb(255 255 255 / 0.4)",
   tile: "#ffffff",
   grout: "#e6e6e6",
-  shine: 0.6,
 };
 
 const DARK: Palette = {
@@ -85,7 +82,6 @@ const DARK: Palette = {
   glare: "rgb(255 255 255 / 0.28)",
   tile: "#0f0f0f",
   grout: "#1b1b1b",
-  shine: 0.9,
 };
 
 export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);

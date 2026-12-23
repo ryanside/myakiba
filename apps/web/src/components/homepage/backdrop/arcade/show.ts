@@ -1,20 +1,17 @@
-import { hex } from "../crossing/sprite";
+import { faded, flankTop, hasFlank, lightFlank } from "../flank";
 import { box, seeded } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { CABINET, drawCabinet, screenAt } from "./cabinet";
-import { CHANGER, drawChanger } from "./changer";
 import { DANCE, DANCE_SCREEN, drawDance, drawStage } from "./dance";
 import { DANCER, drawDancer } from "./dancer";
 import { Coins } from "./coins";
-import { Floor } from "./floor";
+import { drawFloor } from "./floor";
 import type { Game } from "./games/game";
 import { Ranking } from "./games/ranking";
 import { BEAT, STAGE_SCREEN, Steps, stepAt } from "./games/steps";
 import type { Lane } from "./games/steps";
 import type { Hall, Seat } from "./layout";
-import { poolLight, shine } from "./light";
-import type { Pool } from "./light";
-import { gameAt, machineOf } from "./machines";
+import { gameAt, machineOf, pictureOf } from "./machines";
 import type { Palette } from "./palette";
 import { PLAYER, drawPlayer, drawStool } from "./player";
 import type { Lean, Look } from "./player";
@@ -24,10 +21,10 @@ import { readable } from "./shapes";
 const LOOKS: readonly (Look | undefined)[] = [
   { style: "short", hair: "#161616", cloth: "#f0f0f0" },
   undefined,
-  { style: "long", hair: "#2a2320", cloth: "#e9e9e9", bag: "#ff4f93" },
+  { style: "long", hair: "#262626", cloth: "#e9e9e9", bag: "#ff4f93" },
   undefined,
   undefined,
-  { style: "bun", hair: "#241d1b", cloth: "#bdbdbd" },
+  { style: "bun", hair: "#262626", cloth: "#bdbdbd" },
   undefined,
   undefined,
 ];
@@ -52,8 +49,8 @@ export const STAGE = DANCE.height;
 /** The middle of the dance machine's left pad, from its top left corner. */
 const PAD_MIDDLE = { x: 27, y: 17 } as const;
 
-const DANCE_LIGHT = "#ff4f93";
-const CHANGER_LIGHT = "#ffd21f";
+/** How far up the page each row further back stands. */
+const RISE = 84;
 
 /** The dark a stool leaves on the shining floor. */
 function drawShade(pen: Pen, middle: number) {
@@ -61,51 +58,29 @@ function drawShade(pen: Pen, middle: number) {
   box(pen, "rgba(0,0,0,0.4)", middle - 9, STAGE + STOOL, 18, 1);
 }
 
-type Spread = Pick<Pool, "y" | "across" | "down">;
-
-/** One pool for each machine: the cabinets first, then the dance machine and the changer. */
-function poolsOf(
-  { seats, dance, changer }: Hall,
-  spread: { readonly cabinet: Spread; readonly dance: Spread; readonly changer: Spread },
-): readonly Pool[] {
-  return [
-    ...seats.map(({ x, place }) => ({
-      ...spread.cabinet,
-      x: x + CABINET.width / 2,
-      ink: hex(machineOf(gameAt(place)).trim.sign),
-    })),
-    { ...spread.dance, x: dance + DANCE.width / 2, ink: hex(DANCE_LIGHT) },
-    { ...spread.changer, x: changer + CHANGER.width / 2, ink: hex(CHANGER_LIGHT) },
-  ];
+/** The rows behind the first one, as a grey pattern that starts at the app window's two sides. */
+function drawBehind(pen: Pen, palette: Palette, { width, base, window }: Hall) {
+  if (!hasFlank(window)) return;
+  const top = flankTop(window);
+  const pictures = new Map(
+    [1, 2, 3, 4, 5, 6].map((n) => [gameAt(n), faded(pictureOf(palette, gameAt(n)), palette.dark)]),
+  );
+  for (let row = Math.floor((base - CABINET.height - top) / RISE); row > 0; row--) {
+    const y = base - row * RISE - CABINET.height;
+    for (let out = 0; window.right + out < width; out += CABINET.width + 1) {
+      const picture = pictures.get(gameAt(out / (CABINET.width + 1) + row));
+      if (!picture) continue;
+      pen.drawImage(picture, window.right + out, y);
+      pen.drawImage(picture, window.left - out - CABINET.width, y);
+    }
+  }
+  lightFlank(pen, palette.dark, window, width);
 }
 
-const floorPools = (hall: Hall) =>
-  poolsOf(hall, {
-    cabinet: { y: 7, across: 32, down: 34 },
-    dance: { y: 28, across: 66, down: 30 },
-    changer: { y: 7, across: 28, down: 34 },
-  });
-
-const glowPools = (hall: Hall) =>
-  poolsOf(hall, {
-    cabinet: { y: hall.base - CABINET.height + 12, across: 38, down: 44 },
-    dance: { y: hall.base - DANCE.height + 12, across: 66, down: 46 },
-    changer: { y: hall.base - CHANGER.height + 12, across: 32, down: 40 },
-  });
-
-/** At night each machine of the first row lights the dark behind it in its sign's colour. */
-function drawGlow(pen: Pen, hall: Hall, pools: readonly Pool[]) {
-  const y = Math.min(...pools.map((pool) => pool.y - pool.down));
-  const area = { x: 0, y, width: hall.width, height: hall.base - y };
-  const near = pools.map((pool) => ({ ...pool, y: pool.y - y }));
-  shine(pen, area, { ...poolLight(near), cover: 0.42, stops: 2 });
-}
-
-/** The row of machines, the people at them and the light they throw. */
+/** The row of machines and the people at them. */
 export class Show {
   readonly #hall: Hall;
   readonly #palette: Palette;
-  readonly #floor: Floor;
   readonly #played: readonly Played[];
   readonly #coins = new Coins();
   readonly #steps = new Steps();
@@ -116,7 +91,6 @@ export class Show {
   constructor(hall: Hall, palette: Palette) {
     this.#hall = hall;
     this.#palette = palette;
-    this.#floor = new Floor(hall, palette.floor, floorPools(hall));
     this.#dancer = LANES.map((lane) =>
       [false, true].map((down) => drawDancer(palette, "#ff9a3d", lane, down)),
     );
@@ -140,14 +114,14 @@ export class Show {
   }
 
   drawStill(pen: Pen): void {
-    const { base, seats, dance, changer } = this.#hall;
-    if (this.#palette.dark) drawGlow(pen, this.#hall, glowPools(this.#hall));
+    const { base, seats, dance } = this.#hall;
+    drawBehind(pen, this.#palette, this.#hall);
+    drawFloor(pen, this.#palette.dark, this.#hall);
     for (const { x, place } of seats) {
       const { trim } = machineOf(gameAt(place));
       drawCabinet(pen, this.#palette, x, base - CABINET.height, trim);
     }
     drawDance(pen, this.#palette, dance, base - DANCE.height);
-    drawChanger(pen, this.#palette, changer, base - CHANGER.height);
   }
 
   tick(seconds: number): void {
@@ -169,14 +143,11 @@ export class Show {
     const { dance } = this.#hall;
     const put = (screen: HTMLCanvasElement, x: number, y: number) => pen.drawImage(screen, x, y);
     pen.clearRect(0, 0, pen.canvas.width, pen.canvas.height);
-    for (const [i, { game, screen, at }] of this.#played.entries()) {
+    for (const { game, screen, at } of this.#played) {
       game.draw(screen);
-      this.#floor.follow(i, screen.canvas);
       put(screen.canvas, ...at);
     }
     this.#steps.draw(this.#stepsScreen);
-    this.#floor.follow(this.#played.length, this.#stepsScreen.canvas);
-    this.#floor.draw(pen, STAGE);
     put(this.#stepsScreen.canvas, dance + DANCE_SCREEN.x, DANCE_SCREEN.y);
     this.#drawPlayers(pen);
     this.#drawDancer(pen);

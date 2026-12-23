@@ -1,7 +1,8 @@
+import { drawHouses, lightFlank } from "../flank";
+import type { AppWindow } from "../flank";
 import { BOARD, drawBoard } from "./board";
 import type { Notice } from "./board";
 import { FLOOR, WIRE } from "./car";
-import { pools, shine } from "./light";
 import type { Palette } from "./palette";
 import { box, seeded } from "./pixels";
 import type { Pen } from "./pixels";
@@ -12,7 +13,7 @@ export type Room = {
   readonly width: number;
   readonly height: number;
   /** The calendar's window. */
-  readonly window: { readonly left: number; readonly right: number; readonly bottom: number };
+  readonly window: AppWindow;
 };
 
 export type Platform = Room & {
@@ -30,15 +31,6 @@ export type Platform = Room & {
 
 const FLOOR_DEPTH = 35;
 const TACTILE = 7;
-
-/** The middles of a train's doors and windows, from its left end. */
-export type Openings = {
-  readonly doors: readonly number[];
-  readonly windows: readonly number[];
-};
-
-/** Whole patterns, so that no dot of a train that starts left of the page counts below 0. */
-const SPILL_AHEAD = 8 * 200;
 
 export function layPlatform(room: Room): Platform {
   const { width, height, window } = room;
@@ -75,35 +67,12 @@ function drawTown(pen: Pen, palette: Palette, { width, rail }: Platform) {
   }
 }
 
-/** The train's light on the open floor, on a sheet as long as the train. It is worked out where
-    the train will stand, so that its pattern lies on the floor's own there. */
-export function drawSpill(
-  pen: Pen,
-  { spill }: Palette,
-  { height, floor }: Platform,
-  stop: number,
-  { doors, windows }: Openings,
-) {
-  if (!spill) return;
-  const start = stop + SPILL_AHEAD;
-  const lit = (centers: readonly number[]) => centers.map((center) => start + center);
-  const door = pools(lit(doors), floor - 2, { flat: 7, across: 12, down: 18 });
-  const window = pools(lit(windows), floor - 4, { flat: 12, across: 16, down: 16 });
-  pen.save();
-  pen.translate(-start, -floor);
-  shine(
-    pen,
-    { x: start, y: floor, width: pen.canvas.width, height: height - floor },
-    spill,
-    (x, y) => Math.max(door(x, y), 0.6 * window(x, y)),
-  );
-  pen.restore();
-}
-
 /** What stands beyond the train: the town, the track, and the wire it draws from. */
 export function drawTrack(pen: Pen, palette: Palette, platform: Platform) {
-  const { width, edge, rail } = platform;
+  const { width, edge, rail, window } = platform;
   drawTown(pen, palette, platform);
+  drawHouses(pen, palette.dark, window, { width, foot: rail, grain: 1 });
+  lightFlank(pen, palette.dark, window, width);
   box(pen, palette.thin, 0, rail - WIRE, width, 1);
   box(pen, palette.page, 0, edge - 10, width, 10);
   box(pen, palette.steelLine, 0, edge - 10, width, 1);

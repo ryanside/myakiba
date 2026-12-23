@@ -1,4 +1,3 @@
-import { hex } from "../crossing/sprite";
 import { seeded, sized } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import {
@@ -20,7 +19,7 @@ import {
 import type { Glass } from "./cabinet";
 import { BED, TRIMS, drawBalls, fillCase } from "./cases";
 import { CLAW, drawClaw, drawPost } from "./claw";
-import { drawFloor, drawGlow } from "./floor";
+import { drawFloor } from "./floor";
 import { Game } from "./game";
 import type { Hall } from "./hall";
 import { MASCOTS } from "./mascots";
@@ -44,7 +43,7 @@ function clipTo(pen: Pen, { x, y, width }: Glass, draw: () => void) {
 
 /** Draws every machine but the live part of the one that plays. */
 export function drawHall(pen: Pen, palette: Palette, hall: Hall) {
-  const cases = hall.machines.map(({ left, width, kind }) => {
+  for (const { left, width, kind } of hall.machines) {
     const glass = glassOf(left, hall.top, width);
     clipTo(pen, glass, () => {
       drawInside(pen, palette, glass);
@@ -53,13 +52,11 @@ export function drawHall(pen: Pen, palette: Palette, hall: Hall) {
     });
     if (kind !== "shibas") clipTo(pen, glass, () => drawGlare(pen, palette, glass));
     drawBody(pen, palette, left, hall.top, width, TRIMS[kind]);
-    return { middle: left + width / 2, width, ink: hex(TRIMS[kind].strip) };
-  });
-  if (palette.dark) drawGlow(pen, hall.width, hall.top, cases);
+  }
   for (const { x, radius, mascot } of hall.sitters) {
     place(pen, sew(MASCOTS[mascot], radius), x, hall.top - radius + 1);
   }
-  drawFloor(pen, palette, hall.width, hall.height, hall.floor, cases);
+  drawFloor(pen, palette, hall.width, hall.height, hall.floor);
 }
 
 /** The case in the middle, from its rail to its prize door. */
