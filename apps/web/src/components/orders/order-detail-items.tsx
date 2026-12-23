@@ -15,7 +15,9 @@ import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { useWaitingMoves } from "@/data/manual-order";
+import { useEveryId } from "@/data/ordered-list";
 import {
+  itemIdsKey,
   ORDER_ITEM_MOVES,
   ORDER_ITEM_ROW_FAILED,
   orderItemIdsInput,
@@ -24,6 +26,7 @@ import {
 } from "@/data/resources/orders";
 import type { OrderItemsMove } from "@/data/resources/orders";
 import { useKeptView } from "@/hooks/use-kept-view";
+import { withoutOrderItems } from "@/hooks/use-selection";
 import { RowHeights } from "@/hooks/use-window-rows";
 import { dragBlockedBy } from "@/lib/filters";
 import { countOf } from "@/lib/list-text";
@@ -72,15 +75,21 @@ export function OrderDetailItems({
   readonly order: Order | undefined;
   readonly onArrangeItems: (move: OrderItemsMove) => Saving;
 }): ReactNode {
-  const { orderId, selectedOrderIdByCollectionId } = props;
+  const { orderId, selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId } = props;
   const view = useKeptView(newItemsView);
   const [sorting, setSorting] = useState(view.sorting);
   useEffect(() => keepSorting(view, sorting), [view, sorting]);
 
-  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
-    orders.itemIds,
-    orderItemIdsInput(orderId, sorting[0]),
-  );
+  const list = useRead(orders.itemIds, orderItemIdsInput(orderId, sorting[0]));
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyItemId = useEveryId(itemIdsKey(orderId), list, false);
+  useEffect(() => {
+    if (!everyItemId) return;
+    const left = new Set(everyItemId);
+    setSelectedOrderIdByCollectionId((current) =>
+      withoutOrderItems(current, (collectionId) => !left.has(collectionId)),
+    );
+  }, [everyItemId, setSelectedOrderIdByCollectionId]);
   const [sort] = sorting;
   const savedIds = data?.ids ?? NO_IDS;
   const arrangedIds = useWaitingMoves(ORDER_ITEM_MOVES, savedIds);

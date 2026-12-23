@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
+import { TILE_PICTURE_CLASS_NAME } from "@/components/collection/collection-card-grid";
 import type { CollectionTileHandlers } from "@/components/collection/collection-card-grid";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { OrderedTiles } from "@/components/ordered-tiles";
@@ -154,9 +155,8 @@ function CollectionGalleryTile({
           <img
             src={item.itemImage}
             alt=""
-            className="size-full object-cover object-top"
+            className={galleryLayout === "masonry" ? "w-full" : TILE_PICTURE_CLASS_NAME}
             loading="lazy"
-            decoding="async"
           />
         ) : (
           <div

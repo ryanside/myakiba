@@ -13,10 +13,12 @@ import {
   fillCollectionItemsCommand,
   moveCollectionItemsCommand,
   updateCollectionItemCommand,
+  COLLECTION_IDS_KEY,
 } from "@/data/resources/collection";
+import { useEveryId } from "@/data/ordered-list";
 import { useFilters } from "@/hooks/use-filters";
+import { hasActiveFilters, isManual } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
-import { isManual } from "@/lib/filters";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
@@ -31,10 +33,9 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
-  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
-    collectionResource.ids,
-    collectionListInput(filters),
-  );
+  const list = useRead(collectionResource.ids, collectionListInput(filters));
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyItemId = useEveryId(COLLECTION_IDS_KEY, list, hasActiveFilters(filters));
   const ids = data?.ids ?? NO_IDS;
   const arrangedIds = useWaitingMoves(COLLECTION_MOVES, ids);
   const totalValue = data?.totalValue ?? 0;
@@ -42,13 +43,15 @@ export function useCollectionQuery() {
 
   return {
     ids: isManual(filters.sort) ? arrangedIds : ids,
+    /** While a new filter's ids load, `ids` still holds the old filter's. */
+    isOfOldFilter: isPlaceholderData,
+    /** The id of every item there is, when the list was just read whole with no filter on. */
+    everyItemId,
     totalCount: data?.totalCount ?? 0,
     totalValue,
     averageItemCost: paidItemCount > 0 ? Math.round(totalValue / paidItemCount) : 0,
     totalItemsThisMonth: data?.totalItemsThisMonth ?? 0,
     isPending,
-    /** While a new filter's ids load, `ids` still holds the old filter's. */
-    isOfOldFilter: isPlaceholderData,
     isLoadingError,
     error,
   } as const;

@@ -156,7 +156,6 @@ function OrderCard({
                 alt={order.title}
                 className="size-full object-cover object-top"
                 loading="lazy"
-                decoding="async"
               />
             );
           }
@@ -176,7 +175,6 @@ function OrderCard({
                   alt={`${order.title} item ${idx + 1}`}
                   className="size-full object-cover object-top"
                   loading="lazy"
-                  decoding="async"
                 />
               ))}
             </div>

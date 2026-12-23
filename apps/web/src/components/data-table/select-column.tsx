@@ -18,18 +18,19 @@ export function selectColumn<TData>({
   return {
     id: "select",
     header: ({ table }) => {
-      const matchingIds = table.options.meta?.matchingIds ?? [];
+      const matchingIds = table.options.meta?.matchingIds;
       const { rowSelection } = table.getState();
-      const selectedCount = matchingIds.filter((id) => rowSelection[id]).length;
-      const allSelected = selectedCount > 0 && selectedCount === matchingIds.length;
+      const selectedCount = matchingIds?.filter((id) => rowSelection[id]).length ?? 0;
+      const allSelected = selectedCount > 0 && selectedCount === matchingIds?.length;
       return (
         <SelectionCheckbox
           label="Select all"
           checked={allSelected}
           indeterminate={selectedCount > 0 && !allSelected}
+          disabled={matchingIds === undefined}
           stopRowClick
           onCheckedChange={(value) =>
-            table.setRowSelection((current) => withSelected(current, matchingIds, value))
+            table.setRowSelection((current) => withSelected(current, matchingIds ?? [], value))
           }
         />
       );

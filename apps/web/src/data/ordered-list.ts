@@ -101,6 +101,34 @@ export const rowsById = <Row>(
   retry: (failures: number, error: Error) => failures < 3 && !ApiNotFound.is(error),
 });
 
+/** A list's ids as the last read answered them, those that a write hides included. */
+const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
+
+/**
+ * The id of every row there is, when `list` was just read whole with no filter on. An id it lacks
+ * is gone, unless another list under `queryKey` was read later.
+ */
+export function useEveryId(
+  queryKey: QueryKey,
+  {
+    data,
+    dataUpdatedAt,
+    isPlaceholderData,
+  }: {
+    readonly data: (OrderedIds & { readonly totalCount: number }) | undefined;
+    readonly dataUpdatedAt: number;
+    readonly isPlaceholderData: boolean;
+  },
+  isFiltered: boolean,
+): readonly string[] | undefined {
+  const isNewestRead = useQueryClient()
+    .getQueryCache()
+    .findAll({ queryKey })
+    .every(({ state }) => state.dataUpdatedAt <= dataUpdatedAt);
+  if (!data || isPlaceholderData || isFiltered || !isNewestRead) return undefined;
+  return data.ids.length === data.totalCount ? idsAsRead(data) : undefined;
+}
+
 /**
  * Takes ids out of every cached list under `queryKey`, and returns what puts these ids back where
  * the last read had them. An id another write hides stays hidden, and a list read since is left alone.

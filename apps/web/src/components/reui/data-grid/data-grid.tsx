@@ -21,7 +21,10 @@ declare module "@tanstack/react-table" {
     expandedContent?: (row: TData) => ReactNode;
   }
   interface TableMeta<TData extends RowData> {
-    /** Every row's id, for a table that loads as you scroll and so holds no rows itself. */
+    /**
+     * Every row's id, for a table that loads as you scroll and so holds no rows itself. Select all
+     * takes them, and waits while they load.
+     */
     matchingIds?: readonly string[];
   }
 }
