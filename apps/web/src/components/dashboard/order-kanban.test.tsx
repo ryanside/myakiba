@@ -982,3 +982,32 @@ describe("the board's scrolling", () => {
     });
   });
 });
+
+describe("a finger that rests on a card", () => {
+  const liftedByResting = async (control: Element) => {
+    const at = { touches: [{ clientX: 100, clientY: 50 }] };
+    fireEvent.touchStart(control, at);
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        }),
+    );
+    const lifted = document.querySelector('[data-slot="kanban"][data-dragging="true"]') !== null;
+    fireEvent.touchEnd(control);
+    await frame();
+    return lifted;
+  };
+
+  test("lifts it by its title, and leaves it on Paid and on a date", async () => {
+    await renderBoard([order("miku", "Ordered")]);
+
+    const lifted = {
+      title: await liftedByResting(within(card("miku")).getByRole("link")),
+      paid: await liftedByResting(paidBox("miku")),
+      date: await liftedByResting(within(card("miku")).getByText("Payment")),
+    };
+
+    expect(lifted).toEqual({ title: true, paid: false, date: false });
+  });
+});

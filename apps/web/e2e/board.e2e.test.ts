@@ -127,9 +127,12 @@ test("a swipe that starts on a card scrolls the page or the columns, and picks n
 test("a card held at the side brings in one column at a time, and drops in the one in view", async () => {
   const { page, touch, slide, close } = await openOnPhone(6);
 
-  await touch("touchStart", [150, 250]);
+  const card = await handleOf(page, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  const y = card.y + 20;
+  await touch("touchStart", [150, y]);
   await page.waitForTimeout(400);
-  await slide([150, 250], [340, 250]);
+  await slide([150, y], [340, y]);
   const leftBeforeStep = await boardLeft(page);
   const shippedBeforeStep = await cardsOf(page, "Shipped");
   await page.waitForFunction(() => {
@@ -249,6 +252,58 @@ test("a card held by its title is picked up, and a tap on the title opens the Or
 
   expect(held).toBe("true");
   expect(afterHold).toContain("/dashboard");
+  await close();
+});
+
+test("a finger that rests on Paid or a date uses it, and one that moves from a date scrolls", async () => {
+  const { page, touch, slide, close } = await openOnPhone(6);
+  const card = page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  const paid = card.getByRole("checkbox");
+  const date = card.getByRole("button", { name: /^Payment/u });
+  const held = () => page.locator('[data-slot="kanban"][data-dragging="true"]').count();
+  const middleOf = async (control: typeof paid): Promise<Point> => {
+    const box = await control.boundingBox();
+    if (!box) throw new Error("the control is not on screen");
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const rest = async (control: typeof paid) => {
+    await touch("touchStart", await middleOf(control));
+    await page.waitForTimeout(400);
+    const lifted = (await held()) > 0;
+    await touch("touchEnd");
+    await page.waitForTimeout(400);
+    return lifted;
+  };
+
+  const liftedByPaid = await rest(paid);
+  const sent = await page.evaluate(() => window.writes);
+  const liftedByDate = await rest(date);
+  const pickers = await page.locator('[data-slot="popover-content"]').count();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  const top = await page.evaluate(() => window.scrollY);
+  const at = await middleOf(date);
+  await touch("touchStart", at);
+  await slide(at, [at[0], at[1] - 200]);
+  await touch("touchEnd");
+  await page.waitForTimeout(600);
+  const scrolledTop = await page.evaluate(() => window.scrollY);
+  const next = await middleOf(page.locator('[data-value="Ordered-2"]').getByText("Payment"));
+  await touch("touchStart", [next[0] + 200, next[1]]);
+  await slide([next[0] + 200, next[1]], [next[0], next[1]]);
+  await touch("touchEnd");
+  await page.waitForTimeout(900);
+
+  expect({ liftedByPaid, liftedByDate, pickers }).toEqual({
+    liftedByPaid: false,
+    liftedByDate: false,
+    pickers: 1,
+  });
+  expect(sent).toMatchObject([
+    { path: "/api/orders/fill", body: { fill: { field: "paid", value: false } } },
+  ]);
+  expect(scrolledTop - top).toBeGreaterThan(100);
+  expect(await columnAtStart(page)).toBe("Shipped");
   await close();
 });
 
