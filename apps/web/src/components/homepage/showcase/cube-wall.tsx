@@ -23,7 +23,8 @@ export function CubeWall({
   readonly onFocus: (name: CubeName | null) => void;
   /** Items to make hop, taken off the list as they do. */
   readonly hops?: { current: CubeName[] };
-  /** What the wall uncovers: it swings aside as this comes up the window, and is out once it fills it. */
+  /** What the wall uncovers: it swings aside as this comes up the window, and is out once it fills it.
+      It reads how far that has come as `--uncovered`, from 0 to 1. */
   readonly leavesFor?: RefObject<HTMLElement | null>;
   readonly className?: string;
 }) {
@@ -45,6 +46,7 @@ export function CubeWall({
     if (uncovered && window.innerWidth >= 1024) {
       const top = uncovered.getBoundingClientRect().top;
       wall.leave(window.scrollY / Math.max(1, (top + window.scrollY - 72) * 1.5));
+      uncovered.style.setProperty("--uncovered", wall.out.toFixed(3));
     } else wall.leave(0);
     const hop = hops?.current.shift();
     if (hop !== undefined) wall.hop(hop);

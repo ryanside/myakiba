@@ -85,6 +85,15 @@
     margin-top: clamp(2.25rem, 6vh, 4.5rem);
   }
 
+  /* At rest the window is small enough for the dashboard's first two columns to stand clear of the
+     wall. It grows to the page's width as the wall swings aside. */
+  .home-hero-app > .home-window {
+    --rest: 0.79;
+
+    scale: calc(var(--rest) + (1 - var(--rest)) * var(--uncovered, 0));
+    transform-origin: 0 0;
+  }
+
   .home-hero-wall {
     position: absolute;
     z-index: 1;
@@ -104,6 +113,10 @@
 @media (width >= 1280px) {
   .home-hero-words > * {
     max-width: min(46%, 42rem);
+  }
+
+  .home-hero-app > .home-window {
+    --rest: 0.84;
   }
 }
 
