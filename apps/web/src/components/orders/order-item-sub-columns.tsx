@@ -18,7 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { cn } from "@/lib/utils";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
@@ -67,77 +66,66 @@ function OrderItemActionsCell({
   readonly isPending: boolean;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
-    <>
-      <div className="flex items-center justify-end gap-0.5">
-        <CollectionItemForm
-          renderTrigger={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={isPending}
-              className="text-muted-foreground"
-            >
-              <HugeiconsIcon icon={Edit03Icon} />
-              <span className="sr-only">Edit item</span>
+    <div className="flex items-center justify-end gap-0.5">
+      <CollectionItemForm
+        renderTrigger={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={isPending}
+            className="text-muted-foreground"
+          >
+            <HugeiconsIcon icon={Edit03Icon} />
+            <span className="sr-only">Edit item</span>
+          </Button>
+        }
+        itemData={item}
+        callbackFn={onEditItem}
+        currency={currency}
+        dateFormat={dateFormat}
+      />
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger
+          render={
+            <Button variant="ghost" size="icon-sm" disabled={isPending}>
+              <span className="sr-only">Open menu</span>
+              <HugeiconsIcon
+                icon={isPending ? Loading03Icon : MoreHorizontalIcon}
+                className={cn(isPending && "animate-spin")}
+              />
             </Button>
           }
-          itemData={item}
-          callbackFn={onEditItem}
-          currency={currency}
-          dateFormat={dateFormat}
         />
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <Button variant="ghost" size="icon-sm" disabled={isPending}>
-                <span className="sr-only">Open menu</span>
-                <HugeiconsIcon
-                  icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-                  className={cn(isPending && "animate-spin")}
+        {menuOpen ? (
+          <DropdownMenuContent align="end">
+            <DropdownMenuLinkItem
+              render={
+                <RecordLink
+                  record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
                 />
-              </Button>
-            }
-          />
-          {menuOpen ? (
-            <DropdownMenuContent align="end">
-              <DropdownMenuLinkItem
-                render={
-                  <RecordLink
-                    record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
-                  />
-                }
-              >
-                <HugeiconsIcon icon={ViewIcon} />
-                View details
-              </DropdownMenuLinkItem>
-              <OpenOnMfcMenuItem externalId={item.itemExternalId} />
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setDeleteOpen(true);
-                }}
-              >
-                <HugeiconsIcon icon={Delete02Icon} />
-                Remove item
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          ) : null}
-        </DropdownMenu>
-      </div>
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Remove item?"
-        description="This will remove this item from the order."
-        confirmLabel="Remove"
-        onConfirm={() => onDeleteItem(orderId, item.id)}
-      />
-    </>
+              }
+            >
+              <HugeiconsIcon icon={ViewIcon} />
+              View details
+            </DropdownMenuLinkItem>
+            <OpenOnMfcMenuItem externalId={item.itemExternalId} />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => {
+                setMenuOpen(false);
+                return onDeleteItem(orderId, item.id);
+              }}
+            >
+              <HugeiconsIcon icon={Delete02Icon} />
+              Remove item
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        ) : null}
+      </DropdownMenu>
+    </div>
   );
 }
 

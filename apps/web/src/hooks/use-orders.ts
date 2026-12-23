@@ -75,7 +75,11 @@ export function useOrdersQuery() {
   } as const;
 }
 
-export function useOrdersMutations(options?: { readonly filters?: OrderFilters }) {
+export function useOrdersMutations(options?: {
+  readonly filters?: OrderFilters;
+  /** Runs before the refetch, so a deleted Order's page can leave before its Order reads as gone. */
+  readonly onOrdersDeleted?: () => Promise<void>;
+}) {
   const list = options?.filters ?? NO_FILTERS;
   const filtersActive = hasActiveFiltersOrSorting(list);
 
@@ -94,7 +98,9 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
 
   const editOrderMutation = useResourceMutation(editOrderCommand);
   const setOrderPaidMutation = useResourceMutation(setOrderPaidCommand);
-  const deleteOrdersMutation = useResourceMutation(deleteOrdersCommand);
+  const deleteOrdersMutation = useResourceMutation(deleteOrdersCommand, {
+    ...(options?.onOrdersDeleted && { onSaved: options.onOrdersDeleted }),
+  });
   const mergeOrdersMutation = useResourceMutation(mergeOrdersCommand);
   const splitOrdersMutation = useResourceMutation(splitOrdersCommand);
   const editItemMutation = useResourceMutation(editOrderItemCommand);
@@ -228,18 +234,12 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
     }
 
     const ids = [...mutableOrderIds];
-    const loadingToastId = toast.add({
-      type: "loading",
-      title: "Deleting orders...",
-      timeout: 0,
-    });
     setPendingOrderIdList((previous) => addPendingIds(previous, ids));
 
     const saved = await deleteOrdersMutationState.run({
       orderIds: mutableOrderIds,
       list: deleteList,
     });
-    toast.close(loadingToastId);
     setPendingOrderIdList((previous) => removePendingIds(previous, ids));
     return saved;
   }, []);
@@ -281,15 +281,9 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
       }
 
       const ids = [...mutableCollectionIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Deleting items...",
-        timeout: 0,
-      });
       setPendingCollectionItemIdList((previous) => addPendingIds(previous, ids));
 
       const saved = await deleteItemsMutation.run({ collectionIds: mutableCollectionIds });
-      toast.close(loadingToastId);
       setPendingCollectionItemIdList((previous) => removePendingIds(previous, ids));
       return saved;
     },

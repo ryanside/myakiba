@@ -40,6 +40,7 @@ import {
 import type { SettingId } from "@/components/settings/settings-registry";
 import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
+import { isTypingTarget } from "@/lib/keyboard";
 
 const TOKEN_SEPARATOR = /[^a-z0-9]+/i;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -77,22 +78,6 @@ function matchesQuery(label: string, keywords: readonly string[], query: string)
 
   return queryTerms.every((queryTerm) =>
     haystackTerms.some((haystackTerm) => haystackTerm.startsWith(queryTerm)),
-  );
-}
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  if (target.isContentEditable) {
-    return true;
-  }
-
-  return (
-    target.closest(
-      "input, textarea, select, [contenteditable='true'], [role='textbox'], [role='combobox']",
-    ) !== null
   );
 }
 

@@ -24,7 +24,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
 import { cn } from "@/lib/utils";
 import { OrderForm } from "./order-form";
@@ -58,7 +57,6 @@ export function OrderActionsCell({
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly currency: Currency;
 }): React.JSX.Element {
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -119,7 +117,7 @@ export function OrderActionsCell({
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteOrders(new Set([order.orderId]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -135,13 +133,6 @@ export function OrderActionsCell({
         onOpenChange={setAddToListsOpen}
         targets={[{ type: "order", id: order.orderId }]}
         targetTitle={order.title}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete order?"
-        description='This will permanently delete this order and all its items. Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.'
-        onConfirm={() => onDeleteOrders(new Set([order.orderId]))}
       />
     </>
   );

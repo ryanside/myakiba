@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import type { keepPreviousData } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
 import { WriteFailed } from "@/lib/errors/write-failed";
@@ -310,6 +310,19 @@ export function useInvalidateRead<F extends Family, Input, Data, Failure>(
   );
 }
 
+/**
+ * Stops the loads of these families, for a write whose refetch must not join one that read before
+ * it: an invalidation leaves a query's first load running.
+ */
+export function cancelFamilies(
+  queryClient: QueryClient,
+  families: readonly Family[],
+): Promise<void> {
+  return queryClient.cancelQueries({
+    predicate: (query) => inFamilies(query.queryKey, families),
+  });
+}
+
 /** Refetches every query of these families, the way a write's refetch does. */
 function invalidateFamilies(queryClient: QueryClient, families: readonly Family[]): Promise<void> {
   return queryClient.invalidateQueries({
@@ -370,6 +383,11 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
 > & {
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
+  /**
+   * Runs as soon as `run` is called, before the write starts or waits its turn. What it returns
+   * hears the write's output, or null when the write failed.
+   */
+  readonly sent?: (queryClient: QueryClient) => (output: Output | null) => void;
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
   readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
   /**
@@ -421,8 +439,11 @@ export type Saving<Output = unknown> = Promise<Saved<Output>>;
 type WriteOptions<Input, Output> = {
   /** Feedback that needs the screen, like a toast whose action navigates. The write waits for it. */
   readonly onSaved?: (input: Input, output: Output) => void | Promise<void>;
-  /** Shows the command's failure toast in place of the runner, such as with an action. */
-  readonly onFailed?: (input: Input, failureToast: FailureToast) => void;
+  /**
+   * Shows the command's failure toast in place of the runner, such as with an action. `failure` is
+   * null for a defect.
+   */
+  readonly onFailed?: (input: Input, failureToast: FailureToast, failure: Error | null) => void;
   /** Writes that share a key count as one save in progress for `useIsMutating`. */
   readonly mutationKey?: readonly unknown[];
 };
@@ -455,6 +476,7 @@ async function runCommand<Input, Output, Failure extends Error>(
   queryClient: QueryClient,
   input: Input,
   { onSaved, onFailed }: WriteOptions<Input, Output>,
+  answer?: (output: Output | null) => void,
 ): Promise<Result<Output, Failure | Panic>> {
   const refetchFamilies = () => invalidateFamilies(queryClient, familiesOf(spec));
   const invalidateKeys = (keys: readonly RefetchKey<WritableFamily>[]) =>
@@ -469,9 +491,11 @@ async function runCommand<Input, Output, Failure extends Error>(
     spec.optimistic ? spec.optimistic(queryClient, input) : Result.ok(null),
   );
   const rollback = patched.isOk() ? patched.value : null;
+  const saved = await attempt(async (): Promise<Result<Output, Failure | Panic>> =>
+    patched.isErr() ? Result.err(patched.error) : spec.persist(input),
+  );
+  answer?.(saved.isOk() ? saved.value : null);
   const written = await attempt(async (): Promise<Result<Output, Failure | Panic>> => {
-    if (patched.isErr()) return Result.err(patched.error);
-    const saved = await spec.persist(input);
     if (saved.isErr()) return Result.err(asFailure(saved.error));
     const output = saved.value;
     const successTitle = spec.successTitle?.(input, output);
@@ -498,7 +522,7 @@ async function runCommand<Input, Output, Failure extends Error>(
       const failureToast = spec.failureToast?.(input, declared);
       if (failureToast !== undefined) {
         const shown = { ...failureToast, ...(declared === null && { description: DEFECT_TEXT }) };
-        if (onFailed) onFailed(input, shown);
+        if (onFailed) onFailed(input, shown, declared);
         else toast.add({ type: "error", ...shown });
       }
     }
@@ -513,6 +537,26 @@ async function runCommand<Input, Output, Failure extends Error>(
   return written;
 }
 
+async function supervise<Output>(
+  write: () => Promise<Result<Output, Error>>,
+): Promise<Saved<Output>> {
+  const settled = await attempt(write);
+  return settled.mapError((cause) => {
+    if (Panic.is(cause)) reportDefect(cause);
+    return new WriteFailed({ cause, message: cause.message });
+  });
+}
+
+/** One write from outside a component, such as from a toast that outlives its screen. */
+export function runWrite<Input, Output, Failure extends Error>(
+  queryClient: QueryClient,
+  command: Command<Input, Output, Failure>,
+  input: Input,
+  options: WriteOptions<Input, Output> = {},
+): Saving<Output> {
+  return supervise(() => runCommand(command[commandSpec], queryClient, input, options));
+}
+
 /**
  * `run` never rejects. It resolves after the write and every refetch it waits for, and a failure
  * resolves as WriteFailed once the write has told the user. A defect is reported here, once.
@@ -524,20 +568,25 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
 ) {
   const spec = command[commandSpec];
   const queryClient = useQueryClient();
+  const waiting = useRef<
+    { readonly input: Input; readonly answer: (output: Output | null) => void }[]
+  >([]);
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
-    mutationFn: async (input: Input): Saving<Output> => {
-      const settled = await attempt(() => runCommand(spec, queryClient, input, options));
-      return settled.mapError((cause) => {
-        if (Panic.is(cause)) reportDefect(cause);
-        return new WriteFailed({ cause, message: cause.message });
-      });
+    mutationFn: (input: Input): Saving<Output> => {
+      const own = waiting.current.find((write) => write.input === input);
+      waiting.current = waiting.current.filter((write) => write !== own);
+      return supervise(() => runCommand(spec, queryClient, input, options, own?.answer));
     },
   });
 
   return {
-    run: (...[input]: undefined extends Input ? [input?: Input] : [input: Input]): Saving<Output> =>
-      mutation.mutateAsync(input as Input),
+    run: (...args: undefined extends Input ? [input?: Input] : [input: Input]): Saving<Output> => {
+      const input = args[0] as Input;
+      const answer = spec.sent?.(queryClient);
+      if (answer) waiting.current.push({ input, answer });
+      return mutation.mutateAsync(input);
+    },
     isPending: mutation.isPending,
     /** The last write's Result, until the next write starts or `reset` clears it. */
     last: mutation.data,

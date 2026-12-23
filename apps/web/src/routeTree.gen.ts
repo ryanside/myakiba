@@ -22,6 +22,7 @@ import { Route as appItemsRouteImport } from './routes/(app)/items'
 import { Route as appListsRouteImport } from './routes/(app)/lists'
 import { Route as appOrdersRouteImport } from './routes/(app)/orders'
 import { Route as appSettingsRouteImport } from './routes/(app)/settings'
+import { Route as appTrashRouteImport } from './routes/(app)/trash'
 import { Route as appWishlistRouteImport } from './routes/(app)/wishlist'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
@@ -98,6 +99,11 @@ const appOrdersRoute = appOrdersRouteImport.update({
 const appSettingsRoute = appSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appTrashRoute = appTrashRouteImport.update({
+  id: '/trash',
+  path: '/trash',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appWishlistRoute = appWishlistRouteImport.update({
@@ -179,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/lists': typeof appListsRoute
   '/orders': typeof appOrdersRoute
   '/settings': typeof appSettingsRoute
+  '/trash': typeof appTrashRoute
   '/wishlist': typeof appWishlistRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/login': typeof authLoginRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/lists': typeof appListsRoute
   '/orders': typeof appOrdersRoute
   '/settings': typeof appSettingsRoute
+  '/trash': typeof appTrashRoute
   '/wishlist': typeof appWishlistRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/login': typeof authLoginRoute
@@ -234,6 +242,7 @@ export interface FileRoutesById {
   '/(app)/lists': typeof appListsRoute
   '/(app)/orders': typeof appOrdersRoute
   '/(app)/settings': typeof appSettingsRoute
+  '/(app)/trash': typeof appTrashRoute
   '/(app)/wishlist': typeof appWishlistRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/login': typeof authLoginRoute
@@ -263,6 +272,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/orders'
     | '/settings'
+    | '/trash'
     | '/wishlist'
     | '/forgot-password'
     | '/login'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/orders'
     | '/settings'
+    | '/trash'
     | '/wishlist'
     | '/forgot-password'
     | '/login'
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/(app)/lists'
     | '/(app)/orders'
     | '/(app)/settings'
+    | '/(app)/trash'
     | '/(app)/wishlist'
     | '/(auth)/forgot-password'
     | '/(auth)/login'
@@ -436,6 +448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appSettingsRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/trash': {
+      id: '/(app)/trash'
+      path: '/trash'
+      fullPath: '/trash'
+      preLoaderRoute: typeof appTrashRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/wishlist': {
       id: '/(app)/wishlist'
       path: '/wishlist'
@@ -541,6 +560,7 @@ interface appRouteRouteChildren {
   appListsRoute: typeof appListsRoute
   appOrdersRoute: typeof appOrdersRoute
   appSettingsRoute: typeof appSettingsRoute
+  appTrashRoute: typeof appTrashRoute
   appWishlistRoute: typeof appWishlistRoute
   appAnalyticsSectionNameRoute: typeof appAnalyticsSectionNameRoute
   appItemExternalIdRoute: typeof appItemExternalIdRoute
@@ -560,6 +580,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appListsRoute: appListsRoute,
   appOrdersRoute: appOrdersRoute,
   appSettingsRoute: appSettingsRoute,
+  appTrashRoute: appTrashRoute,
   appWishlistRoute: appWishlistRoute,
   appAnalyticsSectionNameRoute: appAnalyticsSectionNameRoute,
   appItemExternalIdRoute: appItemExternalIdRoute,

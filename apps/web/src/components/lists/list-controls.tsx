@@ -6,7 +6,6 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { getLists } from "@/queries/lists";
 import { ListFormDialog } from "@/components/lists/list-form-dialog";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { GridListViewMode } from "@/components/ui/view-toggle";
 import {
   DropdownMenu,
@@ -43,7 +42,6 @@ export function ListControls({
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
     <ItemControls
@@ -87,7 +85,7 @@ export function ListControls({
               variant="destructive"
               onClick={() => {
                 setMenuOpen(false);
-                setDeleteOpen(true);
+                return onDelete(list.id);
               }}
             >
               <HugeiconsIcon icon={Delete02Icon} />
@@ -105,13 +103,6 @@ export function ListControls({
         initialDescription={list.description}
         submitLabel="Save"
         onSubmit={(input) => onUpdate(list.id, input)}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete List?"
-        description="This removes the List. Its Items, Collection Items, and Orders will not be deleted."
-        onConfirm={() => onDelete(list.id)}
       />
     </ItemControls>
   );

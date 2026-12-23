@@ -33,6 +33,8 @@ interface ConfirmDialogProps {
   /** Resolves Ok to close the dialog, or Err to keep it open once it has said why. It never rejects. */
   readonly onConfirm: () => Promise<Result<unknown, unknown>>;
   readonly disabled?: boolean;
+  /** What takes focus once it closes, for a dialog whose trigger may be gone by then. */
+  readonly finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
 
 const ACCENT_BY_VARIANT = {
@@ -56,6 +58,7 @@ export function ConfirmDialog({
   icon = AlertCircleIcon,
   onConfirm,
   disabled = false,
+  finalFocus,
 }: ConfirmDialogProps): React.ReactElement {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const { status, run } = useButtonStatus();
@@ -90,7 +93,7 @@ export function ConfirmDialog({
     <Dialog open={actualOpen} onOpenChange={handleOpenChange}>
       {renderTrigger ? <DialogTrigger render={renderTrigger} /> : null}
       {actualOpen ? (
-        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+        <DialogContent className="sm:max-w-sm" showCloseButton={false} finalFocus={finalFocus}>
           <div className="flex items-start gap-3 py-1">
             <div
               className={cn(

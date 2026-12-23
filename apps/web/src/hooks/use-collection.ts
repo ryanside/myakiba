@@ -176,18 +176,12 @@ export function useCollectionMutations(options?: { readonly filters?: Collection
         return deleteMutationState.run({ ids, list: deleteList });
       }
 
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Deleting collection items...",
-        timeout: 0,
-      });
       setPendingCollectionIdList((previous) => {
         const nextIds = new Set([...previous, ...ids]);
         return [...nextIds];
       });
 
       const saved = await deleteMutationState.run({ ids, list: deleteList });
-      toast.close(loadingToastId);
       setPendingCollectionIdList((previous) =>
         previous.filter((collectionId) => !collectionIds.has(collectionId)),
       );

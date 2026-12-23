@@ -8,6 +8,8 @@ import type { EditedOrder, NewOrder, OrderFilters } from "@myakiba/contracts/ord
 import type { Saving } from "@/data/client";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
+import type { Deleted } from "@myakiba/contracts/trash/schema";
+import { movedToTrash } from "../../../test/deleted";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -60,7 +62,7 @@ const listRow = (order: ServerOrder) => ({
 });
 
 const held =
-  (name: string, apply: (...args: never[]) => void) =>
+  (name: string, apply: (...args: never[]) => void, answered: Deleted | null = null) =>
   (...args: never[]) =>
     new Promise((resolve) => {
       server.writes.push({
@@ -68,7 +70,7 @@ const held =
         args,
         finish: () => {
           apply(...args);
-          resolve(Result.ok(null));
+          resolve(Result.ok(answered));
         },
         fail: () =>
           resolve(
@@ -116,7 +118,7 @@ await mock.module("@/queries/orders", () => ({
     throw new Error("no New Order dialog in these tests");
   },
   editOrder: held("edit order", editServerOrder),
-  deleteOrders: held("delete orders", removeOrders),
+  deleteOrders: held("delete orders", removeOrders, movedToTrash(1, "Bravo")),
   mergeOrders: held("merge", (_values: NewOrder, orderIds: ReadonlySet<string>) =>
     removeOrders(orderIds),
   ),
@@ -153,7 +155,6 @@ const { useRead } = await import("@/data/client");
 const { orders: orderReads } = await import("@/data/resources/orders");
 
 const toastAdd = spyOn(toast, "add");
-const toastClose = spyOn(toast, "close");
 
 afterEach(() => {
   cleanup();
@@ -164,7 +165,6 @@ afterEach(() => {
   server.writes.length = 0;
   url.filters = {};
   toastAdd.mockClear();
-  toastClose.mockClear();
 });
 
 type Actions = ReturnType<typeof useOrdersMutations>;
@@ -267,7 +267,7 @@ describe("an Order write on the orders page", () => {
     await waitFor(() => expect(server.listReads).toBe(readsBeforeWrite + 1));
     expect({ shown: shown(), toasts: toastTitles() }).toEqual({
       shown: { count: "2", orders: ["Alpha 1000", "Charlie 200"] },
-      toasts: ["success: Order deleted"],
+      toasts: ["trash: Moved to Trash"],
     });
   });
 
@@ -283,17 +283,13 @@ describe("an Order write on the orders page", () => {
         orders: ["Alpha 1000", "Bravo 500 saving", "Charlie 200"],
       }),
     );
-    expect(toastTitles()).toEqual(["loading: Deleting orders..."]);
 
     await answer(0, "finish");
     expect(await deleting).toBe("ok");
     await waitFor(() =>
       expect(shown()).toEqual({ count: "2", orders: ["Alpha 1000", "Charlie 200"] }),
     );
-    expect({ toasts: toastTitles(), closed: toastClose.mock.calls.length }).toEqual({
-      toasts: ["loading: Deleting orders...", "success: Order deleted"],
-      closed: 1,
-    });
+    expect(toastTitles()).toEqual(["trash: Moved to Trash"]);
   });
 
   test("a failed edit puts the Order back, says so and refetches the list", async () => {
@@ -353,7 +349,7 @@ describe("an Order write on the orders page", () => {
     );
     expect(toastTitles()).toEqual([
       "error: Failed to update order. Please try again.",
-      "success: Order deleted",
+      "trash: Moved to Trash",
     ]);
   });
 });

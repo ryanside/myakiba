@@ -147,7 +147,7 @@ Where a deleted Order, Collection Item or List waits for 30 days, along with its
 _Avoid_: Archive, recycle bin, recently deleted
 
 **Undo**:
-Restoring everything one delete took, in one step. It also covers what the Trash page does not list, because the record still exists: an Owned Order Item taken out of its Order, and List Members taken out of a List.
+Restoring everything one delete took, in one step. The user can undo each delete they made since the page loaded, newest first. It also covers what the Trash page does not list, because the record still exists: an Owned Order Item taken out of its Order, and List Members taken out of a List.
 _Avoid_: Restore when it means putting back a single record from Trash
 
 ### Expenses

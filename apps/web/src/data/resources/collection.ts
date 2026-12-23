@@ -20,6 +20,8 @@ import {
 import { moveItem, splitOrders } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { movedToTrash } from "../deleted-words";
+import { offersUndo } from "../undo";
 
 // Shape of the cache backing the item detail route at `["item", externalId, "itemRelatedCollection"]`.
 // The route returns a subset of CollectionItem fields under `collection`.
@@ -158,7 +160,7 @@ export const deleteCollectionItemsCommand = defineCommand({
       }
     });
   },
-  successTitle: () => "Collection item(s) deleted",
+  sent: offersUndo(movedToTrash({ one: "item", many: "items" })),
   failureToast: () => ({ title: "Failed to delete collection item(s). Please try again." }),
 });
 

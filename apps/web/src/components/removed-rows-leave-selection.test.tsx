@@ -11,6 +11,7 @@ import { CollectionDataGrid } from "@/components/collection/collection-data-grid
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
+import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -48,7 +49,7 @@ function serve(read: (path: string) => object, apply: (write: Write) => void) {
     server.writes.push(write);
     if (server.failWrites) return new Response("Write failed", { status: 500 });
     apply(write);
-    return Response.json("ok");
+    return Response.json(movedToTrash());
   });
   return server;
 }
@@ -93,12 +94,6 @@ async function chooseFromActionBar(user: User, action: string) {
   await user.click(within(screen.getByRole("toolbar")).getByText(action));
 }
 
-async function confirm(user: User, title: string, label: string) {
-  const heading = await screen.findByText(title);
-  const dialog = around(heading, '[role="dialog"]');
-  await user.click(within(dialog).getByRole("button", { name: label }));
-}
-
 async function select(user: User, ...titles: string[]) {
   for (const title of titles) {
     await user.click(within(row(title)).getByRole("checkbox", { name: "Select row" }));
@@ -122,7 +117,6 @@ describe("the Collection page", () => {
     expect(selection()).toContain("2 items selected");
 
     await chooseFromRowMenu(user, "co-rin", "Delete item");
-    await confirm(user, "Delete item?", "Delete");
     await waitFor(() => expect(server.writes).toHaveLength(1));
     return { server, user };
   }
@@ -133,7 +127,6 @@ describe("the Collection page", () => {
     expect(selection()).toContain("1 item selected");
 
     await chooseFromActionBar(user, "Delete");
-    await confirm(user, "Delete 1 item?", "Delete");
     await waitFor(() => expect(server.writes).toHaveLength(2));
     expect(server.writes[1]).toEqual({
       method: "DELETE",
@@ -144,11 +137,7 @@ describe("the Collection page", () => {
 
   test("keeps both rows selected when the row menu delete fails", async () => {
     await selectTwoThenDeleteOneFromItsMenu(true);
-    const dialog = around(screen.getByText("Delete item?"), '[role="dialog"]');
-    await waitFor(() =>
-      expect(dialog.querySelector<HTMLElement>("[data-status]")?.dataset.status).toBe("idle"),
-    );
-    expect(isShown("co-rin")).toBe(true);
+    await waitFor(() => expect(isShown("co-rin")).toBe(true));
     expect(selection()).toContain("2 items selected");
   });
 });
@@ -225,13 +214,11 @@ describe("the Orders page", () => {
     expect(selection()).toContain("2 items selected");
 
     await chooseFromRowMenu(user, "co-rin", "Remove item");
-    await confirm(user, "Remove item?", "Remove");
     await waitFor(() => expect(server.writes).toHaveLength(1));
     await waitFor(() => expect(isShown("co-rin")).toBe(false));
     expect(selection()).toContain("1 item selected");
 
     await chooseFromActionBar(user, "Delete Items");
-    await confirm(user, "Delete 1 item?", "Delete");
     await waitFor(() => expect(server.writes).toHaveLength(2));
     expect(server.writes[1]).toEqual({
       method: "DELETE",
@@ -251,13 +238,11 @@ describe("the Orders page", () => {
     expect(selection()).toContain("2 orders, 2 items selected");
 
     await chooseFromRowMenu(user, "Alpha", "Delete order");
-    await confirm(user, "Delete order?", "Delete");
     await waitFor(() => expect(server.writes).toHaveLength(1));
     await waitFor(() => expect(isShown("Alpha")).toBe(false));
     expect(selection()).toContain("1 order, 1 item selected");
 
     await chooseFromActionBar(user, "Delete Orders");
-    await confirm(user, "Delete 1 order?", "Delete");
     await waitFor(() => expect(server.writes).toHaveLength(2));
     expect(server.writes[1]).toEqual({
       method: "DELETE",

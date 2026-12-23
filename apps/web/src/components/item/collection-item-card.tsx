@@ -14,7 +14,6 @@ import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
 import { Badge, ThemedBadge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Timeline,
@@ -169,18 +168,6 @@ export function CollectionItemCard({
     </Button>
   );
 
-  const deleteTrigger = (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className="text-muted-foreground"
-      disabled={!collectionItem || !item}
-    >
-      <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
-      <span className="sr-only">Delete collection item</span>
-    </Button>
-  );
-
   return (
     <div className={cn("flex flex-col gap-5", className)} aria-busy={!collectionItem}>
       <div className="flex items-start justify-between gap-2">
@@ -276,16 +263,16 @@ export function CollectionItemCard({
             moveTrigger
           )}
 
-          {collectionItem && item ? (
-            <WriteConfirmDialog
-              renderTrigger={deleteTrigger}
-              title="Delete item?"
-              description="This will permanently remove this item from your collection."
-              onConfirm={() => onDelete(new Set([collectionItem.id]))}
-            />
-          ) : (
-            deleteTrigger
-          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            disabled={!collectionItem || !item}
+            onClick={() => collectionItem && onDelete(new Set([collectionItem.id]))}
+          >
+            <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
+            <span className="sr-only">Delete collection item</span>
+          </Button>
         </div>
       </div>
 

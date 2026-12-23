@@ -38,6 +38,8 @@ import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { movedToTrash, orderItemsRemoved } from "../deleted-words";
+import { offersUndo } from "../undo";
 
 const orderItemsOf = (orderId: string) => ["orderItems", orderId] as const;
 
@@ -265,8 +267,7 @@ export const deleteOrdersCommand = defineCommand({
       if (previous) queryClient.setQueryData<OrdersPage>(listKey, previous);
     });
   },
-  successTitle: ({ orderIds }) =>
-    orderIds.size === 1 ? "Order deleted" : `Successfully deleted ${orderIds.size} orders`,
+  sent: offersUndo(movedToTrash({ one: "order", many: "orders" })),
   failureToast: () => ({ title: "Failed to delete order(s). Please try again." }),
 });
 
@@ -484,7 +485,7 @@ export const deleteOrderItemCommand = defineCommand({
       }
     });
   },
-  successTitle: () => "Item deleted",
+  sent: offersUndo(orderItemsRemoved),
   failureToast: () => ({ title: "Failed to delete item. Please try again." }),
 });
 
@@ -493,8 +494,7 @@ export const deleteOrderItemsCommand = defineCommand({
   refetchBy: "settled",
   persist: ({ collectionIds }: { readonly collectionIds: Set<string> }) =>
     deleteOrderItems(collectionIds),
-  successTitle: ({ collectionIds }) =>
-    collectionIds.size === 1 ? "Item deleted" : `Successfully deleted ${collectionIds.size} items`,
+  sent: offersUndo(orderItemsRemoved),
   failureToast: () => ({ title: "Failed to delete items. Please try again." }),
 });
 

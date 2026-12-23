@@ -9,7 +9,7 @@ A user sees the Items they own in table, grid and gallery views with running tot
 - `collection-search` filters the list from the search box.
 - `collection-edit` edits a row's fields in the `Edit Item` sheet.
 - `collection-fill` writes one field to every selected row.
-- `collection-delete` deletes a row after confirmation.
+- `collection-delete` deletes a row with one click.
 
 ## How to get to it (user POV)
 
@@ -31,7 +31,7 @@ Preconditions:
 - **Select a row.** Click `role=main >> role=checkbox[name='Select row'] >> nth=0`. The page reads `1 of 1 row(s) selected`, and a toolbar shows `Assign Order`, `Fill`, `Add selected items to List`, `Delete` and `Clear selection`.
 - **Fill.** Click `role=toolbar >> role=button[name='Fill']`. The dialog `Fill all` lists `Price`, `Count`, `Condition`, `Shop`, four dates, `Shipping Method`, `Score`, `Tags` and `Notes`. Click `Shop`, type `Verify Shop` into `role=dialog[name='Fill all'] >> role=combobox[name='Shop']`, and click `role=button[name='Fill 1 selected']`. The toast reads `Filled Shop on 1 item`, the selection stays, `$H logs <run>` has `PUT /api/collection/fill`, and `$H psql <run> "select shop from collection"` returns `Verify Shop`.
 - **Escape order.** Open `Fill` again and press `Escape`. The `Fill all` dialog closes and the toolbar and selection stay.
-- **Delete.** Click `role=button[name='Open menu'] >> nth=0`, then `role=menuitem[name='Delete item']`, then `role=dialog >> role=button[name='Delete']` in the `Delete item?` dialog. The toast reads `Collection item(s) deleted`, the row disappears, `$H logs <run>` has `DELETE /api/collection`, and `$H psql` no longer returns it.
+- **Delete.** Click `role=button[name='Open menu'] >> nth=0`, then `role=menuitem[name='Delete item']`. The toast reads `Moved to Trash` and the Item's title, the row disappears, `$H logs <run>` has `DELETE /api/collection`, and `$H psql` no longer returns it.
 - **Proof.** Save the snapshot with the row, the evaluate JSON of rows and `total items`, the SQL result and the log lines to `evidence/collection/`.
 
 ## Gotchas

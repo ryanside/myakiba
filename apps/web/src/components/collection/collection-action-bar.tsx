@@ -19,7 +19,6 @@ import {
   ActionBarSelection,
   ActionBarSeparator,
 } from "@/components/ui/action-bar";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
 
@@ -137,21 +136,17 @@ export function CollectionActionBar({
             </ActionBarItem>
           }
         />
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={selectedCount === 0 || isDeletingCollectionItems}
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingCollectionItems ? "Deleting..." : "Delete"}</span>
-            </ActionBarItem>
-          }
-          title={`Delete ${selectedCount} ${selectedCount === 1 ? "item" : "items"}?`}
-          description={`This will permanently remove ${selectedCount === 1 ? "this item" : `${selectedCount} items`} from your collection.`}
-          onConfirm={() => onDeleteCollectionItems(selectedItems.collectionIds)}
-        />
+        <ActionBarItem
+          disabled={selectedCount === 0 || isDeletingCollectionItems}
+          onSelect={(event) => {
+            event.preventDefault();
+            return onDeleteCollectionItems(selectedItems.collectionIds);
+          }}
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete01Icon} />
+          <span>{isDeletingCollectionItems ? "Deleting..." : "Delete"}</span>
+        </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">

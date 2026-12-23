@@ -12,7 +12,6 @@ import { LIST_HEADING_CLASS_NAME, ListHeading } from "@/components/lists/list-he
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ControlTooltip } from "@/components/ui/control-tooltip";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { Folder } from "@/components/ui/folder";
 import {
   Empty,
@@ -67,7 +66,7 @@ function RouteComponent(): React.JSX.Element {
   const loadError = listQuery.error ?? membersQuery.error;
   const hasInitialError =
     (listQuery.isError && !listQuery.data) || (membersQuery.isError && !membersQuery.data);
-  const { updateList, deleteList } = useListMutations();
+  const { updateList, deleteList, isDeleting } = useListMutations();
   const removeMembersMutation = useRemoveListMembersMutation(listId);
   const moveMutation = useMoveListMembersMutation(listId);
   const handleLoadMore = membersQuery.fetchNextPage;
@@ -76,6 +75,10 @@ function RouteComponent(): React.JSX.Element {
   const { selectedIds, setSelection, deselect } = useSelection();
   const removeMembers = removeMembersMutation.run;
   const selectedMemberIds = useMemo(() => [...selectedIds], [selectedIds]);
+  const handleDelete = async () => {
+    const deleted = await deleteList(listId);
+    if (deleted.isOk()) await navigate({ to: "/lists" });
+  };
   const handleRemove = useCallback(
     async (memberId: string): Saving => {
       const removed = await removeMembers([memberId]);
@@ -160,22 +163,17 @@ function RouteComponent(): React.JSX.Element {
                     submitLabel="Save"
                     onSubmit={(input) => updateList({ listId, ...input })}
                   />
-                  <WriteConfirmDialog
-                    renderTrigger={
-                      <ControlTooltip label="Delete List">
-                        <Button variant="outline" size="icon" aria-label="Delete List">
-                          <HugeiconsIcon icon={Delete02Icon} />
-                        </Button>
-                      </ControlTooltip>
-                    }
-                    title="Delete List?"
-                    description="This removes the List. Its Items, Collection Items, and Orders will not be deleted."
-                    onConfirm={async () => {
-                      const deleted = await deleteList(listId);
-                      if (deleted.isOk()) await navigate({ to: "/lists" });
-                      return deleted;
-                    }}
-                  />
+                  <ControlTooltip label="Delete List">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label="Delete List"
+                      disabled={isDeleting}
+                      onClick={handleDelete}
+                    >
+                      <HugeiconsIcon icon={Delete02Icon} />
+                    </Button>
+                  </ControlTooltip>
                 </>
               ) : null}
             </div>

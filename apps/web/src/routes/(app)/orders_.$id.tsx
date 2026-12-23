@@ -55,7 +55,7 @@ function RouteComponent(): ReactNode {
     isMovingItems,
     isSplitting,
     isFillingItems,
-  } = useOrdersMutations();
+  } = useOrdersMutations({ onOrdersDeleted: () => navigate({ to: "/orders" }) });
 
   const pendingContextValue = useMemo(
     () => ({ isOrderPending, isCollectionItemPending }),
@@ -64,14 +64,6 @@ function RouteComponent(): ReactNode {
 
   const { data: order, isPending, isError, error: orderError } = useRead(orders.detail, id);
 
-  const handleDeleteOrder = useCallback(
-    async (orderId: string): Saving => {
-      const deleted = await handleDeleteOrders(new Set([orderId]));
-      if (deleted.isOk()) await navigate({ to: "/orders" });
-      return deleted;
-    },
-    [handleDeleteOrders, navigate],
-  );
   const deleteItems = useCallback(
     async (collectionIds: ReadonlySet<string>): Saving => {
       const deleted = await handleDeleteItems(collectionIds);
@@ -128,7 +120,8 @@ function RouteComponent(): ReactNode {
         currency={currency}
         dateFormat={dateFormat}
         onEditOrder={handleEditOrder}
-        onDeleteOrder={handleDeleteOrder}
+        isDeleting={isDeletingOrders}
+        onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
 
       <OrderSummary

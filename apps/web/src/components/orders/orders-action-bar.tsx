@@ -22,12 +22,8 @@ import {
   ActionBarSelection,
   ActionBarSeparator,
 } from "@/components/ui/action-bar";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
-
-const OWNED_ITEMS_DELETE_HINT =
-  'Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.';
 
 export function OrdersActionBar({
   selectedOrderIds,
@@ -174,36 +170,28 @@ export function OrdersActionBar({
             </ActionBarItem>
           }
         />
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={selectedOrderIds.size === 0 || isDeletingOrders}
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingOrders ? "Deleting Orders" : "Delete Orders"}</span>
-            </ActionBarItem>
-          }
-          title={`Delete ${selectedOrderIds.size} ${selectedOrderIds.size === 1 ? "order" : "orders"}?`}
-          description={OWNED_ITEMS_DELETE_HINT}
-          onConfirm={() => onDeleteOrders(selectedOrderIds)}
-        />
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={selectedItemCount === 0 || isDeletingItems}
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingItems ? "Deleting Items" : "Delete Items"}</span>
-            </ActionBarItem>
-          }
-          title={`Delete ${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}?`}
-          description={OWNED_ITEMS_DELETE_HINT}
-          onConfirm={() => onDeleteItems(selectedItems.collectionIds)}
-        />
+        <ActionBarItem
+          disabled={selectedOrderIds.size === 0 || isDeletingOrders}
+          onSelect={(event) => {
+            event.preventDefault();
+            return onDeleteOrders(selectedOrderIds);
+          }}
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete01Icon} />
+          <span>{isDeletingOrders ? "Deleting Orders" : "Delete Orders"}</span>
+        </ActionBarItem>
+        <ActionBarItem
+          disabled={selectedItemCount === 0 || isDeletingItems}
+          onSelect={(event) => {
+            event.preventDefault();
+            return onDeleteItems(selectedItems.collectionIds);
+          }}
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete01Icon} />
+          <span>{isDeletingItems ? "Deleting Items" : "Delete Items"}</span>
+        </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">

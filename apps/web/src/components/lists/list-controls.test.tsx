@@ -17,7 +17,9 @@ const list: ComponentProps<typeof ListControls>["list"] = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function renderControls() {
+function renderControls(
+  onDelete: ComponentProps<typeof ListControls>["onDelete"] = async () => Result.ok(),
+) {
   render(
     <ListControls
       list={list}
@@ -26,7 +28,7 @@ function renderControls() {
       active={false}
       onToggleSelection={() => {}}
       onUpdate={async () => Result.ok()}
-      onDelete={async () => Result.ok()}
+      onDelete={onDelete}
     >
       {null}
     </ListControls>,
@@ -41,28 +43,38 @@ const waitForNo = (role: "menu" | "dialog") =>
     if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
   });
 
-for (const [item, cancel] of [
-  ["Edit", "Cancel"],
-  ["Delete", "Cancel"],
-] as const) {
-  test(`choosing ${item} in a List's actions menu closes the menu behind its dialog`, async () => {
-    const user = renderControls();
-    const trigger = screen.getByRole("button", { name: "Actions for Figures" });
+test("choosing Edit in a List's actions menu closes the menu behind its dialog", async () => {
+  const user = renderControls();
+  const trigger = screen.getByRole("button", { name: "Actions for Figures" });
 
-    await user.click(trigger);
-    await user.click(await screen.findByRole("menuitem", { name: item }));
+  await user.click(trigger);
+  await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
 
-    const dialog = await screen.findByRole("dialog");
-    await waitForNo("menu");
+  const dialog = await screen.findByRole("dialog");
+  await waitForNo("menu");
 
-    await user.click(within(dialog).getByRole("button", { name: cancel }));
-    await waitForNo("dialog");
-    await waitFor(() => {
-      if (document.activeElement !== trigger) throw new Error("focus did not return to the menu");
-    });
-    expect(document.activeElement).toBe(trigger);
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitForNo("dialog");
+  await waitFor(() => {
+    if (document.activeElement !== trigger) throw new Error("focus did not return to the menu");
   });
-}
+  expect(document.activeElement).toBe(trigger);
+});
+
+test("choosing Delete in a List's actions menu deletes the List and closes the menu", async () => {
+  const deleted: string[] = [];
+  const user = renderControls(async (listId) => {
+    deleted.push(listId);
+    return Result.ok();
+  });
+
+  await user.click(screen.getByRole("button", { name: "Actions for Figures" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+
+  expect(deleted).toEqual(["list-1"]);
+  await waitForNo("menu");
+  await waitForNo("dialog");
+});
 
 test("editing a List again after cancelling starts from its saved title", async () => {
   const user = renderControls();

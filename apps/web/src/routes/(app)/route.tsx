@@ -18,6 +18,7 @@ import { AppCommand } from "@/components/command/app-command";
 import { ExtensionRequiredDialog } from "@/components/extension/extension-required-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import { env } from "@myakiba/env/web";
 
@@ -70,6 +71,7 @@ function AppRouteError(props: ErrorComponentProps) {
 function RouteComponent() {
   const hasNotified = useRef(false);
   const { session } = Route.useRouteContext();
+  useUndoKeys();
 
   const { data: versionData } = useRead(version.current);
 

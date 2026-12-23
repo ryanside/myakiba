@@ -31,6 +31,7 @@ const catalog = {
     collectionWrites: true,
   },
   releases: { kind: "persisted", roots: ["itemReleases"], collectionWrites: false },
+  trash: { kind: "persisted", roots: ["trash"], collectionWrites: true },
   vocabulary: { kind: "persisted", roots: ["vocabulary"], collectionWrites: true },
   wishlist: { kind: "persisted", roots: [], collectionWrites: false },
   accountType: { kind: "account", roots: ["account-type"] },
