@@ -8,7 +8,7 @@ import "./add-sentence.css";
 
 /** Always two lines, so a short pick does not move the words around it. */
 const SENTENCE =
-  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:text-[2.75rem] lg:text-[clamp(2.375rem,3.35vw,3.75rem)]";
+  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:text-[2.75rem] lg:text-[clamp(2.5rem,4.1vw,4.5rem)]";
 
 const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
 
