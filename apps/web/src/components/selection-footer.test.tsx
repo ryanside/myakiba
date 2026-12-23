@@ -79,7 +79,7 @@ function serveCollection() {
   stubFetch((request) => answerCollection(new URL(request.url), rows));
 }
 
-function serveOrderWithItems(count: number) {
+function serveOrderWithItems(count: number, totalCount = count) {
   const items = ids("co", count).map((id): OrderItem => {
     const {
       itemScale: _scale,
@@ -90,9 +90,12 @@ function serveOrderWithItems(count: number) {
     return item;
   });
   const alpha = { ...order, orderId: "od-alpha", title: "Alpha", itemCount: count };
-  stubFetch((request) => {
+  stubFetch(async (request) => {
     const url = new URL(request.url);
     if (url.pathname.includes("/lists/targets")) return Response.json({ lists: [] });
+    if (url.pathname.endsWith("/items/ids")) {
+      return Response.json({ ...(await answerOrderItems(url, items).json()), totalCount });
+    }
     if (readsOrderItems(url)) return answerOrderItems(url, items);
     if (url.pathname === "/api/orders/od-alpha") return Response.json(alpha);
     return answerOrders(url, [alpha]);
@@ -185,6 +188,15 @@ describe("the selection footer counts every selected row, not only the page's", 
     expect(isShown("co-59")).toBe(false);
     expect(actionBar()).toContain("60 items selected");
     expect(itemsFooter()).toBe("60 of 60 selected");
+  });
+
+  test("on an Order's own page past the most items a list holds", async () => {
+    serveOrderWithItems(3, 20_003);
+    const user = await renderPage("/orders_/od-alpha");
+    await screen.findByText("co-00");
+    expect(screen.getByText("First 3 of 20,003 items").textContent).toBeTruthy();
+    await select(user, "co-00");
+    expect(screen.getByText("1 selected · First 3 of 20,003 items").textContent).toBeTruthy();
   });
 });
 
