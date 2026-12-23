@@ -106,6 +106,26 @@ async function rowInView(page: Page, x: number) {
   throw new Error("No row is in view");
 }
 
+/** The texts of a row that a box cuts off with no ellipsis, except those only a screen reader reads. */
+const cutLabels = (page: Page, id: string): Promise<readonly string[]> =>
+  page.locator(`tr[data-row="${id}"]`).evaluate((row) => {
+    const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const cut: string[] = [];
+    while (texts.nextNode()) {
+      const text = document.createRange();
+      text.selectNodeContents(texts.currentNode);
+      const { right } = text.getBoundingClientRect();
+      for (let box = texts.currentNode.parentElement; box && box !== row; box = box.parentElement) {
+        const { overflowX, textOverflow } = getComputedStyle(box);
+        if (textOverflow === "ellipsis" || box.clientWidth <= 1) break;
+        if (overflowX === "visible" || right <= box.getBoundingClientRect().right + 1) continue;
+        cut.push(text.toString());
+        break;
+      }
+    }
+    return cut;
+  });
+
 /** The ids of the rows in the page, from the top. */
 const shownIds = (page: Page): Promise<readonly string[]> =>
   page.evaluate(() =>
@@ -207,20 +227,24 @@ describe.each<[string, BrowserType]>([
     ["Orders", ordersIn("table")],
     ["Collection", collectionIn("table")],
     ["an Order's items", ORDER_PAGE],
-  ])("%s keeps the row menu in view beside the handles in a 992 px table", async (_list, list) => {
-    const page = await open(browser, list);
-    const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
-    // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
-    await table.evaluate((element) => {
-      element.style.width = "992px";
-    });
-    const row = page.locator(`tr[data-row="${list.id}"]`);
-    const menu = await row.getByRole("button", { name: "Open menu" }).boundingBox();
-    const box = await table.boundingBox();
-    if (!menu || !box) throw new Error("The row has no menu");
-    expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
-    await page.close();
-  });
+  ])(
+    "%s keeps the row menu in view and every label whole in a 992 px table",
+    async (_list, list) => {
+      const page = await open(browser, list);
+      const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
+      // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
+      await table.evaluate((element) => {
+        element.style.width = "992px";
+      });
+      const row = page.locator(`tr[data-row="${list.id}"]`);
+      const menu = await row.getByRole("button", { name: "Open menu" }).boundingBox();
+      const box = await table.boundingBox();
+      if (!menu || !box) throw new Error("The row has no menu");
+      expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(await cutLabels(page, list.id)).toEqual([]);
+      await page.close();
+    },
+  );
 
   test("a selected row brings the whole selection, which stays selected", async () => {
     const list = ordersIn("table");
