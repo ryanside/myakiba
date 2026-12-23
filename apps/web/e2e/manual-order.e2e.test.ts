@@ -106,6 +106,16 @@ async function rowInView(page: Page, x: number) {
   throw new Error("No row is in view");
 }
 
+/** How wide a row's title can get before it is cut, in px. */
+const roomForTitle = (page: Page, { id, title }: List): Promise<number> =>
+  page
+    .locator(`tr[data-row="${id}"]`)
+    .getByText(title, { exact: true })
+    .evaluate((element) => {
+      element.textContent = "A long title ".repeat(50);
+      return element.clientWidth;
+    });
+
 /** The texts of a row that a box cuts off with no ellipsis, except those only a screen reader reads. */
 const cutLabels = (page: Page, id: string): Promise<readonly string[]> =>
   page.locator(`tr[data-row="${id}"]`).evaluate((row) => {
@@ -223,13 +233,13 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test.each<[string, List, string, number]>([
-    ["Orders", ordersIn("table"), "Order", 224],
-    ["Collection", collectionIn("table"), "Item", 280],
-    ["an Order's items", ORDER_PAGE, "Item", 346],
+  test.each<[string, List, number]>([
+    ["Orders", ordersIn("table"), 108],
+    ["Collection", collectionIn("table"), 196],
+    ["an Order's items", ORDER_PAGE, 271],
   ])(
-    "%s keeps titles as wide as without handles, the row menu in view and every label whole in a 992 px table",
-    async (_list, list, titles, width) => {
+    "%s keeps the room titles had without handles, the row menu in view and every label whole in a 992 px table",
+    async (_list, list, titleRoom) => {
       const page = await open(browser, list);
       const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
       // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
@@ -239,14 +249,11 @@ describe.each<[string, BrowserType]>([
       const row = page.locator(`tr[data-row="${list.id}"]`);
       const menu = await row.getByRole("button", { name: "Open menu" }).boundingBox();
       const box = await table.boundingBox();
-      const column = await table
-        .getByRole("columnheader", { name: titles, exact: true })
-        .boundingBox();
-      if (!menu || !box || !column) throw new Error("The table lacks a menu or a title column");
+      if (!menu || !box) throw new Error("The row has no menu");
       expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
       expect(await cutLabels(page, "head")).toEqual([]);
       expect(await cutLabels(page, list.id)).toEqual([]);
-      expect(Math.round(column.width)).toBeGreaterThanOrEqual(width);
+      expect(await roomForTitle(page, list)).toBeGreaterThanOrEqual(titleRoom);
       await page.close();
     },
   );

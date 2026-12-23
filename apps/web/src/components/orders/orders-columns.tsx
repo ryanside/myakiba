@@ -85,7 +85,7 @@ export function createOrdersColumns({
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 40,
+      size: 32,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
@@ -124,7 +124,7 @@ export function createOrdersColumns({
       id: "title",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("title", (order, edit) => (
-        <div className="flex items-center gap-3 pe-4">
+        <div className="flex items-center gap-3 pe-1">
           <RecordLink
             record={{ kind: "order", id: order.orderId }}
             aria-label={`View ${order.title}`}
@@ -160,7 +160,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: false,
       enableResizing: true,
-      size: 196,
+      size: 212,
       meta: {
         headerTitle: "Order",
         skeleton: <Skeleton className="h-6 my-1" />,
@@ -508,7 +508,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 136,
+      size: 130,
       meta: {
         headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,
@@ -529,7 +529,7 @@ export function createOrdersColumns({
       enableSorting: false,
       enableHiding: true,
       enableResizing: true,
-      size: 56,
+      size: 54,
       meta: {
         headerTitle: "Paid",
         skeleton: <Skeleton className="size-4" />,

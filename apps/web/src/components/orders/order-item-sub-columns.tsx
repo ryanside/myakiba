@@ -184,7 +184,8 @@ export function createOrderItemSubColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 300,
+      // The handles' column would narrow the title when the table stretches.
+      size: isArranged ? 316 : 300,
       meta: {
         headerTitle: "Item",
         skeleton: (

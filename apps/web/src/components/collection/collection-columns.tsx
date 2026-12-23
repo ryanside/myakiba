@@ -242,7 +242,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 252,
+      size: 280,
       meta: {
         headerTitle: "Item",
         skeleton: <Skeleton className="h-6 my-1.5 w-2/3" />,
@@ -307,7 +307,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 168,
+      size: 148,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
@@ -452,7 +452,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 108,
+      size: 104,
       meta: {
         headerTitle: "Collected",
         skeleton: <Skeleton className="h-6" />,
