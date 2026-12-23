@@ -50,10 +50,10 @@
   margin-top: 0.75rem;
 }
 
-/* A shelf and an app page both start at the page's left edge and run off the right of the screen.
+/* On a tablet a shelf starts at the page's left edge and runs off the right of the screen.
    The canvas shows 8.28 by 2.56 cubes, with the shelf's own left side 0.15 of a cube in. */
 .home-strip {
-  --tall: 16rem;
+  --tall: 20rem;
 
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -63,19 +63,6 @@
     width: calc(var(--tall) * 8.28 / 2.56);
     height: var(--tall);
     margin-left: calc(var(--home-gutter) - var(--tall) * 0.15 / 2.56);
-  }
-}
-
-/* A phone sees three whole cubes across and the edge of the fourth. */
-@media (width < 640px) {
-  .home-strip {
-    --tall: calc((100vw - var(--home-gutter)) * 0.725);
-  }
-}
-
-@media (width >= 640px) {
-  .home-strip {
-    --tall: 20rem;
   }
 }
 

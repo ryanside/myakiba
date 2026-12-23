@@ -183,6 +183,21 @@ export const HERO_STRIP: Arrangement = {
   },
 };
 
+/** The hero's cubes on a phone: the four that show what the app keeps, whole on the screen. */
+export const HERO_SHELF: Arrangement = {
+  view: "shelf",
+  cols: 3,
+  rows: 2,
+  tagSize: 1.7,
+  tagsRight: ["Orders"],
+  places: {
+    Collection: [0, 0],
+    Orders: [1, 0],
+    Wishlist: [1, 1],
+    Releases: [2, 1],
+  },
+};
+
 /** The page's last picture on a phone: every cube in one tall cabinet that fits the screen. */
 export const CABINET: Arrangement = {
   view: "shelf",
