@@ -31,5 +31,7 @@ Preconditions:
 ## Gotchas
 
 - The `Undo` button leaves after 10 seconds, or later while the toast is hovered or focused. The keys work until the tab reloads.
-- By keyboard, `F6` moves focus to the toasts, and `Tab` then reaches `Undo`.
+- By keyboard, `F6` moves focus to the toasts. `Tab` then reaches the newest toast, and a second `Tab` its `Undo`.
+- Move between pages with the sidebar links. `preview_navigate` reloads the tab, which forgets every Undo.
+- An `Ordered` item taken out of an Order that is then deleted cannot come back first. Its `Restore` reads `Couldn't restore` and `Its order is gone. Restore the order first.`, and the row stays.
 - An `Owned` Order Item taken out of its Order and List Members never show on the Trash page. Only Undo brings them back.
