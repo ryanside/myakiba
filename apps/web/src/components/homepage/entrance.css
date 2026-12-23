@@ -1,15 +1,4 @@
 /* The page's one entrance, played once as it opens. */
-@keyframes home-enter-line {
-  from {
-    clip-path: inset(-0.3em -1em calc(150% - 0.3em));
-    transform: translateY(150%);
-  }
-  to {
-    clip-path: inset(-0.3em -1em);
-    transform: none;
-  }
-}
-
 @keyframes home-enter-rise {
   from {
     opacity: 0;
@@ -54,7 +43,7 @@
     --settle: cubic-bezier(0.16, 1, 0.3, 1);
 
     & > .home-hero-words > [data-phase] > :nth-child(-n + 2) {
-      animation: home-enter-line 900ms var(--settle) backwards;
+      animation: home-enter-rise 900ms var(--settle) backwards;
     }
 
     & > .home-hero-words > [data-phase] > :nth-child(2) {
@@ -134,7 +123,7 @@
     --settle: cubic-bezier(0.16, 1, 0.3, 1);
 
     & > .home-hero-words > [data-phase] > :nth-child(-n + 2) {
-      animation: home-enter-line 900ms var(--settle) backwards;
+      animation: home-enter-rise 900ms var(--settle) backwards;
     }
 
     & > .home-hero-words > [data-phase] > :nth-child(2) {
