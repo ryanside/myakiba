@@ -788,20 +788,24 @@ function OrderKanbanBoard({
     >
       <HeldOrderTracker onHeldOrderChange={setHeldOrderId} />
       <KanbanBoard className="min-h-0 flex-1 grid-cols-1 gap-3 sm:min-w-[720px] sm:grid-cols-3">
-        {ORDER_STATUSES.map((columnId) => (
-          <OrderColumn
-            key={columnId}
-            columnId={columnId}
-            orders={columns[columnId]}
-            cutCount={columnTotals[columnId] - snapshot.columns[columnId].length}
-            ordersPage={ordersPages[columnId]}
-            isLoading={isLoading}
-            currency={currency}
-            dateFormat={dateFormat}
-            onDateChange={handleDateChange}
-            onPaidChange={handlePaidChange}
-          />
-        ))}
+        {ORDER_STATUSES.map((columnId) => {
+          const fetchedCount = snapshot.columns[columnId].length;
+          const { search, count } = ordersPages[columnId];
+          return (
+            <OrderColumn
+              key={columnId}
+              columnId={columnId}
+              orders={columns[columnId]}
+              cutCount={columnTotals[columnId] - fetchedCount}
+              ordersPage={{ search, count: count + columns[columnId].length - fetchedCount }}
+              isLoading={isLoading}
+              currency={currency}
+              dateFormat={dateFormat}
+              onDateChange={handleDateChange}
+              onPaidChange={handlePaidChange}
+            />
+          );
+        })}
       </KanbanBoard>
       <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
     </Kanban>

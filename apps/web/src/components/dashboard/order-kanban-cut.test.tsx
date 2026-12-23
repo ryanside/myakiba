@@ -232,7 +232,7 @@ test.each([
   },
 );
 
-test("a card dropped into a cut column keeps its place, and both counts follow it", async () => {
+test("a card dropped into a cut column keeps its place, and every count follows it", async () => {
   const { refetchLands } = await renderTab("overview", {
     orders: [...cards("Ordered", ["miku", "luka"]), ...cards("Shipped", ["rin", "len"])],
     columnTotals: { Ordered: 5, Shipped: 7, Owned: 0 },
@@ -240,6 +240,7 @@ test("a card dropped into a cut column keeps its place, and both counts follow i
 
   await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
   const dropped = [cardsIn("Shipped"), badgeOf("Ordered"), badgeOf("Shipped")];
+  const links = [linkIn("Ordered")?.textContent, linkIn("Shipped")?.textContent];
   await answer(true);
   await refetchLands({
     orders: [...cards("Ordered", ["luka", "kaito"]), ...cards("Shipped", ["miku", "rin"])],
@@ -247,12 +248,13 @@ test("a card dropped into a cut column keeps its place, and both counts follow i
   });
 
   expect(dropped).toEqual([["rin", "miku", "len"], "4", "8"]);
+  expect(links).toEqual(["View 4 Ordered orders", "View 8 Shipped orders"]);
   expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["luka", "kaito"], "4"]);
   expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin", "miku"], "8"]);
   expect(column("Shipped").queryByText("6 more not shown")).not.toBeNull();
 });
 
-test("a failed drop into a cut column puts the card and both counts back", async () => {
+test("a failed drop into a cut column puts the card and every count back", async () => {
   await renderTab("overview", {
     orders: [...cards("Ordered", ["miku", "luka"]), ...cards("Shipped", ["rin"])],
     columnTotals: { Ordered: 5, Shipped: 7, Owned: 0 },
@@ -263,4 +265,5 @@ test("a failed drop into a cut column puts the card and both counts back", async
 
   expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["miku", "luka"], "5"]);
   expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "7"]);
+  expect(linkIn("Shipped")?.textContent).toBe("View 7 Shipped orders");
 });
