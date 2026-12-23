@@ -66,6 +66,7 @@ export default defineConfig({
     includeSources: [
       "package.json",
       "bun.lock",
+      "patches/**",
       "apps/*/package.json",
       "packages/*/package.json",
       "apps/extension/**",
