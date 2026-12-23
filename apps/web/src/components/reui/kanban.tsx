@@ -148,7 +148,8 @@ class MousePenSensor extends PointerSensor {
 /** How near a side of columns that scroll sideways a held card brings the next column in. */
 const SIDE_PX = 72;
 const FIRST_STEP_MS = 350;
-const NEXT_STEP_MS = 900;
+/** Leaves about a second to react once a column has scrolled in. */
+const NEXT_STEP_MS = 1500;
 
 /**
  * Columns wider than their board scroll one at a time while a card is held at a side. dnd-kit's own

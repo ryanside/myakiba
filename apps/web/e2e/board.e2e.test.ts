@@ -136,7 +136,8 @@ test("a card held at the side brings in one column at a time, and drops in the o
     const column = document.querySelector('[data-slot="kanban-column"][data-value="Shipped"]');
     return Math.abs((column?.getBoundingClientRect().left ?? 0) - 16) < 2;
   });
-  await page.waitForTimeout(100);
+  // Time for a person to see the column and let go.
+  await page.waitForTimeout(600);
   await touch("touchEnd");
   await page.waitForTimeout(600);
 
