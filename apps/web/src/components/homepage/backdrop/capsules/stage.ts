@@ -1,5 +1,6 @@
 import { Finisher } from "../../effect/finisher";
 import { makeClosingScene } from "./closing-scene";
+import { makeGround } from "./ground";
 import { connectHeap } from "./heap";
 import type { Delivery } from "./heap";
 import { makePainter } from "./painter";
@@ -34,12 +35,15 @@ function readLayout(section: HTMLElement): Layout {
     range.selectNodeContents(element);
     return [...range.getClientRects()];
   });
-  const hatch = document.querySelector("[data-hatch]")?.getBoundingClientRect();
+  const door = document.querySelector("[data-hatch]");
+  const hatch = door?.getBoundingClientRect();
+  const machine = door?.parentElement?.getBoundingClientRect();
   return {
     width: Math.ceil(section.clientWidth / PIXEL),
     height: Math.floor(section.clientHeight / PIXEL),
     words: words.map(place),
     hatch: hatch ? (hatch.left + hatch.right - home.left * 2) / 2 / PIXEL : null,
+    stand: machine ? place(machine) : null,
   };
 }
 
@@ -51,6 +55,7 @@ export function runStage(
   won: Won,
 ): () => void {
   let scene: Scene | null = null;
+  let layout: Layout | null = null;
   let painter: Painter | null = null;
   const finisher = new Finisher(canvas);
   let sheet = canvas;
@@ -65,8 +70,15 @@ export function runStage(
 
   const paint = () => {
     if (!scene) return;
-    painter?.paint(scene);
-    finisher.show(PIXEL);
+    const changed = painter?.paint(scene);
+    if (changed) finisher.show(PIXEL, changed);
+  };
+
+  const prepare = () => {
+    if (!scene || !layout) return;
+    const theme = themeNow();
+    painter = makePainter(sheet, theme, makeGround(layout, scene.balls, theme));
+    paint();
   };
 
   /** A capsule that has left the machine lands, whether or not someone is watching. */
@@ -97,8 +109,9 @@ export function runStage(
 
   const relayout = () => {
     if (!near) return;
-    const layout = readLayout(section);
-    if (layout.width === 0) return;
+    const next = readLayout(section);
+    if (next.width === 0) return;
+    layout = next;
     if (!scene?.fit(layout)) {
       const coming = delivery && isExpecting() ? [delivery.look] : [];
       delivery = null;
@@ -107,8 +120,7 @@ export function runStage(
     sheet = finisher.source(layout.width, layout.height);
     canvas.style.width = `${layout.width * PIXEL}px`;
     canvas.style.height = `${layout.height * PIXEL}px`;
-    painter = makePainter(sheet, themeNow());
-    paint();
+    prepare();
     start();
   };
 
@@ -137,14 +149,14 @@ export function runStage(
     if (mouse) point();
   };
 
-  const seen = new IntersectionObserver(([entry]) => {
-    onScreen = entry?.isIntersecting ?? false;
+  const seen = new IntersectionObserver((entries) => {
+    onScreen = entries.at(-1)?.isIntersecting ?? false;
     if (onScreen) start();
   });
   /** The heap takes a moment to settle, so it is built a screen ahead, not as the page loads. */
   const approaching = new IntersectionObserver(
-    ([entry]) => {
-      if (near || !entry?.isIntersecting) return;
+    (entries) => {
+      if (near || !entries.at(-1)?.isIntersecting) return;
       near = true;
       approaching.disconnect();
       relayout();
@@ -152,10 +164,7 @@ export function runStage(
     { rootMargin: "100% 0px" },
   );
   const resized = new ResizeObserver(relayout);
-  const themed = new MutationObserver(() => {
-    painter = makePainter(sheet, themeNow());
-    paint();
-  });
+  const themed = new MutationObserver(prepare);
 
   const disconnect = connectHeap({
     receive(look, { x, y, angle }) {
@@ -178,8 +187,7 @@ export function runStage(
     },
     place(look) {
       scene?.heap?.place(look);
-      painter = makePainter(sheet, themeNow());
-      paint();
+      prepare();
     },
   });
 

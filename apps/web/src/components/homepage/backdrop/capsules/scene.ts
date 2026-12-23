@@ -22,6 +22,8 @@ export type Layout = {
   readonly words: readonly Box[];
   /** Where the machine above lets its capsules in. */
   readonly hatch: number | null;
+  /** The sides of what stands on the line above. */
+  readonly stand: Pick<Box, "left" | "right"> | null;
 };
 
 export type Pointer = { readonly x: number; readonly y: number };

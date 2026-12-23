@@ -1,18 +1,24 @@
+import { CARRY } from "./ground";
+import type { Ground } from "./ground";
 import { PAPERS } from "./palette";
 import type { Paper, Theme } from "./palette";
 import type { Ball } from "./physics";
 import type { Box, Scene } from "./scene";
-import { paintCapsule, spriteSize, threshold } from "./sprite";
+import { paintCapsule, spriteSize } from "./sprite";
 
 const TURN_STEPS = 80;
 const SHADOW_ROWS = 3;
 /** How far off the ground a capsule still casts one. */
 const SHADOW_FADES = 5;
 
+/** How far from a capsule its glow can change a dot, in the widest block of the zoom. */
+const GLOW = CARRY + 9;
+
 type Sprite = { turn: number; readonly pixels: Uint32Array };
 
-/** Paints a scene into a canvas and sends the screen only the part that changed. */
-export function makePainter(canvas: HTMLCanvasElement, theme: Theme) {
+/** Paints a scene over its ground into a canvas, sends on only the part that changed and answers
+    which part that was. */
+export function makePainter(canvas: HTMLCanvasElement, theme: Theme, ground: Ground) {
   const context = canvas.getContext("2d");
   if (!context) return null;
   const { width, height } = canvas;
@@ -37,23 +43,18 @@ export function makePainter(canvas: HTMLCanvasElement, theme: Theme) {
     return sprite.pixels;
   };
 
-  const shadow = (ball: Ball, ground: number) => {
-    const gap = ground - ball.y - ball.radius;
+  const shadow = (ball: Ball, floorLine: number) => {
+    const gap = floorLine - ball.y - ball.radius;
     if (gap > SHADOW_FADES) return;
     const near = 1 - Math.max(0, gap) / SHADOW_FADES;
-    const floor = Math.round(ground);
+    const floor = Math.round(floorLine);
     for (let row = 0; row < SHADOW_ROWS; row++) {
       const y = floor - 1 - row;
       if (y < 0 || y >= height) continue;
-      const core = ball.radius * (0.46 - row * 0.06) * near;
-      const reach = ball.radius * (0.95 - row * 0.17) * near;
-      for (let x = Math.max(0, Math.ceil(ball.x - reach)); x < ball.x + reach && x < width; x++) {
-        const out = Math.abs(x - ball.x);
-        const fade = (reach - out) / (reach - core);
-        if (out < core) page[y * width + x] = paper.shadow;
-        else if (threshold(x, y) < fade * 1.5)
-          page[y * width + x] = ball.look.plastic.tones[paper.glow];
-      }
+      const reach = ball.radius * (0.56 - row * 0.1) * near;
+      const from = Math.max(0, Math.ceil(ball.x - reach));
+      const to = Math.min(width, Math.floor(ball.x + reach));
+      if (to > from) page.fill(paper.shadow, y * width + from, y * width + to);
     }
   };
 
@@ -71,17 +72,21 @@ export function makePainter(canvas: HTMLCanvasElement, theme: Theme) {
   };
 
   return {
-    paint(scene: Scene) {
-      page.fill(0);
+    paint(scene: Scene): Box {
+      ground.paint(page, scene.balls);
       for (const ball of scene.balls) shadow(ball, scene.groundUnder(ball));
       for (const ball of scene.balls) stamp(ball);
       scene.prizes?.paint({ width, height, pixels: page }, paper);
       const now = (scene.prizes?.reach() ?? []).reduce(join, reachOf(scene.balls));
-      const all = before ? join(before, now) : { left: 0, top: 0, right: width, bottom: height };
+      const everything = { left: 0, top: 0, right: width, bottom: height };
+      const changed = before ? within(everything, join(before, now)) : everything;
       before = now;
-      const wide = all.right - all.left;
-      const tall = all.bottom - all.top;
-      if (wide > 0 && tall > 0) context.putImageData(image, 0, 0, all.left, all.top, wide, tall);
+      const wide = changed.right - changed.left;
+      const tall = changed.bottom - changed.top;
+      if (wide > 0 && tall > 0) {
+        context.putImageData(image, 0, 0, changed.left, changed.top, wide, tall);
+      }
+      return changed;
     },
   };
 }
@@ -99,12 +104,19 @@ function join(a: Box, b: Box): Box {
   };
 }
 
+const within = (area: Box, part: Box): Box => ({
+  left: Math.max(area.left, part.left),
+  top: Math.max(area.top, part.top),
+  right: Math.min(area.right, part.right),
+  bottom: Math.min(area.bottom, part.bottom),
+});
+
 /** The box around every ball that can move. */
 function reachOf(balls: readonly Ball[]): Box {
   let reach = NOWHERE;
   for (const ball of balls) {
     if (ball.asleep) continue;
-    const room = Math.ceil(ball.radius * 1.2) + 18;
+    const room = Math.ceil(ball.radius) + GLOW;
     const left = Math.floor(ball.x) - room;
     const top = Math.floor(ball.y) - room;
     reach = join(reach, { left, top, right: left + room * 2 + 1, bottom: top + room * 2 + 1 });

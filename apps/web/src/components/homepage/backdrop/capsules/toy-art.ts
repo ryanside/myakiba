@@ -1,6 +1,8 @@
 import type { Ink, Paper, Plastic } from "./palette";
 import { TOYS, TOY_SIZE } from "./toys";
-import { dot, facing, makeSprite, toneAt } from "./surface";
+import { toneAt } from "./shade";
+import { facing } from "./sprite";
+import { dot, makeSprite } from "./surface";
 import type { Sprite } from "./surface";
 
 /** The size of a toy's cells in a square of this side, which has room for an outline. */

@@ -37,8 +37,6 @@ export type Paper = {
   readonly glass: readonly [edge: Ink, rim: Ink, body: Ink];
   readonly glint: Ink;
   readonly shadow: Ink;
-  /** Which tone of its plastic a capsule casts on the ground beside its shadow. */
-  readonly glow: 0 | 3;
 };
 
 export const PAPERS = {
@@ -48,7 +46,6 @@ export const PAPERS = {
     glass: [ink("a9a9a9"), ink("cfcfcf"), ink("ececec")],
     glint: ink("ffffff"),
     shadow: ink("141414"),
-    glow: 3,
   },
   dark: {
     outline: ink("050505"),
@@ -56,7 +53,6 @@ export const PAPERS = {
     glass: [ink("8e8e8e"), ink("5e5e5e"), ink("3a3a3a")],
     glint: ink("ffffff"),
     shadow: ink("000000"),
-    glow: 0,
   },
 } as const satisfies Record<"light" | "dark", Paper>;
 
