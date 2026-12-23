@@ -71,7 +71,7 @@ export function OrderDetailItems({
   const table = useOrderItemTable({
     ...props,
     data: NO_ROWS,
-    itemIds: ids,
+    itemIds: isLoading ? undefined : ids,
     state: { sorting },
     onSortingChange: setSorting,
   });

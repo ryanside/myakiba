@@ -73,8 +73,8 @@ export function useOrderItemTable({
     TableOptions<OrderItem>,
     "data" | "onSortingChange" | "onPaginationChange" | "manualPagination" | "pageCount"
   > & {
-    /** The items Select all takes. */
-    readonly itemIds: readonly string[];
+    /** The items Select all takes. It is disabled until they are known and on screen. */
+    readonly itemIds: readonly string[] | undefined;
     readonly state: Partial<TableState> & { readonly sorting: SortingState };
   }) {
   const { currency, locale, dateFormat } = useUserPreferences();
@@ -125,7 +125,7 @@ export function useOrderItemTable({
       setSelectedOrderIdByCollectionId((current) => {
         const nextSelection = functionalUpdate(updater, asRowSelection(current));
         const next = new Map(current);
-        for (const id of itemIds) {
+        for (const id of itemIds ?? []) {
           if (nextSelection[id]) next.set(id, orderId);
           else next.delete(id);
         }
