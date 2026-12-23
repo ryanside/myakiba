@@ -28,6 +28,7 @@ import {
 } from "@myakiba/contracts/shared/constants";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import type { AddCommitResponse } from "@myakiba/contracts/add/schema";
+import { TRASH_KINDS } from "@myakiba/contracts/trash/schema";
 
 const releasePrecisionIn = (column: AnyPgColumn) => sql`${column} IN ('day', 'month', 'year')`;
 
@@ -383,4 +384,31 @@ export const addCommit = pgTable(
   // Not a composite primary key: drizzle-kit 0.31.10 reads one's columns in no fixed order, so
   // push would drop and re-add it, and every Add commit fails while it is gone.
   (t) => [uniqueIndex("add_commit_user_id_commit_id_idx").on(t.userId, t.commitId)],
+);
+
+/**
+ * One row per record a delete took away, written in the delete's own transaction. The rows of one
+ * delete share a `batch_id`, which Undo restores. A row leaves when it is restored, deleted forever,
+ * or swept by its user's next delete after 30 days.
+ */
+export const trash = pgTable(
+  "trash",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id").notNull(),
+    kind: text("kind", { enum: TRASH_KINDS }).notNull(),
+    title: text("title").notNull(),
+    /** The Order a Collection Item goes back into. No foreign key, since that Order may be in Trash too. */
+    orderId: text("order_id"),
+    version: integer("version").notNull(),
+    snapshot: jsonb("snapshot").$type<unknown>().notNull(),
+    deletedAt: timestamp("deleted_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("trash_user_id_batch_id_idx").on(t.userId, t.batchId),
+    index("trash_user_id_deleted_at_id_idx").on(t.userId, t.deletedAt.desc(), t.id),
+  ],
 );

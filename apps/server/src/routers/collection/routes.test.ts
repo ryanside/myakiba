@@ -277,33 +277,27 @@ test("an edit to Shipped of an Order Item its Order drops meanwhile answers 409 
   ]);
 });
 
-test("a delete answers its row with ISO timestamp strings", async () => {
+test("a delete answers the batch that restores it", async () => {
   expect(await call("DELETE")).toMatchObject({
     status: 200,
-    body: { deleted: { id: "c-1", createdAt: createdAt.toISOString() } },
+    body: { batchId: expect.any(String), count: 1 },
   });
 });
 
-test("the edit and delete operations return strings, so Eden types them as strings", async () => {
-  const caller = { viewer, log: createRequestLogger() };
-  const updated = await serve(caller, Collection.update, {
+test("the edit operation returns strings, so Eden types them as strings", async () => {
+  const updated = await serve({ viewer, log: createRequestLogger() }, Collection.update, {
     id: "c-1",
     update: edit,
     today: "2026-06-15",
   });
-  const deleted = await serve(caller, Collection.remove, { id: "c-1" });
   if (updated instanceof ElysiaCustomStatusResponse || !updated.update) {
     throw new Error("expected the edit to succeed");
   }
-  if (deleted instanceof ElysiaCustomStatusResponse)
-    throw new Error("expected the delete to succeed");
-
-  const rows: readonly { readonly createdAt: string; readonly updatedAt: string }[] = [
-    updated.update,
-    deleted.deleted,
-  ];
-  const timestamps = { createdAt: createdAt.toISOString(), updatedAt: expect.stringMatching(ISO) };
-  expect(rows).toMatchObject([timestamps, timestamps]);
+  const row: { readonly createdAt: string; readonly updatedAt: string } = updated.update;
+  expect(row).toMatchObject({
+    createdAt: createdAt.toISOString(),
+    updatedAt: expect.stringMatching(ISO),
+  });
 });
 
 test.each([
@@ -344,10 +338,7 @@ const bulkDelete = async (ids: string[]) => {
 };
 
 test("a bulk delete that repeats an own item deletes it once", async () => {
-  expect(await bulkDelete(["c-1", "c-1"])).toEqual({
-    status: 200,
-    body: "Collection item(s) deleted successfully",
-  });
+  expect(await bulkDelete(["c-1", "c-1"])).toMatchObject({ status: 200 });
   expect(await db.select().from(collection)).toEqual([]);
 });
 

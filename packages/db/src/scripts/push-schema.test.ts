@@ -6,6 +6,7 @@ import {
   PICTURE_LEDGER,
   PUSH_TIMEOUT,
   REPEATED_ON_EVERY_PUSH,
+  TRASH,
   dbPush,
   pushSchema,
 } from "../../test/push";
@@ -35,7 +36,7 @@ test(
     expect(first.output).toContain('Item ownership migration: {"status":"migrated"');
     expect(first.output).toContain("Item owner guards installed.");
     const pushed = await snapshot(sql);
-    expect(pushed.rows).toEqual({ ...expected.rows, picture: "" });
+    expect(pushed.rows).toEqual({ ...expected.rows, picture: "", trash: "" });
     expect(pushed.triggers).toEqual(expected.triggers);
     expect(pushed.functions).toEqual(expected.functions);
     expect(await ownerGuardsInstalled(sql)).toBe(true);
@@ -294,6 +295,7 @@ test(
         ...before.filter((table) => !RETIRED_TABLES.includes(table)),
         "add_commit",
         "picture",
+        "trash",
       ].toSorted(),
     );
     expect(await whatUsersSee(sql)).toEqual(seen);
@@ -429,6 +431,35 @@ test(
     });
     const after = await snapshot(sql);
     expect(after.rows).toEqual({ ...before.rows, picture: "" });
+    expect(await pushSchema(url)).toMatchObject({
+      applied: true,
+      statements: REPEATED_ON_EVERY_PUSH,
+    });
+    expect(await snapshot(sql)).toEqual(after);
+  },
+  PUSH_TIMEOUT * 3,
+);
+
+test(
+  "push adds Trash with no prompt and no lost row; a second push changes nothing",
+  async () => {
+    const { sql, url } = await databases.create();
+    const fresh = await dbPush(url);
+    expect(fresh.exitCode).toBe(0);
+    await sql`DROP TABLE trash`;
+    await sql`
+      INSERT INTO "user" (id, name, email, email_verified, username)
+      VALUES ('u1', 'User One', 'u1@example.com', true, 'user_one')
+    `;
+    await sql`INSERT INTO "order" (id, user_id, title) VALUES ('order-1', 'u1', 'Preorder')`;
+    const before = await snapshot(sql);
+
+    expect(await pushSchema(url)).toMatchObject({
+      applied: true,
+      statements: [...TRASH, ...REPEATED_ON_EVERY_PUSH].toSorted(),
+    });
+    const after = await snapshot(sql);
+    expect(after.rows).toEqual({ ...before.rows, trash: "" });
     expect(await pushSchema(url)).toMatchObject({
       applied: true,
       statements: REPEATED_ON_EVERY_PUSH,

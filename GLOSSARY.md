@@ -55,7 +55,7 @@ A Collection Item attached to an Order. Order Item is another name for that Coll
 _Avoid_: Item, line item
 
 **Acquisition Status**:
-An Order and each Collection Item have their own Acquisition Status, which says where the package is. Ordered means not yet sent, Shipped means sent but not received, and Owned means received. It says nothing about money; Paid does. Changing a saved Order or Collection Item to Shipped sets its blank Shipping Date to the collector's local date, and changing it to Owned sets its blank Collection Date the same way. Changing Acquisition Status by itself never replaces or clears a date already entered. An edit that saves Shipping Date or Collection Date blank clears it unless the same edit changes Acquisition Status to that date's status. Creating an Order or Collection Item dates nothing.
+An Order and each Collection Item have their own Acquisition Status, which says where the package is. Ordered means not yet sent, Shipped means sent but not received, and Owned means received. It says nothing about money; Paid does. Changing a saved Order or Collection Item to Shipped sets its blank Shipping Date to the collector's local date, and changing it to Owned sets its blank Collection Date the same way. Changing Acquisition Status by itself never replaces or clears a date already entered. An edit that saves Shipping Date or Collection Date blank clears it unless the same edit changes Acquisition Status to that date's status. Creating an Order or Collection Item dates nothing, and neither does restoring one from Trash.
 _Avoid_: Ownership status, Collected status
 
 **Paid**:
@@ -95,11 +95,11 @@ An Order whose Paid is yes. Its whole Order Total is Spend. A Payment Date by it
 An Order whose Paid is no, whatever its Acquisition Status. Its whole Order Total counts as Unpaid Costs, not Spend.
 
 **Order Merge**:
-Moving the Order Items of several Orders into one new Order and deleting those Orders. The new Order starts from them: their Shop when they all share it, the least advanced Acquisition Status, Paid only when every one is a Paid Order, the earliest Order Date, the latest Release, Payment, Shipping and Collection Dates, their Shipping Method when they all share it, every Order Fee summed, and their Notes. The user can change any of it before merging. Moving or assigning Collection Items to a new Order starts that Order from the items by the same rules, with no Order Fees and no Notes; it starts Paid only when every item counts as paid, being outside an Order or in a Paid Order.
+Moving the Order Items of several Orders into one new Order and deleting those Orders. Those Orders do not go to Trash, and what was deleted from them goes back into the new Order. The new Order starts from them: their Shop when they all share it, the least advanced Acquisition Status, Paid only when every one is a Paid Order, the earliest Order Date, the latest Release, Payment, Shipping and Collection Dates, their Shipping Method when they all share it, every Order Fee summed, and their Notes. The user can change any of it before merging. Moving or assigning Collection Items to a new Order starts that Order from the items by the same rules, with no Order Fees and no Notes; it starts Paid only when every item counts as paid, being outside an Order or in a Paid Order.
 _Avoid_: Combine
 
 **Order Release Date**:
-The date the whole Order is expected to release. Like an Item Release's date, it can be known only to its month or year: a date copied from an Item Release is known as far as that release's, and a date picked on the calendar is known to the day. Choosing a month stores the Order Release Date known to the month. It remains separate from Selected Item Releases, but adding Order Items or changing an attached Order Item's Selected Item Release advances it to the latest relevant date when later. Automatic changes never move it earlier, clear it, or replace a later user-entered date.
+The date the whole Order is expected to release. Like an Item Release's date, it can be known only to its month or year: a date copied from an Item Release is known as far as that release's, and a date picked on the calendar is known to the day. Choosing a month stores the Order Release Date known to the month. It remains separate from Selected Item Releases, but adding Order Items or changing an attached Order Item's Selected Item Release advances it to the latest relevant date when later. Automatic changes never move it earlier, clear it, or replace a later user-entered date. Restoring from Trash changes it only when an Order Item goes back into another Order than the one it left, as after an Order Merge.
 _Avoid_: Item Release, Selected Item Release
 
 **Overdue Order**:
@@ -139,6 +139,16 @@ A Wishlist Release Filter for Items whose latest Item Release has a released-fro
 
 **Released**:
 A Wishlist Release Filter for Items whose latest Item Release has a released-from day on or before the viewer's local date (its own day for a day-precise release, the 1st of the next month for a month-only release, and January 1 of the next year for a year-only release). Released describes the release date, not whether a Shop has stock.
+
+### Deleting and restoring
+
+**Trash**:
+Where a deleted Order, Collection Item or List waits for 30 days, along with its List places. A deleted Order takes its Ordered and Shipped Order Items with it and lets go of its Owned ones, which stay in the Collection. Restoring brings a record back as it was, with its dates, amounts and places in Lists, and puts let-go Order Items back into their Order unless they have joined another since. What is in Trash is on no other page and in no total.
+_Avoid_: Archive, recycle bin, recently deleted
+
+**Undo**:
+Restoring everything one delete took, in one step. It also covers what the Trash page does not list, because the record still exists: an Owned Order Item taken out of its Order, and List Members taken out of a List.
+_Avoid_: Restore when it means putting back a single record from Trash
 
 ### Expenses
 

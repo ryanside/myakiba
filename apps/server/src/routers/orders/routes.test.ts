@@ -78,6 +78,8 @@ const call = async (method: string, path: string, body?: string) => {
   return { status: response.status, body: json ? await response.json() : await response.text() };
 };
 
+const oneDeleted = { batchId: expect.any(String), count: 1 };
+
 const newOrder = {
   status: "Shipped",
   paid: false,
@@ -178,23 +180,9 @@ const answers = [
     404,
     "One or more orders not found",
   ],
-  ["delete orders", "DELETE", "/", { orderIds: ["order-2"] }, 200, "Orders deleted successfully"],
-  [
-    "delete items",
-    "DELETE",
-    "/items",
-    { collectionIds: ["c-2"] },
-    200,
-    "Order items deleted successfully",
-  ],
-  [
-    "delete an item",
-    "DELETE",
-    "/order-1/items/c-ordered",
-    undefined,
-    200,
-    "Order item deleted successfully",
-  ],
+  ["delete orders", "DELETE", "/", { orderIds: ["order-2"] }, 200, oneDeleted],
+  ["delete items", "DELETE", "/items", { collectionIds: ["c-2"] }, 200, oneDeleted],
+  ["delete an item", "DELETE", "/order-1/items/c-ordered", undefined, 200, oneDeleted],
   [
     "delete another user's item",
     "DELETE",
@@ -420,7 +408,7 @@ const repeatedIdWrites = [
     "DELETE",
     "/",
     { orderIds: ["order-2", "order-2"] },
-    "Orders deleted successfully",
+    oneDeleted,
     {
       orders: ["order-1", "order-3"],
       items: { "c-owned": "order-1", "c-ordered": "order-1", "c-other": "order-3" },
@@ -431,7 +419,7 @@ const repeatedIdWrites = [
     "DELETE",
     "/items",
     { collectionIds: ["c-2", "c-2"] },
-    "Order items deleted successfully",
+    oneDeleted,
     {
       orders: ["order-1", "order-2", "order-3"],
       items: { "c-owned": "order-1", "c-ordered": "order-1", "c-other": "order-3" },

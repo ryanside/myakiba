@@ -15,6 +15,13 @@ export const PICTURE_LEDGER = [
   `CREATE UNIQUE INDEX "picture_owner_id_key_idx" ON "picture" USING btree ("owner_id","key")`,
 ];
 
+export const TRASH = [
+  `CREATE TABLE "trash" (\n\t"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n\t"user_id" text NOT NULL,\n\t"batch_id" uuid NOT NULL,\n\t"kind" text NOT NULL,\n\t"title" text NOT NULL,\n\t"order_id" text,\n\t"version" integer NOT NULL,\n\t"snapshot" jsonb NOT NULL,\n\t"deleted_at" timestamp DEFAULT now() NOT NULL\n)`,
+  `ALTER TABLE "trash" ADD CONSTRAINT "trash_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action`,
+  `CREATE INDEX "trash_user_id_batch_id_idx" ON "trash" USING btree ("user_id","batch_id")`,
+  `CREATE INDEX "trash_user_id_deleted_at_id_idx" ON "trash" USING btree ("user_id","deleted_at" DESC NULLS LAST,"id")`,
+];
+
 export const RELEASE_PRECISION = [
   `ALTER TABLE "item_release" ADD COLUMN "date_precision" text NOT NULL`,
   `ALTER TABLE "order" ADD COLUMN "release_date_precision" text DEFAULT 'day' NOT NULL`,

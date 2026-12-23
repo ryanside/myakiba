@@ -804,7 +804,7 @@ test("a delete of two items, a refresh that moves one of them and an add of the 
   });
 
   expect(await answers.all).toMatchObject([
-    { status: 200, body: "Collection item(s) deleted successfully" },
+    { status: 200 },
     refreshed("refreshed"),
     { status: 404, body: "List or selection not found" },
   ]);
