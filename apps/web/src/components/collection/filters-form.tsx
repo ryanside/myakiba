@@ -348,7 +348,7 @@ function FiltersDraft({
                       <Badge
                         key={entryId}
                         variant="outline"
-                        className="flex items-center gap-0.5 pr-0"
+                        className="flex h-auto max-w-full items-center gap-0.5 py-px pr-0 [overflow-wrap:anywhere] whitespace-normal"
                       >
                         {entryNameOf(entryId)}
                         <Button
@@ -361,7 +361,7 @@ function FiltersDraft({
                               (field.state.value || []).filter((id) => id !== entryId),
                             );
                           }}
-                          className="hover:text-red-500 hover:bg-transparent!"
+                          className="-my-2 hover:text-red-500 hover:bg-transparent!"
                         >
                           <HugeiconsIcon icon={Cancel01Icon} />
                         </Button>
