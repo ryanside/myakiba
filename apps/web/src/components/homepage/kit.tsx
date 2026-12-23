@@ -15,7 +15,7 @@ import type { ExtensionAvailability } from "@/lib/extension-availability";
 import { cn } from "@/lib/utils";
 
 export const LEAD =
-  "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2rem] lg:text-[2.25rem]";
+  "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2.125rem] lg:text-[2.5rem]";
 
 type SectionProps = {
   readonly id: string;
