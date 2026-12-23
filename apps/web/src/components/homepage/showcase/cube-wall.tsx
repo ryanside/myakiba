@@ -24,7 +24,7 @@ export function CubeWall({
   /** Items to make hop, taken off the list as they do. */
   readonly hops?: { current: CubeName[] };
   /** What the wall uncovers: it swings aside as this comes up the window, and is out once it fills it.
-      This grows by `--grown`, from 0 to 1, and is done before its top reaches the top of the window. */
+      This grows by `--grown`, from 0 to 1, and is done once there is room for all of it in the window. */
   readonly leavesFor?: RefObject<HTMLElement | null>;
   readonly className?: string;
 }) {
@@ -44,9 +44,12 @@ export function CubeWall({
     wall.look(focus);
     const uncovered = leavesFor?.current;
     if (uncovered && window.innerWidth >= 1024) {
-      const top = uncovered.getBoundingClientRect().top;
-      wall.leave(window.scrollY / Math.max(1, (top + window.scrollY - 72) * 1.5));
-      uncovered.style.setProperty("--grown", Math.min(1, wall.out * 1.5).toFixed(3));
+      const box = uncovered.getBoundingClientRect();
+      const top = box.top + window.scrollY;
+      const way = Math.max(1, (top - 72) * 1.5);
+      const whole = Math.max(way / 3, top + box.height - window.innerHeight);
+      wall.leave(window.scrollY / way);
+      uncovered.style.setProperty("--grown", Math.min(1, (wall.out * way) / whole).toFixed(3));
     } else wall.leave(0);
     const hop = hops?.current.shift();
     if (hop !== undefined) wall.hop(hop);
