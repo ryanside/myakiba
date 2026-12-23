@@ -176,6 +176,7 @@ export function OrderDetailItems({
                 <OrderItemsSelected
                   orderId={orderId}
                   selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
+                  listed={ids.length}
                   total={totalCount}
                 />
               </div>

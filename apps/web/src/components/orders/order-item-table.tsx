@@ -21,7 +21,7 @@ import { createOrderItemSubColumns } from "./order-item-sub-columns";
 import { AddLink } from "@/components/add/add-link";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { withNewColumns } from "@/lib/column-order";
-import { countOf } from "@/lib/list-text";
+import { countOf, listSummary } from "@/lib/list-text";
 import { TABLE_LAYOUTS } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
@@ -198,13 +198,21 @@ export function OrderItemsSelected({
   orderId,
   selectedOrderIdByCollectionId,
   total,
+  listed = total,
 }: Pick<OrderItemTableProps, "orderId" | "selectedOrderIdByCollectionId"> & {
   readonly total: number;
+  /** Under `total` when the list is cut. */
+  readonly listed?: number;
 }): React.JSX.Element {
   const selected = useMemo(
     () => [...selectedOrderIdByCollectionId.values()].filter((id) => id === orderId).length,
     [selectedOrderIdByCollectionId, orderId],
   );
+  if (listed < total) {
+    return (
+      <span className="tabular-nums">{listSummary({ selected, listed, total, noun: "item" })}</span>
+    );
+  }
   if (selected === 0) return <span className="sr-only">{countOf(total, "item")}</span>;
   return (
     <span className="tabular-nums">
