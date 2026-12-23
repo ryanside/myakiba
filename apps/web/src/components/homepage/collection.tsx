@@ -26,7 +26,8 @@ export function Collection() {
             title: "Edit details in place",
             caption: "Prices, scores, counts, releases, shops and dates.",
           }}
-          boothClassName="max-[613px]:aspect-[358/318] min-[614px]:aspect-[960/395]"
+          className="home-closeup"
+          boothClassName="max-[613px]:aspect-[358/318] min-[614px]:aspect-[960/395] xl:aspect-auto xl:h-[28.75rem]"
         />
       </div>
     </Section>

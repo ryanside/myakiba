@@ -239,6 +239,40 @@
   mask-image: none !important;
 }
 
+/* One demo seen close: its words stand in the tile, and the window beside them keeps the compact layout,
+   which a stage under 560px wide draws. */
+@media (width >= 1280px) {
+  .home-closeup {
+    position: relative;
+
+    & [data-ss-fill] {
+      width: 34.5rem;
+      margin-left: auto;
+    }
+
+    & figcaption {
+      position: absolute;
+      inset: 2.25rem auto auto 2.25rem;
+      width: calc(100% - 41rem);
+      margin: 0;
+      padding: 0;
+      color: oklch(0.16 0 0);
+    }
+
+    & h3 {
+      max-width: 12ch;
+      font-size: 2.5rem;
+      line-height: 1.1;
+      letter-spacing: -0.028em;
+    }
+
+    & p {
+      margin-top: 1rem;
+      color: inherit;
+    }
+  }
+}
+
 /* The opened artist's pictures are there as the row opens, not after a beat of empty squares. */
 .home-booth .mk-analytics-expand-thumb img {
   opacity: 1 !important;
