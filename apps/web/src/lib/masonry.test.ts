@@ -205,23 +205,64 @@ describe("a masonry gallery", () => {
     },
   );
 
+  /** A page reloaded where another one stands: no heights are known, only the first tile. */
+  const openAgain = (before: Page): Page => {
+    const top = before.scrollY;
+    const index = before.gallery.tileAt(top) ?? -1;
+    const page = new Page(list(2000));
+    page.scrollY = top;
+    page.gallery.startAt(index, before.gallery.endOf(index));
+    page.settle();
+    return page;
+  };
+
   test.each([700, 5000, 60_000])(
     "opened again from the first tile at %i px, with no heights known, puts it back in its place",
     (y) => {
       const before = new Page(list(2000));
       before.scrollTo(y);
       before.settle();
-      const top = before.scrollY;
-      const index = before.gallery.tileAt(top) ?? -1;
-      const untilNext = before.gallery.endOf(index) - top;
+      const index = before.gallery.tileAt(before.scrollY) ?? -1;
+      const untilNext = before.gallery.endOf(index) - before.scrollY;
 
-      const page = new Page(list(2000));
-      page.scrollY = y;
-      page.gallery.startAt(index, y + untilNext);
-      page.settle();
+      const page = openAgain(before);
       expect(page.gallery.tileAt(page.scrollY)).toBe(index);
       expect(page.gallery.endOf(index) - page.scrollY).toBe(untilNext);
       expect([...page.gaps()]).toEqual([GAP]);
+    },
+  );
+
+  test.each([700, 1000, 1500])(
+    "opened again at %i px, has its columns meet halfway as its top comes back into view",
+    (y) => {
+      const before = new Page(list(2000));
+      before.scrollBy(80, y / 80);
+      before.settle();
+      const page = openAgain(before);
+      let off = 0;
+      while (page.scrollY > 0) {
+        const was = new Map(page.shown().map((tile) => [tile.id, tile.y]));
+        const step = Math.min(60, page.scrollY);
+        page.scrollTo(page.scrollY - step);
+        // How far each tile moved on screen beside the scroll.
+        const moves = page.shown().flatMap(({ id, y: now }) => {
+          const then = was.get(id);
+          return then === undefined ? [] : [now - then - step];
+        });
+        off = Math.max(off, Math.abs(Math.max(...moves) + Math.min(...moves)) / 2);
+      }
+      expect(off).toBeLessThanOrEqual(0.5);
+      expect(page.gallery.tilesWithin(0)[0]?.top).toBe(0);
+    },
+  );
+
+  test.each([200, 400, 600])(
+    "opened at %i px with no tile to go back to, does not scroll the page as its pictures come",
+    (y) => {
+      const page = new Page(list(2000));
+      page.scrollY = y;
+      page.settle();
+      expect(page.scrollY).toBe(y);
     },
   );
 
