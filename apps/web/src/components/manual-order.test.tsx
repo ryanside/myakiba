@@ -92,6 +92,7 @@ function fakeServer() {
     readonly answer: (status?: number) => Promise<void>;
   }[] = [];
   const reads: string[] = [];
+  let listsAnswer: Promise<unknown> = Promise.resolve();
 
   stubFetch(async (request) => {
     const url = new URL(request.url);
@@ -113,6 +114,7 @@ function fakeServer() {
       });
     }
     reads.push(`${url.pathname}${url.search}`);
+    if (url.pathname.endsWith("/ids")) await listsAnswer;
     if (url.pathname.includes("/lists/targets")) return Response.json({ lists: [] });
     if (url.pathname.endsWith("/item-releases")) return Response.json([]);
     if (url.pathname.startsWith("/api/collection")) return answerCollection(url, items);
@@ -121,7 +123,13 @@ function fakeServer() {
       return Response.json({ ...baseOrder, orderId: "od-1", title: "An Order", itemCount: 3 });
     return answerOrders(url, orders);
   });
-  return { moves, reads };
+  /** Keeps every list read waiting until the returned function runs. */
+  const holdLists = () => {
+    const { promise, resolve } = Promise.withResolvers();
+    listsAnswer = promise;
+    return () => resolve();
+  };
+  return { moves, reads, holdLists };
 }
 
 async function open(url: string) {
@@ -172,6 +180,28 @@ describe.each(EVERY_PAGE)("%s", (_name, page) => {
     await list.user.click(screen.getByRole("option", { name: "Manual" }));
     await waitFor(() => expect(list.handles()).toEqual(EVERY_HANDLE));
     expect(screen.queryByText(/^To drag/)).toBeNull();
+  });
+
+  test("has no handle and no menu move while it still shows the sort before Manual", async () => {
+    const list = await open(page.url);
+    await list.openSort();
+    await list.user.click(screen.getByRole("option", { name: "Created At" }));
+    await waitFor(() => expect(list.server.reads.at(-1)).toContain("sort=createdAt"));
+    await waitFor(() => expect(list.handles()).toEqual([]));
+    queryClient.removeQueries({ type: "inactive" });
+
+    const answerLists = list.server.holdLists();
+    await list.user.click(screen.getByRole("option", { name: "Manual" }));
+    await waitFor(() => expect(screen.queryByText(/^To drag/)).toBeNull());
+    await list.user.keyboard("{Escape}");
+    expect(list.shown()).toEqual(TITLES);
+    expect(list.handles()).toEqual([]);
+    await list.openRowMenu("Beta");
+    expect(screen.queryByRole("menuitem", { name: "Move to top" })).toBeNull();
+    await list.user.keyboard("{Escape}");
+
+    await act(async () => answerLists());
+    await waitFor(() => expect(list.handles()).toEqual(EVERY_HANDLE));
   });
 
   test("moves a row to the bottom and another to the top at once, sends the second after the first, and keeps both", async () => {
