@@ -1,5 +1,5 @@
-import { keepPreviousData } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutationState } from "@tanstack/react-query";
+import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
   CascadeOptions,
@@ -34,6 +34,7 @@ import {
 } from "@/queries/orders";
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
+import { useCallback } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
@@ -172,6 +173,36 @@ async function patchOrder(
  * saved, and a failed one's rollback never puts an older Order back over a newer edit.
  */
 export const ORDER_EDITS = "order-edits";
+
+/** Matches an Order edit that waits its turn. The one being saved is already in the cache. */
+const waitsItsTurn = ({ state, options }: Mutation) =>
+  state.status === "pending" && state.isPaused && options.scope?.id === ORDER_EDITS;
+
+/** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
+type WaitingInput = {
+  readonly values?: OrderChange;
+  readonly orderId?: string;
+  readonly paid?: boolean;
+};
+
+/**
+ * Puts an Order's waiting edits on the cached Order, oldest first, so a page shows, and an editor
+ * opens on, what the collector last chose.
+ */
+export function useWaitingEdits(): (cached: Order) => Order {
+  const inputs = useMutationState({
+    filters: { predicate: waitsItsTurn },
+    select: ({ state }) => state.variables as WaitingInput,
+  });
+  return useCallback(
+    (cached) =>
+      inputs.reduce((order, { values, orderId = "", paid }) => {
+        const change = paid === undefined ? values : { orderId, paid };
+        return change?.orderId === order.orderId ? withChange(order, change) : order;
+      }, cached),
+    [inputs],
+  );
+}
 
 export const editOrderCommand = defineCommand({
   queue: ORDER_EDITS,

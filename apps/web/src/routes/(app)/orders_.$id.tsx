@@ -13,7 +13,7 @@ import { RecordTitle } from "@/components/record-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
-import { orderItemsInput, orders } from "@/data/resources/orders";
+import { orderItemsInput, orders, useWaitingEdits } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
@@ -70,7 +70,9 @@ function RouteComponent(): ReactNode {
     [isOrderPending, isCollectionItemPending],
   );
 
-  const { data: order, isPending, isError, error: orderError } = useRead(orders.detail, id);
+  const { data: cached, isPending, isError, error: orderError } = useRead(orders.detail, id);
+  const withWaitingEdits = useWaitingEdits();
+  const order = cached && withWaitingEdits(cached);
 
   const handleEditField: EditOrderField = (field, value) =>
     handleEditOrder(

@@ -15,6 +15,7 @@ import {
   orders as ordersResource,
   ordersListInput,
   splitOrdersCommand,
+  useWaitingEdits,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import type { OrderChange } from "@/queries/orders";
@@ -56,9 +57,14 @@ export function useOrdersQuery() {
   const filtersActive = hasActiveFiltersOrSorting(list);
 
   const { data, isPending, isError, error, status } = useRead(ordersResource.list, list);
+  const withWaitingEdits = useWaitingEdits();
+  const orders = useMemo(
+    () => data?.items.map(withWaitingEdits) ?? [],
+    [data?.items, withWaitingEdits],
+  );
 
   return {
-    orders: data?.items ?? [],
+    orders,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,

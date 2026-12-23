@@ -256,6 +256,31 @@ test("the Edit Order sheet sends only what changed since it opened, not a date t
   answers[1]?.();
 });
 
+test("the Edit Order sheet opens on an edit still waiting to save, and can set it back", async () => {
+  const { answers, answerWrite } = heldWrites();
+  const { user, writes } = await openOrderPage({}, answerWrite);
+  await choose(user, "Status", "Shipped");
+  await type(user, "Alpha Order, edit Order title", "Beta");
+  expect(answers).toHaveLength(1);
+
+  await press(user, "Edit");
+  const title = await screen.findByLabelText<HTMLInputElement>("Title");
+  expect(title.value).toBe("Beta");
+  await user.clear(title);
+  await user.type(title, "Alpha Order");
+  await press(user, "Update");
+
+  for (const index of [0, 1, 2]) {
+    await waitFor(() => expect(answers).toHaveLength(index + 1));
+    answers[index]?.();
+  }
+  expect(writes.map(({ body }) => body)).toEqual([
+    { order: { status: "Shipped" }, cascadeOptions: ["status"] },
+    { order: { title: "Beta" }, cascadeOptions: [] },
+    { order: { title: "Alpha Order" }, cascadeOptions: [] },
+  ]);
+});
+
 test("with the matching-items box unticked, an edit writes the Order and copies nothing", async () => {
   const { user, writes } = await openOrderPage();
   await user.click(
