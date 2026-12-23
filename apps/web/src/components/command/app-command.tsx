@@ -15,7 +15,7 @@ import { searches } from "@/data/resources/search";
 import { vocabulary } from "@/data/resources/vocabulary";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ItemBadges } from "@/components/add/item-badges";
 import { PaymentBadge } from "@/components/orders/payment";
 import { ThemedBadge } from "@/components/reui/badge";
@@ -33,7 +33,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
-import type { AppNavigationItem, AppNavigationTarget } from "@/lib/app-navigation";
+import type { AppNavigationTarget } from "@/lib/app-navigation";
 import { ITEM_SEARCH_MAX_LENGTH } from "@myakiba/contracts/search/schema";
 import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import { recordDestination } from "@/components/record-link";
@@ -50,19 +50,38 @@ import { getStatusVariant } from "@/lib/orders";
 import { findShops } from "@/lib/vocabulary-suggestions";
 import type { ShopMatch } from "@/lib/vocabulary-suggestions";
 
-const TOKEN_SEPARATOR = /[^a-z0-9]+/i;
+const TOKEN_SEPARATOR = /[^\p{L}\p{M}\p{N}]+/u;
 const SEARCH_DEBOUNCE_MS = 200;
-const ADD_ITEMS_KEYWORDS = [
-  "add",
-  "pick",
-  "picks",
-  "collection",
-  "order",
-  "wishlist",
-  "item",
-  "mfc",
-  "myfigurecollection",
-] as const;
+
+type CommandPage = {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly to: AppNavigationTarget | "/add";
+  readonly icon: IconSvgElement;
+  readonly keywords: readonly string[];
+};
+
+const NAVIGATION_PAGES: readonly CommandPage[] = APP_COMMAND_NAVIGATION_ITEMS.map((item) => ({
+  ...item,
+  subtitle: `Open ${item.title}`,
+}));
+const ADD_PAGE: CommandPage = {
+  title: "Add items",
+  subtitle: "Open the Add page to review your picks or search myakiba",
+  to: "/add",
+  icon: Add01Icon,
+  keywords: [
+    "add",
+    "pick",
+    "picks",
+    "collection",
+    "order",
+    "wishlist",
+    "item",
+    "mfc",
+    "myfigurecollection",
+  ],
+};
 const SHOP_RESULT_LIMIT = 3;
 const NO_RESULTS: SearchCommandData = {
   itemResults: [],
@@ -78,16 +97,17 @@ function getTerms(value: string): readonly string[] {
     .filter((term) => term.length > 0);
 }
 
-function matchesQuery(label: string, keywords: readonly string[], query: string): boolean {
-  if (query.length === 0) {
-    return true;
-  }
+function isNamed({ title }: CommandPage, query: string): boolean {
+  return title.toLowerCase().startsWith(query.toLowerCase());
+}
 
+function hasWords({ title, keywords }: CommandPage, query: string): boolean {
   const queryTerms = getTerms(query);
-  const haystackTerms = [label, ...keywords].flatMap(getTerms);
+  const pageTerms = [title, ...keywords].flatMap(getTerms);
 
-  return queryTerms.every((queryTerm) =>
-    haystackTerms.some((haystackTerm) => haystackTerm.startsWith(queryTerm)),
+  return (
+    queryTerms.length > 0 &&
+    queryTerms.every((queryTerm) => pageTerms.some((pageTerm) => pageTerm.startsWith(queryTerm)))
   );
 }
 
@@ -180,15 +200,6 @@ export function AppCommand(): React.JSX.Element {
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const isSearchPending = query.length > 0 && query !== debouncedQuery;
 
-  const visibleNavigationItems = useMemo<readonly AppNavigationItem[]>(() => {
-    return APP_COMMAND_NAVIGATION_ITEMS.filter((item) =>
-      matchesQuery(item.title, item.keywords, query),
-    );
-  }, [query]);
-
-  const showAddItems = matchesQuery("Add items", ADD_ITEMS_KEYWORDS, query);
-  const settingMatches = searchSettings(query).flatMap((group) => group.settings);
-
   const search = useRead(searches.command, debouncedQuery, { enabled: debouncedQuery.length > 0 });
   const shops = useRead(vocabulary, undefined, { enabled: open });
   const isSearching =
@@ -199,6 +210,16 @@ export function AppCommand(): React.JSX.Element {
     (hasResults && search.data) || NO_RESULTS;
   const shopResults = hasResults
     ? findShops(shops.data?.shops ?? [], query, SHOP_RESULT_LIMIT)
+    : [];
+
+  // A page named by the search comes first and opens at once. Settings and pages found by another
+  // word wait for the results and follow them, so Enter never opens one in place of a result.
+  const namedPages = NAVIGATION_PAGES.filter((page) => isNamed(page, query));
+  const settingMatches = hasResults ? searchSettings(query).flatMap((group) => group.settings) : [];
+  const morePages = hasResults
+    ? [...NAVIGATION_PAGES, ADD_PAGE].filter(
+        (page) => !isNamed(page, query) && hasWords(page, query),
+      )
     : [];
 
   const closeCommand = (): void => {
@@ -214,7 +235,7 @@ export function AppCommand(): React.JSX.Element {
     }
   };
 
-  const handleNavigate = (to: AppNavigationTarget | "/add"): void => {
+  const handleNavigate = (to: CommandPage["to"]): void => {
     closeCommand();
     void navigate({ to });
   };
@@ -301,8 +322,16 @@ export function AppCommand(): React.JSX.Element {
     };
   }, [open]);
 
-  const showNavigationGroup = visibleNavigationItems.length > 0;
-  const showSettingsGroup = settingMatches.length > 0;
+  const pageRow = (page: CommandPage): React.JSX.Element => (
+    <ActionCommandItem
+      key={page.to}
+      value={`navigate-${page.to}`}
+      title={page.title}
+      subtitle={page.subtitle}
+      leading={<CommandLeadIcon icon={page.icon} />}
+      onSelect={() => handleNavigate(page.to)}
+    />
+  );
 
   return (
     <>
@@ -334,49 +363,12 @@ export function AppCommand(): React.JSX.Element {
           <CommandList className="max-h-104 mx-2">
             <CommandEmpty>No results found.</CommandEmpty>
 
-            {showNavigationGroup ? (
-              <CommandGroup heading="Navigate">
-                {visibleNavigationItems.map((item) => (
-                  <ActionCommandItem
-                    key={item.to}
-                    value={`navigate-${item.to}`}
-                    title={item.title}
-                    subtitle={`Open ${item.title}`}
-                    leading={<CommandLeadIcon icon={item.icon} />}
-                    onSelect={() => handleNavigate(item.to)}
-                  />
-                ))}
-              </CommandGroup>
+            {namedPages.length > 0 ? (
+              <CommandGroup heading="Navigate">{namedPages.map(pageRow)}</CommandGroup>
             ) : null}
 
-            {showAddItems ? (
-              <CommandGroup heading="Actions">
-                <ActionCommandItem
-                  value="add-items"
-                  title="Add items"
-                  subtitle="Open the Add page to review your picks or search myakiba"
-                  leading={<CommandLeadIcon icon={Add01Icon} />}
-                  onSelect={() => handleNavigate("/add")}
-                />
-              </CommandGroup>
-            ) : null}
-
-            {showSettingsGroup ? (
-              <CommandGroup heading="Settings">
-                {settingMatches.map((setting) => {
-                  const section = SETTINGS_SECTIONS[SETTINGS[setting].section];
-                  return (
-                    <ActionCommandItem
-                      key={setting}
-                      value={`setting-${setting}`}
-                      title={SETTINGS[setting].title}
-                      subtitle={section.label}
-                      leading={<CommandLeadIcon icon={section.icon} />}
-                      onSelect={() => handleSettingOpen(setting)}
-                    />
-                  );
-                })}
-              </CommandGroup>
+            {isNamed(ADD_PAGE, query) ? (
+              <CommandGroup heading="Actions">{pageRow(ADD_PAGE)}</CommandGroup>
             ) : null}
 
             {isSearching ? <LoadingCommandItem label="Searching…" /> : null}
@@ -500,6 +492,28 @@ export function AppCommand(): React.JSX.Element {
                   />
                 ))}
               </CommandGroup>
+            ) : null}
+
+            {settingMatches.length > 0 ? (
+              <CommandGroup heading="Settings">
+                {settingMatches.map((setting) => {
+                  const section = SETTINGS_SECTIONS[SETTINGS[setting].section];
+                  return (
+                    <ActionCommandItem
+                      key={setting}
+                      value={`setting-${setting}`}
+                      title={SETTINGS[setting].title}
+                      subtitle={section.label}
+                      leading={<CommandLeadIcon icon={section.icon} />}
+                      onSelect={() => handleSettingOpen(setting)}
+                    />
+                  );
+                })}
+              </CommandGroup>
+            ) : null}
+
+            {morePages.length > 0 ? (
+              <CommandGroup heading="More pages">{morePages.map(pageRow)}</CommandGroup>
             ) : null}
           </CommandList>
           <CommandFooter>

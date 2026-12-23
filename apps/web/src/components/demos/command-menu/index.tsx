@@ -57,49 +57,25 @@ const cls = (name: string) => `mk-command-menu-${name}`;
 interface NavItem {
   readonly title: string;
   readonly icon: IconSvgElement;
-  readonly keywords: readonly string[];
 }
 
 // The app's Navigate rows, in its order (APP_COMMAND_NAVIGATION_ITEMS).
 const NAV: readonly NavItem[] = [
-  { title: "Dashboard", icon: Home01Icon, keywords: ["home", "overview"] },
-  { title: "Analytics", icon: ChartColumnIcon, keywords: ["reports", "insights", "stats"] },
-  {
-    title: "Expenses",
-    icon: CreditCardIcon,
-    keywords: ["costs", "spending", "budget", "payments"],
-  },
-  { title: "Orders", icon: PackageIcon, keywords: ["purchases", "order history"] },
-  { title: "Collection", icon: LibraryIcon, keywords: ["items", "figures", "owned"] },
-  { title: "Wishlist", icon: StarIcon, keywords: ["starred", "wanted", "planned"] },
-  { title: "Lists", icon: Folder01Icon, keywords: ["folders", "groups", "organize"] },
-  {
-    title: "Item Database",
-    icon: DatabaseIcon,
-    keywords: ["database", "mfc", "figures", "goods", "media"],
-  },
-  { title: "Calendar", icon: Calendar01Icon, keywords: ["releases", "schedule", "dates", "month"] },
-  { title: "Settings", icon: Settings01Icon, keywords: ["preferences", "account"] },
+  { title: "Dashboard", icon: Home01Icon },
+  { title: "Analytics", icon: ChartColumnIcon },
+  { title: "Expenses", icon: CreditCardIcon },
+  { title: "Orders", icon: PackageIcon },
+  { title: "Collection", icon: LibraryIcon },
+  { title: "Wishlist", icon: StarIcon },
+  { title: "Lists", icon: Folder01Icon },
+  { title: "Item Database", icon: DatabaseIcon },
+  { title: "Calendar", icon: Calendar01Icon },
+  { title: "Settings", icon: Settings01Icon },
 ];
 
-// The Actions group's one row (app-command.tsx): it shows while its title or
-// a keyword matches, so it stands under Navigate on the empty query and drops
-// with the first key of "spring".
-const ADD_ITEMS: NavItem = {
-  title: "Add items",
-  icon: Add01Icon,
-  keywords: [
-    "add",
-    "pick",
-    "picks",
-    "collection",
-    "order",
-    "wishlist",
-    "item",
-    "mfc",
-    "myfigurecollection",
-  ],
-};
+// The Actions group's one row (app-command.tsx): it stands under Navigate on
+// the empty query and drops with the first key of "spring".
+const ADD_ITEMS: NavItem = { title: "Add items", icon: Add01Icon };
 
 const ORDER = {
   title: "Spring preorders",
@@ -115,19 +91,9 @@ const ITEM = {
   image: "/example-item4.webp",
 } as const;
 
-const TERM_SEPARATOR = /[^a-z0-9]+/i;
-
-const termsOf = (value: string) =>
-  value
-    .toLowerCase()
-    .split(TERM_SEPARATOR)
-    .filter((term) => term.length > 0);
-
-/** The app's Navigate filter: every typed term starts some word of the title or a keyword. */
+/** The app's rule for the pages above the results: the title starts with the search. */
 function matches(item: NavItem, query: string): boolean {
-  if (query.length === 0) return true;
-  const words = [item.title, ...item.keywords].flatMap(termsOf);
-  return termsOf(query).every((term) => words.some((word) => word.startsWith(term)));
+  return item.title.toLowerCase().startsWith(query.toLowerCase());
 }
 
 // Row geometry, as the app's command items lay out: a 32px lead with 8px

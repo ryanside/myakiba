@@ -7,6 +7,9 @@ import type { ReadTx } from "@myakiba/db/tx";
 
 const found = alias(item, "found");
 
+/** A pattern for ILIKE that finds `text` anywhere, with its %, _ and \ taken as plain characters. */
+const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
+
 type ItemSearch = {
   readonly where: SQL | undefined;
   /** The matches by title or MFC id alone, which rank before every other match and cost far less to read. */
@@ -28,12 +31,12 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
   if (!search) return { where: listed, closest: listed, orderBy: newestFirst };
 
   const isDigits = /^\d+$/.test(search);
-  const titleContains = (title: AnyPgColumn) => ilike(title, `%${search}%`);
+  const titleContains = (title: AnyPgColumn) => ilike(title, containing(search));
   const hasExternalId = (externalId: AnyPgColumn) =>
     isDigits ? sql`${externalId}::text = ${String(Number(search))}` : sql`FALSE`;
   const hasExternalIdPrefix = (externalId: AnyPgColumn) =>
     isDigits ? sql`${externalId}::text LIKE ${`${search}%`}` : sql`FALSE`;
-  const nameContains = ilike(entry.name, `%${search}%`);
+  const nameContains = ilike(entry.name, containing(search));
 
   const itemsWhere = (match: SQL | undefined) =>
     tx
@@ -69,6 +72,8 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       WHEN POSITION(' ' || LOWER(${search}) || ' ' IN ' ' || LOWER(${item.title}) || ' ') > 0 THEN 1
       ELSE GREATEST(SIMILARITY(${item.title}, ${search}), WORD_SIMILARITY(${search}, ${item.title}))
     END`;
+  // One or two letters match too many titles to score, and the score says little about them.
+  const isShort = [...search].length <= 2;
 
   return {
     where: and(listed, inArray(item.id, matches)),
@@ -80,6 +85,10 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
         hasExternalIdPrefix(item.externalId),
       ),
     ),
-    orderBy: [[relevance, "asc"], [titleSimilarity, "desc"], ...newestFirst],
+    orderBy: [
+      [relevance, "asc"],
+      ...(isShort ? [] : [[titleSimilarity, "desc"] as const]),
+      ...newestFirst,
+    ],
   };
 }
