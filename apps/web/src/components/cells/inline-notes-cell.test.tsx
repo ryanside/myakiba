@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { useState } from "react";
+import type { Saving } from "@/data/client";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { InlineNotesCell } from "./inline-notes-cell";
 
@@ -76,6 +77,30 @@ test("a failed save keeps the typed text in the editor and leaves focus where it
   await waitFor(() => expect(editor().value).toBe("Old and a long paragraph"));
   expect(document.activeElement).toBe(elsewhere);
   expect(saves).toEqual(["Old and a long paragraph"]);
+});
+
+test("a failed save does not bring its older text back over a newer save", async () => {
+  const answers: ((saved: Awaited<Saving>) => void)[] = [];
+  const hold = () =>
+    new Promise<Awaited<Saving>>((resolve) => {
+      answers.push(resolve);
+    });
+  render(<InlineNotesCell value="" onSubmit={hold} />);
+  const user = userEvent.setup();
+  await user.click(preview());
+  await user.keyboard("Older{Control>}{Enter}{/Control}");
+  await user.click(preview());
+  await user.keyboard(" and newer{Control>}{Enter}{/Control}");
+  expect(answers).toHaveLength(2);
+
+  const cause = new Error("Offline");
+  await act(async () => answers[0]?.(Result.err(new WriteFailed({ cause, message: "Offline" }))));
+
+  expect(screen.queryByRole("textbox", { name: "Notes" })).toBeNull();
+  expect(preview().textContent).toBe("Older and newer");
+
+  await act(async () => answers[1]?.(Result.err(new WriteFailed({ cause, message: "Offline" }))));
+  expect(editor().value).toBe("Older and newer");
 });
 
 test("notes of only spaces clear the field", async () => {

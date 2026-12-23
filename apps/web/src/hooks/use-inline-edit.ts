@@ -20,7 +20,7 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   disabled?: boolean;
   /** What a blank cell shows, such as "Add shop". */
   placeholder?: string;
-  /** Opens the editor again on a draft whose save failed, so long text is not lost. */
+  /** Opens the editor again on the last draft saved when its save failed, so long text is not lost. */
   keepFailedDraft?: boolean;
 }
 
@@ -62,9 +62,15 @@ function useInlineEdit<Value, Draft extends string | number>({
     liveDraft.current = next;
     setDraft(next);
   };
+  const submissions = useRef(0);
   const [shown, submit] = usePendingValue(value, async (next) => {
+    submissions.current += 1;
+    const submission = submissions.current;
     const saved = await onSubmit(next);
-    if (keepFailedDraft && saved.isErr() && liveDraft.current === null) changeDraft(toDraft(next));
+    const isLatest = submission === submissions.current;
+    if (keepFailedDraft && saved.isErr() && isLatest && liveDraft.current === null) {
+      changeDraft(toDraft(next));
+    }
     return saved;
   });
   const shownText = format(shown);
