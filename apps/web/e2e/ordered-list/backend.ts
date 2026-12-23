@@ -10,10 +10,10 @@ const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
 const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
 /** A check's own server has no window. */
-const orderCount = "window" in globalThis ? window.orderCount : undefined;
+const { orderCount, titleEnd = "" } = "window" in globalThis ? window : {};
 const orders: Order[] = Array.from({ length: orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
-  title: `Order ${String(index).padStart(4, "0")}`,
+  title: `Order ${String(index).padStart(4, "0")}${titleEnd}`,
   shop: ["AmiAmi", "Solaris", "HobbyLink Japan"][index % 3] ?? "",
   releaseDate: { start: "2026-06-01", precision: "month" },
   shippingMethod: "EMS",
@@ -79,7 +79,7 @@ const collection = Array.from({ length: ITEM_COUNT }, (_, index) =>
   itemAt(index, {
     id: `co-${index}`,
     orderId: null,
-    title: `Item ${String(index).padStart(4, "0")}`,
+    title: `Item ${String(index).padStart(4, "0")}${titleEnd}`,
   }),
 );
 const orderItems = new Map(
@@ -89,7 +89,7 @@ const orderItems = new Map(
       itemAt(index, {
         id: `${orderId}-item-${index}`,
         orderId,
-        title: `Item ${index} of ${orderId}`,
+        title: `Item ${index} of ${orderId}${titleEnd}`,
       }),
     ),
   ]),
@@ -105,6 +105,8 @@ declare global {
     latency: number;
     /** How many Orders there are, when a check sets it before the page loads. */
     orderCount?: number;
+    /** What every title ends with, when a check sets it before the page loads. */
+    titleEnd?: string;
     /** Forgets every answer, as a page left for long does. */
     forgetAnswers: () => void;
   }

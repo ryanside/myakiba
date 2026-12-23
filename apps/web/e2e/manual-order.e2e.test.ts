@@ -2,7 +2,7 @@
 // browser lays rows out, scrolls the page under a drag and tells a swipe from a touch that holds.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { chromium, firefox, webkit } from "playwright";
-import type { Browser, BrowserType, CDPSession, Page } from "playwright";
+import type { Browser, BrowserType, CDPSession, Locator, Page } from "playwright";
 import { serveHarness } from "./ordered-list/serve";
 
 setDefaultTimeout(60_000);
@@ -48,27 +48,39 @@ const ORDER_PAGE: List = {
   order: "/api/orders/order-1/items/order",
 };
 
+const EVERY_LIST: [string, List][] = [
+  ["the Orders table", ordersIn("table")],
+  ["the compact Orders table", ordersIn("compact")],
+  ["the Orders grid", ordersIn("grid")],
+  ["the Orders gallery", ordersIn("gallery")],
+  ["the Collection table", collectionIn("table")],
+  ["the Collection grid", collectionIn("grid")],
+  ["the Collection gallery", collectionIn("gallery")],
+  ["an Order's own page", ORDER_PAGE],
+];
+
 const handle = (page: Page, title: string) =>
   page.getByRole("button", { name: `Reorder ${title}`, exact: true });
 
 async function open(
   browser: Browser,
   { path, view, title }: List,
-  { width = 1280, tileWidth = 160 } = {},
+  { width = 1280, tileWidth = 160, titleEnd = "" } = {},
 ): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: width < 500 });
   page.setDefaultTimeout(10_000);
   await page.addInitScript(
-    ([mode, cardWidth]) => {
+    ([mode, cardWidth, end]) => {
+      window.titleEnd = end;
       for (const list of ["orders", "collection"]) {
         localStorage.setItem(`${list}:viewMode`, JSON.stringify(mode));
         localStorage.setItem(`${list}:cardWidth`, String(cardWidth));
       }
     },
-    [view, tileWidth] as const,
+    [view, tileWidth, titleEnd] as const,
   );
   await page.goto(`${server.href}${path}`);
-  await handle(page, title).waitFor();
+  await handle(page, title + titleEnd).waitFor();
   return page;
 }
 
@@ -103,6 +115,27 @@ const movesSent = (page: Page, { order }: List) =>
   );
 const moveSaved = (page: Page, { order }: List) =>
   page.waitForFunction((path) => window.requests.includes(`PUT ${path}`), order);
+
+/**
+ * How far a drag's label is from its place: centred on the pointer, but 8 px inside the window's
+ * sides. It gives the label a second to get there.
+ */
+async function labelOffBy(
+  page: Page,
+  label: Locator,
+  pointer: { readonly x: number; readonly y: number },
+): Promise<number> {
+  const windowWidth = page.viewportSize()?.width ?? 0;
+  let offBy = Infinity;
+  for (let look = 0; look < 20 && offBy > 1; look += 1) {
+    if (look > 0) await page.waitForTimeout(50);
+    const box = await label.boundingBox();
+    if (!box) throw new Error("The drag has no label");
+    const left = Math.max(8, Math.min(pointer.x - box.width / 2, windowWidth - 8 - box.width));
+    offBy = Math.max(Math.abs(box.x - left), Math.abs(box.y + box.height / 2 - pointer.y));
+  }
+  return offBy;
+}
 
 /** A point near the middle of the window that is on a row, not in the gap between two lines of tiles. */
 async function rowInView(page: Page, x: number) {
@@ -187,35 +220,29 @@ describe.each<[string, BrowserType]>([
   });
   afterAll(() => browser.close());
 
-  test.each<[string, List]>([
-    ["the Orders table", ordersIn("table")],
-    ["the compact Orders table", ordersIn("compact")],
-    ["the Orders grid", ordersIn("grid")],
-    ["the Orders gallery", ordersIn("gallery")],
-    ["the Collection table", collectionIn("table")],
-    ["the Collection grid", collectionIn("grid")],
-    ["the Collection gallery", collectionIn("gallery")],
-    ["an Order's own page", ORDER_PAGE],
-  ])("a mouse drags the first row of %s far past the first screen", async (_place, list) => {
-    const page = await open(browser, list);
-    const { x, y } = await centreOf(page, list.title);
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + 20, { steps: 4 });
-    await page.mouse.move(x, 795, { steps: 10 });
-    expect(await scrollUnderDrag(page, 4000, x)).toBe(0);
-    await page.mouse.move(x, 400, { steps: 4 });
-    await page.waitForTimeout(300);
-    const scrolledTo = await page.evaluate(() => window.scrollY);
-    const anchor = await rowInView(page, x);
-    await page.mouse.move(x, anchor.y);
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
-    await page.mouse.up();
-    await expectMovedTo(page, list, anchor.id);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
-    await page.close();
-  });
+  test.each<[string, List]>(EVERY_LIST)(
+    "a mouse drags the first row of %s far past the first screen",
+    async (_place, list) => {
+      const page = await open(browser, list);
+      const { x, y } = await centreOf(page, list.title);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 20, { steps: 4 });
+      await page.mouse.move(x, 795, { steps: 10 });
+      expect(await scrollUnderDrag(page, 4000, x)).toBe(0);
+      await page.mouse.move(x, 400, { steps: 4 });
+      await page.waitForTimeout(300);
+      const scrolledTo = await page.evaluate(() => window.scrollY);
+      const anchor = await rowInView(page, x);
+      await page.mouse.move(x, anchor.y);
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+      await page.mouse.up();
+      await expectMovedTo(page, list, anchor.id);
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+      await page.close();
+    },
+  );
 
   test.each<[string, List]>([
     ["the Orders table", ordersIn("table")],
@@ -302,6 +329,28 @@ describe.each<[string, BrowserType]>([
     }
     await page.close();
   });
+
+  test.each<[string, List]>(EVERY_LIST)(
+    "at 360 px the whole label of a drag of %s stays on screen, by the pointer",
+    async (_place, list) => {
+      const titleEnd = " Laboratory Member Ver.";
+      const page = await open(browser, list, { width: 360, titleEnd });
+      const title = list.title + titleEnd;
+      await handle(page, title).scrollIntoViewIfNeeded();
+      const { x, y } = await centreOf(page, title);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 20, { steps: 4 });
+      const label = page.locator("[aria-hidden].bg-popover", { hasText: title });
+      for (const pointer of [2, x, 180, 358]) {
+        await page.mouse.move(pointer, 400, { steps: 4 });
+        expect(await labelOffBy(page, label, { x: pointer, y: 400 })).toBeLessThanOrEqual(1);
+      }
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await page.close();
+    },
+  );
 
   test.each<[string, List, string, number]>([
     ["the Orders table", ordersIn("table"), "ArrowDown", 25],
