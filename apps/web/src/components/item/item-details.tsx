@@ -7,6 +7,7 @@ import { Badge } from "@/components/reui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCategoryColor } from "@/lib/category-colors";
 import { formatReleaseDate } from "@/lib/date-display";
+import { NavigateIcon } from "@/lib/icons";
 import { formatReleasePrice } from "@/lib/locale";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,16 @@ export function ItemDetails({
           {annotations.length > 0 ? (
             <span className="text-muted-foreground ml-1">({annotations.join(", ")})</span>
           ) : null}
-          {entry.inCollection ? <span className="sr-only"> in Collection</span> : null}
+          {entry.inCollection ? (
+            <>
+              <span className="sr-only"> in Collection</span>
+              <HugeiconsIcon
+                icon={NavigateIcon}
+                strokeWidth={2}
+                className="text-muted-foreground"
+              />
+            </>
+          ) : null}
         </Badge>
       );
       const categoryEntries = relatedFields.get(entry.category);

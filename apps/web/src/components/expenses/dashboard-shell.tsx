@@ -86,13 +86,21 @@ function UndatedSpendNote({
   return (
     <p className="animate-data-in text-xs text-muted-foreground tabular-nums">
       {orders > 0 ? (
-        <Link to="/orders" search={{ paid: true, undated: true, shop }} className="hover:underline">
+        <Link
+          to="/orders"
+          search={{ paid: true, undated: true, shop }}
+          className="underline underline-offset-3 hover:text-foreground"
+        >
           {formatCurrencyFromMinorUnits(orders, currency, locale)} in Orders
         </Link>
       ) : null}
       {orders > 0 && items > 0 ? " and " : null}
       {items > 0 ? (
-        <Link to="/collection" search={{ undated: true, shop }} className="hover:underline">
+        <Link
+          to="/collection"
+          search={{ undated: true, shop }}
+          className="underline underline-offset-3 hover:text-foreground"
+        >
           {formatCurrencyFromMinorUnits(items, currency, locale)} in Collection
         </Link>
       ) : null}{" "}

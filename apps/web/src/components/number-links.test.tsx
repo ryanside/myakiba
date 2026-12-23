@@ -235,6 +235,10 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
     search: { entries: ["entry-gsc"] },
   });
   expect(screen.getByText("Kagamine Rin").closest("a")).toBeNull();
+
+  const badges = [...document.querySelectorAll('[data-slot="badge"]')];
+  const withArrow = badges.filter((badge) => badge.querySelector("svg"));
+  expect(withArrow.map((badge) => badge.tagName)).toEqual(["A", "A"]);
 });
 
 const cleared = (count: number) =>
