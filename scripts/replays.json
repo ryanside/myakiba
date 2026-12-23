@@ -4912,7 +4912,7 @@
       "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
       "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename.",
       "atHead": [
-        "/collection shows a keyed picture by its URL and a legacy picture as stored",
+        "/collection/ids shows a keyed picture by its URL and a legacy picture as stored",
         "/orders/ids shows a keyed picture by its URL and a legacy picture as stored",
         "/orders/order-1/items shows a keyed picture by its URL and a legacy picture as stored",
         "/lists shows a keyed picture by its URL and a legacy picture as stored",

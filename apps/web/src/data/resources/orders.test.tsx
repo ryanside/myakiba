@@ -153,7 +153,8 @@ await mock.module("@/queries/orders", () => ({
   }),
 }));
 await mock.module("@/queries/collection", () => ({
-  getCollection: async () => Result.ok({ items: [], totalCount: 0 }),
+  getCollectionIds: async () => Result.ok({ ids: [], head: [], totalCount: 0 }),
+  getCollectionRows: async () => Result.ok([]),
   updateCollectionItem: held("edit item", () => {}),
   deleteCollectionItems: held("delete collection items", () => {}),
   fillCollectionItems: held("fill items", () => {}),

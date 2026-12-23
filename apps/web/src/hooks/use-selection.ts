@@ -32,6 +32,18 @@ export function useSelection() {
   } as const;
 }
 
+/** How many selected rows the page's filters leave out of the list. None while the list is short of a match. */
+export function useFilteredOutCount(
+  selectedIds: ReadonlySet<string>,
+  ids: readonly string[],
+  showsEveryMatch: boolean,
+): number {
+  return useMemo(
+    () => (showsEveryMatch ? selectedIds.difference(new Set(ids)).size : 0),
+    [showsEveryMatch, selectedIds, ids],
+  );
+}
+
 export function withoutOrderItems(
   selection: ReadonlyMap<string, string>,
   removed: (collectionId: string, orderId: string) => boolean,

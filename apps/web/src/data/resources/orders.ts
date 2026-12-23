@@ -1,8 +1,9 @@
 import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
-import type { Mutation, QueryClient } from "@tanstack/react-query";
+import type { Mutation, QueryClient, QueryKey } from "@tanstack/react-query";
 import type {
   CascadeOptions,
   NewOrder,
+  OrderItemIdsQuery,
   OrderItemsQuery,
   OrdersPageSearch,
 } from "@myakiba/contracts/orders/schema";
@@ -23,6 +24,8 @@ import {
   getOrder,
   getOrderItemReleases,
   getOrderIds,
+  getOrderItemIds,
+  getOrderItemRows,
   getOrderItems,
   getOrderRows,
   getMergeDraft,
@@ -34,18 +37,19 @@ import {
 } from "@/queries/orders";
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
-import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
-import { batchedLoad, dropIds, KEPT_FOR_BACK_MS } from "../ordered-list";
+import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
 import { editCachedRow, patchCached, patchUntilRead } from "../row-edit";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 const ORDER_IDS_KEY = ["orders", "ids"] as const;
-const orderItemsOf = (orderId: string) => ["orderItems", orderId] as const;
+const itemPagesKey = (orderId: string) => ["orderItems", orderId, "page"] as const;
+const itemIdsKey = (orderId: string) => ["orderItems", orderId, "ids"] as const;
+const itemRowKey = (orderId: string, id: string) => ["orderItems", orderId, "row", id] as const;
 
 export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
@@ -60,22 +64,33 @@ export function ordersListInput(
   return { ...filters, releaseDateStart: start, releaseDateEnd: end };
 }
 
+type ItemSort = { readonly id: string; readonly desc: boolean };
+
 export function orderItemsInput(
   orderId: string,
   {
     pageIndex,
     pageSize,
   }: { readonly pageIndex: number; readonly pageSize: number } = FIRST_ORDER_ITEMS_PAGE,
-  sort?: { readonly id: string; readonly desc: boolean },
+  sort?: ItemSort,
 ) {
   return {
     orderId,
     query: {
       limit: pageSize,
       offset: pageIndex * pageSize,
+      ...orderItemIdsInput(orderId, sort).query,
+    } satisfies OrderItemsQuery,
+  };
+}
+
+export function orderItemIdsInput(orderId: string, sort?: ItemSort) {
+  return {
+    orderId,
+    query: {
       sort: (sort?.id as OrderItemsQuery["sort"] | undefined) ?? "createdAt",
       order: sort?.desc === false ? "asc" : "desc",
-    } satisfies OrderItemsQuery,
+    } satisfies OrderItemIdsQuery,
   };
 }
 
@@ -86,16 +101,8 @@ export const orders = {
   /** The id of every match in order. The rows that come with it fill the first rows' own reads. */
   ids: rootedRead("orders", {
     key: (filters: OrdersListInput) => [...ORDER_IDS_KEY, filters] as const,
-    load: async (filters, context) => {
-      const answered = await getOrderIds(filters);
-      return answered.map(({ head, ...ordered }) => {
-        // A write stops the reads that started before it saved, and their rows are older than it.
-        if (!context.signal.aborted) {
-          for (const order of head) context.client.setQueryData(orderKey(order.orderId), order);
-        }
-        return ordered;
-      });
-    },
+    load: (filters, context) =>
+      loadOrdered(getOrderIds(filters), context, ({ orderId }: Order) => orderKey(orderId)),
     keepPrevious: () => true,
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
@@ -103,26 +110,33 @@ export const orders = {
   /** One Order of a list. Rows asked for together load in one request. */
   row: rootedRead<"orders", string, Order, ApiFailure>("orders", {
     key: orderKey,
-    load: batchedLoad({
-      load: getOrderRows,
-      idOf: (order: Order) => order.orderId,
-      gone: () => new ApiNotFound({ body: undefined, message: "Order not found" }),
-    }),
-    staleTime: 30_000,
-    gcTime: KEPT_FOR_BACK_MS,
-    retry: (failures, error) => failures < 3 && !ApiNotFound.is(error),
+    ...rowsById(getOrderRows, ({ orderId }) => orderId, "Order not found"),
   }),
   /** The Order its own page shows. It shares the row's cache, so an edit shows on both. */
   detail: rootedRead("orders", {
     key: orderKey,
     load: getOrder,
     staleTime: 1000 * 60 * 5,
+    gcTime: KEPT_FOR_BACK_MS,
     retry: false,
   }),
+  /** One page of an Order's items, for its expanded row on the Orders page. */
   items: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
-      [...orderItemsOf(orderId), query] as const,
+      [...itemPagesKey(orderId), query] as const,
     load: ({ orderId, query }) => getOrderItems(orderId, query),
+    keepPrevious: () => true,
+    staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
+  }),
+  /** The id of every item of an Order in order, for the Order's own page. */
+  itemIds: rootedRead("orders", {
+    key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemIdsQuery }) =>
+      [...itemIdsKey(orderId), query] as const,
+    load: ({ orderId, query }, context) =>
+      loadOrdered(getOrderItemIds(orderId, query), context, ({ id }: OrderItem) =>
+        itemRowKey(orderId, id),
+      ),
     keepPrevious: () => true,
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
@@ -150,6 +164,20 @@ export const orders = {
   }),
 };
 
+/** What an Order Item's row says when it fails to load. */
+export const ORDER_ITEM_ROW_FAILED = "Couldn't load this item.";
+
+/** One item of this Order, by id. Keep the read, because its requests share batches through it. */
+export const orderItemRowRead = (orderId: string) =>
+  rootedRead<"orders", string, OrderItem, ApiFailure>("orders", {
+    key: (id) => itemRowKey(orderId, id),
+    ...rowsById(
+      (ids) => getOrderItemRows(orderId, ids),
+      ({ id }) => id,
+      "Order item not found",
+    ),
+  });
+
 type MergeDraftRead = { readonly dialogOpening: string; readonly orderIds: readonly string[] };
 type NewOrderDraftRead = {
   readonly dialogOpening: string;
@@ -175,6 +203,39 @@ const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
     queryClient.cancelQueries({ queryKey: orderKey(orderId) }),
     queryClient.cancelQueries({ queryKey: ORDER_IDS_KEY }),
   ]);
+
+/** Stops the reads that could put back an Order Item a write is about to change. */
+const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) =>
+  Promise.all(
+    [itemPagesKey(orderId), itemIdsKey(orderId), itemRowKey(orderId, id)].map((queryKey) =>
+      queryClient.cancelQueries({ queryKey }),
+    ),
+  );
+
+/** An Order Item as the last read that holds it answered, and when that was. */
+function cachedItem(
+  queryClient: QueryClient,
+  orderId: string,
+  id: string,
+): { readonly price: number; readonly readAt: number } {
+  const read = (queryKey: QueryKey, item: OrderItem | undefined) =>
+    item
+      ? [{ price: item.price, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }]
+      : [];
+  const rowKey = itemRowKey(orderId, id);
+  const [last = { price: 0, readAt: 0 }] = [
+    ...read(rowKey, queryClient.getQueryData<OrderItem>(rowKey)),
+    ...queryClient
+      .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
+      .flatMap(([queryKey, page]) =>
+        read(
+          queryKey,
+          page?.items.find((item) => item.id === id),
+        ),
+      ),
+  ].toSorted((a, b) => b.readAt - a.readAt);
+  return last;
+}
 
 /** Adds to an Order's total and item count. */
 const adding =
@@ -328,26 +389,27 @@ export const editOrderItemCommand = defineCommand({
   persist: ({ change }: { readonly orderId: string; readonly change: CollectionItemChange }) =>
     updateCollectionItem(change),
   optimistic: async (queryClient, { orderId, change }) => {
-    const itemPages = { queryKey: orderItemsOf(orderId) };
-    await queryClient.cancelQueries(itemPages);
+    await cancelItemReads(queryClient, orderId, change.id);
     if (change.price !== undefined) await cancelOrderReads(queryClient, orderId);
 
-    /** The price in the first cached page that holds the item, and when that page was read. */
-    const shown = () => {
-      for (const { queryKey, state } of queryClient.getQueryCache().findAll(itemPages)) {
-        const page = queryClient.getQueryData<Page<OrderItem>>(queryKey);
-        const item = page?.items.find(({ id }) => id === change.id);
-        if (item) return { price: item.price, readAt: state.dataUpdatedAt };
-      }
-      return { price: 0, readAt: 0 };
-    };
+    const shown = () => cachedItem(queryClient, orderId, change.id);
     const before = shown();
-    const undoItem = editCachedRow<Page<OrderItem>, OrderItem>(
+    const undoPages = editCachedRow<Page<OrderItem>, OrderItem>(
       queryClient,
-      itemPages,
+      { queryKey: itemPagesKey(orderId) },
       (page, edit) => ({ ...page, items: page.items.map(edit) }),
       change,
     );
+    const undoRow = editCachedRow<OrderItem, OrderItem>(
+      queryClient,
+      { queryKey: itemRowKey(orderId, change.id) },
+      (item, edit) => edit(item),
+      change,
+    );
+    const undoItem = () => {
+      undoPages();
+      undoRow();
+    };
     const added = shown().price - before.price;
     if (added === 0) return Result.ok(undoItem);
 
@@ -371,19 +433,17 @@ export const deleteOrderItemCommand = defineCommand({
   persist: ({ orderId, itemId }: { readonly orderId: string; readonly itemId: string }) =>
     deleteOrderItem(orderId, itemId),
   optimistic: async (queryClient, { orderId, itemId }) => {
-    const itemPages = { queryKey: orderItemsOf(orderId) };
     await Promise.all([
-      queryClient.cancelQueries(itemPages),
+      cancelItemReads(queryClient, orderId, itemId),
       cancelOrderReads(queryClient, orderId),
     ]);
 
-    let removedPrice = 0;
+    const removedPrice = cachedItem(queryClient, orderId, itemId).price;
     const undoPages = queryClient
-      .getQueriesData<Page<OrderItem>>(itemPages)
+      .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
       .map(([queryKey, cached]) => {
         const place = cached?.items.findIndex(({ id }) => id === itemId) ?? -1;
         const removed = cached?.items[place];
-        if (removed) removedPrice = removed.price;
         const undoPage = patchUntilRead<Page<OrderItem>>(queryClient, queryKey, (page) => ({
           items: page.items.filter(({ id }) => id !== itemId),
           totalCount: page.totalCount - 1,
@@ -394,9 +454,11 @@ export const deleteOrderItemCommand = defineCommand({
             totalCount: page.totalCount + 1,
           }));
       });
+    const showId = await dropIds(queryClient, itemIdsKey(orderId), new Set([itemId]));
     const undoTotal = patchUntilRead(queryClient, orderKey(orderId), adding(-removedPrice, -1));
 
     return Result.ok(() => {
+      showId();
       for (const undoPage of undoPages) undoPage();
       undoTotal(adding(removedPrice, 1));
     });

@@ -15,6 +15,9 @@ import {
 } from "@/components/ui/action-bar";
 import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
+import { capPassed, countOf } from "@/lib/list-text";
+import { cn } from "@/lib/utils";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
 export function OrderItemsActionBar({
   selectedItems,
@@ -51,6 +54,7 @@ export function OrderItemsActionBar({
   readonly onFillItems: (collectionIds: ReadonlySet<string>, fill: ItemFill) => Saving;
 }): React.JSX.Element {
   const selectedItemCount = selectedItems.collectionIds.size;
+  const writeCap = capPassed(selectedItemCount, WRITE_LIMITS.ids);
 
   return (
     <ActionBar
@@ -60,20 +64,20 @@ export function OrderItemsActionBar({
       }}
     >
       <ActionBarSelection className="border-none">
-        {selectedItemCount} {selectedItemCount === 1 ? "item" : "items"} selected
+        {countOf(selectedItemCount, "item")} selected
       </ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>
         <UnifiedItemMoveForm
           renderTrigger={
             <ActionBarItem
-              disabled={selectedItemCount === 0 || isMovingItems || isSplitting}
+              disabled={selectedItemCount === 0 || writeCap !== "" || isMovingItems || isSplitting}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={MoveIcon} />
-              <span className="hidden md:block">
-                {isMovingItems || isSplitting ? "Moving..." : "Move Item"}
+              <span className={cn(writeCap === "" && "hidden md:block")}>
+                {isMovingItems || isSplitting ? "Moving..." : `Move Item${writeCap}`}
               </span>
             </ActionBarItem>
           }
@@ -100,15 +104,17 @@ export function OrderItemsActionBar({
         <WriteConfirmDialog
           renderTrigger={
             <ActionBarItem
-              disabled={selectedItemCount === 0 || isDeletingItems || isDeletingOrders}
+              disabled={
+                selectedItemCount === 0 || writeCap !== "" || isDeletingItems || isDeletingOrders
+              }
               onSelect={(event) => event.preventDefault()}
               variant="destructive"
             >
               <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingItems ? "Deleting Items" : "Delete Items"}</span>
+              <span>{isDeletingItems ? "Deleting Items" : `Delete Items${writeCap}`}</span>
             </ActionBarItem>
           }
-          title={`Delete ${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}?`}
+          title={`Delete ${countOf(selectedItemCount, "item")}?`}
           description='Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.'
           onConfirm={() => onDeleteItems(selectedItems.collectionIds)}
         />

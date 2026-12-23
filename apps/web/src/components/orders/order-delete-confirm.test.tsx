@@ -5,6 +5,11 @@ import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
 
 const navigations: { readonly to: string }[] = [];
+const router = {
+  history: { canGoBack: () => false, back: () => {} },
+  latestLocation: { href: "/", state: {} },
+  subscribe: () => () => {},
+};
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
@@ -12,7 +17,7 @@ await mock.module("@tanstack/react-router", () => ({
   useNavigate: () => async (to: { readonly to: string }) => {
     navigations.push(to);
   },
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => router,
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -61,8 +66,6 @@ const ORDER = {
   itemCount: 0,
 };
 
-const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
-
 function serveOrderPage(deleteAnswer: () => Response, goneOnceDeleted: boolean) {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -78,7 +81,7 @@ function serveOrderPage(deleteAnswer: () => Response, goneOnceDeleted: boolean) 
         return Response.json({ lists: [] });
       }
       if (url.includes("/item-releases")) return Response.json([]);
-      if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      if (url.includes("/items")) return Response.json({ ids: [], head: [], totalCount: 0 });
       if (orderGone) return new Response("Order not found", { status: 404 });
       return Response.json(ORDER);
     },

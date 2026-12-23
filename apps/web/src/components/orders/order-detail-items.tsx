@@ -1,65 +1,124 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { Order } from "@myakiba/contracts/orders/types";
-import type { CollectionItemChange } from "@/queries/collection";
-import { OrderItemSubDataGrid } from "@/components/orders/order-item-sub-data-grid";
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import type { SortingState } from "@tanstack/react-table";
+import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
+import { DataGrid, DataGridContainer } from "@/components/reui/data-grid/data-grid";
+import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-ordered-table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Saving } from "@/data/client";
+import { shownMessageOf } from "@/data/api";
+import { useRead } from "@/data/client";
+import {
+  ORDER_ITEM_ROW_FAILED,
+  orderItemIdsInput,
+  orderItemRowRead,
+  orders,
+} from "@/data/resources/orders";
+import { useKeptView } from "@/hooks/use-kept-view";
+import { RowHeights } from "@/hooks/use-window-rows";
+import {
+  ORDER_ITEM_TABLE_LAYOUT,
+  OrderItemsFailed,
+  OrderItemsHeader,
+  OrderItemsSelected,
+  useOrderItemTable,
+} from "./order-item-table";
+import type { OrderItemTableProps } from "./order-item-table";
 
+/** What Back finds again. */
+type ItemsView = { sorting: SortingState; readonly heights: RowHeights };
+const newItemsView = (): ItemsView => ({ sorting: [], heights: new RowHeights() });
+
+function keepSorting(view: ItemsView, sorting: SortingState): void {
+  view.sorting = sorting;
+}
+
+const MAX_SKELETON_ROWS = 12;
+const NO_IDS: readonly string[] = [];
+
+/** The table mounts and loads its rows by id, so it holds none. */
+const NO_ROWS: OrderItem[] = [];
+
+/** Every item of an Order, on the Order's own page. The page's window scrolls them. */
 export function OrderDetailItems({
-  orderId,
   order,
-  isLoading,
-  selectedOrderIdByCollectionId,
-  setSelectedOrderIdByCollectionId,
-  onEditItem,
-  onDeleteItem,
-}: {
-  readonly orderId: string;
+  ...props
+}: OrderItemTableProps & {
+  /** Undefined while it loads. */
   readonly order: Order | undefined;
-  readonly isLoading: boolean;
-  readonly selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
-  readonly setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
-  readonly onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
-  readonly onDeleteItem: (orderId: string, itemId: string) => Saving;
 }): ReactNode {
-  if (isLoading) {
-    return (
-      <section className="flex flex-col gap-3" aria-busy="true">
-        <OrderItemSubDataGrid
-          isLoading
-          wrapped={false}
-          heading={
+  const { orderId, selectedOrderIdByCollectionId } = props;
+  const view = useKeptView(newItemsView);
+  const [sorting, setSorting] = useState(view.sorting);
+  useEffect(() => keepSorting(view, sorting), [view, sorting]);
+
+  const { data, isPending, isLoadingError, error } = useRead(
+    orders.itemIds,
+    orderItemIdsInput(orderId, sorting[0]),
+  );
+  const ids = data?.ids ?? NO_IDS;
+  const totalCount = data?.totalCount ?? 0;
+  const isLoading = order === undefined || isPending;
+  const table = useOrderItemTable({
+    ...props,
+    data: NO_ROWS,
+    itemIds: ids,
+    state: { sorting },
+    onSortingChange: setSorting,
+  });
+  const read = useMemo(() => orderItemRowRead(orderId), [orderId]);
+
+  return (
+    <section className="flex flex-col gap-3" aria-busy={order === undefined}>
+      <OrderItemsHeader
+        orderId={orderId}
+        table={table}
+        heading={
+          order ? (
+            <h2 className="text-base font-medium text-foreground">
+              Items (<span className="animate-data-in">{order.itemCount}</span>)
+            </h2>
+          ) : (
             <h2 className="flex items-center gap-1 text-base font-medium text-foreground">
               Items (<Skeleton className="size-2 rounded-[2px]" />)
             </h2>
-          }
-          orderId={orderId}
-          selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
-          setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
-          onEditItem={onEditItem}
-          onDeleteItem={onDeleteItem}
-        />
-      </section>
-    );
-  }
-
-  if (!order) return null;
-
-  return (
-    <section className="flex flex-col gap-3">
-      <OrderItemSubDataGrid
-        wrapped={false}
-        heading={
-          <h2 className="text-base font-medium text-foreground">
-            Items (<span className="animate-data-in">{order.itemCount}</span>)
-          </h2>
+          )
         }
-        orderId={orderId}
-        selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
-        setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
-        onEditItem={onEditItem}
-        onDeleteItem={onDeleteItem}
       />
+      {isLoadingError && order ? (
+        <OrderItemsFailed message={shownMessageOf(error)} />
+      ) : (
+        <DataGrid
+          table={table}
+          recordCount={totalCount}
+          isLoading={isLoading}
+          skeletonRowCount={Math.min(Math.max(order?.itemCount ?? 1, 1), MAX_SKELETON_ROWS)}
+          tableAria={{ "aria-rowcount": totalCount + 1 }}
+          tableLayout={ORDER_ITEM_TABLE_LAYOUT}
+        >
+          <div className="w-full space-y-2.5 overflow-x-auto">
+            <DataGridContainer>
+              <ScrollArea>
+                <DataGridOrderedTable
+                  ids={ids}
+                  read={read}
+                  heights={view.heights}
+                  failure={ORDER_ITEM_ROW_FAILED}
+                />
+              </ScrollArea>
+            </DataGridContainer>
+            {isLoading ? null : (
+              <div className="text-sm text-muted-foreground">
+                <OrderItemsSelected
+                  orderId={orderId}
+                  selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
+                  total={totalCount}
+                />
+              </div>
+            )}
+          </div>
+        </DataGrid>
+      )}
     </section>
   );
 }

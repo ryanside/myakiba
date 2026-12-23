@@ -1,24 +1,12 @@
 import * as z from "zod";
-import { DEFAULT_LIMIT, MAX_LIMIT } from "./constants";
+import { MAX_LIMIT } from "./constants";
 
 export const paginationLimitSchema = z.coerce.number<number>().int().positive().max(MAX_LIMIT);
 export const paginationOffsetSchema = z.coerce.number<number>().int().nonnegative();
 export const paginationPageSchema = z.coerce.number().int().positive();
 export const sortDirectionSchema = z.enum(["asc", "desc"]);
 
-export function pageFields<const TSort extends string>(
-  sortSchema: z.ZodEnum<{ [K in TSort]: K }>,
-  defaultSort: NoInfer<TSort>,
-) {
-  return {
-    limit: paginationLimitSchema.default(DEFAULT_LIMIT),
-    offset: paginationOffsetSchema.default(0),
-    sort: sortSchema.default(defaultSort),
-    order: sortDirectionSchema.default("desc"),
-  };
-}
-
-/** The page fields of a parsed list query, as `pageFields` fills them. */
+/** The page and sort of a parsed list query. */
 export type PageRequest<TSort extends string> = {
   readonly limit: number;
   readonly offset: number;

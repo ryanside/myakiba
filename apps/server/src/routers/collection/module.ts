@@ -1,4 +1,5 @@
 import { and, arrayContains, asc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import {
   advanceOrderReleaseDatesForCollectionItems,
   lockCollectionItemsAfterTheirOrders,
@@ -11,8 +12,10 @@ import {
   listMember,
   order,
 } from "@myakiba/db/schema/figure";
+import type { ReadTx } from "@myakiba/db/tx";
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
+import type { OrderedCollection } from "@myakiba/contracts/collection/types";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Result } from "better-result";
@@ -23,6 +26,14 @@ import { foundAll } from "@/lib/found-all";
 import { reachedDates } from "@/lib/reached-dates";
 import { guardedWrite } from "@/lib/owner-guard";
 import { lockListMembers } from "@/lib/list-members";
+import {
+  asOrderedList,
+  EVERY_MATCH,
+  HEAD,
+  inIdOrder,
+  jsonRow,
+  utcInstant,
+} from "@/lib/ordered-list";
 import { CollectionItemNotFound } from "./errors/collection-item-not-found";
 import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
 import { CollectionItemsNotFound } from "./errors/collection-items-not-found";
@@ -40,9 +51,54 @@ const withTimestampStrings = <T extends { readonly createdAt: Date; readonly upd
 const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
+/** A `CollectionItem` as the API sends it. */
+const collectionItemRow = jsonRow(collection.id, {
+  id: collection.id,
+  orderId: collection.orderId,
+  orderTitle: order.title,
+  itemId: item.id,
+  itemExternalId: item.externalId,
+  itemTitle: item.title,
+  itemImage: itemImageSql(),
+  itemCategory: item.category,
+  itemScale: item.scale,
+  status: collection.status,
+  count: collection.count,
+  score: sql<string>`${collection.score}::text`,
+  price: collection.price,
+  shop: collection.shop,
+  condition: collection.condition,
+  orderDate: collection.orderDate,
+  paymentDate: collection.paymentDate,
+  shippingDate: collection.shippingDate,
+  collectionDate: collection.collectionDate,
+  shippingMethod: collection.shippingMethod,
+  tags: collection.tags,
+  notes: collection.notes,
+  releaseId: collection.releaseId,
+  releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
+  releasePrice: item_release.price,
+  releaseCurrency: item_release.priceCurrency,
+  releaseBarcode: item_release.barcode,
+  releaseType: item_release.type,
+  createdAt: utcInstant(collection.createdAt),
+  updatedAt: utcInstant(collection.updatedAt),
+});
+
+/** Collection Items, joined to what a `CollectionItem` shows of the Item, its release and Order. */
+const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where: SQL | undefined) =>
+  tx
+    .select(fields)
+    .from(collection)
+    .innerJoin(item, eq(collection.itemId, item.id))
+    .leftJoin(item_release, eq(collection.releaseId, item_release.id))
+    .leftJoin(...itemOrderJoin)
+    .where(where)
+    .$dynamic();
+
 export const Collection = {
-  list: query(
-    { action: "collection.list", failure: "Failed to get collection table" },
+  ids: query(
+    { action: "collection.ids", failure: "Failed to get collection table" },
     async (scope, input: CollectionQuery) => {
       const filters = and(
         eq(collection.userId, scope.viewer.userId),
@@ -81,87 +137,56 @@ export const Collection = {
         input.search ? ilike(item.title, `%${input.search}%`) : undefined,
       );
 
-      const select = {
-        id: collection.id,
-        orderId: collection.orderId,
-        orderTitle: order.title,
-        itemId: item.id,
-        itemExternalId: item.externalId,
-        itemTitle: item.title,
-        itemImage: itemImageSql().as("item_image"),
-        itemCategory: item.category,
-        itemScale: item.scale,
-        status: collection.status,
-        count: collection.count,
-        score: collection.score,
-        price: collection.price,
-        shop: collection.shop,
-        condition: collection.condition,
-        orderDate: collection.orderDate,
-        paymentDate: collection.paymentDate,
-        shippingDate: collection.shippingDate,
-        collectionDate: collection.collectionDate,
-        shippingMethod: collection.shippingMethod,
-        tags: collection.tags,
-        notes: collection.notes,
-        releaseId: collection.releaseId,
-        releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
-        releasePrice: item_release.price,
-        releaseCurrency: item_release.priceCurrency,
-        releaseBarcode: item_release.barcode,
-        releaseType: item_release.type,
-        createdAt: collection.createdAt,
-        updatedAt: collection.updatedAt,
-      };
-      const rows = (fields: typeof select) =>
-        scope.tx
-          .select(fields)
-          .from(collection)
-          .innerJoin(item, eq(collection.itemId, item.id))
-          .leftJoin(item_release, eq(collection.releaseId, item_release.id))
-          .leftJoin(...itemOrderJoin)
-          .where(filters)
-          .$dynamic();
-
-      const page = await paginate(scope, input, {
-        select,
-        rows,
-        sortBy: {
-          itemTitle: item.title,
-          itemCategory: item.category,
-          itemScale: item.scale,
-          status: collection.status,
-          count: collection.count,
-          score: collection.score,
-          price: collection.price,
-          shop: sql`LOWER(${collection.shop})`,
-          orderDate: collection.orderDate,
-          paymentDate: collection.paymentDate,
-          shippingDate: collection.shippingDate,
-          releaseDate: item_release.date,
-          collectionDate: collection.collectionDate,
-          createdAt: collection.createdAt,
-        },
-        tiebreak: [collection.createdAt, collection.id],
-        totals: {
-          totalValue: { sum: paidItemPrice },
-          paidItemCount: { count: itemIsPaid },
-          totalItemsThisMonth: {
-            count: sql`${collection.collectionDate} >= date_trunc('month', CURRENT_DATE)::date`,
+      const page = await paginate(
+        scope,
+        { sort: input.sort, order: input.order, ...EVERY_MATCH },
+        {
+          select: collectionItemRow,
+          first: HEAD,
+          rows: (fields) => collectionItemRows(scope.tx, fields, filters),
+          sortBy: {
+            itemTitle: item.title,
+            itemCategory: item.category,
+            itemScale: item.scale,
+            status: collection.status,
+            count: collection.count,
+            score: collection.score,
+            price: collection.price,
+            shop: sql`LOWER(${collection.shop})`,
+            orderDate: collection.orderDate,
+            paymentDate: collection.paymentDate,
+            shippingDate: collection.shippingDate,
+            releaseDate: item_release.date,
+            collectionDate: collection.collectionDate,
+            createdAt: collection.createdAt,
+          },
+          tiebreak: [collection.createdAt, collection.id],
+          totals: {
+            totalValue: { sum: paidItemPrice },
+            paidItemCount: { count: itemIsPaid },
+            totalItemsThisMonth: {
+              count: sql`${collection.collectionDate} >= date_trunc('month', CURRENT_DATE)::date`,
+            },
           },
         },
-      });
+      );
 
-      const result = {
-        ...page,
-        items: page.items.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        })),
-      };
-      scope.log.set({ collection: { resultCount: result.items.length } });
-      return Result.ok(result);
+      const ordered: OrderedCollection = asOrderedList(page);
+      scope.log.set({ collection: { resultCount: ordered.ids.length } });
+      return Result.ok(ordered);
+    },
+  ),
+
+  /** Any of the viewer's items, so a row whose edit takes it off the Collection page still reads. */
+  rows: query(
+    { action: "collection.rows", failure: "Failed to get collection table" },
+    async (scope, { ids }: { readonly ids: readonly string[] }) => {
+      const found = await collectionItemRows(
+        scope.tx,
+        collectionItemRow,
+        and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, ids)),
+      );
+      return Result.ok(inIdOrder(ids, found));
     },
   ),
 

@@ -2,12 +2,14 @@ import { collectionItemEditSchema } from "@myakiba/contracts/collection/fields";
 import { fillItemsBodySchema } from "@myakiba/contracts/collection/fill";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
+import { rowIdsQuerySchema } from "@/lib/ordered-list";
 import { todayQuerySchema } from "@/lib/reached-dates";
 import { collectionQuerySchema, collectionParamSchema, collectionDeleteSchema } from "./model";
 import { Collection } from "./module";
 
 const collectionRouter = privateApi("/collection")
-  .get("/", (ctx) => serve(ctx, Collection.list, ctx.query), { query: collectionQuerySchema })
+  .get("/ids", (ctx) => serve(ctx, Collection.ids, ctx.query), { query: collectionQuerySchema })
+  .get("/rows", (ctx) => serve(ctx, Collection.rows, ctx.query), { query: rowIdsQuerySchema })
   .get("/:id", (ctx) => serve(ctx, Collection.get, ctx.params), { params: collectionParamSchema })
   .put("/fill", (ctx) => serve(ctx, Collection.fill, { ...ctx.body, ...ctx.query }), {
     body: fillItemsBodySchema,

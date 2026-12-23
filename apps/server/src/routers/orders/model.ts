@@ -6,7 +6,6 @@ import {
 } from "@myakiba/contracts/search/query-params";
 import { searchSchema } from "@myakiba/contracts/orders/schema";
 import { orderSearchSortSchema } from "@myakiba/contracts/search/schema";
-import { MAX_ROWS_BY_ID } from "@myakiba/contracts/shared/ordered-list";
 import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
@@ -28,12 +27,6 @@ export const ordersQuerySchema = searchSchema
     message: "Overdue needs today's date",
     path: ["today"],
   });
-
-export const orderRowsQuerySchema = z.object({
-  ids: commaSeparatedStringArraySchema.pipe(
-    z.array(z.string().max(WRITE_LIMITS.id)).min(1).max(MAX_ROWS_BY_ID),
-  ),
-});
 
 export const orderIdParamSchema = z.object({ orderId: z.string().max(WRITE_LIMITS.id) });
 

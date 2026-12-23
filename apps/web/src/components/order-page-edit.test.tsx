@@ -6,13 +6,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { order as baseOrder } from "../../test/order";
+import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
+import { stillRouter } from "../../test/still-router";
 
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useParams: () => ({ id: "od-alpha" }),
   useNavigate: () => async () => {},
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => stillRouter,
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -53,7 +55,8 @@ async function openOrderPage(
   globalThis.fetch = Object.assign(
     async (input: string | URL | Request, init?: RequestInit) => {
       const request = new Request(input, init);
-      const { pathname } = new URL(request.url);
+      const url = new URL(request.url);
+      const { pathname } = url;
       if (request.method === "PUT") {
         writes.push({ path: pathname, body: await request.json() });
         return answerWrite();
@@ -63,7 +66,7 @@ async function openOrderPage(
         return Response.json({ shops: [], tags: [], scales: [] });
       }
       if (pathname.endsWith("/item-releases")) return Response.json([]);
-      if (pathname.endsWith("/items")) return Response.json({ items: [], totalCount: 0 });
+      if (readsOrderItems(url)) return answerOrderItems(url);
       return Response.json(order);
     },
     { preconnect: realFetch.preconnect },

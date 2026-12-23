@@ -21,23 +21,3 @@ describe.each([
     expect(schema.safeParse(query).success).toBe(false);
   });
 });
-
-describe("collection list query", () => {
-  test("fills the page fields when the query omits them", () => {
-    expect(collectionQuerySchema.parse({})).toMatchObject({ limit: 24, offset: 0 });
-  });
-
-  test("coerces page fields from query strings", () => {
-    expect(collectionQuerySchema.parse({ limit: "100", offset: "48" })).toMatchObject({
-      limit: 100,
-      offset: 48,
-    });
-  });
-
-  test.each([{ limit: "0" }, { limit: "101" }, { limit: "2.5" }, { offset: "-1" }])(
-    "rejects %o",
-    (query) => {
-      expect(collectionQuerySchema.safeParse(query).success).toBe(false);
-    },
-  );
-});

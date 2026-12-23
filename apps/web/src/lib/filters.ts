@@ -2,15 +2,12 @@ import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 
 type ListFilters = CollectionFilters | OrderFilters;
-type PageFilters = Pick<CollectionFilters, "limit" | "offset">;
 
 export function hasActiveFiltersOrSorting({
-  limit: _limit,
-  offset: _offset,
   sort = "createdAt",
   order = "desc",
   ...filters
-}: ListFilters & PageFilters): boolean {
+}: ListFilters): boolean {
   return (
     sort !== "createdAt" ||
     order !== "desc" ||

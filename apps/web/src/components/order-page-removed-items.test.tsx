@@ -9,6 +9,8 @@ import { z } from "zod";
 import { stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
 import { order } from "../../test/order";
+import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
+import { stillRouter } from "../../test/still-router";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -18,7 +20,7 @@ await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useParams: () => ({ id: "od-alpha" }),
   useNavigate: () => async () => {},
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => stillRouter,
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -59,7 +61,8 @@ test("an Order Item removed from its row menu leaves the Order page's selection"
   let items = [orderItem("co-miku"), orderItem("co-rin")];
   const writes: { readonly path: string; readonly collectionIds: readonly string[] }[] = [];
   stubFetch(async (request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     if (request.method !== "GET") {
       const text = await request.text();
       const collectionIds = text
@@ -70,7 +73,7 @@ test("an Order Item removed from its row menu leaves the Order page's selection"
       return Response.json("ok");
     }
     if (path.endsWith("/item-releases")) return Response.json([]);
-    if (path.endsWith("/items")) return Response.json({ items, totalCount: items.length });
+    if (readsOrderItems(url)) return answerOrderItems(url, items);
     return Response.json({
       ...order,
       orderId: "od-alpha",

@@ -5,6 +5,7 @@ import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
+import { answerCollection } from "../../test/collection-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -29,15 +30,7 @@ const rows = [
 
 async function renderCollection(view: "compact" | "table") {
   localStorage.setItem("collection:viewMode", JSON.stringify(view));
-  stubFetch(() =>
-    Response.json({
-      items: rows,
-      totalCount: rows.length,
-      totalValue: 0,
-      paidItemCount: 0,
-      totalItemsThisMonth: 0,
-    }),
-  );
+  stubFetch((request) => answerCollection(new URL(request.url), rows));
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await renderAppRoute(
     "/collection",

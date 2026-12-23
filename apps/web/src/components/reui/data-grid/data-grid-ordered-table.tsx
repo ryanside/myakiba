@@ -15,6 +15,7 @@ import {
 } from "@/components/reui/data-grid/data-grid-table";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { useReadAhead, useRow } from "@/data/ordered-list";
+import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
@@ -22,11 +23,11 @@ import type { RowHeights } from "@/hooks/use-window-rows";
 const SKELETON_ROWS = 12;
 const ROW_HEIGHT = { default: 53, dense: 45 } as const;
 
-type OrderedTableProps<TData> = {
+type OrderedTableProps<F extends WritableFamily, TData> = {
   /** Every row's id, in order. */
   readonly ids: readonly string[];
-  readonly read: RowRead<TData>;
-  readonly showRow: ShowRow<TData>;
+  readonly read: RowRead<F, TData>;
+  readonly showRow?: ShowRow<TData>;
   readonly heights: RowHeights;
   /** What a row that failed to load says. */
   readonly failure: string;
@@ -37,8 +38,10 @@ type OrderedTableProps<TData> = {
  * loads each by its id. The grid's own table holds the columns, sorting, selection and expansion,
  * and no rows.
  */
-export function DataGridOrderedTable<TData extends object>(props: OrderedTableProps<TData>) {
-  const { isLoading } = useDataGrid();
+export function DataGridOrderedTable<F extends WritableFamily, TData extends object>(
+  props: OrderedTableProps<F, TData>,
+) {
+  const { isLoading, props: grid } = useDataGrid();
   const headRef = useRef<HTMLTableSectionElement>(null);
 
   // The browser's own scroll anchoring would follow the focused row when an edit moves it.
@@ -49,7 +52,7 @@ export function DataGridOrderedTable<TData extends object>(props: OrderedTablePr
         if (isLoading) {
           return (
             <DataGridTableBody>
-              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+              {Array.from({ length: grid.skeletonRowCount ?? SKELETON_ROWS }, (_, index) => (
                 <DataGridTableSkeletonRow key={index} />
               ))}
             </DataGridTableBody>
@@ -68,14 +71,14 @@ export function DataGridOrderedTable<TData extends object>(props: OrderedTablePr
   );
 }
 
-function OrderedRows<TData extends object>({
+function OrderedRows<F extends WritableFamily, TData extends object>({
   ids,
   read,
   showRow,
   heights,
   failure,
   headRef,
-}: OrderedTableProps<TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
+}: OrderedTableProps<F, TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
   const { table, props } = useDataGrid();
   const density = props.tableLayout?.dense ? "dense" : "default";
   const { rows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
@@ -124,11 +127,11 @@ function Spacer({ height }: { readonly height: number }) {
   );
 }
 
-type OrderedRowProps<TData> = {
+type OrderedRowProps<F extends WritableFamily, TData> = {
   readonly id: string;
   readonly index: number;
-  readonly read: RowRead<TData>;
-  readonly showRow: ShowRow<TData>;
+  readonly read: RowRead<F, TData>;
+  readonly showRow?: ShowRow<TData>;
   readonly table: Table<TData>;
   /** Changes when the grid does, not when the page scrolls, so scrolling renders only new rows. */
   readonly tableState: object;
@@ -138,7 +141,7 @@ type OrderedRowProps<TData> = {
   readonly painted: RefObject<boolean>;
 };
 
-function Row<TData extends object>({
+function Row<F extends WritableFamily, TData extends object>({
   id,
   index,
   read,
@@ -148,7 +151,7 @@ function Row<TData extends object>({
   measure,
   hold,
   painted,
-}: OrderedRowProps<TData>): ReactNode {
+}: OrderedRowProps<F, TData>): ReactNode {
   const { row: data, failed, retry } = useRow(read, id, showRow);
   // Only the rows of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);

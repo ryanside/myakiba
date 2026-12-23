@@ -27,10 +27,10 @@ type Fill = {
 
 const SELECTED = ["co-miku", "co-on-page-2"];
 
-function renderBar() {
+function renderBar(selected: readonly string[] = SELECTED, filteredOutCount = 0) {
   const fills: Fill[] = [];
   function CollectionPage() {
-    const [selection, setSelection] = useState<ReadonlySet<string>>(() => new Set(SELECTED));
+    const [selection, setSelection] = useState<ReadonlySet<string>>(() => new Set(selected));
     const [filling, setFilling] = useState(false);
     const onFill = (ids: ReadonlySet<string>, fill: ItemFill): Saving => {
       setFilling(true);
@@ -57,6 +57,7 @@ function renderBar() {
         <p aria-label="selection">{[...selection].join(",")}</p>
         <CollectionActionBar
           selectedItems={{ collectionIds: selection, orderIds: new Set() }}
+          filteredOutCount={filteredOutCount}
           onClearSelection={() => setSelection(new Set())}
           onDeleteCollectionItems={write}
           onAddCollectionItemsToOrder={write}
@@ -183,4 +184,38 @@ test("Escape closes the popover first even when focus has left it", async () => 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(popup()).toBeNull());
   expect(selection()).toBe(SELECTED.join(","));
+});
+
+test("an action with a cap shows it and is disabled above it, and Fill stays on", () => {
+  const select = (count: number, filteredOut?: number) =>
+    renderBar(
+      Array.from({ length: count }, (_, index) => `co-${index}`),
+      filteredOut,
+    );
+  const actions = () =>
+    screen
+      .getAllByRole<HTMLButtonElement>("button")
+      .map((button) => `${button.textContent}${button.disabled ? " off" : ""}`)
+      .filter((action) => /Assign|List|Delete|Fill/u.test(action));
+
+  select(500);
+  expect(actions()).toEqual(["Assign Order", "Fill", "Add Items to List", "Delete"]);
+  expect(screen.getByText("500 items selected")).toBeDefined();
+  cleanup();
+
+  select(501);
+  expect(actions()).toEqual(["Assign Order", "Fill", "Add Items to List (max 500) off", "Delete"]);
+  expect(
+    screen.getByRole("button", { name: "Add selected items to List (max 500)" }),
+  ).toBeDefined();
+  cleanup();
+
+  select(5001, 4990);
+  expect(actions()).toEqual([
+    "Assign Order (max 5,000) off",
+    "Fill",
+    "Add Items to List (max 500) off",
+    "Delete (max 5,000) off",
+  ]);
+  expect(screen.getByText("5,001 items selected · 4,990 filtered out")).toBeDefined();
 });
