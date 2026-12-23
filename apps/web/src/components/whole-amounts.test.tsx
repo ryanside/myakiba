@@ -15,8 +15,9 @@ import { getCurrencyLocale } from "@/lib/locale";
 
 afterEach(cleanup);
 
-/** Intl puts a no-break space beside some symbols. */
-const shown = (input: HTMLInputElement) => input.value.replaceAll("\u00A0", " ");
+/** Intl puts a no-break space beside some symbols, and some ICU builds write a full-width yen sign. */
+const shown = (input: HTMLInputElement) =>
+  input.value.replaceAll("\u00A0", " ").replaceAll("\uFFE5", "\u00A5");
 
 async function openCell(currency: Currency, value: number) {
   const user = userEvent.setup();
@@ -180,7 +181,7 @@ test("a yen price filter shows whole amounts and applies the one left alone unch
     </QueryClientProvider>,
   );
   await user.click(screen.getByRole("button", { name: "Filters" }));
-  const min = await screen.findByDisplayValue<HTMLInputElement>("¥50");
+  const min = await screen.findByDisplayValue<HTMLInputElement>(/^[\u00A5\uFFE5]50$/);
   const max =
     min.parentElement?.parentElement?.querySelector<HTMLInputElement>("[placeholder=Max]");
   if (!max) throw new Error("the Price filter has no Max field");
