@@ -63,10 +63,12 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       WHEN ${inArray(item.id, itemsOfEntriesWhere(nameContains))} THEN 5
       ELSE 6
     END`;
-  const titleSimilarity = sql<number>`GREATEST(
-      SIMILARITY(${item.title}, ${search}),
-      WORD_SIMILARITY(${search}, ${item.title})
-    )`;
+  // A title that holds the search as whole words always scores 1, and the check costs far less
+  // than the score when a common word matches thousands of titles.
+  const titleSimilarity = sql<number>`CASE
+      WHEN POSITION(' ' || LOWER(${search}) || ' ' IN ' ' || LOWER(${item.title}) || ' ') > 0 THEN 1
+      ELSE GREATEST(SIMILARITY(${item.title}, ${search}), WORD_SIMILARITY(${search}, ${item.title}))
+    END`;
 
   return {
     where: and(listed, inArray(item.id, matches)),
