@@ -1,29 +1,24 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import {
-  FONT,
-  Outline,
-  drawn,
-  cutout,
-  plate,
-  roundedRect,
-  starOutline,
-  strand,
-  turned,
-} from "../geometry";
-import type { Spot } from "../geometry";
+import { FONT, drawn, roundedRect, starOutline } from "../geometry";
+import { Outline } from "../gl/outline";
+import { cutout, faceted, pictured, plate } from "../gl/plates";
+import type { Picture } from "../gl/renderer";
+import { ball, brick, disc, hoop, roundedBox, tipped, turned } from "../gl/solids";
+import { Group } from "../gl/group";
+import { Mesh } from "../gl/mesh";
+import type { Vector } from "../gl/space";
+import { strand } from "../gl/strand";
 import type { Painter } from "../toon";
 import type { Cast } from "./cast";
 import { makeFigureBox } from "./figure-box";
 
-function put(parent: Group, mesh: Mesh, at: Spot = [0, 0, 0], turn: Spot = [0, 0, 0]): Mesh {
+function put(parent: Group, mesh: Mesh, at: Vector = [0, 0, 0], turn: Vector = [0, 0, 0]): Mesh {
   mesh.position.set(...at);
   mesh.rotation.set(...turn);
   parent.add(mesh);
   return mesh;
 }
 
-const slab = (w: number, h: number, d: number, r = 0.02) => new RoundedBoxGeometry(w, h, d, 5, r);
+const slab = (w: number, h: number, d: number, r = 0.02) => roundedBox(w, h, d, 5, r);
 
 /** A decal: a picture with no thickness, laid just over a part. */
 function sheet(
@@ -38,24 +33,20 @@ function sheet(
   const tall = Math.round((px * h) / w);
   const outline = new Outline();
   roundedRect(outline, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.08);
-  const geometry = cutout(outline);
-  const at = geometry.getAttribute("position");
-  const uv = geometry.getAttribute("uv");
-  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / w + 0.5, at.getY(i) / h + 0.5);
-  const mesh = paint.mesh(geometry, hex, {
+  const mesh = paint.mesh(pictured(cutout(outline), w, h), hex, {
     map: drawn(px, tall, (pen) => draw(pen, px, tall)),
     like,
   });
-  mesh.userData.noShadow = true;
+  mesh.noShadow = true;
   return mesh;
 }
 
 function carton(paint: Painter, w: number, h: number, d: number, box: string, tape: string): Group {
   const group = new Group();
   put(group, paint.mesh(slab(w, h, d, 0.022), box), [0, h / 2, 0]);
-  put(group, paint.mesh(new BoxGeometry(w * 1.006, 0.006, d * 0.2), tape), [0, h + 0.002, 0]);
+  put(group, paint.mesh(brick(w * 1.006, 0.006, d * 0.2), tape), [0, h + 0.002, 0]);
   for (const side of [-1, 1]) {
-    put(group, paint.mesh(new BoxGeometry(0.006, h * 0.3, d * 0.2), tape), [
+    put(group, paint.mesh(brick(0.006, h * 0.3, d * 0.2), tape), [
       (side * w) / 2 + side * 0.001,
       h * 0.852,
       0,
@@ -177,7 +168,7 @@ export function makeCalendar(paint: Painter, now: Date): Group {
   for (const x of [-0.15, 0.15]) {
     put(
       lean,
-      paint.mesh(new TorusGeometry(0.042, 0.013, 12, 28), "#ffffff"),
+      paint.mesh(hoop(0.042, 0.013, 12, 28), "#ffffff"),
       [x, 0.64, 0.016],
       [0, Math.PI / 2, 0],
     );
@@ -191,11 +182,7 @@ export function makePig(paint: Painter): Group {
   const turn = new Group();
   turn.rotation.y = 0.2;
   group.add(turn);
-  const body = put(
-    turn,
-    paint.mesh(new SphereGeometry(0.27, 64, 48), PINK, { gloss: 0.975 }),
-    [0, 0.31, 0],
-  );
+  const body = put(turn, paint.mesh(ball(0.27, 64, 48), PINK, { gloss: 0.975 }), [0, 0.31, 0]);
   body.scale.set(0.96, 0.9, 1.1);
   // The legs run up into the belly and are one part with it, so no line cuts them off.
   const leg = turned(
@@ -250,23 +237,19 @@ export function makePig(paint: Painter): Group {
     [Math.PI / 2, 0, 0],
   );
   for (const side of [-1, 1]) {
-    const hole = put(turn, paint.mesh(new SphereGeometry(0.02, 14, 10), "#8f1d4d"), [
-      side * 0.036,
-      0.32,
-      0.357,
-    ]);
+    const hole = put(turn, paint.mesh(ball(0.02, 14, 10), "#8f1d4d"), [side * 0.036, 0.32, 0.357]);
     hole.scale.set(0.9, 1.4, 0.4);
-    const eye = put(
-      turn,
-      paint.mesh(new SphereGeometry(0.026, 18, 14), "#2a0f1f", { gloss: 0.9 }),
-      [side * 0.125, 0.405, 0.222],
-    );
+    const eye = put(turn, paint.mesh(ball(0.026, 18, 14), "#2a0f1f", { gloss: 0.9 }), [
+      side * 0.125,
+      0.405,
+      0.222,
+    ]);
     eye.scale.set(0.9, 1.25, 0.6);
-    const cheek = put(
-      turn,
-      paint.mesh(new SphereGeometry(0.034, 18, 12), "#ff4f8d", { flat: true }),
-      [side * 0.19, 0.325, 0.2],
-    );
+    const cheek = put(turn, paint.mesh(ball(0.034, 18, 12), "#ff4f8d", { flat: true }), [
+      side * 0.19,
+      0.325,
+      0.2,
+    ]);
     cheek.scale.set(0.5, 0.6, 0.7);
     const flap = new Outline();
     flap.moveTo(-0.075, -0.03);
@@ -282,7 +265,7 @@ export function makePig(paint: Painter): Group {
     );
   }
   // One and a half turns of tail.
-  const curl = Array.from({ length: 22 }, (_, i): Spot => {
+  const curl = Array.from({ length: 22 }, (_, i): Vector => {
     const t = i / 21;
     const a = t * Math.PI * 3.2;
     const r = 0.034 * Math.min(1, t * 5);
@@ -301,37 +284,38 @@ export function makePig(paint: Painter): Group {
   turn.add(coin);
   const edge = put(
     coin,
-    paint.mesh(new CylinderGeometry(0.135, 0.135, 0.034, 48), "#ffb300"),
+    paint.mesh(disc(0.135, 0.034, 48), "#ffb300"),
     [0, 0, 0],
     [0, 0, Math.PI / 2],
   );
   edge.name = "edge";
+  const yen = drawn(640, 640, (pen) => {
+    pen.strokeStyle = "#a35a00";
+    pen.lineWidth = 62;
+    pen.lineCap = "round";
+    pen.lineJoin = "round";
+    pen.beginPath();
+    pen.moveTo(640 * 0.3, 640 * 0.2);
+    pen.lineTo(640 * 0.5, 640 * 0.5);
+    pen.lineTo(640 * 0.7, 640 * 0.2);
+    pen.moveTo(640 * 0.5, 640 * 0.5);
+    pen.lineTo(640 * 0.5, 640 * 0.82);
+    pen.moveTo(640 * 0.32, 640 * 0.53);
+    pen.lineTo(640 * 0.68, 640 * 0.53);
+    pen.moveTo(640 * 0.32, 640 * 0.68);
+    pen.lineTo(640 * 0.68, 640 * 0.68);
+    pen.stroke();
+  });
+  const face = pictured(tipped(disc(0.11, 0.006, 48)), 0.22, 0.22);
+  const stamp = paint.material("#ffd54a", { map: yen });
   for (const side of [-1, 1]) {
-    const front = sheet(paint, 0.22, 0.22, "#ffd54a", (pen, w, h) => {
-      pen.clearRect(0, 0, w, h);
-      pen.strokeStyle = "#a35a00";
-      pen.lineWidth = 62;
-      pen.lineCap = "round";
-      pen.lineJoin = "round";
-      pen.beginPath();
-      pen.moveTo(w * 0.3, h * 0.2);
-      pen.lineTo(w * 0.5, h * 0.5);
-      pen.lineTo(w * 0.7, h * 0.2);
-      pen.moveTo(w * 0.5, h * 0.5);
-      pen.lineTo(w * 0.5, h * 0.82);
-      pen.moveTo(w * 0.32, h * 0.53);
-      pen.lineTo(w * 0.68, h * 0.53);
-      pen.moveTo(w * 0.32, h * 0.68);
-      pen.lineTo(w * 0.68, h * 0.68);
-      pen.stroke();
-    });
-    front.geometry = new CylinderGeometry(0.11, 0.11, 0.006, 48);
-    const uv = front.geometry.getAttribute("uv");
-    const at = front.geometry.getAttribute("position");
-    for (let i = 0; i < at.count; i++)
-      uv.setXY(i, at.getX(i) / 0.22 + 0.5, -at.getZ(i) / 0.22 + 0.5);
-    front.geometry.rotateX(Math.PI / 2);
-    put(coin, front, [side * 0.018, 0, 0], [0, (side * Math.PI) / 2, 0]);
+    const front = put(
+      coin,
+      new Mesh(face, stamp),
+      [side * 0.018, 0, 0],
+      [0, (side * Math.PI) / 2, 0],
+    );
+    front.noShadow = true;
   }
   return group;
 }
@@ -359,7 +343,7 @@ function slime(paint: Painter, hex: string, size: number): Group {
     ),
   );
   for (const side of [-1, 1]) {
-    const eye = put(group, paint.mesh(new SphereGeometry(size * 0.12, 16, 12), "#16181d"), [
+    const eye = put(group, paint.mesh(ball(size * 0.12, 16, 12), "#16181d"), [
       side * size * 0.32,
       size * 0.52,
       size * 0.9,
@@ -368,7 +352,7 @@ function slime(paint: Painter, hex: string, size: number): Group {
   }
   const mouth = put(
     group,
-    paint.mesh(new TorusGeometry(size * 0.13, size * 0.035, 8, 20, Math.PI), "#16181d"),
+    paint.mesh(hoop(size * 0.13, size * 0.035, 8, 20, Math.PI), "#16181d"),
     [0, size * 0.43, size * 0.96],
     [0, 0, Math.PI],
   );
@@ -472,7 +456,7 @@ export function makePodium(paint: Painter): Group {
 }
 
 /** The edges of a book's pages. */
-function leaves() {
+function leaves(): Picture {
   return drawn(8, 128, (pen) => {
     pen.fillStyle = "#fff8e6";
     pen.fillRect(0, 0, 8, 128);
@@ -483,6 +467,7 @@ function leaves() {
 
 export function makeBooks(paint: Painter): Group {
   const group = new Group();
+  const paper = leaves();
   const book = (
     y: number,
     w: number,
@@ -499,13 +484,9 @@ export function makeBooks(paint: Painter): Group {
     for (const at of [board / 2, h - board / 2])
       put(one, paint.mesh(slab(w, board, 0.42, 0.005), cover), [0, at, 0]);
     put(one, paint.mesh(slab(0.022, h, 0.42, 0.01), cover), [-w / 2 + 0.006, h / 2, 0]);
-    const pages = new BoxGeometry(w - 0.03, h - board * 2, 0.39);
-    put(one, paint.mesh(pages, "#fff8e6", { map: leaves(), shade: "#d9cfe0" }), [0.002, h / 2, 0]);
-    put(one, paint.mesh(new BoxGeometry(0.004, h * 0.5, 0.16), spine), [
-      -w / 2 - 0.006,
-      h / 2,
-      0.02,
-    ]);
+    const pages = brick(w - 0.03, h - board * 2, 0.39);
+    put(one, paint.mesh(pages, "#fff8e6", { map: paper, shade: "#d9cfe0" }), [0.002, h / 2, 0]);
+    put(one, paint.mesh(brick(0.004, h * 0.5, 0.16), spine), [-w / 2 - 0.006, h / 2, 0.02]);
     group.add(one);
   };
   book(0, 0.62, 0.11, "#1fa2ff", "#ffffff", 0.08);
@@ -550,15 +531,13 @@ function keycap(paint: Painter, hex: string, face: string, label: string, ink: s
   const cap = new Group();
   const foot = 0.42;
   const tall = 0.26;
-  const body = new RoundedBoxGeometry(foot, tall, foot, 8, 0.06);
-  const at = body.getAttribute("position");
-  for (let i = 0; i < at.count; i++) {
-    const k = 1 - 0.24 * ((at.getY(i) + tall / 2) / tall);
-    at.setX(i, at.getX(i) * k);
-    at.setZ(i, at.getZ(i) * k);
+  const body = roundedBox(foot, tall, foot, 8, 0.06);
+  for (let i = 0; i < body.spots.length; i += 3) {
+    const k = 1 - 0.24 * (((body.spots[i + 1] ?? 0) + tall / 2) / tall);
+    body.spots[i] = (body.spots[i] ?? 0) * k;
+    body.spots[i + 2] = (body.spots[i + 2] ?? 0) * k;
   }
-  body.computeVertexNormals();
-  put(cap, paint.mesh(body, hex), [0, tall / 2, 0]);
+  put(cap, paint.mesh(faceted(body), hex), [0, tall / 2, 0]);
   const top = new Outline();
   roundedRect(top, -0.132, -0.132, 0.264, 0.264, 0.05);
   const dish = paint.mesh(plate(top, 0.01, 0.003), face);
@@ -680,10 +659,16 @@ export function makeBlindBox(paint: Painter): Group {
     pen.font = `780 660px ${FONT}`;
     pen.fillText("?", w / 2, h * 0.88);
   };
+  const print = sheet(paint, 0.34, 0.34, "#ffd21f", mark, box);
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
-    const spot: Spot = [Math.sin(a) * 0.252, 0.22, Math.cos(a) * 0.252];
-    put(turn, sheet(paint, 0.34, 0.34, "#ffd21f", mark, box), spot, [0, a, 0]);
+    const face = put(
+      turn,
+      new Mesh(print.solid, ...print.finishes),
+      [Math.sin(a) * 0.252, 0.22, Math.cos(a) * 0.252],
+      [0, a, 0],
+    );
+    face.noShadow = true;
   }
   return group;
 }

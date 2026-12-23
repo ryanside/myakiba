@@ -1,5 +1,7 @@
-import { CylinderGeometry, Group } from "three";
-import { plate, starOutline, turned } from "../geometry";
+import { starOutline } from "../geometry";
+import { plate } from "../gl/plates";
+import { disc, turned } from "../gl/solids";
+import { Group } from "../gl/group";
 import type { Painter } from "../toon";
 import { sculpted } from "./cast";
 import type { Cast } from "./cast";
@@ -21,7 +23,7 @@ export function makeFigure(paint: Painter, { figure, sheet }: Cast): Group {
     ),
     "#ffffff",
   );
-  const top = paint.mesh(new CylinderGeometry(0.315, 0.315, 0.012, 64), "#ffd21f");
+  const top = paint.mesh(disc(0.315, 0.012, 64), "#ffd21f");
   top.position.y = 0.072;
   const star = paint.mesh(plate(starOutline(5, 0.24, 0.12), 0.012, 0), "#ffffff");
   star.rotation.x = -Math.PI / 2;

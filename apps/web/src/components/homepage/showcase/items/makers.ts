@@ -1,5 +1,5 @@
-import type { Group } from "three";
 import type { CubeName } from "../cubes";
+import type { Group } from "../gl/group";
 import type { Painter } from "../toon";
 import type { Cast } from "./cast";
 import { makeFigure, makeMecha, makePlush } from "./figure";

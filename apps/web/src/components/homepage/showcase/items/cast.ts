@@ -1,15 +1,10 @@
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Group,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  Mesh,
-  TextureLoader,
-} from "three";
-import type { Texture } from "three";
 import * as z from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
+import { faceted } from "../gl/plates";
+import type { Picture } from "../gl/renderer";
+import type { Solid } from "../gl/solids";
+import { Group } from "../gl/group";
+import { Mesh } from "../gl/mesh";
 import type { Finish, Painter } from "../toon";
 import modelsUrl from "./cast.bin?url";
 import sheetUrl from "./cast.webp";
@@ -32,14 +27,14 @@ const contents = z.record(
   }),
 );
 
-type Sculpt = { readonly geometry: BufferGeometry; readonly parts: readonly string[] };
+type Sculpt = { readonly geometry: Solid; readonly parts: readonly string[] };
 
 export type Cast = {
   readonly figure: Sculpt;
   readonly plush: Sculpt;
   readonly mecha: Sculpt;
   /** Every colour of theirs, on one sheet. */
-  readonly sheet: Texture;
+  readonly sheet: Picture;
 };
 
 const SHEET = 65_535;
@@ -74,21 +69,18 @@ class Rows {
 function unpack(file: Uint8Array, start: number, item: z.infer<typeof contents>["figure"]) {
   const { low, size, top, corners, count, plain, parts } = item;
   const rows = new Rows(file, start + item.at);
-  const geometry = new BufferGeometry();
   const spots = new Float32Array(corners * 3);
   for (const [side, from] of low.entries()) {
     rows.read(corners, true, (value, i) => {
       spots[i * 3 + side] = (value / top) * size + from;
     });
   }
-  geometry.setAttribute("position", new BufferAttribute(spots, 3));
   const places = new Float32Array(corners * 2);
   for (const side of [0, 1]) {
     rows.read(corners, true, (value, i) => {
       places[i * 2 + side] = value / SHEET;
     });
   }
-  geometry.setAttribute("uv", new BufferAttribute(places, 2));
   const slants = new Float32Array(plain ? 0 : corners * 3);
   if (!plain) {
     for (const side of [0, 1, 2]) {
@@ -101,16 +93,9 @@ function unpack(file: Uint8Array, start: number, item: z.infer<typeof contents>[
   rows.read(count, true, (value, i) => {
     index[i] = value;
   });
-  geometry.setIndex(new BufferAttribute(index, 1));
-  for (const [i, [, from, length]] of parts.entries()) geometry.addGroup(from, length, i);
-  const names = parts.map(([name]) => name);
-  if (plain) {
-    const cut = geometry.toNonIndexed();
-    cut.computeVertexNormals();
-    return { geometry: cut, parts: names };
-  }
-  geometry.setAttribute("normal", new BufferAttribute(slants, 3));
-  return { geometry, parts: names };
+  const runs = parts.map(([, from, length]) => [from, length] as const);
+  const geometry = { spots, slants, places, corners: index, runs };
+  return { geometry: plain ? faceted(geometry) : geometry, parts: parts.map(([name]) => name) };
 }
 
 async function fetchModels(): Promise<Uint8Array> {
@@ -130,17 +115,18 @@ async function fetchModelsAgain(): Promise<Uint8Array> {
   }
 }
 
+async function fetchSheet(): Promise<Picture> {
+  const source = new Image();
+  source.crossOrigin = "anonymous";
+  source.src = sheetUrl;
+  await source.decode();
+  return { source, flip: false };
+}
+
 async function fetchCast(): Promise<Cast> {
-  const [file, sheet] = await Promise.all([
-    fetchModelsAgain(),
-    new TextureLoader().loadAsync(sheetUrl),
-  ]);
+  const [file, sheet] = await Promise.all([fetchModelsAgain(), fetchSheet()]);
   const length = new DataView(file.buffer).getUint32(0, true);
   const list = parseJson(contents, new TextDecoder().decode(file.subarray(4, 4 + length))).unwrap();
-  sheet.flipY = false;
-  sheet.anisotropy = 8;
-  sheet.magFilter = LinearFilter;
-  sheet.minFilter = LinearMipmapLinearFilter;
   return {
     figure: unpack(file, 4 + length, list.figure),
     plush: unpack(file, 4 + length, list.plush),
@@ -172,19 +158,19 @@ function finishOf(name: string): Finish {
 }
 
 /** Lays the character's portrait, one square of the sheet, over a flat part. */
-export function artOf(geometry: BufferGeometry): BufferGeometry {
-  const uv = geometry.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, 0.875 + uv.getX(i) * 0.125, 0.75 + (1 - uv.getY(i)) * 0.25);
-  return geometry;
+export function artOf(geometry: Solid): Solid {
+  const places = geometry.places.map((place, i) =>
+    i % 2 === 0 ? 0.875 + place * 0.125 : 0.75 + (1 - place) * 0.25,
+  );
+  return { ...geometry, places };
 }
 
 /** Puts a sculpted item together: each part its own number, so a line is drawn where two meet. */
-export function sculpted(paint: Painter, sculpt: Sculpt, sheet: Texture): Group {
+export function sculpted(paint: Painter, sculpt: Sculpt, sheet: Picture): Group {
   const group = new Group();
   const materials = sculpt.parts.map((name) =>
     paint.material("#ffffff", { ...finishOf(name), map: sheet, cut: true, bothSides: true }),
   );
-  group.add(new Mesh(sculpt.geometry, materials));
+  group.add(new Mesh(sculpt.geometry, ...materials));
   return group;
 }

@@ -1,21 +1,19 @@
-import {
-  Box3,
-  Group,
-  Matrix4,
-  PerspectiveCamera,
-  Scene,
-  Vector2,
-  Vector3,
-  WebGLRenderer,
-} from "three";
-import { StickerPass } from "./composite";
+import { STICKER, StickerPass } from "./composite";
 import { CUBES } from "./cubes";
 import type { CubeName } from "./cubes";
-import { turned } from "./geometry";
+import { breathe } from "./gl/breathe";
+import { ink } from "./gl/color";
+import { Renderer } from "./gl/renderer";
+import { Camera } from "./gl/camera";
+import { Scene } from "./gl/scene";
+import type { Coat } from "./gl/scene";
+import { turned } from "./gl/solids";
+import { minus, undo } from "./gl/space";
+import { Group } from "./gl/group";
+import { reachOf } from "./gl/mesh";
 import type { Cast } from "./items/cast";
 import { MAKERS } from "./items/makers";
-import { Painter, castShadows, ink, makeCoat } from "./toon";
-import type { Coat } from "./toon";
+import { Painter, SHADERS, castShadows, makeCoat } from "./toon";
 
 const ROOM = 1.5;
 
@@ -37,26 +35,23 @@ const ease = (from: number, to: number, seconds: number, rate: number) =>
 
 /** The turntable beside the page. It shows one item, painted as far as it is told. */
 export class Pedestal {
-  private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(16, 1, 1, 60);
+  private readonly renderer: Renderer;
+  private readonly camera = new Camera(16);
   private readonly pass: StickerPass;
   private readonly dark = { value: 0 };
   private readonly table = new Group();
+  private readonly scene = new Scene(this.table);
   private readonly pieces: Piece[] = [];
-  private readonly pointer = new Vector2(0, 0);
+  private pointerX = 0;
   private readonly cast: Cast;
   private shown: CubeName | null = null;
   private progress = 0;
   still = false;
 
-  constructor(canvas: HTMLCanvasElement, cast: Cast) {
+  private constructor(canvas: HTMLCanvasElement, cast: Cast) {
     this.cast = cast;
-    this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false });
-    this.renderer.setClearColor(0, 0);
-    this.renderer.autoClear = false;
-    this.pass = new StickerPass(this.dark);
-    this.scene.add(this.table);
+    this.renderer = new Renderer(canvas);
+    this.pass = new StickerPass(this.renderer, this.dark);
     const frame = new Painter(makeCoat(this.dark), 1);
     const plate = frame.mesh(
       turned(
@@ -78,27 +73,38 @@ export class Pedestal {
     this.table.position.y = -0.62;
   }
 
+  /** Opens with an item on it, built bit by bit, so the page keeps answering. */
+  static async open(canvas: HTMLCanvasElement, cast: Cast, first: CubeName): Promise<Pedestal> {
+    const pedestal = new Pedestal(canvas, cast);
+    pedestal.renderer.make([...SHADERS, STICKER]);
+    await breathe();
+    pedestal.add(first);
+    await breathe();
+    await pedestal.scene.send(pedestal.renderer);
+    await pedestal.renderer.ready();
+    return pedestal;
+  }
+
   setDark(dark: boolean): void {
     this.dark.value = dark ? 1 : 0;
   }
 
   resize(width: number, height: number, ratio: number): void {
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    const { canvas } = this.renderer;
+    canvas.width = Math.floor(width * ratio);
+    canvas.height = Math.floor(height * ratio);
     this.pass.resize(
       Math.round(width * ratio),
       Math.round(height * ratio),
       4.6 * ratio,
       0.75 * ratio,
     );
-    this.camera.aspect = width / height;
-    const tall = Math.max(2.05, 1.86 / this.camera.aspect);
-    this.camera.position.set(0, 0, tall / 2 / Math.tan((this.camera.fov * Math.PI) / 360));
-    this.camera.updateProjectionMatrix();
+    const aspect = width / height;
+    this.camera.see(Math.max(2.05, 1.86 / aspect), aspect);
   }
 
-  point(x: number, y: number): void {
-    this.pointer.set(x, y);
+  point(x: number): void {
+    this.pointerX = x;
   }
 
   show(name: CubeName, progress: number): void {
@@ -112,14 +118,14 @@ export class Pedestal {
     const cube = CUBES[index];
     if (!cube) return;
     const coat = makeCoat(this.dark);
-    coat.paint.value = 0;
+    coat.paint = 0;
     const item = MAKERS[cube.name](new Painter(coat, index + 2, 0.5), this.cast);
-    const size = new Box3().setFromObject(item).getSize(new Vector3());
-    const scale = Math.min(ROOM / size.y, 1.42 / Math.max(size.x, size.z));
+    const { low, high } = reachOf(item);
+    const [wide, tall, deep] = minus(high, low);
+    const scale = Math.min(ROOM / tall, 1.42 / Math.max(wide, deep));
     item.scale.setScalar(scale);
-    coat.span.value.set(0, size.y * scale, 0, 0);
-    const middle = new Box3().setFromObject(item).getCenter(new Vector3());
-    item.position.set(-middle.x, 0, 0);
+    coat.height = tall * scale;
+    item.position.set((-(low[0] + high[0]) / 2) * scale, 0, 0);
     const turn = new Group();
     turn.add(item);
     this.table.add(turn);
@@ -133,10 +139,10 @@ export class Pedestal {
       radius: 0.8,
     });
     this.pieces.push({ name, turn, coat, near: 0, age: 0 });
+    this.scene.gather();
   }
 
   frame(seconds: number): void {
-    this.table.updateMatrixWorld(true);
     for (const piece of this.pieces) {
       const here = piece.name === this.shown;
       const leaving = this.pieces.some((other) => other !== piece && other.near > 0.35);
@@ -148,19 +154,19 @@ export class Pedestal {
       piece.turn.scale.setScalar(Math.max(0.001, piece.near));
       piece.age = piece.near < 0.05 || this.still ? 0 : piece.age + seconds;
       piece.turn.rotation.y =
-        FACING + Math.sin(piece.age * 0.6) * SWAY + this.pointer.x * 0.15 - (1 - piece.near) * 0.5;
-      piece.coat.paint.value = this.still
+        FACING + Math.sin(piece.age * 0.6) * SWAY + this.pointerX * 0.15 - (1 - piece.near) * 0.5;
+      piece.coat.paint = this.still
         ? this.progress
-        : ease(piece.coat.paint.value, here ? this.progress : 0, seconds, 5);
-      if (piece.coat.paint.value > 0.996) piece.coat.paint.value = 1;
-      piece.turn.updateMatrixWorld(true);
-      piece.coat.inverse.value.copy(new Matrix4().copy(this.table.matrixWorld).invert());
+        : ease(piece.coat.paint, here ? this.progress : 0, seconds, 5);
+      if (piece.coat.paint > 0.996) piece.coat.paint = 1;
     }
-    this.pass.render(this.renderer, this.scene, this.camera);
+    this.table.place();
+    const inverse = undo(this.table.world);
+    for (const { coat } of this.pieces) coat.inverse = inverse;
+    this.pass.render(this.scene, this.camera);
   }
 
   dispose(): void {
-    this.pass.dispose();
     this.renderer.dispose();
   }
 }

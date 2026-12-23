@@ -1,6 +1,10 @@
-import { BoxGeometry, Group, Mesh, Path, PlaneGeometry } from "three";
-import type { BufferGeometry, Texture } from "three";
-import { FONT, Outline, drawn, plate, roundedRect, starOutline } from "../geometry";
+import { FONT, drawn, roundedRect, starOutline } from "../geometry";
+import { Outline } from "../gl/outline";
+import { pictured, plate } from "../gl/plates";
+import type { Picture } from "../gl/renderer";
+import { brick, plane } from "../gl/solids";
+import { Group } from "../gl/group";
+import { Mesh } from "../gl/mesh";
 import type { Painter } from "../toon";
 import { artOf, sculpted } from "./cast";
 import type { Cast } from "./cast";
@@ -14,22 +18,14 @@ const GOLD = "#ffc629";
 /** The window in the front, from the box's own corner. */
 const WINDOW = { x: 0.035, y: 0.15, w: 0.39, h: 0.45 };
 
-/** Lays a picture over a flat part's front. */
-function across(geometry: BufferGeometry, wide: number, tall: number): BufferGeometry {
-  const at = geometry.getAttribute("position");
-  const uv = geometry.getAttribute("uv");
-  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / wide + 0.5, at.getY(i) / tall + 0.5);
-  return geometry;
-}
-
 function star(pen: CanvasRenderingContext2D, x: number, y: number, size: number): void {
   pen.beginPath();
-  for (const spot of starOutline(5, size, size * 0.48).getPoints())
-    pen.lineTo(x + spot.x, y - spot.y);
+  for (const [right, up] of starOutline(5, size, size * 0.48).points())
+    pen.lineTo(x + right, y - up);
   pen.fill();
 }
 
-function frontArt(): Texture {
+function frontArt(): Picture {
   return drawn(920, 1360, (pen) => {
     pen.fillStyle = PINK;
     pen.fillRect(0, 0, 920, 1360);
@@ -69,7 +65,7 @@ function frontArt(): Texture {
   });
 }
 
-function sideArt(): Texture {
+function sideArt(): Picture {
   return drawn(720, 1360, (pen) => {
     pen.fillStyle = NAVY;
     pen.fillRect(0, 0, 720, 1360);
@@ -88,49 +84,49 @@ export function makeFigureBox(paint: Painter, { figure, sheet }: Cast): Group {
 
   const front = new Outline();
   roundedRect(front, -WIDE / 2, -TALL / 2, WIDE, TALL, 0.008);
-  const hole = new Path();
+  const hole = new Outline();
   roundedRect(hole, -WIDE / 2 + WINDOW.x, -TALL / 2 + WINDOW.y, WINDOW.w, WINDOW.h, 0.035);
   front.holes.push(hole);
-  const face = paint.mesh(across(plate(front, wall, 0), WIDE, TALL), "#ffffff", {
+  const face = paint.mesh(pictured(plate(front, wall, 0), WIDE, TALL), "#ffffff", {
     map: frontArt(),
   });
   face.position.set(0, TALL / 2, DEEP / 2);
   box.add(face);
 
-  const back = paint.mesh(new PlaneGeometry(WIDE, TALL), "#ffd0e6", { flat: true, glare: 0.62 });
+  const back = paint.mesh(plane(WIDE, TALL), "#ffd0e6", { flat: true, glare: 0.62 });
   back.position.set(0, TALL / 2, -DEEP / 2 + 0.02);
   box.add(back);
   const shell = paint.material(PINK, { bothSides: true });
   for (const y of [wall / 2, TALL - wall / 2]) {
-    const lid = new Mesh(new BoxGeometry(WIDE, wall, DEEP), shell);
+    const lid = new Mesh(brick(WIDE, wall, DEEP), shell);
     lid.position.set(0, y, 0);
     box.add(lid);
   }
-  const rear = new Mesh(new BoxGeometry(WIDE, TALL, wall), shell);
+  const rear = new Mesh(brick(WIDE, TALL, wall), shell);
   rear.position.set(0, TALL / 2, -DEEP / 2 + wall / 2);
   box.add(rear);
 
   const side = sideArt();
   for (const end of [-1, 1]) {
-    const flank = paint.mesh(new BoxGeometry(wall, TALL, DEEP), NAVY);
+    const flank = paint.mesh(brick(wall, TALL, DEEP), NAVY);
     flank.position.set(end * (WIDE / 2 - wall / 2), TALL / 2, 0);
-    const print = paint.mesh(new PlaneGeometry(DEEP, TALL), "#ffffff", { map: side, like: flank });
+    const print = paint.mesh(plane(DEEP, TALL), "#ffffff", { map: side, like: flank });
     print.rotation.y = (end * Math.PI) / 2;
     print.position.set(end * (WIDE / 2 + 0.001), TALL / 2, 0);
-    print.userData.noShadow = true;
-    const portrait = paint.mesh(artOf(new PlaneGeometry(0.3, 0.3)), "#ffffff", {
+    print.noShadow = true;
+    const portrait = paint.mesh(artOf(plane(0.3, 0.3)), "#ffffff", {
       map: sheet,
       like: flank,
     });
     portrait.rotation.y = (end * Math.PI) / 2;
     portrait.position.set(end * (WIDE / 2 + 0.002), TALL * 0.66, 0);
-    portrait.userData.noShadow = true;
+    portrait.noShadow = true;
     box.add(flank, print, portrait);
   }
 
   const inside = sculpted(paint, figure, sheet);
   inside.traverse((part) => {
-    part.userData.noShadow = true;
+    part.noShadow = true;
   });
   inside.scale.setScalar(0.43);
   inside.position.set(0.004, WINDOW.y - 0.02, 0.01);
