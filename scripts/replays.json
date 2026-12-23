@@ -7014,6 +7014,12 @@
         "a failed item edit puts back its own field alone > on an Order's page, the total keeps a price saved meanwhile before the refetch answers",
         "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails"
       ]
+    },
+    {
+      "fix": "5b0e95e192bdf7e031eb42d2c3aea39577a3a321",
+      "bug": "A click on the star an item already has in the Edit Item sheet sent its score again, as 8 for a stored 8.0.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": ["a click on the star an item already has saves nothing"]
     }
   ],
   "lint": [

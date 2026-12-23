@@ -10,10 +10,11 @@ import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import { Route as ItemRoute } from "@/routes/(app)/item_.$externalId";
+import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
-import { order as baseOrder } from "../../test/order";
+import { order as baseOrder, ordersPage } from "../../test/order";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -33,6 +34,11 @@ const PAGES = [
     validateSearch: collectionSearchSchema,
   },
   {
+    path: "/orders",
+    component: OrdersRoute.options.component as RouteComponent,
+    validateSearch: ordersPageSearchSchema,
+  },
+  {
     path: "/orders_/$id",
     component: OrderRoute.options.component as RouteComponent,
     validateSearch: ordersPageSearchSchema,
@@ -45,6 +51,7 @@ const PAGES = [
 ] as const;
 
 const COLLECTION = "/collection";
+const ORDERS = "/orders";
 const ORDER = "/orders_/od-alpha";
 const ITEM = "/item_/1006";
 
@@ -112,6 +119,7 @@ function fakeServer() {
     if (reads.answer === "error") return new Response("Failed", { status: 500 });
     if (path.includes("/lists/targets")) return Response.json({ lists: [] });
     if (path.endsWith("/item-releases")) return Response.json([]);
+    if (path === "/api/orders") return Response.json({ ...ordersPage, items: [order] });
     if (path === "/api/orders/od-alpha") return Response.json(order);
     if (path === "/api/item/1006") {
       return Response.json({
@@ -150,13 +158,17 @@ async function open(url: string) {
   localStorage.setItem("collection:viewMode", JSON.stringify("table"));
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await renderAppRoute(url, PAGES, queryClient);
+  const user = userEvent.setup({ delay: null });
+  if (url === ORDERS) await user.click(await screen.findByRole("button", { name: "Expand row" }));
   await waitFor(() =>
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: /^Edit (collection )?item$/ }).disabled,
     ).toBe(false),
   );
-  return userEvent.setup({ delay: null });
+  return user;
 }
+
+const readAgain = () => act(() => queryClient.invalidateQueries());
 
 const press = (user: UserEvent, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
@@ -217,9 +229,7 @@ describe.each([COLLECTION, ORDER, ITEM])("the Edit Item sheet on %s", (url) => {
     const sheet = await openSheet(user);
 
     Object.assign(server.item, { shop: "Solaris", collectionDate: "2026-03-01", count: 4 });
-    await act(async () => {
-      await queryClient.invalidateQueries();
-    });
+    await readAgain();
     await user.clear(sheet.getByLabelText("Price"));
     await user.type(sheet.getByLabelText("Price"), "12.50");
     await user.click(sheet.getByRole("button", { name: "Update" }));
@@ -305,4 +315,54 @@ describe("a failed item edit puts back its own field alone", () => {
     await shows("AmiAmi, edit Shop");
     await shows("$12.50, edit Price");
   });
+
+  test("in the Collection table, a Shop read since the edit stays when the refetch fails", async () => {
+    const server = fakeServer();
+    const user = await open(COLLECTION);
+
+    await type(user, "AmiAmi, edit Shop", "Solaris");
+    const shop = await server.write(0);
+    server.item.shop = "Mandarake";
+    await readAgain();
+    server.reads.answer = "error";
+    await shop.answer(500);
+
+    await shows("Mandarake, edit Shop");
+  });
+
+  test("on an Order's page, a price read since the edit stays before the refetch answers", async () => {
+    const server = fakeServer();
+    const user = await open(ORDER);
+
+    await type(user, "$10.00, edit Price", "12.50");
+    const price = await server.write(0);
+    server.item.price = 1500;
+    server.order.total = 1500;
+    await readAgain();
+    server.reads.answer = "never";
+    await price.answer(500);
+
+    expect(total()).toContain("$15.00");
+  });
 });
+
+test.each([
+  ["saved", 200, "$12.50"],
+  ["failed", 500, "$10.00"],
+] as const)(
+  "an item's price edited from the Orders list moves its Order's total at once, and a %s one leaves the right total",
+  async (_outcome, status, settled) => {
+    const server = fakeServer();
+    const user = await open(ORDERS);
+    const orderRow = () => screen.getByRole("button", { name: "Collapse row" }).closest("tr");
+    expect(orderRow()?.textContent).toContain("$10.00");
+
+    await type(user, "$10.00, edit Price", "12.50");
+    const price = await server.write(0);
+    expect(orderRow()?.textContent).toContain("$12.50");
+    server.reads.answer = "never";
+    await price.answer(status);
+
+    expect(orderRow()?.textContent).toContain(settled);
+  },
+);
