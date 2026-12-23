@@ -740,6 +740,25 @@ function getPatternCaretPosition(opts: {
   return position;
 }
 
+/**
+ * Reads an edit to an amount whose currency has no decimals. A decimal separator ends the amount, so what follows it
+ * is dropped, unless it was just typed in front of digits, where ending the amount would delete them.
+ */
+function readWholeAmount(inputValue: string, caret: number, opts: TransformOptions) {
+  const { decimal } = getCachedCurrencySymbols(opts);
+  const decimalAt = inputValue.lastIndexOf(decimal);
+  if (decimalAt === -1) return { amount: inputValue, endsInDecimal: false };
+  if (caret === decimalAt + 1 && /\d/.test(inputValue.slice(caret))) {
+    return { amount: inputValue.replaceAll(decimal, ""), endsInDecimal: false };
+  }
+  return { amount: inputValue.slice(0, decimalAt), endsInDecimal: true };
+}
+
+function withDecimalSeparator(maskedAmount: string, opts: TransformOptions): string {
+  const { decimal } = getCachedCurrencySymbols(opts);
+  return maskedAmount ? maskedAmount.replace(/\d(?=\D*$)/, `$&${decimal}`) : decimal;
+}
+
 type InputElement = React.ComponentRef<"input">;
 
 interface MaskInputProps extends React.ComponentProps<"input"> {
@@ -792,6 +811,8 @@ function MaskInput(props: MaskInputProps) {
   const [focused, setFocused] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
+  // The whole amount, as shown, that the user typed a decimal separator after.
+  const [amountBeforeDecimal, setAmountBeforeDecimal] = React.useState<string>();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const composedRef = useComposedRefs(ref, inputRef);
 
@@ -843,6 +864,13 @@ function MaskInput(props: MaskInputProps) {
       mask,
     });
   }, [value, maskPattern, withoutMask, transformOpts, mask]);
+
+  const isWholeAmount =
+    mask === "currency" && !withoutMask && currencyFractionDigits(currency) === 0;
+  const shownValue =
+    isWholeAmount && amountBeforeDecimal === displayValue
+      ? withDecimalSeparator(displayValue, transformOpts)
+      : displayValue;
 
   const tokenCount = React.useMemo(() => {
     if (!maskPattern || CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern)) return;
@@ -906,11 +934,29 @@ function MaskInput(props: MaskInputProps) {
     [onValidate, maskPattern, validationOpts],
   );
 
+  const readEdit = React.useCallback(
+    (input: HTMLInputElement, { transform, pattern }: MaskPattern) => {
+      const { amount, endsInDecimal } = isWholeAmount
+        ? readWholeAmount(input.value, input.selectionStart ?? 0, transformOpts)
+        : { amount: input.value, endsInDecimal: false };
+      const unmasked = getUnmaskedValue({ value: amount, transform, ...transformOpts });
+      const masked = applyMask({ value: unmasked, pattern, ...transformOpts, mask });
+      if (isWholeAmount) setAmountBeforeDecimal(endsInDecimal ? masked : undefined);
+      return {
+        unmasked,
+        masked,
+        shown: endsInDecimal ? withDecimalSeparator(masked, transformOpts) : masked,
+        endsInDecimal,
+        // The value can hold a fraction the field does not show, so an edit that shows the same amount must not replace it.
+        keepsAmount: isWholeAmount && masked === displayValue,
+      };
+    },
+    [isWholeAmount, transformOpts, mask, displayValue],
+  );
+
   const onValueChange = React.useCallback(
     (event: React.ChangeEvent<InputElement>) => {
       const inputValue = event.target.value;
-      let newValue = inputValue;
-      let unmaskedValue = inputValue;
 
       if (composing) {
         if (!isControlled) setInternalValue(inputValue);
@@ -924,89 +970,90 @@ function MaskInput(props: MaskInputProps) {
         return;
       }
 
-      if (maskPattern) {
-        unmaskedValue = getUnmaskedValue({
-          value: inputValue,
+      const {
+        unmasked,
+        masked,
+        shown: newValue,
+        endsInDecimal,
+        keepsAmount,
+      } = readEdit(event.target, maskPattern);
+
+      if (inputRef.current && newValue !== inputValue) {
+        const inputElement = inputRef.current;
+        if (!(inputElement instanceof HTMLInputElement)) return;
+
+        const oldCursorPosition = inputElement.selectionStart ?? 0;
+
+        inputElement.value = newValue;
+
+        const currentUnmasked = getUnmaskedValue({
+          value: newValue,
           transform: maskPattern.transform,
           ...transformOpts,
         });
-        newValue = applyMask({
-          value: unmaskedValue,
-          pattern: maskPattern.pattern,
+
+        let newCursorPosition: number;
+
+        const previousUnmasked = getUnmaskedValue({
+          value,
+          transform: maskPattern.transform,
           ...transformOpts,
-          mask,
         });
 
-        if (inputRef.current && newValue !== inputValue) {
-          const inputElement = inputRef.current;
-          if (!(inputElement instanceof HTMLInputElement)) return;
-
-          const oldCursorPosition = inputElement.selectionStart ?? 0;
-
-          inputElement.value = newValue;
-
-          const currentUnmasked = getUnmaskedValue({
-            value: newValue,
-            transform: maskPattern.transform,
-            ...transformOpts,
+        if (CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern)) {
+          newCursorPosition = getCurrencyCaretPosition({
+            newValue,
+            mask,
+            transformOpts,
+            oldCursorPosition,
+            oldValue: inputValue,
+            previousUnmasked,
           });
-
-          let newCursorPosition: number;
-
-          const previousUnmasked = getUnmaskedValue({
-            value,
-            transform: maskPattern.transform,
-            ...transformOpts,
+        } else {
+          newCursorPosition = getPatternCaretPosition({
+            newValue,
+            maskPattern,
+            currentUnmasked,
+            oldCursorPosition,
+            oldValue: inputValue,
+            previousUnmasked,
           });
+        }
 
-          if (CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern)) {
-            newCursorPosition = getCurrencyCaretPosition({
-              newValue,
-              mask,
-              transformOpts,
-              oldCursorPosition,
-              oldValue: inputValue,
-              previousUnmasked,
-            });
-          } else {
-            newCursorPosition = getPatternCaretPosition({
-              newValue,
-              maskPattern,
-              currentUnmasked,
-              oldCursorPosition,
-              oldValue: inputValue,
-              previousUnmasked,
-            });
-          }
-
-          if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
-            if (mask === "currency") {
-              const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-              if (!currencyAtEnd) {
-                newCursorPosition = Math.max(1, newCursorPosition);
-              }
-            } else {
+        if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
+          if (mask === "currency") {
+            const currencyAtEnd = isCurrencyAtEnd(transformOpts);
+            if (!currencyAtEnd) {
               newCursorPosition = Math.max(1, newCursorPosition);
             }
-          } else if (maskPattern.pattern.includes("%")) {
-            newCursorPosition = Math.min(newValue.length - 1, newCursorPosition);
+          } else {
+            newCursorPosition = Math.max(1, newCursorPosition);
           }
-
-          newCursorPosition = Math.min(newCursorPosition, newValue.length);
-
-          inputElement.setSelectionRange(newCursorPosition, newCursorPosition);
+        } else if (maskPattern.pattern.includes("%")) {
+          newCursorPosition = Math.min(newValue.length - 1, newCursorPosition);
         }
+
+        const { decimal } = getCachedCurrencySymbols(transformOpts);
+        if (endsInDecimal && oldCursorPosition > inputValue.lastIndexOf(decimal)) {
+          newCursorPosition = newValue.lastIndexOf(decimal) + 1;
+        }
+
+        newCursorPosition = Math.min(newCursorPosition, newValue.length);
+
+        inputElement.setSelectionRange(newCursorPosition, newCursorPosition);
       }
 
+      if (keepsAmount) return;
+
       if (!isControlled) {
-        setInternalValue(newValue);
+        setInternalValue(masked);
       }
 
       if (shouldValidate("change")) {
-        onInputValidate(unmaskedValue);
+        onInputValidate(unmasked);
       }
 
-      onValueChangeProp?.(newValue, unmaskedValue);
+      onValueChangeProp?.(masked, unmasked);
     },
     [
       maskPattern,
@@ -1020,6 +1067,7 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       value,
+      readEdit,
     ],
   );
 
@@ -1039,6 +1087,7 @@ function MaskInput(props: MaskInputProps) {
       if (event.defaultPrevented) return;
 
       setFocused(false);
+      setAmountBeforeDecimal(undefined);
 
       if (!touched) {
         setTouched(true);
@@ -1088,17 +1137,11 @@ function MaskInput(props: MaskInputProps) {
         return;
       }
 
-      const unmasked = getUnmaskedValue({
-        value: inputValue,
-        transform: maskPattern.transform,
-        ...transformOpts,
-      });
-      const masked = applyMask({
-        value: unmasked,
-        pattern: maskPattern.pattern,
-        ...transformOpts,
-        mask,
-      });
+      const { unmasked, masked, shown, keepsAmount } = readEdit(inputElement, maskPattern);
+      if (keepsAmount) {
+        inputElement.value = shown;
+        return;
+      }
 
       if (!isControlled) setInternalValue(masked);
       if (shouldValidate("change")) onInputValidate(unmasked);
@@ -1112,9 +1155,8 @@ function MaskInput(props: MaskInputProps) {
       shouldValidate,
       onValidate,
       onValueChangeProp,
-      transformOpts,
-      mask,
       onInputValidate,
+      readEdit,
     ],
   );
 
@@ -1353,7 +1395,7 @@ function MaskInput(props: MaskInputProps) {
       className={className}
       placeholder={placeholderValue}
       ref={composedRef}
-      value={displayValue}
+      value={shownValue}
       disabled={disabled}
       maxLength={calculatedMaxLength}
       readOnly={readOnly}
