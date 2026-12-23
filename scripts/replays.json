@@ -7012,7 +7012,9 @@
         "an Order's Shop and then an item's Count, saved before the page refreshes, both stay",
         "a failed item edit puts back its own field alone > on an Order's page, a title saved meanwhile stays before the refetch answers",
         "a failed item edit puts back its own field alone > on an Order's page, the total keeps a price saved meanwhile before the refetch answers",
-        "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails"
+        "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails",
+        "a failed item edit puts back its own field alone > in the Collection table, a Shop read since the edit stays when the refetch fails",
+        "a failed item edit puts back its own field alone > on an Order's page, a price read since the edit stays before the refetch answers"
       ]
     },
     {
