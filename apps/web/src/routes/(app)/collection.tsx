@@ -10,18 +10,15 @@ import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { PageHeader } from "@/components/page-header";
 import { CollectionQuickFilters } from "@/components/collection/collection-quick-filters";
 import { LoadError } from "@/components/page-states";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
 export const Route = createFileRoute("/(app)/collection")({
   component: RouteComponent,
   validateSearch: collectionSearchSchema,
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
-    preloadPage(cause, () => [preload(queryClient, collection.list, deps)]),
+    preloadPage(cause, () => [preload(queryClient, collection.ids, deps)]),
   search: {
-    middlewares: [
-      stripSearchParams({ limit: DEFAULT_LIMIT, offset: 0, sort: "createdAt", order: "desc" }),
-    ],
+    middlewares: [stripSearchParams({ sort: "createdAt", order: "desc" })],
   },
   head: () => ({
     meta: [
@@ -40,7 +37,7 @@ function RouteComponent() {
   const { currency, locale } = useUserPreferences();
   const {
     isPending,
-    isError,
+    isLoadingError,
     error,
     totalCount,
     totalValue,
@@ -48,7 +45,7 @@ function RouteComponent() {
     totalItemsThisMonth,
   } = useCollectionQuery();
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="mx-auto flex flex-col gap-8 max-w-352">
         <PageHeader title="Collection" />

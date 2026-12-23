@@ -2,15 +2,18 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
+import type { RouteComponent } from "@tanstack/react-router";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
+import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
+import { answerCollection } from "../../test/collection-list";
 import { collectionItem } from "../../test/collection-item";
 import { order } from "../../test/order";
-import { answerOrders } from "../../test/orders-list";
+import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -22,14 +25,6 @@ afterEach(() => {
   queryClient.clear();
   localStorage.clear();
 });
-
-function page<T>(rows: readonly T[], url: URL, titleOf: (row: T) => string) {
-  const search = url.searchParams.get("search") ?? "";
-  const matches = rows.filter((row) => titleOf(row).includes(search));
-  const offset = Number(url.searchParams.get("offset") ?? 0);
-  const limit = Number(url.searchParams.get("limit") ?? matches.length);
-  return { items: matches.slice(offset, offset + limit), totalCount: matches.length };
-}
 
 async function renderPage(url: string) {
   localStorage.setItem("collection:viewMode", JSON.stringify("table"));
@@ -44,6 +39,11 @@ async function renderPage(url: string) {
         validateSearch: collectionSearchSchema,
       },
       { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
+      {
+        path: "/orders_/$id",
+        component: OrderRoute.options.component as RouteComponent,
+        validateSearch: ordersSearchSchema,
+      },
     ],
     queryClient,
   );
@@ -67,7 +67,7 @@ async function select(user: ReturnType<typeof userEvent.setup>, ...titles: strin
 
 const isShown = (title: string) => screen.queryAllByText(title).length > 0;
 const actionBar = () => screen.getByRole("toolbar").textContent ?? "";
-const footer = () => screen.getByText(/row\(s\) selected/).textContent;
+const footer = () => screen.getByText(/ items?$/, { selector: "p" }).textContent;
 const ordersFooter = () => screen.getByText(/ orders?$/, { selector: "p" }).textContent;
 const itemsFooter = () =>
   screen.queryByText((_, element) => /^\d+ of \d+ selected$/.test(element?.textContent ?? ""), {
@@ -75,14 +75,28 @@ const itemsFooter = () =>
   })?.textContent;
 
 function serveCollection() {
-  const rows = ids("co", 30).map((id) => collectionItem({ id, itemTitle: id }));
-  stubFetch((request) =>
-    Response.json({
-      ...page(rows, new URL(request.url), (row) => row.itemTitle),
-      totalValue: 0,
-      totalItemsThisMonth: 0,
-    }),
-  );
+  const rows = ids("co", 60).map((id) => collectionItem({ id, itemTitle: id }));
+  stubFetch((request) => answerCollection(new URL(request.url), rows));
+}
+
+function serveOrderWithItems(count: number) {
+  const items = ids("co", count).map((id): OrderItem => {
+    const {
+      itemScale: _scale,
+      createdAt: _created,
+      updatedAt: _updated,
+      ...item
+    } = collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });
+    return item;
+  });
+  const alpha = { ...order, orderId: "od-alpha", title: "Alpha", itemCount: count };
+  stubFetch((request) => {
+    const url = new URL(request.url);
+    if (url.pathname.includes("/lists/targets")) return Response.json({ lists: [] });
+    if (readsOrderItems(url)) return answerOrderItems(url, items);
+    if (url.pathname === "/api/orders/od-alpha") return Response.json(alpha);
+    return answerOrders(url, [alpha]);
+  });
 }
 
 function serveOrders() {
@@ -95,14 +109,18 @@ describe("the selection footer counts every selected row, not only the page's", 
     serveCollection();
     const user = await renderPage("/collection");
     await screen.findByText("co-00");
+    expect(footer()).toBe("60 items");
     await select(user, "co-00", "co-01", "co-02");
     expect(actionBar()).toContain("3 items selected");
-    expect(footer()).toBe("3 row(s) selected");
+    expect(footer()).toBe("3 selected · 60 items");
 
-    await user.click(screen.getByRole("button", { name: "Go to next page" }));
-    await screen.findByText("co-24");
-    expect(actionBar()).toContain("3 items selected");
-    expect(footer()).toBe("3 row(s) selected");
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(isShown("co-59")).toBe(false);
+    expect(actionBar()).toContain("60 items selected");
+    expect(footer()).toBe("60 selected · 60 items");
+
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(footer()).toBe("60 items");
   });
 
   test("on the Orders page, where Select all takes every match and not only the rows in the page", async () => {
@@ -137,23 +155,7 @@ describe("the selection footer counts every selected row, not only the page's", 
   });
 
   test("in an Order's items", async () => {
-    const items = ids("co", 14).map((id): OrderItem => {
-      const {
-        itemScale: _scale,
-        createdAt: _created,
-        updatedAt: _updated,
-        ...item
-      } = collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });
-      return item;
-    });
-    stubFetch((request) => {
-      const url = new URL(request.url);
-      if (url.pathname === "/api/orders/od-alpha/items")
-        return Response.json(page(items, url, (item) => item.itemTitle));
-      return answerOrders(url, [
-        { ...order, orderId: "od-alpha", title: "Alpha", itemCount: items.length },
-      ]);
-    });
+    serveOrderWithItems(14);
     const user = await renderPage("/orders");
     await screen.findByText("Alpha");
     await user.click(within(rowOf("Alpha")).getByRole("button", { name: "Expand row" }));
@@ -169,6 +171,21 @@ describe("the selection footer counts every selected row, not only the page's", 
     expect(actionBar()).toContain("3 items selected");
     expect(itemsFooter()).toBe("3 of 14 selected");
   });
+
+  test("on an Order's own page, where Select all takes every item and not only the rows in the page", async () => {
+    serveOrderWithItems(60);
+    const user = await renderPage("/orders_/od-alpha");
+    await screen.findByText("co-00");
+    expect(screen.queryByRole("button", { name: "Go to next page" }) === null).toBe(true);
+    await select(user, "co-00", "co-01", "co-02");
+    expect(actionBar()).toContain("3 items selected");
+    expect(itemsFooter()).toBe("3 of 60 selected");
+
+    await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(isShown("co-59")).toBe(false);
+    expect(actionBar()).toContain("60 items selected");
+    expect(itemsFooter()).toBe("60 of 60 selected");
+  });
 });
 
 describe("the selection footer keeps counting rows a search hides", () => {
@@ -179,8 +196,52 @@ describe("the selection footer keeps counting rows a search hides", () => {
     await select(user, "co-00", "co-01", "co-02");
     await user.type(screen.getByRole("textbox", { name: "Search Collection" }), "co-00");
     await waitFor(() => expect(isShown("co-01")).toBe(false));
-    expect(actionBar()).toContain("3 items selected");
-    expect(footer()).toBe("3 row(s) selected");
+    expect(actionBar()).toContain("3 items selected · 2 filtered out");
+    expect(footer()).toBe("3 selected · 1 item");
+
+    await user.clear(screen.getByRole("textbox", { name: "Search Collection" }));
+    await waitFor(() => expect(isShown("co-01")).toBe(true));
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
+  test("on the Collection page, but calls no item filtered out when the list holds only some matches", async () => {
+    const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
+    stubFetch(async (request) => {
+      const url = new URL(request.url);
+      const answered = answerCollection(url, rows);
+      if (url.pathname !== "/api/collection/ids" || !url.searchParams.get("search"))
+        return answered;
+      return Response.json({ ...(await answered.json()), totalCount: 20_003 });
+    });
+    const user = await renderPage("/collection");
+    await screen.findByText("co-00");
+    await select(user, "co-00", "co-01");
+    await user.type(screen.getByRole("textbox", { name: "Search Collection" }), "co-00");
+    await waitFor(() => expect(footer()).toBe("2 selected · First 1 of 20,003 items"));
+    expect(actionBar()).toContain("2 items selected");
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
+  test("on the Collection page, but calls no item filtered out while its delete saves", async () => {
+    const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
+    const deleted = Promise.withResolvers<Response>();
+    stubFetch((request) =>
+      request.method === "DELETE" ? deleted.promise : answerCollection(new URL(request.url), rows),
+    );
+    const user = await renderPage("/collection");
+    await screen.findByText("co-00");
+    await select(user, "co-00", "co-01");
+    await user.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => expect(isShown("co-01")).toBe(false));
+    // The open dialog hides the bar from the accessibility tree, not from sight.
+    const bar = screen.getByRole("toolbar", { hidden: true });
+    expect(bar.textContent).toContain("2 items selected");
+    expect(bar.textContent).not.toContain("filtered out");
+    deleted.resolve(new Response("Failed", { status: 500 }));
+    await waitFor(() => expect(isShown("co-01")).toBe(true));
   });
 
   test("on the Orders page", async () => {

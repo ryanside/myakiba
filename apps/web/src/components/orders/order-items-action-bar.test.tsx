@@ -22,10 +22,10 @@ const SELECTED = new Map([
   ["co-rin", "od-alpha"],
 ]);
 
-function renderBar(answer: "ok" | "error") {
+function renderBar(answer: "ok" | "error", selected: ReadonlyMap<string, string> = SELECTED) {
   const fills: Fill[] = [];
   function OrderPage() {
-    const [selection, setSelection] = useState(SELECTED);
+    const [selection, setSelection] = useState(selected);
     const onFillItems = async (ids: ReadonlySet<string>, fill: ItemFill): Saving => {
       fills.push({ ids: [...ids], fill });
       if (answer === "ok") return Result.ok();
@@ -118,4 +118,21 @@ test("Escape closes the popover first, and only then the selection", async () =>
 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(selection()).toBe(""));
+});
+
+test("past the write cap, moving and deleting show it and are off, and Fill stays on", () => {
+  const select = (count: number) =>
+    renderBar("ok", new Map(Array.from({ length: count }, (_, index) => [`co-${index}`, "od-1"])));
+  const actions = () =>
+    screen
+      .getAllByRole<HTMLButtonElement>("button")
+      .map((button) => `${button.textContent}${button.disabled ? " off" : ""}`)
+      .filter((action) => /Move|Delete|Fill/u.test(action));
+
+  select(5000);
+  expect(actions()).toEqual(["Move Item", "Fill", "Delete Items"]);
+  cleanup();
+
+  select(5001);
+  expect(actions()).toEqual(["Move Item (max 5,000) off", "Fill", "Delete Items (max 5,000) off"]);
 });

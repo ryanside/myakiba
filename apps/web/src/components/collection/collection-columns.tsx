@@ -10,7 +10,7 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import { EmptyValue } from "@/components/cells/empty-value";
@@ -215,33 +215,7 @@ export function createCollectionColumns({
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
     {
       accessorKey: "itemTitle",
       id: "itemTitle",

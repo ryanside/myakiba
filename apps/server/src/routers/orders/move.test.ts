@@ -88,6 +88,7 @@ const orderedSchema = z.object({
   ids: z.array(z.string()),
   head: z.array(z.object({ orderId: z.string() })),
 });
+const idsSchema = orderedSchema.pick({ ids: true });
 const pageSchema = z.object({ items: z.array(z.object({ id: z.string() })) });
 const readOrders = async (query = "") => {
   const response = await request("GET", `/orders/ids${query}`);
@@ -97,13 +98,20 @@ const listed = async (query = "") => {
   const { ids } = await readOrders(query);
   return ids;
 };
-const itemIdsAt = async (path: string) => {
+const idsAt = async (path: string) => {
   const response = await request("GET", path);
-  const { items } = pageSchema.parse(await response.json());
-  return items.map(({ id }) => id);
+  const { ids } = idsSchema.parse(await response.json());
+  return ids;
 };
-const itemsOf = (orderId: string) => itemIdsAt(`/orders/${orderId}/items`);
-const collectionIds = () => itemIdsAt("/collection");
+const collectionIds = () => idsAt("/collection/ids");
+/** An Order's items as its own page lists them, which its expanded row on the Orders page must match. */
+const itemsOf = async (orderId: string) => {
+  const ids = await idsAt(`/orders/${orderId}/items/ids`);
+  const response = await request("GET", `/orders/${orderId}/items`);
+  const { items } = pageSchema.parse(await response.json());
+  expect(items.map(({ id }) => id)).toEqual(ids);
+  return ids;
+};
 
 const NEW_ORDER = {
   status: "Ordered",

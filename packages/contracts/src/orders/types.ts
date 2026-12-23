@@ -1,4 +1,5 @@
 import type { CollectionItem } from "../collection/types";
+import type { OrderedList } from "../shared/ordered-list";
 import type { ReleaseDate } from "../shared/release-date";
 import type { OrderStatus, ShippingMethod } from "../shared/types";
 
@@ -27,11 +28,8 @@ export type Order = {
   updatedAt: string;
 };
 
-/** The id of every Order the filters match in order, the first of their rows, and their summary. */
-export type OrderedOrders = {
-  readonly ids: readonly string[];
-  readonly head: readonly Order[];
-  readonly totalCount: number;
+/** Every Order the filters match, and their summary. */
+export type OrderedOrders = OrderedList<Order> & {
   readonly totalSpent: number;
   readonly activeOrders: number;
   readonly unpaidCosts: number;

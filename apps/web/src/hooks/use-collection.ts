@@ -12,40 +12,34 @@ import {
 } from "@/data/resources/collection";
 import { useFilters } from "@/hooks/use-filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
-import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 
 export function useCollectionFilters() {
-  return useFilters("/(app)/collection", { resetOffsetOnFilterChange: true });
+  return useFilters("/(app)/collection");
 }
 
+const NO_IDS: readonly string[] = [];
+
+/** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
-  const filtersActive = hasActiveFiltersOrSorting(filters);
-
-  const { data, isPending, isError, error, status } = useRead(collectionResource.list, filters);
+  const { data, isPending, isLoadingError, error } = useRead(collectionResource.ids, filters);
   const totalValue = data?.totalValue ?? 0;
   const paidItemCount = data?.paidItemCount ?? 0;
 
   return {
-    items: data?.items ?? [],
+    ids: data?.ids ?? NO_IDS,
     totalCount: data?.totalCount ?? 0,
     totalValue,
-    paidItemCount,
     averageItemCost: paidItemCount > 0 ? Math.round(totalValue / paidItemCount) : 0,
     totalItemsThisMonth: data?.totalItemsThisMonth ?? 0,
     isPending,
-    isError,
+    isLoadingError,
     error,
-    status,
-    filtersActive,
   } as const;
 }
-
-const NO_FILTERS: CollectionFilters = {};
 
 function addPendingIds(previous: readonly string[], ids: readonly string[]): readonly string[] {
   return [...new Set([...previous, ...ids])];
@@ -136,18 +130,12 @@ export function useCollectionOrderMutations() {
   } as const;
 }
 
-export function useCollectionMutations(options?: { readonly filters?: CollectionFilters }) {
-  const list = options?.filters ?? NO_FILTERS;
-
+export function useCollectionMutations() {
   const [pendingCollectionIdList, setPendingCollectionIdList] = useState<readonly string[]>([]);
   const pendingCollectionIds = useMemo(
     () => new Set(pendingCollectionIdList),
     [pendingCollectionIdList],
   );
-  const listRef = useRef(list);
-  useLayoutEffect(() => {
-    listRef.current = list;
-  }, [list]);
 
   const updateMutation = useResourceMutation(updateCollectionItemCommand);
   const deleteMutation = useResourceMutation(deleteCollectionItemsCommand);
@@ -167,52 +155,15 @@ export function useCollectionMutations(options?: { readonly filters?: Collection
   );
 
   const handleDeleteCollectionItems = useCallback(
-    async (collectionIds: ReadonlySet<string>): Saving => {
-      const deleteMutationState = deleteMutationRef.current;
-      const ids = [...collectionIds];
-      const deleteList = listRef.current;
-
-      if (!hasActiveFiltersOrSorting(deleteList)) {
-        return deleteMutationState.run({ ids, list: deleteList });
-      }
-
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Deleting collection items...",
-        timeout: 0,
-      });
-      setPendingCollectionIdList((previous) => {
-        const nextIds = new Set([...previous, ...ids]);
-        return [...nextIds];
-      });
-
-      const saved = await deleteMutationState.run({ ids, list: deleteList });
-      toast.close(loadingToastId);
-      setPendingCollectionIdList((previous) =>
-        previous.filter((collectionId) => !collectionIds.has(collectionId)),
-      );
-      return saved;
-    },
+    (collectionIds: ReadonlySet<string>): Saving =>
+      deleteMutationRef.current.run({ ids: [...collectionIds] }),
     [],
   );
 
-  const handleEditCollectionItem = useCallback(async (change: CollectionItemChange): Saving => {
-    const updateMutationState = updateMutationRef.current;
-    const editList = listRef.current;
-    if (!hasActiveFiltersOrSorting(editList)) {
-      return updateMutationState.run({ change, list: editList });
-    }
-    setPendingCollectionIdList((previous) => {
-      const nextIds = new Set([...previous, change.id]);
-      return [...nextIds];
-    });
-
-    const saved = await updateMutationState.run({ change, list: editList });
-    setPendingCollectionIdList((previous) =>
-      previous.filter((collectionId) => collectionId !== change.id),
-    );
-    return saved;
-  }, []);
+  const handleEditCollectionItem = useCallback(
+    (change: CollectionItemChange): Saving => updateMutationRef.current.run({ change }),
+    [],
+  );
 
   const handleFillCollectionItems = useCallback(
     (collectionIds: ReadonlySet<string>, fill: ItemFill): Saving =>

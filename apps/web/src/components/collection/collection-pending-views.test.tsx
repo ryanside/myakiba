@@ -54,7 +54,11 @@ const realCollection = await import("@/hooks/use-collection");
 await mock.module("@/hooks/use-collection", () => ({
   ...realCollection,
   useCollectionFilters: () => ({ filters: {}, setFilters: () => {} }),
-  useCollectionQuery: () => ({ items, totalCount: items.length, isPending: false }),
+  useCollectionQuery: () => ({
+    ids: items.map(({ id }) => id),
+    totalCount: items.length,
+    isPending: false,
+  }),
   useCollectionMutations: () => ({
     handleEditCollectionItem: async () => {},
     handleDeleteCollectionItems: async () => {},
@@ -70,6 +74,7 @@ await mock.module("@/hooks/use-collection", () => ({
   }),
 }));
 const { CollectionDataGrid } = await import("./collection-data-grid");
+const { collection: collectionReads } = await import("@/data/resources/collection");
 
 afterEach(() => {
   cleanup();
@@ -98,8 +103,10 @@ async function renderCollection(viewMode: string) {
     history: createMemoryHistory({ initialEntries: ["/collection"] }),
   });
   await router.load();
+  const queryClient = new QueryClient();
+  for (const item of items) queryClient.setQueryData(collectionReads.row.key(item.id), item);
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );

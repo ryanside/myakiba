@@ -109,7 +109,17 @@ describe("the Collection page", () => {
   async function selectTwoThenDeleteOneFromItsMenu(failWrites: boolean) {
     let rows = ["co-miku", "co-rin", "co-len"].map((id) => collectionItem({ id, itemTitle: id }));
     const server = serve(
-      () => ({ items: rows, totalCount: rows.length, totalValue: 0, totalItemsThisMonth: 0 }),
+      (path) =>
+        path === "/api/collection/rows"
+          ? rows
+          : {
+              ids: rows.map(({ id }) => id),
+              head: rows,
+              totalCount: rows.length,
+              totalValue: 0,
+              paidItemCount: 0,
+              totalItemsThisMonth: 0,
+            },
       ({ body }) => {
         const ids = body?.ids ?? [];
         rows = rows.filter((item) => !ids.includes(item.id));

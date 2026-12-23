@@ -53,6 +53,7 @@ test("a rooted read keeps its family's hand-built key", () => {
   expect([...orders.items.options({ orderId: "od-1", query: ITEMS_QUERY }).queryKey]).toEqual([
     "orderItems",
     "od-1",
+    "page",
     ITEMS_QUERY,
   ]);
 

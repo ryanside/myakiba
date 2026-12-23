@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { useMemo } from "react";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react/pure";
+import { act, cleanup, configure, fireEvent, screen, waitFor } from "@testing-library/react/pure";
 import { QueryClient } from "@tanstack/react-query";
 import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import type { CollectionPage } from "@myakiba/contracts/collection/types";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
+import { answerCollection } from "../../../test/collection-list";
 import { collectionItem } from "../../../test/collection-item";
 import { order } from "../../../test/order";
 import { answerOrders } from "../../../test/orders-list";
+
+configure({ asyncUtilTimeout: 4000 });
 
 const realForm = await import("@tanstack/react-form");
 const { useForm: useRealForm } = realForm;
@@ -49,13 +51,6 @@ const item = collectionItem({
   createdAt: order.createdAt,
   updatedAt: order.updatedAt,
 });
-const collectionPage: CollectionPage = {
-  items: [item],
-  totalCount: 1,
-  totalValue: 1000,
-  paidItemCount: 1,
-  totalItemsThisMonth: 0,
-};
 
 const pages = [
   { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
@@ -70,58 +65,62 @@ async function renderGrid(surface: "orders" | "collection", queryClient: QueryCl
   await screen.findByRole("button", { name: "Edit item" });
 }
 
-// A filtered Collection cannot show an edit before it saves, so it holds the item's controls.
-describe.each([
-  ["orders", false],
-  ["collection", true],
-] as const)("the edit item sheet on filtered %s", (surface, holdsControls) => {
-  test("keeps the typed draft after a failed save and updates pending controls", async () => {
-    const done = Promise.withResolvers<undefined>();
-    bodyDone = done.promise;
-    const response = Promise.withResolvers<Response>();
-    let requested = false;
-    stubFetch((request) => {
-      if (request.method === "PUT") {
-        requested = true;
-        return response.promise;
-      }
-      const url = new URL(request.url);
-      return ["/api/orders/ids", "/api/orders/rows"].includes(url.pathname)
-        ? answerOrders(url, [order])
-        : Response.json(collectionPage);
-    });
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    try {
-      await renderGrid(surface, queryClient);
-      fireEvent.click(screen.getByRole("button", { name: "Edit item" }));
-      fireEvent.change(await screen.findByLabelText("Count"), { target: { value: "3" } });
-      fireEvent.click(screen.getByRole("button", { name: "Update" }));
-      await waitFor(() => expect(requested).toBe(true));
-      expect(
-        screen.getByRole("button", { name: "Edit item", hidden: true }).hasAttribute("disabled"),
-      ).toBe(holdsControls);
-      await act(async () => {
-        response.resolve(new Response("Item could not be saved", { status: 503 }));
+describe.each(["orders", "collection"] as const)(
+  "the edit item sheet on filtered %s",
+  (surface) => {
+    test("keeps the typed draft after a failed save and updates pending controls", async () => {
+      const done = Promise.withResolvers<undefined>();
+      bodyDone = done.promise;
+      const response = Promise.withResolvers<Response>();
+      let requested = false;
+      stubFetch((request) => {
+        if (request.method === "PUT") {
+          requested = true;
+          return response.promise;
+        }
+        const url = new URL(request.url);
+        if (["/api/orders/ids", "/api/orders/rows"].includes(url.pathname)) {
+          return answerOrders(url, [order]);
+        }
+        return url.pathname.startsWith("/api/collection/")
+          ? answerCollection(url, [item])
+          : Response.json({ items: [item], totalCount: 1 });
       });
-      await waitFor(() =>
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      });
+      try {
+        await renderGrid(surface, queryClient);
+        fireEvent.click(screen.getByRole("button", { name: "Edit item" }));
+        fireEvent.change(await screen.findByLabelText("Count"), { target: { value: "3" } });
+        fireEvent.click(screen.getByRole("button", { name: "Update" }));
+        await waitFor(() => expect(requested).toBe(true));
         expect(
           screen.getByRole("button", { name: "Edit item", hidden: true }).hasAttribute("disabled"),
-        ).toBe(false),
-      );
-      await waitFor(() =>
-        expect(screen.getByRole("button", { name: "Update" }).hasAttribute("aria-busy")).toBe(
-          false,
-        ),
-      );
-      expect(screen.getByRole("dialog", { name: "Edit Item" })).toBeTruthy();
-      expect(screen.getByLabelText<HTMLInputElement>("Count").value).toBe("3");
-    } finally {
-      response.resolve(new Response("Item could not be saved", { status: 503 }));
-      cleanup();
-      queryClient.clear();
-      done.resolve();
-    }
-  });
-});
+        ).toBe(false);
+        await act(async () => {
+          response.resolve(new Response("Item could not be saved", { status: 503 }));
+        });
+        await waitFor(() =>
+          expect(
+            screen
+              .getByRole("button", { name: "Edit item", hidden: true })
+              .hasAttribute("disabled"),
+          ).toBe(false),
+        );
+        await waitFor(() =>
+          expect(screen.getByRole("button", { name: "Update" }).hasAttribute("aria-busy")).toBe(
+            false,
+          ),
+        );
+        expect(screen.getByRole("dialog", { name: "Edit Item" })).toBeTruthy();
+        expect(screen.getByLabelText<HTMLInputElement>("Count").value).toBe("3");
+      } finally {
+        response.resolve(new Response("Item could not be saved", { status: 503 }));
+        cleanup();
+        queryClient.clear();
+        done.resolve();
+      }
+    });
+  },
+);

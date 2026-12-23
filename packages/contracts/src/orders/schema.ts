@@ -55,6 +55,8 @@ export const orderItemsQuerySchema = z.object({
   order: sortDirectionSchema.default("desc"),
 });
 
+export const orderItemIdsQuerySchema = orderItemsQuerySchema.omit({ limit: true, offset: true });
+
 export const newOrderSchema = z.strictObject({
   status: z.enum(ORDER_STATUSES),
   paid: z.boolean(),
@@ -87,6 +89,7 @@ export type OrderFilters = z.infer<typeof orderFiltersSchema>;
 export type ReleaseMonth = (typeof RELEASE_MONTHS)[number];
 export type OrdersPageSearch = z.infer<typeof ordersPageSearchSchema>;
 export type OrderItemsQuery = z.infer<typeof orderItemsQuerySchema>;
+export type OrderItemIdsQuery = z.infer<typeof orderItemIdsQuerySchema>;
 export type NewOrder = z.infer<typeof newOrderSchema>;
 export type OrderEdit = z.infer<typeof orderEditSchema>;
 export type EditedOrder = z.infer<typeof editedOrderSchema>;

@@ -1,21 +1,23 @@
 import type { Query } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItem, CollectionPage } from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import { Result } from "better-result";
 import { FILL_FIELD } from "@/lib/fill-fields";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import {
   deleteCollectionItems,
   fillCollectionItems,
-  getCollection,
+  getCollectionIds,
+  getCollectionRows,
   updateCollectionItem,
 } from "@/queries/collection";
 import type { CollectionItemChange } from "@/queries/collection";
 import { moveItem, splitOrders } from "@/queries/orders";
+import type { ApiFailure } from "../api";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
 import { editCachedRow } from "../row-edit";
 
 // Shape of the cache backing the item detail route at `["item", externalId, "itemRelatedCollection"]`.
@@ -44,27 +46,41 @@ type ItemRelatedCollectionData = { readonly collection: readonly ItemRelatedColl
 const isItemRelatedCollection = (query: Query) =>
   query.queryKey[0] === "item" && query.queryKey[2] === "itemRelatedCollection";
 
+const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
+const rowKey = (id: string) => ["collection", "row", id] as const;
+
+/** What a Collection Item's row or tile says when it fails to load. */
+export const COLLECTION_ROW_FAILED = "Couldn't load this item.";
+
 export const collection = {
-  list: rootedRead("collection", {
-    key: (filters: CollectionFilters) => ["collection", filters] as const,
-    load: getCollection,
+  /** The id of every match in order. The rows that come with it fill the first rows' own reads. */
+  ids: rootedRead("collection", {
+    key: (filters: CollectionFilters) => [...COLLECTION_IDS_KEY, filters] as const,
+    load: (filters, context) =>
+      loadOrdered(getCollectionIds(filters), context, ({ id }: CollectionItem) => rowKey(id)),
     keepPrevious: () => true,
     staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
+  }),
+  /** One Collection Item of the list. Rows asked for together load in one request. */
+  row: rootedRead<"collection", string, CollectionItem, ApiFailure>("collection", {
+    key: rowKey,
+    ...rowsById(getCollectionRows, ({ id }) => id, "Collection item not found"),
   }),
 };
-
-/** The collection list the page shows. Optimistic patches touch it only when no filter or sort is on. */
-type OnList = { readonly list: CollectionFilters };
 
 export const updateCollectionItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ change }: { readonly change: CollectionItemChange } & OnList) =>
-    updateCollectionItem(change),
-  optimistic: async (queryClient, { change, list }) => {
-    // Every cached Item page is keyed by its Item, so a filter on the list never makes one wrong.
+  persist: ({ change }: { readonly change: CollectionItemChange }) => updateCollectionItem(change),
+  optimistic: async (queryClient, { change }) => {
     const itemPages = { predicate: isItemRelatedCollection };
-    await queryClient.cancelQueries(itemPages);
+    const row = { queryKey: rowKey(change.id), exact: true };
+    await Promise.all([
+      queryClient.cancelQueries(itemPages),
+      queryClient.cancelQueries(row),
+      queryClient.cancelQueries({ queryKey: COLLECTION_IDS_KEY }),
+    ]);
     const undoItemPages = editCachedRow<ItemRelatedCollectionData, ItemRelatedCollectionRow>(
       queryClient,
       itemPages,
@@ -74,18 +90,14 @@ export const updateCollectionItemCommand = defineCommand({
       }),
       change,
     );
-    if (hasActiveFiltersOrSorting(list)) return Result.ok(undoItemPages);
-
-    const listPage = { queryKey: collection.list.key(list), exact: true };
-    await queryClient.cancelQueries(listPage);
-    const undoListPage = editCachedRow<CollectionPage, CollectionItem>(
+    const undoRow = editCachedRow<CollectionItem, CollectionItem>(
       queryClient,
-      listPage,
-      (page, edit) => ({ ...page, items: page.items.map(edit) }),
+      row,
+      (item, edit) => edit(item),
       change,
     );
     return Result.ok(() => {
-      undoListPage();
+      undoRow();
       undoItemPages();
     });
   },
@@ -96,9 +108,8 @@ export const updateCollectionItemCommand = defineCommand({
 export const deleteCollectionItemsCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ ids }: { readonly ids: readonly string[] } & OnList) =>
-    deleteCollectionItems([...ids]),
-  optimistic: async (queryClient, { ids, list }) => {
+  persist: ({ ids }: { readonly ids: readonly string[] }) => deleteCollectionItems([...ids]),
+  optimistic: async (queryClient, { ids }) => {
     const idSet = new Set(ids);
 
     await queryClient.cancelQueries({ predicate: isItemRelatedCollection });
@@ -110,28 +121,10 @@ export const deleteCollectionItemsCommand = defineCommand({
       (old) =>
         old ? { ...old, collection: old.collection.filter((item) => !idSet.has(item.id)) } : old,
     );
-
-    const listKey = collection.list.key(list);
-    let previousList: CollectionPage | undefined;
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousList = queryClient.getQueryData<CollectionPage>(listKey);
-
-      queryClient.setQueryData<CollectionPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.filter((item) => !idSet.has(item.id)),
-              totalCount: old.totalCount - ids.length,
-            }
-          : old,
-      );
-    }
+    const showIds = await dropIds(queryClient, COLLECTION_IDS_KEY, idSet);
 
     return Result.ok(() => {
-      if (previousList) {
-        queryClient.setQueryData<CollectionPage>(listKey, previousList);
-      }
+      showIds();
       for (const [queryKey, data] of previousItemRelated) {
         queryClient.setQueryData(queryKey, data);
       }

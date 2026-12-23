@@ -2,16 +2,10 @@ import * as z from "zod";
 import { MAX_ADD_ROWS } from "../add/constants";
 import { itemIdField } from "../add/schema";
 import { CATEGORIES, CONDITIONS, SHIPPING_METHODS } from "../shared/constants";
-import {
-  paginationLimitSchema,
-  paginationOffsetSchema,
-  sortDirectionSchema,
-} from "../shared/pagination";
+import { sortDirectionSchema } from "../shared/pagination";
 import { collectionSearchSortSchema } from "../search/schema";
 
 export const collectionSearchSchema = z.object({
-  limit: paginationLimitSchema.optional(),
-  offset: paginationOffsetSchema.optional(),
   sort: collectionSearchSortSchema.optional(),
   order: sortDirectionSchema.optional(),
   search: z.string().optional(),

@@ -308,6 +308,14 @@ beforeEach(async () => {
 });
 
 const NOT_IN_DATABASE = { status: 404, body: "Some items are no longer in the item database" };
+const NO_COLLECTION_ITEMS = {
+  ids: [],
+  head: [],
+  totalCount: 0,
+  totalValue: 0,
+  paidItemCount: 0,
+  totalItemsThisMonth: 0,
+};
 const COLLECTION_ITEM_NOT_FOUND = { status: 404, body: "Collection item not found" };
 const LIST_NOT_FOUND = { status: 404, body: "List not found" };
 const ORDER_NOT_FOUND = { status: 404, body: "Order not found" };
@@ -389,8 +397,8 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     ],
     [
       "a Collection filter by her Item Entry",
-      (held) => call(BOB, "GET", `/collection?entries=${held.entryId}`),
-      { status: 200, body: { items: [], totalCount: 0 } },
+      (held) => call(BOB, "GET", `/collection/ids?entries=${held.entryId}`),
+      { status: 200, body: NO_COLLECTION_ITEMS },
     ],
     [
       "the Orders of her MFC id",
@@ -439,8 +447,13 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     ],
     [
       "a Collection filter by her Collection Item's id",
-      (held) => call(BOB, "GET", `/collection?ids=${held.collectionId}`),
-      { status: 200, body: { items: [], totalCount: 0 } },
+      (held) => call(BOB, "GET", `/collection/ids?ids=${held.collectionId}`),
+      { status: 200, body: NO_COLLECTION_ITEMS },
+    ],
+    [
+      "the row of her Collection Item",
+      (held) => call(BOB, "GET", `/collection/rows?ids=${held.collectionId}`),
+      { status: 200, body: [] },
     ],
     ["her List", (held) => call(BOB, "GET", `/lists/${held.listId}`), LIST_NOT_FOUND],
     [
@@ -532,6 +545,16 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       "her Order's items",
       (held) => call(BOB, "GET", `/orders/${held.orderId}/items`),
       { status: 200, body: { items: [], totalCount: 0 } },
+    ],
+    [
+      "the ids of her Order's items",
+      (held) => call(BOB, "GET", `/orders/${held.orderId}/items/ids`),
+      { status: 200, body: { ids: [], head: [], totalCount: 0 } },
+    ],
+    [
+      "the row of her Order's item",
+      (held) => call(BOB, "GET", `/orders/${held.orderId}/items/rows?ids=${held.collectionId}`),
+      { status: 200, body: [] },
     ],
     [
       "her Order's item releases",

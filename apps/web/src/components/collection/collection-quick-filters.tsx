@@ -20,7 +20,6 @@ export function CollectionQuickFilters(): React.ReactElement {
 
     setFilters({
       category: categories.length > 0 ? categories : undefined,
-      offset: 0,
     });
   };
 

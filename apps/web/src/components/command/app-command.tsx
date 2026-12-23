@@ -244,7 +244,6 @@ export function AppCommand(): React.JSX.Element {
       to: "/collection",
       search: {
         search: query,
-        offset: 0,
       },
     });
   };

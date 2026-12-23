@@ -61,13 +61,13 @@ const send = async <Body>(method: string, path: string, body?: Body) => {
   const response = await request(method, path, body);
   return { status: response.status, body: await response.text() };
 };
-const pageSchema = z.object({ items: z.array(z.object({ id: z.string() })) });
-const itemIdsAt = async (path: string) => {
+const idsSchema = z.object({ ids: z.array(z.string()) });
+const idsAt = async (path: string) => {
   const response = await request("GET", path);
-  const { items } = pageSchema.parse(await response.json());
-  return items.map(({ id }) => id);
+  const { ids } = idsSchema.parse(await response.json());
+  return ids;
 };
-const listed = (query = "") => itemIdsAt(`/collection${query}`);
+const listed = (query = "") => idsAt(`/collection/ids${query}`);
 const move = (movedIds: readonly string[], anchorId: string | null, placement: string) =>
   send("PUT", "/collection/order", { movedIds, anchorId, placement });
 const setStatus = (id: string, status: string) =>
@@ -93,7 +93,7 @@ test("moving an item leaves the order of its Order's items", async () => {
   await move(["d"], null, "before");
 
   expect(await listed()).toEqual(["d", "a", "b", "c"]);
-  expect(await itemIdsAt("/orders/order-1/items")).toEqual(["ordered", "d"]);
+  expect(await idsAt("/orders/order-1/items/ids")).toEqual(["ordered", "d"]);
 });
 
 test("an item that leaves the Collection and comes back takes its old place", async () => {

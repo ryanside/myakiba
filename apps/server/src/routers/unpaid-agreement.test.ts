@@ -483,7 +483,7 @@ describe("Paid is apart from the Acquisition Status", () => {
 
 describe("an Owned item in an Unpaid Order beside an Owned item outside any Order", () => {
   test("the item in the Unpaid Order counts as Unpaid Costs, and only the item outside any Order is Collection Spend", async () => {
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
     const dashboard = await get<Dashboard>(ownedUnpaid, "/dashboard");
     const expenses = await get<ExpensesCollection>(ownedUnpaid, "/expenses/collection");
     const expenseShops = await get<ExpenseShops>(ownedUnpaid, "/expenses/shops?scope=collection");
@@ -544,7 +544,7 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
   });
 
   test("averages divide Collection Spend by the paid items it sums", async () => {
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
     const expenses = await get<ExpensesCollection>(ownedUnpaid, "/expenses/collection");
     const expenseShops = await get<ExpenseShops>(ownedUnpaid, "/expenses/shops?scope=collection");
     const sections = await Promise.all(
@@ -578,7 +578,7 @@ describe("an Owned item removed from an Unpaid Order", () => {
     );
     expect(removed.status).toBe(200);
     const after = await get<Dashboard>(detached, "/dashboard");
-    const collectionPage = await get<CollectionList>(detached, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(detached, "/collection/ids");
 
     expect({
       before: [before.unpaidCosts, before.collectionStats.totalSpent],
@@ -613,7 +613,7 @@ describe("a Collection Item edit from a tab opened before Paid left the items", 
         }),
       }),
     );
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
 
     expect({ status: edited.status, totalValue: collectionPage.totalValue }).toEqual({
       status: 422,

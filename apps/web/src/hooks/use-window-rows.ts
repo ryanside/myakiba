@@ -19,6 +19,8 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
 export class RowHeights {
   /** The list's width, for a layout that depends on it. */
   width = 0;
+  /** Where the first row starts in the page. */
+  top = 0;
   #layout = "";
   #byKey = new Map<string, number>();
 
@@ -33,6 +35,10 @@ export class RowHeights {
 
   rememberWidth(width: number): void {
     this.width = width;
+  }
+
+  rememberTop(top: number): void {
+    this.top = top;
   }
 }
 
@@ -66,7 +72,7 @@ export function useWindowRows({
   readonly topOf: () => number | undefined;
 }) {
   const heightByKey = heights.of(layout);
-  const [scrollMargin, setScrollMargin] = useState(0);
+  const [scrollMargin, setScrollMargin] = useState(heights.top);
   const heldKey = useRef<string | null>(null);
   const indexByKey = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
 
@@ -127,8 +133,10 @@ export function useWindowRows({
 
   const measureTop = useCallback(() => {
     const top = topOf();
-    if (top !== undefined) setScrollMargin(Math.round(top + window.scrollY));
-  }, [topOf]);
+    if (top === undefined) return;
+    heights.rememberTop(Math.round(top + window.scrollY));
+    setScrollMargin(heights.top);
+  }, [topOf, heights]);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(measureTop);
     observer.observe(document.body);

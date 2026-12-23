@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryFunctionContext, QueryKey } from "@tanstack/react-query";
 import { MAX_ROWS_BY_ID, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
 import { Result } from "better-result";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
+import { ApiNotFound } from "@/lib/errors/api-not-found";
 import type { ApiFailure } from "./api";
+import type { Family, WritableFamily } from "./catalog";
 import { invalidateFamilies, preload, useRead } from "./client";
 import type { Rollback, RootedRead } from "./client";
 
@@ -19,10 +21,24 @@ export type OrderedIds = {
 };
 
 /** One row of an ordered list, by id. */
-export type RowRead<Row> = RootedRead<"orders", string, Row, ApiFailure>;
+export type RowRead<F extends Family, Row> = RootedRead<F, string, Row, ApiFailure>;
 
 /** How long a list keeps what it showed, so Back finds it as it was. */
 export const KEPT_FOR_BACK_MS = 30 * 60_000;
+
+/** Runs an id read. The rows that come with it fill the first rows' own reads. */
+export async function loadOrdered<Row, List extends { readonly head: readonly Row[] }, Failure>(
+  answer: Promise<Result<List, Failure>>,
+  { client, signal }: Pick<QueryFunctionContext, "client" | "signal">,
+  rowKey: (row: Row) => QueryKey,
+): Promise<Result<Omit<List, "head">, Failure>> {
+  const answered = await answer;
+  return answered.map(({ head, ...ordered }) => {
+    // A write stops the reads that started before it saved, and their rows are older than it.
+    if (!signal.aborted) for (const row of head) client.setQueryData(rowKey(row), row);
+    return ordered;
+  });
+}
 
 type Batch<Row, Failure> = {
   readonly ids: string[];
@@ -68,13 +84,30 @@ export function batchedLoad<Row, Failure>({
   };
 }
 
+/** How a row read loads: by id, with the rows asked for in the same task, and kept for Back. */
+export const rowsById = <Row>(
+  load: (ids: readonly string[]) => Promise<Result<readonly Row[], ApiFailure>>,
+  idOf: (row: Row) => string,
+  /** What an id the server left out answers. */
+  gone: string,
+) => ({
+  load: batchedLoad({
+    load,
+    idOf,
+    gone: (): ApiFailure => new ApiNotFound({ body: undefined, message: gone }),
+  }),
+  staleTime: 30_000,
+  gcTime: KEPT_FOR_BACK_MS,
+  retry: (failures: number, error: Error) => failures < 3 && !ApiNotFound.is(error),
+});
+
 /**
  * Takes ids out of every cached list under `queryKey`, and returns what puts these ids back where
  * the last read had them. An id another write hides stays hidden, and a list read since is left alone.
  */
 export async function dropIds(
   queryClient: QueryClient,
-  queryKey: readonly string[],
+  queryKey: QueryKey,
   dropped: ReadonlySet<string>,
 ): Promise<Rollback> {
   await queryClient.cancelQueries({ queryKey });
@@ -95,8 +128,14 @@ export async function dropIds(
 /** The row a list shows for a loaded one, such as an Order with its waiting edits. */
 export type ShowRow<Row> = (loaded: Row) => Row;
 
+const asLoaded = <Row>(loaded: Row): Row => loaded;
+
 /** One row's data. `retry` refetches its whole family, because a row that is gone is still listed. */
-export function useRow<Row>(read: RowRead<Row>, id: string, showRow: ShowRow<Row>) {
+export function useRow<F extends WritableFamily, Row>(
+  read: RowRead<F, Row>,
+  id: string,
+  showRow: ShowRow<Row> = asLoaded,
+) {
   const queryClient = useQueryClient();
   const { data, isError } = useRead(read, id);
   const retry = useCallback(
@@ -110,8 +149,8 @@ export function useRow<Row>(read: RowRead<Row>, id: string, showRow: ShowRow<Row
 const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS);
 
 /** Loads whole blocks of rows from the first row shown to one block past the last. */
-export function useReadAhead<Row>(
-  read: RowRead<Row>,
+export function useReadAhead<F extends Family, Row>(
+  read: RowRead<F, Row>,
   ids: readonly string[],
   first: number,
   last: number,
