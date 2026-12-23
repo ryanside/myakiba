@@ -302,8 +302,11 @@
   --sidebar: 224;
   --page: 1056;
 
+  box-sizing: content-box;
   container-type: inline-size;
-  aspect-ratio: 1056 / 714;
+  aspect-ratio: 1056 / var(--tall);
+  width: calc(100% - 14px);
+  max-height: calc(var(--tall) * 1px);
 
   & > * {
     width: min(1440px, 100cqw * 1440 / var(--page));
@@ -314,8 +317,17 @@
 
   & > [role="img"] > div {
     width: max((var(--sidebar) + var(--page)) * 1px, var(--sidebar) * 1px + 100cqw) !important;
-    height: max(714px, 100cqw * 714 / 1056) !important;
+    height: 714px !important;
   }
+}
+
+/* Each window stops under its table's fifth row. */
+.home-window-collection {
+  --tall: 625;
+}
+
+.home-window-orders {
+  --tall: 597;
 }
 
 /* The name as a die-cut sticker: ink on holographic foil, with the white rim and hairline the

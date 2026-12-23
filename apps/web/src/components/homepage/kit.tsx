@@ -85,10 +85,14 @@ function Lead({
 
 /** One page of the app in its window. A phone leaves it out: the demos after it show the same thing at
     a size that can be read there. */
-export function PageWindow({ name }: { readonly name: ShowcaseScreenName }) {
+export function PageWindow({
+  name,
+}: {
+  readonly name: Extract<ShowcaseScreenName, "collection" | "orders">;
+}) {
   if (useIsMobile()) return null;
   return (
-    <div className="home-window home-window-page mb-14">
+    <div className={cn("home-window home-window-page mb-14", `home-window-${name}`)}>
       <FramedScreen name={name} />
     </div>
   );
