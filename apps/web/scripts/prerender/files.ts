@@ -20,6 +20,10 @@ const manifest = parseJson(
   await Bun.file(path.join(MANIFEST, "manifest.json")).text(),
 ).unwrap();
 
+// main.tsx awaits the pages, so a chunk of theirs that imports it would wait for itself and stay blank.
+for (const [name, { imports }] of Object.entries(manifest))
+  if (imports.includes("index.html")) throw new Error(`prerender: ${name} imports the entry`);
+
 export type Files = {
   readonly scripts: ReadonlySet<string>;
   readonly styles: ReadonlySet<string>;
