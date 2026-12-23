@@ -12,7 +12,10 @@ await mock.module("@tanstack/react-router", () => ({
   useNavigate: () => async (to: { readonly to: string }) => {
     navigations.push(to);
   },
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => ({
+    history: { canGoBack: () => false, back: () => {} },
+    latestLocation: { pathname: "/orders/od-alpha" },
+  }),
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),

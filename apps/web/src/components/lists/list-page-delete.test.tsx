@@ -19,7 +19,10 @@ await mock.module("@tanstack/react-router", () => ({
   useNavigate: () => async (to: { readonly to: string }) => {
     navigations.push(to);
   },
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => ({
+    history: { canGoBack: () => false, back: () => {} },
+    latestLocation: { pathname: "/lists/list-1" },
+  }),
   useLocation: () => "/lists/list-1",
   Link: ({ children }: { readonly children: ReactNode }) => <a href="#back">{children}</a>,
 }));

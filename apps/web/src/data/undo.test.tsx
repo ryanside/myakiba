@@ -10,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useState } from "react";
 import type { Deleted, Restored } from "@myakiba/contracts/trash/schema";
@@ -24,6 +24,7 @@ import { toast, Toaster } from "@/components/ui/toast";
 import { useResourceMutation } from "@/data/client";
 import { deleteListsCommand, removeListMembersCommand } from "@/data/resources/lists";
 import { deleteOrderItemsCommand } from "@/data/resources/orders";
+import { useClearServerData } from "@/data/resources/session";
 import { forgetDeletions } from "@/data/undo";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { stubFetch } from "../../test/app-route";
@@ -86,9 +87,16 @@ function Screen() {
   const lists = useResourceMutation(deleteListsCommand);
   const members = useResourceMutation(removeListMembersCommand);
   const orderItems = useResourceMutation(deleteOrderItemsCommand);
+  const clearServerData = useClearServerData();
   const [dialogOpen, setDialogOpen] = useState(false);
+  /** What the app does when the signed-in account goes away. */
+  const changeAccount = () => {
+    forgetDeletions();
+    clearServerData();
+  };
   return (
     <>
+      <Button onClick={changeAccount}>Change account</Button>
       {["Miku", "Rin", "Len"].map((id) => (
         <Button key={id} onClick={() => lists.run([id])}>
           Delete {id}
@@ -133,6 +141,7 @@ function renderScreen() {
   const user = userEvent.setup({ delay: null });
   return {
     user,
+    changeAccount: () => fireEvent.click(screen.getByRole("button", { name: "Change account" })),
     remove: (id: string) => user.click(screen.getByRole("button", { name: `Delete ${id}` })),
     undoKey: () => user.keyboard("{Meta>}z{/Meta}"),
   };
@@ -417,7 +426,7 @@ test("an Undo that brought back only part names the delete, what stayed and why"
   await toastSaying(
     "Not fully restored",
     [
-      "3 Lists",
+      "2 Lists came back.",
       "Rin: Its order is gone. Restore the order first.",
       "1 item is in another order now, so it stayed there.",
       "2 places in Lists didn't come back, because the List or the record is gone.",
@@ -504,11 +513,97 @@ test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string
 ])("%s that took %o says %o, and once undone %o", async (button, answer, said, undone) => {
   const { user, undoKey } = renderScreen();
   server.onDelete = () => deleted("batch", answer);
+  // One Trash row holds everything a List lost at once, and the others hold one record each.
+  const restored = button === REMOVE_MEMBER ? 1 : (answer.count ?? 1);
+  server.onRestore = () => Response.json({ ...ALL_BACK, restored });
   await user.click(screen.getByRole("button", { name: button }));
   await toastSaying(...said);
 
   await undoKey();
   await toastSaying(...undone);
+});
+
+test.each<[string, string, number, readonly [string, string]]>([
+  ["two Lists", DELETE_LIST, 1, ["Restored", "1 List"]],
+  ["three Order Items", DELETE_ITEMS, 2, ["Back in order", "2 items"]],
+])(
+  "an Undo of %s counts only what came back once one was deleted forever",
+  async (_what, button, restored, undone) => {
+    const { user, undoKey } = renderScreen();
+    const count = restored + 1;
+    server.onDelete = () => deleted("batch", { count, trashed: 2, title: null });
+    server.onRestore = () => Response.json({ ...ALL_BACK, restored });
+    await user.click(screen.getByRole("button", { name: button }));
+    await screen.findByRole("button", { name: /^Undo/u });
+
+    await undoKey();
+    await toastSaying(...undone);
+  },
+);
+
+test("a second Undo of what stayed counts only what that one brought back", async () => {
+  const { remove, undoKey } = renderScreen();
+  server.onDelete = (id) => deleted(id, { count: 3, trashed: 3, title: null });
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "3 Lists");
+  const left = [{ id: "t-1", title: "Rin", reason: "orderGone" as const }];
+  server.onRestore = () => Response.json({ ...ALL_BACK, restored: 2, left });
+  await undoKey();
+  await screen.findByText("Not fully restored");
+
+  server.onRestore = () => Response.json(ALL_BACK);
+  await undoKey();
+  await toastSaying("Restored", "1 List");
+});
+
+test("an Undo of items that all stayed in other orders never says one came back", async () => {
+  const { user, undoKey } = renderScreen();
+  server.onDelete = () => deleted("items", { count: 2, trashed: 0, title: null });
+  await user.click(screen.getByRole("button", { name: "Delete order items" }));
+  await toastSaying("Removed from order", "2 items");
+  const skipped = { ...ALL_BACK.skipped, itemsInAnotherOrder: 2 };
+  server.onRestore = () => Response.json({ ...ALL_BACK, restored: 2, skipped });
+
+  await undoKey();
+  await toastSaying(
+    "Not fully restored",
+    "0 items came back.\n2 items are in other orders now, so they stayed there.",
+  );
+});
+
+test("the toast offers Undo only once the server has answered the delete", async () => {
+  const { remove } = renderScreen();
+  const answer = heldAnswer();
+  server.onDelete = () => answer.promise;
+  await remove("Miku");
+  await settled();
+  expect(screen.queryByRole("button", { name: /^Undo/u })).toBeNull();
+
+  await answer.send(deleted("Miku"));
+  await toastSaying("Moved to Trash", "Miku");
+  screen.getByRole("button", { name: /^Undo/u });
+});
+
+test.each([
+  ["that works", () => Response.json(ALL_BACK), "Restored", "Miku"],
+  [
+    "the server refuses",
+    () => new Response(null, { status: 500 }),
+    "Couldn't restore",
+    "The server didn't answer.",
+  ],
+])("two presses of one Undo %s send one restore", async (_how, answerOf, title, description) => {
+  const { remove } = renderScreen();
+  server.onRestore = answerOf;
+  await remove("Miku");
+  const button = await screen.findByRole("button", { name: /^Undo/u });
+  act(() => {
+    button.click();
+    button.click();
+  });
+  await toastSaying(title, description);
+  await settled();
+  expect(server.writes).toEqual(["delete Miku", "restore batch-Miku"]);
 });
 
 test.each([DELETE_LIST, REMOVE_MEMBER, DELETE_ITEMS])(
@@ -539,18 +634,18 @@ test("a second record deleted at once is deleted too, and one brought back can g
 });
 
 test("another account cannot undo this one's deletes", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey, changeAccount } = renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
-  act(forgetDeletions);
+  changeAccount();
   await undoKey();
   await settled();
   expect(server.writes).toEqual(["delete Miku"]);
 });
 
 test("an account change drops the Undos still waiting and says nothing about the one under way", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey, changeAccount } = renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   await remove("Rin");
@@ -561,7 +656,7 @@ test("an account change drops the Undos still waiting and says nothing about the
   await undoKey();
   await wrote("delete Miku", "delete Rin", "restore batch-Rin");
 
-  act(forgetDeletions);
+  changeAccount();
   await answer.send(
     Response.json({ ...ALL_BACK, left: [{ id: "t-1", title: "Rin", reason: "orderGone" }] }),
   );
@@ -573,7 +668,7 @@ test("an account change drops the Undos still waiting and says nothing about the
 });
 
 test("an account change says nothing about an Undo that then fails", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey, changeAccount } = renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   const answer = heldAnswer();
@@ -581,9 +676,41 @@ test("an account change says nothing about an Undo that then fails", async () =>
   await undoKey();
   await wrote("delete Miku", "restore batch-Miku");
 
-  act(forgetDeletions);
+  changeAccount();
   await answer.send(new Response("This is no longer in Trash", { status: 404 }));
   await settled();
 
   expect(document.querySelector("[data-slot='toast']:not([data-ending-style])")).toBeNull();
+});
+
+test("an account change before Restoring… shows keeps it from showing later", async () => {
+  const { remove, undoKey, changeAccount } = renderScreen();
+  server.onDelete = () => new Promise(() => {});
+  await remove("Miku");
+  await undoKey();
+  changeAccount();
+  await act(() => Bun.sleep(500));
+  expect(screen.queryByText("Restoring…")).toBeNull();
+});
+
+test("a delete and its Undo still waiting for the network hold up nothing of the next account's", async () => {
+  const { remove, undoKey, changeAccount } = renderScreen();
+  onlineManager.setOnline(false);
+  try {
+    await remove("Miku");
+    await undoKey();
+    await screen.findByText("Restoring…");
+    changeAccount();
+  } finally {
+    onlineManager.setOnline(true);
+  }
+  await waitFor(() => {
+    if (document.querySelector("[data-slot='toast']:not([data-ending-style])"))
+      throw new Error("a toast is still there");
+  });
+
+  await remove("Rin");
+  await toastSaying("Moved to Trash", "Rin");
+  await undoKey();
+  await wrote("delete Rin", "restore batch-Rin");
 });

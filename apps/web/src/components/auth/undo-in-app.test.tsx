@@ -1,6 +1,14 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
@@ -8,6 +16,7 @@ import {
   createRouter,
   Outlet,
 } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import type { RouterAppContext } from "@/routes/__root";
 import { createSessionSource } from "@/lib/session";
 import { answerAuth, resetAuthAnswers } from "../../../test/better-auth";
@@ -24,6 +33,7 @@ await mock.module("@/lib/page-background", () => ({
 const { Route: appRoute } = await import("@/routes/(app)/route");
 const { authClient } = await import("@/lib/auth-client");
 const { AuthRouterProvider } = await import("./auth-router-provider");
+const { Dialog, DialogContent, DialogTitle } = await import("@/components/ui/dialog");
 const { toast, Toaster } = await import("@/components/ui/toast");
 const { useResourceMutation } = await import("@/data/client");
 const { deleteListsCommand } = await import("@/data/resources/lists");
@@ -41,20 +51,37 @@ afterEach(() => {
   });
   cleanup();
   resetAuthAnswers();
+  dashboardMounts = 0;
 });
+
+let dashboardMounts = 0;
 
 function Dashboard() {
   const { run } = useResourceMutation(deleteListsCommand);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    dashboardMounts += 1;
+  }, []);
   return (
-    <button type="button" onClick={() => run(["list-1"])}>
-      Delete
-    </button>
+    <>
+      <button type="button" onClick={() => run(["list-1"])}>
+        Delete
+      </button>
+      <button type="button" onClick={() => setEditing(true)}>
+        Edit
+      </button>
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent>
+          <DialogTitle>Edit List</DialogTitle>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
-/** Opens the app the way it starts, signed in, on a page that deletes one List. */
+/** Opens the app the way it starts, signed in, on a page that can delete one List. */
 async function openApp() {
-  let account = signedInSession();
+  let account: ReturnType<typeof signedInSession> | null = signedInSession();
   answerAuth(() => Response.json(account));
   const writes: string[] = [];
   stubFetch((request) => {
@@ -63,6 +90,10 @@ async function openApp() {
     writes.push(`${request.method} ${pathname}`);
     return Response.json(movedToTrash(1, "Miku"));
   });
+  // The auth client keeps the last test's session until it asks again.
+  const auth = renderHook(() => authClient.useSession());
+  await act(() => auth.result.current.refetch());
+  auth.unmount();
   const sessions = createSessionSource();
   const root = createRootRouteWithContext<RouterAppContext>()({ component: Outlet });
   const app = createRoute({
@@ -76,11 +107,16 @@ async function openApp() {
     path: "/dashboard",
     component: Dashboard,
   });
+  const login = createRoute({
+    getParentRoute: () => root,
+    path: "/login",
+    component: () => <h1>Login</h1>,
+  });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([dashboard])]),
+    routeTree: root.addChildren([app.addChildren([dashboard]), login]),
     history: createMemoryHistory({ initialEntries: ["/dashboard"] }),
     context: { queryClient, readSession: sessions.read },
     defaultPendingMinMs: 0,
@@ -92,28 +128,32 @@ async function openApp() {
       </Toaster>
     </QueryClientProvider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  await screen.findByText("Moved to Trash");
-  expect(writes).toEqual(["DELETE /api/lists"]);
-  return {
-    writes,
-    signInAsAnother: async () => {
-      account = other;
-      await act(async () => authClient.$store.notify("$sessionSignal"));
-    },
+  await screen.findByRole("button", { name: "Delete" });
+  const signInAs = async (next: typeof account) => {
+    account = next;
+    await act(async () => authClient.$store.notify("$sessionSignal"));
   };
+  return { writes, signInAsAnother: () => signInAs(other), signOut: () => signInAs(null) };
+}
+
+async function openAppAndDelete() {
+  const app = await openApp();
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await screen.findByText("Moved to Trash");
+  expect(app.writes).toEqual(["DELETE /api/lists"]);
+  return app;
 }
 
 const pressUndo = () => fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
 
 test("the undo keys work on every page of the app", async () => {
-  const { writes } = await openApp();
+  const { writes } = await openAppAndDelete();
   pressUndo();
   await waitFor(() => expect(writes).toEqual(["DELETE /api/lists", "POST /api/trash/restore"]));
 });
 
 test("a tab that changes account cannot undo the last account's delete", async () => {
-  const { writes, signInAsAnother } = await openApp();
+  const { writes, signInAsAnother } = await openAppAndDelete();
   const reset = spyOn(QueryClient.prototype, "resetQueries");
   await signInAsAnother();
   await waitFor(() => expect(reset).toHaveBeenCalled());
@@ -122,4 +162,44 @@ test("a tab that changes account cannot undo the last account's delete", async (
   pressUndo();
   await act(() => Bun.sleep(50));
   expect(writes).toEqual(["DELETE /api/lists"]);
+});
+
+async function openEditor() {
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await screen.findByRole("dialog", { name: "Edit List" });
+}
+
+test("a dialog one account opened is gone once another account signs in", async () => {
+  const { signInAsAnother } = await openApp();
+  expect(dashboardMounts).toBe(1);
+  await openEditor();
+
+  await signInAsAnother();
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit List" })).toBeNull());
+  await screen.findByRole("button", { name: "Delete" });
+  expect(dashboardMounts).toBe(2);
+});
+
+test("a dialog is gone once its account signs out", async () => {
+  const { signOut } = await openApp();
+  await openEditor();
+
+  await signOut();
+  await screen.findByRole("heading", { name: "Login" });
+  expect(screen.queryByRole("dialog", { name: "Edit List" })).toBeNull();
+});
+
+test("a delete still waiting for the network never goes out as another account", async () => {
+  const { writes, signInAsAnother } = await openApp();
+  onlineManager.setOnline(false);
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await act(() => Bun.sleep(50));
+    await signInAsAnother();
+    await act(() => Bun.sleep(50));
+  } finally {
+    await act(async () => onlineManager.setOnline(true));
+  }
+  await act(() => Bun.sleep(100));
+  expect(writes).toEqual([]);
 });

@@ -23,7 +23,10 @@ await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useParams: () => ({ externalId: 1, id: "od-alpha" }),
   useNavigate: () => () => leaving.promise,
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => ({
+    history: { canGoBack: () => false, back: () => {} },
+    latestLocation: { pathname: "/" },
+  }),
   useLocation: () => "/",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
