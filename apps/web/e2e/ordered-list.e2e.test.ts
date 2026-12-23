@@ -199,10 +199,8 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
     async ([by, count]) => {
       const look = () => {
         const tiles = new Map<string, DOMRect>();
-        for (const tile of document.querySelectorAll<HTMLElement>("main .group\\/item")) {
-          const box = tile.getBoundingClientRect();
-          const name = tile.querySelector("[role=checkbox]")?.getAttribute("aria-label");
-          if (name) tiles.set(name, box);
+        for (const tile of document.querySelectorAll<HTMLElement>("[data-tile]")) {
+          tiles.set(tile.dataset["tile"] ?? "", tile.getBoundingClientRect());
         }
         return tiles;
       };
@@ -227,7 +225,7 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
       const changedColumn = new Set<string>();
       let mostSlid = 0;
       let mostMounted = 0;
-      let before = look();
+      let before = await lookAsPainted();
       for (let done = 0; done < count; done += 1) {
         const mounted = new Set(document.querySelectorAll("[data-slot=tile]"));
         window.scrollBy(0, by);
@@ -258,7 +256,7 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
         mostMounted = Math.max(mostMounted, fresh.filter((tile) => !mounted.has(tile)).length);
         before = now;
       }
-      const edges = [...document.querySelectorAll("main .group\\/item")].map((tile) =>
+      const edges = [...document.querySelectorAll("[data-tile]")].map((tile) =>
         tile.getBoundingClientRect(),
       );
       return {
