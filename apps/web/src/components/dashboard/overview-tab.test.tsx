@@ -21,6 +21,6 @@ test("the overview board describes its scope without browser date math", () => {
       />
     </QueryClientProvider>,
   );
-  expect(screen.getByText("Recent and upcoming")).not.toBeNull();
+  expect(screen.getByText("Active and recently owned")).not.toBeNull();
   client.clear();
 });

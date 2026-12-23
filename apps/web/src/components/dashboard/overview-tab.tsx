@@ -36,6 +36,7 @@ export function OverviewTab({
     collectionStats,
     categoriesOwned,
     orders,
+    columnTotals,
     ordersSummary,
     unpaidOrderCount,
     unpaidCosts,
@@ -44,6 +45,7 @@ export function OverviewTab({
     collectionStats: { totalItems: 0, totalSpent: 0 },
     categoriesOwned: [],
     orders: [],
+    columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
     ordersSummary: {
       totalShippingAllTime: 0,
       totalTaxesAllTime: 0,
@@ -99,9 +101,16 @@ export function OverviewTab({
       </div>
 
       <section className="flex flex-col gap-3">
-        <SectionHeading title="In progress" scope="Recent and upcoming" />
+        <SectionHeading title="In progress" scope="Active and recently owned" />
         <OrderKanban
           orders={orders}
+          columnTotals={columnTotals}
+          ordersPages={{
+            Ordered: { status: ["Ordered"] },
+            Shipped: { status: ["Shipped"] },
+            // No Orders filter matches the recent Owned Orders alone, so this page lists them all.
+            Owned: { status: ["Owned"] },
+          }}
           ordersUpdatedAt={dataUpdatedAt}
           isLoading={isLoading}
           currency={currency}

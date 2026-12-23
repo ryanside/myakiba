@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import type { ReactNode } from "react";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
+import { uncutColumns } from "../../../test/kanban-columns";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 
@@ -105,7 +106,6 @@ const order = (
   shop: "AmiAmi",
   total: 1000,
   itemImages: [],
-  itemIds: [],
   releaseDate: null,
   orderDate: null,
   paymentDate: null,
@@ -126,6 +126,7 @@ function Dashboard() {
   return (
     <OrderKanban
       orders={data ?? []}
+      {...uncutColumns(data ?? [])}
       ordersUpdatedAt={dataUpdatedAt}
       isLoading={isPending}
       currency="USD"
