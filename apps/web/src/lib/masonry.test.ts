@@ -205,6 +205,26 @@ describe("a masonry gallery", () => {
     },
   );
 
+  test.each([700, 5000, 60_000])(
+    "opened again from the first tile at %i px, with no heights known, puts it back in its place",
+    (y) => {
+      const before = new Page(list(2000));
+      before.scrollTo(y);
+      before.settle();
+      const top = before.scrollY;
+      const index = before.gallery.tileAt(top) ?? -1;
+      const untilNext = before.gallery.endOf(index) - top;
+
+      const page = new Page(list(2000));
+      page.scrollY = y;
+      page.gallery.startAt(index, y + untilNext);
+      page.settle();
+      expect(page.gallery.tileAt(page.scrollY)).toBe(index);
+      expect(page.gallery.endOf(index) - page.scrollY).toBe(untilNext);
+      expect([...page.gaps()]).toEqual([GAP]);
+    },
+  );
+
   test("another sort or filter starts a new gallery", () => {
     const ids = list(2000);
     const page = new Page(ids);

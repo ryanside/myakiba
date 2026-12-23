@@ -1,6 +1,7 @@
 import { useElementScrollRestoration, useRouter } from "@tanstack/react-router";
 import type { AnyRouter } from "@tanstack/react-router";
-import { useLayoutEffect } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { Result } from "better-result";
 import * as z from "zod";
@@ -27,16 +28,14 @@ export const entryKeyOf = (location: AnyRouter["latestLocation"]): string =>
 /** Whether the window stands where the collector put it, so no saved place may move it. */
 let isSettled = false;
 
-export const isPlaceSettled = (): boolean => isSettled;
-
-export function settlePlace(): void {
+function settlePlace(): void {
   if (isSettled) return;
   isSettled = true;
   Result.try(() => sessionStorage.removeItem(ROW_PLACE));
 }
 
 /** Keeps the list's place for the page's next load. */
-export function saveRowPlace(place: RowPlace): void {
+function saveRowPlace(place: RowPlace): void {
   isSettled = false;
   Result.try(() => sessionStorage.setItem(ROW_PLACE, JSON.stringify(place)));
 }
@@ -56,14 +55,14 @@ export function usePlaceUntilInput(): void {
   }, []);
 }
 
-export type StartingPlace = {
+type StartingPlace = {
   readonly top: number;
   /** The same place by row. */
   readonly inRows?: Omit<RowPlace, "entry"> | undefined;
 };
 
 /** Reads where the window stands when a list first shows: the place it had here, or where it is. */
-export function useStartingPlace(): () => StartingPlace {
+function useStartingPlace(): () => StartingPlace {
   const { latestLocation } = useRouter();
   const saved = useElementScrollRestoration({ getElement: () => window });
   return () => {
@@ -76,4 +75,77 @@ export function useStartingPlace(): () => StartingPlace {
       inRows: inRows?.entry === entryKeyOf(latestLocation) ? inRows : undefined,
     };
   };
+}
+
+/** Where a list goes when it first shows, and stays while its first rows load. */
+class ListPlace {
+  #target: StartingPlace | undefined;
+  /** Where the window stood when the list last put it at its place. */
+  #stoodAt: number | undefined;
+
+  constructor(target: StartingPlace) {
+    this.#target = target;
+  }
+
+  /** The place to go to. None once the list has reached it. */
+  get target(): StartingPlace | undefined {
+    return this.#target;
+  }
+
+  /** Says which row is at the place, so rows measured above it later do not move it. */
+  setRow(inRows: StartingPlace["inRows"]): void {
+    if (this.#target && !isSettled) this.#target = { ...this.#target, inRows };
+  }
+
+  /** The list scrolled the window itself, which is not the collector's own scroll. */
+  scrolledBy(pixels: number): void {
+    if (this.#stoodAt !== undefined) this.#stoodAt += pixels;
+  }
+
+  /** Another layout, such as a width, has no such row. */
+  leave(): void {
+    if (this.#stoodAt !== undefined) this.#target = undefined;
+  }
+
+  /**
+   * Keeps the list at its place while its first rows load, since a row's skeleton has another
+   * height. It stops when the collector acts or anything else scrolls the window. Call it in a
+   * layout effect after each render that shows rows.
+   */
+  hold(goToPlace: () => void): void {
+    if (!this.#target) return;
+    // The router can put the window back at the old pixel after the list shows.
+    const own = [this.#stoodAt ?? window.scrollY, this.#target.top];
+    const isMoved = own.every((y) => Math.abs(window.scrollY - y) > 1);
+    if (!isMoved && (this.#stoodAt === undefined || !isSettled)) goToPlace();
+    this.#stoodAt = window.scrollY;
+    if (!isMoved && !isSettled) return;
+    settlePlace();
+    this.#target = undefined;
+  }
+}
+
+/** Reads the place before the list replaces its skeleton, which can scroll the window. */
+export function useListPlace(): RefObject<ListPlace | null> {
+  const readPlace = useStartingPlace();
+  const place = useRef<ListPlace | null>(null);
+  place.current ??= new ListPlace(readPlace());
+  return place;
+}
+
+/** Saves the row at the window's top when the page is left. There is none above the list. */
+export function useSavedPlace(
+  layout: string,
+  rowAtTop: () => Pick<RowPlace, "row" | "untilNext"> | undefined,
+): void {
+  const router = useRouter();
+  const savePlace = useEffectEvent(() => {
+    const row = rowAtTop();
+    if (row) saveRowPlace({ entry: entryKeyOf(router.latestLocation), layout, ...row });
+  });
+  useEffect(() => {
+    const onLeave = () => savePlace();
+    window.addEventListener("pagehide", onLeave);
+    return () => window.removeEventListener("pagehide", onLeave);
+  }, []);
 }

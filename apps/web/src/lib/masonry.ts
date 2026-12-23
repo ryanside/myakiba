@@ -37,6 +37,8 @@ export class Masonry {
   #bottoms: number[] = [];
   #window: Span = { top: 0, bottom: 0 };
   #shift = 0;
+  /** The tile the others are placed outward from until they are measured, and where it ends. */
+  #start: { readonly index: number; readonly end: number } | undefined;
 
   constructor({
     columns,
@@ -116,6 +118,31 @@ export class Masonry {
       if (!this.#isSeen(above, places)) break;
       this.#placeAbove(places.get(above)?.column);
     }
+  }
+
+  /** Forgets every tile's place, and puts one tile's end, its gap included, at `end`. */
+  startAt(index: number, end: number): void {
+    // The list's first tile can only be at the gallery's top.
+    const top = index === 0 ? 0 : end - this.#gap - this.#heightOf(this.#ids[index] ?? "");
+    this.#startAt(index, top);
+    this.#placeBelow();
+    this.#start = { index, end };
+  }
+
+  /** Where a tile ends, its gap included. */
+  endOf(index: number): number {
+    const id = this.#ids[index] ?? "";
+    const place = this.#places.get(id);
+    return place ? place.top + this.#heightOf(id) + this.#gap : this.#topOf(index) + this.#step;
+  }
+
+  /** The first column's tile at or below `top`. `startAt` puts a tile in that column too. */
+  tileAt(top: number): number | undefined {
+    for (let index = this.#first; index <= this.#last; index += 1) {
+      const isFirstColumn = this.#places.get(this.#ids[index] ?? "")?.column === 0;
+      if (isFirstColumn && this.endOf(index) - this.#gap > top) return index;
+    }
+    return undefined;
   }
 
   /** Where the browser's window is over the gallery. */
@@ -231,6 +258,7 @@ export class Masonry {
   }
 
   #startAt(index: number, top: number): void {
+    this.#start = undefined;
     this.#first = index;
     this.#last = index - 1;
     this.#places = new Map();
@@ -252,6 +280,10 @@ export class Masonry {
 
   /** Places the tiles again from where they started, now that their heights are known. */
   #placeAgain(): void {
+    if (this.#start) {
+      this.startAt(this.#start.index, this.#start.end);
+      return;
+    }
     const top = this.#first === 0 ? 0 : Math.min(...this.#tops);
     this.#startAt(this.#first, top);
   }
@@ -345,6 +377,9 @@ export class Masonry {
     this.#shift += shift;
     this.#window = { top: this.#window.top + shift, bottom: this.#window.bottom + shift };
     for (const place of this.#places.values()) place.top += by[place.column] ?? 0;
+    if (this.#start) {
+      this.#start = { ...this.#start, end: this.#start.end + (by[0] ?? 0) };
+    }
     this.#tops = this.#tops.map((top, column) => top + (by[column] ?? 0));
     this.#bottoms = this.#bottoms.map((bottom, column) => bottom + (by[column] ?? 0));
   }

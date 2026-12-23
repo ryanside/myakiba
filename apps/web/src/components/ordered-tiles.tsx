@@ -182,15 +182,26 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   failure,
 }: TilesProps<F, Row>): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
-  const { width, columns, shownWidth } = useColumns(gridRef, { heights, tileWidth, gap });
+  const { isLaidOut, width, columns, shownWidth } = useColumns(gridRef, {
+    heights,
+    tileWidth,
+    gap,
+  });
   const estimate = estimateTileHeight(shownWidth);
+  const layout = `masonry:${columns}:${tileWidth}:${width}`;
   const masonry = heights.masonry(
-    `masonry:${columns}:${tileWidth}:${width}`,
+    layout,
     (byId) => new Masonry({ columns, gap: gap.y, estimate, heights: byId }),
   );
-  const { tiles, height, first, last, hold } = useMasonryTiles({ gridRef, ids, masonry, heights });
-  const painted = usePainted(true);
-  useReadAhead(read, ids, first, last);
+  const { tiles, showsTiles, height, first, last, hold } = useMasonryTiles({
+    gridRef,
+    ids,
+    masonry,
+    layout,
+    isLaidOut,
+  });
+  const painted = usePainted(showsTiles);
+  useReadAhead(read, showsTiles ? ids : NO_IDS, first, last);
 
   const placeholder = useMemo(
     () => <div style={{ height: estimate }}>{skeleton}</div>,
