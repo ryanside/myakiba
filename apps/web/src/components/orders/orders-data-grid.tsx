@@ -34,7 +34,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { withNewColumns } from "@/lib/column-order";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
+import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
 import { RowHeights } from "@/hooks/use-window-rows";
 import type { OrderItemsView } from "./order-item-sub-data-grid";
 
@@ -99,6 +99,7 @@ export default function OrdersDataGrid() {
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useOrdersFilters();
   const { ids, totalCount, isPending } = useOrdersQuery();
+  const withWaitingEdits = useWaitingEdits();
   const view = useKeptView(newOrdersView);
   const {
     handleEditOrder,
@@ -380,6 +381,7 @@ export default function OrdersDataGrid() {
                           <DataGridOrderedTable
                             ids={ids}
                             read={orders.row}
+                            showRow={withWaitingEdits}
                             heights={view.heights}
                             failure={ORDER_ROW_FAILED}
                           />

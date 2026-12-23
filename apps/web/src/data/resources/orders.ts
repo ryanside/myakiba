@@ -1,5 +1,5 @@
-import { keepPreviousData } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useIsMutating, useMutationState } from "@tanstack/react-query";
+import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
   CascadeOptions,
@@ -35,6 +35,7 @@ import {
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
+import { useCallback } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
@@ -186,6 +187,41 @@ async function patchOrder(
  * saved, and a failed one's rollback never puts an older Order back over a newer edit.
  */
 export const ORDER_EDITS = "order-edits";
+
+const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
+
+/** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
+export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
+
+/** Matches an Order edit that waits its turn. The one being saved is already in the cache. */
+const waitsItsTurn = (mutation: Mutation) =>
+  mutation.state.status === "pending" && mutation.state.isPaused && isOrderEdit(mutation);
+
+/** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
+type WaitingInput = {
+  readonly values?: OrderChange;
+  readonly orderId?: string;
+  readonly paid?: boolean;
+};
+
+/**
+ * Puts an Order's waiting edits on the cached Order, oldest first, so a page shows, and an editor
+ * opens on, what the collector last chose.
+ */
+export function useWaitingEdits(): (cached: Order) => Order {
+  const inputs = useMutationState({
+    filters: { predicate: waitsItsTurn },
+    select: ({ state }) => state.variables as WaitingInput,
+  });
+  return useCallback(
+    (cached) =>
+      inputs.reduce((order, { values, orderId = "", paid }) => {
+        const change = paid === undefined ? values : { orderId, paid };
+        return change?.orderId === order.orderId ? withChange(order, change) : order;
+      }, cached),
+    [inputs],
+  );
+}
 
 export const editOrderCommand = defineCommand({
   queue: ORDER_EDITS,

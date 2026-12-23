@@ -7,14 +7,16 @@ let apiRequests = 0;
 let signedIn = true;
 let sessionStatus = 200;
 let held: Promise<null> | null = null;
+let apiSignals: (AbortSignal | null | undefined)[] = [];
 const session = signedInSession();
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL) => {
+  async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     if (!url.includes("/api/auth/get-session")) {
       apiRequests++;
+      apiSignals.push(init?.signal);
       return new Response("Unauthorized", { status: 401 });
     }
     sessionRequests++;
@@ -89,4 +91,18 @@ test("an API 401 rechecks a session whose initial check was unavailable", async 
   await act(() => app.api.dashboard.get());
   expect(sessionRequests).toBe(1);
   expect(authState.result.current.data?.user.name).toBe("Collector");
+});
+
+test("every request but an upload has a time limit", async () => {
+  apiSignals = [];
+  await app.api.dashboard.get();
+  await app.api.orders({ orderId: "od-alpha" }).put(
+    { order: { title: "Beta" }, cascadeOptions: [] },
+    {
+      query: { today: "2026-03-10" },
+    },
+  );
+  const page = new File(["<html></html>"], "page.html", { type: "text/html" });
+  await app.api["mfc-items"].post({ mfcItemId: 1, page });
+  expect(apiSignals.map((signal) => signal instanceof AbortSignal)).toEqual([true, true, false]);
 });

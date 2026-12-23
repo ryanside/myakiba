@@ -170,7 +170,7 @@ const { toast } = await import("@/components/ui/toast");
 const { useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders");
 const { useRead } = await import("@/data/client");
 const { useRow } = await import("@/data/ordered-list");
-const { orders: orderReads } = await import("@/data/resources/orders");
+const { orders: orderReads, useWaitingEdits } = await import("@/data/resources/orders");
 
 const toastAdd = spyOn(toast, "add");
 const toastClose = spyOn(toast, "close");
@@ -191,7 +191,7 @@ afterEach(() => {
 type Actions = ReturnType<typeof useOrdersMutations>;
 
 function OrderLine({ id, saving }: { readonly id: string; readonly saving: boolean }) {
-  const { row: order } = useRow(orderReads.row, id);
+  const { row: order } = useRow(orderReads.row, id, useWaitingEdits());
   if (!order) return <li>loading</li>;
   return (
     <li>{`${order.title} ${order.total}${order.paid ? " paid" : ""}${saving ? " saving" : ""}`}</li>
@@ -341,6 +341,26 @@ describe("an Order write on the orders page", () => {
       settled: "error",
       toasts: ["error: Failed to update order. Please try again."],
     });
+  });
+
+  test("an edit waiting its turn shows in the row at once, and a failed one before it leaves it there", async () => {
+    const orders = renderOrdersPage({});
+    await loaded();
+    const showsAlpha = (total: number) =>
+      waitFor(() => expect(shown().orders).toEqual([`Alpha ${total}`, "Bravo 500", "Charlie 200"]));
+
+    const first = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
+    await showsAlpha(1200);
+    const second = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(500), []));
+    await showsAlpha(1400);
+    expect(server.writes).toHaveLength(1);
+
+    await answer(0, "fail");
+    expect(await first).toBe("error");
+    await showsAlpha(1400);
+    await answer(1, "fail");
+    expect(await second).toBe("error");
+    await showsAlpha(1000);
   });
 
   test("an edit that fails while a delete of the same Order is saving shows the Order until the delete lands", async () => {

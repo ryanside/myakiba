@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Order } from "@myakiba/contracts/orders/types";
-import { useResourceMutation } from "@/data/client";
+import { useRead, useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { order as baseOrder } from "../../../test/order";
@@ -42,6 +42,7 @@ function openPages() {
   return {
     sent,
     queryClient,
+    wrapper,
     orderPage: open(() => useOrdersMutations()),
     ordersTable: open(() => useOrdersMutations()),
     board: open(() => ({
@@ -116,3 +117,68 @@ test("a failed Order edit puts back only its own change when another page's edit
   sent[1]?.answer(200);
   await act(() => Promise.all(saves));
 });
+
+/** Stands in for the clock: each request's limit runs out only when its test says so. */
+function heldLimits() {
+  const limits: { readonly ms: number; readonly runOut: () => void }[] = [];
+  const timeout = spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const limit = new AbortController();
+    limits.push({ ms, runOut: () => limit.abort(new DOMException("Too slow", "TimeoutError")) });
+    return limit.signal;
+  });
+  return { limits, restore: () => timeout.mockRestore() };
+}
+
+/** Answers nothing, and fails as a fetch does once its limit runs out. */
+const unanswered = (request: Request) =>
+  new Promise<Response>((_resolve, reject) => {
+    request.signal.addEventListener("abort", () => reject(request.signal.reason));
+  });
+
+test.each([
+  ["an edit", "PUT", ["error", "ok"]],
+  ["a read its refetch waits for", "GET", ["ok", "ok"]],
+])(
+  "%s that never answers holds the next Order edit for 30 seconds, not for good",
+  async (_request, silent, statuses) => {
+    const { limits, restore } = heldLimits();
+    const { queryClient, orderPage, ordersTable, wrapper } = openPages();
+    const requests: string[] = [];
+    let answering = false;
+    globalThis.fetch = Object.assign(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const request = new Request(input, init);
+        requests.push(request.method);
+        if (request.method === silent && !answering) return unanswered(request);
+        return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
+      },
+      { preconnect: realFetch.preconnect },
+    );
+    try {
+      queryClient.setQueryData(orders.detail.key("od-alpha"), alpha);
+      renderHook(() => useRead(orders.detail, "od-alpha"), { wrapper });
+      const saves: Saving[] = [];
+      act(() => {
+        saves.push(
+          orderPage.current.handleEditOrder({ orderId: "od-alpha", title: "Beta" }, []),
+          ordersTable.current.handleEditOrder({ orderId: "od-bravo", title: "Bravo" }, []),
+        );
+      });
+      await waitFor(() => expect(requests).toContain(silent));
+      const held = requests.length;
+      await act(() => Bun.sleep(20));
+      expect(requests).toHaveLength(held);
+
+      answering = true;
+      const limit = limits.at(-1);
+      expect(limit?.ms).toBe(30_000);
+      await act(async () => limit?.runOut());
+
+      const settled = await act(() => Promise.all(saves));
+      expect<string[]>(settled.map((saved) => saved.status)).toEqual(statuses);
+      expect(requests.filter((method) => method === "PUT")).toHaveLength(2);
+    } finally {
+      restore();
+    }
+  },
+);

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { MAX_ROWS_BY_ID, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
 import { Result } from "better-result";
-import { useCallback, useEffect, useEffectEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import type { ApiFailure } from "./api";
 import { invalidateFamilies, preload, useRead } from "./client";
 import type { Rollback, RootedRead } from "./client";
@@ -81,15 +81,19 @@ export async function dropIds(
   };
 }
 
+/** The row a list shows for a loaded one, such as an Order with its waiting edits. */
+export type ShowRow<Row> = (loaded: Row) => Row;
+
 /** One row's data. `retry` refetches its whole family, because a row that is gone is still listed. */
-export function useRow<Row>(read: RowRead<Row>, id: string) {
+export function useRow<Row>(read: RowRead<Row>, id: string, showRow: ShowRow<Row>) {
   const queryClient = useQueryClient();
   const { data, isError } = useRead(read, id);
   const retry = useCallback(
     () => invalidateFamilies(queryClient, [read.family]),
     [queryClient, read],
   );
-  return { row: data, failed: isError && data === undefined, retry } as const;
+  const row = useMemo(() => (data === undefined ? undefined : showRow(data)), [data, showRow]);
+  return { row, failed: isError && data === undefined, retry } as const;
 }
 
 const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS);

@@ -15,7 +15,7 @@ import {
 } from "@/components/reui/data-grid/data-grid-table";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { useReadAhead, useRow } from "@/data/ordered-list";
-import type { RowRead } from "@/data/ordered-list";
+import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
@@ -26,6 +26,7 @@ type OrderedTableProps<TData> = {
   /** Every row's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<TData>;
+  readonly showRow: ShowRow<TData>;
   readonly heights: RowHeights;
   /** What a row that failed to load says. */
   readonly failure: string;
@@ -69,6 +70,7 @@ export function DataGridOrderedTable<TData extends object>(props: OrderedTablePr
 function OrderedRows<TData extends object>({
   ids,
   read,
+  showRow,
   heights,
   failure,
   headRef,
@@ -98,6 +100,7 @@ function OrderedRows<TData extends object>({
             id={key}
             index={index}
             read={read}
+            showRow={showRow}
             table={table}
             tableState={table.getState()}
             failure={failure}
@@ -124,6 +127,7 @@ type OrderedRowProps<TData> = {
   readonly id: string;
   readonly index: number;
   readonly read: RowRead<TData>;
+  readonly showRow: ShowRow<TData>;
   readonly table: Table<TData>;
   /** Changes when the grid does, not when the page scrolls, so scrolling renders only new rows. */
   readonly tableState: object;
@@ -137,13 +141,14 @@ function Row<TData extends object>({
   id,
   index,
   read,
+  showRow,
   table,
   failure,
   measure,
   hold,
   painted,
 }: OrderedRowProps<TData>): ReactNode {
-  const { row: data, failed, retry } = useRow(read, id);
+  const { row: data, failed, retry } = useRow(read, id, showRow);
   // Only the rows of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);
   const row = useMemo(

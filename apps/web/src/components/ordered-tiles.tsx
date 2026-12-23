@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { ReactNode, RefObject } from "react";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { useReadAhead, useRow } from "@/data/ordered-list";
-import type { RowRead } from "@/data/ordered-list";
+import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ type OrderedTilesProps<Row> = {
   /** Every tile's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<Row>;
+  readonly showRow: ShowRow<Row>;
   readonly heights: RowHeights;
   readonly tileWidth: number;
   /** Pixels between tiles. */
@@ -31,6 +32,7 @@ type OrderedTilesProps<Row> = {
 export function OrderedTiles<Row>({
   ids,
   read,
+  showRow,
   heights,
   tileWidth,
   gap,
@@ -90,6 +92,7 @@ export function OrderedTiles<Row>({
               key={id}
               id={id}
               read={read}
+              showRow={showRow}
               renderTile={renderTile}
               skeleton={skeleton}
               failure={failure}
@@ -123,18 +126,19 @@ function useWidth(gridRef: RefObject<HTMLDivElement | null>, heights: RowHeights
 
 type OrderedTileProps<Row> = Pick<
   OrderedTilesProps<Row>,
-  "read" | "renderTile" | "skeleton" | "failure"
+  "read" | "showRow" | "renderTile" | "skeleton" | "failure"
 > & { readonly id: string; readonly painted: RefObject<boolean> };
 
 function Tile<Row>({
   id,
   read,
+  showRow,
   renderTile,
   skeleton,
   failure,
   painted,
 }: OrderedTileProps<Row>): ReactNode {
-  const { row, failed, retry } = useRow(read, id);
+  const { row, failed, retry } = useRow(read, id, showRow);
   // Only the tiles of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);
   if (row !== undefined) return renderTile(row, animated);

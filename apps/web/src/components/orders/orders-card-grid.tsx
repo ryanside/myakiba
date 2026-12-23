@@ -21,7 +21,7 @@ import type { Currency } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
-import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
+import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
 import { OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
@@ -53,6 +53,7 @@ export function OrdersCardGrid({
   readonly locale: string;
   readonly isLoading: boolean;
 }): React.JSX.Element {
+  const withWaitingEdits = useWaitingEdits();
   if (isLoading) {
     return (
       <div
@@ -79,6 +80,7 @@ export function OrdersCardGrid({
     <OrderedTiles
       ids={ids}
       read={orders.row}
+      showRow={withWaitingEdits}
       heights={heights}
       tileWidth={cardWidth}
       gap={CARD_GAP}
