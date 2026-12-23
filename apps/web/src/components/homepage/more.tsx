@@ -21,7 +21,7 @@ const MORE: readonly HomeDemo[] = [
   },
   {
     title: "Search with ⌘K",
-    caption: "Jump to any page, order or item you own.",
+    caption: "Jump to any item, order, character, shop or page.",
     Demo: CommandMenuDemo,
   },
 ];
