@@ -2,7 +2,7 @@
 // browser lays rows out, scrolls the page under a drag and tells a swipe from a touch that holds.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { chromium, firefox, webkit } from "playwright";
-import type { Browser, BrowserType, CDPSession, Page } from "playwright";
+import type { Browser, BrowserType, CDPSession, Locator, Page } from "playwright";
 import { serveHarness } from "./ordered-list/serve";
 
 setDefaultTimeout(60_000);
@@ -115,6 +115,27 @@ const movesSent = (page: Page, { order }: List) =>
   );
 const moveSaved = (page: Page, { order }: List) =>
   page.waitForFunction((path) => window.requests.includes(`PUT ${path}`), order);
+
+/**
+ * How far a drag's label is from its place: centred on the pointer, but 8 px inside the window's
+ * sides. It gives the label a second to get there.
+ */
+async function labelOffBy(
+  page: Page,
+  label: Locator,
+  pointer: { readonly x: number; readonly y: number },
+): Promise<number> {
+  const windowWidth = page.viewportSize()?.width ?? 0;
+  let offBy = Infinity;
+  for (let look = 0; look < 20 && offBy > 1; look += 1) {
+    if (look > 0) await page.waitForTimeout(50);
+    const box = await label.boundingBox();
+    if (!box) throw new Error("The drag has no label");
+    const left = Math.max(8, Math.min(pointer.x - box.width / 2, windowWidth - 8 - box.width));
+    offBy = Math.max(Math.abs(box.x - left), Math.abs(box.y + box.height / 2 - pointer.y));
+  }
+  return offBy;
+}
 
 /** A point near the middle of the window that is on a row, not in the gap between two lines of tiles. */
 async function rowInView(page: Page, x: number) {
@@ -323,16 +344,7 @@ describe.each<[string, BrowserType]>([
       const label = page.locator("[aria-hidden].bg-popover", { hasText: title });
       for (const pointer of [2, x, 180, 358]) {
         await page.mouse.move(pointer, 400, { steps: 4 });
-        const box = await label.boundingBox();
-        if (!box) throw new Error("The drag has no label");
-        const left = Math.round(box.x);
-        const right = Math.round(box.x + box.width);
-        expect(left).toBeGreaterThanOrEqual(0);
-        expect(right).toBeLessThanOrEqual(360);
-        // It gives way to the edge alone, by its gap from it.
-        expect(left).toBeLessThanOrEqual(Math.max(pointer, 8));
-        expect(right).toBeGreaterThanOrEqual(Math.min(pointer, 352));
-        expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThanOrEqual(1);
+        expect(await labelOffBy(page, label, { x: pointer, y: 400 })).toBeLessThanOrEqual(1);
       }
       await page.keyboard.press("Escape");
       await page.mouse.up();
