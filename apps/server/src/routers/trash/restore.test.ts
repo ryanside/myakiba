@@ -108,6 +108,20 @@ describe("undoing a delete puts every row back exactly as it was", () => {
     expect(await trashCount()).toBe(0);
   });
 
+  test("an answer names a single record and counts only what the Trash page shows", async () => {
+    const orderItem = await remove("/orders/order-1/items/c-ordered");
+    const ownedItem = await remove("/orders/order-1/items/c-owned");
+    const members = await remove("/lists/list-1/members", { memberIds: ["m-order", "m-item"] });
+    const orders = await remove("/orders", { orderIds: ["order-1", "order-2"] });
+
+    expect([orderItem, ownedItem, members, orders]).toMatchObject([
+      { count: 1, trashed: 1, title: "Miku" },
+      { count: 1, trashed: 0, title: "Rin" },
+      { count: 2, trashed: 0, title: "Favorites" },
+      { count: 2, trashed: 2, title: null },
+    ]);
+  });
+
   test("restoring from the Trash page does the same", async () => {
     const before = await stored();
     await remove("/orders", { orderIds: ["order-1"] });

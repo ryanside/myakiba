@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
-import { TRASH_DAYS } from "@myakiba/contracts/trash/schema";
+import { SHOWN_TRASH_KINDS, TRASH_DAYS } from "@myakiba/contracts/trash/schema";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { collection, item, trash } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
@@ -8,6 +8,7 @@ import { TRASH_VERSION, collectionColumns } from "./snapshot";
 import type { ListMemberRow, TrashRecord } from "./snapshot";
 
 const oldest = sql`now() - make_interval(days => ${TRASH_DAYS})`;
+const SHOWN_KINDS: ReadonlySet<TrashRecord["kind"]> = new Set(SHOWN_TRASH_KINDS);
 export const stillInTrash = gt(trash.deletedAt, oldest);
 
 /**
@@ -43,7 +44,13 @@ export async function moveToTrash(
     SELECT ${userId}, ${batchId}::uuid, kind, title, "orderId", ${TRASH_VERSION}::int, snapshot
     FROM jsonb_to_recordset(${JSON.stringify(records)}::text::jsonb)
       AS record(kind text, title text, "orderId" text, snapshot jsonb)`);
-  return { batchId, count };
+  const [only, ...others] = records;
+  return {
+    batchId,
+    count,
+    trashed: records.filter(({ kind }) => SHOWN_KINDS.has(kind)).length,
+    title: only && others.length === 0 ? only.title : null,
+  };
 }
 
 /** Locks Collection Items about to be deleted or detached, in id order, with all Trash keeps of them. */

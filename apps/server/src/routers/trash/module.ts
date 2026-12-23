@@ -12,6 +12,9 @@ import { stillInTrash } from "@/lib/trash/trash";
 const shownTo = (userId: string) =>
   and(eq(trash.userId, userId), inArray(trash.kind, SHOWN_TRASH_KINDS), stillInTrash);
 
+/** `shownTo` lets no other kind through. */
+const shownKind = sql<(typeof SHOWN_TRASH_KINDS)[number]>`${trash.kind}`;
+
 /** An Order's items include the Owned ones it only let go. */
 const itemCount = sql<number | null>`CASE ${trash.kind}
   WHEN 'order' THEN jsonb_array_length(${trash.snapshot}->'items') + jsonb_array_length(${trash.snapshot}->'detached')
@@ -24,7 +27,7 @@ export const Trash = {
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const select = {
         id: trash.id,
-        kind: trash.kind,
+        kind: shownKind,
         title: trash.title,
         itemCount,
         deletedAt: trash.deletedAt,
