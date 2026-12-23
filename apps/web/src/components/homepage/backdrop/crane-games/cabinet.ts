@@ -1,4 +1,5 @@
-import { effectNow } from "../../effect/settle";
+import { shine } from "../arcade/light";
+import { hex } from "../crossing/sprite";
 import { box, stamp } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Palette } from "./palette";
@@ -37,15 +38,18 @@ export const DOOR = { left: 9, top: 7, width: 42, height: 25 } as const;
 
 /** The lit inside of an empty case: its back, its sides, its lamp and its rail. */
 export function drawInside(pen: Pen, palette: Palette, { x, y, width }: Glass) {
-  const steps = [0, 0.3, 0.58, 0.8, 1];
-  for (const [i, tone] of palette.wall.entries()) {
-    const from = Math.round((steps[i] ?? 0) * GLASS);
-    const to = Math.round((steps[i + 1] ?? 1) * GLASS);
-    box(pen, tone, x, y + from, width, to - from);
-    if (i === 0 || effectNow() !== "dither") continue;
-    for (let dot = x + (i % 2); dot < x + width; dot += 2) box(pen, tone, dot, y + from - 1, 1, 1);
-    for (let dot = x; dot < x + width; dot += 4) box(pen, tone, dot, y + from - 3, 1, 1);
-  }
+  box(pen, palette.wall, x, y, width, GLASS);
+  const light = hex(palette.lamp);
+  shine(
+    pen,
+    { x, y, width, height: GLASS },
+    {
+      light: (dx, dy) => 1.2 - Math.hypot((dx - width / 2) / (width * 0.75), dy / (GLASS * 0.92)),
+      ink: () => light,
+      cover: 1,
+      stops: 2,
+    },
+  );
   box(pen, palette.side, x, y, 5, GLASS);
   box(pen, palette.side, x + width - 5, y, 5, GLASS);
   box(pen, palette.steel, x, y, width, 2);

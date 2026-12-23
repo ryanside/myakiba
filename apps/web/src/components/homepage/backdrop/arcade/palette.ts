@@ -23,6 +23,9 @@ export type Palette = {
   readonly spill: number;
   readonly rim: number;
   readonly floor: number;
+  /** The light the ceiling lamps leave on the ceiling, the wall and the floor, and its cover. */
+  readonly lampLight: string;
+  readonly lampCover: number;
 };
 
 const LIGHT: Palette = {
@@ -31,7 +34,7 @@ const LIGHT: Palette = {
   ink: "#141414",
   edge: "#d6d6d6",
   tile: "#ececec",
-  ceiling: "#f6f6f6",
+  ceiling: "#ffffff",
   lamp: "#ffffff",
   lampBox: "#e9e9e9",
   lampEdge: "#d6d6d6",
@@ -42,7 +45,9 @@ const LIGHT: Palette = {
   chromeShade: "#5c5c5c",
   spill: 0,
   rim: 0,
-  floor: 0.5,
+  floor: 0.6,
+  lampLight: "#ffe07a",
+  lampCover: 0.44,
 };
 
 const DARK: Palette = {
@@ -62,7 +67,9 @@ const DARK: Palette = {
   chromeShade: "#474747",
   spill: 0.5,
   rim: 0.8,
-  floor: 1.05,
+  floor: 0.92,
+  lampLight: "#d8cba0",
+  lampCover: 0.2,
 };
 
 export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);

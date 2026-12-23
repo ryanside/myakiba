@@ -1,20 +1,20 @@
-import { settle } from "../../effect/settle";
+import { poolLight, shine } from "../arcade/light";
+import type { Rgb } from "../arcade/light";
 import { box } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import type { Palette } from "./palette";
 
-/** Rows of a case that run together into one streak on the floor. */
-const STREAK = 7;
+/** The light that one case throws, in the colour of its toys. */
+export type CaseLight = { readonly middle: number; readonly width: number; readonly ink: Rgb };
 
-/** Polished tiles in front of the machines. The lit cases run down them in long streaks. */
+/** Polished tiles in front of the machines, with a patch of light from each case. */
 export function drawFloor(
   pen: Pen,
   palette: Palette,
   width: number,
   height: number,
   from: number,
-  glass: number,
-  tall: number,
+  cases: readonly CaseLight[],
 ) {
   const deep = height - from;
   box(pen, palette.tile, 0, from, width, deep);
@@ -28,22 +28,36 @@ export function drawFloor(
       box(pen, palette.grout, Math.round(centre + i * wide), from + y, 1, 1);
     }
   }
-  const lit = pen.getImageData(0, glass, width, tall).data;
-  const floor = pen.getImageData(0, from, width, deep);
-  for (let y = 0; y < deep; y++) {
-    const up = Math.floor((1 - (y + 1) / deep) * (tall - STREAK));
-    for (let x = 0; x < width; x++) {
-      const to = (y * width + x) * 4;
-      const strong = palette.shine * settle((_, row) => (1 - row / deep) ** 1.2, x, y, 2);
-      for (let channel = 0; channel < 3; channel++) {
-        let sum = 0;
-        for (let row = 0; row < STREAK; row++)
-          sum += lit[((up + row) * width + x) * 4 + channel] ?? 0;
-        const ground = floor.data[to + channel] ?? 0;
-        floor.data[to + channel] = ground + (sum / STREAK - ground) * strong;
-      }
-    }
-  }
-  pen.putImageData(floor, 0, from);
+  const pools = cases.map(({ middle, width: wide, ink }) => ({
+    x: middle,
+    y: 0,
+    across: wide * 0.56,
+    down: deep * 1.05,
+    ink,
+  }));
+  shine(
+    pen,
+    { x: 0, y: from, width, height: deep },
+    { ...poolLight(pools), cover: palette.shine, stops: 2 },
+  );
   box(pen, palette.ink, 0, from, width, 1);
+}
+
+/** How far up the wall the cases' light reaches. */
+const GLOW = 28;
+
+/** The light of the cases on the dark wall over them. */
+export function drawGlow(pen: Pen, width: number, top: number, cases: readonly CaseLight[]) {
+  const pools = cases.map(({ middle, width: wide, ink }) => ({
+    x: middle,
+    y: GLOW,
+    across: wide * 0.54,
+    down: GLOW * 0.9,
+    ink,
+  }));
+  shine(
+    pen,
+    { x: 0, y: top - GLOW, width, height: GLOW },
+    { ...poolLight(pools), cover: 0.36, stops: 2 },
+  );
 }
