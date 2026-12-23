@@ -326,7 +326,10 @@ export function useInvalidateRead<F extends Family, Input, Data, Failure>(
  * though the server read it before the write. A load that its screen starts itself runs on, since
  * nothing here would start it again.
  */
-function invalidate(queryClient: QueryClient, filters: InvalidateQueryFilters): Promise<void> {
+export function invalidate(
+  queryClient: QueryClient,
+  filters: InvalidateQueryFilters,
+): Promise<void> {
   if (filters.refetchType !== "none") {
     void queryClient.cancelQueries({
       ...filters,
@@ -403,6 +406,8 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
    * has settled, its awaited refetch included. The optimistic patch waits too.
    */
   readonly queue?: string;
+  /** Names writes that have no queue, so a screen can find what they still wait to save. */
+  readonly name?: string;
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
@@ -561,6 +566,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const spec = command[commandSpec];
   const queryClient = useQueryClient();
   const mutation = useMutation({
+    ...(spec.name !== undefined && { mutationKey: [spec.name] }),
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
     ...(spec.queue !== undefined && { scope: { id: spec.queue } }),
     mutationFn: async (input: Input): Saving<Output> => {

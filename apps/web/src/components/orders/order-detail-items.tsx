@@ -14,8 +14,11 @@ import type { SortableColumn } from "@/components/ui/sort-combobox";
 import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
 import type { Saving } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { useWaitingMoves } from "@/data/manual-order";
+import { NO_IDS, useEveryId } from "@/data/ordered-list";
 import {
+  itemIdsKey,
   ORDER_ITEM_MOVES,
   ORDER_ITEM_ROW_FAILED,
   orderItemIdsInput,
@@ -24,6 +27,7 @@ import {
 } from "@/data/resources/orders";
 import type { OrderItemsMove } from "@/data/resources/orders";
 import { useKeptView } from "@/hooks/use-kept-view";
+import { withoutOrderItems } from "@/hooks/use-selection";
 import { RowHeights } from "@/hooks/use-window-rows";
 import { dragBlockedBy } from "@/lib/filters";
 import { countOf } from "@/lib/list-text";
@@ -57,7 +61,6 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
 const selectionLabel = (count: number): string => countOf(count, "item");
 
 const MAX_SKELETON_ROWS = 12;
-const NO_IDS: readonly string[] = [];
 
 /** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: OrderItem[] = [];
@@ -72,15 +75,21 @@ export function OrderDetailItems({
   readonly order: Order | undefined;
   readonly onArrangeItems: (move: OrderItemsMove) => Saving;
 }): ReactNode {
-  const { orderId, selectedOrderIdByCollectionId } = props;
+  const { orderId, selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId } = props;
   const view = useKeptView(newItemsView);
   const [sorting, setSorting] = useState(view.sorting);
   useEffect(() => keepSorting(view, sorting), [view, sorting]);
 
-  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
-    orders.itemIds,
-    orderItemIdsInput(orderId, sorting[0]),
-  );
+  const list = useRead(orders.itemIds, orderItemIdsInput(orderId, sorting[0]));
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyItemId = useEveryId(itemIdsKey(orderId), list, false);
+  useEffect(() => {
+    if (!everyItemId) return;
+    const left = new Set(everyItemId);
+    setSelectedOrderIdByCollectionId((current) =>
+      withoutOrderItems(current, (collectionId) => !left.has(collectionId)),
+    );
+  }, [everyItemId, setSelectedOrderIdByCollectionId]);
   const [sort] = sorting;
   const savedIds = data?.ids ?? NO_IDS;
   const arrangedIds = useWaitingMoves(ORDER_ITEM_MOVES, savedIds);
@@ -98,12 +107,13 @@ export function OrderDetailItems({
   const table = useOrderItemTable({
     ...props,
     data: NO_ROWS,
-    itemIds: ids,
+    itemIds: isLoading ? undefined : ids,
     isArranged: true,
     state: { sorting },
     onSortingChange: setSorting,
   });
   const read = useMemo(() => orderItemRowRead(orderId), [orderId]);
+  const withWaitingEdits = useWaitingItemEdits();
 
   return (
     <section className="flex flex-col gap-3" aria-busy={order === undefined}>
@@ -164,6 +174,7 @@ export function OrderDetailItems({
                   <DataGridOrderedTable
                     ids={ids}
                     read={read}
+                    showRow={withWaitingEdits}
                     heights={view.heights}
                     rowHeight={49}
                     failure={ORDER_ITEM_ROW_FAILED}
@@ -172,7 +183,8 @@ export function OrderDetailItems({
               </ScrollArea>
             </DataGridContainer>
             {isLoading ? null : (
-              <div className="text-sm text-muted-foreground">
+              // Empty, it keeps its line, so clearing the selection at the page's end moves nothing.
+              <div className="min-h-5 text-sm text-muted-foreground">
                 <OrderItemsSelected
                   orderId={orderId}
                   selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}

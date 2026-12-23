@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
+import { useEveryId } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import { useWaitingMoves } from "@/data/manual-order";
 import {
@@ -18,13 +19,14 @@ import {
   orders as ordersResource,
   ordersListInput,
   splitOrdersCommand,
+  ORDER_IDS_KEY,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import type { OrderItemsMove } from "@/data/resources/orders";
 import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
+import { hasActiveFilters, isManual } from "@/lib/filters";
 import { useToday } from "@/hooks/use-today";
-import { isManual } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemChange } from "@/queries/collection";
@@ -41,22 +43,24 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Order the filters match, in the order shown, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
-  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
-    ordersResource.ids,
-    ordersListInput(filters, useToday()),
-  );
+  const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyOrderId = useEveryId(ORDER_IDS_KEY, list, hasActiveFilters(filters));
 
   const ids = data?.ids ?? NO_IDS;
   const arrangedIds = useWaitingMoves(ORDER_MOVES, ids);
 
   return {
     ids: isManual(filters.sort) ? arrangedIds : ids,
+    /** While a new filter's ids load, `ids` still holds the old filter's. */
+    isOfOldFilter: isPlaceholderData,
+    /** The id of every Order there is, when the list was just read whole with no filter on. */
+    everyOrderId,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,
     unpaidCosts: data?.unpaidCosts ?? 0,
     isPending,
-    isPlaceholderData,
     isLoadingError,
     error,
   } as const;

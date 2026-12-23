@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { CellContext } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
-import { usePendingValue } from "@/hooks/use-pending-value";
 
 type PendingCellRender<TRow> = (
   context: CellContext<TRow, unknown>,
@@ -37,7 +36,7 @@ type FieldCell<TRow> = <TField extends keyof TRow>(
   render: (row: TRow, edit: CellEdit<TRow[TField]>) => ReactNode,
 ) => (context: CellContext<TRow, unknown>) => ReactNode;
 
-/** A cell of a row that already holds its unsaved edits, as an Order does. */
+/** A cell that shows its row's value. The row holds its unsaved edits, so the cell keeps no copy. */
 export function editableCell<TRow>(
   withPending: WithPending<TRow>,
   save: SaveField<TRow>,
@@ -49,20 +48,4 @@ export function editableCell<TRow>(
         onSubmit: (value) => save(row.original, field, value),
       }),
     );
-}
-
-/** A cell of a row that holds only what is saved. The cell itself shows its edit until it saves. */
-export function cellHoldingItsEdit<TRow>(
-  withPending: WithPending<TRow>,
-  save: SaveField<TRow>,
-): FieldCell<TRow> {
-  return (field, render) => {
-    const HoldingCell: PendingCellRender<TRow> = ({ row }, isPending) => {
-      const [value, onSubmit] = usePendingValue(row.original[field], (next) =>
-        save(row.original, field, next),
-      );
-      return render({ ...row.original, [field]: value }, { disabled: isPending, onSubmit });
-    };
-    return withPending(HoldingCell);
-  };
 }

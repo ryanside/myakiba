@@ -5,6 +5,7 @@ import { useCollectionPending } from "@/components/collection/collection-pending
 import {
   CategoryLabel,
   MediaCard,
+  TILE_PICTURE_CLASS_NAME,
   MediaCardBody,
   MediaCardImage,
   MediaCardSkeleton,
@@ -22,6 +23,7 @@ import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
@@ -64,6 +66,7 @@ export function CollectionCardGrid({
   readonly locale: string;
   readonly isLoading: boolean;
 }): React.JSX.Element {
+  const withWaitingEdits = useWaitingItemEdits();
   if (isLoading) {
     return (
       <div
@@ -90,10 +93,10 @@ export function CollectionCardGrid({
     <OrderedTiles
       ids={ids}
       read={collection.row}
+      showRow={withWaitingEdits}
       heights={heights}
       tileWidth={cardWidth}
       gap={CARD_GAP}
-      arrangement="lines"
       estimateTileHeight={(width) => (width * 5) / 4 + CARD_TEXT_HEIGHT}
       renderTile={(item, animated) => (
         <CollectionCard
@@ -105,7 +108,7 @@ export function CollectionCardGrid({
           {...handlers}
         />
       )}
-      dropLine={CARD_DROP}
+      dropLines={CARD_DROP}
       skeleton={CARD_SKELETON}
       failure={COLLECTION_ROW_FAILED}
     />
@@ -158,7 +161,7 @@ function CollectionCard({
           <img
             src={item.itemImage}
             alt={item.itemTitle}
-            className="size-full object-cover object-top"
+            className={TILE_PICTURE_CLASS_NAME}
             loading="lazy"
           />
         ) : (

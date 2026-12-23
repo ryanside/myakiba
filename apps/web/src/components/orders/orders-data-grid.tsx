@@ -15,6 +15,7 @@ import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import {
   useFilteredOutCount,
+  useDeselectGone,
   useSelection,
   withoutOrderItems,
   withSelected,
@@ -109,7 +110,7 @@ export default function OrdersDataGrid() {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useOrdersFilters();
-  const { ids, totalCount, isPending, isPlaceholderData } = useOrdersQuery();
+  const { ids, totalCount, isPending, isOfOldFilter, everyOrderId } = useOrdersQuery();
   const withWaitingEdits = useWaitingEdits();
   const view = useKeptView(newOrdersView);
   const {
@@ -160,6 +161,7 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
+  useDeselectGone(selectedOrderIds, everyOrderId, deselectOrders);
   const filteredOutOrderCount = useFilteredOutCount(
     selectedOrderIds,
     { ids, totalCount },
@@ -302,7 +304,7 @@ export default function OrdersDataGrid() {
   const table = useReactTable({
     columns,
     data: NO_ROWS,
-    meta: { matchingIds: ids },
+    meta: { matchingIds: isPending || isOfOldFilter ? undefined : ids },
     getRowId: (row: Order) => row.orderId,
     getRowCanExpand: () => true,
     state: {
@@ -393,7 +395,7 @@ export default function OrdersDataGrid() {
               <div className="w-full space-y-2.5">
                 <ArrangedRows
                   ids={ids}
-                  canMove={dragBlocked === null && !isPlaceholderData}
+                  canMove={dragBlocked === null && !isOfOldFilter}
                   selectedIds={selectedOrderIds}
                   selectionLabel={selectionLabel}
                   onMove={handleMoveOrders}

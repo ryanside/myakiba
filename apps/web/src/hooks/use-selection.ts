@@ -32,6 +32,19 @@ export function useSelection() {
   } as const;
 }
 
+/** Takes rows deleted elsewhere out of the selection. A write of one would fail for all of them. */
+export function useDeselectGone(
+  selectedIds: ReadonlySet<string>,
+  everyId: readonly string[] | undefined,
+  deselect: (ids: Iterable<string>) => void,
+): void {
+  const gone = useMemo(
+    () => (everyId ? selectedIds.difference(new Set(everyId)) : undefined),
+    [everyId, selectedIds],
+  );
+  if (gone?.size) deselect(gone);
+}
+
 /**
  * How many selected rows the page's filters leave out of the list. No filter hides a row past the
  * most a list holds, nor one that a write takes off the list before it saves.

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
@@ -372,6 +373,13 @@ describe("each orders route answers as before", () => {
       items: [...body.head],
       totalCount: 121,
     });
+  });
+
+  test("an item of an Order answers its score as the text the Collection answers", async () => {
+    await db.update(collection).set({ score: "8.0" }).where(eq(collection.id, "c-ordered"));
+
+    const rows = await call("GET", "/order-1/items/rows?ids=c-ordered");
+    expect(rows.body).toMatchObject([{ id: "c-ordered", score: "8.0" }]);
   });
 
   test("item rows, in the order asked, only of the Order's own items", async () => {

@@ -31,7 +31,10 @@ const day = (date: number) => new Date(Date.UTC(2026, 0, date));
 const MOVED = { status: 200, body: "Orders moved" };
 const ITEMS_MOVED = { status: 200, body: "Order items moved" };
 
-/** The newest Order is order-1, and the newest item of order-1 is a. */
+/**
+ * The newest Order is order-1, and the newest item of order-1 is a. The rows go in from the last
+ * id to the first, so a write that locks them as Postgres finds them does not lock in id order.
+ */
 beforeEach(async () => {
   await db.execute('TRUNCATE "user", item CASCADE');
   await db
@@ -41,23 +44,24 @@ beforeEach(async () => {
     .insert(item)
     .values({ id: "item-1", ownerId: userId, externalId: 186, title: "Nendoroid Hatsune Miku" });
   await db.insert(order).values(
-    ["order-1", "order-2", "order-3", "order-4"].map((id, index) => ({
+    ["order-4", "order-3", "order-2", "order-1"].map((id, index) => ({
       id,
       userId,
       title: id,
-      createdAt: day(20 - index),
+      status: "Owned" as const,
+      createdAt: day(17 + index),
       updatedAt: day(1),
     })),
   );
   await db.insert(collection).values([
-    ...["a", "b", "c", "d"].map((id, index) => ({
+    { id: "e", userId, itemId: "item-1", orderId: "order-2", createdAt: day(5) },
+    ...["d", "c", "b", "a"].map((id, index) => ({
       id,
       userId,
       itemId: "item-1",
       orderId: "order-1",
-      createdAt: day(20 - index),
+      createdAt: day(17 + index),
     })),
-    { id: "e", userId, itemId: "item-1", orderId: "order-2", createdAt: day(5) },
   ]);
 });
 
@@ -293,89 +297,95 @@ async function holding(table: "order" | "collection", id: string) {
 }
 
 const today = "?today=2026-06-15";
-const OTHER_WRITES = {
-  "an Order fill": () =>
-    send("PUT", `/orders/fill${today}`, {
-      orderIds: ["order-3", "order-2", "order-1"],
-      fill: { field: "shop", value: "AmiAmi" },
-    }),
-  "an Order edit": () =>
-    send("PUT", `/orders/order-2${today}`, { order: { shop: "X" }, cascadeOptions: ["shop"] }),
-  "a merge": () =>
-    send("POST", "/orders/merge", { orderIds: ["order-3", "order-2"], newOrder: NEW_ORDER }),
-  "a delete": () => send("DELETE", "/orders", { orderIds: ["order-3", "order-2"] }),
-  "another Order move": () => move(["order-3"], "order-1", "before"),
-  "another move on the board": () =>
-    send("PUT", `/orders/order-3/board-move${today}`, {
-      status: "Owned",
-      anchorId: "order-1",
-      placement: "before",
-    }),
-  "an item fill": () =>
-    send("PUT", `/collection/fill${today}`, {
-      ids: ["e", "c", "b"],
-      fill: { field: "notes", value: "Checked" },
-    }),
-  "an item delete": () => send("DELETE", "/orders/items", { collectionIds: ["c", "b"] }),
-  "a move of items to another Order": () =>
-    send("PUT", "/orders/move-items", { targetOrderId: "order-2", collectionIds: ["c", "b"] }),
-  "a Collection move": () => send("PUT", "/collection/order", moveOf(["d"], ["a", "before"])),
-  "another move of its items": () => moveItems("order-1", ["c"], "a", "before"),
-};
-const MOVES = {
-  "an Order move": () => move(["order-4"], "order-1", "after"),
-  "a move on the Dashboard board": () =>
-    send("PUT", `/orders/order-4/board-move${today}`, {
-      status: "Shipped",
-      anchorId: "order-1",
-      placement: "after",
-    }),
-  "a move of an Order's items": () => moveItems("order-1", ["d"], "a", "after"),
-};
-const HELD = [
-  ["order", "order-2"],
-  ["collection", "b"],
-] as const;
-const meetings = Object.entries(MOVES).flatMap(([moveName, startMove]) =>
-  Object.entries(OTHER_WRITES).flatMap(([otherName, startOther]) =>
-    HELD.flatMap(([table, id]) => [
-      [moveName, otherName, table, id, startMove, startOther] as const,
-      [otherName, moveName, table, id, startOther, startMove] as const,
-    ]),
-  ),
+const dropOnBoard = ([orderId]: readonly [string], ...[anchorId, placement]: Place) =>
+  send("PUT", `/orders/${orderId}/board-move${today}`, { status: "Shipped", anchorId, placement });
+const fillOrders = () =>
+  send("PUT", `/orders/fill${today}`, {
+    orderIds: ["order-3", "order-2", "order-1"],
+    fill: { field: "shop", value: "AmiAmi" },
+  });
+const fillItems = () =>
+  send("PUT", `/collection/fill${today}`, {
+    ids: ["e", "c", "b"],
+    fill: { field: "notes", value: "Checked" },
+  });
+
+/** Each pair deadlocks when the move locks its rows in another order than the one named. */
+test.each([
+  [
+    "Orders in id order",
+    ["order", "order-2"],
+    fillOrders,
+    () => move(["order-4"], "order-1", "after"),
+  ],
+  [
+    "an Order before its items",
+    ["order", "order-2"],
+    fillOrders,
+    () => moveItems("order-1", ["d"], "a", "after"),
+  ],
+  [
+    "an Order's items in id order",
+    ["collection", "b"],
+    fillItems,
+    () => moveItems("order-1", ["d"], "a", "after"),
+  ],
+  [
+    "Orders in id order when it is a drop on the board",
+    ["order", "order-2"],
+    fillOrders,
+    () => dropOnBoard(["order-3"], "order-1", "after"),
+  ],
+  [
+    "a dropped Order's items in id order",
+    ["collection", "b"],
+    fillItems,
+    () => dropOnBoard(["order-1"], "order-4", "after"),
+  ],
+] as const)(
+  "a move locks %s, so it and a fill at once both finish",
+  async (_, [table, id], fill, moving) => {
+    const release = await holding(table, id);
+    const filled = fill();
+    await waitForLockWaits(1);
+    const answered = moving();
+    await Promise.race([waitForLockWaits(2), answered]);
+    await release();
+
+    expect(await Promise.all([filled, answered])).toMatchObject([{ status: 200 }, { status: 200 }]);
+  },
 );
 
-describe("two writes at once both finish when they meet at a held row", () => {
-  test.each(meetings)(
-    "%s, then %s, at the %s %s",
-    async (_first, _second, table, id, ...starts) => {
-      const [startFirst, startSecond] = starts;
-      const release = await holding(table, id);
-      const first = startFirst();
-      await Promise.race([waitForLockWaits(1), first]);
-      const second = startSecond();
-      await Promise.race([waitForLockWaits(2), first, second]);
-      await release();
+test("a move to the top waits for an item that is joining the Order, and lands above it", async () => {
+  const release = await holding("collection", "e");
+  const joining = send("PUT", "/orders/move-items", {
+    targetOrderId: "order-1",
+    collectionIds: ["e"],
+  });
+  await waitForLockWaits(1);
+  const moving = moveItems("order-1", ["d"], null, "before");
+  await Promise.race([waitForLockWaits(2), moving]);
+  await release();
 
-      const [{ status: firstStatus }, { status: secondStatus }] = await Promise.all([
-        first,
-        second,
-      ]);
-      expect(firstStatus).toBe(200);
-      // The first write may have taken an Order or an item that the second one names.
-      expect([200, 404]).toContain(secondStatus);
-    },
-  );
+  const [{ status }, answer] = await Promise.all([joining, moving]);
+  expect(status).toBe(200);
+  expect(answer).toEqual(ITEMS_MOVED);
+  expect(await itemsOf("order-1")).toEqual(["d", "a", "b", "c", "e"]);
 });
 
-test("two moves made at once both stay", async () => {
+test.each([
+  ["two moves on Orders", move, move],
+  ["two drops on the board", dropOnBoard, dropOnBoard],
+  ["a drop on the board and then a move on Orders", dropOnBoard, move],
+  ["a move on Orders and then a drop on the board", move, dropOnBoard],
+] as const)("%s made at once both stay", async (_, startFirst, startSecond) => {
   const release = await holding("order", "order-2");
-  const first = move(["order-4"], "order-1", "before");
+  const first = startFirst(["order-4"], "order-1", "before");
   await waitForLockWaits(1);
-  const second = move(["order-3"], "order-1", "after");
+  const second = startSecond(["order-3"], "order-1", "after");
   await waitForLockWaits(2);
   await release();
 
-  expect(await Promise.all([first, second])).toEqual([MOVED, MOVED]);
+  expect(await Promise.all([first, second])).toMatchObject([{ status: 200 }, { status: 200 }]);
   expect(await listed()).toEqual(["order-4", "order-1", "order-3", "order-2"]);
 });

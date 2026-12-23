@@ -16,12 +16,12 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
 import type { OrderTileHandlers } from "@/components/orders/orders-card-grid";
 import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
-import { OrderedTiles } from "@/components/ordered-tiles";
+import { MasonryTiles, OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
 const TILE_GAP = { x: 8, y: 8 } as const;
 const SQUARE_SKELETON = <MediaGallerySkeleton />;
-const MASONRY_SKELETON = <Skeleton className="mb-2 h-48 w-full break-inside-avoid rounded-lg" />;
+const MASONRY_SKELETON = <Skeleton className="size-full rounded-lg" />;
 
 /** Every matching Order as a tile. Only the tiles near the window mount. */
 export function OrdersGalleryGrid({
@@ -76,15 +76,15 @@ export function OrdersGalleryGrid({
   }
 
   const masonry = galleryLayout === "masonry";
+  const Tiles = masonry ? MasonryTiles : OrderedTiles;
   return (
-    <OrderedTiles
+    <Tiles
       ids={ids}
       read={orders.row}
       showRow={withWaitingEdits}
       heights={heights}
       tileWidth={tileSize}
       gap={TILE_GAP}
-      arrangement={masonry ? "masonry" : "lines"}
       estimateTileHeight={(width) => width}
       renderTile={(order, animated) => (
         <OrderGalleryTile
@@ -96,7 +96,7 @@ export function OrdersGalleryGrid({
           {...handlers}
         />
       )}
-      dropLine={masonry ? undefined : GALLERY_DROP}
+      dropLines={GALLERY_DROP}
       skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
       failure={ORDER_ROW_FAILED}
     />
@@ -124,13 +124,7 @@ function OrderGalleryTile({
   const imageCount = order.images.length;
 
   return (
-    <MediaGalleryTile
-      selected={selected}
-      className={cn(
-        animated && "animate-data-in",
-        galleryLayout === "masonry" && "mb-2 break-inside-avoid",
-      )}
-    >
+    <MediaGalleryTile selected={selected} className={cn(animated && "animate-data-in")}>
       <OrderControls
         order={order}
         itemSize={tileSize}
@@ -160,10 +154,11 @@ function OrderGalleryTile({
           fallbackIcon={
             <HugeiconsIcon icon={PackageIcon} className="size-10 text-muted-foreground/40" />
           }
-          className="size-full"
+          className={galleryLayout === "masonry" ? "size-full" : "absolute inset-0"}
           layout={galleryLayout === "masonry" ? "masonry" : "fixed"}
           decorative
-          loading="lazy"
+          // A masonry tile mounts just before it is needed, and a late picture moves the tiles below.
+          loading={galleryLayout === "masonry" ? "eager" : "lazy"}
         />
       </MediaGalleryLink>
     </MediaGalleryTile>

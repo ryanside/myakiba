@@ -1,4 +1,9 @@
-import { useFilteredOutCount, useSelection, withSelected } from "@/hooks/use-selection";
+import {
+  useDeselectGone,
+  useFilteredOutCount,
+  useSelection,
+  withSelected,
+} from "@/hooks/use-selection";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Saving } from "@/data/client";
 import type {
@@ -41,6 +46,7 @@ import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { withNewColumns } from "@/lib/column-order";
 import { dragBlockedBy, isManual } from "@/lib/filters";
 import { countOf, listSummary } from "@/lib/list-text";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { useKeptView } from "@/hooks/use-kept-view";
 import { RowHeights } from "@/hooks/use-window-rows";
@@ -88,8 +94,9 @@ export const CollectionDataGrid = () => {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useCollectionFilters();
-  const { ids, totalCount, isPending, isPlaceholderData } = useCollectionQuery();
+  const { ids, totalCount, isPending, isOfOldFilter, everyItemId } = useCollectionQuery();
   const { heights } = useKeptView(newCollectionView);
+  const withWaitingEdits = useWaitingItemEdits();
   const {
     handleEditCollectionItem,
     handleDeleteCollectionItems,
@@ -128,6 +135,7 @@ export const CollectionDataGrid = () => {
     selectedIds: selectedCollectionIds,
     deselect: deselectCollectionItems,
   } = useSelection();
+  useDeselectGone(selectedCollectionIds, everyItemId, deselectCollectionItems);
   const filteredOutCount = useFilteredOutCount(
     selectedCollectionIds,
     { ids, totalCount },
@@ -219,7 +227,7 @@ export const CollectionDataGrid = () => {
   const table = useReactTable({
     columns,
     data: NO_ROWS,
-    meta: { matchingIds: ids },
+    meta: { matchingIds: isPending || isOfOldFilter ? undefined : ids },
     getRowId: (row: CollectionItem) => row.id,
     state: {
       sorting,
@@ -300,7 +308,7 @@ export const CollectionDataGrid = () => {
           <div className="w-full space-y-2.5">
             <ArrangedRows
               ids={ids}
-              canMove={dragBlocked === null && !isPlaceholderData}
+              canMove={dragBlocked === null && !isOfOldFilter}
               selectedIds={selectedCollectionIds}
               selectionLabel={selectionLabel}
               onMove={handleMoveCollectionItems}
@@ -313,6 +321,7 @@ export const CollectionDataGrid = () => {
                         <DataGridOrderedTable
                           ids={ids}
                           read={collection.row}
+                          showRow={withWaitingEdits}
                           heights={heights}
                           rowHeight={viewMode === "compact" ? 49 : 57}
                           failure={COLLECTION_ROW_FAILED}

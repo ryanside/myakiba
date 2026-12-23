@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
@@ -14,6 +14,7 @@ import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
+import { frame } from "../../test/kanban-drag";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 setDefaultTimeout(20_000);
@@ -80,9 +81,16 @@ function moved<Row>(rows: readonly Row[], idOf: (row: Row) => string, move: Posi
   return (move.placement === "before" ? ends : ends.toReversed()).flat();
 }
 
-/** Three rows on every page, in the order of the last saved move to an end. */
-function fakeServer() {
-  let orders = TITLES.map((title, index) => ({ ...baseOrder, orderId: `od-${index + 1}`, title }));
+/** An edit of one Collection Item. */
+const ITEM_PATH = /^\/api\/collection\/co-\d+$/u;
+
+/** Three rows on every page, in the order of the last saved move to an end. More Orders follow them when a test asks. */
+function fakeServer(orderCount: number) {
+  let orders = Array.from({ length: orderCount }, (_, index) => ({
+    ...baseOrder,
+    orderId: `od-${index + 1}`,
+    title: TITLES[index] ?? `Order ${index + 1}`,
+  }));
   let items = TITLES.map((itemTitle, index) =>
     collectionItem({ id: `co-${index + 1}`, itemTitle }),
   );
@@ -93,6 +101,15 @@ function fakeServer() {
   }[] = [];
   const reads: string[] = [];
   let listsAnswer: Promise<unknown> = Promise.resolve();
+  const answerRead = (url: URL): Response => {
+    if (url.pathname.includes("/lists/targets")) return Response.json({ lists: [] });
+    if (url.pathname.endsWith("/item-releases")) return Response.json([]);
+    if (url.pathname.startsWith("/api/collection")) return answerCollection(url, items);
+    if (readsOrderItems(url)) return answerOrderItems(url, items);
+    if (url.pathname === "/api/orders/od-1")
+      return Response.json({ ...baseOrder, orderId: "od-1", title: "An Order", itemCount: 3 });
+    return answerOrders(url, orders);
+  };
 
   stubFetch(async (request) => {
     const url = new URL(request.url);
@@ -106,6 +123,10 @@ function fakeServer() {
             act(async () => {
               if (status === 200 && url.pathname === ORDERS.move)
                 orders = moved(orders, ({ orderId }) => orderId, move);
+              else if (status === 200 && ITEM_PATH.test(url.pathname))
+                items = items.map((item) =>
+                  url.pathname.endsWith(`/${item.id}`) ? { ...item, ...move } : item,
+                );
               else if (status === 200) items = moved(items, ({ id }) => id, move);
               resolve(new Response("The server refused the move", { status }));
               await Bun.sleep(20);
@@ -114,28 +135,28 @@ function fakeServer() {
       });
     }
     reads.push(`${url.pathname}${url.search}`);
-    if (url.pathname.endsWith("/ids")) await listsAnswer;
-    if (url.pathname.includes("/lists/targets")) return Response.json({ lists: [] });
-    if (url.pathname.endsWith("/item-releases")) return Response.json([]);
-    if (url.pathname.startsWith("/api/collection")) return answerCollection(url, items);
-    if (readsOrderItems(url)) return answerOrderItems(url, items);
-    if (url.pathname === "/api/orders/od-1")
-      return Response.json({ ...baseOrder, orderId: "od-1", title: "An Order", itemCount: 3 });
-    return answerOrders(url, orders);
+    const answer = answerRead(url);
+    if (/\/(?:ids|items)$/u.test(url.pathname)) await listsAnswer;
+    return answer;
   });
-  /** Keeps every list read waiting until the returned function runs. */
+  /** Keeps the answer of every list read, made when the read arrives, until the returned function runs. */
   const holdLists = () => {
     const { promise, resolve } = Promise.withResolvers();
     listsAnswer = promise;
     return () => resolve();
   };
-  return { moves, reads, holdLists };
+  /** A move that another tab saves. */
+  const moveElsewhere = (move: PositionOrderInput) => {
+    orders = moved(orders, ({ orderId }) => orderId, move);
+    items = moved(items, ({ id }) => id, move);
+  };
+  return { moves, reads, holdLists, moveElsewhere };
 }
 
-async function open(url: string) {
+async function open(url: string, orderCount = TITLES.length) {
   const user = userEvent.setup({ delay: null });
-  const server = fakeServer();
-  const { currentUrl } = await renderAppRoute(url, PAGES, queryClient);
+  const server = fakeServer(orderCount);
+  const { currentUrl, goTo } = await renderAppRoute(url, PAGES, queryClient);
   await screen.findByText("Beta");
   /** The titles of the rows, from the top, read from the box each row is selected with. */
   const shown = () =>
@@ -146,6 +167,7 @@ async function open(url: string) {
     server,
     user,
     currentUrl,
+    goTo,
     shown,
     handles: () =>
       screen
@@ -263,6 +285,172 @@ describe.each(EVERY_PAGE)("%s", (_name, page) => {
     await list.server.moves[0]?.answer();
     expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
   });
+
+  test("reads the list again once a move is saved, and shows what another tab moved", async () => {
+    const list = await open(page.url);
+    await list.openRowMenu("Alpha");
+    await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+    await waitFor(() => expect(list.server.moves).toHaveLength(1));
+    list.server.moveElsewhere({ movedIds: ["od-3", "co-3"], anchorId: null, placement: "before" });
+    await list.server.moves[0]?.answer();
+    await waitFor(() => expect(list.shown()).toEqual(["Gamma", "Beta", "Alpha"]));
+  });
+});
+
+test("a search first read while a move saves shows the move, and the one that waits behind it", async () => {
+  const list = await open("/orders");
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await list.openRowMenu("Gamma");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to top" }));
+  const answerLists = list.server.holdLists();
+  const searches = () => list.server.reads.filter((read) => /\/ids\?.*search=a/u.test(read));
+  await list.user.type(screen.getByLabelText("Search Orders"), "a");
+  await waitFor(() => expect(searches()).toHaveLength(1));
+
+  await list.server.moves[0]?.answer();
+  await act(async () => answerLists());
+  await frame();
+  expect(list.shown()).toEqual(["Gamma", "Beta", "Alpha"]);
+  expect(searches()).toHaveLength(2);
+
+  await waitFor(() => expect(list.server.moves).toHaveLength(2));
+  await list.server.moves[1]?.answer();
+  expect(list.shown()).toEqual(["Gamma", "Beta", "Alpha"]);
+});
+
+test("an Order first expanded while a move of its items saves shows the move", async () => {
+  const list = await open("/orders_/od-1");
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  await act(async () => list.goTo("/orders"));
+  const [expand] = await screen.findAllByRole("button", { name: "Expand row" });
+  if (!expand) throw new Error("No Order can expand");
+  const answerLists = list.server.holdLists();
+  await list.user.click(expand);
+  await waitFor(() => expect(list.server.reads.at(-1)).toContain("/api/orders/od-1/items?"));
+
+  await list.server.moves[0]?.answer();
+  await act(async () => answerLists());
+  const items = () =>
+    [...document.querySelectorAll<HTMLElement>('tr[data-row^="co-"]')].map(
+      (row) => row.dataset["row"],
+    );
+  await waitFor(() => expect(items()).toEqual(["co-2", "co-3", "co-1"]));
+});
+
+describe.each([
+  [COLLECTION.name, COLLECTION],
+  [ORDER_PAGE.name, ORDER_PAGE],
+] as const)("on %s, an item's new price and its move that save at once", (_name, page) => {
+  test.each([
+    ["price", 0, 1],
+    ["move", 1, 0],
+  ] as const)("both show when the %s saves first", async (_first, first, second) => {
+    const list = await open(page.url);
+    const alpha = () => within(screen.getByText("Alpha").closest("tr") ?? document.body);
+    const expectBoth = () => {
+      expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
+      expect(alpha().getByRole("button", { name: "$12.50, edit Price" })).toBeTruthy();
+    };
+    await list.user.click(alpha().getByRole("button", { name: "Empty, edit Price" }));
+    await list.user.keyboard("{Control>}a{/Control}12.50{Enter}");
+    await waitFor(() => expect(list.server.moves).toHaveLength(1));
+    await list.openRowMenu("Alpha");
+    await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+    await waitFor(() => expect(list.server.moves).toHaveLength(2));
+    expectBoth();
+    await act(() => queryClient.refetchQueries({ type: "active" }));
+    expectBoth();
+
+    await list.server.moves[first]?.answer();
+    expectBoth();
+    await list.server.moves[second]?.answer();
+    expectBoth();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expectBoth();
+  });
+});
+
+describe("dragging a selected Order with the keyboard", () => {
+  const ROW_HEIGHT = 40;
+  let layout: ReturnType<typeof spyOn>;
+  beforeEach(() => {
+    layout = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function getBoundingClientRect(this: HTMLElement) {
+        const row = this.closest<HTMLElement>("tbody[data-index]");
+        if (row) return new DOMRect(0, Number(row.dataset["index"]) * ROW_HEIGHT, 900, ROW_HEIGHT);
+        // dnd-kit lays what is in hand over the row it left, inside the page's one fixed box.
+        const box = this.parentElement?.style;
+        if (box?.position !== "fixed") return new DOMRect();
+        const [, y = "0"] = /translate3d\([^,]+, (-?[\d.]+)px/u.exec(box.transform) ?? [];
+        return new DOMRect(0, Number.parseFloat(box.top) + Number(y), 900, ROW_HEIGHT);
+      },
+    );
+  });
+  afterEach(() => layout.mockRestore());
+
+  const select = (list: Awaited<ReturnType<typeof open>>, title: string) => {
+    const row = screen.getByText(title).closest("tr");
+    if (!row) throw new Error(`No row holds ${title}`);
+    return list.user.click(within(row).getByRole("checkbox", { name: /select/i }));
+  };
+  const press = async (title: string, ...codes: readonly string[]) => {
+    const handle = screen.getByRole("button", { name: `Reorder ${title}` });
+    await act(async () => handle.focus());
+    for (const code of codes) {
+      fireEvent.keyDown(handle, { code, key: code === "Space" ? " " : code });
+      await frame();
+    }
+  };
+
+  test("brings the whole selection, in the order it is listed", async () => {
+    const list = await open("/orders");
+    await select(list, "Beta");
+    await select(list, "Alpha");
+    await press("Beta", "Space", "ArrowDown", "Space");
+    await waitFor(() => expect(list.server.moves).toHaveLength(1));
+    expect(list.server.moves[0]?.move).toEqual({
+      movedIds: ["od-1", "od-2"],
+      anchorId: "od-3",
+      placement: "after",
+    });
+    expect(list.shown()).toEqual(["Gamma", "Alpha", "Beta"]);
+  });
+
+  test("moves nothing when it lands on another selected Order", async () => {
+    const list = await open("/orders");
+    await select(list, "Alpha");
+    await select(list, "Beta");
+    await press("Alpha", "Space", "ArrowDown", "Space");
+    expect(list.server.moves).toEqual([]);
+    expect(list.shown()).toEqual(TITLES);
+  });
+
+  test("stops at Escape and keeps the selection, which the next Escape clears", async () => {
+    const list = await open("/orders");
+    await select(list, "Alpha");
+    await screen.findByText("1 order selected");
+    await press("Alpha", "Space", "ArrowDown", "Escape");
+    expect(list.server.moves).toEqual([]);
+    expect(screen.getByText("1 order selected")).toBeTruthy();
+    await press("Alpha", "Escape");
+    await waitFor(() => expect(screen.queryByText("1 order selected")).toBeNull());
+  });
+
+  test.each([
+    [5000, 1],
+    [5001, 0],
+  ])("a drop of %d Orders sends %d moves", async (selected, sent) => {
+    const list = await open("/orders", selected + 1);
+    await list.user.click(screen.getByRole("checkbox", { name: "Select all" }));
+    await select(list, "Alpha");
+    await press("Beta", "Space", "ArrowUp", "Space");
+    expect(list.server.moves.map(({ move }) => move.movedIds.length)).toEqual(
+      sent === 1 ? [selected] : [],
+    );
+  });
 });
 
 test.each([
@@ -300,6 +488,21 @@ test.each([ORDERS, COLLECTION])(
     expect(screen.getByText(/switch to Square\.$/)).toBeTruthy();
   },
 );
+
+test("a saved move does not pass for a newer read of the list", async () => {
+  const list = await open("/orders");
+  const readAt = () => queryClient.getQueryState(["orders", "ids", {}])?.dataUpdatedAt;
+  const lastRead = readAt();
+  expect(lastRead).toBeNumber();
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  const answerLists = list.server.holdLists();
+  await list.server.moves[0]?.answer();
+  expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
+  expect(readAt()).toBe(lastRead);
+  await act(async () => answerLists());
+});
 
 test("clearing a sort from its column header returns to Manual Order", async () => {
   const list = await open("/orders?sort=title&order=asc");

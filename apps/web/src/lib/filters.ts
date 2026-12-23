@@ -7,7 +7,7 @@ type ListFilters = CollectionFilters | OrderFilters | Partial<OrderItemIdsQuery>
 export const isManual = (sort: ListFilters["sort"]): sort is "manual" | undefined =>
   sort === undefined || sort === "manual";
 
-function hasActiveFilters({ sort: _sort, order: _order, ...filters }: ListFilters): boolean {
+export function hasActiveFilters({ sort: _sort, order: _order, ...filters }: ListFilters): boolean {
   return Object.values(filters).some((value) =>
     Array.isArray(value) ? value.length > 0 : value !== undefined,
   );

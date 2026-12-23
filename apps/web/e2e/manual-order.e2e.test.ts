@@ -51,15 +51,22 @@ const ORDER_PAGE: List = {
 const handle = (page: Page, title: string) =>
   page.getByRole("button", { name: `Reorder ${title}`, exact: true });
 
-async function open(browser: Browser, { path, view, title }: List, width = 1280): Promise<Page> {
+async function open(
+  browser: Browser,
+  { path, view, title }: List,
+  { width = 1280, tileWidth = 160 } = {},
+): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: width < 500 });
   page.setDefaultTimeout(10_000);
-  await page.addInitScript((mode) => {
-    for (const list of ["orders", "collection"]) {
-      localStorage.setItem(`${list}:viewMode`, JSON.stringify(mode));
-      localStorage.setItem(`${list}:cardWidth`, "160");
-    }
-  }, view);
+  await page.addInitScript(
+    ([mode, cardWidth]) => {
+      for (const list of ["orders", "collection"]) {
+        localStorage.setItem(`${list}:viewMode`, JSON.stringify(mode));
+        localStorage.setItem(`${list}:cardWidth`, String(cardWidth));
+      }
+    },
+    [view, tileWidth] as const,
+  );
   await page.goto(`${server.href}${path}`);
   await handle(page, title).waitFor();
   return page;
@@ -105,6 +112,36 @@ async function rowInView(page: Page, x: number) {
   }
   throw new Error("No row is in view");
 }
+
+/** How wide a row's title can get before it is cut, in px. */
+const roomForTitle = (page: Page, { id, title }: List): Promise<number> =>
+  page
+    .locator(`tr[data-row="${id}"]`)
+    .getByText(title, { exact: true })
+    .evaluate((element) => {
+      element.textContent = "A long title ".repeat(50);
+      return element.clientWidth;
+    });
+
+/** The texts of a row that a box cuts off with no ellipsis, except those only a screen reader reads. */
+const cutLabels = (page: Page, id: string): Promise<readonly string[]> =>
+  page.locator(`tr[data-row="${id}"]`).evaluate((row) => {
+    const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const cut: string[] = [];
+    while (texts.nextNode()) {
+      const text = document.createRange();
+      text.selectNodeContents(texts.currentNode);
+      const { right } = text.getBoundingClientRect();
+      for (let box = texts.currentNode.parentElement; box && box !== row; box = box.parentElement) {
+        const { overflowX, textOverflow } = getComputedStyle(box);
+        if (textOverflow === "ellipsis" || box.clientWidth <= 1) break;
+        if (overflowX === "visible" || right <= box.getBoundingClientRect().right + 1) continue;
+        cut.push(text.toString());
+        break;
+      }
+    }
+    return cut;
+  });
 
 /** The ids of the rows in the page, from the top. */
 const shownIds = (page: Page): Promise<readonly string[]> =>
@@ -176,6 +213,93 @@ describe.each<[string, BrowserType]>([
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
     await page.mouse.up();
     await expectMovedTo(page, list, anchor.id);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+    await page.close();
+  });
+
+  test.each<[string, List]>([
+    ["the Orders table", ordersIn("table")],
+    ["the Collection gallery", collectionIn("gallery")],
+    ["an Order's own page", ORDER_PAGE],
+  ])("a drag while a reload loads %s scrolls on from where it is", async (_place, list) => {
+    const page = await open(browser, list);
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await page.waitForTimeout(300);
+    await page.addInitScript(() => {
+      window.latency = 400;
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.scrollY > 2500);
+    const inView = await page.waitForFunction(() => {
+      for (const button of document.querySelectorAll('button[aria-label^="Reorder "]')) {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        if (y > 150 && y < 650) return { x: x + width / 2, y: y + height / 2 };
+      }
+      return null;
+    });
+    const start = await inView.jsonValue();
+    if (!start) throw new Error("No handle is in view");
+    const from = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, start.y + 20, { steps: 4 });
+    await page.mouse.move(start.x, 795, { steps: 10 });
+    let last = from;
+    while (last < from + 1500) {
+      await page.waitForTimeout(50);
+      const now = await page.evaluate(() => window.scrollY);
+      expect(now).toBeGreaterThanOrEqual(last);
+      last = now;
+    }
+    await page.mouse.move(start.x, 400, { steps: 4 });
+    await page.waitForTimeout(900);
+    const scrolledTo = await page.evaluate(() => window.scrollY);
+    expect(scrolledTo).toBeGreaterThanOrEqual(last);
+    await page.mouse.up();
+    await moveSaved(page, list);
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+    await page.close();
+  });
+
+  test.each<[string, List]>([
+    ["Orders cards", ordersIn("grid")],
+    ["the Orders gallery", ordersIn("gallery")],
+    ["Collection cards", collectionIn("grid")],
+    ["the Collection gallery", collectionIn("gallery")],
+  ])("in one column of %s the drop line lies between the two tiles", async (_place, list) => {
+    const page = await open(browser, list, { width: 360, tileWidth: 280 });
+    // Every tile of the drag is away from the window's edges, so the page does not scroll.
+    await page.setViewportSize({ width: 360, height: 2400 });
+    const tiles = () =>
+      page.locator("[data-tile]").evaluateAll((elements) =>
+        elements.slice(0, 3).map((element) => {
+          const { top, bottom, width } = element.getBoundingClientRect();
+          return { top, bottom, width };
+        }),
+      );
+    for (const [from, over, above] of [
+      [0, 1, 1],
+      [2, 1, 0],
+    ] as const) {
+      const { x, y } = await centreOf(page, list.title.replace("0000", `000${from}`));
+      const before = await tiles();
+      const target = before[over];
+      if (!target) throw new Error("The tile to drop on is not shown");
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, (target.top + target.bottom) / 2, { steps: 6 });
+      const indicator = page.locator("[data-tile] > [aria-hidden].bg-primary");
+      await indicator.waitFor();
+      const line = await indicator.boundingBox();
+      const shown = await tiles();
+      const [upper, lower] = [shown[above], shown[above + 1]];
+      if (!line || !upper || !lower) throw new Error("The line or a tile beside it is not shown");
+      expect(line.width).toBeGreaterThan(upper.width / 2);
+      expect(line.y + line.height / 2).toBeCloseTo((upper.bottom + lower.top) / 2, 0);
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+    }
     await page.close();
   });
 
@@ -202,6 +326,31 @@ describe.each<[string, BrowserType]>([
     expect(place.y).toBeLessThan(800);
     await page.close();
   });
+
+  test.each<[string, List, number]>([
+    ["Orders", ordersIn("table"), 108],
+    ["Collection", collectionIn("table"), 196],
+    ["an Order's items", ORDER_PAGE, 271],
+  ])(
+    "%s keeps the room titles had without handles, the row menu in view and every label whole in a 992 px table",
+    async (_list, list, titleRoom) => {
+      const page = await open(browser, list);
+      const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
+      // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
+      await table.evaluate((element) => {
+        element.style.width = "992px";
+      });
+      const row = page.locator(`tr[data-row="${list.id}"]`);
+      const menu = await row.getByRole("button", { name: "Open menu" }).boundingBox();
+      const box = await table.boundingBox();
+      if (!menu || !box) throw new Error("The row has no menu");
+      expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(await cutLabels(page, "head")).toEqual([]);
+      expect(await cutLabels(page, list.id)).toEqual([]);
+      expect(await roomForTitle(page, list)).toBeGreaterThanOrEqual(titleRoom);
+      await page.close();
+    },
+  );
 
   test("a selected row brings the whole selection, which stays selected", async () => {
     const list = ordersIn("table");
@@ -257,7 +406,7 @@ describe("by touch in Chromium", () => {
 
   test("a swipe that starts on a handle scrolls, and a touch that holds drags past the first screen", async () => {
     const list = ordersIn("grid");
-    const page = await open(browser, list, 360);
+    const page = await open(browser, list, { width: 360 });
     const session = await page.context().newCDPSession(page);
     const swiped = await centreOf(page, "Order 0002");
     await touch(session, "touchStart", swiped.x, swiped.y);

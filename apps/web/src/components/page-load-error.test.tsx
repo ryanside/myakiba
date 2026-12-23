@@ -23,6 +23,7 @@ await mock.module("@tanstack/react-router", () => ({
     latestLocation: { href: "/", state: {} },
     subscribe: () => () => {},
   }),
+  useElementScrollRestoration: () => {},
   useLocation: <T,>(options?: { select?: (location: { href: string }) => T }) =>
     options?.select ? options.select({ href: "/" }) : { href: "/" },
   Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
