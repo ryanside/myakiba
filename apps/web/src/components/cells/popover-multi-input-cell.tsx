@@ -47,12 +47,18 @@ export function PopoverMultiInputCell({
   title = "Cost Breakdown",
   description,
 }: PopoverMultiInputCellProps): React.JSX.Element {
+  const [isOpen, setIsOpen] = useState(false);
   // The amounts as they were when the popover opened. The live ones change as other edits save.
-  const [opening, setOpening] = useState<readonly PopoverInput[] | null>(null);
+  const [opening, setOpening] = useState({ count: 0, inputs });
   const formattedTotal = formatCurrencyFromMinorUnits(totalAmount, currency, locale);
 
+  const handleOpenChange = (open: boolean) => {
+    if (open) setOpening(({ count }) => ({ count: count + 1, inputs }));
+    setIsOpen(open);
+  };
+
   return (
-    <Popover open={opening !== null} onOpenChange={(open) => setOpening(open ? inputs : null)}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
           <Button
@@ -64,22 +70,24 @@ export function PopoverMultiInputCell({
           </Button>
         }
       />
-      {opening && (
-        <PopoverMultiInputCellContent
-          inputs={opening}
+      <PopoverContent className="w-72 p-0" align="start">
+        <PopoverMultiInputForm
+          // A new form each time, even when it opens again before the last one has faded out.
+          key={opening.count}
+          inputs={opening.inputs}
           currency={currency}
           locale={locale}
           onSubmit={onSubmit}
           title={title}
           description={description}
-          close={() => setOpening(null)}
+          close={() => setIsOpen(false)}
         />
-      )}
+      </PopoverContent>
     </Popover>
   );
 }
 
-function PopoverMultiInputCellContent({
+function PopoverMultiInputForm({
   inputs,
   currency,
   locale,
@@ -112,54 +120,49 @@ function PopoverMultiInputCellContent({
   });
 
   return (
-    <PopoverContent className="w-72 p-0" align="start">
-      <form onSubmit={formSubmitHandler(form)}>
-        <PopoverHeader className="px-3 pt-3 pb-2">
-          <PopoverTitle className="text-xs">{title}</PopoverTitle>
-          {description && <p className="text-[11px] text-muted-foreground">{description}</p>}
-        </PopoverHeader>
+    <form onSubmit={formSubmitHandler(form)}>
+      <PopoverHeader className="px-3 pt-3 pb-2">
+        <PopoverTitle className="text-xs">{title}</PopoverTitle>
+        {description && <p className="text-[11px] text-muted-foreground">{description}</p>}
+      </PopoverHeader>
 
-        <div className="flex flex-col gap-2 px-3 pb-3">
-          {inputs.map((input, index) => (
-            <form.Field key={input.name} name={input.name} validators={{ onChange: moneyInput }}>
-              {(field) => (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-1">
-                  <Label htmlFor={input.name} className="truncate text-xs text-muted-foreground">
-                    {input.title}
-                  </Label>
-                  <MaskInput
-                    ref={index === 0 ? firstInputRef : undefined}
-                    id={input.name}
-                    name={input.name}
-                    mask={input.type}
-                    currency={currency}
-                    locale={locale}
-                    value={field.state.value}
-                    invalid={!field.state.meta.isValid}
-                    onValueChange={(_, unmasked) => field.handleChange(unmasked)}
-                    className="h-7 text-xs"
-                  />
-                  <FieldError
-                    className="col-start-2 text-[11px]"
-                    errors={field.state.meta.errors}
-                  />
-                </div>
-              )}
-            </form.Field>
-          ))}
-        </div>
+      <div className="flex flex-col gap-2 px-3 pb-3">
+        {inputs.map((input, index) => (
+          <form.Field key={input.name} name={input.name} validators={{ onChange: moneyInput }}>
+            {(field) => (
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-1">
+                <Label htmlFor={input.name} className="truncate text-xs text-muted-foreground">
+                  {input.title}
+                </Label>
+                <MaskInput
+                  ref={index === 0 ? firstInputRef : undefined}
+                  id={input.name}
+                  name={input.name}
+                  mask={input.type}
+                  currency={currency}
+                  locale={locale}
+                  value={field.state.value}
+                  invalid={!field.state.meta.isValid}
+                  onValueChange={(_, unmasked) => field.handleChange(unmasked)}
+                  className="h-7 text-xs"
+                />
+                <FieldError className="col-start-2 text-[11px]" errors={field.state.meta.errors} />
+              </div>
+            )}
+          </form.Field>
+        ))}
+      </div>
 
-        <Separator />
+      <Separator />
 
-        <div className="flex justify-end gap-1.5 px-3 py-2">
-          <Button type="button" variant="ghost" size="xs" onClick={close}>
-            Cancel
-          </Button>
-          <Button type="submit" size="xs">
-            Save
-          </Button>
-        </div>
-      </form>
-    </PopoverContent>
+      <div className="flex justify-end gap-1.5 px-3 py-2">
+        <Button type="button" variant="ghost" size="xs" onClick={close}>
+          Cancel
+        </Button>
+        <Button type="submit" size="xs">
+          Save
+        </Button>
+      </div>
+    </form>
   );
 }

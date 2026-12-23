@@ -181,6 +181,28 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
+  test("an open popover and the fee typed in it survive a long scroll", async () => {
+    const page = await openOrders(browser);
+    await scrollTo(page, 40_000);
+    const { row } = await rowInView(page);
+    const total = row.getByRole("button", { name: /^\$/u });
+    const before = await total.textContent();
+    const withFee = Number(before?.slice(1)) + 2.34;
+    await total.click();
+    const shipping = page.getByRole("textbox", { name: "Shipping" });
+    await shipping.fill("12.34");
+
+    await scrollTo(page, 5000);
+    expect(await shipping.inputValue()).toBe("$12.34");
+    await scrollTo(page, 40_000);
+    expect(await shipping.evaluate((element) => element === document.activeElement)).toBe(true);
+    await shipping.press("Enter");
+    await shipping.waitFor({ state: "detached" });
+    // Its shipping was $10.00.
+    expect(await total.textContent()).toBe(`$${withFee.toFixed(2)}`);
+    await page.close();
+  });
+
   test("Back finds the same row at the same place, still expanded, without a request", async () => {
     const page = await openOrders(browser);
     await scrollTo(page, 40_000);

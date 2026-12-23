@@ -61,17 +61,15 @@ export function PopoverDatePickerCell({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
-      {isOpen && (
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={dateValue}
-            onSelect={handleSelect}
-            defaultMonth={dateValue ?? new Date()}
-            captionLayout="dropdown"
-          />
-        </PopoverContent>
-      )}
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={dateValue}
+          onSelect={handleSelect}
+          defaultMonth={dateValue ?? new Date()}
+          captionLayout="dropdown"
+        />
+      </PopoverContent>
     </Popover>
   );
 }

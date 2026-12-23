@@ -6958,7 +6958,9 @@
         "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds",
         "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back",
         "a Paid click shows everywhere at once, and a second click undoes it"
-      ]
+      ],
+      "testAt": "e870503ec55caecb7a63af0c19ef09fad3b39cce",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e870503ec, the last commit before it."
     },
     {
       "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
@@ -6996,11 +6998,32 @@
       ]
     },
     {
+      "fix": "8b12141e96812cfd7e86b865c5e28a356ab15a65",
+      "bug": "After a date, release date, rating or fees popover was opened and closed, Tab from the control before the cell and Shift+Tab from the one after it bounced back until a reload.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "Tab and Shift+Tab walk past a date cell that was opened and closed",
+        "Tab and Shift+Tab walk past a release date cell that was opened and closed",
+        "Tab and Shift+Tab walk past a rating cell that was opened and closed",
+        "Tab and Shift+Tab walk past a fees cell that was opened and closed"
+      ]
+    },
+    {
       "fix": "4cf086da21e239046dc9232c408feae92b7eb9b4",
       "bug": "A fee saved while the filter changed went back to its old amount, in the table and in the Edit Order sheet, until the new list answered.",
       "test": "apps/web/src/components/order-edits.test.tsx",
       "fixed": [
         "a list filtered while a fee saves shows the right fee before the new list answers, when the save succeeds"
+      ],
+      "testAt": "e870503ec55caecb7a63af0c19ef09fad3b39cce",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e870503ec, the last commit before it."
+    },
+    {
+      "fix": "44edd853427d4cd8415435474c9e9c2d43a485c7",
+      "bug": "An Order Item write that failed put its Order back as it was before the write, so a fee saved meanwhile went back to its old amount until the refetch.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > an Order Item write that fails leaves the fee saved meanwhile in the row"
       ]
     },
     {

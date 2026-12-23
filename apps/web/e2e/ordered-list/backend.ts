@@ -96,6 +96,7 @@ function answer(url: URL, change: Partial<Order> | undefined): Response {
     return Response.json({ items, totalCount: items.length });
   }
   if (order && change) {
+    order.total += (change.shippingFee ?? order.shippingFee) - order.shippingFee;
     Object.assign(order, change);
     return new Response("Order updated successfully");
   }
