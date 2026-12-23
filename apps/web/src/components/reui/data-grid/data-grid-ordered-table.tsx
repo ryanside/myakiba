@@ -15,7 +15,7 @@ import {
 } from "@/components/reui/data-grid/data-grid-table";
 import { useDropRow } from "@/components/arranged-rows";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
-import { useReadAhead, useRow } from "@/data/ordered-list";
+import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
@@ -47,9 +47,8 @@ export function DataGridOrderedTable<F extends WritableFamily, TData extends obj
   const { isLoading, props: grid } = useDataGrid();
   const headRef = useRef<HTMLTableSectionElement>(null);
 
-  // The browser's own scroll anchoring would follow the focused row when an edit moves it.
   return (
-    <DataGridTableBase className="[overflow-anchor:none]">
+    <DataGridTableBase>
       <DataGridTableHeader ref={headRef} />
       {(() => {
         if (isLoading) {
@@ -85,19 +84,19 @@ function OrderedRows<F extends WritableFamily, TData extends object>({
 }: OrderedTableProps<F, TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
   const { table, props } = useDataGrid();
   const density = props.tableLayout?.dense ? "dense" : "default";
-  const { rows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
+  const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
     keys: ids,
     layout: `table:${density}`,
     heights,
     estimatedHeight: rowHeight,
     topOf: useCallback(() => headRef.current?.getBoundingClientRect().bottom, [headRef]),
   });
-  useReadAhead(read, ids, firstShown, lastShown);
+  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown, lastShown);
 
   const painted = useRef(false);
   useEffect(() => {
-    painted.current = true;
-  }, []);
+    painted.current = showsRows;
+  }, [showsRows]);
 
   return (
     <>

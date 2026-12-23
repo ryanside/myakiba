@@ -5,6 +5,7 @@ import { useCollectionPending } from "@/components/collection/collection-pending
 import {
   CategoryLabel,
   MediaCard,
+  TILE_PICTURE_CLASS_NAME,
   MediaCardBody,
   MediaCardImage,
   MediaCardSkeleton,
@@ -42,12 +43,6 @@ export type CollectionTileHandlers = {
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
 };
-
-/**
- * Fills its box from outside the layout. As a percentage height inside the app's nested flex boxes,
- * each new line of pictures took WebKit 50 ms to lay out.
- */
-export const TILE_PICTURE_CLASS_NAME = "absolute inset-0 size-full object-cover object-top";
 
 const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 110;
@@ -99,7 +94,6 @@ export function CollectionCardGrid({
       heights={heights}
       tileWidth={cardWidth}
       gap={CARD_GAP}
-      arrangement="lines"
       estimateTileHeight={(width) => (width * 5) / 4 + CARD_TEXT_HEIGHT}
       renderTile={(item, animated) => (
         <CollectionCard

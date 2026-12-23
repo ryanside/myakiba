@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
 import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { EditedOrder, NewOrder, OrderFilters } from "@myakiba/contracts/orders/schema";
@@ -41,6 +41,7 @@ const ALPHA_ITEMS = [
 
 const server = {
   orders: [ALPHA, BRAVO, CHARLIE] as ServerOrder[],
+  items: ALPHA_ITEMS,
   listReads: 0,
   rowReads: [] as string[][],
   draftReads: 0,
@@ -129,19 +130,19 @@ await mock.module("@/queries/orders", () => ({
   },
   getOrderItems: async () => {
     await server.heldItemReads;
-    return Result.ok({ items: ALPHA_ITEMS, totalCount: ALPHA_ITEMS.length });
+    return Result.ok({ items: server.items, totalCount: server.items.length });
   },
   getOrderItemIds: async () => {
     await server.heldItemReads;
     return Result.ok({
-      ids: ALPHA_ITEMS.map(({ id }) => id),
-      head: ALPHA_ITEMS,
-      totalCount: ALPHA_ITEMS.length,
+      ids: server.items.map(({ id }) => id),
+      head: server.items,
+      totalCount: server.items.length,
     });
   },
   getOrderItemRows: async (_orderId: string, ids: readonly string[]) => {
     await server.heldItemReads;
-    return Result.ok(ALPHA_ITEMS.filter(({ id }) => ids.includes(id)));
+    return Result.ok(server.items.filter(({ id }) => ids.includes(id)));
   },
   getOrderItemReleases: async () => Result.ok([]),
   getMergeDraft: async (orderIds: readonly string[]) => {
@@ -212,6 +213,7 @@ const toastClose = spyOn(toast, "close");
 afterEach(() => {
   cleanup();
   server.orders = [ALPHA, BRAVO, CHARLIE];
+  server.items = ALPHA_ITEMS;
   server.listReads = 0;
   server.rowReads.length = 0;
   server.draftReads = 0;
@@ -263,12 +265,15 @@ function OrderLine({ id, saving }: { readonly id: string; readonly saving: boole
 function renderOrdersPage(initialFilters: OrderFilters, itemsShownIn: ItemsShownIn = "row") {
   url.filters = initialFilters;
   let actions: Actions | null = null;
+  let showItemsIn: (place: ItemsShownIn) => void = () => {};
   function OrdersPage() {
+    const [shownIn, setShownIn] = useState(itemsShownIn);
     const { ids, totalCount } = useOrdersQuery();
     const mutations = useOrdersMutations();
     useEffect(() => {
       actions = mutations;
-    });
+      showItemsIn = setShownIn;
+    }, [mutations]);
     return (
       <>
         <p aria-label="order count">{totalCount}</p>
@@ -277,7 +282,7 @@ function renderOrdersPage(initialFilters: OrderFilters, itemsShownIn: ItemsShown
             <OrderLine key={id} id={id} saving={mutations.isOrderPending(id)} />
           ))}
         </ul>
-        {ids.includes(ALPHA.orderId) && <AlphaItems shownIn={itemsShownIn} />}
+        {ids.includes(ALPHA.orderId) && <AlphaItems shownIn={shownIn} />}
         <p aria-label="pending items">
           {LOADED_ITEMS.filter((item) => mutations.isCollectionItemPending(item.id, item.orderId))
             .map((item) => item.title)
@@ -293,7 +298,10 @@ function renderOrdersPage(initialFilters: OrderFilters, itemsShownIn: ItemsShown
     </QueryClientProvider>,
   );
   return {
+    showItemsIn: (place: ItemsShownIn) => act(async () => showItemsIn(place)),
     rereadItems: () => act(() => queryClient.refetchQueries({ queryKey: ["orderItems"] })),
+    /** Reads what is on screen again, as a return to the browser tab does. */
+    returnToTab: () => act(() => queryClient.refetchQueries({ type: "active" })),
     filterTo: async (next: OrderFilters) => {
       await act(async () => {
         url.filters = next;
@@ -975,6 +983,45 @@ describe.each<[string, ItemsShownIn]>([
     expect(shown().orders[0]).toBe("Alpha 700");
     await releaseReads();
   });
+});
+
+test("after a visit to the Order's page, removing an item from its expanded row takes off the price shown there", async () => {
+  const orders = renderOrdersPage({}, "page");
+  await loaded();
+  const items = () => screen.getByLabelText("Alpha's items").textContent;
+  await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
+  await orders.showItemsIn("row");
+  // The price changes on another device.
+  server.items = ALPHA_ITEMS.map((item) =>
+    item.id === "co-alpha-1" ? { ...item, price: 500 } : item,
+  );
+  server.orders = [{ ...ALPHA, total: 1200 }, BRAVO, CHARLIE];
+  await orders.returnToTab();
+  await waitFor(() => expect(items()).toBe("2: Miku 500, Luka 700"));
+  expect(shown().orders[0]).toBe("Alpha 1200");
+
+  void orders.act(removeMiku);
+  await waitFor(() => expect(items()).toBe("1: Luka 700"));
+  expect(shown().orders[0]).toBe("Alpha 700");
+});
+
+test("on its Order's page, an item read that began before an edit leaves the edit in its row", async () => {
+  const orders = renderOrdersPage({}, "page");
+  await loaded();
+  const items = () => screen.getByLabelText("Alpha's items").textContent;
+  await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
+  void orders.act(priceMiku);
+  await waitFor(() => expect(server.writes).toHaveLength(1));
+  const answerOldReads = holdItemReads();
+  await answer(0, "finish");
+
+  void orders.act((actions) =>
+    actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-1", price: 400 }),
+  );
+  await waitFor(() => expect(server.writes).toHaveLength(2));
+  await answerOldReads();
+  await act(() => Bun.sleep(10));
+  expect(items()).toBe("2: Miku 400, Luka 700");
 });
 
 test("on its Order's page, an Order Item whose edit and then its removal fail is back at the saved price", async () => {

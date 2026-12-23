@@ -7,21 +7,22 @@ import {
   MediaGalleryLink,
   MediaGallerySkeleton,
   MediaGalleryTile,
+  TILE_PICTURE_CLASS_NAME,
 } from "@/components/media-tile";
+import { UNLOADED_PICTURE_CLASS_NAME } from "@/components/ui/image-thumbnail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
-import { TILE_PICTURE_CLASS_NAME } from "@/components/collection/collection-card-grid";
 import type { CollectionTileHandlers } from "@/components/collection/collection-card-grid";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
-import { OrderedTiles } from "@/components/ordered-tiles";
+import { MasonryTiles, OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
 const TILE_GAP = { x: 8, y: 8 } as const;
 const SQUARE_SKELETON = <MediaGallerySkeleton />;
-const MASONRY_SKELETON = <Skeleton className="mb-2 h-48 w-full break-inside-avoid rounded-lg" />;
+const MASONRY_SKELETON = <Skeleton className="size-full rounded-lg" />;
 
 /** Every matching Collection Item as a tile. Only the tiles near the window mount. */
 export function CollectionGalleryGrid({
@@ -75,14 +76,14 @@ export function CollectionGalleryGrid({
   }
 
   const masonry = galleryLayout === "masonry";
+  const Tiles = masonry ? MasonryTiles : OrderedTiles;
   return (
-    <OrderedTiles
+    <Tiles
       ids={ids}
       read={collection.row}
       heights={heights}
       tileWidth={tileSize}
       gap={TILE_GAP}
-      arrangement={masonry ? "masonry" : "lines"}
       estimateTileHeight={(width) => (masonry ? (width * 4) / 3 : width)}
       renderTile={(item, animated) => (
         <CollectionGalleryTile
@@ -94,7 +95,7 @@ export function CollectionGalleryGrid({
           {...handlers}
         />
       )}
-      dropLine={masonry ? undefined : GALLERY_DROP}
+      dropLine={GALLERY_DROP}
       skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
       failure={COLLECTION_ROW_FAILED}
     />
@@ -124,13 +125,7 @@ function CollectionGalleryTile({
   const { isItemPending } = useCollectionPending();
 
   return (
-    <MediaGalleryTile
-      selected={selected}
-      className={cn(
-        animated && "animate-data-in",
-        galleryLayout === "masonry" && "mb-2 break-inside-avoid",
-      )}
-    >
+    <MediaGalleryTile selected={selected} className={cn(animated && "animate-data-in")}>
       <CollectionItemControls
         item={item}
         itemSize={tileSize}
@@ -155,8 +150,13 @@ function CollectionGalleryTile({
           <img
             src={item.itemImage}
             alt=""
-            className={galleryLayout === "masonry" ? "w-full" : TILE_PICTURE_CLASS_NAME}
-            loading="lazy"
+            className={
+              galleryLayout === "masonry"
+                ? cn("w-full", UNLOADED_PICTURE_CLASS_NAME)
+                : TILE_PICTURE_CLASS_NAME
+            }
+            // A masonry tile mounts just before it is needed, and a late picture moves the tiles below.
+            loading={galleryLayout === "masonry" ? "eager" : "lazy"}
           />
         ) : (
           <div

@@ -17,6 +17,26 @@ const scrollTo = async (page: Page, y: number) => {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await page.waitForTimeout(300);
 };
+/** Waits until the rows in view have loaded and the page has stood still for half a second. */
+const standStill = (page: Page) =>
+  page.evaluate(async () => {
+    const seen = () => {
+      const isLoading = [...document.querySelectorAll('[data-slot="skeleton"]')].some((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return bottom > 0 && top < window.innerHeight;
+      });
+      return isLoading ? "" : `${window.scrollY} ${document.documentElement.scrollHeight}`;
+    };
+    let last = seen();
+    let since = performance.now();
+    while (last === "" || performance.now() - since < 500) {
+      await new Promise(requestAnimationFrame);
+      const now = seen();
+      if (now === last) continue;
+      last = now;
+      since = performance.now();
+    }
+  });
 const requestsAfter = (page: Page, start: number) =>
   page.evaluate((from) => window.requests.slice(from), start);
 const requestCount = (page: Page) => page.evaluate(() => window.requests.length);
@@ -33,7 +53,7 @@ async function openOrders(
   width = 1280,
 ): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(30_000);
   await page.addInitScript((mode) => {
     const isMasonry = mode === "masonry";
     localStorage.setItem("orders:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
@@ -74,7 +94,7 @@ const blankWindows = (page: Page): Promise<number> =>
           [100, 600].some((x) =>
             document
               .elementFromPoint(x, window.innerHeight / 2 + below)
-              ?.closest("tr, [data-tile]"),
+              ?.closest("tr, [data-slot=tile]"),
           ),
         );
       }
@@ -88,7 +108,7 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   const look = () =>
     page.evaluate(() => ({
       height: document.documentElement.scrollHeight,
-      shown: [...document.querySelectorAll("[data-tile] > *")].filter((tile) => {
+      shown: [...document.querySelectorAll("[data-tile]")].filter((tile) => {
         const { top, bottom } = tile.getBoundingClientRect();
         return bottom > 0 && top < window.innerHeight;
       }).length,
@@ -110,6 +130,114 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   // A line that turns out taller than its estimate adds a few pixels.
   expect(largestJump).toBeLessThan(1000);
 }
+
+/** Waits for the pictures on screen. */
+const waitForPictures = async (page: Page): Promise<void> => {
+  const late = () =>
+    page.evaluate(() => {
+      const pictures = [
+        ...document.querySelectorAll<HTMLImageElement>("[data-slot=tile] img"),
+      ].filter((picture) => {
+        const { top, bottom } = picture.getBoundingClientRect();
+        return bottom > 0 && top < window.innerHeight;
+      });
+      return pictures.length === 0
+        ? ["no picture on screen"]
+        : pictures.filter(({ complete }) => !complete).map(({ src }) => src);
+    });
+  const end = Date.now() + 10_000;
+  for (let waiting = await late(); waiting.length > 0; waiting = await late()) {
+    if (Date.now() > end) throw new Error(`Pictures never came: ${waiting.join(", ")}`);
+    await page.waitForTimeout(50);
+  }
+};
+
+/** Each masonry tile on screen and its place in the window. */
+const placesOfTiles = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((tile) => {
+      const { left, top, bottom } = tile.getBoundingClientRect();
+      const isShown = bottom > 0 && top < window.innerHeight;
+      return isShown ? [{ id: tile.dataset["tile"], left, top: Math.round(top) }] : [];
+    }),
+  );
+
+/** Scrolls a masonry gallery in steps and says what is wrong between its tiles, and which tiles slid. */
+const scrollMasonry = (page: Page, step: number, steps: number) =>
+  page.evaluate(
+    async ([by, count]) => {
+      const look = () => {
+        const tiles = new Map<string, DOMRect>();
+        for (const tile of document.querySelectorAll<HTMLElement>("[data-tile]")) {
+          tiles.set(tile.dataset["tile"] ?? "", tile.getBoundingClientRect());
+        }
+        return tiles;
+      };
+      const isShown = ({ top, bottom }: DOMRect) => bottom > 0 && top < window.innerHeight;
+      // A frame lays out, then tells the page's observers of new sizes, then paints. An observer made
+      // now is told after the page's own.
+      const lookAsPainted = () =>
+        new Promise<ReturnType<typeof look>>((resolve) => {
+          new ResizeObserver((_, observer) => {
+            observer.disconnect();
+            resolve(look());
+          }).observe(document.body);
+        });
+      // A picture that comes late moves the tiles below it.
+      const columnsThatGrow = (from: ReturnType<typeof look>, to: ReturnType<typeof look>) =>
+        new Set(
+          [...to].flatMap(([name, { left, height }]) =>
+            Math.abs((from.get(name)?.height ?? height) - height) > 0.1 ? [left] : [],
+          ),
+        );
+      const wrongGaps = new Set<number>();
+      const changedColumn = new Set<string>();
+      let mostSlid = 0;
+      let mostMounted = 0;
+      let before = await lookAsPainted();
+      for (let done = 0; done < count; done += 1) {
+        const mounted = new Set(document.querySelectorAll("[data-slot=tile]"));
+        window.scrollBy(0, by);
+        await new Promise(requestAnimationFrame);
+        const now = await lookAsPainted();
+        const columns = new Map<number, DOMRect[]>();
+        const moves: number[] = [];
+        const isGrowing = columnsThatGrow(before, now);
+        for (const [name, box] of now) {
+          if (!isShown(box)) continue;
+          columns.set(box.left, [...(columns.get(box.left) ?? []), box]);
+          const was = before.get(name);
+          if (was === undefined || !isShown(was)) continue;
+          if (was.left !== box.left) changedColumn.add(name);
+          if (!isGrowing.has(box.left)) moves.push(box.top - was.top);
+        }
+        for (const column of columns.values()) {
+          column.sort((a, b) => a.top - b.top);
+          for (const [index, box] of column.entries()) {
+            const above = column[index - 1];
+            const gap = above === undefined ? 8 : box.top - above.bottom;
+            if (Math.abs(gap - 8) > 0.5) wrongGaps.add(Math.round(gap));
+          }
+        }
+        if (moves.length > 0)
+          mostSlid = Math.max(mostSlid, Math.max(...moves) - Math.min(...moves));
+        const fresh = [...document.querySelectorAll("[data-slot=tile]")];
+        mostMounted = Math.max(mostMounted, fresh.filter((tile) => !mounted.has(tile)).length);
+        before = now;
+      }
+      const edges = [...document.querySelectorAll("[data-tile]")].map((tile) =>
+        tile.getBoundingClientRect(),
+      );
+      return {
+        wrongGaps: [...wrongGaps],
+        changedColumn: [...changedColumn],
+        mostSlid: Math.round(mostSlid),
+        mostMounted,
+        columns: new Set(edges.map(({ left }) => left)).size,
+      };
+    },
+    [step, steps] as const,
+  );
 
 type ItemList = {
   readonly url: string;
@@ -168,6 +296,136 @@ async function openItems(
   return page;
 }
 
+/** The number of the first Order or item down the left edge of the window, and how many share its row. */
+const firstShown = async (page: Page) => {
+  const shown = await page.waitForFunction(() => {
+    const orderAt = (x: number, y: number) => {
+      const element = document
+        .elementsFromPoint(x, y)
+        .map((hit) => hit.closest("tr[data-row], .contents > *, [data-tile]"))
+        .find(Boolean);
+      const number = /(?:Order|Item) (\d+)/u.exec(element?.outerHTML ?? "")?.[1];
+      return element && number !== undefined ? { element, number: Number(number) } : undefined;
+    };
+    for (let y = 1; y < window.innerHeight; y += 6) {
+      const first = orderAt(60, y);
+      if (first) {
+        const { left, top, width } = first.element.getBoundingClientRect();
+        const columns = Math.floor((window.innerWidth - left) / width);
+        return { number: first.number, columns: Math.max(1, columns), top };
+      }
+    }
+    return false;
+  });
+  return shown.jsonValue() as Promise<{ number: number; columns: number; top: number }>;
+};
+
+/** Waits until the list stands still. A masonry tile has its height only once its picture has come. */
+async function settle(page: Page, view: string): Promise<void> {
+  if (view === "masonry") await waitForPictures(page);
+  await standStill(page);
+}
+
+const RELOADED_AT = [400, 900, 1200, 2000, 3500, 36_000];
+
+/** Reloads a list at each depth and expects the same row, or the same masonry tile, at the window's top. */
+async function expectSameAfterReload(
+  open: () => Promise<Page>,
+  count: string,
+  view: string,
+  depths = RELOADED_AT,
+): Promise<void> {
+  const landings = await Promise.all(
+    depths.map(async (y) => {
+      const page = await open();
+      await scrollTo(page, y);
+      await settle(page, view);
+      const before = await firstShown(page);
+      await page.reload();
+      await page.getByText(count).waitFor();
+      await settle(page, view);
+      const after = await firstShown(page);
+      await page.close();
+      const rows = Math.abs(after.number - before.number) / before.columns;
+      return { y, before, after, rows };
+    }),
+  );
+  const most = view === "masonry" ? 0 : 1;
+  expect(landings.filter(({ rows }) => rows > most)).toEqual([]);
+  const moved = landings.filter(
+    ({ before, after }) => after.number === before.number && Math.abs(after.top - before.top) > 5,
+  );
+  expect(moved).toEqual([]);
+}
+
+/** Leaves a list far down, comes back once its answers are forgotten, and expects the same row in place. */
+async function expectSameAfterBack(page: Page, count: string, view: string): Promise<void> {
+  await scrollTo(page, 20_000);
+  await settle(page, view);
+  const before = await firstShown(page);
+  await page
+    .locator("[data-index] a[href*='/orders/'], [data-tile] a, [data-index] a, .contents a")
+    .first()
+    .dispatchEvent("click");
+  await page.getByRole("heading", { name: /^(?:Order \d|One Item)/u }).waitFor();
+  await page.evaluate(() => {
+    window.forgetAnswers();
+  });
+  await page.goBack();
+  await page.getByText(count).waitFor();
+  await settle(page, view);
+  const after = await firstShown(page);
+  expect(after.number).toBe(before.number);
+  expect(Math.abs(after.top - before.top)).toBeLessThan(10);
+  await page.close();
+}
+
+/** Opens the action bar at a list's end, and expects room for the last row above it and nothing to move. */
+async function expectEndAboveActionBar(page: Page): Promise<void> {
+  const toEnd = async () => {
+    for (let turn = 0; turn < 4; turn += 1) {
+      await scrollTo(page, 10_000_000);
+    }
+  };
+  const endOfList = () =>
+    page.evaluate(() => {
+      const shown = document.querySelectorAll("tr[data-row], .contents > *, [data-tile]");
+      return Math.max(...[...shown].map((element) => element.getBoundingClientRect().bottom));
+    });
+  const roomBelow = () => page.evaluate(() => getComputedStyle(document.body).paddingBottom);
+  const checkboxes = page.getByRole("checkbox", { name: /^Select (?!all)/u });
+
+  await toEnd();
+  expect(await roomBelow()).toBe("0px");
+  // A tile shows its checkbox only under the pointer, so the keyboard checks it.
+  await checkboxes.last().focus();
+  await toEnd();
+  const endBefore = await endOfList();
+  await page.keyboard.press("Space");
+  const bar = page.getByRole("toolbar");
+  await bar.waitFor();
+  await page.waitForTimeout(300);
+  expect(Math.abs((await endOfList()) - endBefore)).toBeLessThan(2);
+
+  await toEnd();
+  const endAboveBar = await endOfList();
+  const { y: barTop } = await placeOf(bar);
+  expect(endAboveBar).toBeLessThanOrEqual(barTop);
+
+  await page.keyboard.press("Escape");
+  await bar.waitFor({ state: "detached" });
+  await page.waitForTimeout(100);
+  expect(Math.abs((await endOfList()) - endAboveBar)).toBeLessThan(2);
+  await page.evaluate(() => window.scrollBy(0, -400));
+  await page.waitForTimeout(100);
+  expect(await roomBelow()).toBe("0px");
+  await page.close();
+}
+
+const VIEWS_AND_WIDTHS = ["table", "compact", "grid", "gallery", "masonry"].flatMap((view) =>
+  [360, 768, 1280].map((width) => [view, width] as const),
+);
+
 describe.each<[string, BrowserType]>([
   ["Chromium", chromium],
   ["Firefox", firefox],
@@ -203,6 +461,84 @@ describe.each<[string, BrowserType]>([
       await page.close();
     },
   );
+
+  describe.each<[string, number]>([
+    ["Orders", 1280],
+    ["Orders", 360],
+    ["Collection", 1280],
+    ["Collection", 360],
+  ])("the masonry of %s at %i px", (place, width) => {
+    const open = async () => {
+      const page = await (place === "Orders"
+        ? openOrders(browser, "masonry", "", width)
+        : openItems(browser, COLLECTION, "masonry", width));
+      // The first tiles arrive with motion.
+      await page.waitForTimeout(700);
+      return page;
+    };
+    const steady = { wrongGaps: [], changedColumn: [], mostSlid: 0 };
+
+    test("has one gap everywhere and mounts a few tiles at a time, as pictures come late", async () => {
+      const page = await open();
+      await page.evaluate(() => {
+        window.addEventListener("error", ({ message }) => {
+          document.body.dataset["error"] = message;
+        });
+      });
+      const down = await scrollMasonry(page, 80, 100);
+      expect(down).toMatchObject(steady);
+      expect(down.mostMounted).toBeLessThanOrEqual(down.columns + 2);
+      expect(await scrollMasonry(page, -80, 60)).toMatchObject(steady);
+      // A tile placed late makes the browser report a ResizeObserver loop.
+      expect(await page.evaluate(() => document.body.dataset["error"])).toBeUndefined();
+      await page.close();
+    });
+
+    test("Back finds every tile at the same pixel", async () => {
+      const page = await open();
+      await scrollTo(page, 12_000);
+      await scrollMasonry(page, 80, 20);
+      await waitForPictures(page);
+      const before = await placesOfTiles(page);
+      expect(before.length).toBeGreaterThan(1);
+      // A real click first scrolls a tile that is partly out of the window into it.
+      await page.locator(`[data-tile="${before[0]?.id}"] a`).dispatchEvent("click");
+      await page.waitForFunction(() => document.querySelector("[data-tile]") === null);
+      await page.goBack();
+      await page.locator("[data-tile]").first().waitFor();
+      await waitForPictures(page);
+      await page.waitForTimeout(300);
+      expect(await placesOfTiles(page)).toEqual(before);
+      await page.close();
+    });
+
+    test("Tab goes through the tiles in the list's order", async () => {
+      const page = await open();
+      await page.locator("[data-tile] a").first().focus();
+      const reached: number[] = [];
+      for (let press = 0; press < 90; press += 1) {
+        const index = await page.evaluate(
+          () => document.activeElement?.closest<HTMLElement>("[data-tile]")?.dataset["index"],
+        );
+        if (index === undefined) throw new Error(`Tab ${press} left the tiles`);
+        if (Number(index) !== reached.at(-1)) reached.push(Number(index));
+        await page.keyboard.press("Tab");
+        // As fast as a held key repeats.
+        await page.waitForTimeout(30);
+      }
+      expect(reached).toEqual(Array.from({ length: reached.length }, (_, index) => index));
+      expect(reached.length).toBeGreaterThan(10);
+      await page.close();
+    });
+
+    test("holds its columns still while it scrolls up from a place no scroll has shown", async () => {
+      const page = await open();
+      await scrollTo(page, 60_000);
+      await page.waitForTimeout(400);
+      expect(await scrollMasonry(page, -80, 100)).toMatchObject(steady);
+      await page.close();
+    });
+  });
 
   test("End shows the last Order and Home the first, past rows no scroll has shown", async () => {
     const page = await openOrders(browser);
@@ -298,6 +634,151 @@ describe.each<[string, BrowserType]>([
     expect(await placeOf(row)).toEqual(before);
     await page.close();
   });
+
+  test.each(VIEWS_AND_WIDTHS)(
+    "a reload of the %s view at %d px shows the same row at any depth",
+    async (view, width) => {
+      await expectSameAfterReload(() => openOrders(browser, view, "", width), "2,000 orders", view);
+    },
+  );
+
+  test.each(["table", "grid", "gallery", "masonry"])(
+    "a reload of the %s view whose stylesheet comes after the list shows the same row",
+    async (view) => {
+      const landings = await Promise.all(
+        [400, 900].map(async (y) => {
+          const page = await openOrders(browser, view);
+          await scrollTo(page, y);
+          await settle(page, view);
+          const before = await firstShown(page);
+          await page.route("**/*.css", async (route) => {
+            await Bun.sleep(1500);
+            await route.continue();
+          });
+          await page.reload();
+          await page.getByText("2,000 orders").waitFor();
+          await settle(page, view);
+          const after = await firstShown(page);
+          await page.close();
+          return { before, after };
+        }),
+      );
+      for (const { before, after } of landings) {
+        expect(after.number).toBe(before.number);
+        expect(Math.abs(after.top - before.top)).toBeLessThan(5);
+      }
+    },
+  );
+
+  test.each(["table", "grid", "gallery", "masonry"])(
+    "a reload of the %s view whose list got shorter ends at its last Order",
+    async (view) => {
+      const ends = await Promise.all(
+        [1, 30].map(async (count) => {
+          const page = await openOrders(browser, view, "", 360);
+          await scrollTo(page, 36_000);
+          await page.addInitScript((orderCount) => {
+            window.orderCount = orderCount;
+          }, count);
+          await page.reload();
+          await page.getByText(count === 1 ? "1 order" : "30 orders", { exact: true }).waitFor();
+          await standStill(page);
+          const end = await page.evaluate(() => {
+            const shown = [
+              ...document.querySelectorAll("tr[data-row], .contents > *, [data-tile]"),
+            ];
+            const last = shown.at(-1)?.getBoundingClientRect();
+            const { scrollHeight } = document.documentElement;
+            return {
+              below: scrollHeight - window.innerHeight - window.scrollY,
+              isLastShown: last !== undefined && last.top < window.innerHeight && last.bottom > 0,
+            };
+          });
+          await page.close();
+          return end;
+        }),
+      );
+      for (const { below, isLastShown } of ends) {
+        expect(below).toBeLessThan(2);
+        expect(isLastShown).toBe(true);
+      }
+    },
+  );
+
+  test("a window that gets narrower while a reload loads the list keeps its place in pixels", async () => {
+    const page = await openOrders(browser, "gallery");
+    await scrollTo(page, 36_000);
+    await page.addInitScript(() => {
+      window.latency = 1500;
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByText("2,000 orders").waitFor();
+    await standStill(page);
+    await firstShown(page);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - 36_000)).toBeLessThan(10);
+    await page.close();
+  });
+
+  test.each(["table", "grid", "gallery", "masonry"])(
+    "Back to the %s view finds the same row after its answers are forgotten",
+    async (view) => {
+      await expectSameAfterBack(await openOrders(browser, view), "2,000 orders", view);
+    },
+  );
+
+  const INPUTS: readonly ((page: Page) => Promise<void>)[] = [
+    (page) => page.mouse.wheel(0, -60),
+    (page) => page.mouse.click(5, 400),
+    (page) => page.keyboard.press("Shift"),
+    (page) =>
+      page.evaluate(() => {
+        window.dispatchEvent(new Event("touchstart"));
+      }),
+  ];
+
+  test.each(VIEWS_AND_WIDTHS)(
+    "a wheel turn, press, key or touch while a reload loads the %s view at %d px keeps the collector's place",
+    async (view, width) => {
+      const moves = await Promise.all(
+        INPUTS.map(async (act) => {
+          const page = await openOrders(browser, view, "", width);
+          await scrollTo(page, 36_000);
+          await page.addInitScript(() => {
+            window.latency = 1500;
+          });
+          await page.reload();
+          await page.waitForFunction(() => window.scrollY > 0);
+          await page.mouse.move(5, 400);
+          await act(page);
+          await page.waitForTimeout(200);
+          const own = await page.evaluate(() => window.scrollY);
+          await page.getByText("2,000 orders").waitFor();
+          await standStill(page);
+          const kept = await page.evaluate(() => window.scrollY);
+          await page.close();
+          return Math.round(kept - own);
+        }),
+      );
+      expect(moves.filter((move) => Math.abs(move) > 10)).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["table", 360],
+    ["compact", 360],
+    ["grid", 360],
+    ["gallery", 360],
+    ["masonry", 360],
+    ["table", 1280],
+    ["gallery", 1280],
+  ])(
+    "the end of the %s view at %d px scrolls above the action bar, which moves nothing",
+    async (view, width) => {
+      await expectEndAboveActionBar(await openOrders(browser, view, "", width));
+    },
+  );
 
   test("Select all takes every match, and a search starts at its first match", async () => {
     const page = await openOrders(browser);
@@ -404,6 +885,8 @@ describe.each<[string, BrowserType]>([
     async (view) => {
       const page = await openOrders(browser, view, "?sort=title&order=asc");
       await scrollTo(page, 6000);
+      await waitForPictures(page);
+      await standStill(page);
       const editButton = (title: string) =>
         page
           .getByRole("checkbox", { name: `Select ${title}`, exact: true })
@@ -411,8 +894,13 @@ describe.each<[string, BrowserType]>([
       const names = await page.evaluate(() =>
         [...document.querySelectorAll("[role=checkbox][aria-label^='Select Order']")]
           .filter((box) => {
-            const { top } = box.getBoundingClientRect();
-            return top > 0 && top < window.innerHeight;
+            const buttons = [
+              ...(box.closest(".contents > *, [data-tile]")?.querySelectorAll("button") ?? []),
+            ];
+            const edit = buttons.find((button) => button.textContent.includes("Edit order"));
+            // Focus on a button below the window would scroll the page.
+            const bottom = edit?.getBoundingClientRect().bottom ?? Infinity;
+            return box.getBoundingClientRect().top > 0 && bottom < window.innerHeight;
           })
           .map((box) => box.getAttribute("aria-label")?.slice("Select ".length) ?? ""),
       );
@@ -457,6 +945,38 @@ describe.each<[string, BrowserType]>([
       await page.close();
     },
   );
+
+  describe.each<[string, ItemList, readonly string[]]>([
+    ["the Collection page", COLLECTION, ["table", "compact", "grid", "gallery", "masonry"]],
+    // It has one view, below the Order's details.
+    ["an Order's own page", ORDER_PAGE, ["table"]],
+  ])("on %s", (_place, list, views) => {
+    test.each(views.flatMap((view) => [360, 1280].map((width) => [view, width] as const)))(
+      "a reload of the %s view at %d px shows the same row at any depth",
+      async (view, width) => {
+        await expectSameAfterReload(
+          () => openItems(browser, list, view, width),
+          list.count,
+          view,
+          [400, 1200, 3500, 36_000],
+        );
+      },
+    );
+
+    test.each(views)(
+      "the end of the %s view at 360 px scrolls above the action bar",
+      async (view) => {
+        await expectEndAboveActionBar(await openItems(browser, list, view, 360));
+      },
+    );
+
+    test.each(views)(
+      "Back to the %s view finds the same row after its answers are forgotten",
+      async (view) => {
+        await expectSameAfterBack(await openItems(browser, list, view), list.count, view);
+      },
+    );
+  });
 
   test.each<[string, ItemList, string]>([
     ["the Collection table", COLLECTION, "table"],

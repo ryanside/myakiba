@@ -343,6 +343,25 @@ describe("a Collection Item write on the collection page", () => {
     await waitFor(() => expect(shown().items).toEqual(["Miku 1500"]));
   });
 
+  test("a row read that began before an edit leaves the edit in its row", async () => {
+    const collection = renderCollectionPage({});
+    await loaded();
+    const edit = (price: number) =>
+      collection.act((actions) => actions.handleEditCollectionItem(mikuAt(price)));
+    void edit(1500);
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+    const answerOldReads = holdListReads();
+    await answer(0, "finish");
+    await waitFor(() => expect(server.rowReads).toHaveLength(1));
+
+    void edit(2000);
+    await waitFor(() => expect(server.writes).toHaveLength(2));
+    await answerOldReads();
+    await act(() => Bun.sleep(10));
+    expect(shown().items).toContain("Miku 2000");
+    await answer(1, "finish");
+  });
+
   test("Average Cost is the mean of the paid prices, before and after a delete", async () => {
     const collection = renderCollectionPage({});
     await loaded();

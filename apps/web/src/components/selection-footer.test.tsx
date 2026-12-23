@@ -26,11 +26,11 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function renderPage(url: string) {
+async function openPage(url: string) {
   localStorage.setItem("collection:viewMode", JSON.stringify("table"));
   localStorage.setItem("orders:viewMode", JSON.stringify("table"));
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  await renderAppRoute(
+  return renderAppRoute(
     url,
     [
       {
@@ -43,10 +43,15 @@ async function renderPage(url: string) {
         path: "/orders_/$id",
         component: OrderRoute.options.component as RouteComponent,
         validateSearch: ordersSearchSchema,
+        remountDeps: OrderRoute.options.remountDeps,
       },
     ],
     queryClient,
   );
+}
+
+async function renderPage(url: string) {
+  await openPage(url);
   return userEvent.setup({ delay: null });
 }
 
@@ -98,6 +103,8 @@ function serveOrderWithItems(count: number, totalCount = count) {
     }
     if (readsOrderItems(url)) return answerOrderItems(url, items);
     if (url.pathname === "/api/orders/od-alpha") return Response.json(alpha);
+    if (url.pathname === "/api/orders/od-beta")
+      return Response.json({ ...alpha, orderId: "od-beta", title: "Beta" });
     return answerOrders(url, [alpha]);
   });
 }
@@ -411,6 +418,28 @@ describe("the selection on the Orders page holds only Orders the collector chose
 });
 
 describe("Select all waits for the rows it would take", () => {
+  test("on an Order's own page, while the Order loads after its items", async () => {
+    serveOrderWithItems(3);
+    const answerItems = globalThis.fetch;
+    const loadedOrder = Promise.withResolvers<null>();
+    stubFetch(async (request) => {
+      if (new URL(request.url).pathname === "/api/orders/od-alpha") await loadedOrder.promise;
+      return answerItems(request);
+    });
+    const user = await renderPage("/orders_/od-alpha");
+    const selectAll = () => screen.getByRole("checkbox", { name: "Select all" });
+    await waitFor(() => expect(queryClient.isFetching({ queryKey: ["orderItems"] })).toBe(0));
+    expect(isShown("co-00")).toBe(false);
+    expect(selectAll().getAttribute("aria-disabled")).toBe("true");
+    await user.click(selectAll());
+    expect(screen.queryByRole("toolbar") === null).toBe(true);
+
+    loadedOrder.resolve(null);
+    await screen.findByText("co-00");
+    await user.click(selectAll());
+    expect(actionBar()).toContain("3 items selected");
+  });
+
   test("on the Collection page, while a search loads", async () => {
     const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
     const searched = Promise.withResolvers<null>();
@@ -463,4 +492,18 @@ describe("a selected row that another tab deleted leaves the selection", () => {
     await waitFor(() => expect(isShown("co-02")).toBe(false));
     await waitFor(() => expect(actionBar()).toContain("2 items selected"));
   });
+});
+
+test("another Order opened straight from an Order's page starts with the matching-items box ticked", async () => {
+  serveOrderWithItems(3);
+  const { goTo } = await openPage("/orders_/od-alpha");
+  await screen.findByText("co-00");
+  const user = userEvent.setup({ delay: null });
+  const box = () => screen.getByRole("checkbox", { name: /matching/i });
+  await user.click(box());
+  expect(box().getAttribute("aria-checked")).toBe("false");
+
+  goTo("/orders_/od-beta");
+  await screen.findByRole("heading", { name: "Beta" });
+  expect(box().getAttribute("aria-checked")).toBe("true");
 });

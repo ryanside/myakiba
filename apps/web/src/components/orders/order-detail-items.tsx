@@ -15,7 +15,7 @@ import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { useWaitingMoves } from "@/data/manual-order";
-import { useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useEveryId } from "@/data/ordered-list";
 import {
   itemIdsKey,
   ORDER_ITEM_MOVES,
@@ -60,7 +60,6 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
 const selectionLabel = (count: number): string => countOf(count, "item");
 
 const MAX_SKELETON_ROWS = 12;
-const NO_IDS: readonly string[] = [];
 
 /** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: OrderItem[] = [];
@@ -107,7 +106,7 @@ export function OrderDetailItems({
   const table = useOrderItemTable({
     ...props,
     data: NO_ROWS,
-    itemIds: ids,
+    itemIds: isLoading ? undefined : ids,
     isArranged: true,
     state: { sorting },
     onSortingChange: setSorting,
@@ -181,7 +180,8 @@ export function OrderDetailItems({
               </ScrollArea>
             </DataGridContainer>
             {isLoading ? null : (
-              <div className="text-sm text-muted-foreground">
+              // Empty, it keeps its line, so clearing the selection at the page's end moves nothing.
+              <div className="min-h-5 text-sm text-muted-foreground">
                 <OrderItemsSelected
                   orderId={orderId}
                   selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
