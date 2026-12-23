@@ -79,15 +79,9 @@
     margin-top: clamp(2.25rem, 6vh, 4.5rem);
   }
 
-  /* At rest the window is small enough for the dashboard's first three totals and its first two
-     columns to stand clear of the wall. It grows as the wall swings aside, to the page's width or to
-     what a short screen can show whole. */
+  /* As wide as the page, or as a short screen can show whole. */
   .home-hero-app > .home-window {
-    --rest: 0.7;
-
     width: min(100%, max(70%, (100dvh - 2.5rem) * 1.6));
-    scale: calc(var(--rest) + (1 - var(--rest)) * var(--grown, 0));
-    transform-origin: 0 0;
   }
 
   .home-hero-wall {
@@ -109,10 +103,6 @@
 @media (width >= 1280px) {
   .home-hero-words > * {
     max-width: min(46%, 42rem);
-  }
-
-  .home-hero-app > .home-window {
-    --rest: 0.76;
   }
 }
 

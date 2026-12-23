@@ -305,11 +305,6 @@ export class ShowcaseWall {
     this.renderer.domElement.style.pointerEvents = this.going > 0.4 ? "none" : "";
   }
 
-  /** How far out the wall has swung by now, from 0 to 1. */
-  get out(): number {
-    return this.gone;
-  }
-
   /** An item hops when something is added to its part of the app. */
   hop(name: CubeName): void {
     const booth = this.booths.find(({ cube }) => cube.name === name);
