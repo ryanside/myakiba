@@ -9,7 +9,7 @@ export function Releases() {
       title="A calendar of your releases."
       line="Click a day on the release calendar to see what comes out on that date."
     >
-      <Booth cube="Releases" className="max-[613px]:aspect-[358/350] xl:aspect-[358/350]">
+      <Booth cube="Releases" className="max-[613px]:aspect-[358/312] xl:aspect-[358/312]">
         <DemoStage Demo={ReleaseCalendarDemo} />
       </Booth>
     </SplitSection>
