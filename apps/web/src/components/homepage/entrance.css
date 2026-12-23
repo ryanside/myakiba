@@ -69,24 +69,14 @@
     --turn: calc((var(--col) + var(--row)) * 50ms);
   }
 
-  :root:is([data-enter="panel"], [data-enter="sweep"]):not([data-reduce-motion]) {
-    & .home-cabinet-cube {
-      animation: home-enter-open 460ms var(--ease-out) calc(var(--after) + var(--turn)) backwards;
-    }
+  :root[data-enter="panel"]:not([data-reduce-motion]) .home-cabinet-cube {
+    animation: home-enter-open 460ms var(--ease-out) calc(560ms + var(--turn)) backwards;
   }
 
   :root[data-enter="panel"]:not([data-reduce-motion]) .home-cabinet-stand {
     --from: 62vw;
-    --after: 560ms;
 
     animation: home-enter-slide 950ms cubic-bezier(0.45, 0, 0.1, 1) 40ms backwards;
-  }
-
-  :root[data-enter="sweep"]:not([data-reduce-motion]) .home-cabinet-stand {
-    --from: -66vw;
-    --after: 440ms;
-
-    animation: home-enter-slide 950ms cubic-bezier(0.45, 0, 0.1, 1) backwards;
   }
 
   :root[data-enter="outline"]:not([data-reduce-motion]) {

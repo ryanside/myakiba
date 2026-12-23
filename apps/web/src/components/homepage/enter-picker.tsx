@@ -1,4 +1,4 @@
-const NAMES = ["panel", "sweep", "outline"];
+const NAMES = ["panel", "outline"];
 
 /** For choosing: plays the page's opening each way. */
 export function EnterPicker() {
@@ -11,7 +11,7 @@ export function EnterPicker() {
           key={name}
           type="button"
           className="rounded-full px-2.5 py-1 capitalize aria-pressed:bg-white aria-pressed:text-black"
-          aria-pressed={(chosen ?? "panel") === name}
+          aria-pressed={(chosen === "outline" ? "outline" : "panel") === name}
           onClick={() => {
             localStorage.setItem("home-enter", name);
             window.scrollTo(0, 0);

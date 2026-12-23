@@ -41,20 +41,11 @@
     height: calc(5.66 * var(--cube));
   }
 
-  /* It runs on to the right, past the window's edge, for an entrance that starts further left. */
   .home-cabinet-front {
-    width: calc(9 * var(--cube));
+    width: calc(3.44 * var(--cube));
     background: var(--home-cabinet);
     box-shadow: 0 0 0 1px var(--home-hair);
     transform: translateZ(calc(0.05 * var(--cube)));
-  }
-
-  .home-cabinet-front::before {
-    content: "";
-    position: absolute;
-    inset: calc(-4 * var(--cube)) calc(-3 * var(--cube)) calc(-4 * var(--cube))
-      calc(3.44 * var(--cube));
-    background: inherit;
   }
 
   .home-cabinet-side {
