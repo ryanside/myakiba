@@ -6633,11 +6633,35 @@
         "a VND cell opens on a whole amount and saves the whole amount typed",
         "a CLP cell opens on a whole amount and saves the whole amount typed",
         "deleting a digit from a yen amount leaves the rest of its digits",
-        "a yen amount filled in with decimals keeps only its whole part",
         "a cell shows a stored fraction rounded, as its button does, and left alone writes nothing",
         "a won fee left alone keeps its stored fraction when another fee is saved",
-        "Edit Item shows a whole yen price and saves the stored one when it is left alone",
         "a yen price filter shows whole amounts and applies the one left alone unchanged"
+      ]
+    },
+    {
+      "fix": "69c4444e7e473c2ff3992963dd43fd3b76469f51",
+      "bug": "Typing 1234.50 one key at a time into a yen field saved 123,450, and a key the field rejects replaced a stored 50.50 with the rounded 51.",
+      "test": "apps/web/src/components/whole-amounts.test.tsx",
+      "fixed": [
+        "digits typed after the decimal separator do not join a JPY amount",
+        "deleting the decimal separator lets a JPY amount grow again",
+        "a decimal separator typed inside a JPY amount deletes nothing",
+        "an edit that leaves a JPY amount as shown keeps its stored fraction",
+        "digits typed after the decimal separator do not join a KRW amount",
+        "deleting the decimal separator lets a KRW amount grow again",
+        "a decimal separator typed inside a KRW amount deletes nothing",
+        "an edit that leaves a KRW amount as shown keeps its stored fraction",
+        "digits typed after the decimal separator do not join a VND amount",
+        "deleting the decimal separator lets a VND amount grow again",
+        "a decimal separator typed inside a VND amount deletes nothing",
+        "an edit that leaves a VND amount as shown keeps its stored fraction",
+        "digits typed after the decimal separator do not join a CLP amount",
+        "deleting the decimal separator lets a CLP amount grow again",
+        "a decimal separator typed inside a CLP amount deletes nothing",
+        "an edit that leaves a CLP amount as shown keeps its stored fraction",
+        "a decimal separator typed over a digit of a yen amount removes only that digit",
+        "a yen amount that starts with the decimal separator takes no digits",
+        "Edit Item shows a whole yen price and saves the stored one when no edit changes it"
       ]
     }
   ],
