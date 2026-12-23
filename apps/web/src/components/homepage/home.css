@@ -66,6 +66,13 @@
   }
 }
 
+/* A phone sees three whole cubes across and the edge of the fourth. */
+@media (width < 640px) {
+  .home-strip {
+    --tall: calc((100vw - var(--home-gutter)) * 0.725);
+  }
+}
+
 @media (width >= 640px) {
   .home-strip {
     --tall: 20rem;

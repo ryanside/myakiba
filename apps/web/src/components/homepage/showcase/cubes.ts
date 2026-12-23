@@ -117,6 +117,8 @@ export type Arrangement = {
   readonly places: Partial<Record<CubeName, readonly [col: number, row: number]>>;
   /** Cubes whose name tag hangs on the right, because a neighbour's item covers the left. */
   readonly tagsRight?: readonly CubeName[];
+  /** Name tags grow where the cubes are drawn small. */
+  readonly tagSize?: number;
 };
 
 /** The hero's wall: it stands at an angle and runs off the top, the bottom and the right. */
@@ -144,6 +146,7 @@ export const SHELF: Arrangement = {
   view: "shelf",
   cols: 7,
   rows: 2,
+  tagSize: 1.25,
   tagsRight: ["Orders"],
   places: {
     "How it works": [0, 0],
@@ -164,6 +167,7 @@ export const HERO_STRIP: Arrangement = {
   view: "strip",
   cols: 7,
   rows: 2,
+  tagSize: 1.5,
   tagsRight: ["Orders"],
   places: {
     Collection: [0, 0],
@@ -179,11 +183,34 @@ export const HERO_STRIP: Arrangement = {
   },
 };
 
-/** The page's last picture on a small screen. It starts at the preorder still on its way. */
+/** The page's last picture on a phone: every cube in one tall cabinet that fits the screen. */
+export const CABINET: Arrangement = {
+  view: "shelf",
+  cols: 3,
+  rows: 5,
+  tagSize: 1.7,
+  tagsRight: ["Orders"],
+  places: {
+    Collection: [0, 0],
+    Orders: [1, 0],
+    Wishlist: [1, 1],
+    Releases: [2, 1],
+    Analytics: [0, 2],
+    "Next preorder": [2, 2],
+    Expenses: [0, 3],
+    Lists: [1, 3],
+    Search: [0, 4],
+    "How it works": [1, 4],
+    Questions: [2, 4],
+  },
+};
+
+/** The page's last picture on a tablet. It starts at the preorder still on its way. */
 export const CLOSING_STRIP: Arrangement = {
   view: "strip",
   cols: 7,
   rows: 2,
+  tagSize: 1.5,
   places: {
     "Next preorder": [0, 0],
     Wishlist: [1, 0],

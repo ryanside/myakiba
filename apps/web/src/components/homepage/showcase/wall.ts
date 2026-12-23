@@ -221,7 +221,9 @@ export class ShowcaseWall {
       });
 
       const tag = nameTag(frame, cube.name);
-      const inset = w / 2 - tag.userData.width / 2 - 0.03;
+      const size = this.plan.tagSize ?? 1;
+      tag.scale.setScalar(size);
+      const inset = w / 2 - (tag.userData.width * size) / 2 - 0.03;
       tag.position.set(
         this.plan.tagsRight?.includes(cube.name) === true ? inset : -inset,
         -BAR / 2,
