@@ -6622,6 +6622,32 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "a3abc0d567f94f31fa0fd3f1f73e443f20b56c15",
+      "bug": "Cmd+K put settings and pages found by a hidden word above the results, and showed them while results loaded, so Enter on Rem opened Delete account. A search with no Latin letter or digit, such as レム, matched every page and opened the Dashboard.",
+      "test": "apps/web/src/components/command/app-command.test.tsx",
+      "fixed": [
+        "the groups come in one order",
+        "Enter on Rem opens the first result, not a page or setting it finds by another word",
+        "Enter on Light opens the first result, not a page or setting it finds by another word",
+        "Enter on Mon opens the first result, not a page or setting it finds by another word",
+        "Enter on Red opens the first result, not a page or setting it finds by another word",
+        "Enter on レム opens the first result, not a page or setting it finds by another word",
+        "Enter opens no setting while results load",
+        "a search with no letter or number finds no page"
+      ]
+    },
+    {
+      "fix": "a3abc0d567f94f31fa0fd3f1f73e443f20b56c15",
+      "bug": "The Item search read %, _ and \\ as wildcards, so 100% also found 1000, and scored one and two letter searches by similarity instead of listing the newest matches first.",
+      "test": "apps/server/src/routers/search/routes.test.ts",
+      "fixed": [
+        "each search route answers as before > Item search takes 100% as plain text",
+        "each search route answers as before > Item search takes MG_01 as plain text",
+        "each search route answers as before > Item search takes A\\B as plain text",
+        "each search route answers as before > Item search for one or two letters lists the newest matches first"
+      ]
     }
   ],
   "lint": [
