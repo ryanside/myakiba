@@ -1,5 +1,8 @@
+import type { Ramp } from "./light";
+
 /** Greys for the ink and the steel. Colour belongs to the stripe, the sign and what people carry. */
 export type Palette = {
+  readonly dark: boolean;
   readonly page: string;
   readonly ink: string;
   /** The outline of the canopy and its columns, quieter than the ink. */
@@ -9,6 +12,12 @@ export type Palette = {
   readonly far: string;
   readonly farLine: string;
   readonly lamp: string;
+  /** The light under the canopy, on the town, and on the platform's floor. */
+  readonly air: Ramp;
+  readonly town: Ramp;
+  readonly floor: Ramp;
+  /** What the lit train throws on the floor. By day it is not seen. */
+  readonly spill?: Ramp;
   readonly pantograph: string;
   readonly steel: string;
   readonly steelLine: string;
@@ -39,6 +48,7 @@ export type Palette = {
 };
 
 const LIGHT: Palette = {
+  dark: false,
   page: "#ffffff",
   ink: "#141414",
   frame: "#2e2e2e",
@@ -46,6 +56,21 @@ const LIGHT: Palette = {
   far: "#f4f4f4",
   farLine: "#eaeaea",
   lamp: "#ffffff",
+  air: [
+    [0, 0, 0, 0.19],
+    [0, 0, 0, 0.08],
+    [0, 0, 0, 0],
+  ],
+  town: [
+    [0, 0, 0, 0.14],
+    [0, 0, 0, 0.07],
+    [0, 0, 0, 0],
+  ],
+  floor: [
+    [0, 0, 0, 0.26],
+    [0, 0, 0, 0.12],
+    [0, 0, 0, 0],
+  ],
   pantograph: "#1c1c1c",
   steel: "#f1f1f1",
   steelLine: "#a6a6a6",
@@ -76,6 +101,7 @@ const LIGHT: Palette = {
 };
 
 const DARK: Palette = {
+  dark: true,
   page: "#0a0a0a",
   ink: "#e9e9e9",
   frame: "#8e8e8e",
@@ -83,6 +109,26 @@ const DARK: Palette = {
   far: "#151515",
   farLine: "#202020",
   lamp: "#fff8e2",
+  air: [
+    [255, 170, 0, 0],
+    [255, 170, 0, 0.32],
+    [255, 226, 130, 0.8],
+  ],
+  town: [
+    [255, 170, 0, 0],
+    [255, 170, 0, 0.3],
+    [255, 214, 90, 0.75],
+  ],
+  floor: [
+    [255, 170, 0, 0],
+    [255, 176, 0, 0.45],
+    [255, 228, 140, 0.9],
+  ],
+  spill: [
+    [255, 190, 40, 0],
+    [255, 208, 90, 0.4],
+    [255, 240, 190, 0.85],
+  ],
   pantograph: "#c4c4c4",
   steel: "#1b1b1b",
   steelLine: "#5b5b5b",

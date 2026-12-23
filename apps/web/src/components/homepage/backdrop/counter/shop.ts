@@ -1,3 +1,4 @@
+import { pools, shine } from "../train/light";
 import { box, sheet, stamp } from "../train/pixels";
 import type { Pen } from "../train/pixels";
 import { drawFigure, pictureOf } from "./figures";
@@ -113,6 +114,53 @@ function drawBoard(pen: Pen, palette: Palette, shop: Shop, y: number, quiet: boo
   }
 }
 
+/** How far apart the lamps under the board hang, and half of one's length. */
+const LAMPS = 124;
+const TUBE = 22;
+
+/** The middle of each lamp, one of them over the middle of the page. */
+function lampsOf(width: number): readonly number[] {
+  const count = Math.ceil(width / 2 / LAMPS);
+  return Array.from({ length: count * 2 + 1 }, (_, i) =>
+    Math.round(width / 2 + (i - count) * LAMPS),
+  );
+}
+
+/** The middle of the display's screen. */
+const screenOf = ({ display }: Shop) =>
+  [display.left + DISPLAY.width / 2, display.top + DISPLAY.height / 2] as const;
+
+/** The wall behind the clerk, in the light of the lamps and the display. */
+function drawWall(pen: Pen, palette: Palette, shop: Shop, under: number) {
+  const { width, back } = shop;
+  const wall = { x: 0, y: under, width, height: back - 1 - under };
+  const lamps = pools(lampsOf(width), under, { flat: TUBE, across: 44, down: 78 });
+  box(pen, palette.wall, 0, under, width, wall.height);
+  shine(pen, wall, palette.light, lamps);
+  const [middle, level] = screenOf(shop);
+  const screen = pools([middle], level, { flat: 24, across: 44, down: 48 });
+  if (palette.glow) shine(pen, wall, palette.glow, screen);
+}
+
+/** The counter's top, where the same lights lie as pools. */
+function drawTop(pen: Pen, palette: Palette, shop: Shop) {
+  const { width, back, edge } = shop;
+  const top = { x: 0, y: back, width, height: edge - 5 - back };
+  const lamps = pools(lampsOf(width), back + 12, { flat: TUBE, across: 44, down: 30 });
+  box(pen, palette.line, 0, back - 1, width, 1);
+  box(pen, palette.top, 0, back, width, top.height);
+  shine(pen, top, palette.light, lamps);
+  const screen = pools([screenOf(shop)[0]], back + 14, { flat: 24, across: 36, down: 22 });
+  if (palette.glow) shine(pen, top, palette.glow, screen);
+}
+
+function drawLamps(pen: Pen, palette: Palette, { width }: Shop, under: number) {
+  for (const lamp of lampsOf(width)) {
+    box(pen, palette.line, lamp - TUBE - 1, under, TUBE * 2 + 2, 4);
+    box(pen, palette.lamp, lamp - TUBE, under, TUBE * 2, 3);
+  }
+}
+
 /** Stock, wall, board and counter: everything that never moves. */
 export function drawShop(pen: Pen, palette: Palette, shop: Shop) {
   const { width, height, shelf, back, edge } = shop;
@@ -127,45 +175,22 @@ export function drawShop(pen: Pen, palette: Palette, shop: Shop) {
   drawSides(pen, shop, shelf, 0, (picture) =>
     palette.dark ? shaded(picture, palette.page, 0.18) : picture,
   );
-  const step = Math.ceil((back - under) / palette.wall.length);
-  for (const [i, color] of palette.wall.entries())
-    box(pen, color, 0, under + i * step, width, step);
+  drawWall(pen, palette, shop, under);
   drawRow(pen, {
     from: -20,
     to: width + 20,
     floor: back + 8,
     first: 5,
-    look: (picture) => sunk(picture, palette.wall[1] ?? "", 0.8),
+    look: (picture) => sunk(picture, palette.stock, 0.8),
   });
-  if (palette.dark) box(pen, palette.lamp, 0, under, width, 2);
+  drawLamps(pen, palette, shop, under);
   drawBoard(pen, palette, shop, shelf, false);
-  drawCounter(pen, palette, shop);
-  if (palette.dark) drawGlow(pen, shop);
+  drawTop(pen, palette, shop);
+  drawCase(pen, palette, shop);
   if (shop.sign !== undefined) drawSign(pen, palette, shop.sign, under);
   box(pen, palette.line, 0, height - 1, width, 1);
   pen.fillStyle = palette.line;
   pen.fillRect(0, edge, width, 1);
-}
-
-/** The display's light on the wall behind it and on the counter below. */
-function drawGlow(pen: Pen, shop: Shop) {
-  const [middle, level] = [
-    shop.display.left + DISPLAY.width / 2,
-    shop.display.top + DISPLAY.height / 2,
-  ];
-  pen.fillStyle = "rgb(77 255 195 / 0.05)";
-  const pool = (y: number, half: number, high: number, from: number, to: number) => {
-    for (let dy = -high; dy < high; dy += 2) {
-      const reach = Math.round((half * Math.sqrt(1 - (dy / high) ** 2)) / 2) * 2;
-      if (y + dy >= from && y + dy < to) pen.fillRect(middle - reach, y + dy, reach * 2, 2);
-    }
-  };
-  for (const more of [30, 20, 11]) {
-    pool(Math.round(level), 38 + more, 16 + more, shop.shelf + BOARD + 2, shop.back - 1);
-  }
-  for (const more of [22, 11, 0]) {
-    pool(shop.back + 14, 36 + more, 7 + Math.round(more / 2), shop.back, shop.edge - 5);
-  }
 }
 
 function drawSign(pen: Pen, palette: Palette, x: number, y: number) {
@@ -182,20 +207,22 @@ function drawSign(pen: Pen, palette: Palette, x: number, y: number) {
 /** How wide one bay of the glass case is. */
 const BAY = 62;
 
-function drawCounter(pen: Pen, palette: Palette, { width, height, back, edge }: Shop) {
-  const deep = edge - back;
-  box(pen, palette.line, 0, back - 1, width, 1);
-  box(pen, palette.topFar, 0, back, width, deep);
-  box(pen, palette.top, 0, back + 6, width, deep - 6);
+/** The glass case the counter is made of, each bay lit from its top. */
+function drawCase(pen: Pen, palette: Palette, { width, height, edge }: Shop) {
   box(pen, palette.lip, 0, edge - 4, width, 4);
   box(pen, palette.line, 0, edge - 5, width, 1);
   const floor = height - 7;
   const [glass, tall] = [edge + 1, floor - edge - 1];
   box(pen, palette.front, 0, glass, width, tall);
-  box(pen, palette.frontLit, 0, glass, width, 16);
+  const first = (Math.round(width / 2 - BAY / 2) % BAY) - BAY;
+  const bays = Array.from(
+    { length: Math.ceil(width / BAY) + 2 },
+    (_, i) => first + (i + 0.5) * BAY,
+  );
+  const light = pools(bays, glass, { flat: 6, across: 26, down: tall });
+  shine(pen, { x: 0, y: glass, width, height: tall }, palette.caseLight, light);
   box(pen, palette.dark ? palette.lamp : palette.frontShade, 0, glass, width, 2);
   box(pen, palette.frontShade, 0, floor - 4, width, 4);
-  const first = (Math.round(width / 2 - BAY / 2) % BAY) - BAY;
   let i = 0;
   for (let x = first; x < width; x += BAY) {
     const { image, width: w, height: h } = drawFigure(SHOWN[i % SHOWN.length] ?? "idol");

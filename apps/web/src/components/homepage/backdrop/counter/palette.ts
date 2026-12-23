@@ -1,3 +1,5 @@
+import type { Ramp } from "../train/light";
+
 /** Greys for the shop. Colour belongs to what is for sale and to what lights up. */
 export type Palette = {
   readonly dark: boolean;
@@ -11,12 +13,18 @@ export type Palette = {
   readonly rail: string;
   readonly tag: string;
   readonly lamp: string;
-  readonly wall: readonly string[];
+  /** The wall and the counter's top where no light falls on them, and the lamps' light. */
+  readonly wall: string;
+  /** What the stock behind the clerk sinks towards. */
+  readonly stock: string;
   readonly top: string;
-  readonly topFar: string;
+  readonly light: Ramp;
+  /** The light in the glass case. */
+  readonly caseLight: Ramp;
+  /** The display's light, which is lost by day. */
+  readonly glow?: Ramp;
   readonly lip: string;
   readonly front: string;
-  readonly frontLit: string;
   readonly frontShade: string;
   readonly kick: string;
   readonly metal: string;
@@ -36,12 +44,21 @@ const LIGHT: Palette = {
   rail: "#f1f1f1",
   tag: "#ffffff",
   lamp: "#ffffff",
-  wall: ["#ececec", "#f1f1f1", "#f6f6f6", "#fafafa"],
-  top: "#f6f6f6",
-  topFar: "#e9e9e9",
+  wall: "#c8c8c8",
+  stock: "#e4e4e4",
+  top: "#cdcdcd",
+  light: [
+    [255, 255, 255, 0],
+    [255, 255, 255, 0.6],
+    [255, 255, 255, 1],
+  ],
+  caseLight: [
+    [255, 255, 255, 0],
+    [255, 255, 255, 0.6],
+    [255, 255, 255, 1],
+  ],
   lip: "#ffffff",
-  front: "#e6e6e6",
-  frontLit: "#f1f1f1",
+  front: "#cacaca",
   frontShade: "#d2d2d2",
   kick: "#2b2b2b",
   metal: "#d9d9d9",
@@ -76,12 +93,26 @@ const DARK: Palette = {
   rail: "#2a2a2a",
   tag: "#cfcfcf",
   lamp: "#fff8e2",
-  wall: ["#2f2f2e", "#252524", "#1b1b1b", "#131313"],
-  top: "#323231",
-  topFar: "#242424",
+  wall: "#0f0f0f",
+  stock: "#0f0f0f",
+  top: "#141414",
+  light: [
+    [255, 184, 40, 0],
+    [255, 184, 40, 0.3],
+    [255, 232, 170, 0.85],
+  ],
+  caseLight: [
+    [255, 184, 40, 0],
+    [255, 184, 40, 0.28],
+    [255, 232, 170, 0.75],
+  ],
+  glow: [
+    [77, 255, 195, 0],
+    [20, 200, 140, 0.5],
+    [77, 255, 195, 0.75],
+  ],
   lip: "#6c6b68",
-  front: "#1b1b1b",
-  frontLit: "#2f2f2e",
+  front: "#101010",
   frontShade: "#0e0e0e",
   kick: "#050505",
   metal: "#6f6f6f",
