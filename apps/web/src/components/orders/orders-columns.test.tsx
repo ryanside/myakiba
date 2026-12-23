@@ -9,8 +9,9 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
+import type { OrderChange } from "@/queries/orders";
 import { createOrdersColumns } from "./orders-columns";
 import { OrderPendingContext } from "./order-pending-context";
 
@@ -47,10 +48,10 @@ function order(orderId: string): Order {
   };
 }
 
-const edits: [EditedOrder, CascadeOptions][] = [];
+const edits: [OrderChange, CascadeOptions][] = [];
 const paidSets: [string, boolean][] = [];
 
-const columns = createOrdersColumns({
+const columnParams: Parameters<typeof createOrdersColumns>[0] = {
   onEditOrder: async (values, cascade) => {
     edits.push([values, cascade]);
     return Result.ok();
@@ -65,18 +66,21 @@ const columns = createOrdersColumns({
   currency: "USD",
   locale: "en-US",
   dateFormat: "MM/DD/YYYY",
-});
+};
+const columns = createOrdersColumns(columnParams);
 
 function ColumnCells({
   orders,
   columnId,
+  columns: shown = columns,
 }: {
   readonly orders: readonly Order[];
   readonly columnId: string;
+  readonly columns?: typeof columns;
 }) {
   const table = useReactTable({
     data: [...orders],
-    columns,
+    columns: shown,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.orderId,
   });
@@ -113,15 +117,6 @@ test("refuses to render without a pending provider", () => {
   );
 });
 
-const {
-  createdAt: _createdAt,
-  updatedAt: _updatedAt,
-  total: _total,
-  itemCount: _itemCount,
-  images: _images,
-  ...savedOrder
-} = order("o1");
-
 test("saves a shop edit with only the fields a user edits, cascading the shop to its items", async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -138,7 +133,7 @@ test("saves a shop edit with only the fields a user edits, cascading the shop to
   fireEvent.change(editor, { target: { value: "HLJ" } });
   fireEvent.keyDown(editor, { key: "Enter" });
 
-  await waitFor(() => expect(edits).toEqual([[{ ...savedOrder, shop: "HLJ" }, ["shop"]]]));
+  await waitFor(() => expect(edits).toEqual([[{ orderId: "o1", shop: "HLJ" }, ["shop"]]]));
 });
 
 test("saves a fee edit without cascading", async () => {
@@ -155,7 +150,7 @@ test("saves a fee edit without cascading", async () => {
   fireEvent.change(editor, { target: { value: "5" } });
   fireEvent.keyDown(editor, { key: "Enter" });
 
-  await waitFor(() => expect(edits).toEqual([[{ ...savedOrder, taxes: 500 }, []]]));
+  await waitFor(() => expect(edits).toEqual([[{ orderId: "o1", taxes: 500 }, []]]));
 });
 
 test("the Paid checkbox shows the Order's own Paid, never half-ticked, and a click sets the Order's Paid, not an edit", async () => {
@@ -173,6 +168,33 @@ test("the Paid checkbox shows the Order's own Paid, never half-ticked, and a cli
 
   await waitFor(() => expect(paidSets).toEqual([["o1", false]]));
   expect(edits).toEqual([]);
+});
+
+test("a Paid click shows at once while its save waits, and a second click undoes it", async () => {
+  const waiting = createOrdersColumns({
+    ...columnParams,
+    onSetPaid: (orderId, paid) => {
+      paidSets.push([orderId, paid]);
+      return new Promise(() => {});
+    },
+  });
+  render(
+    <OrderPendingContext
+      value={{ isOrderPending: () => false, isCollectionItemPending: () => false }}
+    >
+      <ColumnCells orders={[order("o1")]} columnId="paid" columns={waiting} />
+    </OrderPendingContext>,
+  );
+
+  const paid = screen.getByRole("checkbox", { name: "o1 paid" });
+  fireEvent.click(paid);
+  await waitFor(() => expect(paid.getAttribute("aria-checked")).toBe("true"));
+  fireEvent.click(paid);
+  await waitFor(() => expect(paid.getAttribute("aria-checked")).toBe("false"));
+  expect(paidSets).toEqual([
+    ["o1", true],
+    ["o1", false],
+  ]);
 });
 
 function OrderRow() {

@@ -16,11 +16,12 @@ import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
 import type { EditOrderField } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaymentBadge } from "@/components/orders/payment";
-import type { EditedOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 
 export function OrderHero({
   order,
@@ -36,7 +37,7 @@ export function OrderHero({
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
   readonly onEditField: EditOrderField;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrder: (orderId: string) => Saving;
 }): ReactNode {
   if (isLoading) {
@@ -96,7 +97,7 @@ function LoadedOrderHero({
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
   readonly onEditField: EditOrderField;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrder: (orderId: string) => Saving;
 }): ReactNode {
   return (

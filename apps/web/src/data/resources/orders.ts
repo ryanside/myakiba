@@ -181,7 +181,14 @@ async function patchOrder(
   };
 }
 
+/**
+ * Every Order edit, Paid change and Order Fill in the tab, so the last one made is the last one
+ * saved, and a failed one's rollback never puts an older Order back over a newer edit.
+ */
+export const ORDER_EDITS = "order-edits";
+
 export const editOrderCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
   persist: ({
@@ -200,6 +207,7 @@ export const editOrderCommand = defineCommand({
 });
 
 export const setOrderPaidCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
   persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean }) =>
@@ -230,6 +238,7 @@ function ordersFilled(count: number, field: OrderFill["field"]): string {
 }
 
 export const fillOrdersCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
   persist: ({

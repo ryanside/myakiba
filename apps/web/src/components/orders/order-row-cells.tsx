@@ -10,7 +10,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
@@ -26,6 +26,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
+import { usePendingValue } from "@/hooks/use-pending-value";
+import type { OrderChange } from "@/queries/orders";
+import { PaidCheckbox } from "./payment";
 import { cn } from "@/lib/utils";
 import { OrderForm } from "./order-form";
 
@@ -45,6 +48,26 @@ export function OrderItemCountCell({ row }: { readonly row: Row<Order> }): React
   );
 }
 
+export function OrderPaidCell({
+  order,
+  disabled,
+  onSubmit,
+}: {
+  readonly order: Order;
+  readonly disabled: boolean;
+  readonly onSubmit: (paid: boolean) => Saving;
+}): React.JSX.Element {
+  const [paid, submit] = usePendingValue(order.paid, onSubmit);
+  return (
+    <PaidCheckbox
+      label={`${order.title} paid`}
+      paid={paid}
+      disabled={disabled}
+      onPaidChange={submit}
+    />
+  );
+}
+
 export function OrderActionsCell({
   order,
   isPending,
@@ -54,7 +77,7 @@ export function OrderActionsCell({
 }: {
   readonly order: Order;
   readonly isPending: boolean;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly currency: Currency;
 }): React.JSX.Element {

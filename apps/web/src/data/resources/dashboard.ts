@@ -5,6 +5,7 @@ import { updateOrderDate, fillOrderPaid, updateOrderStatus } from "@/queries/ord
 import type { OrderDateChange } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, rootedRead } from "../client";
+import { ORDER_EDITS } from "./orders";
 
 type Month = { readonly month: number; readonly year: number };
 
@@ -25,6 +26,7 @@ export const dashboard = {
 
 /** The Kanban queues each card's writes and refetches once the card's queue drains. */
 export const updateKanbanOrderStatusCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "caller",
   persist: ({ orderId, status }: { readonly orderId: string; readonly status: OrderStatus }) =>
@@ -36,6 +38,7 @@ export const updateKanbanOrderStatusCommand = defineCommand({
 });
 
 export const updateKanbanOrderDateCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "caller",
   persist: ({ orderId, change }: { readonly orderId: string; readonly change: OrderDateChange }) =>
@@ -47,6 +50,7 @@ export const updateKanbanOrderDateCommand = defineCommand({
 });
 
 export const updateKanbanOrderPaidCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "caller",
   persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean }) =>

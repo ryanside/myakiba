@@ -6622,6 +6622,67 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "14a723208745061d5810d47680a0b61775f97d08",
+      "bug": "The Edit Order sheet sent the whole form and compared it with the live Order, so a Shipping Date the server set while the sheet was open was cleared on the Order and its items by a title edit.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": [
+        "the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile"
+      ]
+    },
+    {
+      "fix": "14a723208745061d5810d47680a0b61775f97d08",
+      "bug": "The Edit Order sheet wrote the whole Order when nothing in it had changed.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": ["the edit-order sheet > closes and saves nothing when nothing changed"]
+    },
+    {
+      "fix": "6c403ed5483c50efaf9fdf5e306823d100a356a3",
+      "bug": "A failed Notes save opened the editor again on its older text after a newer save, and leaving the editor saved the older text over the newer.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": ["a failed save does not bring its older text back over a newer save"]
+    },
+    {
+      "fix": "d95e175ca17395562b30c73b4df41c5d8d764030",
+      "bug": "Cmd+Enter in Notes saved the text, then the same key press clicked it and opened the editor again.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": [
+        "Cmd+Enter closes the editor and does not open it again",
+        "Cmd+Enter on unchanged text closes the editor and does not open it again"
+      ]
+    },
+    {
+      "fix": "938bad988a816ce2f3281b46b75691d6fc4f1700",
+      "bug": "An Orders table cell sent every field of its row, so an edit made while another save was on its way wrote the old values back over it.",
+      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
+      "fixed": [
+        "saves a shop edit with only the fields a user edits, cascading the shop to its items",
+        "saves a fee edit without cascading"
+      ]
+    },
+    {
+      "fix": "938bad988a816ce2f3281b46b75691d6fc4f1700",
+      "bug": "The Orders table's fees popover sent all five fees, changed or not, and its total kept the last saved fees after a later fee edit.",
+      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
+      "fixed": [
+        "sends only the fees changed since it opened, and its total follows a later fee edit"
+      ]
+    },
+    {
+      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
+      "bug": "Only the Order page queued its edits, so an Orders table edit, an Order Fill or a Dashboard board change could overtake an older edit, and a failed edit's rollback put its old Order back over a newer edit.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": [
+        "every Order edit, Paid change and Order Fill waits for the one before it, whichever page made it",
+        "a failed Order edit puts back only its own change when another page's edit follows it"
+      ]
+    },
+    {
+      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
+      "bug": "The Orders table's Paid box showed its old value while its save waited, and a second click sent the first value again.",
+      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
+      "fixed": ["a Paid click shows at once while its save waits, and a second click undoes it"]
     }
   ],
   "lint": [

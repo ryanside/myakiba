@@ -6,7 +6,7 @@ import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-c
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { OrderItemSubDataGrid } from "./order-item-sub-data-grid";
 import type { OrderItemsView } from "./order-item-sub-data-grid";
@@ -20,7 +20,6 @@ import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
-import { PaidCheckbox } from "./payment";
 import type {
   Currency,
   ShippingMethod,
@@ -30,9 +29,10 @@ import type {
 import { Skeleton } from "../ui/skeleton";
 import { ImageThumbnail } from "../ui/image-thumbnail";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
-import { OrderActionsCell, OrderItemCountCell } from "./order-row-cells";
+import { OrderActionsCell, OrderItemCountCell, OrderPaidCell } from "./order-row-cells";
 import { withOrderPending } from "./order-pending-context";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
@@ -49,19 +49,8 @@ export const OrderItemSelectionContext = createContext<{
   itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 
-function editedOrder({
-  createdAt: _createdAt,
-  updatedAt: _updatedAt,
-  total: _total,
-  itemCount: _itemCount,
-  images: _images,
-  ...edited
-}: Order): EditedOrder {
-  return edited;
-}
-
 interface OrdersColumnsParams {
-  onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   onSetPaid: (orderId: string, paid: boolean) => Saving;
   onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   onEditItem: (values: CollectionItemFormValues) => Saving;
@@ -82,7 +71,7 @@ export function createOrdersColumns({
   dateFormat,
 }: OrdersColumnsParams): ColumnDef<Order>[] {
   const editOrder = editableCell(withOrderPending, (order, field, value) =>
-    onEditOrder({ ...editedOrder(order), [field]: value }, cascadeToItems([field])),
+    onEditOrder({ orderId: order.orderId, [field]: value }, cascadeToItems([field])),
   );
   const setPaid = editableCell(withOrderPending, (order, _field, paid) =>
     onSetPaid(order.orderId, paid === true),
@@ -397,7 +386,7 @@ export function createOrdersColumns({
             disabled={isPending}
             onSubmit={async (newValues) => {
               return onEditOrder(
-                { ...editedOrder(order), ...newValues },
+                { orderId: order.orderId, ...newValues },
                 cascadeToItems(Object.keys(newValues)),
               );
             }}
@@ -561,14 +550,7 @@ export function createOrdersColumns({
       accessorKey: "paid",
       id: "paid",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: setPaid("paid", (order, { disabled, onSubmit }) => (
-        <PaidCheckbox
-          label={`${order.title} paid`}
-          paid={order.paid}
-          disabled={disabled}
-          onPaidChange={(paid) => onSubmit(paid)}
-        />
-      )),
+      cell: setPaid("paid", (order, edit) => <OrderPaidCell order={order} {...edit} />),
       enableSorting: false,
       enableHiding: true,
       enableResizing: true,

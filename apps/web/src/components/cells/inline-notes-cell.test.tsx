@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { useState } from "react";
+import type { Saving } from "@/data/client";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { InlineNotesCell } from "./inline-notes-cell";
 
@@ -66,6 +67,21 @@ test("by keyboard alone, Ctrl+Enter saves and Escape does not, and focus returns
   expect(preview().textContent).toBe("Kept and more");
 });
 
+test.each([
+  ["Ctrl+Enter", "Control", " and more", ["Kept and more"]],
+  ["Cmd+Enter", "Meta", " and more", ["Kept and more"]],
+  ["Ctrl+Enter on unchanged text", "Control", "", []],
+  ["Cmd+Enter on unchanged text", "Meta", "", []],
+])("%s closes the editor and does not open it again", async (_keys, modifier, typed, saved) => {
+  const { saves, user } = openNotes({ initial: "Kept" });
+  await user.click(preview());
+  await user.keyboard(`${typed}{${modifier}>}{Enter}{/${modifier}}`);
+
+  await waitFor(() => expect(saves).toEqual(saved));
+  expect(screen.queryByRole("textbox", { name: "Notes" })).toBeNull();
+  expect(document.activeElement).toBe(preview());
+});
+
 test("a failed save keeps the typed text in the editor and leaves focus where it went", async () => {
   const { saves, user } = openNotes({ initial: "Old", fails: true });
   await user.click(preview());
@@ -76,6 +92,30 @@ test("a failed save keeps the typed text in the editor and leaves focus where it
   await waitFor(() => expect(editor().value).toBe("Old and a long paragraph"));
   expect(document.activeElement).toBe(elsewhere);
   expect(saves).toEqual(["Old and a long paragraph"]);
+});
+
+test("a failed save does not bring its older text back over a newer save", async () => {
+  const answers: ((saved: Awaited<Saving>) => void)[] = [];
+  const hold = () =>
+    new Promise<Awaited<Saving>>((resolve) => {
+      answers.push(resolve);
+    });
+  render(<InlineNotesCell value="" onSubmit={hold} />);
+  const user = userEvent.setup();
+  await user.click(preview());
+  await user.keyboard("Older{Control>}{Enter}{/Control}");
+  await user.click(preview());
+  await user.keyboard(" and newer{Control>}{Enter}{/Control}");
+  expect(answers).toHaveLength(2);
+
+  const cause = new Error("Offline");
+  await act(async () => answers[0]?.(Result.err(new WriteFailed({ cause, message: "Offline" }))));
+
+  expect(screen.queryByRole("textbox", { name: "Notes" })).toBeNull();
+  expect(preview().textContent).toBe("Older and newer");
+
+  await act(async () => answers[1]?.(Result.err(new WriteFailed({ cause, message: "Offline" }))));
+  expect(editor().value).toBe("Older and newer");
 });
 
 test("notes of only spaces clear the field", async () => {

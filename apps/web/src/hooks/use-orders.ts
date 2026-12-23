@@ -51,10 +51,7 @@ export function useOrdersQuery() {
   } as const;
 }
 
-export function useOrdersMutations(options?: {
-  /** Queues Order edits and Paid changes, so the last one made is the last one saved. */
-  readonly editQueue?: string;
-}) {
+export function useOrdersMutations() {
   const [pendingCollectionItemIdList, setPendingCollectionItemIdList] = useState<readonly string[]>(
     [],
   );
@@ -65,9 +62,8 @@ export function useOrdersMutations(options?: {
     [pendingCollectionItemIdList],
   );
 
-  const editOptions = { queue: options?.editQueue };
-  const editOrderMutation = useResourceMutation(editOrderCommand, editOptions);
-  const setOrderPaidMutation = useResourceMutation(setOrderPaidCommand, editOptions);
+  const editOrderMutation = useResourceMutation(editOrderCommand);
+  const setOrderPaidMutation = useResourceMutation(setOrderPaidCommand);
   const deleteOrdersMutation = useResourceMutation(deleteOrdersCommand);
   const mergeOrdersMutation = useResourceMutation(mergeOrdersCommand);
   const splitOrdersMutation = useResourceMutation(splitOrdersCommand);
