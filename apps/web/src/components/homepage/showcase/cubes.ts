@@ -203,7 +203,7 @@ export const CABINET: Arrangement = {
   view: "shelf",
   cols: 3,
   rows: 5,
-  tagSize: 1.7,
+  tagSize: 2,
   tagsRight: ["Orders"],
   places: {
     Collection: [0, 0],
