@@ -13,7 +13,7 @@ type Area = {
   readonly height: number;
 };
 
-type Lit = {
+export type Lit = {
   /** How strong the light is, and how many full tones a dither has for it. */
   readonly light: Field;
   readonly stops?: number;

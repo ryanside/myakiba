@@ -1,6 +1,5 @@
 import { box, sheet } from "../train/pixels";
 import { mix } from "./palette";
-import type { Palette } from "./palette";
 import type { Lane } from "./games/steps";
 import { drawHair, finish } from "./player";
 import type { Look } from "./player";
@@ -8,7 +7,7 @@ import type { Look } from "./player";
 /** Someone dancing with their back to us, both feet on the pad's middle at `x`, `y`. */
 export const DANCER = { width: 56, height: 84, x: 28, y: 70 } as const;
 
-const LOOK: Look = { style: "tails", hair: "#262626", cloth: "#f2f2f2" };
+const LOOK: Look = { style: "tails", hair: "#3a2a22", cloth: "#f2f2f2" };
 
 /** Where the stepping foot goes, and which foot it is. */
 const STEPS = [
@@ -18,7 +17,7 @@ const STEPS = [
   { foot: "right", x: 13, y: 0 },
 ] as const;
 
-export function drawDancer(palette: Palette, light: string, lane: Lane | undefined, down: boolean) {
+export function drawDancer(light: string, lane: Lane | undefined, down: boolean) {
   const pen = sheet(DANCER.width, DANCER.height);
   const step = lane === undefined ? undefined : STEPS[lane];
   const dip = down ? 1 : 0;
@@ -27,7 +26,7 @@ export function drawDancer(palette: Palette, light: string, lane: Lane | undefin
   const hip = DANCER.y - 27 + dip;
   const cloth = LOOK.cloth;
   const shade = mix(cloth, "#000000", 0.32);
-  const skin = "#ebebeb";
+  const skin = "#f0c3a0";
   const feet = {
     left: step?.foot === "left" ? [DANCER.x + step.x, DANCER.y + step.y] : [DANCER.x - 5, DANCER.y],
     right:
@@ -41,9 +40,9 @@ export function drawDancer(palette: Palette, light: string, lane: Lane | undefin
       const at = Math.round(from + (x - from) * (i / rows));
       const sock = i > rows - 9;
       box(pen, sock ? "#262626" : skin, at - 2, hip + i, 4, 1);
-      box(pen, sock ? "#101010" : "#bdbdbd", at + 1, hip + i, 1, 1);
+      box(pen, sock ? "#101010" : "#d79f7b", at + 1, hip + i, 1, 1);
     }
-    box(pen, "#6a6a6a", x - 3, y - 2, 6, 3);
+    box(pen, "#e8203a", x - 3, y - 2, 6, 3);
     box(pen, "#ffffff", x - 3, y, 6, 1);
   }
   for (let i = 0; i < 11; i++) {
@@ -69,5 +68,5 @@ export function drawDancer(palette: Palette, light: string, lane: Lane | undefin
     }
   }
   drawHair(pen, LOOK, middle - 9, top - 16);
-  return finish(pen, palette, light, hip + 5);
+  return finish(pen, light, hip + 5);
 }

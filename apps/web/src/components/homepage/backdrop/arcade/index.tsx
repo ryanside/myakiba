@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { sized } from "../train/pixels";
 import type { Pen } from "../train/pixels";
-import { useDark, useFrames, useMeasured } from "../train/stage";
+import { useFrames, useMeasured } from "../train/stage";
 import { layHall } from "./layout";
-import type { Room } from "./layout";
-import { paletteFor } from "./palette";
+import type { Box, Room } from "./layout";
 import { STAGE, Show } from "./show";
 
 /** Games and hands move in steps, twenty to the second. */
@@ -22,24 +21,30 @@ type Scene = {
 
 function measureRoom(root: HTMLElement, scale: number): Room {
   const host = root.getBoundingClientRect();
-  const window = root.closest("section")?.querySelector("[data-app-window]") ?? root;
-  const view = window.getBoundingClientRect();
+  const section = root.closest("section");
+  const place = ({ left, right, top, bottom }: DOMRect): Box => ({
+    left: Math.round((left - host.left) / scale),
+    right: Math.round((right - host.left) / scale),
+    top: Math.round((top - host.top) / scale),
+    bottom: Math.round((bottom - host.top) / scale),
+  });
+  const window = section?.querySelector("[data-app-window]") ?? root;
+  const head = section?.querySelector("[data-section-head]");
   return {
     width: Math.ceil(host.width / scale),
     height: Math.ceil(host.height / scale),
-    window: {
-      left: Math.round((view.left - host.left) / scale),
-      right: Math.round((view.right - host.left) / scale),
-      top: Math.round((view.top - host.top) / scale),
-      bottom: Math.round((view.bottom - host.top) / scale),
-    },
+    window: place(window.getBoundingClientRect()),
+    words: Array.from(head?.children ?? [], (text) => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return place(range.getBoundingClientRect());
+    }),
   };
 }
 
-/** A game centre: a row of machines under the app window. */
+/** A game centre: a dark hall of machines around the app window. */
 export default function Arcade() {
   const { reduce } = useMotionPreference();
-  const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
   const hallRef = useRef<HTMLCanvasElement>(null);
   const showRef = useRef<HTMLCanvasElement>(null);
@@ -51,7 +56,7 @@ export default function Arcade() {
     if (!root || !still || !moving) return;
     const scale = window.matchMedia(LARGE).matches ? 3 : 2;
     const hall = layHall(measureRoom(root, scale));
-    const show = new Show(hall, paletteFor(dark));
+    const show = new Show(hall);
     show.drawStill(sized(still, hall.width, hall.height));
     const pen = sized(moving, hall.width, hall.height - hall.base + STAGE);
     show.draw(pen);
@@ -61,7 +66,7 @@ export default function Arcade() {
       canvas.style.height = `${canvas.height * scale}px`;
     }
     moving.style.top = `${(hall.base - STAGE) * scale}px`;
-  }, [dark]);
+  }, []);
 
   const frame = useCallback((seconds: number) => {
     const scene = sceneRef.current;

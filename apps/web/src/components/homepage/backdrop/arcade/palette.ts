@@ -1,45 +1,28 @@
 import { hex } from "../crossing/sprite";
 
-/** Greys for the machines. Colour belongs to screens, buttons, seats and signs. */
-export type Palette = {
-  readonly dark: boolean;
-  readonly ink: string;
-  /** A cabinet's white shell from its brightest face to its shaded one. */
-  readonly shell: readonly [bright: string, plain: string, shade: string, deep: string];
-  readonly seam: string;
-  readonly glass: string;
-  readonly chrome: string;
-  readonly chromeShade: string;
-  /** How much of a screen's light the shell and a player's outline take. */
-  readonly spill: number;
-  readonly rim: number;
-};
-
-const LIGHT: Palette = {
-  dark: false,
-  ink: "#141414",
-  shell: ["#ffffff", "#f3f3f3", "#dcdcdc", "#b9b9b9"],
-  seam: "#a8a8a8",
-  glass: "#161616",
-  chrome: "#8d8d8d",
-  chromeShade: "#5c5c5c",
-  spill: 0,
-  rim: 0,
-};
-
-const DARK: Palette = {
-  dark: true,
+/** The hall is dark by day too. Its machines are grey, and colour belongs to screens, buttons, seats
+    and signs. */
+export const PALETTE = {
   ink: "#050505",
+  wall: "#1f1d19",
+  panel: "#161615",
+  /** The tubes of a ceiling lamp, the box they sit in and the light they leave on the panels. */
+  lamp: "#c9c2ab",
+  lampBox: "#24231f",
+  lampEdge: "#3a3833",
+  lampLight: "#d8cba0",
+  rod: "#2c2c2c",
+  /** A cabinet's shell from its brightest face to its shaded one. */
   shell: ["#9a9a9a", "#6c6c6c", "#454545", "#2c2c2c"],
-  seam: "#1f1f1f",
+  joint: "#1f1f1f",
   glass: "#060606",
   chrome: "#8a8a8a",
   chromeShade: "#474747",
-  spill: 0.5,
-  rim: 0.8,
-};
+} as const;
 
-export const paletteFor = (dark: boolean): Palette => (dark ? DARK : LIGHT);
+/** How much of a screen's light the shell and a player's outline take. */
+export const SPILL = 0.5;
+export const RIM = 0.8;
 
 export function mix(from: string, to: string, share: number): string {
   const [a, b] = [hex(from), hex(to)];
