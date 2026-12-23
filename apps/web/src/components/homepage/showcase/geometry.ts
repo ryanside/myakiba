@@ -10,7 +10,9 @@ import {
   Vector2,
   Vector3,
   "Shape" as Outline,
+  "ShapeGeometry" as OutlineGeometry,
 } from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { ExtrudeGeometryOptions, Path } from "three";
 
 /** A flat outline to cut a part from. three has its own word for it. */
@@ -87,7 +89,7 @@ export function roundedRect(
   target.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
 }
 
-export function plate(outline: Outline, depth: number, bevel = 0.02): ExtrudeGeometry {
+export function plate(outline: Outline, depth: number, bevel = 0.02): BufferGeometry {
   const options: ExtrudeGeometryOptions = {
     depth: Math.max(0.001, depth - bevel * 2),
     bevelEnabled: bevel > 0,
@@ -95,11 +97,17 @@ export function plate(outline: Outline, depth: number, bevel = 0.02): ExtrudeGeo
     bevelThickness: bevel,
     bevelOffset: -bevel,
     bevelSegments: 4,
-    curveSegments: 20,
+    curveSegments: 28,
   };
-  const geometry = new ExtrudeGeometry(outline, options);
+  // Round edges are shaded round, corners stay corners.
+  const geometry = toCreasedNormals(new ExtrudeGeometry(outline, options), 0.6);
   geometry.translate(0, 0, -depth / 2 + bevel);
   return geometry;
+}
+
+/** A flat part with no thickness. */
+export function cutout(outline: Outline): BufferGeometry {
+  return new OutlineGeometry(outline, 20);
 }
 
 export function starOutline(points: number, outer: number, inner: number, turn = 0): Outline {

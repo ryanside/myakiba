@@ -43,3 +43,28 @@ export function makePlush(paint: Painter, { plush, sheet }: Cast): Group {
   group.add(body);
   return group;
 }
+
+/** The next preorder: a robot kit. It stays unpainted until it ships. */
+export function makeMecha(paint: Painter, { mecha, sheet }: Cast): Group {
+  const group = new Group();
+  const base = paint.mesh(
+    turned(
+      [
+        [0, 0],
+        [0.4, 0],
+        [0.415, 0.015],
+        [0.415, 0.04],
+        [0.4, 0.055],
+        [0, 0.055],
+      ],
+      64,
+    ),
+    "#ffffff",
+  );
+  const body = sculpted(paint, mecha, sheet);
+  body.position.set(0.02, 0.055, 0);
+  body.rotation.y = -0.3;
+  body.scale.setScalar(1.55);
+  group.add(base, body);
+  return group;
+}

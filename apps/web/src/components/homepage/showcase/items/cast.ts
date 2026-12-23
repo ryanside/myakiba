@@ -17,12 +17,14 @@ import sheetUrl from "./cast.webp";
 
 /** The sculpted items, packed as a list of parts and then their corners. */
 const contents = z.record(
-  z.enum(["figure", "plush"]),
+  z.enum(["figure", "plush", "mecha"]),
   z.object({
     low: z.tuple([z.number(), z.number(), z.number()]),
     size: z.number(),
     corners: z.number(),
     count: z.number(),
+    /** Flat faces only: the slants follow from the corners and are not in the file. */
+    plain: z.boolean(),
     parts: z.array(z.tuple([z.string(), z.number(), z.number()])),
     at: z.number(),
   }),
@@ -33,7 +35,8 @@ type Sculpt = { readonly geometry: BufferGeometry; readonly parts: readonly stri
 export type Cast = {
   readonly figure: Sculpt;
   readonly plush: Sculpt;
-  /** Every colour of both, on one sheet. */
+  readonly mecha: Sculpt;
+  /** Every colour of theirs, on one sheet. */
   readonly sheet: Texture;
 };
 
@@ -41,7 +44,7 @@ const CORNER = 65_535;
 const evened = (bytes: number) => Math.ceil(bytes / 4) * 4;
 
 function unpack(file: ArrayBuffer, start: number, item: z.infer<typeof contents>["figure"]) {
-  const { low, size, corners, count, parts } = item;
+  const { low, size, corners, count, plain, parts } = item;
   let at = start + item.at;
   const reserve = (bytes: number) => {
     const from = at;
@@ -50,20 +53,13 @@ function unpack(file: ArrayBuffer, start: number, item: z.infer<typeof contents>
   };
   const spots = new Uint16Array(file, reserve(corners * 6), corners * 3);
   const places = new Uint16Array(file, reserve(corners * 4), corners * 2);
-  const slants = new Int8Array(file, reserve(corners * 3), corners * 3);
+  const slants = plain ? null : new Int8Array(file, reserve(corners * 3), corners * 3);
   const index = new Uint16Array(file, reserve(count * 2), count);
   const geometry = new BufferGeometry();
   geometry.setAttribute(
     "position",
     new Float32BufferAttribute(
       Array.from(spots, (v, i) => (v / CORNER) * size + (low[i % 3] ?? 0)),
-      3,
-    ),
-  );
-  geometry.setAttribute(
-    "normal",
-    new Float32BufferAttribute(
-      Array.from(slants, (v) => v / 127),
       3,
     ),
   );
@@ -76,6 +72,18 @@ function unpack(file: ArrayBuffer, start: number, item: z.infer<typeof contents>
   );
   geometry.setIndex(new Uint16BufferAttribute(index, 1));
   for (const [i, [, from, length]] of parts.entries()) geometry.addGroup(from, length, i);
+  if (slants === null) {
+    const cut = geometry.toNonIndexed();
+    cut.computeVertexNormals();
+    return { geometry: cut, parts: parts.map(([name]) => name) };
+  }
+  geometry.setAttribute(
+    "normal",
+    new Float32BufferAttribute(
+      Array.from(slants, (v) => v / 127),
+      3,
+    ),
+  );
   return { geometry, parts: parts.map(([name]) => name) };
 }
 
@@ -97,6 +105,7 @@ async function fetchCast(): Promise<Cast> {
   return {
     figure: unpack(file, 4 + length, list.figure),
     plush: unpack(file, 4 + length, list.plush),
+    mecha: unpack(file, 4 + length, list.mecha),
     sheet,
   };
 }
@@ -119,7 +128,7 @@ const SHADE = {
 function finishOf(name: string): Finish {
   if (/^(face|head|hand|skin)/.test(name))
     return { shade: SHADE.skin, flat: name === "face" || name === "head" };
-  if (/^(back|side|fringe|tail|lock|nape)/.test(name)) return { shade: SHADE.hair };
+  if (/^(back|side|fringe|tail|flick|nape)/.test(name)) return { shade: SHADE.hair };
   return { shade: SHADE.cloth, gloss: name.startsWith("shoe") ? 0.985 : undefined };
 }
 

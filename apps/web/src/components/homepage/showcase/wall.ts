@@ -85,6 +85,8 @@ export class ShowcaseWall {
   private readonly lean = new Vector2(0, 0);
   private readonly home = new Vector2(0, 0);
   private arrival = 0;
+  /** How far out the page's scroll asks the wall to be, and how far it has got. */
+  private going = 0;
   private gone = 0;
   /** It has swung all the way out and the canvas is clear. */
   private empty = false;
@@ -291,8 +293,8 @@ export class ShowcaseWall {
 
   /** Swings the wall out to the right, from 0 to 1. */
   leave(part: number): void {
-    this.gone = Math.min(1, Math.max(0, part));
-    this.renderer.domElement.style.pointerEvents = this.gone > 0.4 ? "none" : "";
+    this.going = Math.min(1, Math.max(0, part));
+    this.renderer.domElement.style.pointerEvents = this.going > 0.4 ? "none" : "";
   }
 
   /** An item hops when something is added to its part of the app. */
@@ -309,6 +311,8 @@ export class ShowcaseWall {
   frame(seconds: number, moment: number): void {
     this.lean.x = ease(this.lean.x, this.pointer.x, seconds, 5);
     this.lean.y = ease(this.lean.y, this.pointer.y, seconds, 5);
+    this.gone = this.still ? this.going : ease(this.gone, this.going, seconds, 5);
+    if (Math.abs(this.gone - this.going) < 0.002) this.gone = this.going;
     if (this.gone === 1 && this.empty) return;
     this.empty = this.gone === 1;
     this.arrival = this.still ? 1 : ease(this.arrival, 1, seconds, 3.2);

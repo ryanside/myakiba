@@ -1,6 +1,6 @@
 import type { Group } from "three";
 import type { Cast } from "./items/cast";
-import { makeFigure, makePlush } from "./items/figure";
+import { makeFigure, makeMecha, makePlush } from "./items/figure";
 import {
   makeBlindBox,
   makeBooks,
@@ -10,7 +10,6 @@ import {
   makePig,
   makePodium,
   makePuzzle,
-  makeRobot,
 } from "./items/things";
 import type { Painter } from "./toon";
 
@@ -100,8 +99,8 @@ export const CUBES = [
     wide: 1,
     tall: 2,
     back: "#c9ccd6",
-    make: makeRobot,
-    scale: 1.15,
+    make: makeMecha,
+    scale: 1,
     prototype: true,
   },
 ] as const satisfies readonly Cube[];
