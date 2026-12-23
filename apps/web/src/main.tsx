@@ -9,6 +9,7 @@ import type { RouterAppContext } from "./routes/__root";
 import { AuthRouterProvider } from "@/components/auth/auth-router-provider";
 import { createSessionSource } from "@/lib/session";
 import { createQueryClient } from "@/data/client";
+import { leaveWithAppStyles } from "@/lib/app-styles";
 import { loadFont } from "@/lib/load-font";
 import { startScrollFadeFallback } from "@/lib/scroll-fade";
 import { routerOptions } from "./router-options";
@@ -46,7 +47,7 @@ if (!rootElement) {
 // replaces that markup in one step.
 if (rootElement.hasChildNodes()) {
   await router.load();
-  document.documentElement.dataset.loaded = "";
+  leaveWithAppStyles(router.history);
 }
 
 const root = ReactDOM.createRoot(rootElement);
