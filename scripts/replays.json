@@ -7057,7 +7057,9 @@
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
         "a removal of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
         "a price edit of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
-        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it"
+        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
+        "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
       ]
     },
     {
