@@ -98,7 +98,7 @@ export default function OrdersDataGrid() {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useOrdersFilters();
-  const { ids, totalCount, isPending } = useOrdersQuery();
+  const { ids, totalCount, isPending, isOfOldFilter, everyOrderId } = useOrdersQuery();
   const withWaitingEdits = useWaitingEdits();
   const view = useKeptView(newOrdersView);
   const {
@@ -144,6 +144,12 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
+  // An Order deleted elsewhere is gone from the whole list. A write of it would fail for all of them.
+  const goneOrderIds = useMemo(
+    () => (everyOrderId ? selectedOrderIds.difference(new Set(everyOrderId)) : undefined),
+    [everyOrderId, selectedOrderIds],
+  );
+  if (goneOrderIds?.size) deselectOrders(goneOrderIds);
   // No filter hides an Order past the most a list holds, nor one that a delete or a merge takes off
   // the list before it saves.
   const showsEveryMatch =
@@ -293,7 +299,7 @@ export default function OrdersDataGrid() {
   const table = useReactTable({
     columns,
     data: NO_ROWS,
-    meta: { matchingIds: ids },
+    meta: { matchingIds: isPending || isOfOldFilter ? undefined : ids },
     getRowId: (row: Order) => row.orderId,
     getRowCanExpand: () => true,
     state: {

@@ -79,6 +79,14 @@ export function orderItemsInput(
   };
 }
 
+/** Whether no id list was read after `readAt`, so an id that this read lacks is not newer than it. */
+export function useIsNewestIdRead(readAt: number): boolean {
+  return useQueryClient()
+    .getQueryCache()
+    .findAll({ queryKey: ORDER_IDS_KEY })
+    .every(({ state }) => state.dataUpdatedAt <= readAt);
+}
+
 /** What an Order's row or tile says when it fails to load. */
 export const ORDER_ROW_FAILED = "Couldn't load this order.";
 

@@ -68,6 +68,9 @@ export function batchedLoad<Row, Failure>({
   };
 }
 
+/** A list's ids as the last read answered them, those that a write hides included. */
+export const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
+
 /**
  * Takes ids out of every cached list under `queryKey`, and returns what puts these ids back where
  * the last read had them. An id another write hides stays hidden, and a list read since is left alone.
