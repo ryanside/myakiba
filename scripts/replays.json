@@ -7148,6 +7148,15 @@
       "test": "apps/web/src/hooks/use-kept-view.test.tsx",
       "fixed": [
         "a list that is still short when its page opens comes back to its place as it grows"
+      ],
+      "testAt": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
+      "reason": "The list now goes to its place itself, so the page's own restore this case drove is gone, and its harness stays at the fix.",
+      "head": [
+        {
+          "test": "apps/web/src/hooks/use-window-rows.test.tsx",
+          "fixed": ["Back to a list whose rows load again comes back to the same row"],
+          "reason": "The list puts the window at its place in place of the page as it grows."
+        }
       ]
     },
     {
@@ -7156,6 +7165,22 @@
       "test": "apps/web/src/components/ui/action-bar.test.tsx",
       "fixed": [
         "an open bar leaves room to scroll the end of the page above it, and takes it back out of sight"
+      ]
+    },
+    {
+      "fix": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",
+      "bug": "A reload from a place that already fit the loading skeleton landed far off, and an early input did not keep the page still, because the list measured its first rows while the window stood elsewhere.",
+      "test": "apps/web/src/hooks/use-window-rows.test.tsx",
+      "fixed": [
+        "a list reloaded at 350 px measures its first row at its place and shows the same row",
+        "a list reloaded at 5000 px measures its first row at its place and shows the same row",
+        "a list reloaded at 40000 px measures its first row at its place and shows the same row",
+        "the router's own scroll to the old pixel does not move a list that shows already",
+        "Back to a list whose rows load again comes back to the same row",
+        "a wheel while the list loads keeps the collector's own place",
+        "a touchstart while the list loads keeps the collector's own place",
+        "a pointerdown while the list loads keeps the collector's own place",
+        "a keydown while the list loads keeps the collector's own place"
       ]
     }
   ],
