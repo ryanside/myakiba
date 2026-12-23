@@ -1,6 +1,6 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 
-const sameValue = <Value>(a: Value, b: Value) => replaceEqualDeep(a, b) === a;
+export const sameValue = <Value>(a: Value, b: Value) => replaceEqualDeep(a, b) === a;
 
 /** The fields of a form that hold something else than when it opened. */
 export function changedFields<Values extends object>(

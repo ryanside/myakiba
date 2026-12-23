@@ -19,7 +19,7 @@ import {
   useButtonStatus,
 } from "../ui/status-button";
 import { Input } from "@/components/ui/input";
-import { ShopInput, TagsInput } from "@/components/vocabulary-fields";
+import { SAVED_TAG_LIMITS, ShopInput, TagsInput } from "@/components/vocabulary-fields";
 import { useForm } from "@tanstack/react-form";
 import { useRead } from "@/data/client";
 import { items } from "@/data/resources/item";
@@ -531,6 +531,7 @@ function CollectionItemFormContent({
                   <Label htmlFor="tags-input">Tags</Label>
                   <TagsInput
                     id="tags-input"
+                    limits={SAVED_TAG_LIMITS}
                     values={field.state.value ?? []}
                     onValuesChange={field.handleChange}
                     placeholder="Type a tag and press Enter"
