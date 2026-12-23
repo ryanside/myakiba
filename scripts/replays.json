@@ -6641,8 +6641,7 @@
       ]
     },
     {
-      "fix": "WORKTREE",
-      "base": "39e39d70dcfcddca2126424cd8c0219e76f8a14c",
+      "fix": "b8b03d1a50d89ca08fa3a97cf7f2ecfef638cbfe",
       "bug": "An Item Refresh took an Order it had looked up as locked, so when a delete and its Undo ran before the item lock, the refresh held the item without its Order and deadlocked with a fill of that Order.",
       "test": "apps/server/src/routers/trash/locks.test.ts",
       "fixed": [
