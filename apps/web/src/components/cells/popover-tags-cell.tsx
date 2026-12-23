@@ -47,22 +47,36 @@ export function PopoverTagsCell({
    * at once, and it still takes a press while it fades out.
    */
   const typed = useRef<string | null>(null);
+  /** The last tags sent. Only their failure counts, not that of an older save. */
+  const sent = useRef<readonly string[] | null>(null);
+  /** Tags whose save failed, for the next time the popover opens on the same saved tags. */
+  const failed = useRef<Pick<Session, "opening" | "tags"> | null>(null);
   const isBlank = value.length === 0;
 
   const open = () => {
     typed.current = "";
-    setSession(({ count }) => ({ count: count + 1, opening: value, tags: value }));
+    const kept = failed.current;
+    const tags = kept && sameValue(kept.opening, value) ? kept.tags : value;
+    setSession(({ count }) => ({ count: count + 1, opening: value, tags }));
     setIsOpen(true);
   };
   const close = () => {
     typed.current = null;
+    failed.current = null;
     setIsOpen(false);
   };
   const save = async () => {
     if (typed.current === null) return;
     const tags = withChip(session.tags, typed.current, SAVED_TAG_LIMITS.maxValues);
     close();
-    if (!sameValue(session.opening, tags)) await onSubmit([...tags]);
+    if (sameValue(session.opening, tags)) return;
+    sent.current = tags;
+    const saved = await onSubmit([...tags]);
+    if (saved.isOk() || sent.current !== tags) return;
+    const { opening } = session;
+    failed.current = { opening, tags };
+    // A popover opened again while this save waited opened on tags that did not save.
+    setSession((current) => ({ ...current, opening }));
   };
 
   return (
