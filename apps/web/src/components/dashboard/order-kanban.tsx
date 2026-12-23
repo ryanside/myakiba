@@ -210,11 +210,14 @@ function OrderCard({
           </div>
         </div>
 
-        <div className="-mx-1.5 flex flex-col">
-          <div
-            className="flex cursor-default items-center justify-between gap-2 px-1.5 py-1"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
+        {/* A press here is for Paid or a date. The board lifts a card for a mouse on `pointerdown`
+            and for a finger on `touchstart`. */}
+        <div
+          className="-mx-1.5 flex flex-col"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          <div className="flex cursor-default items-center justify-between gap-2 px-1.5 py-1">
             <span className="shrink-0 text-xs font-medium text-muted-foreground">Paid</span>
             <PaidCheckbox
               label={`${order.title} paid`}
@@ -264,11 +267,7 @@ function OrderCard({
                 />
               );
 
-            return (
-              <div key={field} onPointerDown={(e) => e.stopPropagation()}>
-                {DateCell}
-              </div>
-            );
+            return <React.Fragment key={field}>{DateCell}</React.Fragment>;
           })}
         </div>
       </div>
