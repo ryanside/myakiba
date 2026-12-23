@@ -81,11 +81,11 @@
 
   /* At rest the window is small enough for the dashboard's first three totals and its first two
      columns to stand clear of the wall. It grows as the wall swings aside, to the page's width or to
-     four fifths of the screen's height, so all of it stays in view for a while as the page scrolls. */
+     what a short screen can show whole. */
   .home-hero-app > .home-window {
     --rest: 0.7;
 
-    width: min(100%, 82dvh * 1.6);
+    width: min(100%, max(70%, (100dvh - 2.5rem) * 1.6));
     scale: calc(var(--rest) + (1 - var(--rest)) * var(--grown, 0));
     transform-origin: 0 0;
   }
@@ -113,13 +113,6 @@
 
   .home-hero-app > .home-window {
     --rest: 0.76;
-  }
-}
-
-/* Here the screen's height sets the size it grows to, so it has less to grow. */
-@media (width >= 1024px) and (aspect-ratio >= 3 / 2) {
-  .home-hero-app > .home-window {
-    --rest: 0.87;
   }
 }
 
