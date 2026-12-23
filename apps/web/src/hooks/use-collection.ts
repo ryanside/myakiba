@@ -31,7 +31,7 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
-  const { data, isPending, isLoadingError, error } = useRead(
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
     collectionResource.ids,
     collectionListInput(filters),
   );
@@ -47,6 +47,7 @@ export function useCollectionQuery() {
     averageItemCost: paidItemCount > 0 ? Math.round(totalValue / paidItemCount) : 0,
     totalItemsThisMonth: data?.totalItemsThisMonth ?? 0,
     isPending,
+    isPlaceholderData,
     isLoadingError,
     error,
   } as const;

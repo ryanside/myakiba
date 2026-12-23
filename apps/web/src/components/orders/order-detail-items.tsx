@@ -77,7 +77,7 @@ export function OrderDetailItems({
   const [sorting, setSorting] = useState(view.sorting);
   useEffect(() => keepSorting(view, sorting), [view, sorting]);
 
-  const { data, isPending, isLoadingError, error } = useRead(
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
     orders.itemIds,
     orderItemIdsInput(orderId, sorting[0]),
   );
@@ -156,7 +156,7 @@ export function OrderDetailItems({
               <ScrollArea>
                 <ArrangedRows
                   ids={ids}
-                  canMove={sort === undefined}
+                  canMove={sort === undefined && !isPlaceholderData}
                   selectedIds={selectedIds}
                   selectionLabel={selectionLabel}
                   onMove={moveItems}
