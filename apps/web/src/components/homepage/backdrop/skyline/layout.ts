@@ -87,7 +87,8 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
 
   // Real mid-distance Akihabara skyline bridging cleanly across the gap right above the app window
   const midHeight = Math.max(54, Math.min(MID_ROWS, Math.round((gapRight - gapLeft) * 0.5)));
-  const midTop = Math.max(words.bottom + 4, ledge - Math.round(midHeight * 0.76));
+  // The picture's first rows are empty, so its roofs still start under the buttons.
+  const midTop = Math.max(words.bottom - 4, ledge - Math.round(midHeight * 0.76));
   const midBottom = Math.min(kerb, midTop + midHeight);
   const actualMidH = Math.max(1, midBottom - midTop);
   const gapSpan = Math.max(1, gapRight - gapLeft);
