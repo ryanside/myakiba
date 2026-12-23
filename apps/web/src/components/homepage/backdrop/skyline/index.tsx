@@ -18,7 +18,6 @@ function dotSize(width: number): number {
   return Math.round(ideal * ratio) / ratio;
 }
 
-const WORDS_HALF = 430;
 /** Signs that stutter on as the page opens, across left, right, and center skyline. */
 const LATE = [2, 6, 4, 1] as const;
 /** Signs that restart when the hero sentence adds figures. */
@@ -37,7 +36,7 @@ function measure(section: HTMLElement, dot: number): Fit {
     columns: Math.ceil(section.clientWidth / dot),
     rows: Math.ceil(section.clientHeight / dot),
     ledge: down(app?.top),
-    words: { top: down(words?.top), bottom: down(words?.bottom), half: WORDS_HALF / dot },
+    words: { bottom: down(words?.bottom) },
   };
 }
 
@@ -191,9 +190,9 @@ function start(canvas: HTMLCanvasElement, section: HTMLElement, still: boolean) 
   };
 }
 
-/** Akihabara's main corner and real skyline: neon glow under a dark blue sky by night, flat daylight
+/** Akihabara's main corner and real skyline: neon under a purple sky by night, flat daylight
     colours by day. */
-export default function SkylineD() {
+export default function Skyline() {
   const ref = useRef<HTMLCanvasElement>(null);
   const { reduce } = useMotionPreference();
 

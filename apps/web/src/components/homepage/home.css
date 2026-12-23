@@ -58,14 +58,13 @@
   }
 }
 
-/* A scene runs past the frame, so the frame's sides stop for it. */
 .home-section[data-scene] {
   isolation: isolate;
   clip-path: inset(-5px 0 0);
+}
 
-  & > .home-frame {
-    border-inline-color: transparent;
-  }
+.home-section[data-open] > .home-frame {
+  border-inline-color: transparent;
 }
 
 .home-tile {

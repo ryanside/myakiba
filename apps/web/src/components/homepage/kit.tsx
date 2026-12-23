@@ -20,6 +20,7 @@ export function HomeSection({
   id,
   labelledBy,
   scene,
+  open = scene !== undefined,
   className,
   children,
 }: {
@@ -27,6 +28,8 @@ export function HomeSection({
   readonly labelledBy: string;
   /** What stands behind the whole section, from edge to edge. */
   readonly scene?: ReactNode;
+  /** Leaves out the frame's two sides, so a whole page of the app has the full width around it. */
+  readonly open?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
@@ -35,6 +38,7 @@ export function HomeSection({
       id={id}
       aria-labelledby={labelledBy}
       data-scene={scene === undefined ? undefined : ""}
+      data-open={open ? "" : undefined}
       className={cn("home-section", id !== undefined && "scroll-mt-12")}
     >
       {scene === undefined ? null : <Backdrop>{scene}</Backdrop>}

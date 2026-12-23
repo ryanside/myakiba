@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function Collection() {
   return (
     <>
-      <HomeSection id="collection" labelledBy="collection-title">
+      <HomeSection id="collection" labelledBy="collection-title" open>
         <SectionHead
           id="collection-title"
           title="Everything you own, priced and scored."

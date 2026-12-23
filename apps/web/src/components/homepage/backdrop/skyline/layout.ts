@@ -6,7 +6,7 @@ export type Fit = {
   readonly columns: number;
   readonly rows: number;
   readonly ledge: number;
-  readonly words: { readonly top: number; readonly bottom: number; readonly half: number };
+  readonly words: { readonly bottom: number };
 };
 
 type Viaduct = {
@@ -21,8 +21,6 @@ export type Street = Fit & {
   readonly surface: Float32Array;
   readonly light: Uint8Array;
   readonly shine: Float32Array;
-  /** 0 behind hero text, 1 away from text (keeps the signs' light out from behind the words). */
-  readonly skyQuiet: Float32Array;
   readonly kerb: number;
   readonly viaduct: Viaduct;
 };
@@ -68,11 +66,6 @@ function placeBlocks(columns: number): Placement {
   };
 }
 
-const smooth = (t: number) => {
-  const held = Math.min(1, Math.max(0, t));
-  return held * held * (3 - 2 * held);
-};
-
 function ledgeRowFor(columns: number): number {
   if (columns < NARROW) return 66;
   if (columns > 350) return 96;
@@ -86,7 +79,6 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
   const surface = new Float32Array(size * 3);
   const light = new Uint8Array(size);
   const shine = new Float32Array(size * 3);
-  const skyQuiet = new Float32Array(size);
 
   const { photoColumn, gapLeft, gapRight } = placeBlocks(columns);
   const ledgeRow = ledgeRowFor(columns);
@@ -108,9 +100,6 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
     for (let y = 0; y < rows; y++) {
       const at = y * columns + x;
       const row = y + rise;
-      const aside = Math.max(0, Math.abs(x - columns / 2) - words.half);
-      const above = Math.max(0, words.top - y, y - words.bottom);
-      skyQuiet[at] = smooth(Math.hypot(aside / 34, above / 18));
 
       if (row >= KERB) {
         ground[at] = ROAD;
@@ -166,5 +155,5 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
     row: Math.min(ledge - 5, midTop + Math.round(actualMidH * 0.66)),
   };
 
-  return { ...fit, ground, surface, light, shine, skyQuiet, kerb, viaduct };
+  return { ...fit, ground, surface, light, shine, kerb, viaduct };
 }

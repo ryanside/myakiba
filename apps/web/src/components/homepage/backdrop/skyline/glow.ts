@@ -61,12 +61,10 @@ export function lampsApart(
   return [...Map.groupBy(pixels, (at) => Math.floor((at % columns) / FAR_STRETCH)).values()];
 }
 
-/** `quiet` is how much of the light each dot of the picture may show, from 0 to 1. */
 export function haloOf(
   { columns, rows, shine, ground }: Scene,
   id: number,
   pixels: readonly number[],
-  quiet: Float32Array,
 ): Halo {
   let [left, right, top, bottom] = [columns, 0, rows, 0];
   for (const at of pixels) {
@@ -91,7 +89,7 @@ export function haloOf(
     const column = Math.max(left, Math.min(right, Math.round(x)));
     const row = Math.max(top, Math.min(bottom, Math.round(y)));
     const near = Math.max(0, 1 - (off[(row - top) * width + column - left] ?? reach) / reach);
-    return near ** 1.6 * strength * (quiet[row * columns + column] ?? 1);
+    return near ** 1.6 * strength;
   };
   const dots: number[] = [];
   const bright: number[] = [];

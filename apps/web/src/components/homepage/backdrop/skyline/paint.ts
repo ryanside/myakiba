@@ -16,9 +16,9 @@ const DIM = new Set([WINDOW_LIGHT, BEACON_LIGHT, 3, 16, 17, 18, 20]);
 /** Draws the corner at night. A `phase` below 0 stands still. */
 export type Night = (target: Uint32Array, level: Level, phase: number) => void;
 
-/** The corner at night in flat colours, with its signs' light in the air and on the walls. */
+/** The corner at night in flat colours, with its signs' light on the walls. */
 export function createNight(street: Street): Night {
-  const paint = createNightStreet(street, street.skyQuiet, DIM, skyOver(street, "dark"));
+  const paint = createNightStreet(street, DIM, skyOver(street, "dark"));
   return (target, level, phase) => {
     paint(target, level);
     if (phase < 0) return;

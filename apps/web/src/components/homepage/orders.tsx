@@ -30,7 +30,7 @@ const TILES: readonly [TileItem, TileItem, TileItem] = [
 export function Orders() {
   return (
     <>
-      <HomeSection id="orders" labelledBy="orders-title">
+      <HomeSection id="orders" labelledBy="orders-title" open>
         <SectionHead
           id="orders-title"
           title="Group items into orders with their fees."

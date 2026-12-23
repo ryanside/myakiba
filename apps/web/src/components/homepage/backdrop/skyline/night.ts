@@ -4,9 +4,8 @@ import { paintRoad } from "./road";
 import { FAR_CITY, lampPixels, SKY } from "./scene";
 import type { Level, Rgb, Scene } from "./scene";
 
-/** What a wall shows of a sign's light, and what the bare air does. */
+/** How much of a sign's light a wall shows. The sky shows none, so its own colour stays whole. */
 const ON_WALL = 0.5;
-const IN_AIR = 0.5;
 
 /** How much of the daylight colour a wall keeps at night, and how bright it is unlit. */
 const NIGHT_COLOR = 0.75;
@@ -18,14 +17,13 @@ type NightStreet = (target: Uint32Array, level: Level) => void;
 
 export function createNightStreet(
   scene: Scene,
-  quiet: Float32Array,
   dim: ReadonlySet<number>,
   sky: (x: number, y: number) => Rgb,
 ): NightStreet {
   const { columns, rows, kerb, ground, surface, light, shine } = scene;
   const lamps = lampPixels(scene, dim);
   const halos = [...lamps].flatMap(([id, pixels]) =>
-    lampsApart(scene, pixels).map((apart) => haloOf(scene, id, apart, quiet)),
+    lampsApart(scene, pixels).map((apart) => haloOf(scene, id, apart)),
   );
   const air = Array.from({ length: kerb * columns }, (_, at) =>
     ground[at] === SKY ? sky(at % columns, Math.floor(at / columns)) : null,
@@ -42,7 +40,7 @@ export function createNightStreet(
       if (on === 0) continue;
       for (let i = 0; i < dots.length; i++) {
         const at = dots[i] ?? 0;
-        const share = (ground[at] === SKY ? IN_AIR : ON_WALL) * (bright[i] ?? 0) * on;
+        const share = ON_WALL * (bright[i] ?? 0) * on;
         for (let c = 0; c < 3; c++) {
           caught[at * 3 + c] = Math.max(caught[at * 3 + c] ?? 0, (color[c] ?? 0) * share);
         }
@@ -53,9 +51,7 @@ export function createNightStreet(
       const kind = ground[at];
       const bare = air[at];
       if (bare) {
-        const lit = (c: 0 | 1 | 2) =>
-          Math.round(bare[c] + (caught[at * 3 + c] ?? 0) * (1 - bare[c] / 255));
-        still[at] = pack(lit(0), lit(1), lit(2), 255);
+        still[at] = pack(...bare, 255);
         continue;
       }
       const own = light[at] ?? 0;

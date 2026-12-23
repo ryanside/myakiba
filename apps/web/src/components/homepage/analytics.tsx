@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function Analytics() {
   return (
     <>
-      <HomeSection id="analytics" labelledBy="analytics-title">
+      <HomeSection id="analytics" labelledBy="analytics-title" open>
         <SectionHead
           id="analytics-title"
           title="See which artists and characters you own most."
