@@ -93,7 +93,7 @@ test.each([
     expect(server.unwished).toEqual([]);
 
     await user.click(notifications().getByRole("button", { name: "Remove from Wishlist" }));
-    await notifications().findByText("Removed 1 from your Wishlist");
+    await notifications().findByText("1 item is no longer on your Wishlist");
     expect(server.unwished).toEqual([MIKU]);
     await waitFor(() => expect(notifications().queryByText(saved)).toBeNull());
   },
@@ -130,7 +130,7 @@ test("of several saved Items, only those on the Wishlist come off it, and View l
   expect(remove.compareDocumentPosition(viewList)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
   await user.click(remove);
-  await notifications().findByText("Removed 2 from your Wishlist");
+  await notifications().findByText("2 items are no longer on your Wishlist");
   expect(server.unwished.toSorted()).toEqual([MIKU, REM].toSorted());
 });
 
@@ -144,7 +144,19 @@ test("a removal that fails for one Item says so, and counts the one that came of
   await user.click(await notifications().findByRole("button", { name: "Remove 2 from Wishlist" }));
 
   await notifications().findByText("Failed to remove from Wishlist");
-  await notifications().findByText("Removed 1 from your Wishlist");
+  await notifications().findByText("1 item is no longer on your Wishlist");
+});
+
+test("an Item another tab already took off is never said to be removed now", async () => {
+  server.unwishAnswer = () => ({ data: { removedCount: 0 }, error: null });
+  draft(MIKU);
+  const user = userEvent.setup();
+  openAddPage("/add?to=collection");
+  await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
+  await user.click(await notifications().findByRole("button", { name: "Remove from Wishlist" }));
+
+  await notifications().findByText("1 item is no longer on your Wishlist");
+  expect(notifications().queryByText(/^Removed/u)).toBeNull();
 });
 
 test("a save that also chooses the Wishlist offers no removal", async () => {
