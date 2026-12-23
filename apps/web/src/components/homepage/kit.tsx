@@ -20,6 +20,7 @@ export function HomeSection({
   id,
   labelledBy,
   scene,
+  tone,
   className,
   children,
 }: {
@@ -27,6 +28,9 @@ export function HomeSection({
   readonly labelledBy: string;
   /** What stands behind the whole section, from edge to edge. */
   readonly scene?: ReactNode;
+  /** How bright the scene is when it does not follow the page: a lit shop at night, a dark hall by
+      day. The heading takes the ink that reads on it. */
+  readonly tone?: "light" | "dark";
   readonly className?: string;
   readonly children: ReactNode;
 }) {
@@ -35,6 +39,7 @@ export function HomeSection({
       id={id}
       aria-labelledby={labelledBy}
       data-scene={scene === undefined ? undefined : ""}
+      data-tone={tone}
       className={cn("home-section", id !== undefined && "scroll-mt-12")}
     >
       {scene === undefined ? null : <Backdrop>{scene}</Backdrop>}
@@ -62,6 +67,7 @@ export function SectionHead({
 }) {
   return (
     <div
+      data-section-head
       className={cn(
         INSET,
         "pt-16 pb-9 md:pt-24 md:pb-12 lg:pt-28 lg:pb-14",

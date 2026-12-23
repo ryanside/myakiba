@@ -79,3 +79,9 @@ export function cellFor(effect: Glass, size: number, theme: Theme): Cell {
 
 export const themeNow = (): Theme =>
   document.documentElement.classList.contains("dark") ? "dark" : "light";
+
+/** The theme a picture is drawn in: its section's own tone, or the page's. */
+export function toneOf(picture: HTMLElement): Theme {
+  const tone = picture.closest<HTMLElement>("[data-tone]")?.dataset.tone;
+  return tone === "light" || tone === "dark" ? tone : themeNow();
+}

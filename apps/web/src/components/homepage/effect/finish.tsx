@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useVariant } from "@/components/homepage/variants";
-import { cellFor, isGlass, themeNow } from "./cells";
+import { cellFor, isGlass, toneOf } from "./cells";
 
 /**
  * Lies over an opaque picture in the same box and makes lamps or screen stripes of its square dots.
@@ -22,7 +22,7 @@ export function Finish() {
       sheet.hidden = !(dot > 0 && Number.isFinite(dot));
       if (sheet.hidden) return;
       const size = Math.max(2, Math.round(dot * window.devicePixelRatio));
-      const { tile, blend } = cellFor(effect, size, themeNow());
+      const { tile, blend } = cellFor(effect, size, toneOf(home));
       sheet.style.backgroundImage = `url(${tile.toDataURL()})`;
       sheet.style.backgroundSize = `${dot}px ${dot}px`;
       sheet.style.backgroundPosition = `${(box.left - from.left) % dot}px ${(box.top - from.top) % dot}px`;
@@ -50,12 +50,8 @@ export function Finish() {
         data-finish
         className="absolute inset-0 [image-rendering:pixelated]"
       />
-      {/* The stripes would darken even the black page, so it is laid back under them. */}
       {effect === "screen" ? (
-        <div
-          aria-hidden
-          className="absolute inset-0 hidden bg-background mix-blend-lighten dark:block"
-        />
+        <div aria-hidden data-finish-page className="absolute inset-0 bg-background" />
       ) : null}
     </>
   );

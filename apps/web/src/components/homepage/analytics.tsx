@@ -9,7 +9,7 @@ const Arcade = lazy(() => import("@/components/homepage/backdrop/arcade"));
 export function Analytics() {
   return (
     <>
-      <HomeSection id="analytics" labelledBy="analytics-title" scene={<Arcade />}>
+      <HomeSection id="analytics" labelledBy="analytics-title" tone="dark" scene={<Arcade />}>
         <SectionHead
           id="analytics-title"
           title="See which artists and characters you own most."
