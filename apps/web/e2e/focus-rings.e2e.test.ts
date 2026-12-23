@@ -145,3 +145,18 @@ test("no container cuts off the focus ring of a field, cell or header it holds",
   expect(cuts).toEqual([]);
   await page.close();
 });
+
+test("at 360 px, a date button in a two-column form row stays inside its own column", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  await page.goto(server.url.href);
+
+  for (const id of ["orderDate", "releaseDate"]) {
+    const past = await page.locator(`#${id}`).evaluate((button) => {
+      const column = button.parentElement;
+      if (!column) throw new Error("the date button has no column");
+      return button.getBoundingClientRect().right - column.getBoundingClientRect().right;
+    });
+    expect({ id, past: Math.max(0, Math.round(past)) }).toEqual({ id, past: 0 });
+  }
+  await page.close();
+});

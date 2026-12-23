@@ -94,7 +94,7 @@ test("an Order Item's month-only release saves as its month, and a day picked ov
   await user.click(trigger());
   await pickDay(user, /June 18th, 2026/);
   expect(saved).toEqual([JUNE, { start: "2026-06-18", precision: "day" }]);
-  expect(trigger().textContent).toContain("June 18th, 2026");
+  expect(trigger().textContent).toContain("Jun 18, 2026");
 });
 
 test("a day picked by hand saves as a day, and a month-only release picked over it saves as its month", async () => {
@@ -162,6 +162,13 @@ test("the field takes its label's name, as the date field it replaced in Merge d
   const field = screen.getByRole("button", { name: "Release" });
   const describedBy = field.getAttribute("aria-describedby") ?? "";
   expect(document.querySelector(`#${describedBy}`)?.textContent).toBe("Jun 2026");
+});
+
+test("the form field shows its day as the date fields beside it do, with the full date on hover", () => {
+  const { trigger } = renderCell({ start: "2027-01-13", precision: "day" });
+
+  expect(trigger().textContent).toBe("Jan 13, 2027");
+  expect(screen.getByTitle("January 13th, 2027").textContent).toBe("Jan 13, 2027");
 });
 
 async function monthList() {

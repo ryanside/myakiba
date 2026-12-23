@@ -217,9 +217,19 @@ function Page() {
               </SelectContent>
             </Select>
           </Field>
-          <Field id="orderDate" label="Order Date">
-            <DatePicker id="orderDate" value={null} />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="orderDate" label="Order Date">
+              <DatePicker id="orderDate" value="2026-09-28" />
+            </Field>
+            <Field id="releaseDate" label="Release">
+              <PopoverReleaseDateCell
+                id="releaseDate"
+                value={{ start: "2027-09-28", precision: "day" }}
+                triggerVariant="outline"
+                onSubmit={saved}
+              />
+            </Field>
+          </div>
           <Field id="notes" label="Notes">
             <Textarea id="notes" />
           </Field>
