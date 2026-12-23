@@ -1,12 +1,11 @@
 import {
+  BufferAttribute,
   BufferGeometry,
-  Float32BufferAttribute,
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
   TextureLoader,
-  Uint16BufferAttribute,
 } from "three";
 import type { Texture } from "three";
 import * as z from "zod";
@@ -15,12 +14,15 @@ import type { Finish, Painter } from "../toon";
 import modelsUrl from "./cast.bin?url";
 import sheetUrl from "./cast.webp";
 
-/** The sculpted items, packed as a list of parts and then their corners. */
+/** The sculpted items, packed as a list of parts and then their corners. Every row of numbers holds the
+    steps from one to the next, so the file deflates to a third. */
 const contents = z.record(
   z.enum(["figure", "plush", "mecha"]),
   z.object({
     low: z.tuple([z.number(), z.number(), z.number()]),
     size: z.number(),
+    /** The number that stands for the whole size. */
+    top: z.number(),
     corners: z.number(),
     count: z.number(),
     /** Flat faces only: the slants follow from the corners and are not in the file. */
@@ -40,64 +42,91 @@ export type Cast = {
   readonly sheet: Texture;
 };
 
-const CORNER = 65_535;
-const evened = (bytes: number) => Math.ceil(bytes / 4) * 4;
+const SHEET = 65_535;
+const SLANT = 127;
 
-function unpack(file: ArrayBuffer, start: number, item: z.infer<typeof contents>["figure"]) {
-  const { low, size, corners, count, plain, parts } = item;
-  let at = start + item.at;
-  const reserve = (bytes: number) => {
-    const from = at;
-    at += evened(bytes);
-    return from;
-  };
-  const spots = new Uint16Array(file, reserve(corners * 6), corners * 3);
-  const places = new Uint16Array(file, reserve(corners * 4), corners * 2);
-  const slants = plain ? null : new Int8Array(file, reserve(corners * 3), corners * 3);
-  const index = new Uint16Array(file, reserve(count * 2), count);
+/** Reads rows of steps one after the other. */
+class Rows {
+  private at: number;
+  private readonly bytes: Uint8Array;
+
+  constructor(bytes: Uint8Array, at: number) {
+    this.bytes = bytes;
+    this.at = at;
+  }
+
+  /** The low halves of a row's steps stand before their high halves. A step's sign is its last bit. */
+  read(count: number, wide: boolean, put: (value: number, i: number) => void): void {
+    const low = this.at;
+    const high = low + count;
+    const turn = wide ? 65_536 : 256;
+    let value = 0;
+    for (let i = 0; i < count; i++) {
+      const coded = (this.bytes[low + i] ?? 0) + (wide ? (this.bytes[high + i] ?? 0) * 256 : 0);
+      const step = coded % 2 === 0 ? coded / 2 : -(coded + 1) / 2;
+      value = (value + step + turn) % turn;
+      put(value, i);
+    }
+    this.at += wide ? count * 2 : count;
+  }
+}
+
+function unpack(file: Uint8Array, start: number, item: z.infer<typeof contents>["figure"]) {
+  const { low, size, top, corners, count, plain, parts } = item;
+  const rows = new Rows(file, start + item.at);
   const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute(
-      Array.from(spots, (v, i) => (v / CORNER) * size + (low[i % 3] ?? 0)),
-      3,
-    ),
-  );
-  geometry.setAttribute(
-    "uv",
-    new Float32BufferAttribute(
-      Array.from(places, (v) => v / CORNER),
-      2,
-    ),
-  );
-  geometry.setIndex(new Uint16BufferAttribute(index, 1));
+  const spots = new Float32Array(corners * 3);
+  for (const [side, from] of low.entries()) {
+    rows.read(corners, true, (value, i) => {
+      spots[i * 3 + side] = (value / top) * size + from;
+    });
+  }
+  geometry.setAttribute("position", new BufferAttribute(spots, 3));
+  const places = new Float32Array(corners * 2);
+  for (const side of [0, 1]) {
+    rows.read(corners, true, (value, i) => {
+      places[i * 2 + side] = value / SHEET;
+    });
+  }
+  geometry.setAttribute("uv", new BufferAttribute(places, 2));
+  const slants = new Float32Array(plain ? 0 : corners * 3);
+  if (!plain) {
+    for (const side of [0, 1, 2]) {
+      rows.read(corners, false, (value, i) => {
+        slants[i * 3 + side] = (value > SLANT ? value - 256 : value) / SLANT;
+      });
+    }
+  }
+  const index = new Uint16Array(count);
+  rows.read(count, true, (value, i) => {
+    index[i] = value;
+  });
+  geometry.setIndex(new BufferAttribute(index, 1));
   for (const [i, [, from, length]] of parts.entries()) geometry.addGroup(from, length, i);
-  if (slants === null) {
+  const names = parts.map(([name]) => name);
+  if (plain) {
     const cut = geometry.toNonIndexed();
     cut.computeVertexNormals();
-    return { geometry: cut, parts: parts.map(([name]) => name) };
+    return { geometry: cut, parts: names };
   }
-  geometry.setAttribute(
-    "normal",
-    new Float32BufferAttribute(
-      Array.from(slants, (v) => v / 127),
-      3,
-    ),
-  );
-  return { geometry, parts: parts.map(([name]) => name) };
+  geometry.setAttribute("normal", new BufferAttribute(slants, 3));
+  return { geometry, parts: names };
+}
+
+async function inflated(response: Response): Promise<Uint8Array> {
+  const packed = await response.blob();
+  const plain = packed.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(plain).arrayBuffer());
+}
+
+async function fetchModels(): Promise<Uint8Array> {
+  return inflated(await fetch(modelsUrl));
 }
 
 async function fetchCast(): Promise<Cast> {
-  const [response, sheet] = await Promise.all([
-    fetch(modelsUrl),
-    new TextureLoader().loadAsync(sheetUrl),
-  ]);
-  const file = await response.arrayBuffer();
-  const length = new DataView(file).getUint32(0, true);
-  const list = parseJson(
-    contents,
-    new TextDecoder().decode(new Uint8Array(file, 4, length)),
-  ).unwrap();
+  const [file, sheet] = await Promise.all([fetchModels(), new TextureLoader().loadAsync(sheetUrl)]);
+  const length = new DataView(file.buffer).getUint32(0, true);
+  const list = parseJson(contents, new TextDecoder().decode(file.subarray(4, 4 + length))).unwrap();
   sheet.flipY = false;
   sheet.anisotropy = 8;
   sheet.magFilter = LinearFilter;

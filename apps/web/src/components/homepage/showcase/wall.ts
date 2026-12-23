@@ -18,6 +18,7 @@ import { CUBES } from "./cubes";
 import type { Arrangement, Cube, CubeName } from "./cubes";
 import { FONT, Outline, drawn, plate, roundedRect } from "./geometry";
 import type { Cast } from "./items/cast";
+import { MAKERS } from "./items/makers";
 import { Painter, castShadows, ink, makeCoat, shadeOf } from "./toon";
 import type { Coat } from "./toon";
 
@@ -205,7 +206,7 @@ export class ShowcaseWall {
       top.position.set(0, h + 0.014, 0);
 
       const paint = new Painter(coat, i + 2, 1.1);
-      const item = cube.make(paint, this.cast);
+      const item = MAKERS[cube.name](paint, this.cast);
       item.scale.setScalar(cube.scale);
       const stand = new Group();
       stand.position.z = 0.02;

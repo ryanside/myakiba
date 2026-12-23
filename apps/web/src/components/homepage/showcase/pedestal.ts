@@ -13,6 +13,7 @@ import { CUBES } from "./cubes";
 import type { CubeName } from "./cubes";
 import { turned } from "./geometry";
 import type { Cast } from "./items/cast";
+import { MAKERS } from "./items/makers";
 import { Painter, castShadows, ink, makeCoat } from "./toon";
 import type { Coat } from "./toon";
 
@@ -112,7 +113,7 @@ export class Pedestal {
     if (!cube) return;
     const coat = makeCoat(this.dark);
     coat.paint.value = 0;
-    const item = cube.make(new Painter(coat, index + 2, 0.5), this.cast);
+    const item = MAKERS[cube.name](new Painter(coat, index + 2, 0.5), this.cast);
     const size = new Box3().setFromObject(item).getSize(new Vector3());
     const scale = Math.min(ROOM / size.y, 1.42 / Math.max(size.x, size.z));
     item.scale.setScalar(scale);
