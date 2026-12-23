@@ -88,7 +88,7 @@ export const CollectionDataGrid = () => {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useCollectionFilters();
-  const { ids, totalCount, isPending } = useCollectionQuery();
+  const { ids, totalCount, isPending, isPlaceholderData } = useCollectionQuery();
   const { heights } = useKeptView(newCollectionView);
   const {
     handleEditCollectionItem,
@@ -300,7 +300,7 @@ export const CollectionDataGrid = () => {
           <div className="w-full space-y-2.5">
             <ArrangedRows
               ids={ids}
-              canMove={dragBlocked === null}
+              canMove={dragBlocked === null && !isPlaceholderData}
               selectedIds={selectedCollectionIds}
               selectionLabel={selectionLabel}
               onMove={handleMoveCollectionItems}

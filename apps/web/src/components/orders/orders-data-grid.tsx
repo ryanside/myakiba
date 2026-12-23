@@ -109,7 +109,7 @@ export default function OrdersDataGrid() {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useOrdersFilters();
-  const { ids, totalCount, isPending } = useOrdersQuery();
+  const { ids, totalCount, isPending, isPlaceholderData } = useOrdersQuery();
   const withWaitingEdits = useWaitingEdits();
   const view = useKeptView(newOrdersView);
   const {
@@ -393,7 +393,7 @@ export default function OrdersDataGrid() {
               <div className="w-full space-y-2.5">
                 <ArrangedRows
                   ids={ids}
-                  canMove={dragBlocked === null}
+                  canMove={dragBlocked === null && !isPlaceholderData}
                   selectedIds={selectedOrderIds}
                   selectionLabel={selectionLabel}
                   onMove={handleMoveOrders}
