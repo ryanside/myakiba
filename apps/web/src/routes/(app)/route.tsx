@@ -20,6 +20,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
+import type { Session } from "@/lib/session";
 import { env } from "@myakiba/env/web";
 
 export const Route = createFileRoute("/(app)")({
@@ -68,9 +69,14 @@ function AppRouteError(props: ErrorComponentProps) {
   return <RouteError {...props} />;
 }
 
+/** Another account mounts the layout again, so nothing the last one opened or typed stays. */
 function RouteComponent() {
-  const hasNotified = useRef(false);
   const { session } = Route.useRouteContext();
+  return <AppLayout key={session.user.id} session={session} />;
+}
+
+function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
+  const hasNotified = useRef(false);
   useUndoKeys();
 
   const { data: versionData } = useRead(version.current);

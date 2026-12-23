@@ -386,7 +386,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   /**
    * Runs as soon as `run` is called, before the write starts or waits its turn. What it returns
    * hears the write's output, or null when the write failed. Until then, `run` with the same input
-   * joins this write, so a second press sends nothing even before its button turns off.
+   * joins this write from any screen, so a second press sends nothing even before its button turns off.
    */
   readonly sent?: (queryClient: QueryClient) => (output: Output | null) => void;
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
@@ -418,17 +418,44 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   readonly settled?: (queryClient: QueryClient, input: Input) => void;
 };
 
+/** Stands for the account whose data a client holds. An account change puts a new one in its place. */
+const accounts = new WeakMap<QueryClient, object>();
+
+function accountOf(queryClient: QueryClient): object {
+  const account = accounts.get(queryClient) ?? {};
+  accounts.set(queryClient, account);
+  return account;
+}
+
+/** Drops the writes that wait for the network, and leaves the ones already sent with nobody to tell. */
+export function forgetWrites(queryClient: QueryClient) {
+  accounts.delete(queryClient);
+  queryClient.getMutationCache().clear();
+}
+
+/** A write with no answer yet, and what each place that asked for it does once it is saved. */
+type Unanswered<Input, Output> = {
+  readonly places: Map<object, WriteOptions<Input, Output>["onSaved"]>;
+  readonly saving: Saving<Output>;
+};
+
 const commandSpec = Symbol("commandSpec");
+const unanswered = Symbol("unanswered");
 
 /** Screens cannot reach `persist`, so every write goes through `useResourceMutation`. */
 export type Command<Input, Output, Failure extends Error> = {
   readonly [commandSpec]: CommandSpec<Input, Output, Failure, WritableFamily>;
+  /** Each account's writes of a command with `sent` that have no answer yet, by their input. */
+  readonly [unanswered]: WeakMap<object, Map<string, Unanswered<Input, Output>>>;
 };
 
 export function defineCommand<Input, Output, Failure extends Error, const F extends WritableFamily>(
   spec: CommandSpec<Input, Output, Failure, F>,
 ): Command<Input, Output, Failure> {
-  return { [commandSpec]: spec as CommandSpec<Input, Output, Failure, WritableFamily> };
+  return {
+    [commandSpec]: spec as CommandSpec<Input, Output, Failure, WritableFamily>,
+    [unanswered]: new WeakMap(),
+  };
 }
 
 /** What every write resolves with. A write never rejects. */
@@ -470,7 +497,8 @@ function familiesOf(spec: {
  * One write from start to end: the optimistic patch, the write, then the success feedback and
  * refetch, or the rollback, failure toast and failure refetch. A throw in a success step fails
  * the write like a defect in the write itself, and a throw while failing replaces the failure
- * after the refetch and `settled` still run.
+ * after the refetch and `settled` still run. A write whose account went away does nothing after
+ * its answer.
  */
 async function runCommand<Input, Output, Failure extends Error>(
   spec: CommandSpec<Input, Output, Failure, WritableFamily>,
@@ -488,6 +516,7 @@ async function runCommand<Input, Output, Failure extends Error>(
     else await invalidateKeys(keys);
   };
 
+  const account = accountOf(queryClient);
   const patched = await attempt(async () =>
     spec.optimistic ? spec.optimistic(queryClient, input) : Result.ok(null),
   );
@@ -496,6 +525,7 @@ async function runCommand<Input, Output, Failure extends Error>(
     patched.isErr() ? Result.err(patched.error) : spec.persist(input),
   );
   answer?.(saved.isOk() ? saved.value : null);
+  if (accountOf(queryClient) !== account) return saved;
   const written = await attempt(async (): Promise<Result<Output, Failure | Panic>> => {
     if (saved.isErr()) return Result.err(asFailure(saved.error));
     const output = saved.value;
@@ -569,19 +599,20 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
 ) {
   const spec = command[commandSpec];
   const queryClient = useQueryClient();
-  const waiting = useRef<
-    { readonly input: Input; readonly answer: (output: Output | null) => void }[]
-  >([]);
-  /** Writes of a command with `sent` that have no answer yet, by their input. */
-  const unanswered = useRef(new Map<string, Saving<Output>>());
+  const waiting = useRef<{ readonly input: Input; readonly start: () => Saving<Output> }[]>([]);
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
     mutationFn: (input: Input): Saving<Output> => {
       const own = waiting.current.find((write) => write.input === input);
+      if (!own) return supervise(() => runCommand(spec, queryClient, input, options));
       waiting.current = waiting.current.filter((write) => write !== own);
-      return supervise(() => runCommand(spec, queryClient, input, options, own?.answer));
+      return own.start();
     },
   });
+  const startAs = (input: Input, start: () => Saving<Output>): Saving<Output> => {
+    waiting.current.push({ input, start });
+    return mutation.mutateAsync(input);
+  };
 
   return {
     run: (...args: undefined extends Input ? [input?: Input] : [input: Input]): Saving<Output> => {
@@ -590,16 +621,28 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
       const key = JSON.stringify(input, (_key, value) =>
         value instanceof Set ? [...value] : value,
       );
-      const same = unanswered.current.get(key);
-      if (same) return same;
+      const account = accountOf(queryClient);
+      const writes = command[unanswered].get(account) ?? new Map();
+      command[unanswered].set(account, writes);
+      const same = writes.get(key);
+      if (same?.places.has(waiting)) return same.saving;
+      if (same) {
+        same.places.set(waiting, options.onSaved);
+        return startAs(input, () => same.saving);
+      }
+      const places: Unanswered<Input, Output>["places"] = new Map([[waiting, options.onSaved]]);
       const hear = spec.sent(queryClient);
       const answer = (output: Output | null) => {
-        unanswered.current.delete(key);
+        writes.delete(key);
         hear(output);
       };
-      waiting.current.push({ input, answer });
-      const saving = mutation.mutateAsync(input);
-      unanswered.current.set(key, saving);
+      const onSaved = async (saved: Input, output: Output) => {
+        await Promise.all(Array.from(places.values(), (tell) => tell?.(saved, output)));
+      };
+      const saving = startAs(input, () =>
+        supervise(() => runCommand(spec, queryClient, input, { ...options, onSaved }, answer)),
+      );
+      writes.set(key, { places, saving });
       return saving;
     },
     isPending: mutation.isPending,

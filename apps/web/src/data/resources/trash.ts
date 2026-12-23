@@ -85,14 +85,12 @@ function missingFrom({ left, skipped }: Restored): readonly string[] {
   ];
 }
 
-type Restore = {
+export type Restore = {
   readonly body: RestoreBody;
   /** What to say once everything is back. */
   readonly title: string;
-  /** Names what the restore is for. */
-  readonly description: string;
-  /** Whether anyone is still there to hear the result. */
-  readonly isWanted?: () => boolean;
+  /** Names the one record this is for, or counts what came back of several, which may not be all. */
+  readonly describe: (restored: Restored, isAll: boolean) => string;
 };
 
 export const restoreTrashCommand = defineCommand({
@@ -102,16 +100,15 @@ export const restoreTrashCommand = defineCommand({
   optimistic: async (queryClient, { body }) =>
     Result.ok("ids" in body ? await takeRowsOut(queryClient, body.ids) : null),
   saved: (queryClient) => cancelFamilies(queryClient, collectionWriteFamilies),
-  successTitle: ({ title, isWanted }, restored) =>
-    missingFrom(restored).length === 0 && isWanted?.() !== false ? title : undefined,
-  successDescription: ({ description }) => description,
-  warningToast: ({ description, isWanted }, restored) => {
+  successTitle: ({ title }, restored) => (missingFrom(restored).length === 0 ? title : undefined),
+  successDescription: ({ describe }, restored) => describe(restored, true),
+  warningToast: ({ describe }, restored) => {
     const missing = missingFrom(restored);
-    return missing.length === 0 || isWanted?.() === false
+    return missing.length === 0
       ? undefined
       : {
           title: "Not fully restored",
-          description: [description, ...missing].join("\n"),
+          description: [describe(restored, false), ...missing].join("\n"),
           timeout: 0,
         };
   },

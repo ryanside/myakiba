@@ -63,7 +63,7 @@ function RouteComponent(): React.JSX.Element {
     const restored = await restoreMutation.run({
       body: { ids: [row.id] },
       title: "Restored",
-      description: row.title,
+      describe: () => row.title,
     });
     const stayed = [pressed, document.body].includes(document.activeElement);
     if (restored.isOk() && stayed) beside?.focus();

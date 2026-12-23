@@ -8,15 +8,18 @@ import { isAppleKeyboard } from "@/lib/keyboard";
 import { runWrite } from "./client";
 import type { FailureToast } from "./client";
 import { restoreTrashCommand } from "./resources/trash";
+import type { Restore } from "./resources/trash";
 
 const BUTTON_MS = 10_000;
 /** A restore that answers sooner shows only its result. */
 const QUICK_MS = 400;
 
-type Said = { readonly title: string; readonly description: string };
-
 /** What one delete did, and what to say once it is undone. */
-type Words = Said & { readonly undone: Said };
+type Words = {
+  readonly title: string;
+  readonly description: string;
+  readonly undone: Omit<Restore, "body">;
+};
 
 type Deletion = {
   /** Its toast's id. */
@@ -106,13 +109,16 @@ function undo(deletion: Deletion) {
   lastUndo = restoreAfter(lastUndo, deletion);
 }
 
+const loadingIdOf = ({ id }: Deletion) => `${id}:restoring`;
+
 async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
   await earlier;
-  const loadingId = `${deletion.id}:restoring`;
-  const slow = setTimeout(
-    () => toast.add({ id: loadingId, type: "loading", title: "Restoring…", timeout: 0 }),
-    QUICK_MS,
-  );
+  if (!isKept(deletion)) return;
+  const loadingId = loadingIdOf(deletion);
+  const slow = setTimeout(() => {
+    if (isKept(deletion))
+      toast.add({ id: loadingId, type: "loading", title: "Restoring…", timeout: 0 });
+  }, QUICK_MS);
   const answer = await deletion.answer;
   // The delete said so itself when it failed.
   if (answer !== null && isKept(deletion)) await restoreBatch(deletion, answer);
@@ -127,7 +133,7 @@ async function restoreBatch(
   const saved = await runWrite(
     deletion.queryClient,
     restoreTrashCommand,
-    { body: { batchId }, ...undone, isWanted: () => isKept(deletion) },
+    { body: { batchId }, ...undone },
     { onFailed: (_input, shown, failure) => undoFailed(deletion, shown, failure) },
   );
   if (saved.isErr() || !isKept(deletion)) return;
@@ -138,7 +144,6 @@ async function restoreBatch(
 }
 
 function undoFailed(deletion: Deletion, shown: FailureToast, failure: Error | null) {
-  if (!isKept(deletion)) return;
   const gone = ApiNotFound.is(failure);
   if (gone) forget(deletion);
   else if (ApiRejected.is(failure) && failure.status === 409) tryLast(deletion);
@@ -160,10 +165,14 @@ export function undoNewest(): boolean {
 }
 
 /**
- * Forgets every delete and takes its toast away, for when the signed-in account goes away. An Undo
- * still waiting never starts, and one under way ends without a word.
+ * Forgets every delete and takes its toasts away, for when the signed-in account goes away. An Undo
+ * still waiting never starts, and one whose delete never gets an answer holds up no later one.
  */
 export function forgetDeletions() {
-  for (const { id } of deletions) toast.close(id);
+  for (const deletion of deletions) {
+    toast.close(deletion.id);
+    toast.close(loadingIdOf(deletion));
+  }
   deletions = [];
+  lastUndo = Promise.resolve();
 }

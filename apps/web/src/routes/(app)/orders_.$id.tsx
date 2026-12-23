@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
-import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, useParams } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
 import { OrderDetailItems } from "@/components/orders/order-detail-items";
 import { OrderHero } from "@/components/orders/order-hero";
@@ -13,6 +13,7 @@ import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
 import { orderItemsInput, orders } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
+import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
@@ -34,7 +35,6 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
 function RouteComponent(): ReactNode {
   const { currency, locale, dateFormat } = useUserPreferences();
   const { id } = useParams({ from: "/(app)/orders_/$id" });
-  const navigate = useNavigate();
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
@@ -55,7 +55,7 @@ function RouteComponent(): ReactNode {
     isMovingItems,
     isSplitting,
     isFillingItems,
-  } = useOrdersMutations({ onOrdersDeleted: () => navigate({ to: "/orders" }) });
+  } = useOrdersMutations({ onOrdersDeleted: useLeaveDeleted("/orders") });
 
   const pendingContextValue = useMemo(
     () => ({ isOrderPending, isCollectionItemPending }),

@@ -1,6 +1,6 @@
 import { Delete02Icon, Edit03Icon, FolderOpenIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
 import { ListFormDialog } from "@/components/lists/list-form-dialog";
@@ -30,6 +30,7 @@ import {
   useMoveListMembersMutation,
   useRemoveListMembersMutation,
 } from "@/hooks/use-lists";
+import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useSelection } from "@/hooks/use-selection";
 import { useCallback, useMemo } from "react";
@@ -49,7 +50,6 @@ export const Route = createFileRoute("/(app)/lists_/$listId")({
 
 function RouteComponent(): React.JSX.Element {
   const { listId } = Route.useParams();
-  const navigate = useNavigate();
   const listQuery = useListQuery(listId);
   const membersQuery = useListMembersQuery(listId);
   const data = listQuery.data;
@@ -67,7 +67,7 @@ function RouteComponent(): React.JSX.Element {
   const hasInitialError =
     (listQuery.isError && !listQuery.data) || (membersQuery.isError && !membersQuery.data);
   const { updateList, deleteList, isDeleting } = useListMutations({
-    onListsDeleted: () => navigate({ to: "/lists" }),
+    onListsDeleted: useLeaveDeleted("/lists"),
   });
   const removeMembersMutation = useRemoveListMembersMutation(listId);
   const moveMutation = useMoveListMembersMutation(listId);
