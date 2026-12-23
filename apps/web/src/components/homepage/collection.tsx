@@ -9,7 +9,6 @@ export function Collection() {
       title="Everything you own, priced and scored."
       line="Switch from a compact table to a full table, grid or gallery view at any time."
     >
-      <PageWindow name="collection" />
       <BoothPair
         items={[
           {
@@ -26,6 +25,7 @@ export function Collection() {
           },
         ]}
       />
+      <PageWindow name="collection" />
     </Section>
   );
 }

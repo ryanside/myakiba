@@ -83,7 +83,7 @@ function Lead({
   );
 }
 
-/** One page of the app in its window. A phone leaves it out: the demos after it show the same thing at
+/** One page of the app in its window. A phone leaves it out: the demos before it show the same thing at
     a size that can be read there. */
 export function PageWindow({
   name,
@@ -92,7 +92,7 @@ export function PageWindow({
 }) {
   if (useIsMobile()) return null;
   return (
-    <div className={cn("home-window home-window-page mb-14", `home-window-${name}`)}>
+    <div className={cn("home-window home-window-page mt-14", `home-window-${name}`)}>
       <FramedScreen name={name} />
     </div>
   );

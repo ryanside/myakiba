@@ -11,7 +11,6 @@ export function Orders() {
       title="Group items into orders with their fees."
       line="Keep items bought together with their shipping, taxes, duties and tariffs."
     >
-      <PageWindow name="orders" />
       <BoothRow
         items={[
           {
@@ -34,6 +33,7 @@ export function Orders() {
           },
         ]}
       />
+      <PageWindow name="orders" />
     </Section>
   );
 }
