@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { scrollToTop } from "@/components/homepage/header";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
-import { MyAkibaLogo } from "@/components/myakiba-logo";
+import { NameSticker } from "@/components/homepage/sticker";
 
 const LINK = "py-1 color-motion hover:text-foreground";
 
@@ -12,9 +12,9 @@ export function HomeFooter() {
         to="/"
         aria-label="myakiba home"
         onClick={scrollToTop}
-        className="home-sticker rounded-lg focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ring"
+        className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ring"
       >
-        <MyAkibaLogo size="full" className="my-0 h-auto w-36" />
+        <NameSticker />
       </Link>
       <div className="flex flex-col items-center gap-x-2.5 gap-y-1 sm:flex-row">
         <MadeBy />

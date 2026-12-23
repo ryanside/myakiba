@@ -269,29 +269,45 @@
   }
 }
 
-/* The name as a die-cut sticker: the white rim and hairline the shelf's items have. */
+/* The name as a die-cut sticker: ink on holographic foil, with the white rim and hairline the
+   shelf's items have. */
 .home-sticker {
-  transform: rotate(-5deg);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid;
+  rotate: -5deg;
+  transform: skew(var(--turn, 0deg), var(--nod, 0deg));
+
+  & > span {
+    position: relative;
+    grid-area: 1 / 1;
+  }
 
   & svg {
     overflow: visible;
-    fill: #ff3f8e;
-    stroke: #fff;
-    stroke-width: 7px;
+    fill: none;
     stroke-linejoin: round;
-    paint-order: stroke;
-    filter: drop-shadow(0 0 0.5px var(--home-sticker-line))
-      drop-shadow(0 0 0.5px var(--home-sticker-line));
-  }
-
-  &:hover {
-    transform: rotate(0deg) scale(1.04);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .home-sticker {
-    transition: none;
-  }
+.home-sticker-paper svg {
+  stroke: #fff;
+  stroke-width: 15px;
+  filter: drop-shadow(0 0 0.5px var(--home-sticker-line))
+    drop-shadow(0 0 0.5px var(--home-sticker-line));
+}
+
+.home-sticker-foil svg {
+  fill: url("#home-foil");
+  stroke: url("#home-foil");
+  stroke-width: 10px;
+}
+
+.home-sticker-glare svg {
+  fill: url("#home-glare");
+  stroke: url("#home-glare");
+  stroke-width: 10px;
+}
+
+.home-sticker-ink svg {
+  fill: #16181d;
+  stroke: none;
 }
