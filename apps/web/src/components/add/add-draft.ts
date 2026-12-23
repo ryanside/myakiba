@@ -1,11 +1,12 @@
 import { MAX_ADD_ROWS } from "@myakiba/contracts/add/constants";
 import { CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useState } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import type { AddSearch } from "@/lib/add-search";
-import { destinationFormSchema, presetDestination } from "./commit-input";
+import { destinationFormSchema, keepTypedTitle, presetDestination } from "./commit-input";
+import type { DestinationForm } from "./commit-input";
 
 const dateOverride = z.iso.date().nullable().optional();
 
@@ -101,68 +102,107 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
   }
 }
 
-function readDraft({
-  userId,
-  presetItem,
-}: {
+type AddDraft = DraftState & {
   readonly userId: string;
-  readonly presetItem: string | undefined;
-}): DraftState {
-  return draftReducer(
-    { rows: storedDraft.read(userId) ?? [], waiting: storedWaiting.read(userId) ?? [] },
-    { type: "add", itemIds: presetItem === undefined ? [] : [presetItem] },
-  );
-}
+  /** Null right after a commit, when the page shows what its link presets. */
+  readonly form: DestinationForm | null;
+};
 
-/**
- * The signed-in account's Add rows and the Items waiting for one. They live in `sessionStorage`,
- * so a reload keeps them and closing the tab drops them, and another account in the tab starts
- * empty. A link's preset Item is a row from the first render, or waits when the page is full.
- */
-export function useAddDraft(presetItem: string | undefined) {
-  const userId = appRouteApi.useRouteContext().session.user.id;
-  const [state, dispatch] = useReducer(draftReducer, { userId, presetItem }, readDraft);
-  useEffect(() => {
-    storedDraft.write(userId, state.rows);
-    storedWaiting.write(userId, state.waiting);
-  }, [userId, state.rows, state.waiting]);
-  return { rows: state.rows, waiting: state.waiting, dispatch } as const;
-}
-
-/**
- * The destination and its fields, kept for the account as its rows are. A link's `to` applies when
- * the user arrives by it, on top of what was kept. A page with nothing to add keeps no form.
- */
-export function useDestinationForm({
-  to,
-  arriving,
-  keep,
-}: {
+/** What a link to the Add page brings with it. */
+type Arrival = {
+  readonly item: string | undefined;
   readonly to: AddSearch["to"];
   /** False on a reload or a return to the page, which must show the form as it was left. */
   readonly arriving: boolean;
-  readonly keep: boolean;
-}) {
-  const userId = appRouteApi.useRouteContext().session.user.id;
-  const [form, setForm] = useState(() => {
-    const kept = storedForm.read(userId);
-    if (kept === null) return presetDestination(to);
-    return arriving ? presetDestination(to, kept) : kept;
-  });
-  useEffect(() => {
-    if (keep) storedForm.write(userId, form);
-    else storedForm.clear();
-  }, [userId, form, keep]);
-  return [form, setForm] as const;
+};
+
+const NO_DRAFT: AddDraft = { userId: "", rows: [], waiting: [], form: null };
+
+/**
+ * The draft of the account that last opened the Add page. It lives outside the page, so a commit
+ * that answers after the user left and came back clears the page that is open now.
+ */
+let live = NO_DRAFT;
+const openPages = new Set<(draft: AddDraft) => void>();
+
+/** Shows the draft now, in case it changed since the page's first render, and after each change. */
+function showDraftOn(page: (draft: AddDraft) => void) {
+  openPages.add(page);
+  page(live);
+  return () => {
+    openPages.delete(page);
+  };
 }
 
-/** Drops what a commit saved from the tab, for one that answers after the user left the page. */
-export function forgetCommitted(userId: string, itemIds: readonly string[]) {
-  const left = draftReducer(readDraft({ userId, presetItem: undefined }), {
-    type: "remove",
-    itemIds,
-  });
-  storedDraft.write(userId, left.rows);
-  storedWaiting.write(userId, left.waiting);
-  storedForm.clear();
+function storedDraftOf(userId: string): AddDraft {
+  const form = storedForm.read(userId);
+  return {
+    userId,
+    rows: storedDraft.read(userId) ?? [],
+    waiting: storedWaiting.read(userId) ?? [],
+    form: form && keepTypedTitle(form),
+  };
+}
+
+function writeRows({ userId, rows, waiting }: AddDraft) {
+  storedDraft.write(userId, rows);
+  storedWaiting.write(userId, waiting);
+}
+
+/** Opening twice, as React may, changes nothing more than opening once. */
+function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
+  const stored = storedDraftOf(userId);
+  live = {
+    ...stored,
+    ...draftReducer(stored, { type: "add", itemIds: item === undefined ? [] : [item] }),
+    form: stored.form && !arriving ? stored.form : presetDestination(to, stored.form ?? undefined),
+  };
+  writeRows(live);
+  return live;
+}
+
+function changeDraft(userId: string, edit: (draft: AddDraft) => Partial<AddDraft>) {
+  // Another account's draft took this one's place, so a late commit of this one leaves it alone.
+  if (live.userId !== userId) return;
+  // With no page open the tab's storage is the draft, and a sign-out may have emptied it.
+  const draft = openPages.size === 0 ? storedDraftOf(userId) : live;
+  live = { ...draft, ...edit(draft) };
+  writeRows(live);
+  if (live.form === null) storedForm.clear();
+  for (const show of openPages) show(live);
+}
+
+/**
+ * The signed-in account's Add rows, the Items waiting for one, and the destination with its
+ * fields. They live in `sessionStorage`, so a reload keeps them and closing the tab drops them, and
+ * another account in the tab starts empty. A link's Item is a row from the first render, or waits
+ * when the page is full, and its `to` applies on top of the kept form.
+ */
+export function useAddDraft(arrival: Arrival) {
+  const userId = appRouteApi.useRouteContext().session.user.id;
+  const [draft, setDraft] = useState(() => openDraft(userId, arrival));
+  useEffect(() => showDraftOn(setDraft), []);
+  return {
+    rows: draft.rows,
+    waiting: draft.waiting,
+    form: draft.form ?? presetDestination(arrival.to),
+    /** The form to keep, or null right after a commit. */
+    ownForm: draft.form,
+    dispatch: (action: DraftAction) => changeDraft(userId, (now) => draftReducer(now, action)),
+    setForm: (form: DestinationForm) => changeDraft(userId, () => ({ form })),
+    /** Drops what a commit saved, from whichever page is open, or from storage when none is. */
+    clearCommitted: (itemIds: readonly string[]) =>
+      changeDraft(userId, (now) => ({
+        ...draftReducer(now, { type: "remove", itemIds }),
+        form: null,
+      })),
+  } as const;
+}
+
+/** Keeps the page's form in the tab. A page with nothing to add keeps none. */
+export function useKeptForm(userId: string, form: DestinationForm | null, keep: boolean) {
+  useEffect(() => {
+    if (keep && form !== null) storedForm.write(userId, form);
+    else storedForm.clear();
+  }, [userId, form, keep]);
 }

@@ -4,22 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "@/components/ui/toast";
 import { useRead, useReads } from "@/data/client";
-import { add, usePickIntake } from "@/data/resources/add";
+import { add, useCommitAdd, usePickIntake } from "@/data/resources/add";
 import { lists } from "@/data/resources/lists";
 import { orders } from "@/data/resources/orders";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { AddSearch as AddSearchParams } from "@/lib/add-search";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { pickFailureCopy } from "@/lib/pick-failure";
-import { forgetCommitted, useAddDraft, useDestinationForm } from "./add-draft";
+import { useAddDraft, useKeptForm } from "./add-draft";
 import type { RowOverrides } from "./add-draft";
 import type { CommitAnswer } from "./commit-button";
-import {
-  defaultOrderTitle,
-  destinationOf,
-  presetDestination,
-  removeButtonId,
-} from "./commit-input";
+import { defaultOrderTitle, destinationOf, removeButtonId } from "./commit-input";
 import type { AddItem, CommitIssue, CommitRow, Destination, DestinationForm } from "./commit-input";
 import { focusMain, showCommitToast } from "./commit-toast";
 import { useRowReleases } from "./row-release";
@@ -42,12 +37,23 @@ export function useAddController(search: AddSearchParams) {
   const { emailVerified, email } = session.user;
   const { currency, dateFormat } = useUserPreferences();
   const navigate = useNavigate();
-  const { rows, waiting, dispatch } = useAddDraft(search.item);
+  // The browser keeps an entry's state through a reload, and each link makes a new entry.
+  const presetTaken = useLocation({ select: ({ state }) => state.presetTaken === true });
+  const {
+    rows,
+    waiting,
+    form: formState,
+    ownForm,
+    dispatch,
+    setForm: setFormState,
+    clearCommitted: clearDraft,
+  } = useAddDraft({ item: search.item, to: search.to, arriving: !presetTaken });
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const [searchOpen, setSearchOpen] = useState(Boolean(search.q));
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
-  const [sending, setSending] = useState(false);
+  // Whichever page sent it, so a page the user comes back to is held as the one they left was.
+  const { isPending: sending } = useCommitAdd(session.user.id);
   const settling = useRef(false);
 
   const intake = usePickIntake({
@@ -58,14 +64,9 @@ export function useAddController(search: AddSearchParams) {
     },
   });
 
-  // The browser keeps an entry's state through a reload, and each link makes a new entry.
-  const presetTaken = useLocation({ select: ({ state }) => state.presetTaken === true });
-  const [formState, setFormState] = useDestinationForm({
-    to: search.to,
-    arriving: !presetTaken,
-    // Until the extension answers, an empty page may still get picks.
-    keep: rows.length + intake.rows.length > 0 || !intake.answered,
-  });
+  // Until the extension answers, an empty page may still get picks.
+  const keepForm = rows.length + intake.rows.length > 0 || !intake.answered;
+  useKeptForm(session.user.id, ownForm, keepForm);
 
   // The draft holds the row now, so a reload after its commit must not add it again.
   const hasPreset = search.item !== undefined || (search.to !== undefined && !presetTaken);
@@ -196,11 +197,8 @@ export function useAddController(search: AddSearchParams) {
   };
 
   const clearCommitted = (itemIds: readonly string[]) => {
-    dispatch({ type: "remove", itemIds });
-    forgetCommitted(session.user.id, itemIds);
-    setFormState(presetDestination(search.to));
+    clearDraft(itemIds);
     setIssues([]);
-    setSending(false);
     settling.current = true;
   };
 
@@ -346,8 +344,6 @@ export function useAddController(search: AddSearchParams) {
       emailVerified,
       loading: pending,
       onIssues: reportIssues,
-      onSending: () => setSending(true),
-      onFailed: () => setSending(false),
       onCommitted: committed,
       onDone: done,
     },

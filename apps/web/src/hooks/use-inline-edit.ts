@@ -18,6 +18,8 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   /** Runs only on a changed value. A string is the error to show instead of saving. */
   validate?: (value: Value) => true | string;
   disabled?: boolean;
+  /** Hears each typed draft before it is saved, and null once the editor closes. */
+  onTyping?: (draft: Draft | null) => void;
 }
 
 interface InlineEdit<Draft> {
@@ -45,6 +47,7 @@ function useInlineEdit<Value, Draft extends string | number>({
   parse,
   validate,
   disabled = false,
+  onTyping,
 }: InlineEditOptions<Value, Draft>): InlineEdit<Draft> {
   const [draft, setDraft] = useState<Draft | null>(null);
   const liveDraft = useRef<Draft | null>(null);
@@ -56,9 +59,14 @@ function useInlineEdit<Value, Draft extends string | number>({
     setDraft(next);
   };
 
+  const type = (next: Draft | null) => {
+    changeDraft(next);
+    onTyping?.(next);
+  };
+
   const save = async (current: Draft | null = liveDraft.current): Promise<void> => {
     if (current === null || liveDraft.current === null) return;
-    changeDraft(null);
+    type(null);
     const next = parse(current);
     if (next === null || Object.is(next, shown)) return;
     const validation = validate?.(next) ?? true;
@@ -73,7 +81,7 @@ function useInlineEdit<Value, Draft extends string | number>({
     shownText,
     triggerLabel: `${shownText || "Empty"}, edit ${label}`,
     draft,
-    setDraft: changeDraft,
+    setDraft: type,
     handleOpen: () => changeDraft(toDraft(shown)),
     commit: (current) => runSubmit(() => save(current)),
     editorHandlers: {
@@ -84,7 +92,7 @@ function useInlineEdit<Value, Draft extends string | number>({
         if (event.key === "Enter") {
           await runSubmit(() => save());
         } else if (event.key === "Escape") {
-          changeDraft(null);
+          type(null);
         }
       },
     },

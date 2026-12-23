@@ -99,8 +99,6 @@ function Sentence() {
               emailVerified
               loading={false}
               onIssues={() => {}}
-              onSending={() => {}}
-              onFailed={() => {}}
               onCommitted={() => {}}
               onDone={() => {}}
             />

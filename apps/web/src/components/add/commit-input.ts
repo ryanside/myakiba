@@ -28,6 +28,8 @@ const orderFieldsSchema = z
   .object({
     /** Null keeps the title `defaultOrderTitle` writes from the selected rows. */
     title: z.string().nullable(),
+    /** A title being typed, until Enter or leaving the field saves it as `title`. */
+    typedTitle: z.string().optional(),
     status: z.enum(ORDER_STATUSES),
     paid: z.boolean(),
     shop: z.string(),
@@ -184,6 +186,14 @@ export function presetDestination(
   }
 }
 
+/** A reload closes the title's field, so what was being typed there becomes the title. */
+export function keepTypedTitle(form: DestinationForm): DestinationForm {
+  if (form.order.kind !== "new") return form;
+  const { typedTitle, ...fields } = form.order.fields;
+  if (typedTitle === undefined) return form;
+  return { ...form, order: { kind: "new", fields: { ...fields, title: typedTitle } } };
+}
+
 export function defaultOrderTitle(titles: readonly string[]): string {
   const [first, ...rest] = titles;
   if (first === undefined) return "New Order";
@@ -237,7 +247,7 @@ function collectionRow(row: DraftRow, issues: CommitIssue[]) {
 }
 
 function newOrderInput(fields: OrderFields, titles: readonly string[], issues: CommitIssue[]) {
-  const { title, shop, notes, releaseDate, ...rest } = fields;
+  const { title, typedTitle: _typedTitle, shop, notes, releaseDate, ...rest } = fields;
   // A title typed and cleared again falls back to the one the page wrote.
   const orderTitle = title?.trim() || defaultOrderTitle(titles);
   const fees = Object.fromEntries(

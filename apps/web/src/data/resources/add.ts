@@ -1,5 +1,5 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
@@ -90,9 +90,12 @@ const unansweredCommit = accountSlot(
  * The Add click. Sending the same choices again after a click that got no answer is a retry of
  * that click, after a reload too, so it keeps its `commitId` and the server answers it at most
  * once. A saved click, new choices or the end of the retry window start a new commit.
+ * `isPending` covers the account's commit whichever page sent it.
  */
 export function useCommitAdd(userId: string) {
-  const commit = useResourceMutation(commitAddCommand);
+  const mutationKey = ["add-commit", userId] as const;
+  const commit = useResourceMutation(commitAddCommand, { mutationKey });
+  const isPending = useIsMutating({ mutationKey }) > 0;
   const run = async (choices: AddChoices) => {
     const key = choicesKey(choices);
     const now = Date.now();
@@ -106,7 +109,7 @@ export function useCommitAdd(userId: string) {
     if (committed.isOk()) unansweredCommit.clear();
     return committed;
   };
-  return { run, isPending: commit.isPending } as const;
+  return { run, isPending } as const;
 }
 
 const savePickCommand = defineCommand({

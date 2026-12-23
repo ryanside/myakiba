@@ -215,8 +215,12 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
                   />
                 )
               }
+              onTyping={(text) => {
+                const typedTitle = text ?? undefined;
+                if (typedTitle !== fields.typedTitle) set({ typedTitle });
+              }}
               onSubmit={async (title) => {
-                set({ title });
+                set({ title, typedTitle: undefined });
                 return Result.ok();
               }}
             />

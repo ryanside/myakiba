@@ -22,6 +22,8 @@ interface InlineTextCellProps {
   disabled?: boolean;
   /** Offers suggestions while editing, and saves a picked one at once. */
   suggest?: (query: string) => readonly string[];
+  /** Hears each typed text before it is saved, and null once the editor closes. */
+  onTyping?: (text: string | null) => void;
 }
 
 // A box that hugs its text needs room inside. Its text stays put, as the room goes out to the start.
@@ -69,6 +71,7 @@ export function InlineTextCell({
   fitContent,
   disabled,
   suggest,
+  onTyping,
 }: InlineTextCellProps): React.ReactElement {
   const edit = useInlineEdit({
     label,
@@ -76,6 +79,7 @@ export function InlineTextCell({
     onSubmit,
     validate,
     disabled,
+    onTyping,
     format: (text) => text,
     toDraft: (text) => text,
     parse: (draft) => draft,

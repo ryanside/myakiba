@@ -12,6 +12,7 @@ import {
   resetServer,
   seedItems,
   server,
+  signInElsewhere,
 } from "../../../test/add-app";
 
 configure({ asyncUtilTimeout: 3000 });
@@ -199,7 +200,7 @@ test("a page the user returns to during a commit waits for it, and its answer em
   await leaveDuringCommit(user, router);
 
   await router.navigate({ to: "/add" });
-  const create = await button("Create order with 1");
+  const create = await button("Loading");
   expect(create.getAttribute("aria-busy")).toBe("true");
   expect(isHeld(field("Shop"))).toBe(true);
   expect(isHeld(await button("Remove Hatsune Miku"))).toBe(true);
@@ -221,11 +222,30 @@ test("a link opened during a commit keeps its own row and destination after the 
   await leaveDuringCommit(user, router);
 
   await router.navigate({ to: "/add", search: { item: OTHER_ID, to: "collection" } });
-  await button("Add 2 to collection");
+  await button("Loading");
   answer();
 
   await button("Add 1 to collection");
   expect(draftItemIds()).toEqual([OTHER_ID]);
+});
+
+test("a commit that answers under another account leaves that account's draft alone", async () => {
+  const answer = holdAnswer();
+  const user = userEvent.setup();
+  const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
+  await leaveDuringCommit(user, router);
+  await signInElsewhere(router, { id: "other-collector" });
+  await router.navigate({ to: "/add", search: { item: OTHER_ID, to: "order-new" } });
+  await button("Create order with 1");
+  await user.type(field("Shop"), "Mandarake");
+
+  answer();
+  await screen.findByText("Created order");
+
+  reloadAddPage(router);
+  await button("Create order with 1");
+  expect(draftItemIds()).toEqual([OTHER_ID]);
+  expect(field("Shop").value).toBe("Mandarake");
 });
 
 test("a page the user returns to during a commit that fails can send it again", async () => {
@@ -235,7 +255,7 @@ test("a page the user returns to during a commit that fails can send it again", 
   const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
   await leaveDuringCommit(user, router);
   await router.navigate({ to: "/add" });
-  await button("Create order with 1");
+  await button("Loading");
 
   answer();
   await screen.findByText("Failed to add the items");
