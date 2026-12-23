@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Button } from "@/components/ui/button";
+import { MAX_TAGS } from "@/components/vocabulary-fields";
 import type { Saving } from "@/data/client";
 import type { CollectionItemChange } from "@/queries/collection";
 import { WriteFailed } from "@/lib/errors/write-failed";
@@ -125,6 +127,33 @@ test("a typed tag saves exactly as typed, and a picked tag saves in its saved sp
 
   await waitFor(() => expect(saves).toHaveLength(1));
   expect(saves[0]?.tags).toEqual(["favorite", "Favorite"]);
+});
+
+test("the sheet takes as many tags, and as long, as the server does for a saved item", async () => {
+  const saves: CollectionItemChange[] = [];
+  const tags = Array.from({ length: MAX_TAGS }, (_, index) => `tag ${index}`);
+  const longTag = "a".repeat(WRITE_LIMITS.tag);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CollectionItemForm
+        renderTrigger={<Button>Edit</Button>}
+        itemData={{ ...ITEM, tags }}
+        callbackFn={async (values) => {
+          saves.push(values);
+          return Result.ok();
+        }}
+        currency="USD"
+      />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await user.click(await screen.findByRole("combobox", { name: "Tags" }));
+  await user.paste(longTag);
+  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(saves).toEqual([{ id: ITEM.id, tags: [...tags, longTag] }]));
 });
 
 test("the sheet has no Paid field, and an update sends no paid", async () => {

@@ -97,6 +97,7 @@ function fakeServer() {
     readonly body: Body;
     readonly answer: (status?: number) => Promise<void>;
   }[] = [];
+  const otherItems: CollectionItem[] = [];
   const reads = { answer: "saved" as "saved" | "error" | "never" };
 
   const save = (path: string, body: Body) => {
@@ -148,7 +149,8 @@ function fakeServer() {
     }
     if (path === `/api/item/${item.itemId}/releases`) return Response.json({ releases: [RELEASE] });
     if (path === "/api/item/1006/orders") return Response.json({ orders: [] });
-    if (path === "/api/item/1006/collection") return Response.json({ collection: [item] });
+    if (path === "/api/item/1006/collection")
+      return Response.json({ collection: [item, ...otherItems] });
     const totals = { totalCount: 1, totalValue: 1000, paidItemCount: 1, totalItemsThisMonth: 0 };
     return Response.json({ items: [item], ...totals });
   });
@@ -163,7 +165,7 @@ function fakeServer() {
     const sent = await write(index);
     await sent.answer(status);
   };
-  return { item, order, writes, write, answer, reads };
+  return { item, otherItems, order, writes, write, answer, reads };
 }
 
 async function open(url: string) {
@@ -354,6 +356,20 @@ describe("on the Item page", () => {
     await shows("03/10/2026, edit Shipping Date");
   });
 
+  test("each of an Item's Collection Items is a group named by its place among them", async () => {
+    const server = fakeServer();
+    await open(ITEM);
+    expect(screen.getByRole("group", { name: "Collection item 1 of 1" })).toBeTruthy();
+
+    server.otherItems.push(collectionItem({ id: "co-miku-2", itemExternalId: 1006, count: 3 }));
+    await readAgain();
+
+    const second = await screen.findByRole("group", { name: "Collection item 2 of 2" });
+    expect(within(second).getByRole("button", { name: "3, edit Count" })).toBeTruthy();
+    const first = screen.getByRole("group", { name: "Collection item 1 of 2" });
+    expect(within(first).getByRole("button", { name: "1, edit Count" })).toBeTruthy();
+  });
+
   test("tags the server refuses go back to the saved ones", async () => {
     const server = fakeServer();
     const user = await open(ITEM);
@@ -363,6 +379,8 @@ describe("on the Item page", () => {
     await user.type(await screen.findByRole("combobox", { name: "Tags" }), "Gift{Enter}");
     await press(user, "Done");
     await waitFor(() => expect(tags()).toEqual(["Vocaloid", "Gift"]));
+    // The page puts them back itself, even when it cannot read the item again.
+    server.reads.answer = "error";
     await server.answer(0, 409);
 
     await waitFor(() => expect(tags()).toEqual(["Vocaloid"]));
@@ -374,12 +392,12 @@ describe("on the Item page", () => {
 
     await press(user, "Edit Tags");
     await user.type(await screen.findByRole("combobox", { name: "Tags" }), "Gift{Enter}Fr");
-    server.item.count = 4;
+    server.item.tags = ["Vocaloid", "Preorder"];
     await act(async () => {
       await queryClient.invalidateQueries();
     });
 
-    await waitFor(() => expect(screen.getByText("4")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Preorder")).toBeTruthy());
     expect(screen.getByRole("button", { name: "Remove tag Gift" })).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>("combobox", { name: "Tags" }).value).toBe("Fr");
   });

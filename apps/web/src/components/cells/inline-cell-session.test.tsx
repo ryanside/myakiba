@@ -97,6 +97,17 @@ describe.each([textCell, countCell, currencyCell] as CellCase<unknown>[])(
       expect(writes).toEqual([]);
     });
 
+    test.each(["Enter", "Escape"])("gives focus back to the closed cell on %s", async (key) => {
+      const user = userEvent.setup({ delay: null });
+      render(cell.render(async () => Result.ok()));
+
+      cell.open(screen.getByRole("button", { name: cell.trigger }));
+      await waitFor(() => expect(document.activeElement).toBe(cell.editor()));
+      await user.keyboard(`{${key}}`);
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: cell.trigger }));
+    });
+
     test("saves nothing on Enter when the value is unchanged", async () => {
       const { writes, onSubmit } = recordedWrites<unknown>();
       render(cell.render(onSubmit));

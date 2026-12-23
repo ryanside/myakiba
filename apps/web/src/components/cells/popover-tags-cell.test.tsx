@@ -1,17 +1,19 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+import type { Saving } from "@/data/client";
+import { WriteFailed } from "@/lib/errors/write-failed";
 import { stubFetch } from "../../../test/app-route";
 import { PopoverTagsCell } from "./popover-tags-cell";
 
 afterEach(cleanup);
 
-async function openTags(value: readonly string[]) {
+async function openTags(value: readonly string[], save = async (): Saving => Result.ok()) {
   stubFetch(() => Response.json(null));
-  const onSubmit = mock(async (_tags: string[]) => Result.ok());
+  const onSubmit = mock((_tags: string[]) => save());
   render(
     <QueryClientProvider client={new QueryClient()}>
       <button type="button">Outside</button>
@@ -90,4 +92,65 @@ test("a tag at the longest length the server takes says so where it is typed", a
   await user.keyboard("a");
 
   expect(screen.getByText("Up to 100 characters in one tag.")).toBeTruthy();
+});
+
+describe("tags whose save failed", () => {
+  const failed = Result.err(new WriteFailed({ cause: new Error("Offline"), message: "Offline" }));
+  const chip = (tag: string) => screen.queryByRole("button", { name: `Remove tag ${tag}` });
+  const tagsField = () => screen.findByRole("combobox", { name: "Tags" });
+
+  test("are in the editor when it opens again, and Done sends them again", async () => {
+    const { user, trigger, closed, saved } = await openTags(["grail"], async () => failed);
+    await user.keyboard("gift{Enter}bonus");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+
+    await user.click(trigger);
+    await tagsField();
+    expect(chip("gift")).toBeTruthy();
+    expect(chip("bonus")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+
+    await closed();
+    expect(saved()).toEqual([
+      ["grail", "gift", "bonus"],
+      ["grail", "gift", "bonus"],
+    ]);
+  });
+
+  test("are gone after Escape", async () => {
+    const { user, trigger, closed, saved } = await openTags(["grail"], async () => failed);
+    await user.keyboard("gift{Enter}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+    await user.click(trigger);
+    await tagsField();
+    await user.keyboard("{Escape}");
+    await closed();
+
+    await user.click(trigger);
+    await tagsField();
+    expect(chip("grail")).toBeTruthy();
+    expect(chip("gift")).toBeNull();
+    expect(saved()).toHaveLength(1);
+  });
+
+  test("are sent again by an editor opened while they were still saving", async () => {
+    const save = Promise.withResolvers<typeof failed>();
+    const { user, trigger, closed, saved } = await openTags(["grail"], () => save.promise);
+    await user.keyboard("gift{Enter}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+    await user.click(trigger);
+    await tagsField();
+    await act(async () => save.resolve(failed));
+    expect(chip("gift")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+
+    await closed();
+    expect(saved()).toEqual([
+      ["grail", "gift"],
+      ["grail", "gift"],
+    ]);
+  });
 });
