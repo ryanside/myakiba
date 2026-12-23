@@ -8,7 +8,7 @@ import type { Part, Rgb } from "./shine";
 type Day = { readonly sun: Rgb; readonly shade: Rgb };
 
 const ON_WALLS: Day = { sun: [1.04, 1.02, 0.95], shade: [0.83, 0.83, 0.825] };
-const ON_ROAD: Day = { sun: [1.16, 1.15, 1.1], shade: [0.6, 0.6, 0.61] };
+const ON_ROAD: Day = { sun: [1.2, 1.19, 1.15], shade: [0.72, 0.72, 0.73] };
 
 /** Lays sun and shade over what is painted in a part of the street. */
 function layDay(pen: Pen, { x: left, y: top, w, h }: Part, shade: Field, day: Day) {
