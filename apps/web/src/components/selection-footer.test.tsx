@@ -418,6 +418,28 @@ describe("the selection on the Orders page holds only Orders the collector chose
 });
 
 describe("Select all waits for the rows it would take", () => {
+  test("on an Order's own page, while the Order loads after its items", async () => {
+    serveOrderWithItems(3);
+    const answerItems = globalThis.fetch;
+    const loadedOrder = Promise.withResolvers<null>();
+    stubFetch(async (request) => {
+      if (new URL(request.url).pathname === "/api/orders/od-alpha") await loadedOrder.promise;
+      return answerItems(request);
+    });
+    const user = await renderPage("/orders_/od-alpha");
+    const selectAll = () => screen.getByRole("checkbox", { name: "Select all" });
+    await waitFor(() => expect(queryClient.isFetching({ queryKey: ["orderItems"] })).toBe(0));
+    expect(isShown("co-00")).toBe(false);
+    expect(selectAll().getAttribute("aria-disabled")).toBe("true");
+    await user.click(selectAll());
+    expect(screen.queryByRole("toolbar") === null).toBe(true);
+
+    loadedOrder.resolve(null);
+    await screen.findByText("co-00");
+    await user.click(selectAll());
+    expect(actionBar()).toContain("3 items selected");
+  });
+
   test("on the Collection page, while a search loads", async () => {
     const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
     const searched = Promise.withResolvers<null>();
