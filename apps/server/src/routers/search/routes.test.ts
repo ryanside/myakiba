@@ -197,6 +197,56 @@ describe("each search route answers as before", () => {
     },
   );
 
+  const itemIdsFor = async (search: string) => {
+    const query = encodeURIComponent(search);
+    const [menu, page] = await Promise.all([
+      call(`/command?search=${query}`),
+      call(`/items?query=${query}`),
+    ]);
+    const { searchData } = z.object({ searchData: searchCommandDataSchema }).parse(menu.body);
+    const { items } = itemDatabaseSearchResponseSchema.parse(page.body);
+    return {
+      menu: searchData.itemResults.map(({ itemId }) => itemId),
+      page: items.map(({ itemId }) => itemId),
+    };
+  };
+
+  test.each([
+    ["100%", "Be@rbrick Bape 100%", "Be@rbrick Bape 1000 Yen"],
+    ["MG_01", "Gundam MG_01", "Gundam MGX01"],
+    ["A\\B", "Side A\\B Set", "Side AB Set"],
+  ])("Item search takes %s as plain text", async (search, title, lookalike) => {
+    await db.insert(item).values([
+      { id: "item-plain", ownerId: userId, externalId: 7001, title },
+      { id: "item-lookalike", ownerId: userId, externalId: 7002, title: lookalike },
+    ]);
+
+    expect(await itemIdsFor(search)).toEqual({ menu: ["item-plain"], page: ["item-plain"] });
+  });
+
+  test("Item search for one or two letters lists the newest matches first", async () => {
+    await db.insert(item).values([
+      {
+        id: "item-word",
+        ownerId: userId,
+        externalId: 7001,
+        title: "Doll Zu",
+        createdAt: new Date(2030, 0, 1),
+      },
+      {
+        id: "item-newer",
+        ownerId: userId,
+        externalId: 7002,
+        title: "Suzuka",
+        createdAt: new Date(2030, 0, 2),
+      },
+    ]);
+
+    const newestFirst = { menu: ["item-newer", "item-word"], page: ["item-newer", "item-word"] };
+    expect(await itemIdsFor("zu")).toEqual(newestFirst);
+    expect(await itemIdsFor("z")).toEqual(newestFirst);
+  });
+
   test("command search counts a character's Owned Collection Items, as the Collection page lists", async () => {
     await db.insert(entry).values([
       { id: "entry-exact", ownerId: userId, name: "Miku", category: "Characters" },

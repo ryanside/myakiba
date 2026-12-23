@@ -126,6 +126,7 @@ function renderPalette() {
       settings,
       ...["/", "/lists/$listId", "/orders", "/orders/$id", "/items", "/item/$externalId"].map(page),
       page("/collection"),
+      page("/calendar"),
     ]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
@@ -192,13 +193,48 @@ test("the groups come in one order", async () => {
 
   expect(groupHeadings()).toEqual([
     "Navigate",
-    "Actions",
-    "Settings",
     "Lists",
     "Orders",
     "Items",
     "Characters",
+    "Settings",
+    "More pages",
   ]);
+});
+
+test.each(["Rem", "Light", "Mon", "Red", "レム"])(
+  "Enter on %s opens the first result, not a page or setting it finds by another word",
+  async (name) => {
+    answerSearch = async () => ({ data: { searchData: MIKU }, error: null });
+    const { user, router } = await searchFor(name);
+    await screen.findByRole("option", { name: /^Miku preorder/u });
+
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/orders/order-1"));
+  },
+);
+
+test("Enter opens a page whose name starts with the search, even while results load", async () => {
+  answerSearch = () => new Promise(() => {});
+  const { router } = await searchFor("cal{Enter}");
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/calendar"));
+});
+
+test("Enter opens no setting while results load", async () => {
+  answerSearch = () => new Promise(() => {});
+  const { router } = await searchFor("dark{Enter}");
+
+  await screen.findByText("Searching…");
+  expect(groupHeadings()).toEqual([]);
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("a search with no letter or number finds no page", async () => {
+  await searchFor("・");
+
+  await screen.findByText("No results found.");
 });
 
 test("a group with no match does not show", async () => {
