@@ -33,7 +33,10 @@ export function Closing() {
       <div className="home-frame flex flex-col items-start gap-7">
         <h2
           id="closing-title"
-          className={cn(LEAD, "max-w-xl md:text-[2.5rem] lg:text-[clamp(2.375rem,3.35vw,3.75rem)]")}
+          className={cn(
+            LEAD,
+            "max-w-xl md:text-[2.75rem] lg:max-w-none lg:text-[clamp(3.25rem,5vw,6rem)] lg:leading-[1.06]",
+          )}
         >
           Track your next preorder in myakiba.
         </h2>
