@@ -6622,6 +6622,20 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "ceb2111e0d716ce98ea39f6a73df318a6d3f131d",
+      "bug": "A reload of the Add page lost the chosen destination and every typed Order field, so a commit whose answer was lost could be sent again as another Order, and a commit that answered after the user left the page left its rows there to be saved twice.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": [
+        "a reload keeps the destination, the Order's fields, the Wishlist and the Lists",
+        "a failed commit keeps the form through a reload",
+        "a new Order whose answer was lost to a reload is sent again as the same commit",
+        "a commit that answers after the user left takes its rows and form with it",
+        "arriving by a link goes where the link says, and keeps what was typed",
+        "a kept Order that is gone asks for another, and a kept List that is gone is dropped",
+        "a pick of an Item the draft kept makes no second row"
+      ]
     }
   ],
   "lint": [
