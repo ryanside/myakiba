@@ -22,15 +22,16 @@ import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display"
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
-import { functionalUpdate } from "@tanstack/react-table";
-import { Result } from "better-result";
 import { useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import {
   updateKanbanOrderDateCommand,
   updateKanbanOrderPaidCommand,
   updateKanbanOrderStatusCommand,
+  withCardWrite,
 } from "@/data/resources/dashboard";
+import type { Board, CardWrite } from "@/data/resources/dashboard";
+import { useWaitingInputs } from "@/data/resources/orders";
 import type { OrderDateChange, OrderDateField } from "@/queries/orders";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
@@ -39,6 +40,7 @@ import { RecordLink } from "@/components/record-link";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaidCheckbox } from "@/components/orders/payment";
 import { getCurrencyLocale } from "@/lib/locale";
 import { Skeleton } from "../ui/skeleton";
@@ -50,59 +52,17 @@ interface OrdersKanbanProps {
   columnTotals: Readonly<Record<OrderStatus, number>>;
   /** The filters of the Orders page each cut column links to. */
   ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
-  ordersUpdatedAt: number;
   isLoading: boolean;
   currency: Currency;
   dateFormat: DateFormat;
 }
 
-interface OrderColumns {
-  Ordered: DashboardKanbanOrder[];
-  Shipped: DashboardKanbanOrder[];
-  Owned: DashboardKanbanOrder[];
-}
-type OrderColumnsUpdate = React.SetStateAction<OrderColumns>;
-interface OrdersSnapshot {
+type OrderColumns = Record<OrderStatus, DashboardKanbanOrder[]>;
+
+/** What the columns show. While a card is in hand the board keeps the view it was picked up from. */
+interface BoardView {
   readonly columns: OrderColumns;
-  // An equal refetch keeps the same orders array, so the fetch time is what makes it a new snapshot.
-  readonly fetchedAt: number;
-}
-interface StatusMutationVariables {
-  readonly orderId: string;
-  readonly status: OrderStatus;
-  readonly previousStatus: OrderStatus;
-  readonly previousIndex: number;
-  readonly targetIndex: number;
-}
-
-interface DateMutationVariables {
-  readonly orderId: string;
-  readonly change: OrderDateChange;
-  readonly previous: OrderDateChange;
-}
-
-type PaymentFields = Pick<DashboardKanbanOrder, "paid">;
-
-interface PaidMutationVariables {
-  readonly orderId: string;
-  readonly paid: boolean;
-}
-
-interface PendingPaidMutations {
-  readonly mutations: PaidMutationVariables[];
-  persisted: PaymentFields;
-}
-
-interface PendingStatusMutations {
-  readonly mutations: StatusMutationVariables[];
-  persistedStatus: OrderStatus;
-  persistedIndex: number;
-  lastMutationSucceeded: boolean;
-}
-
-interface PendingDateMutations {
-  readonly mutations: DateMutationVariables[];
-  readonly persistedDates: Map<OrderDateField, OrderDateChange>;
+  readonly cutCounts: Readonly<Record<OrderStatus, number>>;
 }
 
 type KanbanColumnMetadata = Record<OrderStatus, { readonly title: string; readonly color: string }>;
@@ -121,175 +81,50 @@ const DATE_FIELDS: readonly { readonly field: OrderDateField; readonly label: st
   { field: "collectionDate", label: "Collected" },
 ];
 
-function withDateUpdate(
-  order: DashboardKanbanOrder,
-  change: OrderDateChange,
-): DashboardKanbanOrder {
-  switch (change.field) {
-    case "releaseDate":
-      return { ...order, releaseDate: change.date };
-    case "orderDate":
-      return { ...order, orderDate: change.date };
-    case "paymentDate":
-      return { ...order, paymentDate: change.date };
-    case "shippingDate":
-      return { ...order, shippingDate: change.date };
-    case "collectionDate":
-      return { ...order, collectionDate: change.date };
-  }
-}
+const inStatus = (orders: readonly DashboardKanbanOrder[], status: OrderStatus) =>
+  orders.filter((order) => order.status === status);
 
-function columnsReducer(columns: OrderColumns, update: OrderColumnsUpdate): OrderColumns {
-  return functionalUpdate(update, columns);
-}
-
-function withPendingOrders(
-  incomingOrders: readonly DashboardKanbanOrder[],
-  currentOrders: readonly DashboardKanbanOrder[],
-  pendingOrderIds: ReadonlySet<string>,
-): DashboardKanbanOrder[] {
-  const orders = incomingOrders.filter((order) => !pendingOrderIds.has(order.orderId));
-  currentOrders.forEach((order, index) => {
-    if (!pendingOrderIds.has(order.orderId)) return;
-    const orderIdsAbove = new Set(currentOrders.slice(0, index).map((above) => above.orderId));
-    const slot = orders.findLastIndex((candidate) => orderIdsAbove.has(candidate.orderId)) + 1;
-    orders.splice(slot, 0, order);
-  });
-  return orders;
-}
-
-function orderIdsIn(columns: OrderColumns): Set<string> {
-  return new Set(
-    ORDER_STATUSES.flatMap((columnId) => columns[columnId].map((order) => order.orderId)),
-  );
-}
-
-function sameOrders(
-  left: readonly DashboardKanbanOrder[],
-  right: readonly DashboardKanbanOrder[],
-): boolean {
-  return left.length === right.length && left.every((order, index) => order === right[index]);
-}
-
-export function reconcileOrderColumns(
-  current: OrderColumns,
-  incoming: OrderColumns,
-  pendingOrderIds: ReadonlySet<string>,
-): OrderColumns {
-  const next = { ...current };
-  let changed = false;
-  const currentOrderIds = orderIdsIn(current);
-  const incomingOrderIds = orderIdsIn(incoming);
-  const maskedOrderIds = new Set(
-    [...pendingOrderIds].filter(
-      (orderId) => currentOrderIds.has(orderId) && incomingOrderIds.has(orderId),
-    ),
-  );
-
-  for (const columnId of ORDER_STATUSES) {
-    const currentOrders = current[columnId];
-    const incomingOrders = withPendingOrders(incoming[columnId], currentOrders, maskedOrderIds);
-    const incomingById = new Map(incomingOrders.map((order) => [order.orderId, order]));
-    const refreshedOrders = currentOrders.flatMap((order) => {
-      const incomingOrder = incomingById.get(order.orderId);
-      return incomingOrder ? [incomingOrder] : [];
-    });
-
-    const reconciledOrders =
-      refreshedOrders.length === incomingOrders.length ? refreshedOrders : incomingOrders;
-    if (sameOrders(reconciledOrders, currentOrders)) continue;
-    next[columnId] = reconciledOrders;
-    changed = true;
-  }
-
-  return changed ? next : current;
-}
-
-function moveOrderToStatus(
-  columns: OrderColumns,
-  orderId: string,
-  status: OrderStatus,
-  targetIndex: number,
-  restorePosition: boolean,
-): OrderColumns {
-  let currentStatus: OrderStatus | null = null;
-  let currentIndex = -1;
-
-  for (const columnId of ORDER_STATUSES) {
-    const orders = columns[columnId];
-    const index = orders.findIndex((order) => order.orderId === orderId);
-    if (index === -1) continue;
-
-    currentStatus = columnId;
-    currentIndex = index;
-    break;
-  }
-
-  if (currentStatus === null) return columns;
-  if (currentStatus === status && !restorePosition) return columns;
-
-  const nextCurrentOrders = [...columns[currentStatus]];
-  const [order] = nextCurrentOrders.splice(currentIndex, 1);
-  if (order === undefined) return columns;
-  const targetOrders = currentStatus === status ? nextCurrentOrders : [...columns[status]];
-  const insertionIndex = Math.max(0, Math.min(targetIndex, targetOrders.length));
-  targetOrders.splice(insertionIndex, 0, order);
-
+function viewOf({ orders, columnTotals }: Board): BoardView {
+  const columns = {
+    Ordered: inStatus(orders, "Ordered"),
+    Shipped: inStatus(orders, "Shipped"),
+    Owned: inStatus(orders, "Owned"),
+  };
   return {
-    ...columns,
-    [currentStatus]: currentStatus === status ? targetOrders : nextCurrentOrders,
-    [status]: targetOrders,
+    columns,
+    cutCounts: {
+      Ordered: columnTotals.Ordered - columns.Ordered.length,
+      Shipped: columnTotals.Shipped - columns.Shipped.length,
+      Owned: columnTotals.Owned - columns.Owned.length,
+    },
   };
 }
 
-function updateOrderInColumns(
-  columns: OrderColumns,
-  orderId: string,
-  update: (order: DashboardKanbanOrder) => DashboardKanbanOrder,
-): OrderColumns {
-  for (const columnId of ORDER_STATUSES) {
-    const orders = columns[columnId];
-    const index = orders.findIndex((order) => order.orderId === orderId);
-    const order = orders[index];
-    if (order === undefined) continue;
-
-    const nextOrders = [...orders];
-    nextOrders[index] = update(order);
-    return { ...columns, [columnId]: nextOrders };
-  }
-
-  return columns;
+/** Keeps each card's place in a column that a read left with the same cards, so editing a date moves nothing. */
+function inShownOrder(
+  shown: readonly DashboardKanbanOrder[],
+  read: readonly DashboardKanbanOrder[],
+): DashboardKanbanOrder[] {
+  return ORDER_STATUSES.flatMap((status) => {
+    const column = inStatus(read, status);
+    const byId = new Map(column.map((order) => [order.orderId, order]));
+    const kept = inStatus(shown, status).flatMap(({ orderId }) => byId.get(orderId) ?? []);
+    return kept.length === column.length ? kept : column;
+  });
 }
 
-function updateOrderDateInColumns(
-  columns: OrderColumns,
-  orderId: string,
-  change: OrderDateChange,
-): OrderColumns {
-  return updateOrderInColumns(columns, orderId, (order) => withDateUpdate(order, change));
+function useShownOrder(read: readonly DashboardKanbanOrder[]): readonly DashboardKanbanOrder[] {
+  const [last, setLast] = React.useState({ read, orders: read });
+  if (last.read === read) return last.orders;
+  const orders = inShownOrder(last.orders, read);
+  setLast({ read, orders });
+  return orders;
 }
 
 function dateOf(order: DashboardKanbanOrder, field: OrderDateField): OrderDateChange {
   return field === "releaseDate"
     ? { field, date: order.releaseDate ?? null }
     : { field, date: order[field] ?? null };
-}
-
-async function drainMutationQueue<T>(
-  mutations: T[],
-  mutate: (variables: T) => Saving,
-  recordResult: (variables: T, succeeded: boolean) => void,
-  finalize: () => Promise<void>,
-): Promise<void> {
-  let variables = mutations.shift();
-  while (variables) {
-    const saved = await mutate(variables);
-    recordResult(variables, saved.isOk());
-
-    variables = mutations.shift();
-  }
-
-  await finalize();
 }
 
 interface OrderCardProps extends Omit<
@@ -300,8 +135,8 @@ interface OrderCardProps extends Omit<
   currency: Currency;
   dateFormat: DateFormat;
   asHandle?: boolean;
-  onDateChange: (orderId: string, change: OrderDateChange) => void;
-  onPaidChange: (orderId: string, paid: boolean) => void;
+  onDateChange: (orderId: string, change: OrderDateChange) => Saving;
+  onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
 
 function OrderCard({
@@ -340,10 +175,12 @@ function OrderCard({
               record={{ kind: "order", id: order.orderId }}
               className="line-clamp-1 text-sm leading-tight font-medium hover:underline"
               onPointerDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
             >
               {order.title}
             </RecordLink>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <OverdueBadge order={order} />
               {order.shop ? (
                 <span className="truncate" title={order.shop}>
                   {order.shop}
@@ -398,20 +235,14 @@ function OrderCard({
                   value={current.date}
                   dateFormat={dateFormat}
                   orderId={order.orderId}
-                  onSubmit={async (date) => {
-                    onDateChange(order.orderId, { field: "releaseDate", date });
-                    return Result.ok();
-                  }}
+                  onSubmit={(date) => onDateChange(order.orderId, { field: "releaseDate", date })}
                   trigger={triggerButton}
                 />
               ) : (
                 <PopoverDatePickerCell
                   value={current.date}
                   dateFormat={dateFormat}
-                  onSubmit={async (date) => {
-                    onDateChange(order.orderId, { field: current.field, date });
-                    return Result.ok();
-                  }}
+                  onSubmit={(date) => onDateChange(order.orderId, { field: current.field, date })}
                   trigger={triggerButton}
                 />
               );
@@ -443,8 +274,8 @@ interface OrderColumnProps {
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
   readonly isOverlay?: boolean;
-  readonly onDateChange: (orderId: string, change: OrderDateChange) => void;
-  readonly onPaidChange: (orderId: string, paid: boolean) => void;
+  readonly onDateChange: (orderId: string, change: OrderDateChange) => Saving;
+  readonly onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
 
 function ColumnBody({
@@ -497,7 +328,7 @@ function OrderColumn({
   const col = COLUMNS[columnId];
 
   return (
-    <KanbanColumn value={columnId}>
+    <KanbanColumn value={columnId} className="snap-start">
       <Frame variant="ghost" spacing="sm" className="h-full min-h-0">
         <FrameHeader className="flex flex-row items-center gap-2 px-0.5 pt-0">
           <div className={cn("size-2 rounded-full", col.color)} />
@@ -534,302 +365,81 @@ function OrderColumn({
   );
 }
 
-function HeldOrderTracker({
-  onHeldOrderChange,
-}: {
-  readonly onHeldOrderChange: (orderId: string | null) => void;
-}) {
-  const heldId = useDndContext().active?.id;
-  React.useEffect(() => {
-    onHeldOrderChange(heldId === undefined ? null : String(heldId));
-  }, [heldId, onHeldOrderChange]);
+/** Reads dnd-kit's own state, since a card flicked and let go in one instant never ends its drag. */
+function HoldTracker({ onHoldChange }: { readonly onHoldChange: (held: boolean) => void }) {
+  const held = useDndContext().active !== null;
+  const changed = React.useEffectEvent(onHoldChange);
+  React.useEffect(() => changed(held), [held]);
   return null;
-}
-
-function OrderKanbanBoard({
-  snapshot,
-  columnTotals,
-  ordersPages,
-  isLoading,
-  currency,
-  dateFormat,
-}: Omit<OrdersKanbanProps, "orders" | "ordersUpdatedAt"> & {
-  snapshot: OrdersSnapshot;
-}) {
-  const [columns, setColumns] = React.useReducer(columnsReducer, snapshot.columns);
-  const pendingStatusMutationsRef = React.useRef(new Map<string, PendingStatusMutations>());
-  const pendingDateMutationsRef = React.useRef(new Map<string, PendingDateMutations>());
-  const pendingPaidMutationsRef = React.useRef(new Map<string, PendingPaidMutations>());
-  const snapshotRef = React.useRef(snapshot);
-  const heldOrderIdRef = React.useRef<string | null>(null);
-  const reconcileWithSnapshot = React.useCallback((): void => {
-    const localOrderIds = new Set([
-      ...pendingStatusMutationsRef.current.keys(),
-      ...pendingDateMutationsRef.current.keys(),
-      ...pendingPaidMutationsRef.current.keys(),
-    ]);
-    if (heldOrderIdRef.current !== null) localOrderIds.add(heldOrderIdRef.current);
-    setColumns((current) =>
-      reconcileOrderColumns(current, snapshotRef.current.columns, localOrderIds),
-    );
-  }, []);
-  const setHeldOrderId = React.useCallback(
-    (orderId: string | null): void => {
-      heldOrderIdRef.current = orderId;
-      reconcileWithSnapshot();
-    },
-    [reconcileWithSnapshot],
-  );
-
-  React.useEffect((): void => {
-    snapshotRef.current = snapshot;
-    reconcileWithSnapshot();
-  }, [snapshot, reconcileWithSnapshot]);
-
-  const statusWrite = useResourceMutation(updateKanbanOrderStatusCommand);
-  const dateWrite = useResourceMutation(updateKanbanOrderDateCommand);
-  const paidWrite = useResourceMutation(updateKanbanOrderPaidCommand);
-
-  const enqueueStatusMutation = React.useCallback(
-    (variables: StatusMutationVariables) => {
-      const existingQueue = pendingStatusMutationsRef.current.get(variables.orderId);
-      if (existingQueue) {
-        existingQueue.mutations.push(variables);
-        return;
-      }
-
-      const queue: PendingStatusMutations = {
-        mutations: [variables],
-        persistedStatus: variables.previousStatus,
-        persistedIndex: variables.previousIndex,
-        lastMutationSucceeded: false,
-      };
-      pendingStatusMutationsRef.current.set(variables.orderId, queue);
-
-      void drainMutationQueue(
-        queue.mutations,
-        async (pendingVariables) => {
-          if (queue.persistedStatus === pendingVariables.previousStatus) {
-            queue.persistedIndex = pendingVariables.previousIndex;
-          }
-
-          return statusWrite.run(pendingVariables);
-        },
-        (persistedVariables, succeeded) => {
-          queue.lastMutationSucceeded = succeeded;
-          if (!succeeded) return;
-
-          queue.persistedStatus = persistedVariables.status;
-          queue.persistedIndex = persistedVariables.targetIndex;
-        },
-        async () => {
-          setColumns((current) =>
-            moveOrderToStatus(
-              current,
-              variables.orderId,
-              queue.persistedStatus,
-              queue.persistedIndex,
-              !queue.lastMutationSucceeded,
-            ),
-          );
-          pendingStatusMutationsRef.current.delete(variables.orderId);
-          await statusWrite.refetch();
-        },
-      );
-    },
-    [statusWrite],
-  );
-
-  const enqueueDateMutation = React.useCallback(
-    (variables: DateMutationVariables) => {
-      const existingQueue = pendingDateMutationsRef.current.get(variables.orderId);
-      if (existingQueue) {
-        if (!existingQueue.persistedDates.has(variables.change.field)) {
-          existingQueue.persistedDates.set(variables.change.field, variables.previous);
-        }
-        existingQueue.mutations.push(variables);
-        return;
-      }
-
-      const queue: PendingDateMutations = {
-        mutations: [variables],
-        persistedDates: new Map([[variables.change.field, variables.previous]]),
-      };
-      pendingDateMutationsRef.current.set(variables.orderId, queue);
-
-      void drainMutationQueue(
-        queue.mutations,
-        (pendingVariables) => dateWrite.run(pendingVariables),
-        (persistedVariables, succeeded) => {
-          if (!succeeded) return;
-
-          queue.persistedDates.set(persistedVariables.change.field, persistedVariables.change);
-        },
-        async () => {
-          setColumns((current) => {
-            let next = current;
-            for (const change of queue.persistedDates.values()) {
-              next = updateOrderDateInColumns(next, variables.orderId, change);
-            }
-            return next;
-          });
-          pendingDateMutationsRef.current.delete(variables.orderId);
-          await dateWrite.refetch();
-        },
-      );
-    },
-    [dateWrite],
-  );
-
-  const enqueuePaidMutation = React.useCallback(
-    (variables: PaidMutationVariables, previous: PaymentFields) => {
-      const existingQueue = pendingPaidMutationsRef.current.get(variables.orderId);
-      if (existingQueue) {
-        existingQueue.mutations.push(variables);
-        return;
-      }
-
-      const queue: PendingPaidMutations = { mutations: [variables], persisted: previous };
-      pendingPaidMutationsRef.current.set(variables.orderId, queue);
-
-      void drainMutationQueue(
-        queue.mutations,
-        (pendingVariables) => paidWrite.run(pendingVariables),
-        (persistedVariables, succeeded) => {
-          if (!succeeded) return;
-
-          queue.persisted = { paid: persistedVariables.paid };
-        },
-        async () => {
-          setColumns((current) =>
-            updateOrderInColumns(current, variables.orderId, (order) => ({
-              ...order,
-              ...queue.persisted,
-            })),
-          );
-          pendingPaidMutationsRef.current.delete(variables.orderId);
-          await paidWrite.refetch();
-        },
-      );
-    },
-    [paidWrite],
-  );
-
-  const handlePaidChange = React.useCallback(
-    (orderId: string, paid: boolean) => {
-      const order = Object.values(columns)
-        .flat()
-        .find((candidate) => candidate.orderId === orderId);
-      if (!order) return;
-
-      setColumns((current) =>
-        updateOrderInColumns(current, orderId, (shown) => ({
-          ...shown,
-          paid,
-        })),
-      );
-
-      enqueuePaidMutation({ orderId, paid }, { paid: order.paid });
-    },
-    [columns, enqueuePaidMutation],
-  );
-
-  const handleDateChange = React.useCallback(
-    (orderId: string, change: OrderDateChange) => {
-      const order = Object.values(columns)
-        .flat()
-        .find((candidate) => candidate.orderId === orderId);
-      if (!order) return;
-
-      setColumns((current) => updateOrderDateInColumns(current, orderId, change));
-
-      enqueueDateMutation({ orderId, change, previous: dateOf(order, change.field) });
-    },
-    [columns, enqueueDateMutation],
-  );
-
-  const handleMove = React.useCallback(
-    ({
-      activeContainer,
-      activeIndex,
-      overContainer,
-      overIndex,
-      event,
-    }: KanbanMoveEvent<OrderStatus>) => {
-      if (activeContainer === overContainer) return;
-
-      enqueueStatusMutation({
-        orderId: String(event.active.id),
-        status: overContainer,
-        previousStatus: activeContainer,
-        previousIndex: activeIndex,
-        targetIndex: overIndex,
-      });
-    },
-    [enqueueStatusMutation],
-  );
-
-  return (
-    <Kanban
-      value={columns}
-      onValueChange={setColumns}
-      onMove={handleMove}
-      getItemValue={(item) => item.orderId}
-      className="flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden"
-    >
-      <HeldOrderTracker onHeldOrderChange={setHeldOrderId} />
-      <KanbanBoard className="min-h-0 flex-1 grid-cols-1 gap-3 sm:min-w-[720px] sm:grid-cols-3">
-        {ORDER_STATUSES.map((columnId) => (
-          <OrderColumn
-            key={columnId}
-            columnId={columnId}
-            orders={columns[columnId]}
-            cutCount={columnTotals[columnId] - snapshot.columns[columnId].length}
-            ordersPage={ordersPages[columnId]}
-            isLoading={isLoading}
-            currency={currency}
-            dateFormat={dateFormat}
-            onDateChange={handleDateChange}
-            onPaidChange={handlePaidChange}
-          />
-        ))}
-      </KanbanBoard>
-      <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
-    </Kanban>
-  );
 }
 
 export default function OrderKanban({
   orders,
   columnTotals,
   ordersPages,
-  ordersUpdatedAt,
   isLoading,
   currency,
   dateFormat,
 }: OrdersKanbanProps) {
-  const snapshot = React.useMemo((): OrdersSnapshot => {
-    const grouped: OrderColumns = {
-      Ordered: [],
-      Shipped: [],
-      Owned: [],
-    };
+  const confirmed = useShownOrder(orders);
+  const waiting = useWaitingInputs<CardWrite | object>();
+  const board = React.useMemo(
+    () =>
+      viewOf(
+        waiting
+          .filter((input): input is CardWrite => "orderId" in input)
+          .reduce<Board>(withCardWrite, { orders: [...confirmed], columnTotals }),
+      ),
+    [waiting, confirmed, columnTotals],
+  );
+  const [held, setHeld] = React.useState<BoardView | null>(null);
+  const { columns, cutCounts } = held ?? board;
 
-    for (const order of orders) {
-      grouped[order.status].push(order);
-    }
+  const statusWrite = useResourceMutation(updateKanbanOrderStatusCommand);
+  const dateWrite = useResourceMutation(updateKanbanOrderDateCommand);
+  const paidWrite = useResourceMutation(updateKanbanOrderPaidCommand);
 
-    return { columns: grouped, fetchedAt: ordersUpdatedAt };
-  }, [orders, ordersUpdatedAt]);
+  const handleMove = async ({
+    event,
+    activeContainer,
+    overContainer,
+    overIndex,
+    columns: dropped,
+  }: KanbanMoveEvent<DashboardKanbanOrder, OrderStatus>): Promise<void> => {
+    if (activeContainer === overContainer) return;
+    await statusWrite.run({
+      orderId: String(event.active.id),
+      status: overContainer,
+      above: dropped[overContainer].slice(0, overIndex).map(({ orderId }) => orderId),
+    });
+  };
 
   return (
-    <OrderKanbanBoard
-      snapshot={snapshot}
-      columnTotals={columnTotals}
-      ordersPages={ordersPages}
-      isLoading={isLoading}
-      currency={currency}
-      dateFormat={dateFormat}
-    />
+    <Kanban
+      value={columns}
+      onValueChange={(next) => setHeld({ columns: next, cutCounts })}
+      onMove={handleMove}
+      getItemValue={(item) => item.orderId}
+      className="-mx-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 flex-col overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:snap-none sm:px-0"
+    >
+      <HoldTracker onHoldChange={(isHeld) => setHeld(isHeld ? board : null)} />
+      <KanbanBoard className="min-h-0 flex-1 grid-cols-[repeat(3,85%)] gap-3 sm:min-w-[720px] sm:grid-cols-3">
+        {ORDER_STATUSES.map((columnId) => (
+          <OrderColumn
+            key={columnId}
+            columnId={columnId}
+            orders={columns[columnId]}
+            cutCount={cutCounts[columnId]}
+            ordersPage={ordersPages[columnId]}
+            isLoading={isLoading}
+            currency={currency}
+            dateFormat={dateFormat}
+            onDateChange={(orderId, change) => dateWrite.run({ orderId, change })}
+            onPaidChange={(orderId, paid) => paidWrite.run({ orderId, paid })}
+          />
+        ))}
+      </KanbanBoard>
+      <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
+    </Kanban>
   );
 }

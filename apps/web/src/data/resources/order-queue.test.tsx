@@ -64,7 +64,7 @@ test("every Order edit, Paid change and Order Fill waits for the one before it, 
       ordersTable.current.handleEditOrder({ orderId: "od-bravo", title: "Bravo" }, []),
       orderPage.current.handleSetOrderPaid(orderId, true),
       ordersTable.current.handleFillOrders(new Set([orderId]), { field: "shop", value: "HLJ" }),
-      board.current.status.run({ orderId, status: "Ordered" }),
+      board.current.status.run({ orderId, status: "Ordered", above: [] }),
       board.current.date.run({ orderId, change: { field: "orderDate", date: "2026-03-10" } }),
       board.current.paid.run({ orderId, paid: false }),
     );

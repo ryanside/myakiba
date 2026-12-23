@@ -1,6 +1,14 @@
 import * as React from "react";
 import * as z from "zod";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -15,6 +23,7 @@ import {
   pointerWithin,
   PointerSensor,
   rectIntersection,
+  TouchSensor,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -41,9 +50,11 @@ import {
 } from "@dnd-kit/sortable";
 import type { AnimateLayoutChanges } from "@dnd-kit/sortable";
 import { CSS, getEventCoordinates } from "@dnd-kit/utilities";
+import type { Coordinates } from "@dnd-kit/utilities";
 import { createPortal } from "react-dom";
 
 import { getCrossColumnInsertionIndex, getDragPositionY } from "@/components/reui/kanban-placement";
+import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import { Z_INDEX } from "@/lib/z-index";
 
@@ -122,12 +133,94 @@ function getDragY(event: DragMoveEvent): number | null {
   });
 }
 
-export interface KanbanMoveEvent<TColumnId extends string = string> {
+/** Leaves a finger to `TouchSensor`, so a swipe that starts on a card scrolls the page. */
+class MousePenSensor extends PointerSensor {
+  static override activators: (typeof PointerSensor)["activators"] = [
+    {
+      eventName: "onPointerDown",
+      handler: (event, options) =>
+        event.nativeEvent.pointerType !== "touch" &&
+        PointerSensor.activators.some(({ handler }) => handler(event, options)),
+    },
+  ];
+}
+
+/** How near a side of columns that scroll sideways a held card brings the next column in. */
+const SIDE_PX = 72;
+const FIRST_STEP_MS = 350;
+const NEXT_STEP_MS = 900;
+
+/**
+ * Columns wider than their board scroll one at a time while a card is held at a side. dnd-kit's own
+ * scroll runs past a column before the finger can follow it.
+ */
+function useColumnSteps() {
+  const boardRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useMotionPreference().reduce;
+  const startLeft = useRef(0);
+  const side = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stop = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    side.current = 0;
+  }, []);
+  useEffect(() => stop, [stop]);
+
+  const start = useCallback(() => {
+    startLeft.current = boardRef.current?.scrollLeft ?? 0;
+  }, []);
+
+  const track = useCallback(
+    ({ activatorEvent, delta }: DragMoveEvent) => {
+      const board = boardRef.current;
+      const from = getEventCoordinates(activatorEvent);
+      if (!board || !from || board.scrollWidth <= board.clientWidth) return;
+      const { left, right } = board.getBoundingClientRect();
+      // `delta` counts the board's own scroll, which moves the columns and not the pointer.
+      const x = from.x + delta.x - (board.scrollLeft - startLeft.current);
+      const next = Number(x > right - SIDE_PX) - Number(x < left + SIDE_PX);
+      if (next === side.current) return;
+      stop();
+      side.current = next;
+      if (next === 0) return;
+      const step = () => {
+        const column = board.querySelector('[data-slot="kanban-column"]');
+        board.scrollBy({
+          left: next * (column?.clientWidth ?? board.clientWidth),
+          behavior: reducedMotion ? "instant" : "smooth",
+        });
+        timer.current = setTimeout(step, NEXT_STEP_MS);
+      };
+      timer.current = setTimeout(step, FIRST_STEP_MS);
+    },
+    [reducedMotion, stop],
+  );
+
+  /** At a side the pointer is over a sliver of the next column, so the card goes by the column in view. */
+  const inView = useCallback((pointer: Coordinates): Coordinates => {
+    const board = boardRef.current;
+    if (!board || board.scrollWidth <= board.clientWidth) return pointer;
+    const { left, right } = board.getBoundingClientRect();
+    return { x: Math.min(Math.max(pointer.x, left + SIDE_PX), right - SIDE_PX), y: pointer.y };
+  }, []);
+
+  const autoScroll = useMemo(
+    () => ({ canScroll: (element: Element) => element !== boardRef.current }),
+    [],
+  );
+
+  return { boardRef, start, track, stop, inView, autoScroll };
+}
+
+export interface KanbanMoveEvent<T, TColumnId extends string = string> {
   event: DragEndEvent;
   activeContainer: TColumnId;
   activeIndex: number;
   overContainer: TColumnId;
   overIndex: number;
+  /** The columns as they are after the drop. */
+  columns: Record<TColumnId, T[]>;
 }
 
 export interface KanbanRootProps<T, TColumnId extends string = string> extends Omit<
@@ -138,7 +231,7 @@ export interface KanbanRootProps<T, TColumnId extends string = string> extends O
   onValueChange: (value: Record<TColumnId, T[]>) => void;
   getItemValue: (item: T) => string;
   children: ReactNode;
-  onMove?: (event: KanbanMoveEvent<TColumnId>) => void;
+  onMove?: (event: KanbanMoveEvent<T, TColumnId>) => void;
   modifiers?: Modifiers;
 }
 
@@ -158,12 +251,23 @@ function Kanban<T, TColumnId extends string = string>({
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   const originalContainerRef = useRef<TColumnId | null>(null);
   const originalIndexRef = useRef<number | null>(null);
+  const {
+    boardRef,
+    start: startSteps,
+    track: trackSteps,
+    stop: stopSteps,
+    inView,
+    autoScroll,
+  } = useColumnSteps();
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MousePenSensor, {
       activationConstraint: {
         distance: 10,
       },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
@@ -186,7 +290,12 @@ function Kanban<T, TColumnId extends string = string>({
   );
 
   const collisionDetectionStrategy = useCallback<CollisionDetection>(
-    (args) => {
+    (dragged) => {
+      const { pointerCoordinates } = dragged;
+      const args = {
+        ...dragged,
+        pointerCoordinates: pointerCoordinates && inView(pointerCoordinates),
+      };
       if (isColumn(args.active.id)) {
         return closestCenter({
           ...args,
@@ -216,12 +325,13 @@ function Kanban<T, TColumnId extends string = string>({
       );
       return [{ id: closestItemId ?? overId }];
     },
-    [columns, getItemValue, isColumn],
+    [columns, getItemValue, inView, isColumn],
   );
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       setActiveId(event.active.id);
+      startSteps();
       if (isColumn(event.active.id)) {
         originalContainerRef.current = null;
         originalIndexRef.current = null;
@@ -233,7 +343,7 @@ function Kanban<T, TColumnId extends string = string>({
           : null;
       }
     },
-    [columns, findContainer, getItemValue, isColumn],
+    [columns, findContainer, getItemValue, isColumn, startSteps],
   );
 
   const handleDragOver = useCallback(
@@ -284,9 +394,10 @@ function Kanban<T, TColumnId extends string = string>({
 
   const handleDragCancel = useCallback(() => {
     setActiveId(null);
+    stopSteps();
     originalContainerRef.current = null;
     originalIndexRef.current = null;
-  }, []);
+  }, [stopSteps]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -299,6 +410,7 @@ function Kanban<T, TColumnId extends string = string>({
           ? -1
           : columns[currentContainer].findIndex((item: T) => getItemValue(item) === active.id);
 
+      let nextColumns = columns;
       if (over && currentContainer) {
         const overContainer = findContainer(over.id);
         const overIndex = columns[currentContainer].findIndex(
@@ -306,15 +418,17 @@ function Kanban<T, TColumnId extends string = string>({
         );
 
         if (overContainer === currentContainer && overIndex !== -1 && currentIndex !== overIndex) {
-          setColumns({
+          nextColumns = {
             ...columns,
             [currentContainer]: arrayMove(columns[currentContainer], currentIndex, overIndex),
-          });
+          };
+          setColumns(nextColumns);
           currentIndex = overIndex;
         }
       }
 
       setActiveId(null);
+      stopSteps();
       originalContainerRef.current = null;
       originalIndexRef.current = null;
 
@@ -328,6 +442,7 @@ function Kanban<T, TColumnId extends string = string>({
             activeIndex: startIndex ?? currentIndex,
             overContainer: currentContainer,
             overIndex: currentIndex,
+            columns: nextColumns,
           });
         }
         return;
@@ -345,7 +460,7 @@ function Kanban<T, TColumnId extends string = string>({
         }
       }
     },
-    [columnIds, columns, findContainer, getItemValue, isColumn, setColumns, onMove],
+    [columnIds, columns, findContainer, getItemValue, isColumn, setColumns, onMove, stopSteps],
   );
 
   const contextValue = useMemo(
@@ -364,6 +479,7 @@ function Kanban<T, TColumnId extends string = string>({
 
   const defaultProps = {
     "data-slot": "kanban",
+    ref: boardRef,
     "data-dragging": activeId !== null,
     className: cn(activeId !== null && "cursor-grabbing!", className),
     children,
@@ -380,7 +496,9 @@ function Kanban<T, TColumnId extends string = string>({
             strategy: MeasuringStrategy.Always,
           },
         }}
+        autoScroll={autoScroll}
         onDragStart={handleDragStart}
+        onDragMove={trackSteps}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
@@ -402,9 +520,7 @@ function KanbanBoard({ className, render, ...props }: KanbanBoardProps) {
 
   const defaultProps = {
     "data-slot": "kanban-board",
-    // Stacked columns size to their own cards. Equal rows would move a column under a still
-    // pointer each time a drag moves a card, and the card would bounce between columns.
-    className: cn("grid gap-4 sm:auto-rows-fr sm:grid-cols-3", className),
+    className: cn("grid gap-4", className),
     children: props.children,
   };
 

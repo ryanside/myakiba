@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import type { ReactNode } from "react";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
-import { uncutColumns } from "../../../test/kanban-columns";
+import { countByStatus, uncutColumns } from "../../../test/kanban-columns";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 
@@ -116,18 +116,18 @@ const order = (
 });
 
 function Dashboard() {
-  const { data, isPending, dataUpdatedAt } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
       await heldFetches;
-      return structuredClone(server);
+      const orders = structuredClone(server);
+      return { orders, columnTotals: countByStatus(orders) };
     },
   });
   return (
     <OrderKanban
-      orders={data ?? []}
-      {...uncutColumns(data ?? [])}
-      ordersUpdatedAt={dataUpdatedAt}
+      {...uncutColumns([])}
+      {...(data ?? { orders: [] })}
       isLoading={isPending}
       currency="USD"
       dateFormat="MM/DD/YYYY"

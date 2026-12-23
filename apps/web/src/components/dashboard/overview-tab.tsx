@@ -10,7 +10,6 @@ import type { DashboardResponse } from "@/queries/dashboard";
 
 interface OverviewTabProps {
   readonly data: DashboardResponse | undefined;
-  readonly dataUpdatedAt: number;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
@@ -21,7 +20,6 @@ interface OverviewTabProps {
 
 export function OverviewTab({
   data,
-  dataUpdatedAt,
   isLoading,
   isError,
   error,
@@ -111,7 +109,6 @@ export function OverviewTab({
             // No Orders filter matches the recent Owned Orders alone, so this page lists them all.
             Owned: { status: ["Owned"] },
           }}
-          ordersUpdatedAt={dataUpdatedAt}
           isLoading={isLoading}
           currency={currency}
           dateFormat={dateFormat}

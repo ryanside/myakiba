@@ -12,7 +12,6 @@ import type { MonthlyData } from "@/queries/dashboard";
 
 interface MonthlyTabProps {
   readonly data: MonthlyData | undefined;
-  readonly dataUpdatedAt: number;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
@@ -25,7 +24,6 @@ interface MonthlyTabProps {
 
 export function MonthlyTab({
   data,
-  dataUpdatedAt,
   isLoading,
   isError,
   error,
@@ -110,7 +108,6 @@ export function MonthlyTab({
           Shipped: { status: ["Shipped"], ...releasing },
           Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
         }}
-        ordersUpdatedAt={dataUpdatedAt}
         isLoading={isLoading}
         currency={currency}
         dateFormat={dateFormat}

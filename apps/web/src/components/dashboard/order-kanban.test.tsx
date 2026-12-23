@@ -81,7 +81,7 @@ await mock.module("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="#order">{children}</a>,
 }));
 
-const { default: OrderKanban, reconcileOrderColumns } = await import("./order-kanban");
+const { default: OrderKanban } = await import("./order-kanban");
 const { MonthlyTab } = await import("./monthly-tab");
 
 setDefaultTimeout(30_000);
@@ -118,18 +118,18 @@ const order = (
 });
 
 function Dashboard() {
-  const { data, isPending, dataUpdatedAt } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
       await heldFetches;
-      return structuredClone(server);
+      const orders = structuredClone(server);
+      return { orders, columnTotals: countByStatus(orders) };
     },
   });
   return (
     <OrderKanban
-      orders={data ?? []}
-      {...uncutColumns(data ?? [])}
-      ordersUpdatedAt={dataUpdatedAt}
+      {...uncutColumns([])}
+      {...(data ?? { orders: [] })}
       isLoading={isPending}
       currency="USD"
       dateFormat="MM/DD/YYYY"
@@ -138,7 +138,7 @@ function Dashboard() {
 }
 
 function MonthlyDashboard({ month }: { readonly month: number }) {
-  const { data, isPending, dataUpdatedAt } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["dashboard", "monthly", month, 2026],
     queryFn: async () => {
       await heldFetches;
@@ -163,7 +163,6 @@ function MonthlyDashboard({ month }: { readonly month: number }) {
   return (
     <MonthlyTab
       data={data}
-      dataUpdatedAt={dataUpdatedAt}
       isLoading={isPending}
       isError={false}
       error={null}
@@ -412,6 +411,23 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
     });
   });
 
+  test("a read that lands while a card is in hand moves no card under it until it is let go", async () => {
+    const orders = [order("miku", "Ordered"), order("rin", "Shipped")];
+    const { refetchLands } = await renderBoard(orders);
+
+    const drop = await startDrag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
+    const inHand = board();
+    await refetchLands([order("luka", "Ordered"), order("len", "Shipped"), ...orders]);
+    const afterRead = board();
+    await drop();
+
+    expect({ inHand, afterRead, dropped: board() }).toEqual({
+      inHand: { Ordered: [], Shipped: ["rin", "miku"], Owned: [] },
+      afterRead: { Ordered: [], Shipped: ["rin", "miku"], Owned: [] },
+      dropped: { Ordered: ["luka"], Shipped: ["len", "rin", "miku"], Owned: [] },
+    });
+  });
+
   test("a card dropped back in its own column shows a server change made while it was held", async () => {
     const { refetchLands } = await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
 
@@ -511,7 +527,7 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
     });
   });
 
-  test("a card the server moved during its date write shows in the server's column once the write settles", async () => {
+  test("a card the server moved during its date write shows in the server's column with its new date", async () => {
     const { refetchLands } = await renderBoard([
       order("miku", "Shipped", { paymentDate: "2026-03-10" }),
       order("rin", "Shipped"),
@@ -526,7 +542,7 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
     await settle(writes[0]);
 
     expect({ midWrite, afterWrite: board(), shownDate: shownDate("miku", "Payment") }).toEqual({
-      midWrite: { Ordered: [], Shipped: ["miku", "rin"], Owned: [] },
+      midWrite: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] },
       afterWrite: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] },
       shownDate: "03/20/2026",
     });
@@ -571,7 +587,7 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
     await settle(writes[1]);
 
     expect({ backInMarch, inFlight, sent: sentWrites(), afterWrites: board() }).toEqual({
-      backInMarch: { Ordered: ["miku"], Shipped: [], Owned: [] },
+      backInMarch: { Ordered: [], Shipped: ["miku"], Owned: [] },
       inFlight: [{ orderId: "miku", change: { status: "Shipped" } }],
       sent: [
         { orderId: "miku", change: { status: "Shipped" } },
@@ -628,6 +644,29 @@ describe("a card's changes save in the order they were made", () => {
   });
 });
 
+describe("an Overdue Order's card", () => {
+  const overdue = (orderId: string) => within(card(orderId)).queryByText("Overdue") !== null;
+
+  test("says Overdue, and loses it once dropped on Shipped, before the save answers", async () => {
+    await renderBoard([
+      order("miku", "Ordered", { releaseDate: { start: "2024-05-01", precision: "month" } }),
+      order("rin", "Shipped", { releaseDate: { start: "2024-05-01", precision: "month" } }),
+      order("len", "Ordered"),
+    ]);
+    const before = ["miku", "rin", "len"].filter(overdue);
+
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
+    const dropped = overdue("miku");
+    await settle(writes[0], "fail");
+
+    expect({ before, dropped, failed: overdue("miku") }).toEqual({
+      before: ["miku"],
+      dropped: false,
+      failed: true,
+    });
+  });
+});
+
 describe("a dashboard kanban card's Paid checkbox", () => {
   test("shows the Order's Paid: checked when Paid, unchecked when Unpaid", async () => {
     await renderBoard([order("miku", "Ordered", { paid: true }), order("len", "Shipped")]);
@@ -667,37 +706,35 @@ describe("a dashboard kanban card's Paid checkbox", () => {
   });
 });
 
-describe("reconciling the board with a fetch", () => {
-  const miku = order("miku", "Ordered");
-  const rin = order("rin", "Shipped");
-  const columnsOf = (orders: readonly DashboardKanbanOrder[]) => ({
-    Ordered: orders.filter((candidate) => candidate.status === "Ordered"),
-    Shipped: orders.filter((candidate) => candidate.status === "Shipped"),
-    Owned: orders.filter((candidate) => candidate.status === "Owned"),
+describe("a read of the board By date", () => {
+  const shipped = (orderId: string, shippingDate: string) =>
+    order(orderId, "Shipped", { shippingDate });
+
+  test("leaves every card where it is when a column still holds the same cards", async () => {
+    const { refetchLands } = await renderBoard([
+      shipped("miku", "2026-03-10"),
+      shipped("rin", "2026-03-09"),
+    ]);
+
+    await refetchLands([shipped("rin", "2026-03-12"), shipped("miku", "2026-03-10")]);
+
+    expect([board().Shipped, shownDate("rin", "Shipped")]).toEqual([["miku", "rin"], "03/12/2026"]);
   });
 
-  test("keeps the board's columns when picking up or releasing a card changes nothing", () => {
-    const current = columnsOf([miku, rin]);
-    const sameFetch = columnsOf([miku, rin]);
+  test("takes the read's order for a column whose cards changed", async () => {
+    const { refetchLands } = await renderBoard([
+      order("luka", "Ordered"),
+      shipped("miku", "2026-03-10"),
+      shipped("rin", "2026-03-09"),
+    ]);
 
-    expect({
-      release: reconcileOrderColumns(current, sameFetch, new Set()) === current,
-      pickUp: reconcileOrderColumns(current, sameFetch, new Set(["miku"])) === current,
-    }).toEqual({ release: true, pickUp: true });
-  });
+    await refetchLands([
+      shipped("rin", "2026-03-12"),
+      shipped("luka", "2026-03-11"),
+      shipped("miku", "2026-03-10"),
+    ]);
 
-  test("returns new columns for a real change and keeps the columns it did not touch", () => {
-    const current = columnsOf([miku, rin]);
-    const rinOwned = { ...rin, status: "Owned" as const };
-
-    const next = reconcileOrderColumns(current, columnsOf([miku, rinOwned]), new Set());
-
-    expect({
-      newBoard: next !== current,
-      orderedKept: next.Ordered === current.Ordered,
-      shipped: next.Shipped,
-      owned: next.Owned,
-    }).toEqual({ newBoard: true, orderedKept: true, shipped: [], owned: [rinOwned] });
+    expect(board()).toEqual({ Ordered: [], Shipped: ["rin", "luka", "miku"], Owned: [] });
   });
 });
 

@@ -440,7 +440,6 @@ const SCREENS: readonly {
       <OrderKanban
         orders={[kanbanOrder]}
         {...uncutColumns([kanbanOrder])}
-        ordersUpdatedAt={0}
         isLoading={false}
         currency="JPY"
         dateFormat="MM/DD/YYYY"

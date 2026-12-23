@@ -51,7 +51,6 @@ test("the Dashboard's Total Spent adds paid Collection Items and paid Order fees
   await renderInApp(
     <OverviewTab
       data={dashboard}
-      dataUpdatedAt={0}
       isLoading={false}
       isError={false}
       error={null}

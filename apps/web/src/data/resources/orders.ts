@@ -197,6 +197,26 @@ const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS
 /** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
 
+/**
+ * The inputs of the Order writes still saving or waiting their turn, oldest first. It reads the
+ * queue itself: `useMutationState` reports a write a moment late, and a page would show the old
+ * value in between.
+ */
+export function useWaitingInputs<Input>(): readonly Input[] {
+  const queue = useQueryClient().getMutationCache();
+  const waiting = useRef<readonly Input[]>([]);
+  return useSyncExternalStore(
+    useCallback((changed) => queue.subscribe(changed), [queue]),
+    () => {
+      const pending = queue
+        .findAll({ status: "pending", predicate: isOrderEdit })
+        .map(({ state }) => state.variables as Input);
+      waiting.current = replaceEqualDeep(waiting.current, pending);
+      return waiting.current;
+    },
+  );
+}
+
 /** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
 type WaitingInput = {
   readonly values?: OrderChange;
@@ -206,22 +226,10 @@ type WaitingInput = {
 
 /**
  * Puts the edits an Order still waits to save on the Order the server confirmed, oldest first, so
- * a page shows, and an editor opens on, what the collector last chose. It reads the queue itself:
- * `useMutationState` reports an edit a moment late, and the closed editor would show the old value.
+ * a page shows, and an editor opens on, what the collector last chose.
  */
 export function useWaitingEdits(): (confirmed: Order) => Order {
-  const queue = useQueryClient().getMutationCache();
-  const waiting = useRef<readonly WaitingInput[]>([]);
-  const inputs = useSyncExternalStore(
-    useCallback((changed) => queue.subscribe(changed), [queue]),
-    () => {
-      const pending = queue
-        .findAll({ status: "pending", predicate: isOrderEdit })
-        .map(({ state }) => state.variables as WaitingInput);
-      waiting.current = replaceEqualDeep(waiting.current, pending);
-      return waiting.current;
-    },
-  );
+  const inputs = useWaitingInputs<WaitingInput>();
   return useCallback(
     (confirmed) =>
       inputs.reduce((order, { values, orderId = "", paid }) => {
