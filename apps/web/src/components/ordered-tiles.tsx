@@ -7,8 +7,8 @@ import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
 import { cn } from "@/lib/utils";
 
-/** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. */
-const MASONRY_COLUMN = 6;
+/** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. A taller block mounts too many tiles in one frame. */
+const MASONRY_COLUMN = 3;
 
 type OrderedTilesProps<Row> = {
   /** Every tile's id, in order. */
