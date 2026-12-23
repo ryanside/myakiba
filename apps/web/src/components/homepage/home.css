@@ -137,10 +137,6 @@
     padding-top: 8.5rem;
   }
 
-  .home-section:last-child {
-    min-height: calc(100dvh - 3.25rem);
-  }
-
   .home-work {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(15rem, 23vw, 24rem);

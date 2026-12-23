@@ -29,8 +29,8 @@ function ClosingShelf() {
 
 export function Closing() {
   return (
-    <section aria-labelledby="closing-title" className="overflow-hidden pt-24 lg:pt-36">
-      <div className="home-frame flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+    <section aria-labelledby="closing-title" className="overflow-hidden pt-20 lg:pt-24">
+      <div className="home-frame flex flex-col items-start gap-7">
         <h2
           id="closing-title"
           className={cn(LEAD, "max-w-xl md:text-[2.5rem] lg:text-[clamp(2.375rem,3.35vw,3.75rem)]")}
