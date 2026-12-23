@@ -7077,6 +7077,12 @@
       ]
     },
     {
+      "fix": "70b753ed3900b350fa79d9ec686aaddd2a12cd2c",
+      "bug": "A saved move counted as the newest read of the list, so a selected row that only a later read had found left the selection.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": ["a saved move does not pass for a newer read of the list"]
+    },
+    {
       "fix": "c17776baa15666d88a88f4487ce739e53dcced42",
       "bug": "A failed Order Item removal or price edit changed back a total and a count that a read had replaced since, and a failed delete put back an Order that another delete had removed.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
