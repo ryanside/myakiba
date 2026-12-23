@@ -1,10 +1,12 @@
 import { eq, count, and, sum, asc, sql, desc, ne, gte, lt, lte, exists, or } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { item, collection, item_release, order } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
 import { DASHBOARD_CHART_MONTHS_BACK } from "@myakiba/contracts/shared/constants";
-import type { Category } from "@myakiba/contracts/shared/types";
+import type { Category, OrderStatus } from "@myakiba/contracts/shared/types";
 import { getDateOnlyMonthBounds, toDateOnlyString } from "@myakiba/utils/date-only";
-import { orderPreviewImagesSql, orderPreviewItemIdsSql } from "@/lib/order-preview";
+import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { prepared, query } from "@/domain/kernel";
 import { itemImageSql } from "@/lib/item-image-url";
@@ -20,7 +22,7 @@ import {
 } from "@/lib/order-money";
 import { optionalReleaseDateOf, releaseDateOf } from "@/lib/release-date";
 
-const DASHBOARD_KANBAN_ORDER_LIMIT = 75;
+const KANBAN_COLUMN_LIMIT = 75;
 const CHART_MONTH_COUNT = 12;
 
 type MonthQuery = { readonly month: number; readonly year: number };
@@ -81,73 +83,92 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
     .orderBy(desc(count()), asc(item.category)),
 );
 
-const ordersRead = prepared("orders_kanban", (tx) =>
-  tx
-    .select({
-      orderId: order.id,
-      title: order.title,
-      shop: order.shop,
-      status: order.status,
-      paid: order.paid,
-      releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-      orderDate: order.orderDate,
-      paymentDate: order.paymentDate,
-      shippingDate: order.shippingDate,
-      collectionDate: order.collectionDate,
-      itemImages: orderPreviewImagesSql,
-      itemIds: orderPreviewItemIdsSql,
-      total: orderTotal,
-    })
-    .from(order)
-    .leftJoin(collection, and(eq(order.id, collection.orderId)))
-    .where(
-      and(
-        eq(order.userId, sql.placeholder("userId")),
-        or(
-          and(
-            gte(order.releaseDate, sql.placeholder("startDate")),
-            lte(order.releaseDate, sql.placeholder("endDate")),
-          ),
-          and(
-            gte(order.orderDate, sql.placeholder("startDate")),
-            lte(order.orderDate, sql.placeholder("endDate")),
-          ),
-          and(
-            gte(order.paymentDate, sql.placeholder("startDate")),
-            lte(order.paymentDate, sql.placeholder("endDate")),
-          ),
-          and(
-            gte(order.shippingDate, sql.placeholder("startDate")),
-            lte(order.shippingDate, sql.placeholder("endDate")),
-          ),
-          and(
-            gte(order.collectionDate, sql.placeholder("startDate")),
-            lte(order.collectionDate, sql.placeholder("endDate")),
-          ),
-        ),
-      ),
-    )
-    .groupBy(
-      order.id,
-      order.title,
-      order.shop,
-      order.status,
-      order.paid,
-      order.releaseDate,
-      order.releaseDatePrecision,
-      order.orderDate,
-      order.paymentDate,
-      order.shippingDate,
-      order.collectionDate,
-    )
-    .orderBy(
-      asc(
-        sql`COALESCE(${order.collectionDate}, ${order.shippingDate}, ${order.paymentDate}, ${order.orderDate}, ${order.releaseDate})`,
-      ),
-      asc(order.createdAt),
-      asc(order.id),
-    )
-    .limit(DASHBOARD_KANBAN_ORDER_LIMIT),
+/**
+ * The board's Orders, each column cut on its own, so Owned Orders never push an active one off.
+ * Ordered runs from the soonest release, Shipped and Owned from the latest shipped or collected,
+ * and an Order without that date comes last. Every row carries its column's uncut count.
+ */
+function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
+  return prepared(name, (tx) => {
+    const place = sql<number>`ROW_NUMBER() OVER (
+      PARTITION BY ${order.status}
+      ORDER BY
+        CASE WHEN ${order.status} = 'Ordered' THEN ${order.releaseDate} END ASC NULLS LAST,
+        CASE ${order.status} WHEN 'Shipped' THEN ${order.shippingDate} WHEN 'Owned' THEN ${order.collectionDate} END DESC NULLS LAST,
+        ${order.createdAt},
+        ${order.id}
+    )`;
+    const placed = tx.$with("placed").as(
+      tx
+        .select({ orderId: order.id, status: order.status, place: place.as("place") })
+        .from(order)
+        .where(and(eq(order.userId, sql.placeholder("userId")), onBoard)),
+    );
+    const totals = tx.$with("totals").as(
+      tx
+        .select({ status: placed.status, columnTotal: count().as("column_total") })
+        .from(placed)
+        .groupBy(placed.status),
+    );
+    return tx
+      .with(placed, totals)
+      .select({
+        orderId: order.id,
+        title: order.title,
+        shop: order.shop,
+        status: order.status,
+        paid: order.paid,
+        releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
+        orderDate: order.orderDate,
+        paymentDate: order.paymentDate,
+        shippingDate: order.shippingDate,
+        collectionDate: order.collectionDate,
+        itemImages: orderPreviewImagesSql,
+        total: orderTotal,
+        columnTotal: totals.columnTotal,
+      })
+      .from(placed)
+      .innerJoin(totals, eq(totals.status, placed.status))
+      .innerJoin(order, eq(order.id, placed.orderId))
+      .leftJoin(collection, eq(order.id, collection.orderId))
+      .where(lte(placed.place, KANBAN_COLUMN_LIMIT))
+      .groupBy(order.id, placed.place, totals.columnTotal)
+      .orderBy(asc(placed.place));
+  });
+}
+
+function splitColumnTotals<
+  T extends { readonly status: OrderStatus; readonly columnTotal: number },
+>(rows: readonly T[]) {
+  const columnTotals = { Ordered: 0, Shipped: 0, Owned: 0 } satisfies Record<OrderStatus, number>;
+  const orders = rows.map(({ columnTotal, ...card }) => {
+    columnTotals[card.status] = columnTotal;
+    return card;
+  });
+  return { orders, columnTotals };
+}
+
+const inWindow = (day: AnyPgColumn) =>
+  and(gte(day, sql.placeholder("startDate")), lte(day, sql.placeholder("endDate")));
+
+const overviewKanbanRead = kanbanOrdersRead(
+  "orders_kanban",
+  or(
+    ne(order.status, "Owned"),
+    inWindow(order.releaseDate),
+    inWindow(order.orderDate),
+    inWindow(order.paymentDate),
+    inWindow(order.shippingDate),
+    inWindow(order.collectionDate),
+  ),
+);
+
+const monthlyKanbanRead = kanbanOrdersRead(
+  "monthly_orders_kanban",
+  or(
+    and(ne(order.status, "Owned"), inWindow(order.releaseDate)),
+    and(eq(order.status, "Owned"), inWindow(order.collectionDate)),
+  ),
 );
 
 const ordersSummaryRead = prepared("orders_summary", (tx) =>
@@ -157,6 +178,7 @@ const ordersSummaryRead = prepared("orders_summary", (tx) =>
         sql`CASE WHEN ${order.status} != 'Owned'
               THEN 1 ELSE 0 END`,
       )}, 0)`.mapWith(Number),
+      ownedOrderCount: count(sql`CASE WHEN ${order.status} = 'Owned' THEN 1 END`),
       totalShippingAllTime:
         sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.shippingFee} ELSE 0 END`)}, 0)`.mapWith(
           Number,
@@ -276,63 +298,6 @@ const monthlyShopBreakdownRead = prepared("monthly_shop_breakdown", (tx) => {
     .orderBy(desc(totalAmount), asc(orders.shop));
 });
 
-const monthlyOrdersKanbanRead = prepared("monthly_orders_kanban", (tx) => {
-  return tx
-    .select({
-      orderId: order.id,
-      title: order.title,
-      shop: order.shop,
-      status: order.status,
-      paid: order.paid,
-      releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-      orderDate: order.orderDate,
-      paymentDate: order.paymentDate,
-      shippingDate: order.shippingDate,
-      collectionDate: order.collectionDate,
-      itemImages: orderPreviewImagesSql,
-      itemIds: orderPreviewItemIdsSql,
-      total: orderTotal,
-    })
-    .from(order)
-    .leftJoin(collection, and(eq(order.id, collection.orderId)))
-    .where(
-      and(
-        eq(order.userId, sql.placeholder("userId")),
-        or(
-          and(
-            ne(order.status, "Owned"),
-            gte(order.releaseDate, sql.placeholder("startDate")),
-            lte(order.releaseDate, sql.placeholder("endDate")),
-          ),
-          and(
-            eq(order.status, "Owned"),
-            gte(order.collectionDate, sql.placeholder("startDate")),
-            lte(order.collectionDate, sql.placeholder("endDate")),
-          ),
-        ),
-      ),
-    )
-    .groupBy(
-      order.id,
-      order.title,
-      order.shop,
-      order.status,
-      order.paid,
-      order.releaseDate,
-      order.releaseDatePrecision,
-      order.orderDate,
-      order.paymentDate,
-      order.shippingDate,
-      order.collectionDate,
-    )
-    .orderBy(
-      asc(sql`COALESCE(${order.collectionDate}, ${order.releaseDate})`),
-      asc(order.createdAt),
-      asc(order.id),
-    )
-    .limit(DASHBOARD_KANBAN_ORDER_LIMIT);
-});
-
 export const Dashboard = {
   overview: query(
     { action: "get_dashboard", failure: "Failed to get dashboard data" },
@@ -359,7 +324,7 @@ export const Dashboard = {
       const [
         collectionStatsRows,
         categoriesOwned,
-        orders,
+        kanbanRows,
         ordersSummaryRows,
         unpaidSummaryRows,
         monthlyOrderRows,
@@ -368,7 +333,7 @@ export const Dashboard = {
 
         scope.read(categoriesOwnedRead, { userId }),
 
-        scope.read(ordersRead, {
+        scope.read(overviewKanbanRead, {
           userId,
           startDate: overviewStartDate,
           endDate: overviewEndDate,
@@ -391,8 +356,9 @@ export const Dashboard = {
         totalItems: 0,
         totalSpent: 0,
       };
-      const ordersSummary = ordersSummaryRows[0] ?? {
+      const { ownedOrderCount, ...ordersSummary } = ordersSummaryRows[0] ?? {
         totalActiveOrderCount: 0,
+        ownedOrderCount: 0,
         totalShippingAllTime: 0,
         totalTaxesAllTime: 0,
         totalDutiesAllTime: 0,
@@ -416,7 +382,8 @@ export const Dashboard = {
       return Result.ok({
         collectionStats,
         categoriesOwned,
-        orders,
+        ...splitColumnTotals(kanbanRows),
+        ownedOrderCount,
         ordersSummary,
         unpaidOrderCount,
         unpaidCosts,
@@ -450,10 +417,10 @@ export const Dashboard = {
       const { start: startDate, end: endDate } = getDateOnlyMonthBounds(input.year, input.month);
       const params = { userId, startDate, endDate };
 
-      const [monthlySummaryRows, shopBreakdownRows, orders] = await Promise.all([
+      const [monthlySummaryRows, shopBreakdownRows, kanbanRows] = await Promise.all([
         scope.read(monthlySummaryRead, params),
         scope.read(monthlyShopBreakdownRead, params),
-        scope.read(monthlyOrdersKanbanRead, params),
+        scope.read(monthlyKanbanRead, params),
       ]);
 
       const monthlySummary = monthlySummaryRows[0] ?? {
@@ -479,7 +446,7 @@ export const Dashboard = {
         unpaidAmount: monthlySummary.unpaidAmount,
         shopBreakdown: shopBreakdownRows,
         costBreakdown: { items, shipping, taxes, duties, tariffs, miscFees },
-        orders,
+        ...splitColumnTotals(kanbanRows),
       });
     },
   ),

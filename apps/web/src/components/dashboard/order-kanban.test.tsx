@@ -13,6 +13,7 @@ import {
   stopDrags,
   stubKanbanLayout,
 } from "../../../test/kanban-drag";
+import { countByStatus, uncutColumns } from "../../../test/kanban-columns";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 
@@ -107,7 +108,6 @@ const order = (
   shop: "AmiAmi",
   total: 1000,
   itemImages: [],
-  itemIds: [],
   releaseDate: null,
   orderDate: null,
   paymentDate: null,
@@ -128,6 +128,7 @@ function Dashboard() {
   return (
     <OrderKanban
       orders={data ?? []}
+      {...uncutColumns(data ?? [])}
       ordersUpdatedAt={dataUpdatedAt}
       isLoading={isPending}
       currency="USD"
@@ -141,6 +142,11 @@ function MonthlyDashboard({ month }: { readonly month: number }) {
     queryKey: ["dashboard", "monthly", month, 2026],
     queryFn: async () => {
       await heldFetches;
+      const orders = structuredClone(
+        server.filter((candidate) =>
+          candidate.releaseDate?.start.startsWith(`2026-${String(month).padStart(2, "0")}`),
+        ),
+      );
       return {
         itemCount: 0,
         orderCount: 0,
@@ -149,11 +155,8 @@ function MonthlyDashboard({ month }: { readonly month: number }) {
         unpaidAmount: 0,
         shopBreakdown: [],
         costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
-        orders: structuredClone(
-          server.filter((candidate) =>
-            candidate.releaseDate?.start.startsWith(`2026-${String(month).padStart(2, "0")}`),
-          ),
-        ),
+        orders,
+        columnTotals: countByStatus(orders),
       };
     },
   });

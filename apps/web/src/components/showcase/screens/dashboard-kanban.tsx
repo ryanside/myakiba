@@ -48,7 +48,7 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
     {
       title: "Ordered",
       color: "bg-info",
-      count: 18,
+      count: 27,
       orders: [
         {
           title: "Miku V3 1/4 B-style",
@@ -207,7 +207,7 @@ export function OrderKanban({ now }: { readonly now: Date }) {
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline gap-2.5">
         <h2 className="text-[1.0625rem] font-medium tracking-tight">In progress</h2>
-        <p className="text-sm text-muted-foreground">Recent and upcoming</p>
+        <p className="text-sm text-muted-foreground">Active and recently owned</p>
       </div>
       <div className="grid grid-cols-3 gap-3">
         {columnsAt(now).map((column) => (
