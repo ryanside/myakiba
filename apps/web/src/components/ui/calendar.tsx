@@ -3,8 +3,10 @@
 import * as React from "react";
 import { DayPicker, getDefaultClassNames, useDayPicker } from "react-day-picker";
 import type { CustomComponents, DayButton } from "react-day-picker";
+import { addYears, endOfYear, max, min, startOfYear, subYears } from "date-fns";
 
 import { cn } from "@/lib/utils";
+import { YEARS_AHEAD } from "@/lib/date-display";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DisclosureIcon, NextIcon, PreviousIcon } from "@/lib/icons";
@@ -44,6 +46,8 @@ function CalendarWeekNumber({
   );
 }
 
+const YEARS_BACK = 100;
+
 function Calendar({
   className,
   classNames,
@@ -58,9 +62,16 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const defaultClassNames = getDefaultClassNames();
+  const today = new Date();
+  const openedOn = props.defaultMonth ?? today;
+  const [shownMonth, setShownMonth] = React.useState(openedOn);
+  const reached = [subYears(today, YEARS_BACK), addYears(today, YEARS_AHEAD), openedOn, shownMonth];
 
   return (
     <DayPicker
+      startMonth={startOfYear(min(reached))}
+      endMonth={endOfYear(max(reached))}
+      onMonthChange={setShownMonth}
       showOutsideDays={showOutsideDays}
       className={cn(
         "group/calendar bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
