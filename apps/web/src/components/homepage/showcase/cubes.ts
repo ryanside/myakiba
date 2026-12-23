@@ -146,7 +146,7 @@ export const SHELF: Arrangement = {
   view: "shelf",
   cols: 7,
   rows: 2,
-  tagSize: 1.25,
+  tagSize: 1.6,
   tagsRight: ["Orders"],
   places: {
     "How it works": [0, 0],
