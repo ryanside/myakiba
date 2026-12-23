@@ -71,6 +71,24 @@ const searchAnswer = (text: string): Answer => {
   return ok({ items, totalCount: items.length });
 };
 
+/** The seeded Items that sit on the Wishlist now. */
+const wishlistAnswer = (): Answer => {
+  const items = [...server.items.values()]
+    .filter(({ wishlisted }) => wishlisted)
+    .map(({ itemId, externalId, title, image, category }, position) => ({
+      id: `wishlist-${itemId}`,
+      itemId,
+      itemExternalId: externalId,
+      title,
+      image,
+      category,
+      position,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      latestRelease: null,
+    }));
+  return ok({ items, totalCount: items.length });
+};
+
 const answerOf = (body: CommitBody) =>
   ok({
     committed: body.rows.map(({ itemId }) => {
@@ -148,12 +166,20 @@ export function resetServer() {
 await mock.module("@/lib/treaty-client", () => ({
   app: {
     api: {
-      wishlist: ({ itemId }: { readonly itemId: string }) => ({
-        delete: async () => {
-          server.unwished.push(itemId);
-          return server.unwishAnswer(itemId);
-        },
-      }),
+      wishlist: Object.assign(
+        ({ itemId }: { readonly itemId: string }) => ({
+          delete: async () => {
+            server.unwished.push(itemId);
+            const answer = server.unwishAnswer(itemId);
+            const removed = server.items.get(itemId);
+            if (answer.error === null && removed) {
+              server.items.set(itemId, { ...removed, wishlisted: false });
+            }
+            return answer;
+          },
+        }),
+        { get: async () => wishlistAnswer() },
+      ),
       vocabulary: { get: async () => ok({ shops: [], tags: [], scales: [] }) },
       add: {
         items: {
@@ -213,11 +239,17 @@ await mock.module("@/lib/treaty-client", () => ({
               });
         },
       }),
-      item: ({ id }: { readonly id: string }) => ({
+      item: ({ id }: { readonly id: string | number }) => ({
+        get: async () => {
+          const item = [...server.items.values()].find(({ externalId }) => externalId === id);
+          return item
+            ? ok({ ...item, isWishlisted: item.wishlisted })
+            : refused(404, "Item not found");
+        },
         releases: {
           get: async () => {
             await server.releasesGate;
-            return ok({ releases: server.releases.get(id) ?? [] });
+            return ok({ releases: server.releases.get(String(id)) ?? [] });
           },
         },
       }),
