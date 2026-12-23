@@ -36,7 +36,16 @@ export function isNoPrice(minorUnits: number): boolean {
   return minorUnits === 0;
 }
 
-/** The text a Price field starts from: empty for no price. */
-export function priceDraft(minorUnits: number): string {
-  return isNoPrice(minorUnits) ? "" : minorUnitsToMajorString(minorUnits);
+/**
+ * The text a money field opens with. A whole amount in a currency with no decimals opens without them. A stored fraction,
+ * left from another currency, stays in the text, so saving the field untouched keeps it.
+ */
+export function moneyDraft(minorUnits: number, currency: string): string {
+  const text = minorUnitsToMajorString(minorUnits);
+  return currencyFractionDigits(currency) === 0 ? text.replace(/\.00$/, "") : text;
+}
+
+/** The text a Price field opens with: empty for no price. */
+export function priceDraft(minorUnits: number, currency: string): string {
+  return isNoPrice(minorUnits) ? "" : moneyDraft(minorUnits, currency);
 }

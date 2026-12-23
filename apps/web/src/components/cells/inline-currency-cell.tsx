@@ -1,12 +1,13 @@
 import { useCallback, useId, useState } from "react";
 import { MaskInput } from "@/components/ui/mask-input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCurrencyFromMinorUnits, minorUnitsToMajorString } from "@myakiba/utils/currency";
+import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Button } from "../ui/button";
 import { useInlineEdit } from "@/hooks/use-inline-edit";
 import {
   MONEY_INPUT_HINT,
   isNoPrice,
+  moneyDraft,
   parseMoneyInputToMinorUnits,
   priceDraft,
 } from "@/lib/money-input";
@@ -51,7 +52,7 @@ export function InlineCurrencyCell({
       zeroAsEmpty && isNoPrice(minorUnits)
         ? ""
         : formatCurrencyFromMinorUnits(minorUnits, currency, locale),
-    toDraft: zeroAsEmpty ? priceDraft : minorUnitsToMajorString,
+    toDraft: (minorUnits) => (zeroAsEmpty ? priceDraft : moneyDraft)(minorUnits, currency),
     parse: (draft) => (draft === "" && !zeroAsEmpty ? null : amountOf(draft)),
   });
 

@@ -88,7 +88,7 @@ function CollectionItemFormContent({
   const form = useForm({
     defaultValues: {
       ...itemData,
-      price: priceDraft(itemData.price),
+      price: priceDraft(itemData.price, currency),
     },
     onSubmit: async ({ value }) => {
       const transformedValue: CollectionItemFormValues = {
