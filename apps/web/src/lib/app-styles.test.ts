@@ -13,28 +13,41 @@ test("a page that came with all its styles does not wait", () => {
   expect(appStyles()).toBeUndefined();
 });
 
-test("the held stylesheet loads once, before the page's own, and a page waits for it", async () => {
-  document.body.innerHTML =
-    '<style id="shelf-letters"></style><template id="app-styles"><link data-app></template><link data-page>';
+const PAGE = `
+  <style data-first-letters></style>
+  <link rel="stylesheet" data-first-styles>
+  <link rel="stylesheet" disabled data-app>
+  <link rel="stylesheet" data-page>`;
+const sheets = () =>
+  Array.from(document.querySelectorAll("link"), (link) =>
+    link.getAttributeNames().find((name) => name.startsWith("data-")),
+  );
+const answer = (type: "load" | "error") =>
+  document.querySelector("link[data-app]")?.dispatchEvent(new Event(type));
+
+test("the held stylesheet loads once, a page waits for it, and it takes over from the first ones", async () => {
+  document.body.innerHTML = PAGE;
   const first = appStyles();
-  const links = [...document.querySelectorAll("link")];
-  expect(links.map((link) => "app" in link.dataset)).toEqual([true, false]);
+  expect(document.querySelector("link[disabled]")).toBeNull();
   expect(appStyles()).toBe(first);
   expect(await settled(first)).toBe(false);
-  expect(document.documentElement.dataset.fullFonts).toBeUndefined();
-  expect(document.querySelector("#shelf-letters")).not.toBeNull();
+  expect(sheets()).toEqual(["data-first-styles", "data-app", "data-page"]);
 
-  links[0]?.dispatchEvent(new Event("load"));
+  answer("load");
   expect(await settled(first)).toBe(true);
   expect(appStyles()).toBeUndefined();
   await Bun.sleep(5);
+  expect(sheets()).toEqual(["data-app", "data-page"]);
   expect(document.documentElement.dataset.fullFonts).toBe("");
-  expect(document.querySelector("#shelf-letters")).toBeNull();
+  expect(document.querySelector("style")).toBeNull();
 });
 
-test("a stylesheet that does not come holds nothing up", async () => {
-  document.body.innerHTML = '<template id="app-styles"><link></template>';
+test("a stylesheet that does not come holds nothing up, and the first ones stay", async () => {
+  document.body.innerHTML = PAGE;
   const waiting = appStyles();
-  document.querySelector("link")?.dispatchEvent(new Event("error"));
+  answer("error");
   expect(await settled(waiting)).toBe(true);
+  await Bun.sleep(5);
+  expect(sheets()).toEqual(["data-first-styles", "data-app", "data-page"]);
+  expect(document.querySelector("style")).not.toBeNull();
 });

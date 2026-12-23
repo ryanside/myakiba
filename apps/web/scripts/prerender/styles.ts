@@ -58,7 +58,7 @@ html[data-first-view] .home-hero-app [role=img]>[style*="visibility:hidden"]{vis
  * better than the full one, so src/lib/app-styles.ts takes it out again.
  */
 export const shelfLetters = (file: string) =>
-  `<style id="shelf-letters">@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${file}) format("woff2")}</style>`;
+  `<style data-first-letters>@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${file}) format("woff2")}</style>`;
 
 /** The letters and the styles that the markup needs before any file has come. */
 export async function firstStyles(html: string, css: string): Promise<string> {
@@ -74,9 +74,8 @@ export async function firstStyles(html: string, css: string): Promise<string> {
     firstFont("Orbitron First", "orbitron-first.woff2", "400 900"),
   ]);
   const page = pageOf(`<html class="dark light" lang="en"><body>${html}`);
-  return (
-    fonts.join("") + usedCss(css, page, { readers: html + FIRST_VIEW, atRest: true }) + FIRST_VIEW
-  );
+  const used = usedCss(css, page, { readers: html + FIRST_VIEW, atRest: true });
+  return `<style data-first-letters>${fonts.join("")}${used}</style><style>${FIRST_VIEW}</style>`;
 }
 
 /**

@@ -2,34 +2,40 @@ import { loadFont } from "@/lib/load-font";
 
 let loading: Promise<void> | undefined;
 
-const ended = (element: Element) =>
-  new Promise((resolve) => {
-    element.addEventListener("load", resolve, { once: true });
-    element.addEventListener("error", resolve, { once: true });
+/** Turns the stylesheet on, and tells whether it came. */
+const fetched = (link: HTMLLinkElement) =>
+  new Promise<boolean>((resolve) => {
+    link.addEventListener("load", () => resolve(true), { once: true });
+    link.addEventListener("error", () => resolve(false), { once: true });
+    link.removeAttribute("disabled");
   });
+
+const drop = (selector: string) => {
+  for (const element of document.querySelectorAll(selector)) element.remove();
+};
 
 /** The small fonts of the homepage's file stay in place until these are there. */
 async function loadFullFonts() {
   await Promise.all([loadFont('1em "Inter Variable"'), loadFont('1em "Orbitron Variable"')]);
   document.documentElement.dataset.fullFonts = "";
-  // The face that the 3D shelf wrote with would still be taken for bold text.
-  document.querySelector("#shelf-letters")?.remove();
+  drop("style[data-first-letters]");
 }
 
-async function load(held: HTMLTemplateElement) {
-  const sheets = [...held.content.children].map(ended);
-  held.replaceWith(held.content);
-  await Promise.all(sheets);
+async function load(held: readonly HTMLLinkElement[]) {
+  const came = await Promise.all(held.map(fetched));
   loading = undefined;
+  if (came.includes(false)) return;
+  // A rule that stands in two sheets costs twice each time a part of the page is styled again.
+  drop("link[data-first-styles]");
   void loadFullFonts();
 }
 
 /**
  * The homepage's file comes with the part of the app's stylesheet that page uses, and holds the whole one
- * back. The page asks for it once its first screen is drawn.
+ * back. The page asks for it once its first screen is drawn, and it takes over from that part.
  */
 export function appStyles(): Promise<void> | undefined {
-  const held = document.querySelector<HTMLTemplateElement>("template#app-styles");
-  if (held) loading = load(held);
+  const held = [...document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet][disabled]")];
+  if (held.length > 0) loading = load(held);
   return loading;
 }
