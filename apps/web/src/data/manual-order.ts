@@ -44,6 +44,8 @@ function confirmMove(
         ids: withMove(list.ids, move),
         ...(list.idsRead && { idsRead: withMove(list.idsRead, move) }),
       },
+    // A row missing from the newest read counts as gone, and this is not a read.
+    { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
   );
 }
 
