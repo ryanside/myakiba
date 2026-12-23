@@ -38,7 +38,7 @@ export function SplitSection({
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        "home-section xl:grid xl:items-center xl:gap-10",
+        "home-section xl:grid xl:items-start xl:gap-10",
         words === "left"
           ? "xl:grid-cols-[minmax(0,1fr)_min(34.5rem,60%)]"
           : "xl:grid-cols-[min(34.5rem,60%)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
