@@ -130,13 +130,7 @@ export function DemoStage({
   );
 }
 
-export function Caption({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children?: string;
-}) {
+function Caption({ title, children }: { readonly title: string; readonly children?: string }) {
   return (
     <>
       <h3 className="text-base font-medium tracking-[-0.01em] text-balance">{title}</h3>
