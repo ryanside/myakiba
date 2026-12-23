@@ -8,7 +8,7 @@ import { loadModels, useStage } from "./use-stage";
 type Reading = { readonly chapter: Chapter; readonly progress: number };
 
 /** The chapter that crosses the middle of the window, and how much of it has gone by. */
-export function reading(): Reading {
+function reading(): Reading {
   const line = window.innerHeight * 0.62;
   let found: Reading = { chapter: CHAPTERS[0], progress: 0 };
   for (const chapter of CHAPTERS) {

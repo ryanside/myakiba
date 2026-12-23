@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle } from "react";
+import { useCallback } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -9,9 +9,6 @@ import { fontReady, loadModels, useStage } from "./use-stage";
 
 const cubeNamed = (name: string) => CUBES.find((cube) => cube.name === name);
 
-/** Where a cube stands in the window, once the cubes are drawn. */
-export type Spot = (name: CubeName) => { readonly x: number; readonly y: number } | null;
-
 /** The cubes, drawn in 3D. Each one leads to its part of the page. */
 export function CubeWall({
   plan,
@@ -19,7 +16,6 @@ export function CubeWall({
   onFocus,
   hops,
   leavesFor,
-  spotRef,
   className,
 }: {
   readonly plan: Arrangement;
@@ -29,7 +25,6 @@ export function CubeWall({
   readonly hops?: { current: CubeName[] };
   /** What the wall uncovers: it swings aside as this comes up the window, and is out once it fills it. */
   readonly leavesFor?: RefObject<HTMLElement | null>;
-  readonly spotRef?: RefObject<Spot | null>;
   readonly className?: string;
 }) {
   const navigate = useNavigate();
@@ -55,18 +50,6 @@ export function CubeWall({
     if (hop !== undefined) wall.hop(hop);
   };
   const { canvasRef, stageRef } = useStage(open, before);
-
-  useImperativeHandle(
-    spotRef,
-    () => (name) => {
-      const box = canvasRef.current?.getBoundingClientRect();
-      const at = stageRef.current?.spot(name);
-      return box && at
-        ? { x: box.left + at[0] * box.width, y: box.top + at[1] * box.height }
-        : null;
-    },
-    [canvasRef, stageRef],
-  );
 
   const under = (event: PointerEvent<HTMLCanvasElement> | MouseEvent): CubeName | null => {
     const box = canvasRef.current?.getBoundingClientRect();
@@ -105,24 +88,16 @@ export function CubeStrip({
   focus,
   onFocus,
   hops,
-  spotRef,
 }: {
   readonly plan: Arrangement;
   readonly focus: CubeName | null;
   readonly onFocus: (name: CubeName | null) => void;
   readonly hops?: { current: CubeName[] };
-  readonly spotRef?: RefObject<Spot | null>;
 }) {
   return (
     <div className="home-strip">
       <div>
-        <CubeWall
-          plan={plan}
-          focus={focus}
-          onFocus={onFocus}
-          {...(hops && { hops })}
-          {...(spotRef && { spotRef })}
-        />
+        <CubeWall plan={plan} focus={focus} onFocus={onFocus} {...(hops && { hops })} />
       </div>
     </div>
   );

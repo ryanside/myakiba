@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
@@ -88,17 +87,4 @@ export function GetStarted() {
 
 export function scrollToTop() {
   window.scrollTo({ top: 0 });
-}
-
-export function useScrolled(past = 0): boolean {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > past);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, [past]);
-
-  return scrolled;
 }

@@ -1,0 +1,127 @@
+.home-nav {
+  --over: 0.875rem;
+  --frame: min(100cqw - 2 * var(--home-gutter), 1560px);
+  --column: var(--frame);
+  --slide: 260ms cubic-bezier(0.25, 0.8, 0.3, 1);
+
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  height: 3.25rem;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+/* The logo stands on the page's left edge in every state, so the bar reaches a little past it. */
+.home-nav-bar {
+  position: absolute;
+  top: 0.5rem;
+  left: calc((100cqw - var(--frame)) / 2 - var(--over));
+  display: flex;
+  width: calc(var(--frame) + 2 * var(--over));
+  height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--over) 0.375rem;
+  color: var(--foreground);
+  transition: transform var(--slide);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #16181d;
+    box-shadow: 0 0 0 1.25px oklch(0.38 0.004 286);
+    opacity: 0;
+  }
+}
+
+.home-nav-start,
+.home-nav-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.home-nav-start {
+  gap: 1.75rem;
+}
+
+/* Without the bar the buttons stand back from its end, at the edge of the column they belong to. */
+.home-nav-end {
+  gap: 0.375rem;
+  transform: translateX(calc(var(--column) - var(--frame) - var(--over) + 0.375rem));
+}
+
+.home-nav[data-bar] {
+  & .home-nav-bar {
+    pointer-events: auto;
+  }
+
+  & .home-nav-bar::before {
+    opacity: 1;
+  }
+
+  & .home-nav-end {
+    transform: none;
+  }
+}
+
+/* Coming back to the top, the bar goes and the buttons return to where they started. */
+.home-nav[data-at="top"] {
+  & .home-nav-bar::before {
+    transition: opacity 160ms linear;
+  }
+
+  & .home-nav-end {
+    transition: transform 420ms cubic-bezier(0.3, 0.9, 0.25, 1);
+  }
+}
+
+.home-nav[data-at="away"] .home-nav-bar {
+  transform: translateY(-4rem);
+}
+
+@media (width >= 1024px) {
+  /* The words' column, as home.css sets it. */
+  .home-nav[data-look="side"] {
+    --column: min(0.43 * var(--frame), 42rem);
+  }
+
+  /* Over the shelf the buttons need something to stand on. */
+  .home-nav[data-look="wide"]:not([data-bar]) .home-nav-end {
+    transform: translateX(calc(-1 * var(--over)));
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -0.375rem;
+      border-radius: 999px;
+      background: var(--background);
+    }
+  }
+}
+
+/* Until the column is wide enough for the links too, they wait for the bar. */
+@media (width < 1280px) {
+  .home-nav[data-look="side"]:not([data-bar]) nav {
+    visibility: hidden;
+  }
+}
+
+@media (width >= 1280px) {
+  .home-nav[data-look="side"] {
+    --column: min(0.46 * var(--frame), 42rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-nav-bar,
+  .home-nav-bar::before,
+  .home-nav-end {
+    transition: none !important;
+  }
+}

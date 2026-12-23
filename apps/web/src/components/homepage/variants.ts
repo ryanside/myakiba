@@ -3,17 +3,15 @@ import { useSyncExternalStore } from "react";
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
   headline: [
-    { key: "tile", short: "Tile", name: "The place is a cube that gets painted" },
-    { key: "words", short: "Words", name: "The words get painted" },
-    { key: "shelf", short: "Shelf", name: "The item flies onto the real shelf" },
+    { key: "cards", short: "Cards", name: "Real photos as die-cut cards" },
+    { key: "round", short: "Round", name: "Real photos as round stickers" },
+    { key: "pair", short: "Pair", name: "Real photos in a tile of their own" },
+    { key: "tile", short: "Tile", name: "The shelf's items as stickers" },
     { key: "now", short: "Now", name: "The headline as it was" },
   ],
   nav: [
-    { key: "side", short: "Side", name: "Beside the shelf, then an island" },
-    { key: "join", short: "Join", name: "Two parts that join into an island" },
-    { key: "fold", short: "Fold", name: "Always an island, folds while you read" },
-    { key: "chapter", short: "Chapter", name: "Leaves with the hero, returns with the chapter" },
-    { key: "now", short: "Now", name: "The navigation as it was" },
+    { key: "side", short: "Side", name: "Starts beside the shelf" },
+    { key: "wide", short: "Wide", name: "Starts across the page" },
   ],
 } as const;
 

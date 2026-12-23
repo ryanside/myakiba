@@ -5,7 +5,6 @@ import { StartActions } from "@/components/homepage/kit";
 import { HERO_STRIP, WALL } from "@/components/homepage/showcase/cubes";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { CubeStrip, CubeWall } from "@/components/homepage/showcase/cube-wall";
-import type { Spot } from "@/components/homepage/showcase/cube-wall";
 import { useNarrow } from "@/components/homepage/showcase/use-narrow";
 import { useVariant } from "@/components/homepage/variants";
 
@@ -17,8 +16,6 @@ export function Hero() {
   const narrow = useNarrow();
   const windowRef = useRef<HTMLDivElement>(null);
   const look = useVariant("headline");
-  const spotRef = useRef<Spot>(null);
-  const landing = useCallback((cube: CubeName) => spotRef.current?.(cube) ?? null, []);
   const hop = useCallback((cube: CubeName) => {
     hops.current = [cube];
   }, []);
@@ -26,13 +23,7 @@ export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="home-hero">
       <div className="home-frame home-hero-words">
-        <AddSentence
-          key={look}
-          look={look}
-          className="animate-appear"
-          onAdd={hop}
-          landing={landing}
-        />
+        <AddSentence key={look} look={look} className="animate-appear" onAdd={hop} />
         <div className="animate-appear mt-5 text-[1.1875rem] leading-[1.4] tracking-[-0.015em] text-pretty [--appear-delay:60ms]">
           <h1 id="hero-title" className="inline font-medium text-foreground">
             A modern collection manager.
@@ -51,13 +42,7 @@ export function Hero() {
       </div>
       <div className="home-hero-wall">
         {narrow ? (
-          <CubeStrip
-            plan={HERO_STRIP}
-            focus={focus}
-            onFocus={setFocus}
-            hops={hops}
-            spotRef={spotRef}
-          />
+          <CubeStrip plan={HERO_STRIP} focus={focus} onFocus={setFocus} hops={hops} />
         ) : (
           <div>
             <CubeWall
@@ -65,7 +50,6 @@ export function Hero() {
               focus={focus}
               onFocus={setFocus}
               hops={hops}
-              spotRef={spotRef}
               leavesFor={windowRef}
             />
           </div>
