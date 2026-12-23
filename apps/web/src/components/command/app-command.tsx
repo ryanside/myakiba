@@ -205,6 +205,9 @@ export function AppCommand(): React.JSX.Element {
   const isSearching =
     isSearchPending || (query.length > 0 && (search.isLoading || shops.isLoading));
   const searchError = query.length > 0 ? (search.error ?? shops.error) : null;
+  // Offline, react-query pauses a read, which is then neither loading nor failed.
+  const isOffline = [search, shops].some((read) => read.isPending && read.isPaused);
+  const couldNotSearch = query.length > 0 && !isSearching && (searchError !== null || isOffline);
   const hasResults = query.length > 0 && !isSearching;
   const { itemResults, characterResults, orderResults, listResults } =
     (hasResults && search.data) || NO_RESULTS;
@@ -372,7 +375,7 @@ export function AppCommand(): React.JSX.Element {
             ) : null}
 
             {isSearching ? <LoadingCommandItem label="Searching…" /> : null}
-            {searchError && !isSearching ? (
+            {couldNotSearch ? (
               <StatusCommandItem title="Could not search" subtitle={shownMessageOf(searchError)} />
             ) : null}
 
