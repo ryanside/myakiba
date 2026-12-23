@@ -79,12 +79,14 @@ function useStartingPlace(): () => StartingPlace {
 
 /** Where a list goes when it first shows, and stays while its first rows load. */
 class ListPlace {
+  readonly #start: StartingPlace;
   #target: StartingPlace | undefined;
   /** Where the window stood when the list last put it at its place. */
   #stoodAt: number | undefined;
 
-  constructor(target: StartingPlace) {
-    this.#target = target;
+  constructor(start: StartingPlace) {
+    this.#start = start;
+    this.#target = start;
   }
 
   /** The place to go to. None once the list has reached it. */
@@ -102,9 +104,14 @@ class ListPlace {
     if (this.#stoodAt !== undefined) this.#stoodAt += pixels;
   }
 
-  /** Another layout, such as a width, has no such row. */
-  leave(): void {
-    if (this.#stoodAt !== undefined) this.#target = undefined;
+  /**
+   * The list has another layout, such as a width, so it goes to its place again. The first one can
+   * be the page before its stylesheet applies, and the saved row belongs to the one after.
+   */
+  startAgain(): void {
+    if (this.#stoodAt === undefined || !this.#target) return;
+    this.#target = isSettled ? undefined : this.#start;
+    this.#stoodAt = undefined;
   }
 
   /**

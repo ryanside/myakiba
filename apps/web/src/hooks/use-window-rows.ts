@@ -227,7 +227,7 @@ export function useWindowRows({
   useLayoutEffect(() => {
     if (measuredLayout.current === layout) return;
     measuredLayout.current = layout;
-    placeRef.current?.leave();
+    placeRef.current?.startAgain();
     virtualizer.measure();
     remeasure();
   }, [virtualizer, remeasure, placeRef, layout]);

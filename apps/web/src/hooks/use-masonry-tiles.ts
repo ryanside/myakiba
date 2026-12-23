@@ -97,6 +97,8 @@ export function useMasonryTiles({
     return { row, untilNext: masonry.endOf(row) - top };
   };
   useSavedPlace(layout, tileAtTop);
+  /** The layout whose tiles were last placed outward from the window's place. */
+  const startedLayout = useRef<string | null>(null);
   const goToPlace = useEffectEvent(() => {
     const target = placeRef.current?.target;
     if (!target) return;
@@ -105,12 +107,15 @@ export function useMasonryTiles({
     const start = inRows?.layout === layout ? inRows : undefined;
     // A list that got shorter ends before the tile, so the window goes to its end.
     const isInList = start !== undefined && start.row < ids.length;
-    if (!showsTiles) {
+    const isFirstTime = startedLayout.current !== layout;
+    startedLayout.current = layout;
+    if (isFirstTime) {
       window.scrollTo({ top });
       if (isInList) masonry.startAt(start.row, Math.max(0, topOfWindow()) + start.untilNext);
     }
     if (isInList) window.scrollTo({ top: listTop + masonry.endOf(start.row) - start.untilNext });
     else if (showsTiles) window.scrollTo({ top });
+    if (isFirstTime && showsTiles) show([]);
     if (start || !showsTiles) return;
     // The places known now say which tile that is. Tiles measured later must not move it.
     const atTop = tileAtTop();
@@ -150,7 +155,7 @@ export function useMasonryTiles({
   useLayoutEffect(() => {
     if (shownLayout.current === layout) return;
     shownLayout.current = layout;
-    placeRef.current?.leave();
+    placeRef.current?.startAgain();
   }, [layout, placeRef]);
 
   const tiles = shown?.tiles;
