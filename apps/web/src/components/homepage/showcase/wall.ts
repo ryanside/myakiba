@@ -353,7 +353,8 @@ export class ShowcaseWall {
     for (const [i, booth] of this.booths.entries()) {
       const lit = this.focus === null || this.focus === booth.cube.name;
       const proto = booth.cube.prototype === true && this.focus !== booth.cube.name;
-      const goal = lit && !proto && moment > 0.9 + i * 0.13 ? 1 : 0;
+      const turn = this.plan.view === "shelf" ? 0.2 + i * 0.05 : 0.9 + i * 0.13;
+      const goal = lit && !proto && moment > turn ? 1 : 0;
       booth.paint = this.still
         ? goal
         : ease(booth.paint, goal, seconds, goal > booth.paint ? 5 : 9);
