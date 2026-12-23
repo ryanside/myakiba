@@ -68,33 +68,6 @@
   }
 }
 
-/* A scene can be brighter or darker than the page. Only the scene and the heading on it take its
-   tone; the app window keeps the page's theme. */
-.home-section[data-tone="light"] :is([data-backdrop], [data-section-head]) {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.25 0 89.9);
-  --muted-foreground: oklch(0.42 0 89.9);
-  color: var(--foreground);
-}
-
-.home-section[data-tone="dark"] :is([data-backdrop], [data-section-head]) {
-  --background: oklch(0.15 0 89.9);
-  --foreground: oklch(0.98 0 0);
-  --muted-foreground: oklch(0.78 0 89.9);
-  color: var(--foreground);
-}
-
-/* The screen effect's stripes would darken even a black page, so the page is laid back under them. */
-[data-finish-page] {
-  display: none;
-  mix-blend-mode: lighten;
-}
-
-.dark .home-section:not([data-tone="light"]) [data-finish-page],
-.home-section[data-tone="dark"] [data-finish-page] {
-  display: block;
-}
-
 .home-tile {
   position: relative;
   isolation: isolate;

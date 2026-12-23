@@ -1,12 +1,43 @@
 import { settle } from "@/components/homepage/effect/settle";
 import type { Field } from "@/components/homepage/effect/settle";
-import { AMBER, CREAM, GOLD, RED, TEAL, givenBack, shineOf } from "../lamps";
-import type { Lamp } from "../lamps";
-import { settleShine } from "../side-street/shine";
-import type { Shine } from "../side-street/shine";
+import { settleShine } from "./shine";
+import type { Shine } from "./shine";
 import type { Rgb } from "./sprite";
-import { SUN } from "./street";
+import { SUN, TILT } from "./street";
 import type { Street } from "./street";
+
+/** A light that lies on the road, wide and round, seen from above at a slant. */
+type Lamp = {
+  readonly x: number;
+  readonly y: number;
+  readonly reach: number;
+  readonly color: Rgb;
+};
+
+const AMBER: Rgb = [1, 0.66, 0.24];
+const CREAM: Rgb = [1, 0.9, 0.7];
+const RED: Rgb = [1, 0.17, 0.16];
+const TEAL: Rgb = [0.2, 0.82, 0.9];
+const GOLD: Rgb = [1, 0.74, 0.3];
+
+/** What a few lamps throw on a spot together. */
+function shineOf(lamps: readonly Lamp[]): Shine {
+  return (x, y) => {
+    let [r, g, b] = [0, 0, 0];
+    for (const lamp of lamps) {
+      const away = Math.hypot(x - lamp.x, (y - lamp.y) / TILT) / lamp.reach;
+      if (away >= 1) continue;
+      const power = (1 - away * away) ** 2;
+      r += lamp.color[0] * power;
+      g += lamp.color[1] * power;
+      b += lamp.color[2] * power;
+    }
+    return [r, g, b];
+  };
+}
+
+/** What the road gives back: its light paint more than its dark asphalt. */
+const givenBack = (tone: number, light: number) => tone + light * (30 + tone * 4.2);
 
 /** How the light changes the tone of a dot of road. */
 type OnRoad = (tone: number, column: number, row: number) => Rgb;

@@ -1,16 +1,13 @@
-import { lazy } from "react";
 import { CollectionLayoutsDemo } from "@/components/demos/collection-layouts";
 import { ScoreCloseupDemo } from "@/components/demos/score-closeup";
 import { HomeSection, INSET, SectionHead, TilePair } from "@/components/homepage/kit";
 import { PageWindow } from "@/components/homepage/page-window";
 import { cn } from "@/lib/utils";
 
-const SideStreet = lazy(() => import("@/components/homepage/backdrop/side-street"));
-
 export function Collection() {
   return (
     <>
-      <HomeSection id="collection" labelledBy="collection-title" scene={<SideStreet />}>
+      <HomeSection id="collection" labelledBy="collection-title">
         <SectionHead
           id="collection-title"
           title="Everything you own, priced and scored."
@@ -18,7 +15,7 @@ export function Collection() {
         >
           Switch from a compact table to a full table, grid or gallery view at any time.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-[26rem] sm:pb-[34rem]")}>
+        <div className={cn(INSET, "pb-16 md:pb-24 lg:pb-28")}>
           <PageWindow name="collection" />
         </div>
       </HomeSection>

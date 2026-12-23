@@ -1,17 +1,3 @@
-/* The station's art is drawn in whole blocks of screen pixels. The scene reads the block's size
-   from here, and the section keeps 160 blocks of room under the window for the train. Three pixels
-   is the most that lets the station sign and the lamp board hang side by side under the window. */
-.releases-station {
-  --station-px: 2px;
-  padding-bottom: calc(160 * var(--station-px));
-}
-
-@media (width >= 1160px) {
-  .releases-station {
-    --station-px: 3px;
-  }
-}
-
 /* The demo's stage is 960 wide and its window stands 24 in from the top and the left. The crop
    shows that window alone, down to the month's last week. */
 .releases-window {
