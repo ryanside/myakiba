@@ -19,7 +19,6 @@ import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
-import { PaidCheckbox } from "./payment";
 import type {
   Currency,
   ShippingMethod,
@@ -32,7 +31,7 @@ import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
-import { OrderActionsCell, OrderItemCountCell } from "./order-row-cells";
+import { OrderActionsCell, OrderItemCountCell, OrderPaidCell } from "./order-row-cells";
 import { withOrderPending } from "./order-pending-context";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
@@ -536,14 +535,7 @@ export function createOrdersColumns({
       accessorKey: "paid",
       id: "paid",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: setPaid("paid", (order, { disabled, onSubmit }) => (
-        <PaidCheckbox
-          label={`${order.title} paid`}
-          paid={order.paid}
-          disabled={disabled}
-          onPaidChange={(paid) => onSubmit(paid)}
-        />
-      )),
+      cell: setPaid("paid", (order, edit) => <OrderPaidCell order={order} {...edit} />),
       enableSorting: false,
       enableHiding: true,
       enableResizing: true,

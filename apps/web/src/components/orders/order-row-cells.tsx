@@ -26,7 +26,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
+import { usePendingValue } from "@/hooks/use-pending-value";
 import type { OrderChange } from "@/queries/orders";
+import { PaidCheckbox } from "./payment";
 import { cn } from "@/lib/utils";
 import { OrderForm } from "./order-form";
 
@@ -43,6 +45,26 @@ export function OrderItemCountCell({ row }: { readonly row: Row<Order> }): React
       {itemCount}
       <span className="sr-only"> items</span>
     </Button>
+  );
+}
+
+export function OrderPaidCell({
+  order,
+  disabled,
+  onSubmit,
+}: {
+  readonly order: Order;
+  readonly disabled: boolean;
+  readonly onSubmit: (paid: boolean) => Saving;
+}): React.JSX.Element {
+  const [paid, submit] = usePendingValue(order.paid, onSubmit);
+  return (
+    <PaidCheckbox
+      label={`${order.title} paid`}
+      paid={paid}
+      disabled={disabled}
+      onPaidChange={submit}
+    />
   );
 }
 

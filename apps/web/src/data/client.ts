@@ -368,6 +368,11 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   Output,
   F
 > & {
+  /**
+   * Writes that share a queue run one after another across the tab, each once the one before it
+   * has settled, its awaited refetch included. The optimistic patch waits too.
+   */
+  readonly queue?: string;
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
@@ -425,8 +430,6 @@ type WriteOptions<Input, Output> = {
   readonly onFailed?: (input: Input, failureToast: FailureToast) => void;
   /** Writes that share a key count as one save in progress for `useIsMutating`. */
   readonly mutationKey?: readonly unknown[];
-  /** Writes that share a queue run one after another, each once the one before it has settled. */
-  readonly queue?: string;
 };
 
 /** Runs one step of a write. Whatever it throws is a defect. */
@@ -528,7 +531,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const queryClient = useQueryClient();
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
-    ...(options.queue !== undefined && { scope: { id: options.queue } }),
+    ...(spec.queue !== undefined && { scope: { id: spec.queue } }),
     mutationFn: async (input: Input): Saving<Output> => {
       const settled = await attempt(() => runCommand(spec, queryClient, input, options));
       return settled.mapError((cause) => {

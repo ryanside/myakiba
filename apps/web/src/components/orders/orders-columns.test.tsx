@@ -51,7 +51,7 @@ function order(orderId: string): Order {
 const edits: [OrderChange, CascadeOptions][] = [];
 const paidSets: [string, boolean][] = [];
 
-const columns = createOrdersColumns({
+const columnParams: Parameters<typeof createOrdersColumns>[0] = {
   onEditOrder: async (values, cascade) => {
     edits.push([values, cascade]);
     return Result.ok();
@@ -66,18 +66,21 @@ const columns = createOrdersColumns({
   currency: "USD",
   locale: "en-US",
   dateFormat: "MM/DD/YYYY",
-});
+};
+const columns = createOrdersColumns(columnParams);
 
 function ColumnCells({
   orders,
   columnId,
+  columns: shown = columns,
 }: {
   readonly orders: readonly Order[];
   readonly columnId: string;
+  readonly columns?: typeof columns;
 }) {
   const table = useReactTable({
     data: [...orders],
-    columns,
+    columns: shown,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.orderId,
   });
@@ -165,6 +168,33 @@ test("the Paid checkbox shows the Order's own Paid, never half-ticked, and a cli
 
   await waitFor(() => expect(paidSets).toEqual([["o1", false]]));
   expect(edits).toEqual([]);
+});
+
+test("a Paid click shows at once while its save waits, and a second click undoes it", async () => {
+  const waiting = createOrdersColumns({
+    ...columnParams,
+    onSetPaid: (orderId, paid) => {
+      paidSets.push([orderId, paid]);
+      return new Promise(() => {});
+    },
+  });
+  render(
+    <OrderPendingContext
+      value={{ isOrderPending: () => false, isCollectionItemPending: () => false }}
+    >
+      <ColumnCells orders={[order("o1")]} columnId="paid" columns={waiting} />
+    </OrderPendingContext>,
+  );
+
+  const paid = screen.getByRole("checkbox", { name: "o1 paid" });
+  fireEvent.click(paid);
+  await waitFor(() => expect(paid.getAttribute("aria-checked")).toBe("true"));
+  fireEvent.click(paid);
+  await waitFor(() => expect(paid.getAttribute("aria-checked")).toBe("false"));
+  expect(paidSets).toEqual([
+    ["o1", true],
+    ["o1", false],
+  ]);
 });
 
 function OrderRow() {
