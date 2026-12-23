@@ -1,7 +1,7 @@
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
 
 /** Picks the browser's button, and has the letters ready before the words are laid out. */
-export const FIRST_SCRIPT = `(function(){var a=navigator.userAgent,v=/(Chrome|Firefox)\\/(\\d+)/.exec(a);document.documentElement.dataset.firstView=v&&v[2]>=${EXTENSION_MIN_BROWSER_VERSION}&&!/Mobile|iPhone|iPod|iPad|Tablet|Android/.test(a)?v[1]:"other";["Inter First","Orbitron First"].forEach(function(f){document.fonts.load("500 16px '"+f+"'")})})()`;
+export const FIRST_SCRIPT = `(function(){document.documentElement.dataset.enter=localStorage.getItem('home-enter')||'panel';var a=navigator.userAgent,v=/(Chrome|Firefox)\\/(\\d+)/.exec(a);document.documentElement.dataset.firstView=v&&v[2]>=${EXTENSION_MIN_BROWSER_VERSION}&&!/Mobile|iPhone|iPod|iPad|Tablet|Android/.test(a)?v[1]:"other";["Inter First","Orbitron First"].forEach(function(f){document.fonts.load("500 16px '"+f+"'")})})()`;
 
 /** A picture of the shelf stands in for it on a small screen, one for each theme. */
 type Themed = { readonly dark: string; readonly light: string };

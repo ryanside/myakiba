@@ -6,6 +6,7 @@ import { Closing } from "@/components/homepage/closing";
 import { Collection } from "@/components/homepage/collection";
 import { Expenses } from "@/components/homepage/expenses";
 import FAQsSection from "@/components/homepage/faqs";
+import { EnterPicker } from "@/components/homepage/enter-picker";
 import { HomeFooter } from "@/components/homepage/footer";
 import { HomeHeader } from "@/components/homepage/header";
 import { Hero } from "@/components/homepage/hero";
@@ -40,6 +41,7 @@ export function HomePage() {
         <Closing />
       </main>
       <HomeFooter />
+      <EnterPicker />
     </div>
   );
 }

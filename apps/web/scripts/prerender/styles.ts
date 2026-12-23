@@ -73,7 +73,9 @@ export async function firstStyles(html: string, css: string): Promise<string> {
     ),
     firstFont("Orbitron First", "orbitron-first.woff2", "400 900"),
   ]);
-  const page = pageOf(`<html class="dark light" lang="en"><body>${html}`);
+  const page = pageOf(
+    `<html class="dark light" lang="en" data-enter="panel"><i data-enter="sweep"></i><i data-enter="outline"></i><body>${html}`,
+  );
   const used = usedCss(css, page, { readers: html + FIRST_VIEW, atRest: true });
   return `<style data-first-letters>${fonts.join("")}${used}</style><style>${FIRST_VIEW}</style>`;
 }
