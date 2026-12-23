@@ -60,13 +60,13 @@ export function Turntable({ className }: { readonly className?: string }) {
                     "group flex items-center gap-3 py-[0.3125rem] text-[0.9375rem] tracking-[-0.01em] color-motion",
                     here
                       ? "font-medium text-foreground"
-                      : "text-foreground/65 hover:text-foreground",
+                      : "text-foreground/80 hover:text-foreground",
                   )}
                 >
                   <span
                     className={cn(
-                      "relative h-1 shrink-0 overflow-hidden rounded-full bg-foreground/12 transition-[width] duration-200 ease-out",
-                      here ? "w-11" : "w-5",
+                      "relative shrink-0 overflow-hidden rounded-full bg-foreground/20 transition-[width,height] duration-200 ease-out",
+                      here ? "h-1.5 w-11" : "h-1 w-5",
                     )}
                   >
                     <span
