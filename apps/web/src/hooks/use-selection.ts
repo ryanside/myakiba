@@ -32,12 +32,16 @@ export function useSelection() {
   } as const;
 }
 
-/** How many selected rows the page's filters leave out of the list. None while the list is short of a match. */
+/**
+ * How many selected rows the page's filters leave out of the list. No filter hides a row past the
+ * most a list holds, nor one that a write takes off the list before it saves.
+ */
 export function useFilteredOutCount(
   selectedIds: ReadonlySet<string>,
-  ids: readonly string[],
-  showsEveryMatch: boolean,
+  { ids, totalCount }: { readonly ids: readonly string[]; readonly totalCount: number },
+  isTakingRowsOff: boolean,
 ): number {
+  const showsEveryMatch = ids.length === totalCount && !isTakingRowsOff;
   return useMemo(
     () => (showsEveryMatch ? selectedIds.difference(new Set(ids)).size : 0),
     [showsEveryMatch, selectedIds, ids],

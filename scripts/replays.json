@@ -7030,6 +7030,24 @@
       ]
     },
     {
+      "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
+      "bug": "Two edits of one item's price that both failed left the first refused price on the item, and the Order's total followed it.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "a price edit of an Order Item while another write of it saves > both fail in order: the saved price is back",
+        "a price edit of an Order Item while another write of it saves > both fail after the list was read between them: the total is the server's",
+        "a price edit of an Order Item while another write of it saves > both fail after only the items were read between them: the total follows the price"
+      ]
+    },
+    {
+      "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
+      "bug": "The action bar called a selected Order filtered out when it matched but fell past the most Orders a list holds.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "the selection footer keeps counting rows a search hides > on the Orders page, but calls no Order filtered out when the list holds only some matches"
+      ]
+    },
+    {
       "fix": "c17776baa15666d88a88f4487ce739e53dcced42",
       "bug": "A failed Order Item removal or price edit changed back a total and a count that a read had replaced since, and a failed delete put back an Order that another delete had removed.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
@@ -7039,7 +7057,9 @@
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
         "a removal of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
         "a price edit of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
-        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it"
+        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
+        "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
       ]
     },
     {

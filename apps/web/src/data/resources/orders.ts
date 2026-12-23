@@ -1,5 +1,5 @@
 import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
-import type { Mutation, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type {
   CascadeOptions,
   NewOrder,
@@ -43,7 +43,7 @@ import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
-import { editCachedRow, patchCached, patchUntilRead } from "../row-edit";
+import { editCachedRow, layEdit, patchCached, patchUntilRead } from "../row-edit";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -212,29 +212,28 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) 
     ),
   );
 
-/** An Order Item as the last read that holds it answered, and when that was. */
-function cachedItem(
-  queryClient: QueryClient,
-  orderId: string,
-  id: string,
-): { readonly price: number; readonly readAt: number } {
-  const read = (queryKey: QueryKey, item: OrderItem | undefined) =>
-    item
-      ? [{ price: item.price, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }]
-      : [];
+/** The price an Order's list shows for an item, by the last read that holds it. None once it is removed. */
+function cachedPrice(queryClient: QueryClient, orderId: string, id: string): number | undefined {
+  const isListed = queryClient
+    .getQueriesData<{ readonly ids: readonly string[] }>({ queryKey: itemIdsKey(orderId) })
+    .some(([, list]) => list?.ids.includes(id));
   const rowKey = itemRowKey(orderId, id);
-  const [last = { price: 0, readAt: 0 }] = [
-    ...read(rowKey, queryClient.getQueryData<OrderItem>(rowKey)),
-    ...queryClient
-      .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
-      .flatMap(([queryKey, page]) =>
-        read(
-          queryKey,
-          page?.items.find((item) => item.id === id),
-        ),
-      ),
-  ].toSorted((a, b) => b.readAt - a.readAt);
-  return last;
+  const row = isListed ? queryClient.getQueryData<OrderItem>(rowKey) : undefined;
+  const pages = queryClient.getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) });
+  const shown = [
+    { queryKey: rowKey, item: row },
+    ...pages.map(([queryKey, page]) => ({
+      queryKey,
+      item: page?.items.find((item) => item.id === id),
+    })),
+  ]
+    .flatMap(({ queryKey, item }) =>
+      item
+        ? [{ price: item.price, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }]
+        : [],
+    )
+    .toSorted((a, b) => b.readAt - a.readAt);
+  return shown[0]?.price;
 }
 
 /** Adds to an Order's total and item count. */
@@ -392,8 +391,8 @@ export const editOrderItemCommand = defineCommand({
     await cancelItemReads(queryClient, orderId, change.id);
     if (change.price !== undefined) await cancelOrderReads(queryClient, orderId);
 
-    const shown = () => cachedItem(queryClient, orderId, change.id);
-    const before = shown();
+    const shownPrice = () => cachedPrice(queryClient, orderId, change.id);
+    const oldPrice = shownPrice();
     const undoPages = editCachedRow<Page<OrderItem>, OrderItem>(
       queryClient,
       { queryKey: itemPagesKey(orderId) },
@@ -410,17 +409,22 @@ export const editOrderItemCommand = defineCommand({
       undoPages();
       undoRow();
     };
-    const added = shown().price - before.price;
-    if (added === 0) return Result.ok(undoItem);
+    const { id, price } = change;
+    if (price === undefined || oldPrice === undefined) return Result.ok(undoItem);
 
-    const undoTotal = patchUntilRead(queryClient, orderKey(orderId), adding(added));
+    // The total can be read when the items are not, so it keeps its own count of the unsaved prices.
+    const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
+    const undoTotal = patchUntilRead(
+      queryClient,
+      orderKey(orderId),
+      adding(price - counted.before.price),
+    );
     return Result.ok(() => {
-      const edited = shown();
       undoItem();
-      // The total loses what the shown price lost, so a newer price stays in both. An item read
-      // since shows the server's price, and then the total loses the whole edit.
-      const isRead = edited.readAt > before.readAt;
-      undoTotal(adding(isRead ? -added : shown().price - edited.price));
+      const before = counted.takeOff();
+      // An item removed meanwhile took its price out of the total with it.
+      if (before.price === undefined || shownPrice() === undefined) return;
+      undoTotal(adding(before.price - price));
     });
   },
   successTitle: () => "Item updated",
@@ -438,7 +442,7 @@ export const deleteOrderItemCommand = defineCommand({
       cancelOrderReads(queryClient, orderId),
     ]);
 
-    const removedPrice = cachedItem(queryClient, orderId, itemId).price;
+    const removedPrice = cachedPrice(queryClient, orderId, itemId) ?? 0;
     const undoPages = queryClient
       .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
       .map(([queryKey, cached]) => {
@@ -460,7 +464,8 @@ export const deleteOrderItemCommand = defineCommand({
     return Result.ok(() => {
       showId();
       for (const undoPage of undoPages) undoPage();
-      undoTotal(adding(removedPrice, 1));
+      // An edit of the item that failed meanwhile put its old price back.
+      undoTotal(adding(cachedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },
   successTitle: () => "Item deleted",

@@ -118,11 +118,10 @@ export const CollectionDataGrid = () => {
     selectedIds: selectedCollectionIds,
     deselect: deselectCollectionItems,
   } = useSelection();
-  // A delete takes its own items off the list before it saves. No filter hides those.
   const filteredOutCount = useFilteredOutCount(
     selectedCollectionIds,
-    ids,
-    !(isPending || isDeletingCollectionItems),
+    { ids, totalCount },
+    isPending || isDeletingCollectionItems,
   );
   const toggleSelection = useCallback(
     (id: string) => setCollectionSelection((current) => withSelected(current, [id], !current[id])),

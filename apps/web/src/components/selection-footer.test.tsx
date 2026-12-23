@@ -204,6 +204,24 @@ describe("the selection footer keeps counting rows a search hides", () => {
     expect(actionBar()).not.toContain("filtered out");
   });
 
+  test("on the Collection page, but calls no item filtered out when the list holds only some matches", async () => {
+    const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
+    stubFetch(async (request) => {
+      const url = new URL(request.url);
+      const answered = answerCollection(url, rows);
+      if (url.pathname !== "/api/collection/ids" || !url.searchParams.get("search"))
+        return answered;
+      return Response.json({ ...(await answered.json()), totalCount: 20_003 });
+    });
+    const user = await renderPage("/collection");
+    await screen.findByText("co-00");
+    await select(user, "co-00", "co-01");
+    await user.type(screen.getByRole("textbox", { name: "Search Collection" }), "co-00");
+    await waitFor(() => expect(footer()).toBe("2 selected · First 1 of 20,003 items"));
+    expect(actionBar()).toContain("2 items selected");
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
   test("on the Collection page, but calls no item filtered out while its delete saves", async () => {
     const rows = ids("co", 3).map((id) => collectionItem({ id, itemTitle: id }));
     const deleted = Promise.withResolvers<Response>();
@@ -238,6 +256,23 @@ describe("the selection footer keeps counting rows a search hides", () => {
 
     await user.clear(screen.getByRole("textbox", { name: "Search Orders" }));
     await waitFor(() => expect(isShown("od-01")).toBe(true));
+    expect(actionBar()).not.toContain("filtered out");
+  });
+
+  test("on the Orders page, but calls no Order filtered out when the list holds only some matches", async () => {
+    const rows = ids("od", 3).map((orderId) => ({ ...order, orderId, title: orderId }));
+    stubFetch(async (request) => {
+      const url = new URL(request.url);
+      const answered = answerOrders(url, rows);
+      if (url.pathname !== "/api/orders/ids" || !url.searchParams.get("search")) return answered;
+      return Response.json({ ...(await answered.json()), totalCount: 20_003 });
+    });
+    const user = await renderPage("/orders");
+    await screen.findByText("od-00");
+    await select(user, "od-00", "od-01");
+    await user.type(screen.getByRole("textbox", { name: "Search Orders" }), "od-00");
+    await waitFor(() => expect(ordersFooter()).toBe("2 selected · First 1 of 20,003 orders"));
+    expect(actionBar()).toContain("2 orders selected");
     expect(actionBar()).not.toContain("filtered out");
   });
 

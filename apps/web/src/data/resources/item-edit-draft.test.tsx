@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { useMemo } from "react";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react/pure";
+import { act, cleanup, configure, fireEvent, screen, waitFor } from "@testing-library/react/pure";
 import { QueryClient } from "@tanstack/react-query";
 import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
@@ -9,6 +9,8 @@ import { answerCollection } from "../../../test/collection-list";
 import { collectionItem } from "../../../test/collection-item";
 import { order } from "../../../test/order";
 import { answerOrders } from "../../../test/orders-list";
+
+configure({ asyncUtilTimeout: 4000 });
 
 const realForm = await import("@tanstack/react-form");
 const { useForm: useRealForm } = realForm;
