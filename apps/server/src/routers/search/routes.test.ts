@@ -4,6 +4,7 @@ import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import {
   itemDatabaseSearchResponseSchema,
+  searchEntriesResponseSchema,
   suggestedEntriesResponseSchema,
 } from "@myakiba/contracts/search/schema";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -272,6 +273,23 @@ describe("each search route answers as before", () => {
           { id: "entry-1", name: "Miku Artist", category: "Artists" },
         ],
       },
+    });
+  });
+
+  test("entry names answers the viewer's entries with those ids and leaves out the rest", async () => {
+    const { status, body } = await call(
+      "/entries/names?ids=entry-2&ids=entry-1&ids=aki-entry&ids=entry-gone",
+    );
+
+    expect(status).toBe(200);
+    const { entries } = searchEntriesResponseSchema.parse(body);
+    expect(entries.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
+      { id: "entry-1", name: "Miku Artist", category: "Artists" },
+      { id: "entry-2", name: "Another Miku", category: "Characters" },
+    ]);
+    expect(await call("/entries/names?ids=entry-1")).toEqual({
+      status: 200,
+      body: { entries: [{ id: "entry-1", name: "Miku Artist", category: "Artists" }] },
     });
   });
 

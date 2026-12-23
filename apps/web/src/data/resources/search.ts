@@ -1,6 +1,8 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import type { ItemDatabaseSearch } from "@myakiba/contracts/search/schema";
+import { Result } from "better-result";
 import {
+  getEntryNames,
   getItemDatabaseItems,
   getSuggestedEntries,
   searchCommandResults,
@@ -34,6 +36,14 @@ export const searches = {
         : lastOffset + ENTRY_SEARCH_PAGE_SIZE,
     staleTime: 1000 * 60 * 5,
     retry: false,
+  }),
+  /** Names the Item Entries a page's URL filters by. */
+  entryNames: rootedRead("entries", {
+    key: (ids: readonly string[] = []) => ["entry-names", ids] as const,
+    load: async (ids) =>
+      ids === undefined || ids.length === 0 ? Result.ok({ entries: [] }) : getEntryNames(ids),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
   }),
   /** The viewer's most used Item Entries, which a Collection Item write can reorder. */
   suggestedEntries: rootedRead("entryUses", {

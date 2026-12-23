@@ -6,6 +6,7 @@ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { useCollectionQuery } from "@/hooks/use-collection";
 import { preload, preloadPage } from "@/data/client";
 import { collection } from "@/data/resources/collection";
+import { searches } from "@/data/resources/search";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { PageHeader } from "@/components/page-header";
 import { CollectionQuickFilters } from "@/components/collection/collection-quick-filters";
@@ -17,7 +18,10 @@ export const Route = createFileRoute("/(app)/collection")({
   validateSearch: collectionSearchSchema,
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
-    preloadPage(cause, () => [preload(queryClient, collection.list, deps)]),
+    preloadPage(cause, () => [
+      preload(queryClient, collection.list, deps),
+      preload(queryClient, searches.entryNames, deps.entries),
+    ]),
   search: {
     middlewares: [
       stripSearchParams({ limit: DEFAULT_LIMIT, offset: 0, sort: "createdAt", order: "desc" }),

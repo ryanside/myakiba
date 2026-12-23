@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import {
   collection,
   entry,
@@ -313,6 +313,20 @@ export const Search = {
       scope.log.set({ result: { count: entries.length } });
       const result = { entries };
       return Result.ok(result);
+    },
+  ),
+
+  /** The viewer's Item Entries with these ids. An id that is not theirs is left out. */
+  entryNames: query(
+    { action: "search.entries.names", failure: "Failed to load entry names" },
+    async (scope, input: { readonly ids: string[] }) => {
+      const entries: SearchEntryResult[] = await scope.tx
+        .select({ id: entry.id, name: entry.name, category: entry.category })
+        .from(entry)
+        .where(and(eq(entry.ownerId, scope.viewer.userId), inArray(entry.id, input.ids)));
+
+      scope.log.set({ result: { count: entries.length } });
+      return Result.ok({ entries });
     },
   ),
 
