@@ -44,6 +44,7 @@ import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { withNewColumns } from "@/lib/column-order";
 import { listSummary } from "@/lib/list-text";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { useKeptView } from "@/hooks/use-kept-view";
 import { RowHeights } from "@/hooks/use-window-rows";
@@ -90,6 +91,7 @@ export const CollectionDataGrid = () => {
   const { filters, setFilters } = useCollectionFilters();
   const { ids, totalCount, isPending, isOfOldFilter, everyItemId } = useCollectionQuery();
   const { heights } = useKeptView(newCollectionView);
+  const withWaitingEdits = useWaitingItemEdits();
   const {
     handleEditCollectionItem,
     handleDeleteCollectionItems,
@@ -306,6 +308,7 @@ export const CollectionDataGrid = () => {
                       <DataGridOrderedTable
                         ids={ids}
                         read={collection.row}
+                        showRow={withWaitingEdits}
                         heights={heights}
                         rowHeight={viewMode === "compact" ? 49 : 57}
                         failure={COLLECTION_ROW_FAILED}

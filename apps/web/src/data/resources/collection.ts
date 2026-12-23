@@ -12,36 +12,16 @@ import {
   getCollectionRows,
   updateCollectionItem,
 } from "@/queries/collection";
-import type { CollectionItemChange } from "@/queries/collection";
 import { moveItem, splitOrders } from "@/queries/orders";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { confirmItemEdit, ITEM_EDITS } from "../item-edits";
+import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
-import { editCachedRow } from "../row-edit";
 
-// Shape of the cache backing the item detail route at `["item", externalId, "itemRelatedCollection"]`.
-// The route returns a subset of CollectionItem fields under `collection`.
-type ItemRelatedCollectionRow = Pick<
-  CollectionItem,
-  | "id"
-  | "orderId"
-  | "status"
-  | "count"
-  | "releaseId"
-  | "score"
-  | "price"
-  | "shop"
-  | "orderDate"
-  | "paymentDate"
-  | "shippingDate"
-  | "collectionDate"
-  | "shippingMethod"
-  | "tags"
-  | "condition"
-  | "notes"
->;
-type ItemRelatedCollectionData = { readonly collection: readonly ItemRelatedCollectionRow[] };
+/** What an Item's page caches of its Collection Items. */
+type ItemRelatedCollectionData = { readonly collection: readonly { readonly id: string }[] };
 
 const isItemRelatedCollection = (query: Query) =>
   query.queryKey[0] === "item" && query.queryKey[2] === "itemRelatedCollection";
@@ -70,37 +50,11 @@ export const collection = {
 };
 
 export const updateCollectionItemCommand = defineCommand({
+  name: ITEM_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ change }: { readonly change: CollectionItemChange }) => updateCollectionItem(change),
-  optimistic: async (queryClient, { change }) => {
-    const itemPages = { predicate: isItemRelatedCollection };
-    const row = { queryKey: rowKey(change.id), exact: true };
-    await Promise.all([
-      queryClient.cancelQueries(itemPages),
-      queryClient.cancelQueries(row),
-      queryClient.cancelQueries({ queryKey: COLLECTION_IDS_KEY }),
-    ]);
-    const undoItemPages = editCachedRow<ItemRelatedCollectionData, ItemRelatedCollectionRow>(
-      queryClient,
-      itemPages,
-      (page, edit) => ({
-        ...page,
-        collection: page.collection.map(edit),
-      }),
-      change,
-    );
-    const undoRow = editCachedRow<CollectionItem, CollectionItem>(
-      queryClient,
-      row,
-      (item, edit) => edit(item),
-      change,
-    );
-    return Result.ok(() => {
-      undoRow();
-      undoItemPages();
-    });
-  },
+  refetchBy: "unawaited",
+  persist: ({ change }: ItemEdit) => updateCollectionItem(change),
+  saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
   successTitle: () => "Collection updated",
   failureToast: () => ({ title: "Failed to update collection item. Please try again." }),
 });

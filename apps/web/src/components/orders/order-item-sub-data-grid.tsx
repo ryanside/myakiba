@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { useRead } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { ORDER_ITEM_PAGE_SIZE, orderItemsInput, orders } from "@/data/resources/orders";
 import { shownMessageOf } from "@/data/api";
 import {
@@ -46,11 +47,15 @@ export function OrderItemSubDataGrid({
     orders.items,
     orderItemsInput(orderId, pagination, sorting[0]),
   );
-  const items = data?.items ?? NO_ITEMS;
+  const withWaitingEdits = useWaitingItemEdits();
+  const items = useMemo(
+    () => (data?.items ?? NO_ITEMS).map((item) => withWaitingEdits(item)),
+    [data?.items, withWaitingEdits],
+  );
   const totalCount = data?.totalCount ?? 0;
   const table = useOrderItemTable({
     ...props,
-    data: items as OrderItem[],
+    data: items,
     itemIds: useMemo(() => items.map(({ id }) => id), [items]),
     pageCount: Math.max(1, Math.ceil(totalCount / pagination.pageSize)),
     state: { sorting, pagination },

@@ -7027,7 +7027,9 @@
       "fixed": [
         "an Order write on the orders page > a list read that began before an edit saved leaves the saved edit in its row",
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, before the Order is read again"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "c1ba9edbae547c5c4bf05fc59f1e322dcba6b320",
@@ -7064,7 +7066,9 @@
         "a price edit of an Order Item while another write of it saves > both fail in order: the saved price is back",
         "a price edit of an Order Item while another write of it saves > both fail after the list was read between them: the total is the server's",
         "a price edit of an Order Item while another write of it saves > both fail after only the items were read between them: the total follows the price"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
@@ -7087,7 +7091,9 @@
         "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
         "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
         "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",

@@ -1,4 +1,4 @@
-import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type {
   CascadeOptions,
@@ -14,7 +14,6 @@ import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
 import { updateCollectionItem } from "@/queries/collection";
-import type { CollectionItemChange } from "@/queries/collection";
 import {
   deleteOrderItem,
   deleteOrderItems,
@@ -37,13 +36,16 @@ import {
 } from "@/queries/orders";
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
-import { useCallback, useRef, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
+import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
-import { editCachedRow, layEdit, patchCached, patchUntilRead } from "../row-edit";
+import { layEdit, patchCached, patchUntilRead } from "../row-edit";
+import { useWaitingInputs, waitingInputs } from "../waiting-inputs";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 export const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -212,8 +214,16 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) 
     ),
   );
 
-/** The price an Order's list shows for an item, by the last read that holds it. None once it is removed. */
-function cachedPrice(queryClient: QueryClient, orderId: string, id: string): number | undefined {
+/**
+ * The price an Order's list shows for an item, by the last read that holds it, with `edits` on it.
+ * None once it is removed.
+ */
+function shownPrice(
+  queryClient: QueryClient,
+  orderId: string,
+  id: string,
+  edits = waitingInputs<ItemEdit>(queryClient, ITEM_EDITS),
+): number | undefined {
   const isListed = queryClient
     .getQueriesData<{ readonly ids: readonly string[] }>({ queryKey: itemIdsKey(orderId) })
     .some(([, list]) => list?.ids.includes(id));
@@ -228,12 +238,10 @@ function cachedPrice(queryClient: QueryClient, orderId: string, id: string): num
     })),
   ]
     .flatMap(({ queryKey, item }) =>
-      item
-        ? [{ price: item.price, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }]
-        : [],
+      item ? [{ item, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }] : [],
     )
     .toSorted((a, b) => b.readAt - a.readAt);
-  return shown[0]?.price;
+  return shown[0] && withItemEdits(shown[0].item, edits).price;
 }
 
 /** Adds to an Order's total and item count. */
@@ -266,22 +274,10 @@ type WaitingInput = {
 
 /**
  * Puts the edits an Order still waits to save on the Order the server confirmed, oldest first, so
- * a page shows, and an editor opens on, what the collector last chose. It reads the queue itself:
- * `useMutationState` reports an edit a moment late, and the closed editor would show the old value.
+ * a page shows, and an editor opens on, what the collector last chose.
  */
 export function useWaitingEdits(): (confirmed: Order) => Order {
-  const queue = useQueryClient().getMutationCache();
-  const waiting = useRef<readonly WaitingInput[]>([]);
-  const inputs = useSyncExternalStore(
-    useCallback((changed) => queue.subscribe(changed), [queue]),
-    () => {
-      const pending = queue
-        .findAll({ status: "pending", predicate: isOrderEdit })
-        .map(({ state }) => state.variables as WaitingInput);
-      waiting.current = replaceEqualDeep(waiting.current, pending);
-      return waiting.current;
-    },
-  );
+  const inputs = useWaitingInputs<WaitingInput>(ORDER_EDITS);
   return useCallback(
     (confirmed) =>
       inputs.reduce((order, { values, orderId = "", paid }) => {
@@ -383,34 +379,21 @@ export const splitOrdersCommand = defineCommand({
 });
 
 export const editOrderItemCommand = defineCommand({
+  name: ITEM_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ change }: { readonly orderId: string; readonly change: CollectionItemChange }) =>
-    updateCollectionItem(change),
-  optimistic: async (queryClient, { orderId, change }) => {
-    await cancelItemReads(queryClient, orderId, change.id);
-    if (change.price !== undefined) await cancelOrderReads(queryClient, orderId);
-
-    const shownPrice = () => cachedPrice(queryClient, orderId, change.id);
-    const oldPrice = shownPrice();
-    const undoPages = editCachedRow<Page<OrderItem>, OrderItem>(
-      queryClient,
-      { queryKey: itemPagesKey(orderId) },
-      (page, edit) => ({ ...page, items: page.items.map(edit) }),
-      change,
-    );
-    const undoRow = editCachedRow<OrderItem, OrderItem>(
-      queryClient,
-      { queryKey: itemRowKey(orderId, change.id) },
-      (item, edit) => edit(item),
-      change,
-    );
-    const undoItem = () => {
-      undoPages();
-      undoRow();
-    };
+  refetchBy: "unawaited",
+  persist: ({ change }: ItemEdit & { readonly orderId: string }) => updateCollectionItem(change),
+  // Its row shows the edit while it waits, so only the Order's total is patched here.
+  optimistic: async (queryClient, edit) => {
+    const { orderId, change } = edit;
     const { id, price } = change;
-    if (price === undefined || oldPrice === undefined) return Result.ok(undoItem);
+    if (price === undefined) return Result.ok(null);
+    await cancelOrderReads(queryClient, orderId);
+
+    const waiting = waitingInputs<ItemEdit>(queryClient, ITEM_EDITS);
+    const older = waiting.slice(0, waiting.indexOf(edit));
+    const oldPrice = shownPrice(queryClient, orderId, id, older);
+    if (oldPrice === undefined) return Result.ok(null);
 
     // The total can be read when the items are not, so it keeps its own count of the unsaved prices.
     const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
@@ -420,13 +403,13 @@ export const editOrderItemCommand = defineCommand({
       adding(price - counted.before.price),
     );
     return Result.ok(() => {
-      undoItem();
       const before = counted.takeOff();
       // An item removed meanwhile took its price out of the total with it.
-      if (before.price === undefined || shownPrice() === undefined) return;
+      if (before.price === undefined || shownPrice(queryClient, orderId, id) === undefined) return;
       undoTotal(adding(before.price - price));
     });
   },
+  saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
   successTitle: () => "Item updated",
   failureToast: () => ({ title: "Failed to update item. Please try again." }),
 });
@@ -442,7 +425,7 @@ export const deleteOrderItemCommand = defineCommand({
       cancelOrderReads(queryClient, orderId),
     ]);
 
-    const removedPrice = cachedPrice(queryClient, orderId, itemId) ?? 0;
+    const removedPrice = shownPrice(queryClient, orderId, itemId) ?? 0;
     const undoPages = queryClient
       .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
       .map(([queryKey, cached]) => {
@@ -464,8 +447,8 @@ export const deleteOrderItemCommand = defineCommand({
     return Result.ok(() => {
       showId();
       for (const undoPage of undoPages) undoPage();
-      // An edit of the item that failed meanwhile put its old price back.
-      undoTotal(adding(cachedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
+      // An edit of the item that failed meanwhile shows its old price again.
+      undoTotal(adding(shownPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },
   successTitle: () => "Item deleted",

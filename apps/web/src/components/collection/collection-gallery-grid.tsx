@@ -15,6 +15,7 @@ import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
 import type { CollectionTileHandlers } from "@/components/collection/collection-card-grid";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { MasonryTiles, OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
@@ -40,6 +41,7 @@ export function CollectionGalleryGrid({
   readonly rowSelection: RowSelectionState;
   readonly isLoading: boolean;
 }): React.JSX.Element {
+  const withWaitingEdits = useWaitingItemEdits();
   if (isLoading) {
     return galleryLayout === "masonry" ? (
       <div
@@ -80,6 +82,7 @@ export function CollectionGalleryGrid({
     <Tiles
       ids={ids}
       read={collection.row}
+      showRow={withWaitingEdits}
       heights={heights}
       tileWidth={tileSize}
       gap={TILE_GAP}

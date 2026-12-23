@@ -143,6 +143,7 @@ const { toast } = await import("@/components/ui/toast");
 const { useCollectionMutations, useCollectionOrderMutations, useCollectionQuery } =
   await import("@/hooks/use-collection");
 const { useRow } = await import("@/data/ordered-list");
+const { useWaitingItemEdits } = await import("@/data/item-edits");
 const { collection: collectionReads } = await import("@/data/resources/collection");
 
 const toastAdd = spyOn(toast, "add");
@@ -161,7 +162,7 @@ afterEach(() => {
 type Actions = ReturnType<typeof useCollectionMutations>;
 
 function ItemLine({ id }: { readonly id: string }) {
-  const { row: item } = useRow(collectionReads.row, id);
+  const { row: item } = useRow(collectionReads.row, id, useWaitingItemEdits());
   return <li>{item ? `${item.itemTitle} ${item.price}` : "loading"}</li>;
 }
 
@@ -199,7 +200,12 @@ function renderCollectionPage(initialFilters: CollectionFilters) {
         collection: server.items.filter((item) => item.id === MIKU.id),
       }),
     });
-    return <p aria-label="item page">{data?.collection.map((item) => item.price).join(",")}</p>;
+    const withWaitingEdits = useWaitingItemEdits();
+    return (
+      <p aria-label="item page">
+        {data?.collection.map((item) => withWaitingEdits(item).price).join(",")}
+      </p>
+    );
   }
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
@@ -318,11 +324,13 @@ describe("a Collection Item write on the collection page", () => {
     const editing = collection.act((actions) => actions.handleEditCollectionItem(mikuAt(1500)));
     await answer(0, "finish");
     expect(await editing).toBe("ok");
+    await waitFor(() => expect(shown().totals).toBe("3 items worth 2000"));
+    await waitFor(() => expect(server.rowReads.length).toBeGreaterThan(0));
+    await act(() => Bun.sleep(10));
     expect({ lists: server.listReads - readsBeforeWrite, rows: server.rowReads }).toEqual({
       lists: 1,
       rows: [[MIKU.id, RIN.id, LEN.id]],
     });
-    expect(shown().totals).toBe("3 items worth 2000");
   });
 
   test("a list read that began before an edit leaves the edit in its row", async () => {
@@ -339,6 +347,25 @@ describe("a Collection Item write on the collection page", () => {
 
     await answer(0, "finish");
     expect(await editing).toBe("ok");
+    await waitFor(() => expect(shown().items).toEqual(["Miku 1500"]));
+  });
+
+  test("a list read that began while an edit saved leaves the saved edit in its row", async () => {
+    const collection = renderCollectionPage({});
+    await loaded();
+    const editing = collection.act((actions) => actions.handleEditCollectionItem(mikuAt(1500)));
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+
+    const answerOldRead = holdListReads();
+    await collection.filterTo({ search: "Miku" });
+    const answerRefetch = holdListReads();
+    await answer(0, "finish");
+    expect(await editing).toBe("ok");
+    await answerOldRead();
+    await act(() => Bun.sleep(10));
+    expect(shown().items).toContain("Miku 1500");
+
+    await answerRefetch();
     await waitFor(() => expect(shown().items).toEqual(["Miku 1500"]));
   });
 

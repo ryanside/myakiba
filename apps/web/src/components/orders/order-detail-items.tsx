@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
 import { useEveryId } from "@/data/ordered-list";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import {
   itemIdsKey,
   ORDER_ITEM_ROW_FAILED,
@@ -76,6 +77,7 @@ export function OrderDetailItems({
     onSortingChange: setSorting,
   });
   const read = useMemo(() => orderItemRowRead(orderId), [orderId]);
+  const withWaitingEdits = useWaitingItemEdits();
 
   return (
     <section className="flex flex-col gap-3" aria-busy={order === undefined}>
@@ -111,6 +113,7 @@ export function OrderDetailItems({
                 <DataGridOrderedTable
                   ids={ids}
                   read={read}
+                  showRow={withWaitingEdits}
                   heights={view.heights}
                   rowHeight={49}
                   failure={ORDER_ITEM_ROW_FAILED}

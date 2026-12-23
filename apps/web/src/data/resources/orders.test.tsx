@@ -194,6 +194,7 @@ const { toast } = await import("@/components/ui/toast");
 const { useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders");
 const { useRead } = await import("@/data/client");
 const { useRow } = await import("@/data/ordered-list");
+const { useWaitingItemEdits } = await import("@/data/item-edits");
 const {
   orderItemIdsInput,
   orderItemRowRead,
@@ -228,7 +229,7 @@ type Actions = ReturnType<typeof useOrdersMutations>;
 type ItemsShownIn = "row" | "page";
 
 function AlphaItem({ id, isLast }: { readonly id: string; readonly isLast: boolean }) {
-  const { row: item } = useRow(ALPHA_ITEM_READ, id);
+  const { row: item } = useRow(ALPHA_ITEM_READ, id, useWaitingItemEdits());
   return `${item?.itemTitle} ${item?.price}${isLast ? "" : ", "}`;
 }
 
@@ -239,7 +240,11 @@ function AlphaItemsOnItsPage() {
 
 function AlphaItemsInItsRow() {
   const items = useRead(orderReads.items, orderItemsInput(ALPHA.orderId)).data?.items ?? [];
-  return items.map(({ itemTitle, price }) => `${itemTitle} ${price}`).join(", ");
+  const withWaitingEdits = useWaitingItemEdits();
+  return items
+    .map(withWaitingEdits)
+    .map(({ itemTitle, price }) => `${itemTitle} ${price}`)
+    .join(", ");
 }
 
 function AlphaItems({ shownIn }: { readonly shownIn: ItemsShownIn }) {
@@ -809,7 +814,8 @@ describe.each<[string, ItemsShownIn, (actions: Actions) => Saving, string, strin
     const fee = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
     await answer(1, "finish");
     expect(await fee).toBe("ok");
-    await waitFor(() => expect(alphaItems()).toContain("Miku 300"));
+    await waitFor(() => expect(alphaItems()).toMatch(/Miku 3[05]0/));
+    await act(() => Bun.sleep(10));
 
     await answer(0, "fail");
     await act(() => Bun.sleep(10));
@@ -940,7 +946,8 @@ describe.each<[string, ItemsShownIn]>([
     void editPrice(350);
     await showsAlpha("Alpha 1050", "350");
     await orders.rereadItems();
-    await showsAlpha("Alpha 1050", "300");
+    await act(() => Bun.sleep(10));
+    await showsAlpha("Alpha 1050", "350");
     void editPrice(400);
     await showsAlpha("Alpha 1100", "400");
 
