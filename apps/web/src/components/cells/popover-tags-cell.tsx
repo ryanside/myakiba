@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 
+// The suggestions open below the popover, so it opens up where they would not fit.
+const ROOM_FOR_SUGGESTIONS = { top: 5, right: 5, bottom: 144, left: 5 };
+
 interface PopoverTagsCellProps {
   readonly value: readonly string[];
   readonly onSubmit: (tags: string[]) => Saving;
@@ -97,7 +100,8 @@ export function PopoverTagsCell({
           ref={setPopup}
           aria-label="Edit Tags"
           align="start"
-          className="max-h-(--available-height) w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
+          collisionPadding={ROOM_FOR_SUGGESTIONS}
+          className="max-h-[max(var(--available-height),11rem)] w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
           // Touch keeps the default, which leaves the on-screen keyboard closed until the field is tapped.
           initialFocus={(openedBy) =>
             openedBy === "touch" || (popup?.querySelector("input") ?? true)

@@ -56,7 +56,7 @@ function FieldRow({
   return (
     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 text-sm">
       <span className="leading-8 text-muted-foreground">{label}</span>
-      <div className="min-w-0 animate-data-in tabular-nums">{children}</div>
+      <div className="min-w-0 animate-data-in tabular-nums [&_button]:font-normal">{children}</div>
     </div>
   );
 }
@@ -209,7 +209,6 @@ export function CollectionItemFields({
                 {...edit}
                 dateFormat={dateFormat}
                 placeholder={ADD}
-                triggerClassName="font-normal"
               />
             )}
           </EditedField>
