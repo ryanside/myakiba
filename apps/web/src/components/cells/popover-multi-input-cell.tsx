@@ -37,11 +37,8 @@ interface PopoverMultiInputCellProps {
   readonly description?: string;
 }
 
-function sumValues(values: Iterable<number>): number {
-  let sum = 0;
-  for (const v of values) sum += v;
-  return sum;
-}
+const sumOf = (inputs: readonly PopoverInput[]): number =>
+  inputs.reduce((sum, { value }) => sum + value, 0);
 
 export function PopoverMultiInputCell({
   inputs,
@@ -55,26 +52,26 @@ export function PopoverMultiInputCell({
 }: PopoverMultiInputCellProps): React.JSX.Element {
   // The amounts as they were when the popover opened. The live ones change as other edits save.
   const [opening, setOpening] = useState<readonly PopoverInput[] | null>(null);
-  const [pending, setPending] = useState<Record<string, number> | null>(null);
+  // Each save still waiting, oldest first, so the last amount entered for a fee is the one shown.
+  const [waiting, setWaiting] = useState<readonly Record<string, number>[]>([]);
 
-  const pendingChange = sumValues(
-    inputs.map((input) => (pending?.[input.name] ?? input.value) - input.value),
-  );
+  const latest = Object.assign({}, ...waiting) as Record<string, number>;
+  const shown = inputs.map((input) => ({ ...input, value: latest[input.name] ?? input.value }));
   const formattedTotal = formatCurrencyFromMinorUnits(
-    totalAmount + pendingChange,
+    totalAmount + sumOf(shown) - sumOf(inputs),
     currency,
     locale,
   );
 
   const handleSubmit = async (newValues: Record<string, number>): Saving => {
-    setPending(newValues);
+    setWaiting((current) => [...current, newValues]);
     const saved = await onSubmit(newValues);
-    setPending((current) => (current === newValues ? null : current));
+    setWaiting((current) => current.filter((values) => values !== newValues));
     return saved;
   };
 
   return (
-    <Popover open={opening !== null} onOpenChange={(open) => setOpening(open ? inputs : null)}>
+    <Popover open={opening !== null} onOpenChange={(open) => setOpening(open ? shown : null)}>
       <PopoverTrigger
         render={
           <Button
