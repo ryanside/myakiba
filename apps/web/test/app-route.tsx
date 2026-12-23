@@ -11,7 +11,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { AnyValidator, RouteComponent } from "@tanstack/react-router";
+import type { AnyRoute, AnyValidator, RouteComponent } from "@tanstack/react-router";
 import { signedInSession } from "./session";
 
 const realFetch = globalThis.fetch;
@@ -37,6 +37,8 @@ export type AppPage = {
   readonly path: `/${string}`;
   readonly component: RouteComponent;
   readonly validateSearch: AnyValidator;
+  /** What makes the page start afresh, as on its real route. */
+  readonly remountDeps?: AnyRoute["options"]["remountDeps"];
 };
 
 /** Renders `url` among `pages` inside the signed-in `(app)` layout. `goTo` moves that screen to another URL. */
