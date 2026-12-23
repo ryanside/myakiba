@@ -7030,6 +7030,15 @@
       ]
     },
     {
+      "fix": "c1ba9edbae547c5c4bf05fc59f1e322dcba6b320",
+      "bug": "Select all took the old filter's Orders while a new filter's ids loaded, and an Order deleted elsewhere stayed selected, so a write of the selection failed.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "the selection on the Orders page holds only Orders the collector chose and still has > Select all waits for the ids of a new search, and takes only those",
+        "the selection on the Orders page holds only Orders the collector chose and still has > an Order that was deleted elsewhere leaves the selection once the whole list is read"
+      ]
+    },
+    {
       "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
       "bug": "Two edits of one item's price that both failed left the first refused price on the item, and the Order's total followed it.",
       "test": "apps/web/src/data/resources/orders.test.tsx",

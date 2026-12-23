@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
+import { useEveryId } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import {
   deleteOrderItemCommand,
@@ -14,10 +15,12 @@ import {
   orders as ordersResource,
   ordersListInput,
   splitOrdersCommand,
+  ORDER_IDS_KEY,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
+import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { useToday } from "@/hooks/use-today";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
@@ -34,13 +37,20 @@ const NO_IDS: readonly string[] = [];
 /** The id of every Order the filters match, in order, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
-  const { data, isPending, isLoadingError, error } = useRead(
-    ordersResource.ids,
-    ordersListInput(filters, useToday()),
+  const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyOrderId = useEveryId(
+    ORDER_IDS_KEY,
+    list,
+    hasActiveFiltersOrSorting({ ...filters, sort: undefined, order: undefined }),
   );
 
   return {
     ids: data?.ids ?? NO_IDS,
+    /** While a new filter's ids load, `ids` still holds the old filter's. */
+    isOfOldFilter: isPlaceholderData,
+    /** The id of every Order there is, when the list was just read whole with no filter on. */
+    everyOrderId,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,

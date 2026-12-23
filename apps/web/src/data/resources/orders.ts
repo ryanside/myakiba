@@ -46,9 +46,9 @@ import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-lis
 import { editCachedRow, layEdit, patchCached, patchUntilRead } from "../row-edit";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
-const ORDER_IDS_KEY = ["orders", "ids"] as const;
+export const ORDER_IDS_KEY = ["orders", "ids"] as const;
 const itemPagesKey = (orderId: string) => ["orderItems", orderId, "page"] as const;
-const itemIdsKey = (orderId: string) => ["orderItems", orderId, "ids"] as const;
+export const itemIdsKey = (orderId: string) => ["orderItems", orderId, "ids"] as const;
 const itemRowKey = (orderId: string, id: string) => ["orderItems", orderId, "row", id] as const;
 
 export const ORDER_ITEM_PAGE_SIZE = 12;
