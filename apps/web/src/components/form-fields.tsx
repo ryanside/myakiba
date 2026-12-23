@@ -100,7 +100,6 @@ export function AmountInput({
       placeholder={placeholder}
       invalid={invalid}
       aria-describedby={invalid ? `${id}-error` : undefined}
-      inputMode="decimal"
       className="tabular-nums"
       value={value}
       onValueChange={(_masked, unmasked) => onChange(unmasked)}

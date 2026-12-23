@@ -211,7 +211,6 @@ export function RowField({
             placeholder={pricePlaceholder(release, c.currency)}
             invalid={issue !== undefined}
             aria-describedby={issue ? `${id}-error` : undefined}
-            inputMode="decimal"
             className={cn(
               INLINE_CELL,
               "tabular-nums",

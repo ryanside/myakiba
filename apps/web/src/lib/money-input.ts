@@ -1,9 +1,18 @@
-import { minorUnitsToMajorString, parseMoneyInputToMinorUnits } from "@myakiba/utils/currency";
+import {
+  currencyFractionDigits,
+  minorUnitsToMajorString,
+  parseMoneyInputToMinorUnits,
+} from "@myakiba/utils/currency";
 import * as z from "zod";
 
 export { parseMoneyInputToMinorUnits } from "@myakiba/utils/currency";
 
-export const MONEY_INPUT_HINT = "Enter an amount like 1,234.50";
+export const MONEY_INPUT_HINT = "Enter an amount like 1,234";
+
+/** The placeholder of an amount whose blank reads as zero: "0.00", or "0" in a currency with no decimals. */
+export function zeroPlaceholder(currency: string): string {
+  return (0).toFixed(currencyFractionDigits(currency));
+}
 
 /** Field validator for an amount `parseMoneyInputToMinorUnits` reads. Empty input reads as 0. */
 export const moneyInput = z

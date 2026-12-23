@@ -85,7 +85,7 @@ test("a price too large to save shows a field error and saves nothing", async ()
     return Result.ok();
   }, "90071992547409.92");
 
-  expect(await screen.findByText("Enter an amount like 1,234.50")).toBeTruthy();
+  expect(await screen.findByText("Enter an amount like 1,234")).toBeTruthy();
   expect(screen.getByLabelText("Price").getAttribute("aria-invalid")).toBe("true");
   expect(screen.getByText("Edit Item")).toBeTruthy();
   expect(writes).toBe(0);

@@ -650,42 +650,22 @@ function NewOrderForm({
                 form={newOrderForm}
                 name="shippingFee"
                 currency={currency}
-                placeholder="0.00"
                 label="Shipping"
               />
 
-              <MoneyField
-                form={newOrderForm}
-                name="taxes"
-                currency={currency}
-                placeholder="0.00"
-                label="Taxes"
-              />
+              <MoneyField form={newOrderForm} name="taxes" currency={currency} label="Taxes" />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <MoneyField
-                form={newOrderForm}
-                name="duties"
-                currency={currency}
-                placeholder="0.00"
-                label="Duties"
-              />
+              <MoneyField form={newOrderForm} name="duties" currency={currency} label="Duties" />
 
-              <MoneyField
-                form={newOrderForm}
-                name="tariffs"
-                currency={currency}
-                placeholder="0.00"
-                label="Tariffs"
-              />
+              <MoneyField form={newOrderForm} name="tariffs" currency={currency} label="Tariffs" />
             </div>
 
             <MoneyField
               form={newOrderForm}
               name="miscFees"
               currency={currency}
-              placeholder="0.00"
               label="Miscellaneous"
             />
           </FormSection>

@@ -5,7 +5,7 @@ import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
-import { moneyInput } from "@/lib/money-input";
+import { moneyInput, zeroPlaceholder } from "@/lib/money-input";
 
 type MoneyFieldApi = {
   readonly name: string;
@@ -44,7 +44,7 @@ export function MoneyField<Name extends string>({
   form,
   name,
   currency,
-  placeholder,
+  placeholder = zeroPlaceholder(currency),
   label,
   id,
 }: MoneyFieldProps<Name>) {

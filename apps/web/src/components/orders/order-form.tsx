@@ -430,48 +430,18 @@ function OrderFormContent(
 
       <FormSection title="Fees & Charges">
         <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            form={form}
-            name="shippingFee"
-            currency={currency}
-            placeholder="0.00"
-            label="Shipping"
-          />
+          <MoneyField form={form} name="shippingFee" currency={currency} label="Shipping" />
 
-          <MoneyField
-            form={form}
-            name="taxes"
-            currency={currency}
-            placeholder="0.00"
-            label="Taxes"
-          />
+          <MoneyField form={form} name="taxes" currency={currency} label="Taxes" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            form={form}
-            name="duties"
-            currency={currency}
-            placeholder="0.00"
-            label="Duties"
-          />
+          <MoneyField form={form} name="duties" currency={currency} label="Duties" />
 
-          <MoneyField
-            form={form}
-            name="tariffs"
-            currency={currency}
-            placeholder="0.00"
-            label="Tariffs"
-          />
+          <MoneyField form={form} name="tariffs" currency={currency} label="Tariffs" />
         </div>
 
-        <MoneyField
-          form={form}
-          name="miscFees"
-          currency={currency}
-          placeholder="0.00"
-          label="Miscellaneous"
-        />
+        <MoneyField form={form} name="miscFees" currency={currency} label="Miscellaneous" />
       </FormSection>
 
       <FormSection title="Notes" defaultOpen={initial.notes.length > WRITE_LIMITS.notes}>

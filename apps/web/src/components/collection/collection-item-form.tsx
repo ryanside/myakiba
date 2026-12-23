@@ -120,13 +120,7 @@ function CollectionItemFormContent({
           <div className="flex flex-col gap-3 p-2">
             <FormSection title="Basics">
               <div className="grid grid-cols-2 gap-3">
-                <MoneyField
-                  form={form}
-                  name="price"
-                  currency={currency}
-                  placeholder="0.00"
-                  label="Price"
-                />
+                <MoneyField form={form} name="price" currency={currency} label="Price" />
 
                 <form.Field
                   name="count"

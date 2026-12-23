@@ -1,4 +1,5 @@
 import * as React from "react";
+import { currencyFractionDigits } from "@myakiba/utils/currency";
 import { useComposedRefs } from "@/lib/compose-refs";
 import { Input } from "@/components/ui/input";
 
@@ -323,6 +324,12 @@ const MASK_PATTERNS = {
 
       const cleaned = value.replace(REGEX_CACHE.nonCurrencyChars, "");
 
+      if (currencyFractionDigits(currency) === 0) {
+        // Deleting a digit from "1,234" leaves "1,23", so only the locale's own decimal separator ends the amount.
+        const decimals = localeDecimalSeparator === "," ? /,\d{0,2}$/ : /\.\d{0,2}$/;
+        return cleaned.replace(decimals, "").replaceAll(/[.,]/g, "");
+      }
+
       const dotIndex = cleaned.indexOf(".");
       const commaIndex = cleaned.indexOf(",");
 
@@ -552,12 +559,13 @@ function applyCurrencyMask(opts: { value: string; currency?: string; locale?: st
   }
 
   const hasExplicitDecimal = value.includes(".") || value.includes(decimalSeparator);
+  const maximumFractionDigits = currencyFractionDigits(currency);
 
   try {
     const formatter = getCachedFormatter(locale, {
       currency,
-      minimumFractionDigits: fracValue ? fracValue.length : 0,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: Math.min(fracValue.length, maximumFractionDigits),
+      maximumFractionDigits,
     });
     const result = formatter.format(num);
 
@@ -819,11 +827,15 @@ function MaskInput(props: MaskInputProps) {
 
   const displayValue = React.useMemo(() => {
     if (withoutMask || !maskPattern || !value) return value ?? "";
-    const unmasked = getUnmaskedValue({
-      value,
-      transform: maskPattern.transform,
-      ...transformOpts,
-    });
+    // An amount can hold a fraction its currency does not show. Masking it directly rounds it, as other views do.
+    const isPlainAmount = mask === "currency" && REGEX_CACHE.currencyValidation.test(value);
+    const unmasked = isPlainAmount
+      ? value
+      : getUnmaskedValue({
+          value,
+          transform: maskPattern.transform,
+          ...transformOpts,
+        });
     return applyMask({
       value: unmasked,
       pattern: maskPattern.pattern,
@@ -843,14 +855,16 @@ function MaskInput(props: MaskInputProps) {
     if (inputMode) return inputMode;
     if (!maskPattern) return;
 
-    if (mask === "currency" || mask === "percentage" || mask === "ipv4") {
+    if (mask === "currency") return currencyFractionDigits(currency) === 0 ? "numeric" : "decimal";
+
+    if (mask === "percentage" || mask === "ipv4") {
       return "decimal";
     }
 
     if (mask !== undefined && !(mask instanceof Object) && NUMERIC_MASK_PATTERNS.test(mask)) {
       return "numeric";
     }
-  }, [maskPattern, mask, inputMode]);
+  }, [maskPattern, mask, inputMode, currency]);
 
   const shouldValidate = React.useCallback(
     (trigger: "change" | "blur") => {
