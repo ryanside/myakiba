@@ -1,4 +1,4 @@
-import { loadFont } from "@/lib/load-font";
+import { loadFont, loadLetters } from "@/lib/load-font";
 
 let loading: Promise<void> | undefined;
 
@@ -14,9 +14,15 @@ const drop = (selector: string) => {
   for (const element of document.querySelectorAll(selector)) element.remove();
 };
 
-/** The small fonts of the homepage's file stay in place until these are there. */
+/**
+ * The small fonts of the homepage's file stay in place until these are there. The marks of the dashboard's
+ * greeting have a file of their own, and Chrome leaves out every text of the same weight while it loads.
+ */
 async function loadFullFonts() {
-  await Promise.all([loadFont('1em "Inter Variable"'), loadFont('1em "Orbitron Variable"')]);
+  await Promise.all([
+    loadLetters('1em "Inter Variable"', "a˃ᵕ"),
+    loadFont('1em "Orbitron Variable"'),
+  ]);
   document.documentElement.dataset.fullFonts = "";
   drop("style[data-first-letters]");
 }
