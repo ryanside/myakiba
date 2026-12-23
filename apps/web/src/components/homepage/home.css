@@ -5,7 +5,7 @@
   --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
   --home-cabinet: #fff;
   --home-hair: oklch(0.8 0.004 286);
-  --home-sticker-line: oklch(0.72 0.004 286);
+  --home-sticker-line: oklch(0.55 0.004 286);
 }
 
 .dark .home-page {
@@ -281,8 +281,8 @@
     stroke-width: 7px;
     stroke-linejoin: round;
     paint-order: stroke;
-    filter: drop-shadow(0.6px 0.6px 0 var(--home-sticker-line))
-      drop-shadow(-0.6px -0.6px 0 var(--home-sticker-line));
+    filter: drop-shadow(0 0 0.5px var(--home-sticker-line))
+      drop-shadow(0 0 0.5px var(--home-sticker-line));
   }
 
   &:hover {
