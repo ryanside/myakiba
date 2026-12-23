@@ -19,9 +19,9 @@
   }
 }
 
-@keyframes home-enter-fill {
+@keyframes home-enter-uncover {
   from {
-    opacity: 0;
+    opacity: 1;
   }
 }
 
@@ -70,7 +70,7 @@
   }
 
   :root[data-enter="panel"]:not([data-reduce-motion]) .home-cabinet-cube {
-    animation: home-enter-open 460ms var(--ease-out) calc(560ms + var(--turn)) backwards;
+    animation: home-enter-open 460ms var(--ease-out) calc(300ms + var(--turn)) backwards;
   }
 
   :root[data-enter="panel"]:not([data-reduce-motion]) .home-cabinet-stand {
@@ -84,8 +84,14 @@
       animation: home-enter-turn 1000ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
 
-    & :is(.home-cabinet-front, .home-cabinet-side) {
-      animation: home-enter-fill 360ms linear 480ms backwards;
+    /* In the page's own colour, so the dashboard is never seen through a shelf that is only lines. */
+    & :is(.home-cabinet-front, .home-cabinet-side)::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      background: var(--background);
+      opacity: 0;
+      animation: home-enter-uncover 360ms linear 480ms backwards;
     }
 
     & .home-cabinet-lines {
