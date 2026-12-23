@@ -36,12 +36,13 @@ async function firstFont(family: string, file: string, weights: string, range = 
 /**
  * What only the markup that waits for the scripts needs. The small fonts stay until the full ones, which take
  * over letter for letter. A browser paints a page that is still arriving, so what stands beside or under a
- * part that has not come waits for it. The headline is as tall as add-sentence.tsx makes it, which is its two
+ * part that has not come waits for it. Firefox and Safari would take a reader who has scrolled somewhere else
+ * as React replaces the markup, so the page keeps no anchor until then. The headline is as tall as add-sentence.tsx makes it, which is its two
  * lines in whole pixels.
  */
 const FIRST_VIEW = `
 @font-face{font-family:"Inter First";font-weight:400 600;src:local("Helvetica"),local("Segoe UI"),local("Roboto");unicode-range:U+1D55}
-html[data-first-view]:not([data-full-fonts]){--font-sans:"Inter First",ui-sans-serif,system-ui,sans-serif;--font-orbitron:"Orbitron First",ui-sans-serif,sans-serif}
+html[data-first-view]:not([data-full-fonts]){overflow-anchor:none;--font-sans:"Inter First",ui-sans-serif,system-ui,sans-serif;--font-orbitron:"Orbitron First",ui-sans-serif,sans-serif}
 html[data-first-view=Chrome] [data-for]:not([data-for=Chrome]),html[data-first-view=Firefox] [data-for]:not([data-for=Firefox]),html:not([data-first-view=Chrome],[data-first-view=Firefox]) [data-for]:not([data-for=other]){display:none}
 @media (width<768px){.home-hero-wall>div:not([class]){aspect-ratio:1.36;max-width:32rem;margin-inline:auto;background:var(--home-shelf) center/100% 100% no-repeat}}
 @media (768px<=width<1024px){.home-hero-wall>div:not([class]){height:20rem;background:var(--home-strip) calc(var(--home-gutter) - 20rem*.15/2.56) 0/calc(20rem*8.28/2.56) 20rem no-repeat}}
