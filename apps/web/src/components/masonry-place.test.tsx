@@ -34,6 +34,7 @@ const read = rootedRead("orders", {
 });
 const loads = new EventTarget();
 let isLoaded = true;
+let galleryWidth = GALLERY_WIDTH;
 let resizeObserver: ReturnType<typeof stubResizeObserver>;
 let stubs: { mockRestore: () => void }[] = [];
 
@@ -50,10 +51,11 @@ const scrollWindowTo = (y: number) => {
 
 beforeEach(() => {
   isLoaded = true;
+  galleryWidth = GALLERY_WIDTH;
   resizeObserver = stubResizeObserver({ namesElements: true });
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
     configurable: true,
-    value: GALLERY_WIDTH,
+    get: () => galleryWidth,
   });
   stubs = [
     spyOn(window, "scrollTo").mockImplementation((place?: ScrollToOptions | number) => {
@@ -202,3 +204,14 @@ test.each(["wheel", "touchstart", "pointerdown", "keydown"])(
     expect(window.scrollY).toBe(120);
   },
 );
+
+test("a masonry gallery that shows before its stylesheet applies comes back to the same tile after", async () => {
+  const history = await openAt(5000);
+  const before = tileAtTop();
+  await reload(history);
+  galleryWidth = GALLERY_WIDTH * 2;
+  await finishLoading();
+  galleryWidth = GALLERY_WIDTH;
+  await settle();
+  expect(tileAtTop()).toEqual(before);
+});

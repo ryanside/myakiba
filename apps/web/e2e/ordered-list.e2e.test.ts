@@ -693,7 +693,7 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  test.each(["table", "masonry"])(
+  test.each(["table", "grid", "gallery", "masonry"])(
     "a reload of the %s view whose stylesheet comes after the list shows the same row",
     async (view) => {
       const landings = await Promise.all(
