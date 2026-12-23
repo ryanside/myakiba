@@ -34,6 +34,11 @@ const LOADED_ITEMS = [
   { id: "co-bravo-1", orderId: BRAVO.orderId, title: "Bravo Rin" },
 ];
 
+const ALPHA_ITEMS = [
+  { id: "co-alpha-1", itemTitle: "Miku", price: 300 },
+  { id: "co-alpha-2", itemTitle: "Luka", price: 700 },
+];
+
 const server = {
   orders: [ALPHA, BRAVO, CHARLIE] as ServerOrder[],
   listReads: 0,
@@ -103,9 +108,9 @@ const editServerOrder = (values: EditedOrder) => {
 await mock.module("@/queries/orders", () => ({
   getOrderIds: async (filters: OrderFilters) => {
     server.listReads++;
-    await server.heldReads;
     const matching = server.orders.filter((order) => order.title.includes(filters.search ?? ""));
     const totals = { totalCount: matching.length, totalSpent: 0, activeOrders: 0, unpaidCosts: 0 };
+    await server.heldReads;
     return Result.ok({
       ids: matching.map((order) => order.orderId),
       head: matching.map(listRow),
@@ -114,13 +119,14 @@ await mock.module("@/queries/orders", () => ({
   },
   getOrderRows: async (ids: readonly string[]) => {
     server.rowReads.push([...ids]);
+    const rows = server.orders.filter((order) => ids.includes(order.orderId)).map(listRow);
     await server.heldReads;
-    return Result.ok(server.orders.filter((order) => ids.includes(order.orderId)).map(listRow));
+    return Result.ok(rows);
   },
   getOrder: async () => {
     throw new Error("no order page in these tests");
   },
-  getOrderItems: async () => Result.ok({ items: [], totalCount: 0 }),
+  getOrderItems: async () => Result.ok({ items: ALPHA_ITEMS, totalCount: ALPHA_ITEMS.length }),
   getOrderItemReleases: async () => Result.ok([]),
   getMergeDraft: async (orderIds: readonly string[]) => {
     server.draftReads++;
@@ -170,7 +176,11 @@ const { toast } = await import("@/components/ui/toast");
 const { useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders");
 const { useRead } = await import("@/data/client");
 const { useRow } = await import("@/data/ordered-list");
-const { orders: orderReads, useWaitingEdits } = await import("@/data/resources/orders");
+const {
+  orderItemsInput,
+  orders: orderReads,
+  useWaitingEdits,
+} = await import("@/data/resources/orders");
 
 const toastAdd = spyOn(toast, "add");
 const toastClose = spyOn(toast, "close");
@@ -189,6 +199,16 @@ afterEach(() => {
 });
 
 type Actions = ReturnType<typeof useOrdersMutations>;
+
+function AlphaItems() {
+  const { row: order } = useRow(orderReads.row, ALPHA.orderId, useWaitingEdits());
+  const items = useRead(orderReads.items, orderItemsInput(ALPHA.orderId)).data?.items ?? [];
+  return (
+    <p aria-label="Alpha's items">
+      {`${order?.itemCount}: ${items.map(({ itemTitle, price }) => `${itemTitle} ${price}`).join(", ")}`}
+    </p>
+  );
+}
 
 function OrderLine({ id, saving }: { readonly id: string; readonly saving: boolean }) {
   const { row: order } = useRow(orderReads.row, id, useWaitingEdits());
@@ -215,6 +235,7 @@ function renderOrdersPage(initialFilters: OrderFilters) {
             <OrderLine key={id} id={id} saving={mutations.isOrderPending(id)} />
           ))}
         </ul>
+        {ids.includes(ALPHA.orderId) && <AlphaItems />}
         <p aria-label="pending items">
           {LOADED_ITEMS.filter((item) => mutations.isCollectionItemPending(item.id, item.orderId))
             .map((item) => item.title)
@@ -361,36 +382,59 @@ describe("an Order write on the orders page", () => {
     await showsAlpha(1000);
   });
 
-  test("a list read that starts while an edit saves leaves the edit in its row", async () => {
+  test("a list read that began before an edit saved leaves the saved edit in its row", async () => {
     const orders = renderOrdersPage({});
     await loaded();
     const editing = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
     await waitFor(() => expect(server.writes).toHaveLength(1));
 
+    const answerOldRead = holdListReads();
     await orders.filterTo({ search: "Alpha" });
-    await waitFor(() => expect(shown()).toEqual({ count: "1", orders: ["Alpha 1200"] }));
-
+    const answerRefetch = holdListReads();
     await answer(0, "finish");
     expect(await editing).toBe("ok");
-    expect(shown().orders).toEqual(["Alpha 1200"]);
+    await answerOldRead();
+    await act(() => Bun.sleep(10));
+    expect(shown().orders).toContain("Alpha 1200");
+
+    await answerRefetch();
+    await waitFor(() => expect(shown()).toEqual({ count: "1", orders: ["Alpha 1200"] }));
   });
 
-  test("an Order Item write that fails leaves the fee saved meanwhile in the row", async () => {
+  test("two deletes that fail put both Orders back where they were", async () => {
     const orders = renderOrdersPage({});
     await loaded();
-    const deleting = orders.act((actions) => actions.handleDeleteItem(ALPHA.orderId, "co-alpha-1"));
-    await waitFor(() => expect(server.writes).toHaveLength(1));
-    const editing = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
+    const first = orders.act((actions) => actions.handleDeleteOrders(new Set([ALPHA.orderId])));
+    await waitFor(() => expect(shown().orders).toEqual(["Bravo 500", "Charlie 200"]));
+    const second = orders.act((actions) => actions.handleDeleteOrders(new Set([BRAVO.orderId])));
+    await waitFor(() => expect(shown()).toEqual({ count: "1", orders: ["Charlie 200"] }));
+
+    const releaseReads = holdListReads();
+    await answer(0, "fail");
+    await waitFor(() =>
+      expect(shown()).toEqual({ count: "2", orders: ["Alpha 1000", "Charlie 200"] }),
+    );
+    await answer(1, "fail");
+    await loaded();
+    await releaseReads();
+    expect([await first, await second]).toEqual(["error", "error"]);
+  });
+
+  test("a delete that fails leaves out an Order that another delete removed meanwhile", async () => {
+    const orders = renderOrdersPage({});
+    await loaded();
+    const failing = orders.act((actions) => actions.handleDeleteOrders(new Set([ALPHA.orderId])));
+    await waitFor(() => expect(shown().orders).toEqual(["Bravo 500", "Charlie 200"]));
+    const saving = orders.act((actions) => actions.handleDeleteOrders(new Set([BRAVO.orderId])));
+    await waitFor(() => expect(shown().orders).toEqual(["Charlie 200"]));
+
     const releaseReads = holdListReads();
     await answer(1, "finish");
-    expect(await editing).toBe("ok");
-
     await answer(0, "fail");
     await act(() => Bun.sleep(10));
-    expect(shown().orders).toEqual(["Alpha 1200", "Bravo 500", "Charlie 200"]);
+    expect(shown()).toEqual({ count: "2", orders: ["Alpha 1000", "Charlie 200"] });
     await releaseReads();
-    expect(await deleting).toBe("error");
-    expect(shown().orders).toEqual(["Alpha 1200", "Bravo 500", "Charlie 200"]);
+    expect([await failing, await saving]).toEqual(["error", "ok"]);
   });
 
   test("an edit that fails while a delete of the same Order is saving shows the Order until the delete lands", async () => {
@@ -659,5 +703,89 @@ describe("a failed Order write after the filter changes", () => {
 
     await releaseReads();
     expect(await deleting).toBe("error");
+  });
+});
+
+describe.each<[string, (actions: Actions) => Saving, string, string]>([
+  [
+    "a removal",
+    (actions) => actions.handleDeleteItem(ALPHA.orderId, "co-alpha-1"),
+    "Alpha 700",
+    "1: Luka 700",
+  ],
+  [
+    "a price edit",
+    (actions) => actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-1", price: 350 }),
+    "Alpha 1050",
+    "2: Miku 350, Luka 700",
+  ],
+])("%s of an Order Item that fails", (_write, write, alpha, items) => {
+  const alphaItems = () => screen.getByLabelText("Alpha's items").textContent;
+  const UNCHANGED = "2: Miku 300, Luka 700";
+
+  /** Starts the write, and waits until the page shows it. */
+  async function start() {
+    const orders = renderOrdersPage({});
+    await loaded();
+    await waitFor(() => expect(alphaItems()).toBe(UNCHANGED));
+    const writing = orders.act(write);
+    await waitFor(() =>
+      expect({ alpha: shown().orders[0], items: alphaItems() }).toEqual({ alpha, items }),
+    );
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+    return { orders, writing };
+  }
+
+  /** Fails the write, and expects the Order's own total before and after the reads answer. */
+  async function failAndExpect(writing: Promise<string>, total: string) {
+    const releaseReads = holdListReads();
+    await answer(0, "fail");
+    await act(() => Bun.sleep(10));
+    expect({ alpha: shown().orders[0], items: alphaItems() }).toEqual({
+      alpha: total,
+      items: UNCHANGED,
+    });
+    await releaseReads();
+    expect(await writing).toBe("error");
+    expect(shown().orders[0]).toBe(total);
+  }
+
+  test("puts back the item, the count and the total", async () => {
+    const { writing } = await start();
+    await failAndExpect(writing, "Alpha 1000");
+  });
+
+  test("keeps a fee saved meanwhile, before the Order is read again", async () => {
+    const { orders, writing } = await start();
+    const releaseReads = holdListReads();
+    const fee = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
+    await answer(1, "finish");
+    expect(await fee).toBe("ok");
+    await waitFor(() => expect(alphaItems()).toContain("Miku 300"));
+
+    await answer(0, "fail");
+    await act(() => Bun.sleep(10));
+    expect(shown().orders[0]).toBe("Alpha 1200");
+    await releaseReads();
+    expect(await writing).toBe("error");
+    expect(shown().orders[0]).toBe("Alpha 1200");
+  });
+
+  test("keeps a fee saved meanwhile, once the Order is read again", async () => {
+    const { orders, writing } = await start();
+    const fee = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
+    await answer(1, "finish");
+    expect(await fee).toBe("ok");
+    await waitFor(() => expect(shown().orders[0]).toBe("Alpha 1200"));
+
+    await failAndExpect(writing, "Alpha 1200");
+  });
+
+  test("leaves the total of a list filtered meanwhile as the server sent it", async () => {
+    const { orders, writing } = await start();
+    await orders.filterTo({ search: "Alpha" });
+    await waitFor(() => expect(shown()).toEqual({ count: "1", orders: ["Alpha 1000"] }));
+
+    await failAndExpect(writing, "Alpha 1000");
   });
 });

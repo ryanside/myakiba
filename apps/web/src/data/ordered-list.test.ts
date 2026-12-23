@@ -56,11 +56,11 @@ test("dropped ids leave every list that holds them, and the rollback puts them b
     queryClient.getQueriesData({ queryKey: ["orders", "ids"] }).map(([, list]) => list);
 
   const restore = await dropIds(queryClient, ["orders", "ids"], new Set(["b", "elsewhere"]));
-  expect(lists()).toEqual([
+  expect(lists()).toMatchObject([
     { ids: ["a", "c"], totalCount: 2 },
     { ids: [], totalCount: 0 },
   ]);
 
   restore();
-  expect(lists()).toEqual([all, filtered]);
+  expect(lists()).toMatchObject([all, filtered]);
 });

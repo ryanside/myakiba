@@ -300,6 +300,20 @@ describe("each orders route answers as before", () => {
     },
   );
 
+  test("ids stops at 20,000 and still counts every match in its totals", async () => {
+    await db.execute(
+      `INSERT INTO "order" (id, user_id, title, shipping_fee)
+       SELECT 'many-' || n, '${userId}', 'Many ' || lpad(n::text, 5, '0'), 1
+       FROM generate_series(1, 20003) AS n`,
+    );
+    const { body } = (await call("GET", "/ids?search=Many&sort=title&order=asc")) as {
+      readonly body: OrderedOrders;
+    };
+    expect(body.ids).toHaveLength(20_000);
+    expect([body.ids[0], body.ids.at(-1)]).toEqual(["many-1", "many-20000"]);
+    expect(body).toMatchObject({ totalCount: 20_003, activeOrders: 20_003, unpaidCosts: 20_003 });
+  });
+
   test("a fill and a delete each take 5,000 Orders", async () => {
     const orderIds = Array.from({ length: 5000 }, (_, i) => `many-${i}`);
     await db.insert(order).values(orderIds.map((id) => ({ id, userId, title: id })));
