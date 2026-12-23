@@ -115,6 +115,13 @@
   transform: translateX(var(--rest-start));
 }
 
+/* It crosses the shelf's edge on the way, so it is solid before it gets there. */
+.home-nav[data-look="side"][data-island][data-ready] .home-nav-bar::before {
+  transition:
+    opacity 90ms linear,
+    transform 520ms cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+
 /* The second group stands on the shelf until it joins, so it brings its own piece of the island. */
 .home-nav[data-look="join"] .home-nav-end::before {
   content: "";
