@@ -51,36 +51,34 @@ function confirmMove(
  * A move of rows in a list the collector arranges. Its queue sends moves in the order made and is
  * the only place an unsaved one lives, so a move that fails leaves the rows where they were.
  */
-export function manualOrderCommand<const F extends WritableFamily>({
+export function manualOrderCommand<
+  const F extends WritableFamily,
+  Move extends PositionOrderInput = PositionOrderInput,
+>({
   queue,
-  family,
+  families,
   lists,
   arranged,
-  alsoShownIn = [],
   persist,
   failureTitle,
 }: {
   readonly queue: string;
-  readonly family: F;
-  /** The key every list of these rows starts with. Some show Manual Order under a filter. */
-  readonly lists: RefetchKey<F>["queryKey"];
+  readonly families: readonly [F, ...F[]];
+  /** What the key of every list of these rows starts with. Some show Manual Order under a filter. */
+  readonly lists: (move: Move) => readonly RefetchKey<F>["queryKey"][];
   /** The key of the list that rows are moved in. */
-  readonly arranged: readonly unknown[];
-  /** The keys of the other reads that show these rows in Manual Order. */
-  readonly alsoShownIn?: readonly (readonly unknown[])[];
-  readonly persist: (move: PositionOrderInput) => Promise<Result<unknown, ApiFailure>>;
+  readonly arranged: (move: Move) => readonly unknown[];
+  readonly persist: (move: Move) => Promise<Result<unknown, ApiFailure>>;
   readonly failureTitle: string;
 }) {
-  return defineCommand<PositionOrderInput, unknown, ApiFailure, F>({
+  return defineCommand<Move, unknown, ApiFailure, F>({
     queue,
-    invalidates: [family],
+    invalidates: families,
     refetchBy: "caller",
     persist,
-    saved: async (queryClient, move) => confirmMove(queryClient, arranged, move),
-    settled: (queryClient) => {
-      for (const queryKey of [lists, ...alsoShownIn]) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
+    saved: async (queryClient, move) => confirmMove(queryClient, arranged(move), move),
+    settled: (queryClient, move) => {
+      for (const queryKey of lists(move)) void queryClient.invalidateQueries({ queryKey });
     },
     // A drag shows where the row went. A move to an end takes it out of sight.
     successTitle: ({ anchorId, placement }) => {

@@ -1,6 +1,5 @@
 import { and, asc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
@@ -9,11 +8,13 @@ import type {
   CascadeOptions,
   NewOrder,
   OrderEdit,
+  OrderItemIdsQuery,
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
 import type { FillOrdersBody } from "@myakiba/contracts/orders/fill";
-import type { Order, OrderedOrders } from "@myakiba/contracts/orders/types";
-import { MAX_ORDERED_IDS, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
+import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
+import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
+import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
@@ -24,6 +25,7 @@ import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { reachedDates } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
+import type { Viewer } from "@/domain/viewer";
 import { OrderItemNotFound } from "./errors/order-item-not-found";
 import { OrderItemsNotFound } from "./errors/order-items-not-found";
 import { OrderNotFound } from "./errors/order-not-found";
@@ -31,6 +33,15 @@ import { SomeOrderItemsNotFound } from "./errors/some-order-items-not-found";
 import { SomeOrdersNotFound } from "./errors/some-orders-not-found";
 import type { OrdersQuery } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
+import {
+  asOrderedList,
+  EVERY_MATCH,
+  HEAD,
+  inIdOrder,
+  jsonRow,
+  rowsOf,
+  utcInstant,
+} from "@/lib/ordered-list";
 import { orderDraft } from "./order-draft";
 import {
   itemIsPaid,
@@ -85,11 +96,8 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   );
 }
 
-const utcInstant = (column: AnyPgColumn) =>
-  sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
-
-/** An `Order` as the API sends it, so a statement can also build it as JSON. */
-const orderFields = {
+/** An `Order` as the API sends it. */
+const orderRow = jsonRow(order.id, {
   orderId: order.id,
   title: order.title,
   shop: order.shop,
@@ -112,25 +120,76 @@ const orderFields = {
   images: sql<string[]>`(${orderPreviewImagesSql})[1:4]`,
   createdAt: utcInstant(order.createdAt),
   updatedAt: utcInstant(order.updatedAt),
-};
+});
 
-const orderJson = sql<Order | null>`json_build_object(${sql.join(
-  Object.entries(orderFields).map(([name, field]) => sql`${sql.raw(`'${name}'`)}, ${field}`),
-  sql`, `,
-)})`;
+/** An `OrderItem` as the API sends it. */
+const orderItemRow = jsonRow(collection.id, {
+  id: collection.id,
+  orderId: collection.orderId,
+  itemId: item.id,
+  itemExternalId: item.externalId,
+  releaseId: collection.releaseId,
+  status: collection.status,
+  itemTitle: item.title,
+  itemImage: itemImageSql(),
+  itemCategory: item.category,
+  price: collection.price,
+  count: collection.count,
+  shop: collection.shop,
+  score: sql<string>`${collection.score}::text`,
+  orderDate: collection.orderDate,
+  paymentDate: collection.paymentDate,
+  shippingDate: collection.shippingDate,
+  collectionDate: collection.collectionDate,
+  shippingMethod: collection.shippingMethod,
+  releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
+  releaseType: item_release.type,
+  releasePrice: item_release.price,
+  releaseCurrency: item_release.priceCurrency,
+  releaseBarcode: item_release.barcode,
+  condition: collection.condition,
+  tags: collection.tags,
+  notes: collection.notes,
+});
+
+const orderItemSortBy = {
+  title: item.title,
+  orderDate: collection.orderDate,
+  releaseDate: item_release.date,
+  count: collection.count,
+  price: collection.price,
+  status: collection.status,
+  createdAt: collection.createdAt,
+  manual: collection.orderRank,
+};
+const orderItemTiebreak = [collection.createdAt, collection.id] as const;
 
 /** The user's Orders with these ids, in the ids' order. An id that is not theirs is left out. */
-async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]): Promise<Order[]> {
+async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   if (ids.length === 0) return [];
   const found = await tx
-    .select(orderFields)
+    .select(orderRow)
     .from(order)
     .leftJoin(collection, eq(order.id, collection.orderId))
     .where(and(eq(order.userId, userId), inArray(order.id, ids)))
     .groupBy(order.id);
-  const byId = new Map(found.map((row): [string, Order] => [row.orderId, row]));
-  return ids.flatMap((id) => byId.get(id) ?? []);
+  return inIdOrder(ids, found);
 }
+
+/** An Order's items, joined to what an `OrderItem` shows of the Item and its selected release. */
+const orderItemRows = (
+  { tx, viewer }: { readonly tx: ReadTx; readonly viewer: Viewer },
+  orderId: string,
+  fields: typeof orderItemRow,
+  among?: SQL,
+) =>
+  tx
+    .select(fields)
+    .from(collection)
+    .innerJoin(item, eq(collection.itemId, item.id))
+    .leftJoin(item_release, eq(collection.releaseId, item_release.id))
+    .where(and(eq(collection.userId, viewer.userId), eq(collection.orderId, orderId), among))
+    .$dynamic();
 
 const statusLast = (a: string, b: string) => Number(a === "status") - Number(b === "status");
 
@@ -284,8 +343,7 @@ export const Orders = {
     { action: "orders.ids", failure: "Failed to get orders" },
     async (scope, input: OrdersQuery) => {
       const userId = scope.viewer.userId;
-      const select = { id: order.id, head: orderJson };
-      const rows = (fields: typeof select) =>
+      const rows = (fields: typeof orderRow) =>
         scope.tx
           .select(fields)
           .from(order)
@@ -303,12 +361,12 @@ export const Orders = {
           )
           .$dynamic();
 
-      const { items, ...totals } = await paginate(
+      const page = await paginate(
         scope,
-        { sort: input.sort, order: directionOf(input), limit: MAX_ORDERED_IDS, offset: 0 },
+        { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
-          select,
-          first: { count: ORDERED_HEAD_ROWS, fields: ["head"] },
+          select: orderRow,
+          first: HEAD,
           rows,
           sortBy: {
             manual: order.manualRank,
@@ -340,10 +398,8 @@ export const Orders = {
         },
       );
 
-      const ids = items.map(({ id }) => id);
-      const head = items.flatMap((row) => row.head ?? []);
-      scope.log.set({ orders: { resultCount: ids.length } });
-      const ordered: OrderedOrders = { ids, head, ...totals };
+      const ordered: OrderedOrders = asOrderedList(page);
+      scope.log.set({ orders: { resultCount: ordered.ids.length } });
       return Result.ok(ordered);
     },
   ),
@@ -367,63 +423,54 @@ export const Orders = {
     { action: "orders.items", failure: "Failed to get order items" },
     async (scope, input: OrderItemsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const select = {
-        id: collection.id,
-        orderId: collection.orderId,
-        itemId: item.id,
-        itemExternalId: item.externalId,
-        releaseId: collection.releaseId,
-        status: collection.status,
-        itemTitle: item.title,
-        itemImage: itemImageSql().as("item_image"),
-        itemCategory: item.category,
-        price: collection.price,
-        count: collection.count,
-        shop: collection.shop,
-        score: sql<string>`${collection.score}::text`,
-        orderDate: collection.orderDate,
-        paymentDate: collection.paymentDate,
-        shippingDate: collection.shippingDate,
-        collectionDate: collection.collectionDate,
-        shippingMethod: collection.shippingMethod,
-        releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
-        releaseType: item_release.type,
-        releasePrice: item_release.price,
-        releaseCurrency: item_release.priceCurrency,
-        releaseBarcode: item_release.barcode,
-        condition: collection.condition,
-        tags: collection.tags,
-        notes: collection.notes,
-      };
-      const rows = (fields: typeof select) =>
-        scope.tx
-          .select(fields)
-          .from(collection)
-          .innerJoin(item, eq(collection.itemId, item.id))
-          .leftJoin(item_release, eq(collection.releaseId, item_release.id))
-          .where(
-            and(eq(collection.userId, scope.viewer.userId), eq(collection.orderId, input.orderId)),
-          )
-          .$dynamic();
-
-      const request = { ...input, order: directionOf(input) };
-      const items = await paginate(scope, request, {
-        select,
-        rows,
-        sortBy: {
-          manual: collection.orderRank,
-          title: item.title,
-          orderDate: collection.orderDate,
-          releaseDate: item_release.date,
-          count: collection.count,
-          price: collection.price,
-          status: collection.status,
-          createdAt: collection.createdAt,
+      const { items, totalCount } = await paginate(
+        scope,
+        { ...input, order: directionOf(input) },
+        {
+          select: orderItemRow,
+          rows: (fields) => orderItemRows(scope, input.orderId, fields),
+          sortBy: orderItemSortBy,
+          tiebreak: orderItemTiebreak,
         },
-        tiebreak: [collection.createdAt, collection.id],
-      });
-      scope.log.set({ orders: { itemCount: items.items.length } });
-      return Result.ok(items);
+      );
+      scope.log.set({ orders: { itemCount: items.length } });
+      const page: Page<OrderItem> = { items: rowsOf(items), totalCount };
+      return Result.ok(page);
+    },
+  ),
+
+  itemIds: query(
+    { action: "orders.item_ids", failure: "Failed to get order items" },
+    async (scope, { orderId, ...sorting }: OrderItemIdsQuery & { readonly orderId: string }) => {
+      scope.log.set({ order: { id: orderId } });
+      const page = await paginate(
+        scope,
+        { sort: sorting.sort, order: directionOf(sorting), ...EVERY_MATCH },
+        {
+          select: orderItemRow,
+          first: HEAD,
+          rows: (fields) => orderItemRows(scope, orderId, fields),
+          sortBy: orderItemSortBy,
+          tiebreak: orderItemTiebreak,
+        },
+      );
+      const ordered: OrderedList<OrderItem> = asOrderedList(page);
+      scope.log.set({ orders: { itemCount: ordered.ids.length } });
+      return Result.ok(ordered);
+    },
+  ),
+
+  itemRows: query(
+    { action: "orders.item_rows", failure: "Failed to get order items" },
+    async (scope, input: { readonly orderId: string; readonly ids: readonly string[] }) => {
+      scope.log.set({ order: { id: input.orderId } });
+      const found = await orderItemRows(
+        scope,
+        input.orderId,
+        orderItemRow,
+        inArray(collection.id, input.ids),
+      );
+      return Result.ok(inIdOrder(input.ids, found));
     },
   ),
 

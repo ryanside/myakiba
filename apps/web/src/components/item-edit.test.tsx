@@ -14,8 +14,9 @@ import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
+import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
-import { answerOrders } from "../../test/orders-list";
+import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -100,7 +101,8 @@ function fakeServer() {
   };
 
   stubFetch(async (request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     if (request.method === "PUT") {
       const body = (await request.json()) as Body;
       return new Promise<Response>((resolve) => {
@@ -121,7 +123,8 @@ function fakeServer() {
     if (path.includes("/lists/targets")) return Response.json({ lists: [] });
     if (path.endsWith("/item-releases")) return Response.json([]);
     if (path === "/api/orders/ids" || path === "/api/orders/rows")
-      return answerOrders(new URL(request.url), [order]);
+      return answerOrders(url, [order]);
+    if (readsOrderItems(url)) return answerOrderItems(url, [item]);
     if (path === "/api/orders/od-alpha") return Response.json(order);
     if (path === "/api/item/1006") {
       return Response.json({
@@ -139,8 +142,7 @@ function fakeServer() {
     }
     if (path === "/api/item/1006/orders") return Response.json({ orders: [] });
     if (path === "/api/item/1006/collection") return Response.json({ collection: [item] });
-    const totals = { totalCount: 1, totalValue: 1000, paidItemCount: 1, totalItemsThisMonth: 0 };
-    return Response.json({ items: [item], ...totals });
+    return answerCollection(url, [item]);
   });
 
   const write = async (index: number) => {
@@ -158,7 +160,7 @@ function fakeServer() {
 
 async function open(url: string) {
   localStorage.setItem("collection:viewMode", JSON.stringify("table"));
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
   await renderAppRoute(url, PAGES, queryClient);
   const user = userEvent.setup({ delay: null });
   if (url === ORDERS) await user.click(await screen.findByRole("button", { name: "Expand row" }));

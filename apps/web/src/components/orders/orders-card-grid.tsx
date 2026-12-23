@@ -1,6 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
-import type { MoveToEnd } from "@/components/arranged-rows";
 import { OrderControls } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
 import {
@@ -31,8 +30,6 @@ export type OrderTileHandlers = {
   readonly onToggleSelection: (orderId: string) => void;
   readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
-  /** Given while the Orders can be dragged. */
-  readonly onMoveToEnd?: MoveToEnd | undefined;
   readonly currency: Currency;
 };
 
@@ -115,7 +112,6 @@ function OrderCard({
   onToggleSelection,
   onEditOrder,
   onDeleteOrders,
-  onMoveToEnd,
   currency,
   locale,
 }: OrderTileHandlers & {
@@ -141,7 +137,6 @@ function OrderCard({
         onEditOrder={onEditOrder}
         onDeleteOrders={onDeleteOrders}
         onToggleSelection={() => onToggleSelection(order.orderId)}
-        onMoveToEnd={onMoveToEnd}
         currency={currency}
       />
 

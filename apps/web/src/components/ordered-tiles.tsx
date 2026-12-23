@@ -5,6 +5,7 @@ import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { DropIndicator } from "@/components/media-tile";
 import type { DropGeometry } from "@/components/media-tile";
 import { useReadAhead, useRow } from "@/data/ordered-list";
+import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
@@ -13,11 +14,11 @@ import { cn } from "@/lib/utils";
 /** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. A taller block mounts too many tiles in one frame. */
 const MASONRY_COLUMN = 3;
 
-type OrderedTilesProps<Row> = {
+type OrderedTilesProps<F extends WritableFamily, Row> = {
   /** Every tile's id, in order. */
   readonly ids: readonly string[];
-  readonly read: RowRead<Row>;
-  readonly showRow: ShowRow<Row>;
+  readonly read: RowRead<F, Row>;
+  readonly showRow?: ShowRow<Row>;
   readonly heights: RowHeights;
   readonly tileWidth: number;
   /** Pixels between tiles. */
@@ -49,7 +50,7 @@ function heightOfLine(rule: HTMLElement): number {
  * one parent, with an empty rule across it below each line, so a tile that an edit moves to
  * another line keeps its element, with the focus and any open sheet.
  */
-export function OrderedTiles<Row>({
+export function OrderedTiles<F extends WritableFamily, Row>({
   ids,
   read,
   showRow,
@@ -62,7 +63,7 @@ export function OrderedTiles<Row>({
   dropLine,
   skeleton,
   failure,
-}: OrderedTilesProps<Row>): React.JSX.Element {
+}: OrderedTilesProps<F, Row>): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
   const width = useWidth(gridRef, heights);
   const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
@@ -188,12 +189,12 @@ function useWidth(gridRef: RefObject<HTMLDivElement | null>, heights: RowHeights
   return width;
 }
 
-type OrderedTileProps<Row> = Pick<
-  OrderedTilesProps<Row>,
+type OrderedTileProps<F extends WritableFamily, Row> = Pick<
+  OrderedTilesProps<F, Row>,
   "read" | "showRow" | "renderTile" | "skeleton" | "failure"
 > & { readonly id: string; readonly painted: RefObject<boolean> };
 
-function Tile<Row>({
+function Tile<F extends WritableFamily, Row>({
   id,
   read,
   showRow,
@@ -201,7 +202,7 @@ function Tile<Row>({
   skeleton,
   failure,
   painted,
-}: OrderedTileProps<Row>): ReactNode {
+}: OrderedTileProps<F, Row>): ReactNode {
   const { row, failed, retry } = useRow(read, id, showRow);
   // Only the tiles of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);

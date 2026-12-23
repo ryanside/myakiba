@@ -112,7 +112,6 @@ function OrderGalleryTile({
   onToggleSelection,
   onEditOrder,
   onDeleteOrders,
-  onMoveToEnd,
   currency,
 }: OrderTileHandlers & {
   readonly order: Order;
@@ -141,7 +140,6 @@ function OrderGalleryTile({
         onEditOrder={onEditOrder}
         onDeleteOrders={onDeleteOrders}
         onToggleSelection={() => onToggleSelection(order.orderId)}
-        onMoveToEnd={onMoveToEnd}
         currency={currency}
       />
 

@@ -27,12 +27,11 @@ import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
 import { MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+import { capPassed, countOf, filteredOutText } from "@/lib/list-text";
 import { cn } from "@/lib/utils";
 
 const OWNED_ITEMS_DELETE_HINT =
   'Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.';
-
-const showsCap = (max: number): string => ` (max ${max.toLocaleString("en-US")})`;
 
 export function OrdersActionBar({
   selectedOrderIds,
@@ -88,17 +87,13 @@ export function OrdersActionBar({
   const selectedItemCount = selectedItems.collectionIds.size;
   const selectionParts: string[] = [];
   if (selectedOrderIds.size > 0) {
-    selectionParts.push(
-      `${selectedOrderIds.size.toLocaleString("en-US")} ${selectedOrderIds.size === 1 ? "order" : "orders"}`,
-    );
+    selectionParts.push(countOf(selectedOrderIds.size, "order"));
   }
   if (selectedItemCount > 0) {
-    selectionParts.push(`${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}`);
+    selectionParts.push(countOf(selectedItemCount, "item"));
   }
-  const overWriteCap = selectedOrderIds.size > WRITE_LIMITS.ids;
-  const writeCap = overWriteCap ? showsCap(WRITE_LIMITS.ids) : "";
-  const overListCap = selectedOrderIds.size > MAX_LIST_BATCH_SIZE;
-  const listCap = overListCap ? showsCap(MAX_LIST_BATCH_SIZE) : "";
+  const writeCap = capPassed(selectedOrderIds.size, WRITE_LIMITS.ids);
+  const listCap = capPassed(selectedOrderIds.size, MAX_LIST_BATCH_SIZE);
   const listTargets = Array.from(selectedOrderIds, (id) => ({ type: "order" as const, id }));
 
   return (
@@ -110,20 +105,19 @@ export function OrdersActionBar({
     >
       <ActionBarSelection className="border-none">
         {selectionParts.join(", ")} selected
-        {filteredOutOrderCount > 0 &&
-          ` · ${filteredOutOrderCount.toLocaleString("en-US")} ${selectedItemCount > 0 ? "orders " : ""}filtered out`}
+        {filteredOutText(filteredOutOrderCount, selectedItemCount > 0 ? "orders " : "")}
       </ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>
         <OrderForm
           renderTrigger={
             <ActionBarItem
-              disabled={selectedOrderIds.size < 2 || overWriteCap || isMerging}
+              disabled={selectedOrderIds.size < 2 || writeCap !== "" || isMerging}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={GitMergeIcon} />
-              <span className={cn(!overWriteCap && "hidden md:block")}>
+              <span className={cn(writeCap === "" && "hidden md:block")}>
                 {isMerging ? "Merging..." : `Merge${writeCap}`}
               </span>
             </ActionBarItem>
@@ -181,12 +175,12 @@ export function OrdersActionBar({
           renderTrigger={
             <ActionBarItem
               aria-label={`Add selected orders to List${listCap}`}
-              disabled={selectedOrderIds.size === 0 || overListCap}
+              disabled={selectedOrderIds.size === 0 || listCap !== ""}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
-              <span className={cn(!overListCap && "hidden md:block")}>
+              <span className={cn(listCap === "" && "hidden md:block")}>
                 Add Orders to List{listCap}
               </span>
             </ActionBarItem>
@@ -195,7 +189,7 @@ export function OrdersActionBar({
         <WriteConfirmDialog
           renderTrigger={
             <ActionBarItem
-              disabled={selectedOrderIds.size === 0 || overWriteCap || isDeletingOrders}
+              disabled={selectedOrderIds.size === 0 || writeCap !== "" || isDeletingOrders}
               onSelect={(event) => event.preventDefault()}
               variant="destructive"
             >
@@ -203,7 +197,7 @@ export function OrdersActionBar({
               <span>{isDeletingOrders ? "Deleting Orders" : `Delete Orders${writeCap}`}</span>
             </ActionBarItem>
           }
-          title={`Delete ${selectedOrderIds.size.toLocaleString("en-US")} ${selectedOrderIds.size === 1 ? "order" : "orders"}?`}
+          title={`Delete ${countOf(selectedOrderIds.size, "order")}?`}
           description={OWNED_ITEMS_DELETE_HINT}
           onConfirm={() => onDeleteOrders(selectedOrderIds)}
         />
@@ -218,7 +212,7 @@ export function OrdersActionBar({
               <span>{isDeletingItems ? "Deleting Items" : "Delete Items"}</span>
             </ActionBarItem>
           }
-          title={`Delete ${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}?`}
+          title={`Delete ${countOf(selectedItemCount, "item")}?`}
           description={OWNED_ITEMS_DELETE_HINT}
           onConfirm={() => onDeleteItems(selectedItems.collectionIds)}
         />

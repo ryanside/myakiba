@@ -10,7 +10,9 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { MoveToEndItems } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import { EmptyValue } from "@/components/cells/empty-value";
@@ -48,6 +50,8 @@ import type { Saving } from "@/data/client";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { RecordLink } from "@/components/record-link";
+
+const DRAG_COLUMN = dragColumn(({ itemTitle }: CollectionItem) => itemTitle);
 
 interface CollectionColumnsParams {
   onEditCollectionItem: (change: CollectionItemChange) => Saving;
@@ -158,6 +162,7 @@ function CollectionActionsCell({
                   Assign order
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={item.id} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
@@ -215,33 +220,8 @@ export function createCollectionColumns({
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
+    DRAG_COLUMN,
     {
       accessorKey: "itemTitle",
       id: "itemTitle",
@@ -262,7 +242,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 280,
+      size: 252,
       meta: {
         headerTitle: "Item",
         skeleton: <Skeleton className="h-6 my-1.5 w-2/3" />,

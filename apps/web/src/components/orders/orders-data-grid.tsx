@@ -13,7 +13,12 @@ import type {
 } from "@tanstack/react-table";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import { useSelection, withoutOrderItems, withSelected } from "@/hooks/use-selection";
+import {
+  useFilteredOutCount,
+  useSelection,
+  withoutOrderItems,
+  withSelected,
+} from "@/hooks/use-selection";
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { OrdersToolbar } from "./orders-toolbar";
@@ -22,7 +27,6 @@ import { OrdersCardGrid } from "./orders-card-grid";
 import { OrdersGalleryGrid } from "./orders-gallery-grid";
 import { createOrdersColumns, OrderItemSelectionContext } from "./orders-columns";
 import { ArrangedRows } from "@/components/arranged-rows";
-import type { MoveToEnd } from "@/components/arranged-rows";
 import { AddLink } from "@/components/add/add-link";
 import { OrderPendingContext } from "./order-pending-context";
 import { GridSizeSlider } from "@/components/ui/grid-size-slider";
@@ -35,6 +39,7 @@ import { useKeptView } from "@/hooks/use-kept-view";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { withNewColumns } from "@/lib/column-order";
 import { dragBlockedBy, isManual } from "@/lib/filters";
+import { countOf, listSummary } from "@/lib/list-text";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
@@ -90,7 +95,7 @@ const newOrdersView = (): OrdersView => ({
   heights: new RowHeights(),
 });
 
-const selectionLabel = (count: number): string => `${count.toLocaleString("en-US")} orders`;
+const selectionLabel = (count: number): string => countOf(count, "order");
 
 /** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: Order[] = [];
@@ -137,11 +142,6 @@ export default function OrdersDataGrid() {
     filters,
     masonry: viewMode === "gallery" && galleryLayout === "masonry",
   });
-  const moveToEnd = useCallback<MoveToEnd>(
-    (id, placement) => handleMoveOrders({ movedIds: [id], anchorId: null, placement }),
-    [handleMoveOrders],
-  );
-  const onMoveToEnd = dragBlocked === null && ids.length > 1 ? moveToEnd : undefined;
 
   const sorting = useMemo<SortingState>(
     () =>
@@ -160,13 +160,10 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
-  // No filter hides an Order past the most a list holds, nor one that a delete or a merge takes off
-  // the list before it saves.
-  const showsEveryMatch =
-    ids.length === totalCount && !(isPending || isDeletingOrders || isMerging);
-  const filteredOutOrderCount = useMemo(
-    () => (showsEveryMatch ? selectedOrderIds.difference(new Set(ids)).size : 0),
-    [showsEveryMatch, selectedOrderIds, ids],
+  const filteredOutOrderCount = useFilteredOutCount(
+    selectedOrderIds,
+    { ids, totalCount },
+    isPending || isDeletingOrders || isMerging,
   );
 
   const deleteOrders = useCallback(
@@ -264,7 +261,6 @@ export default function OrdersDataGrid() {
         onDeleteOrders: deleteOrders,
         onEditItem: handleEditItem,
         onDeleteItem: deleteItem,
-        onMoveToEnd,
         currency,
         locale,
         dateFormat,
@@ -275,7 +271,6 @@ export default function OrdersDataGrid() {
       handleEditOrder,
       handleSetOrderPaid,
       deleteOrders,
-      onMoveToEnd,
       currency,
       locale,
       dateFormat,
@@ -398,6 +393,7 @@ export default function OrdersDataGrid() {
               <div className="w-full space-y-2.5">
                 <ArrangedRows
                   ids={ids}
+                  canMove={dragBlocked === null}
                   selectedIds={selectedOrderIds}
                   selectionLabel={selectionLabel}
                   onMove={handleMoveOrders}
@@ -412,6 +408,7 @@ export default function OrdersDataGrid() {
                               read={orders.row}
                               showRow={withWaitingEdits}
                               heights={view.heights}
+                              rowHeight={viewMode === "compact" ? 45 : 53}
                               failure={ORDER_ROW_FAILED}
                             />
                           </ScrollArea>
@@ -429,7 +426,6 @@ export default function OrdersDataGrid() {
                           onToggleSelection={toggleOrder}
                           onEditOrder={handleEditOrder}
                           onDeleteOrders={deleteOrders}
-                          onMoveToEnd={onMoveToEnd}
                           currency={currency}
                           isLoading={isPending}
                         />
@@ -444,7 +440,6 @@ export default function OrdersDataGrid() {
                         onToggleSelection={toggleOrder}
                         onEditOrder={handleEditOrder}
                         onDeleteOrders={deleteOrders}
-                        onMoveToEnd={onMoveToEnd}
                         currency={currency}
                         locale={locale}
                         isLoading={isPending}
@@ -454,7 +449,12 @@ export default function OrdersDataGrid() {
                 </ArrangedRows>
                 {isPending ? null : (
                   <p className="text-sm text-muted-foreground tabular-nums">
-                    {footerText(selectedOrderIds.size, ids.length, totalCount)}
+                    {listSummary({
+                      selected: selectedOrderIds.size,
+                      listed: ids.length,
+                      total: totalCount,
+                      noun: "order",
+                    })}
                   </p>
                 )}
               </div>
@@ -464,12 +464,4 @@ export default function OrdersDataGrid() {
       </div>
     </>
   );
-}
-
-function footerText(selected: number, listed: number, total: number): string {
-  const orderCount =
-    listed < total
-      ? `First ${listed.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} orders`
-      : `${total.toLocaleString("en-US")} ${total === 1 ? "order" : "orders"}`;
-  return selected > 0 ? `${selected.toLocaleString("en-US")} selected · ${orderCount}` : orderCount;
 }

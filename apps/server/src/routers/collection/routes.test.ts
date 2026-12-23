@@ -1,11 +1,11 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia, ElysiaCustomStatusResponse } from "elysia";
 import { createRequestLogger, initLogger } from "evlog";
 import { eq, sql } from "drizzle-orm";
-import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
+import type { OrderedCollection } from "@myakiba/contracts/collection/types";
 import { createTestDatabase } from "../../../test/database";
 
 const { collection, item, item_release, order } = figureSchema;
@@ -396,34 +396,119 @@ test("a fill that repeats an own item fills it once", async () => {
   ]);
 });
 
-test("a list by ids answers only the viewer's Collection Items among them", async () => {
-  await addOtherUser();
-  await db.insert(collection).values([
-    { id: "c-2", userId, itemId: "item-1", status: "Owned" },
-    { id: "c-3", userId, itemId: "item-1", status: "Owned" },
-    { id: "c-other", userId: "user-2", itemId: "item-aki", status: "Owned" },
-  ]);
-
+async function read(path: string) {
   const response = await app.handle(
-    new Request("http://localhost/api/collection?ids=c-1,c-3,c-other,c-missing", {
-      headers: { "x-test-user": userId },
-    }),
+    new Request(`http://localhost/api/collection${path}`, { headers: { "x-test-user": userId } }),
   );
-  const body = z
-    .object({ items: z.array(z.object({ id: z.string() })), totalCount: z.number() })
-    .parse(await response.json());
+  const json = response.headers.get("content-type")?.includes("json");
+  return { status: response.status, body: json ? await response.json() : await response.text() };
+}
 
-  expect(response.status).toBe(200);
-  expect(body.items.map((row) => row.id).toSorted()).toEqual(["c-1", "c-3"]);
-  expect(body.totalCount).toBe(2);
-});
+describe("the ids and rows of the Collection", () => {
+  const readIds = async (query: string) =>
+    (await read(`/ids?${query}`)) as { status: number; body: OrderedCollection };
 
-test("a list by more than 100 ids answers 422", async () => {
-  const ids = Array.from({ length: 101 }, (_, index) => `c-${index}`).join(",");
-  const response = await app.handle(
-    new Request(`http://localhost/api/collection?ids=${ids}`, {
-      headers: { "x-test-user": userId },
-    }),
+  test("ids takes a list of ids and answers only the viewer's among them", async () => {
+    await addOtherUser();
+    await db.insert(collection).values([
+      { id: "c-2", userId, itemId: "item-1", status: "Owned" },
+      { id: "c-3", userId, itemId: "item-1", status: "Owned" },
+      { id: "c-other", userId: "user-2", itemId: "item-aki", status: "Owned" },
+    ]);
+
+    const { status, body } = await readIds("ids=c-1,c-3,c-other,c-missing");
+
+    expect(status).toBe(200);
+    expect(body.ids.toSorted()).toEqual(["c-1", "c-3"]);
+    expect(body.totalCount).toBe(2);
+  });
+
+  test("ids answers every match in order and the rows of the first 50", async () => {
+    await db.insert(collection).values(
+      Array.from({ length: 120 }, (_, i) => ({
+        id: `bulk-${i}`,
+        userId,
+        itemId: "item-1",
+        status: "Owned" as const,
+        shop: "Bulk",
+        price: i,
+      })),
+    );
+
+    const { body } = await readIds("shop=Bulk&sort=price&order=desc");
+    const ids = Array.from({ length: 120 }, (_, i) => `bulk-${i}`).toReversed();
+
+    expect(body).toMatchObject({ ids, totalCount: 120 });
+    expect(body.head.map(({ id }) => id)).toEqual(ids.slice(0, 50));
+  });
+
+  test.each(["shop", "score", "releaseDate"])(
+    "ids sorted by %s sends its first rows exactly as rows does",
+    async (sort) => {
+      const [release] = await db
+        .insert(item_release)
+        .values({ itemId: "item-1", date: "2026-06-01", datePrecision: "month", price: 9000 })
+        .returning();
+      await db.insert(collection).values(
+        Array.from({ length: 60 }, (_, i) => ({
+          id: `same-${i}`,
+          userId,
+          itemId: "item-1",
+          status: "Owned" as const,
+          shop: `Shop ${i % 7}`,
+          score: `${i % 5}.5`,
+          tags: i % 2 === 0 ? ["shelf"] : [],
+          releaseId: i % 3 === 0 ? null : release?.id,
+          createdAt: new Date(1_780_000_000_000 + i),
+        })),
+      );
+      for (const direction of ["asc", "desc"]) {
+        const { body } = await readIds(`sort=${sort}&order=${direction}`);
+        expect(body.head).toHaveLength(50);
+        expect(await read(`/rows?ids=${body.ids.slice(0, 50).join(",")}`)).toEqual({
+          status: 200,
+          body: [...body.head],
+        });
+      }
+    },
   );
-  expect(response.status).toBe(422);
+
+  test("rows, in the order asked, without an id that is gone or another user's", async () => {
+    await addOtherUser();
+    await db.insert(collection).values([
+      { id: "c-2", userId, itemId: "item-1", status: "Owned" },
+      { id: "c-other", userId: "user-2", itemId: "item-aki", status: "Owned" },
+    ]);
+
+    const { status, body } = await read("/rows?ids=c-2,c-other,c-gone,c-1");
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject([
+      { id: "c-2", itemTitle: "Nendoroid Hatsune Miku" },
+      { id: "c-1", score: "0.0", createdAt: createdAt.toISOString() },
+    ]);
+    expect(body).toHaveLength(2);
+  });
+
+  test("rows still answers an item the collector just turned Ordered, which ids leaves out", async () => {
+    await db.insert(order).values({ id: "order-1", userId, title: "AmiAmi preorder" });
+    await db.update(collection).set({ status: "Ordered", orderId: "order-1" });
+
+    const listed = await readIds("");
+    expect(listed.body.ids).toEqual([]);
+    const rows = await read("/rows?ids=c-1");
+    expect(rows.body).toMatchObject([
+      { id: "c-1", status: "Ordered", orderTitle: "AmiAmi preorder" },
+    ]);
+  });
+
+  const tooMany = Array.from({ length: 101 }, (_, index) => `c-${index}`).join(",");
+  test.each([
+    ["no ids", "/rows"],
+    ["an empty list of ids", "/rows?ids="],
+    ["more than 100 ids", `/rows?ids=${tooMany}`],
+    ["a filter by more than 100 ids", `/ids?ids=${tooMany}`],
+  ])("a read with %s answers 422", async (_, path) => {
+    expect(await read(path)).toMatchObject({ status: 422 });
+  });
 });

@@ -39,12 +39,14 @@ export type AppPage = {
   readonly validateSearch: AnyValidator;
 };
 
-/** Renders `url` among `pages` inside the signed-in `(app)` layout. `goTo` moves that screen to another URL. */
+/** Renders `url` among `pages` inside the signed-in `(app)` layout. `goTo` moves that screen to another URL, and `currentUrl` says where it is. */
 export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
   queryClient: QueryClient,
-): Promise<RenderResult & { readonly goTo: (url: string) => void }> {
+): Promise<
+  RenderResult & { readonly goTo: (url: string) => void; readonly currentUrl: () => string }
+> {
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
     getParentRoute: () => root,
@@ -65,5 +67,9 @@ export async function renderAppRoute(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { ...rendered, goTo: (next) => history.push(next) };
+  return {
+    ...rendered,
+    goTo: (next) => history.push(next),
+    currentUrl: () => history.location.href,
+  };
 }

@@ -8,7 +8,9 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { MoveToEndItems } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,8 +44,12 @@ import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import type { Saving } from "@/data/client";
 import { RecordLink } from "@/components/record-link";
 
+const DRAG_COLUMN = dragColumn(({ itemTitle }: OrderItem) => itemTitle);
+
 interface OrderItemSubColumnsParams {
   orderId: string;
+  /** Whether the table is inside `ArrangedRows`. */
+  isArranged?: boolean;
   onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   currency: Currency;
@@ -114,6 +120,7 @@ function OrderItemActionsCell({
                 View details
               </DropdownMenuLinkItem>
               <OpenOnMfcMenuItem externalId={item.itemExternalId} />
+              <MoveToEndItems id={item.id} />
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
@@ -143,6 +150,7 @@ function OrderItemActionsCell({
 
 export function createOrderItemSubColumns({
   orderId,
+  isArranged = false,
   onEditItem,
   onDeleteItem,
   currency,
@@ -154,35 +162,8 @@ export function createOrderItemSubColumns({
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          stopRowClick
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            stopRowClick
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
+    ...(isArranged ? [DRAG_COLUMN] : []),
     {
       accessorKey: "title",
       accessorFn: (row) => row.itemTitle,

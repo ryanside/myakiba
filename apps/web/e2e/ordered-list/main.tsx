@@ -5,7 +5,6 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Link,
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
@@ -13,10 +12,12 @@ import type { AnyRoute } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 import { createQueryClient } from "@/data/client";
 import { routerOptions } from "@/router-options";
+import { Route as collectionRoute } from "@/routes/(app)/collection";
 import { Route as ordersRoute } from "@/routes/(app)/orders";
-import { requests, serveOrders } from "./backend";
+import { Route as orderRoute } from "@/routes/(app)/orders_.$id";
+import { requests, serveLists } from "./backend";
 
-serveOrders();
+serveLists();
 Object.assign(window, { requests, latency: 25 });
 
 const root = createRootRoute({ component: Outlet });
@@ -30,25 +31,27 @@ const app = createRoute({
   ),
   beforeLoad: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
 });
-function placeInApp<TRoute extends AnyRoute>(route: TRoute, path: string): TRoute {
-  Object.assign(route.options, { id: path, path, getParentRoute: () => app });
+function placeInApp<TRoute extends AnyRoute>(route: TRoute, path: string, id = path): TRoute {
+  Object.assign(route.options, { id, path, getParentRoute: () => app });
   return route;
 }
-const orderPage = createRoute({
+const itemPage = createRoute({
   getParentRoute: () => app,
-  path: "/orders/$id",
-  component: () => (
-    <div className="flex flex-col gap-4">
-      <h1>One Order</h1>
-      <Link to="/orders">All Orders</Link>
-    </div>
-  ),
+  path: "/item/$externalId",
+  component: () => <h1>One Item</h1>,
 });
 
 const queryClient = createQueryClient();
 const router = createRouter({
   ...routerOptions,
-  routeTree: root.addChildren([app.addChildren([placeInApp(ordersRoute, "/orders"), orderPage])]),
+  routeTree: root.addChildren([
+    app.addChildren([
+      placeInApp(ordersRoute, "/orders"),
+      placeInApp(orderRoute, "/orders/$id", "/orders_/$id"),
+      placeInApp(collectionRoute, "/collection"),
+      itemPage,
+    ]),
+  ]),
   context: { queryClient },
 });
 

@@ -2,9 +2,9 @@ import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
-import { RowDragHandle } from "@/components/arranged-rows";
-import type { MoveToEnd } from "@/components/arranged-rows";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { FixedRows } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
+import { selectColumn } from "@/components/data-table/select-column";
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -40,7 +40,6 @@ import { PaidCheckbox } from "./payment";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
 import { cascadeToItems } from "@/lib/order-cascade";
-import { withSelected } from "@/hooks/use-selection";
 
 const SHIPPING_METHOD_OPTIONS = [...SHIPPING_METHODS];
 const ORDER_STATUS_OPTIONS = [...ORDER_STATUSES];
@@ -52,18 +51,7 @@ export const OrderItemSelectionContext = createContext<{
   itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 
-const DRAG_COLUMN: ColumnDef<Order> = {
-  id: "drag",
-  header: () => <span className="sr-only">Reorder</span>,
-  cell: ({ row }) => <RowDragHandle id={row.id} title={row.original.title} surface="cell" />,
-  size: 40,
-  enableSorting: false,
-  enableHiding: false,
-  enableResizing: false,
-  meta: {
-    skeleton: <Skeleton className="size-4 rounded-sm ml-1.5" />,
-  },
-};
+const DRAG_COLUMN = dragColumn(({ title }: Order) => title);
 
 interface OrdersColumnsParams {
   onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
@@ -71,8 +59,6 @@ interface OrdersColumnsParams {
   onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
-  /** Given while the Orders can be dragged. */
-  onMoveToEnd?: MoveToEnd | undefined;
   currency: Currency;
   locale: string;
   dateFormat: DateFormat;
@@ -84,7 +70,6 @@ export function createOrdersColumns({
   onDeleteOrders,
   onEditItem,
   onDeleteItem,
-  onMoveToEnd,
   currency,
   locale,
   dateFormat,
@@ -94,46 +79,8 @@ export function createOrdersColumns({
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => {
-        const matchingIds = table.options.meta?.matchingIds ?? [];
-        const { rowSelection } = table.getState();
-        const selectedCount = matchingIds.filter((id) => rowSelection[id]).length;
-        const allSelected = selectedCount > 0 && selectedCount === matchingIds.length;
-        return (
-          <SelectionCheckbox
-            label="Select all"
-            checked={allSelected}
-            indeterminate={selectedCount > 0 && !allSelected}
-            stopRowClick
-            onCheckedChange={(value) =>
-              table.setRowSelection((current) => withSelected(current, matchingIds, value))
-            }
-          />
-        );
-      },
-      cell: ({ row, table }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            stopRowClick
-            onCheckedChange={(value) =>
-              table.setRowSelection((current) => withSelected(current, [row.id], value))
-            }
-          />
-        </SelectionCell>
-      ),
-      size: 28,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-4 rounded-xs" />,
-      },
-    },
-    ...(onMoveToEnd ? [DRAG_COLUMN] : []),
+    selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
+    DRAG_COLUMN,
     {
       id: "expand",
       header: () => null,
@@ -154,14 +101,18 @@ export function createOrdersColumns({
               }
 
               return (
-                <OrderItemSubDataGrid
-                  orderId={row.orderId}
-                  selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
-                  setSelectedOrderIdByCollectionId={itemSelection.setSelectedOrderIdByCollectionId}
-                  views={itemSelection.itemsViews}
-                  onEditItem={onEditItem}
-                  onDeleteItem={onDeleteItem}
-                />
+                <FixedRows>
+                  <OrderItemSubDataGrid
+                    orderId={row.orderId}
+                    selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
+                    setSelectedOrderIdByCollectionId={
+                      itemSelection.setSelectedOrderIdByCollectionId
+                    }
+                    views={itemSelection.itemsViews}
+                    onEditItem={onEditItem}
+                    onDeleteItem={onDeleteItem}
+                  />
+                </FixedRows>
               );
             }}
           </OrderItemSelectionContext.Consumer>
@@ -595,7 +546,6 @@ export function createOrdersColumns({
             isPending={isPending}
             onEditOrder={onEditOrder}
             onDeleteOrders={onDeleteOrders}
-            onMoveToEnd={onMoveToEnd}
             currency={currency}
           />
         );

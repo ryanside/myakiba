@@ -5,25 +5,26 @@ import {
   newOrderSchema,
   orderEditSchema,
   boardMoveSchema,
+  orderItemIdsQuerySchema,
   orderItemsQuerySchema,
 } from "@myakiba/contracts/orders/schema";
 import { positionOrderInputSchema } from "@myakiba/contracts/shared/position-order";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
+import { rowIdsQuerySchema } from "@/lib/ordered-list";
 import { todayQuerySchema } from "@/lib/reached-dates";
 import {
   mergeDraftBodySchema,
   newOrderDraftBodySchema,
   ordersQuerySchema,
   orderIdParamSchema,
-  orderRowsQuerySchema,
 } from "./model";
 import { Orders } from "./module";
 
 const ordersRouter = privateApi("/orders")
   .get("/ids", (ctx) => serve(ctx, Orders.ids, ctx.query), { query: ordersQuerySchema })
-  .get("/rows", (ctx) => serve(ctx, Orders.rows, ctx.query), { query: orderRowsQuerySchema })
+  .get("/rows", (ctx) => serve(ctx, Orders.rows, ctx.query), { query: rowIdsQuerySchema })
   .post("/merge-draft", (ctx) => serve(ctx, Orders.mergeDraft, ctx.body), {
     body: mergeDraftBodySchema,
   })
@@ -35,6 +36,19 @@ const ordersRouter = privateApi("/orders")
     params: orderIdParamSchema,
     query: orderItemsQuerySchema,
   })
+  .get(
+    "/:orderId/items/ids",
+    (ctx) => serve(ctx, Orders.itemIds, { ...ctx.params, ...ctx.query }),
+    {
+      params: orderIdParamSchema,
+      query: orderItemIdsQuerySchema,
+    },
+  )
+  .get(
+    "/:orderId/items/rows",
+    (ctx) => serve(ctx, Orders.itemRows, { ...ctx.params, ...ctx.query }),
+    { params: orderIdParamSchema, query: rowIdsQuerySchema },
+  )
   .get("/:orderId/item-releases", (ctx) => serve(ctx, Orders.itemReleases, ctx.params), {
     params: orderIdParamSchema,
   })

@@ -96,7 +96,8 @@ void (true satisfies Equal<
 >);
 
 // Collection
-const collectionList = () => serve(caller, Collection.list, inputOf(Collection.list));
+const collectionIds = () => serve(caller, Collection.ids, inputOf(Collection.ids));
+const collectionRows = () => serve(caller, Collection.rows, inputOf(Collection.rows));
 const collectionGet = () => serve(caller, Collection.get, inputOf(Collection.get));
 const collectionUpdate = () => serve(caller, Collection.update, inputOf(Collection.update));
 const collectionRemove = () => serve(caller, Collection.remove, inputOf(Collection.remove));
@@ -104,14 +105,16 @@ const collectionRemoveMany = () =>
   serve(caller, Collection.removeMany, inputOf(Collection.removeMany));
 void (true satisfies Equal<
   {
-    list: Failures<typeof collectionList>;
+    ids: Failures<typeof collectionIds>;
+    rows: Failures<typeof collectionRows>;
     get: Failures<typeof collectionGet>;
     update: Failures<typeof collectionUpdate>;
     remove: Failures<typeof collectionRemove>;
     removeMany: Failures<typeof collectionRemoveMany>;
   },
   {
-    list: S<500, "Failed to get collection table">;
+    ids: S<500, "Failed to get collection table">;
+    rows: S<500, "Failed to get collection table">;
     get: S<404, "Collection item not found"> | S<500, "Failed to get collection item">;
     update:
       | S<404, "A chosen release is not a release of its item">
@@ -303,6 +306,8 @@ const ordersIds = () => serve(caller, Orders.ids, inputOf(Orders.ids));
 const ordersRows = () => serve(caller, Orders.rows, inputOf(Orders.rows));
 const ordersGet = () => serve(caller, Orders.get, inputOf(Orders.get));
 const ordersItems = () => serve(caller, Orders.items, inputOf(Orders.items));
+const ordersItemIds = () => serve(caller, Orders.itemIds, inputOf(Orders.itemIds));
+const ordersItemRows = () => serve(caller, Orders.itemRows, inputOf(Orders.itemRows));
 const ordersItemReleases = () => serve(caller, Orders.itemReleases, inputOf(Orders.itemReleases));
 const ordersMerge = () => serve(caller, Orders.merge, inputOf(Orders.merge));
 const ordersSplit = () => serve(caller, Orders.split, inputOf(Orders.split));
@@ -318,6 +323,8 @@ void (true satisfies Equal<
     rows: Failures<typeof ordersRows>;
     get: Failures<typeof ordersGet>;
     items: Failures<typeof ordersItems>;
+    itemIds: Failures<typeof ordersItemIds>;
+    itemRows: Failures<typeof ordersItemRows>;
     itemReleases: Failures<typeof ordersItemReleases>;
     merge: Failures<typeof ordersMerge>;
     split: Failures<typeof ordersSplit>;
@@ -333,6 +340,8 @@ void (true satisfies Equal<
     rows: S<500, "Failed to get orders">;
     get: S<404, "Order not found"> | S<500, "Failed to get order">;
     items: S<500, "Failed to get order items">;
+    itemIds: S<500, "Failed to get order items">;
+    itemRows: S<500, "Failed to get order items">;
     itemReleases: S<500, "Failed to get order item releases">;
     merge:
       | S<404, "One or more orders not found">

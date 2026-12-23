@@ -22,9 +22,14 @@ import {
 import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
+import { capPassed, countOf, filteredOutText } from "@/lib/list-text";
+import { cn } from "@/lib/utils";
+import { MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
 export function CollectionActionBar({
   selectedItems,
+  filteredOutCount,
   onClearSelection,
   onDeleteCollectionItems,
   onAddCollectionItemsToOrder,
@@ -39,6 +44,8 @@ export function CollectionActionBar({
     readonly collectionIds: ReadonlySet<string>;
     readonly orderIds: ReadonlySet<string>;
   };
+  /** How many of the selected items the page's filters leave out of the list. */
+  readonly filteredOutCount: number;
   readonly onClearSelection: () => void;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onAddCollectionItemsToOrder: (
@@ -58,6 +65,8 @@ export function CollectionActionBar({
 }): React.JSX.Element {
   const { currency } = useUserPreferences();
   const selectedCount = selectedItems.collectionIds.size;
+  const writeCap = capPassed(selectedCount, WRITE_LIMITS.ids);
+  const listCap = capPassed(selectedCount, MAX_LIST_BATCH_SIZE);
   const listTargets = Array.from(selectedItems.collectionIds, (id) => ({
     type: "collectionItem" as const,
     id,
@@ -71,7 +80,7 @@ export function CollectionActionBar({
       }}
     >
       <ActionBarSelection className="border-none">
-        {selectedCount} {selectedCount === 1 ? "item" : "items"} selected
+        {countOf(selectedCount, "item")} selected{filteredOutText(filteredOutCount)}
       </ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>
@@ -79,7 +88,10 @@ export function CollectionActionBar({
           renderTrigger={
             <ActionBarItem
               disabled={
-                selectedCount === 0 || isAddingCollectionItemsToOrder || isCreatingCollectionOrder
+                selectedCount === 0 ||
+                writeCap !== "" ||
+                isAddingCollectionItemsToOrder ||
+                isCreatingCollectionOrder
               }
               onSelect={(event) => event.preventDefault()}
               variant="default"
@@ -88,7 +100,7 @@ export function CollectionActionBar({
               <span>
                 {isAddingCollectionItemsToOrder || isCreatingCollectionOrder
                   ? "Assigning..."
-                  : "Assign Order"}
+                  : `Assign Order${writeCap}`}
               </span>
             </ActionBarItem>
           }
@@ -122,34 +134,38 @@ export function CollectionActionBar({
         <AddToListsDialog
           targets={listTargets}
           targetTitle={
-            selectedCount === 1 ? "the selected item" : `the ${selectedCount} selected items`
+            selectedCount === 1
+              ? "the selected item"
+              : `the ${selectedCount.toLocaleString("en-US")} selected items`
           }
           onSuccess={onClearSelection}
           renderTrigger={
             <ActionBarItem
-              aria-label="Add selected items to List"
-              disabled={selectedCount === 0}
+              aria-label={`Add selected items to List${listCap}`}
+              disabled={selectedCount === 0 || listCap !== ""}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
-              <span className="hidden md:block">Add Items to List</span>
+              <span className={cn(listCap === "" && "hidden md:block")}>
+                Add Items to List{listCap}
+              </span>
             </ActionBarItem>
           }
         />
         <WriteConfirmDialog
           renderTrigger={
             <ActionBarItem
-              disabled={selectedCount === 0 || isDeletingCollectionItems}
+              disabled={selectedCount === 0 || writeCap !== "" || isDeletingCollectionItems}
               onSelect={(event) => event.preventDefault()}
               variant="destructive"
             >
               <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingCollectionItems ? "Deleting..." : "Delete"}</span>
+              <span>{isDeletingCollectionItems ? "Deleting..." : `Delete${writeCap}`}</span>
             </ActionBarItem>
           }
-          title={`Delete ${selectedCount} ${selectedCount === 1 ? "item" : "items"}?`}
-          description={`This will permanently remove ${selectedCount === 1 ? "this item" : `${selectedCount} items`} from your collection.`}
+          title={`Delete ${countOf(selectedCount, "item")}?`}
+          description={`This will permanently remove ${selectedCount === 1 ? "this item" : countOf(selectedCount, "item")} from your collection.`}
           onConfirm={() => onDeleteCollectionItems(selectedItems.collectionIds)}
         />
       </ActionBarGroup>

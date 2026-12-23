@@ -45,7 +45,7 @@ export function DragLabel({ label }: { readonly label: string | null }): React.J
       {label === null ? null : (
         <div
           aria-hidden="true"
-          className="rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          className="w-max max-w-64 shrink-0 truncate rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
           {label}
         </div>

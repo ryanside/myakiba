@@ -15,10 +15,12 @@ import type {
   NewOrder,
   OrderEdit,
   OrderFilters,
+  OrderItemIdsQuery,
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderedOrders, OrderItem } from "@myakiba/contracts/orders/types";
+import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
@@ -87,14 +89,33 @@ export function getOrderItemReleases(
   });
 }
 
+const ITEMS_LOAD_FAILED = {
+  fallback: "Failed to get order items",
+  empty: "Failed to get order items",
+} as const;
+
 export function getOrderItems(
   orderId: string,
   query: OrderItemsQuery,
 ): Promise<Result<Page<OrderItem>, ApiFailure>> {
-  return call(app.api.orders({ orderId }).items.get({ query }), {
-    fallback: "Failed to get order items",
-    empty: "Failed to get order items",
-  });
+  return call(app.api.orders({ orderId }).items.get({ query }), ITEMS_LOAD_FAILED);
+}
+
+export function getOrderItemIds(
+  orderId: string,
+  query: OrderItemIdsQuery,
+): Promise<Result<OrderedList<OrderItem>, ApiFailure>> {
+  return call(app.api.orders({ orderId }).items.ids.get({ query }), ITEMS_LOAD_FAILED);
+}
+
+export function getOrderItemRows(
+  orderId: string,
+  ids: readonly string[],
+): Promise<Result<readonly OrderItem[], ApiFailure>> {
+  return call(
+    app.api.orders({ orderId }).items.rows.get({ query: { ids: [...ids] } }),
+    ITEMS_LOAD_FAILED,
+  );
 }
 
 export function getMergeDraft(
@@ -135,6 +156,15 @@ export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: C
 
 export function moveOrders(move: PositionOrderInput) {
   return call(app.api.orders.order.put(move), { fallback: "Failed to move orders" });
+}
+
+export function arrangeOrderItems({
+  orderId,
+  ...move
+}: PositionOrderInput & { readonly orderId: string }) {
+  return call(app.api.orders({ orderId }).items.order.put(move), {
+    fallback: "Failed to move items",
+  });
 }
 
 export function deleteOrders(orderIds: Set<string>) {

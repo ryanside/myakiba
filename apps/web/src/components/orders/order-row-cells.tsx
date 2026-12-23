@@ -9,7 +9,6 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { MoveToEndItems } from "@/components/arranged-rows";
-import type { MoveToEnd } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
@@ -53,15 +52,12 @@ export function OrderActionsCell({
   isPending,
   onEditOrder,
   onDeleteOrders,
-  onMoveToEnd,
   currency,
 }: {
   readonly order: Order;
   readonly isPending: boolean;
   readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
-  /** Given while the Orders can be dragged. */
-  readonly onMoveToEnd?: MoveToEnd | undefined;
   readonly currency: Currency;
 }): React.JSX.Element {
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -119,12 +115,7 @@ export function OrderActionsCell({
                   Add to List
                 </DropdownMenuItem>
               </DropdownMenuGroup>
-              {onMoveToEnd ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <MoveToEndItems id={order.orderId} onMoveToEnd={onMoveToEnd} />
-                </>
-              ) : null}
+              <MoveToEndItems id={order.orderId} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem

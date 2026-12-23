@@ -68,7 +68,7 @@ export function useDragOrder({
   readonly labelOf: (active: Active) => string;
   /** How to drag with the keyboard, for a screen reader. */
   readonly instruction: string;
-  readonly onMove: (move: PositionOrderInput) => Saving;
+  readonly onMove: (move: PositionOrderInput) => Saving | Promise<void>;
 }) {
   const [drag, setDrag] = useState<{ readonly activeId: string; readonly label: string }>();
   const [overId, setOverId] = useState<string>();

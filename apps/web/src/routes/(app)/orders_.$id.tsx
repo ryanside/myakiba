@@ -13,7 +13,7 @@ import { RecordTitle } from "@/components/record-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
-import { orderItemsInput, orders, useWaitingEdits } from "@/data/resources/orders";
+import { orderItemIdsInput, orders, useWaitingEdits } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
   loader: ({ context: { queryClient }, cause, params }) =>
     preloadPage(cause, () => [
       preload(queryClient, orders.detail, params.id),
-      preload(queryClient, orders.items, orderItemsInput(params.id)),
+      preload(queryClient, orders.itemIds, orderItemIdsInput(params.id)),
       preload(queryClient, lists.holding, orderListTargets(params.id)),
     ]),
   component: RouteComponent,
@@ -55,6 +55,7 @@ function RouteComponent(): ReactNode {
     handleDeleteItem,
     handleDeleteItems,
     handleMoveItem,
+    handleArrangeItems,
     handleSplit,
     handleFillItems,
     isOrderPending,
@@ -181,10 +182,10 @@ function RouteComponent(): ReactNode {
         <OrderDetailItems
           orderId={id}
           order={order}
-          isLoading={isPending}
           selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
           setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
           onEditItem={handleEditItem}
+          onArrangeItems={handleArrangeItems}
           onDeleteItem={deleteItem}
         />
       </OrderPendingContext>

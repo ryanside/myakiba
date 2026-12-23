@@ -3,12 +3,17 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+const router = {
+  history: { canGoBack: () => false, back: () => {} },
+  latestLocation: { href: "/", state: {} },
+  subscribe: () => () => {},
+};
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useParams: () => ({ id: "od-alpha" }),
   useNavigate: () => async () => {},
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => router,
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -57,8 +62,6 @@ const ORDER = {
   itemCount: 0,
 };
 
-const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
-
 function renderOrderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -73,7 +76,7 @@ async function openOrderPage() {
   answerWith(async (url) => {
     if (url.includes("/lists/targets/options")) return Response.json({ lists: [] });
     if (url.includes("/item-releases")) return Response.json([]);
-    if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+    if (url.includes("/items")) return Response.json({ ids: [], head: [], totalCount: 0 });
     return Response.json(ORDER);
   });
   const queryClient = renderOrderPage();

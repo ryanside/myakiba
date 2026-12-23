@@ -42,6 +42,7 @@ const ITEM_PAGE_KEY = ["item", 1006, "itemRelatedCollection"];
 const server = {
   items: [MIKU, RIN, LEN] as ServerItem[],
   listReads: 0,
+  rowReads: [] as string[][],
   heldReads: null as Promise<void> | null,
   writes: [] as Write[],
 };
@@ -57,18 +58,14 @@ function holdListReads() {
   };
 }
 
-const listPage = (items: readonly ServerItem[]) => {
-  const totals = {
-    totalCount: items.length,
-    totalValue: items.reduce(
-      (sum, { price, countsAsPaid }) => (countsAsPaid ? sum + price : sum),
-      0,
-    ),
-    paidItemCount: items.filter(({ countsAsPaid }) => countsAsPaid).length,
-    totalItemsThisMonth: 0,
-  };
-  return { items, ...totals };
-};
+const orderedList = (items: readonly ServerItem[]) => ({
+  ids: items.map(({ id }) => id),
+  head: items,
+  totalCount: items.length,
+  totalValue: items.reduce((sum, { price, countsAsPaid }) => (countsAsPaid ? sum + price : sum), 0),
+  paidItemCount: items.filter(({ countsAsPaid }) => countsAsPaid).length,
+  totalItemsThisMonth: 0,
+});
 
 const held =
   (name: string, apply: (...args: never[]) => void) =>
@@ -95,14 +92,20 @@ const held =
     });
 
 await mock.module("@/queries/collection", () => ({
-  getCollection: async (filters: CollectionFilters) => {
+  getCollectionIds: async (filters: CollectionFilters) => {
     server.listReads++;
-    await server.heldReads;
-    return Result.ok(
-      listPage(server.items.filter((item) => item.itemTitle.includes(filters.search ?? ""))),
+    const read = orderedList(
+      server.items.filter((item) => item.itemTitle.includes(filters.search ?? "")),
     );
+    await server.heldReads;
+    return Result.ok(read);
   },
-
+  getCollectionRows: async (ids: readonly string[]) => {
+    server.rowReads.push([...ids]);
+    const read = server.items.filter((item) => ids.includes(item.id));
+    await server.heldReads;
+    return Result.ok(read);
+  },
   deleteCollectionItems: held("delete", (ids: string[]) => {
     server.items = server.items.filter((item) => !ids.includes(item.id));
   }),
@@ -111,6 +114,7 @@ await mock.module("@/queries/collection", () => ({
       item.id === change.id ? { ...item, ...change } : item,
     );
   }),
+  moveCollectionItems: held("arrange", () => {}),
   fillCollectionItems: held("fill", (ids: string[], fill: ItemFill) => {
     if (fill.field !== "price") return;
     server.items = server.items.map((item) =>
@@ -137,12 +141,10 @@ await mock.module("@/hooks/use-filters", () => ({
 }));
 
 const { toast } = await import("@/components/ui/toast");
-const {
-  useCollectionFilters,
-  useCollectionMutations,
-  useCollectionOrderMutations,
-  useCollectionQuery,
-} = await import("@/hooks/use-collection");
+const { useCollectionMutations, useCollectionOrderMutations, useCollectionQuery } =
+  await import("@/hooks/use-collection");
+const { useRow } = await import("@/data/ordered-list");
+const { collection: collectionReads } = await import("@/data/resources/collection");
 
 const toastAdd = spyOn(toast, "add");
 
@@ -150,6 +152,7 @@ afterEach(() => {
   cleanup();
   server.items = [MIKU, RIN, LEN];
   server.listReads = 0;
+  server.rowReads.length = 0;
   server.heldReads = null;
   server.writes.length = 0;
   url.filters = {};
@@ -158,28 +161,31 @@ afterEach(() => {
 
 type Actions = ReturnType<typeof useCollectionMutations>;
 
+function ItemLine({ id }: { readonly id: string }) {
+  const { row: item } = useRow(collectionReads.row, id);
+  return <li>{item ? `${item.itemTitle} ${item.price}` : "loading"}</li>;
+}
+
 function renderCollectionPage(initialFilters: CollectionFilters) {
   url.filters = initialFilters;
   let actions: Actions | null = null;
   function CollectionPage() {
-    const { filters } = useCollectionFilters();
-    const { items, totalCount, totalValue, paidItemCount, averageItemCost } = useCollectionQuery();
-    const mutations = useCollectionMutations({ filters });
+    const { ids, totalCount, totalValue, averageItemCost } = useCollectionQuery();
+    const mutations = useCollectionMutations();
     useEffect(() => {
       actions = mutations;
     });
     return (
       <>
         <p aria-label="totals">{`${totalCount} items worth ${totalValue}`}</p>
-        <p aria-label="paid items">{paidItemCount}</p>
         <p aria-label="average cost">{averageItemCost}</p>
         <ul aria-label="collection">
-          {items.map((item) => (
-            <li key={item.id}>{`${item.itemTitle} ${item.price}`}</li>
+          {ids.map((id) => (
+            <ItemLine key={id} id={id} />
           ))}
         </ul>
         <p aria-label="pending">
-          {items
+          {[MIKU, RIN, LEN]
             .filter((item) => mutations.isCollectionPending(item.id))
             .map((item) => item.itemTitle)
             .join(",")}
@@ -272,21 +278,69 @@ describe("a Collection Item write on the collection page", () => {
     });
   });
 
-  test("an unfiltered delete leaves the paid item count to the server's answer", async () => {
-    const collection = renderCollectionPage({});
+  test("a filtered delete hides the items before the server answers too", async () => {
+    const collection = renderCollectionPage({ shop: ["AmiAmi"] });
     await loaded();
-    const paidItems = () => screen.getByLabelText("paid items").textContent;
-    expect(paidItems()).toBe("2");
-
     const deleting = collection.act((actions) =>
-      actions.handleDeleteCollectionItems(new Set([MIKU.id, LEN.id])),
+      actions.handleDeleteCollectionItems(new Set([MIKU.id])),
     );
-    await waitFor(() => expect(screen.queryByText("Miku 1000") === null).toBe(true));
-    expect(paidItems()).toBe("2");
-
+    await waitFor(() => expect(shown().items).toEqual(["Rin 500", "Len 200"]));
     await answer(0, "finish");
     expect(await deleting).toBe("ok");
-    await waitFor(() => expect(paidItems()).toBe("1"));
+  });
+
+  test("a delete that fails leaves out an item that another delete removed meanwhile", async () => {
+    const collection = renderCollectionPage({});
+    await loaded();
+    const failing = collection.act((actions) =>
+      actions.handleDeleteCollectionItems(new Set([RIN.id])),
+    );
+    await waitFor(() => expect(shown().items).toEqual(["Miku 1000", "Len 200"]));
+    const saving = collection.act((actions) =>
+      actions.handleDeleteCollectionItems(new Set([LEN.id])),
+    );
+    await waitFor(() => expect(shown().items).toEqual(["Miku 1000"]));
+
+    const releaseReads = holdListReads();
+    await answer(1, "finish");
+    await answer(0, "fail");
+    await act(() => Bun.sleep(10));
+    expect(shown().items).toEqual(["Miku 1000", "Rin 500"]);
+    await releaseReads();
+    expect([await failing, await saving]).toEqual(["error", "ok"]);
+  });
+
+  test("a saved edit reads the ids once and the items on screen in one request", async () => {
+    const collection = renderCollectionPage({ shop: ["AmiAmi"] });
+    await loaded();
+    const readsBeforeWrite = server.listReads;
+    expect(server.rowReads).toEqual([]);
+
+    const editing = collection.act((actions) => actions.handleEditCollectionItem(mikuAt(1500)));
+    await answer(0, "finish");
+    expect(await editing).toBe("ok");
+    expect({ lists: server.listReads - readsBeforeWrite, rows: server.rowReads }).toEqual({
+      lists: 1,
+      rows: [[MIKU.id, RIN.id, LEN.id]],
+    });
+    expect(shown().totals).toBe("3 items worth 2000");
+  });
+
+  test("a list read that began before an edit leaves the edit in its row", async () => {
+    const collection = renderCollectionPage({});
+    await loaded();
+    const answerOldRead = holdListReads();
+    await collection.filterTo({ search: "Miku" });
+
+    const editing = collection.act((actions) => actions.handleEditCollectionItem(mikuAt(1500)));
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+    await answerOldRead();
+    await act(() => Bun.sleep(10));
+    expect(shown().items).toContain("Miku 1500");
+
+    await answer(0, "finish");
+    expect(await editing).toBe("ok");
+    await waitFor(() => expect(shown().items).toEqual(["Miku 1500"]));
   });
 
   test("Average Cost is the mean of the paid prices, before and after a delete", async () => {
@@ -335,13 +389,13 @@ describe("a Collection Item write on the collection page", () => {
     });
   });
 
-  test("a filtered edit leaves the list alone and still patches the Item page's copy", async () => {
+  test("a filtered edit shows in its row and on the Item page's copy before the server answers", async () => {
     const collection = renderCollectionPage({ shop: ["AmiAmi"] });
     await loaded();
 
     const editing = collection.act((actions) => actions.handleEditCollectionItem(mikuAt(1500)));
     await waitFor(() => expect(shown().itemPage).toBe("1500"));
-    expect(shown().items).toEqual(["Miku 1000", "Rin 500", "Len 200"]);
+    expect(shown().items).toEqual(["Miku 1500", "Rin 500", "Len 200"]);
 
     await answer(0, "finish");
     expect(await editing).toBe("ok");
@@ -399,6 +453,7 @@ describe("a fill on the collection page", () => {
     await waitFor(() => expect(pending()).toBe("Rin"));
     await answer(0, "fail");
     expect(await filling).toBe("error");
+    await waitFor(() => expect(pending()).toBe(""));
     expect({ items: shown().items, pending: pending(), toasts: toastTitles() }).toEqual({
       items: ["Miku 1000", "Rin 500", "Len 200"],
       pending: "",

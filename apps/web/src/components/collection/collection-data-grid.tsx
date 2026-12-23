@@ -1,21 +1,20 @@
-import { useSelection } from "@/hooks/use-selection";
+import { useFilteredOutCount, useSelection, withSelected } from "@/hooks/use-selection";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Saving } from "@/data/client";
 import type {
   ColumnPinningState,
   ColumnSizingState,
   Updater,
-  ExpandedState,
-  PaginationState,
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table";
-import { useCallback, useMemo, useState } from "react";
+import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
+import { useCallback, useMemo } from "react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
+import { ArrangedRows } from "@/components/arranged-rows";
 import { DataGrid, DataGridContainer } from "@/components/reui/data-grid/data-grid";
 import { ScrollArea } from "../ui/scroll-area";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-ordered-table";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { CollectionToolbar } from "./collection-toolbar";
 import { JustAddedChip } from "./just-added-chip";
@@ -40,7 +39,11 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { withNewColumns } from "@/lib/column-order";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
+import { dragBlockedBy, isManual } from "@/lib/filters";
+import { countOf, listSummary } from "@/lib/list-text";
+import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
+import { useKeptView } from "@/hooks/use-kept-view";
+import { RowHeights } from "@/hooks/use-window-rows";
 
 const DEFAULT_VISIBILITY: VisibilityState = {
   itemScale: false,
@@ -52,6 +55,7 @@ const DEFAULT_VISIBILITY: VisibilityState = {
 };
 const DEFAULT_COLUMN_ORDER = [
   "select",
+  "drag",
   "itemTitle",
   "itemScale",
   "count",
@@ -67,6 +71,14 @@ const DEFAULT_COLUMN_ORDER = [
   "actions",
 ];
 
+/** What Back finds again. */
+const newCollectionView = () => ({ heights: new RowHeights() });
+
+const selectionLabel = (count: number): string => countOf(count, "item");
+
+/** The table mounts and loads its rows by id, so it holds none. */
+const NO_ROWS: CollectionItem[] = [];
+
 export const CollectionDataGrid = () => {
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.collection);
   const [cardWidth, setCardWidth] = useLocalStorage<number>("collection:cardWidth", 180);
@@ -76,16 +88,17 @@ export const CollectionDataGrid = () => {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useCollectionFilters();
-  const { items, totalCount, isPending } = useCollectionQuery();
-  const tableData = useMemo(() => [...items], [items]);
+  const { ids, totalCount, isPending } = useCollectionQuery();
+  const { heights } = useKeptView(newCollectionView);
   const {
     handleEditCollectionItem,
     handleDeleteCollectionItems,
     handleFillCollectionItems,
+    handleMoveCollectionItems,
     isCollectionPending,
     isDeletingCollectionItems,
     isFillingCollectionItems,
-  } = useCollectionMutations({ filters });
+  } = useCollectionMutations();
   const {
     handleAddCollectionItemsToOrder,
     handleAddCollectionItemsToNewOrder,
@@ -95,24 +108,17 @@ export const CollectionDataGrid = () => {
   } = useCollectionOrderMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
 
-  const limit = filters.limit ?? DEFAULT_LIMIT;
-  const offset = filters.offset ?? 0;
-
-  const pagination = useMemo<PaginationState>(
-    () => ({
-      pageIndex: Math.floor(offset / limit),
-      pageSize: limit,
-    }),
-    [offset, limit],
-  );
+  const dragBlocked = dragBlockedBy({
+    rows: "items",
+    filters,
+    masonry: viewMode === "gallery" && galleryLayout === "masonry",
+  });
 
   const sorting = useMemo<SortingState>(
-    () => [
-      {
-        id: filters.sort ?? "createdAt",
-        desc: (filters.order ?? "desc") === "desc",
-      },
-    ],
+    () =>
+      isManual(filters.sort)
+        ? []
+        : [{ id: filters.sort, desc: (filters.order ?? "desc") === "desc" }],
     [filters.sort, filters.order],
   );
 
@@ -122,6 +128,15 @@ export const CollectionDataGrid = () => {
     selectedIds: selectedCollectionIds,
     deselect: deselectCollectionItems,
   } = useSelection();
+  const filteredOutCount = useFilteredOutCount(
+    selectedCollectionIds,
+    { ids, totalCount },
+    isPending || isDeletingCollectionItems,
+  );
+  const toggleSelection = useCallback(
+    (id: string) => setCollectionSelection((current) => withSelected(current, [id], !current[id])),
+    [setCollectionSelection],
+  );
 
   const deleteCollectionItems = useCallback(
     async (collectionIds: ReadonlySet<string>): Saving => {
@@ -140,7 +155,6 @@ export const CollectionDataGrid = () => {
     [selectedCollectionIds],
   );
 
-  const [expandedRows, setExpandedRows] = useState<ExpandedState>({});
   const [columnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>(
     TABLE_LAYOUTS.collection.visibility,
     DEFAULT_VISIBILITY,
@@ -191,57 +205,24 @@ export const CollectionDataGrid = () => {
     ],
   );
 
-  const handlePaginationChange = useCallback(
-    (updater: Updater<PaginationState>) => {
-      const newPagination = functionalUpdate(updater, pagination);
-
-      const newOffset = newPagination.pageIndex * newPagination.pageSize;
-      setFilters({
-        limit: newPagination.pageSize,
-        offset: newOffset,
-      });
-    },
-    [pagination, setFilters],
-  );
-
   const handleSortingChange = useCallback(
     (updater: Updater<SortingState>) => {
-      const newSorting = functionalUpdate(updater, sorting);
-
-      const [sortConfig] = newSorting;
-      if (sortConfig) {
-        setFilters({
-          sort: sortConfig.id as
-            | "itemTitle"
-            | "itemScale"
-            | "count"
-            | "score"
-            | "price"
-            | "shop"
-            | "releaseDate"
-            | "orderDate"
-            | "paymentDate"
-            | "shippingDate"
-            | "collectionDate"
-            | "createdAt",
-          order: sortConfig.desc ? "desc" : "asc",
-          offset: 0,
-        });
-      }
+      const [sort] = functionalUpdate(updater, sorting);
+      setFilters({
+        sort: sort?.id as CollectionFilters["sort"],
+        order: sort && (sort.desc ? "desc" : "asc"),
+      });
     },
     [sorting, setFilters],
   );
 
   const table = useReactTable({
     columns,
-    data: tableData,
-    pageCount: Math.ceil(totalCount / limit),
+    data: NO_ROWS,
+    meta: { matchingIds: ids },
     getRowId: (row: CollectionItem) => row.id,
-    getRowCanExpand: () => true,
     state: {
-      pagination,
       sorting,
-      expanded: expandedRows,
       rowSelection: collectionSelection,
       columnOrder,
       columnSizing,
@@ -249,9 +230,7 @@ export const CollectionDataGrid = () => {
       columnVisibility,
     },
     columnResizeMode: "onChange",
-    onPaginationChange: handlePaginationChange,
     onSortingChange: handleSortingChange,
-    onExpandedChange: setExpandedRows,
     onRowSelectionChange: setCollectionSelection,
     onColumnOrderChange: setColumnOrder,
     onColumnSizingChange: setColumnSizing,
@@ -259,7 +238,6 @@ export const CollectionDataGrid = () => {
     onColumnVisibilityChange: setColumnVisibility,
     manualFiltering: true,
     manualSorting: true,
-    manualPagination: true,
     getCoreRowModel: getCoreRowModel(),
     enableRowSelection: true,
   });
@@ -267,7 +245,7 @@ export const CollectionDataGrid = () => {
   return (
     <CollectionPendingContext value={pendingContextValue}>
       <DataToolbar
-        query={<CollectionToolbar />}
+        query={<CollectionToolbar dragBlocked={dragBlocked} />}
         columns={isTableView ? <DataGridColumnCombobox table={table} /> : null}
         view={
           <ViewToggle
@@ -286,6 +264,7 @@ export const CollectionDataGrid = () => {
       ) : null}
       <CollectionActionBar
         selectedItems={selectedItems}
+        filteredOutCount={filteredOutCount}
         onClearSelection={() => setCollectionSelection({})}
         onDeleteCollectionItems={deleteCollectionItems}
         onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
@@ -309,6 +288,7 @@ export const CollectionDataGrid = () => {
           table={table}
           isLoading={isPending}
           recordCount={totalCount}
+          tableAria={{ "aria-rowcount": totalCount + 1 }}
           tableLayout={{
             dense: viewMode === "compact",
             columnsPinnable: true,
@@ -318,57 +298,77 @@ export const CollectionDataGrid = () => {
           }}
         >
           <div className="w-full space-y-2.5">
-            {(() => {
-              if (isTableView) {
+            <ArrangedRows
+              ids={ids}
+              canMove={dragBlocked === null}
+              selectedIds={selectedCollectionIds}
+              selectionLabel={selectionLabel}
+              onMove={handleMoveCollectionItems}
+            >
+              {(() => {
+                if (isTableView) {
+                  return (
+                    <DataGridContainer>
+                      <ScrollArea>
+                        <DataGridOrderedTable
+                          ids={ids}
+                          read={collection.row}
+                          heights={heights}
+                          rowHeight={viewMode === "compact" ? 49 : 57}
+                          failure={COLLECTION_ROW_FAILED}
+                        />
+                      </ScrollArea>
+                    </DataGridContainer>
+                  );
+                }
+                if (viewMode === "gallery") {
+                  return (
+                    <CollectionGalleryGrid
+                      ids={ids}
+                      heights={heights}
+                      tileSize={cardWidth}
+                      galleryLayout={galleryLayout}
+                      rowSelection={collectionSelection}
+                      onToggleSelection={toggleSelection}
+                      onEditCollectionItem={handleEditCollectionItem}
+                      onDeleteCollectionItems={deleteCollectionItems}
+                      onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
+                      onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
+                      currency={currency}
+                      dateFormat={dateFormat}
+                      isLoading={isPending}
+                    />
+                  );
+                }
                 return (
-                  <DataGridContainer>
-                    <ScrollArea>
-                      <DataGridTable />
-                    </ScrollArea>
-                  </DataGridContainer>
-                );
-              }
-              if (viewMode === "gallery") {
-                return (
-                  <CollectionGalleryGrid
-                    items={items}
-                    tileSize={cardWidth}
-                    galleryLayout={galleryLayout}
+                  <CollectionCardGrid
+                    ids={ids}
+                    heights={heights}
+                    cardWidth={cardWidth}
                     rowSelection={collectionSelection}
-                    onRowSelectionChange={setCollectionSelection}
+                    onToggleSelection={toggleSelection}
                     onEditCollectionItem={handleEditCollectionItem}
                     onDeleteCollectionItems={deleteCollectionItems}
                     onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
                     onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
                     currency={currency}
+                    locale={locale}
                     dateFormat={dateFormat}
                     isLoading={isPending}
                   />
                 );
-              }
-              return (
-                <CollectionCardGrid
-                  items={items}
-                  cardWidth={cardWidth}
-                  rowSelection={collectionSelection}
-                  onRowSelectionChange={setCollectionSelection}
-                  onEditCollectionItem={handleEditCollectionItem}
-                  onDeleteCollectionItems={deleteCollectionItems}
-                  onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
-                  onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
-                  currency={currency}
-                  locale={locale}
-                  dateFormat={dateFormat}
-                  isLoading={isPending}
-                />
-              );
-            })()}
-            <div className="flex items-center justify-between">
-              <div className="flex-1 text-sm text-muted-foreground">
-                {selectedCollectionIds.size} row(s) selected
-              </div>
-              <DataGridPagination offset={offset} />
-            </div>
+              })()}
+            </ArrangedRows>
+            {isPending ? null : (
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {listSummary({
+                  selected: selectedCollectionIds.size,
+                  listed: ids.length,
+                  total: totalCount,
+                  noun: "item",
+                })}
+              </p>
+            )}
           </div>
         </DataGrid>
       </div>
