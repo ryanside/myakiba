@@ -6,7 +6,7 @@ import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-c
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { OrderItemSubDataGrid } from "./order-item-sub-data-grid";
 import { PopoverMultiInputCell } from "../cells/popover-multi-input-cell";
@@ -46,17 +46,6 @@ export const OrderItemSelectionContext = createContext<{
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
 } | null>(null);
 
-function editedOrder({
-  createdAt: _createdAt,
-  updatedAt: _updatedAt,
-  total: _total,
-  itemCount: _itemCount,
-  images: _images,
-  ...edited
-}: Order): EditedOrder {
-  return edited;
-}
-
 interface OrdersColumnsParams {
   onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   onSetPaid: (orderId: string, paid: boolean) => Saving;
@@ -79,7 +68,7 @@ export function createOrdersColumns({
   dateFormat,
 }: OrdersColumnsParams): ColumnDef<Order>[] {
   const editOrder = editableCell(withOrderPending, (order, field, value) =>
-    onEditOrder({ ...editedOrder(order), [field]: value }, cascadeToItems([field])),
+    onEditOrder({ orderId: order.orderId, [field]: value }, cascadeToItems([field])),
   );
   const setPaid = editableCell(withOrderPending, (order, _field, paid) =>
     onSetPaid(order.orderId, paid === true),
@@ -383,7 +372,7 @@ export function createOrdersColumns({
             disabled={isPending}
             onSubmit={async (newValues) => {
               return onEditOrder(
-                { ...editedOrder(order), ...newValues },
+                { orderId: order.orderId, ...newValues },
                 cascadeToItems(Object.keys(newValues)),
               );
             }}

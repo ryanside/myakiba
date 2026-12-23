@@ -10,7 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { MaskInput } from "@/components/ui/mask-input";
 import { useForm } from "@tanstack/react-form";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { formatCurrencyFromMinorUnits, minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { FieldError } from "@/components/ui/field";
 import { acceptedMoneyToMinorUnits, moneyInput } from "@/lib/money-input";
@@ -53,32 +53,27 @@ export function PopoverMultiInputCell({
   title = "Cost Breakdown",
   description,
 }: PopoverMultiInputCellProps): React.JSX.Element {
-  const [isOpen, setIsOpen] = useState(false);
+  // The amounts as they were when the popover opened. The live ones change as other edits save.
+  const [opening, setOpening] = useState<readonly PopoverInput[] | null>(null);
   const [pending, setPending] = useState<Record<string, number> | null>(null);
 
-  const inputsSum = useMemo(() => sumValues(inputs.map((input) => input.value)), [inputs]);
-
-  const pendingMatchesInputs = useMemo<boolean>(() => {
-    if (!pending) return false;
-    if (Object.keys(pending).length !== inputs.length) return false;
-    return inputs.every((input) => pending[input.name] === input.value);
-  }, [pending, inputs]);
-
-  const displayInputsSum =
-    pending && !pendingMatchesInputs ? sumValues(Object.values(pending)) : inputsSum;
-  const displayTotal = totalAmount - inputsSum + displayInputsSum;
-  const formattedTotal = formatCurrencyFromMinorUnits(displayTotal, currency, locale);
+  const pendingChange = sumValues(
+    inputs.map((input) => (pending?.[input.name] ?? input.value) - input.value),
+  );
+  const formattedTotal = formatCurrencyFromMinorUnits(
+    totalAmount + pendingChange,
+    currency,
+    locale,
+  );
 
   const handleSubmit = async (newValues: Record<string, number>): Promise<void> => {
     setPending(newValues);
-    const saved = await onSubmit(newValues);
-    if (saved.isErr()) {
-      setPending(null);
-    }
+    await onSubmit(newValues);
+    setPending((current) => (current === newValues ? null : current));
   };
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover open={opening !== null} onOpenChange={(open) => setOpening(open ? inputs : null)}>
       <PopoverTrigger
         render={
           <Button
@@ -90,15 +85,15 @@ export function PopoverMultiInputCell({
           </Button>
         }
       />
-      {isOpen && (
+      {opening && (
         <PopoverMultiInputCellContent
-          inputs={inputs}
+          inputs={opening}
           currency={currency}
           locale={locale}
           onSubmit={handleSubmit}
           title={title}
           description={description}
-          close={() => setIsOpen(false)}
+          close={() => setOpening(null)}
         />
       )}
     </Popover>
@@ -129,10 +124,11 @@ function PopoverMultiInputCellContent({
     ),
     onSubmit: async ({ value }) => {
       close();
-      const converted = Object.fromEntries(
-        Object.entries(value).map(([key, amount]) => [key, acceptedMoneyToMinorUnits(amount)]),
-      );
-      await onSubmit(converted);
+      const changed = inputs.flatMap(({ name, value: opened }) => {
+        const amount = acceptedMoneyToMinorUnits(value[name] ?? "");
+        return amount === opened ? [] : [[name, amount] as const];
+      });
+      if (changed.length > 0) await onSubmit(Object.fromEntries(changed));
     },
   });
 
