@@ -215,3 +215,20 @@ test("a masonry gallery that shows before its stylesheet applies comes back to t
   await settle();
   expect(tileAtTop()).toEqual(before);
 });
+
+test.each([500, 650, 800, 900, 1000, 1200, 1500, 2000, 3000, 5000])(
+  "after a reload at %d px, a scroll to the page's top ends there",
+  async (y) => {
+    const history = await openAt(y);
+    await reload(history);
+    await finishLoading();
+    await act(async () => {
+      fireEvent.wheel(window);
+      window.scrollTo({ top: 0 });
+    });
+    await settle();
+    expect(window.scrollY).toBe(0);
+    const tops = [...document.querySelectorAll<HTMLElement>("[data-tile]")].slice(0, 3);
+    expect(tops.map((tile) => tile.style.top)).toEqual(["0px", "0px", "0px"]);
+  },
+);

@@ -8,7 +8,9 @@ const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
 /** Pictures of very different heights. The check's server answers each one late. */
 const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
-const orders: Order[] = Array.from({ length: window.orderCount ?? ORDER_COUNT }, (_, index) => ({
+/** A check's own server has no window. */
+const orderCount = "window" in globalThis ? window.orderCount : undefined;
+const orders: Order[] = Array.from({ length: orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
   title: `Order ${String(index).padStart(4, "0")}`,
   shop: ["AmiAmi", "Solaris", "HobbyLink Japan"][index % 3] ?? "",
@@ -158,7 +160,8 @@ function answerList<Row extends object>(
 
 type Change = Partial<CollectionItem> & { readonly order?: Partial<Order> };
 
-function answer(url: URL, change: Change | undefined): Response {
+/** What the server answers a request to `url`, a PUT with `change` as its body. */
+export function answer(url: URL, change?: Change): Response {
   const [, resource, id = "", items] =
     /^\/api\/(orders|collection)\/([^/]+)(\/items)?/u.exec(url.pathname) ?? [];
   const isList = id === "ids" || id === "rows";
