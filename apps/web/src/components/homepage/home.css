@@ -154,7 +154,7 @@
 
   .home-work {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(15rem, 23vw, 24rem);
+    grid-template-columns: minmax(0, 1fr) clamp(13rem, 18vw, 19rem);
     gap: clamp(1.5rem, 3vw, 4rem);
   }
 }

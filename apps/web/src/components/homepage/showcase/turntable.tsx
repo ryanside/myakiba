@@ -45,9 +45,9 @@ export function Turntable({ className }: { readonly className?: string }) {
   }, []);
 
   return (
-    <div className={cn("flex flex-col", className)}>
-      <canvas ref={canvasRef} aria-hidden className="block min-h-0 w-full flex-1" />
-      <nav aria-label="On this page" className="px-8 pt-2 pb-10 xl:px-12">
+    <div className={cn("flex flex-col justify-center", className)}>
+      <canvas ref={canvasRef} aria-hidden className="block aspect-[1/1.2] min-h-0 w-full shrink" />
+      <nav aria-label="On this page" className="px-4 pt-4 xl:px-8">
         <ol ref={listRef}>
           {CHAPTERS.map((chapter) => {
             const here = chapter.id === current.id;
