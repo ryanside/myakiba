@@ -3,6 +3,7 @@ import { cleanup, configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakePick } from "../../../test/fake-extension";
 import {
+  draftItemIds,
   item,
   loadExtension,
   openAddPage,
@@ -46,6 +47,25 @@ const chooseList = async (user: User, title: string) => {
   await user.click(await screen.findByRole("checkbox", { name: title }));
   await user.keyboard("{Escape}");
 };
+
+/** Holds every commit's answer until the returned function runs. */
+function holdAnswer(settle = server.commitAnswer) {
+  const held = Promise.withResolvers<null>();
+  server.commitAnswer = async (body) => {
+    await held.promise;
+    return settle(body);
+  };
+  return () => held.resolve(null);
+}
+
+const isHeld = (element: HTMLElement) => element.closest("[inert]") !== null;
+
+async function leaveDuringCommit(user: User, router: ReturnType<typeof openAddPage>) {
+  await user.click(await button("Create order with 1"));
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  await router.navigate({ to: "/orders" });
+  await screen.findByRole("heading", { name: "/orders" });
+}
 
 test("a reload keeps the destination, the Order's fields, the Wishlist and the Lists", async () => {
   server.lists.push({ id: "shelf0000001", title: "Display shelf" });
@@ -158,26 +178,108 @@ test("a new Order whose answer was lost to a reload is sent again as the same co
 });
 
 test("a commit that answers after the user left takes its rows and form with it", async () => {
-  let answer = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    return commitAnswer(body);
-  };
+  const answer = holdAnswer();
   const user = userEvent.setup();
   const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
-  await user.click(await button("Create order with 1"));
-  await waitFor(() => expect(server.commits).toHaveLength(1));
-  await router.navigate({ to: "/orders" });
-  await screen.findByRole("heading", { name: "/orders" });
+  await leaveDuringCommit(user, router);
 
   answer();
   await screen.findByText("Created order");
   await router.navigate({ to: "/add" });
 
   await screen.findByText("No items yet");
+});
+
+test("a page the user returns to during a commit waits for it, and its answer empties the page", async () => {
+  const answer = holdAnswer();
+  const user = userEvent.setup();
+  const router = openAddPage(`/add?item=${ITEM_ID}`);
+  await choose(user, "New Order");
+  await user.type(field("Shop"), "AmiAmi");
+  await leaveDuringCommit(user, router);
+
+  await router.navigate({ to: "/add" });
+  const create = await button("Create order with 1");
+  expect(create.getAttribute("aria-busy")).toBe("true");
+  expect(isHeld(field("Shop"))).toBe(true);
+  expect(isHeld(await button("Remove Hatsune Miku"))).toBe(true);
+  await user.click(create);
+  expect(server.commits).toHaveLength(1);
+
+  answer();
+  await screen.findByText("Created order");
+  await screen.findByText("No items yet");
+  expect(server.commits).toHaveLength(1);
+  expect(draftItemIds()).toEqual([]);
+  expect(sessionStorage.getItem("myakiba:account:add-form")).toBeNull();
+});
+
+test("a link opened during a commit keeps its own row and destination after the answer", async () => {
+  const answer = holdAnswer();
+  const user = userEvent.setup();
+  const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
+  await leaveDuringCommit(user, router);
+
+  await router.navigate({ to: "/add", search: { item: OTHER_ID, to: "collection" } });
+  await button("Add 2 to collection");
+  answer();
+
+  await button("Add 1 to collection");
+  expect(draftItemIds()).toEqual([OTHER_ID]);
+});
+
+test("a page the user returns to during a commit that fails can send it again", async () => {
+  const { commitAnswer } = server;
+  const answer = holdAnswer(async () => refused(503, "down"));
+  const user = userEvent.setup();
+  const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
+  await leaveDuringCommit(user, router);
+  await router.navigate({ to: "/add" });
+  await button("Create order with 1");
+
+  answer();
+  await screen.findByText("Failed to add the items");
+  await waitFor(() => expect(isHeld(field("Shop"))).toBe(false));
+  server.commitAnswer = commitAnswer;
+  await user.click(await button("Create order with 1"));
+
+  await screen.findByText("Created order");
+  const [failed, retried] = server.commits;
+  expect(retried).toEqual(failed);
+});
+
+test("a title is kept while it is typed, and Escape brings back the one before", async () => {
+  const user = userEvent.setup();
+  const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
+  const title = () => screen.findByRole("button", { name: /edit Order title$/u });
+  const reads = async (text: string) => {
+    const shown = await title();
+    expect(shown.textContent).toBe(text);
+  };
+  const type = async (text: string) => {
+    await user.click(await title());
+    await user.clear(screen.getByRole("textbox", { name: "Order title" }));
+    await user.keyboard(text);
+  };
+  await button("Create order with 1");
+  await type("January haul");
+
+  reloadAddPage(router);
+  await button("Create order with 1");
+  await reads("January haul");
+
+  await type("February haul{Escape}");
+  await reads("January haul");
+  reloadAddPage(router);
+  await button("Create order with 1");
+  await reads("January haul");
+
+  await type("March haul{Enter}");
+  await user.click(await button("Create order with 1"));
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  const { ownership } = server.commits[0] ?? {};
+  expect(ownership?.order?.fields).toMatchObject({ title: "March haul" });
+  expect(Object.keys(ownership?.order?.fields ?? {})).not.toContain("typedTitle");
 });
 
 test("a kept Order that is gone asks for another, and a kept List that is gone is dropped", async () => {
