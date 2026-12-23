@@ -49,7 +49,11 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
         maxLength={WRITE_LIMITS.notes}
         onChange={(event) => edit.setDraft(event.target.value)}
         onKeyDown={async (event) => {
-          if (event.key === "Enter" && !(event.metaKey || event.ctrlKey)) return;
+          if (event.key === "Enter") {
+            if (!event.metaKey && !event.ctrlKey) return;
+            // Otherwise the same key press clicks the text, which takes focus, and opens it again.
+            event.preventDefault();
+          }
           if (event.key === "Enter" || event.key === "Escape") takesFocus.current = true;
           await edit.editorHandlers.onKeyDown(event);
         }}

@@ -67,6 +67,21 @@ test("by keyboard alone, Ctrl+Enter saves and Escape does not, and focus returns
   expect(preview().textContent).toBe("Kept and more");
 });
 
+test.each([
+  ["Ctrl+Enter", "Control", " and more", ["Kept and more"]],
+  ["Cmd+Enter", "Meta", " and more", ["Kept and more"]],
+  ["Ctrl+Enter on unchanged text", "Control", "", []],
+  ["Cmd+Enter on unchanged text", "Meta", "", []],
+])("%s closes the editor and does not open it again", async (_keys, modifier, typed, saved) => {
+  const { saves, user } = openNotes({ initial: "Kept" });
+  await user.click(preview());
+  await user.keyboard(`${typed}{${modifier}>}{Enter}{/${modifier}}`);
+
+  await waitFor(() => expect(saves).toEqual(saved));
+  expect(screen.queryByRole("textbox", { name: "Notes" })).toBeNull();
+  expect(document.activeElement).toBe(preview());
+});
+
 test("a failed save keeps the typed text in the editor and leaves focus where it went", async () => {
   const { saves, user } = openNotes({ initial: "Old", fails: true });
   await user.click(preview());
