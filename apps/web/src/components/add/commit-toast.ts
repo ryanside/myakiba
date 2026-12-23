@@ -146,9 +146,13 @@ export function showCommitToast(
   const remove = (items: readonly CommittedItem[]) => async () => {
     toast.close(id);
     const removals = await Promise.all(items.map(removeFromWishlist));
-    const removed = removals.filter((answer) => answer.isOk()).length;
-    if (removed === 0) return;
-    toast.add({ type: "success", title: `Removed ${removed} from your Wishlist` });
+    const gone = removals.filter((answer) => answer.isOk()).length;
+    if (gone === 0) return;
+    // Another tab may have taken an Item off first, so this says where they are, not what it did.
+    toast.add({
+      type: "success",
+      title: `${gone === 1 ? "1 item is" : `${gone} items are`} no longer on your Wishlist`,
+    });
   };
   const secondaryActions = [
     ...(removal ? [{ label: removal.label, onClick: remove(removal.items) }] : []),
