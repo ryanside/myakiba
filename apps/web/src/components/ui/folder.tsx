@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import "./folder.css";
 
 // Back panel geometry follows React Bits' Folder (flap mode, left tab) in a 200 x 160 box.
 const WIDTH = 200;
