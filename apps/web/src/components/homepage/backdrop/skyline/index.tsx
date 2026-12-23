@@ -27,16 +27,22 @@ const GLINT_MS = 520;
 const themeNow = (): Theme =>
   document.documentElement.classList.contains("dark") ? "dark" : "light";
 
+/** The sky over the app window, in page pixels. It hangs from the window alone, so the town keeps
+    its picture wherever the words above it end. */
+function airAbove(width: number): number {
+  if (width < 640) return 86;
+  return width < 1280 ? 116 : 132;
+}
+
 function measure(section: HTMLElement, dot: number): Fit {
   const origin = section.getBoundingClientRect();
   const app = section.querySelector("[data-hero-window]")?.getBoundingClientRect();
-  const words = section.querySelector("[data-hero-words]")?.getBoundingClientRect();
   const down = (y: number | undefined) => Math.round(((y ?? origin.top) - origin.top) / dot);
   return {
     columns: Math.ceil(section.clientWidth / dot),
     rows: Math.ceil(section.clientHeight / dot),
     ledge: down(app?.top),
-    words: { bottom: down(words?.bottom) },
+    air: Math.round(airAbove(section.clientWidth) / dot),
   };
 }
 

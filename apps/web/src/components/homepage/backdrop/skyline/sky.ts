@@ -15,14 +15,14 @@ const HIGHER = 34;
 type Under = {
   readonly columns: number;
   readonly ledge: number;
-  readonly words: { readonly bottom: number };
+  readonly air: number;
 };
 
 /** The sky's colour at a dot. It fades into the page behind the words and is at its strongest where
     the app window starts. */
-export function skyOver({ columns, ledge, words }: Under, theme: Theme) {
+export function skyOver({ columns, ledge, air }: Under, theme: Theme) {
   const { page, town } = SKIES[theme];
-  const top = Math.max(0, words.bottom + 3);
+  const top = Math.max(0, ledge - air + 3);
   const bottom = Math.max(top + 20, ledge + 6);
   const light: Field = (x, y) => {
     const side = (x / columns) * 2 - 1;

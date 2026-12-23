@@ -6,7 +6,8 @@ export type Fit = {
   readonly columns: number;
   readonly rows: number;
   readonly ledge: number;
-  readonly words: { readonly bottom: number };
+  /** How many rows above the ledge the sky starts. */
+  readonly air: number;
 };
 
 type Viaduct = {
@@ -73,7 +74,7 @@ function ledgeRowFor(columns: number): number {
 }
 
 export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
-  const { columns, rows, ledge, words } = fit;
+  const { columns, rows, ledge, air } = fit;
   const size = columns * rows;
   const ground = new Uint8Array(size);
   const surface = new Float32Array(size * 3);
@@ -87,8 +88,7 @@ export function layOut(assets: SkylineAssets, fit: Fit, theme: Theme): Street {
 
   // Real mid-distance Akihabara skyline bridging cleanly across the gap right above the app window
   const midHeight = Math.max(54, Math.min(MID_ROWS, Math.round((gapRight - gapLeft) * 0.5)));
-  // The picture's first rows are empty, so its roofs still start under the buttons.
-  const midTop = Math.max(words.bottom - 4, ledge - Math.round(midHeight * 0.76));
+  const midTop = Math.max(ledge - air + 4, ledge - Math.round(midHeight * 0.76));
   const midBottom = Math.min(kerb, midTop + midHeight);
   const actualMidH = Math.max(1, midBottom - midTop);
   const gapSpan = Math.max(1, gapRight - gapLeft);

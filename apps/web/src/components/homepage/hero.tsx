@@ -15,10 +15,7 @@ export function Hero() {
       <Backdrop>
         <Skyline />
       </Backdrop>
-      <div
-        data-hero-words
-        className="home-frame -mt-1.5 flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center"
-      >
+      <div className="home-frame -mt-1.5 flex flex-col px-1.5 sm:items-center sm:px-0 sm:text-center">
         <AddSentence className="animate-appear" />
         <div className="animate-appear mt-4 text-lg text-pretty text-foreground/75 [--appear-delay:60ms] sm:mt-5">
           <h1 id="hero-title" className="inline font-medium text-foreground">
@@ -29,7 +26,7 @@ export function Hero() {
         <StartActions className="animate-appear mt-6 [--appear-delay:120ms] sm:mt-7 sm:justify-center" />
       </div>
 
-      <div className="home-frame animate-appear mt-14 [--appear-delay:180ms] sm:mt-18 xl:mt-20">
+      <div className="home-frame animate-appear mt-14 [--appear-delay:180ms] sm:mt-21 xl:mt-20">
         <div className="rounded-2xl bg-background/70 p-1.5 ring-1 ring-foreground/8 backdrop-blur-sm md:rounded-[1.375rem] md:p-2 dark:bg-white/8 dark:ring-white/10">
           <div
             data-hero-window
