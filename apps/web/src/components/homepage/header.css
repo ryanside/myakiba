@@ -63,7 +63,7 @@
   margin-right: -0.5rem;
 }
 
-/* The bar is the opposite of the page. What stands on it reads the same names for its colours. */
+/* The bar is black in both themes. What stands on it reads the same names for its colours. */
 .home-nav[data-bar] .home-nav-bar {
   --background: oklch(0.12 0 0);
   --foreground: oklch(0.99 0 0);
@@ -78,34 +78,30 @@
   pointer-events: auto;
 }
 
-.dark .home-nav[data-bar][data-color="flip"] .home-nav-bar {
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.15 0 0);
-  --primary: oklch(0.15 0 0);
-  --primary-foreground: oklch(0.99 0 0);
-  --muted: oklch(0.92 0 0);
-}
-
-/* On a dark page the black bar is cut out like the shelf's items are: with a white rim. The rim is
-   part of its width, so its ends stay on the page's edges. */
-.dark .home-nav[data-bar][data-color^="rim"] .home-nav-bar {
-  --rim: 3px;
-
-  left: calc((100cqw - var(--frame)) / 2 - var(--over) + var(--rim));
-  width: calc(var(--frame) + 2 * var(--over) - 2 * var(--rim));
-  box-shadow: 0 0 0 var(--rim) #fff;
-}
-
-.dark .home-nav[data-bar][data-color="rim-2"] .home-nav-bar {
-  --rim: 2px;
-}
-
-.dark .home-nav[data-bar][data-color="rim-1-5"] .home-nav-bar {
+/* On a dark page the black bar has a thin white rim that turns to the footer sticker's foil around
+   its two ends. It lies outside the bar's own height, so the space around the buttons stays the same. */
+.dark .home-nav[data-bar] .home-nav-bar {
   --rim: 1.5px;
-}
+  --foil: 45%;
+  --end: min(12rem, 34%);
 
-.dark .home-nav[data-bar][data-color="rim-1"] .home-nav-bar {
-  --rim: 1px;
+  top: calc(0.5rem - var(--rim));
+  height: calc(var(--tall) + 2 * var(--rim));
+  border: var(--rim) solid transparent;
+  border-radius: calc(var(--tall) / 2 + var(--rim));
+  background:
+    linear-gradient(var(--background), var(--background)) padding-box,
+    linear-gradient(
+        100deg,
+        color-mix(in oklab, #ff3f8e var(--foil), #fff) 0,
+        color-mix(in oklab, #ff9a3d var(--foil), #fff) calc(0.3 * var(--end)),
+        color-mix(in oklab, #ffe04a var(--foil), #fff) calc(0.6 * var(--end)),
+        #fff var(--end) calc(100% - var(--end)),
+        color-mix(in oklab, #4fe08a var(--foil), #fff) calc(100% - 0.6 * var(--end)),
+        color-mix(in oklab, #22c4ff var(--foil), #fff) calc(100% - 0.3 * var(--end)),
+        color-mix(in oklab, #8a5bff var(--foil), #fff) 100%
+      )
+      border-box;
 }
 
 .home-nav[data-bar] :is(.home-nav-start, .home-nav-end) {

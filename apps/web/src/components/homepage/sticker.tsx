@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 
 /** The foil's colours in the order they repeat, the first one closing the loop. */
@@ -10,12 +11,72 @@ const GLARE_SPAN = 96;
 /** The same name four times, bottom to top: the cut paper, the foil, its glare and the ink. */
 const LAYERS = ["paper", "foil", "glare", "ink"] as const;
 
-/** The app's name as a die-cut sticker in holographic foil. */
+type Light = { x: number; y: number; roll: number };
+
+/** Where the reader stands: the pointer from the sticker, and how far the page is scrolled. */
+function follow(sticker: HTMLElement, foil: Element, glare: Element): () => void {
+  const goal: Light = { x: 0, y: 0, roll: window.scrollY };
+  const at: Light = { ...goal };
+  let frame = 0;
+
+  const draw = () => {
+    at.x += (goal.x - at.x) * 0.14;
+    at.y += (goal.y - at.y) * 0.14;
+    at.roll += (goal.roll - at.roll) * 0.14;
+    const slide = at.x * 90 + at.y * 40 + at.roll * 0.22;
+    foil.setAttribute("gradientTransform", `translate(${(slide % FOIL_SPAN).toFixed(2)})`);
+    glare.setAttribute(
+      "gradientTransform",
+      `translate(${((-slide * 1.7) % GLARE_SPAN).toFixed(2)})`,
+    );
+    sticker.style.setProperty("--turn", `${(at.x * 7).toFixed(2)}deg`);
+    sticker.style.setProperty("--nod", `${(at.x * -3).toFixed(2)}deg`);
+    const left = Math.abs(goal.x - at.x) + Math.abs(goal.y - at.y) + Math.abs(goal.roll - at.roll);
+    frame = left > 0.002 ? requestAnimationFrame(draw) : 0;
+  };
+  const wake = () => {
+    if (frame === 0) frame = requestAnimationFrame(draw);
+  };
+  const onPointer = (event: PointerEvent) => {
+    const box = sticker.getBoundingClientRect();
+    if (box.top > window.innerHeight) return;
+    goal.x = (event.clientX - box.left - box.width / 2) / window.innerWidth;
+    goal.y = (event.clientY - box.top - box.height / 2) / window.innerHeight;
+    wake();
+  };
+  const onScroll = () => {
+    if (sticker.getBoundingClientRect().top > window.innerHeight * 1.5) return;
+    goal.roll = window.scrollY;
+    wake();
+  };
+  window.addEventListener("pointermove", onPointer, { passive: true });
+  window.addEventListener("scroll", onScroll, { passive: true });
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("pointermove", onPointer);
+    window.removeEventListener("scroll", onScroll);
+  };
+}
+
+/** The app's name as a die-cut sticker in holographic foil. Its colours slide as the reader moves. */
 export function NameSticker() {
+  const stickerRef = useRef<HTMLSpanElement>(null);
+  const foilRef = useRef<SVGLinearGradientElement>(null);
+  const glareRef = useRef<SVGLinearGradientElement>(null);
+
+  useEffect(() => {
+    const sticker = stickerRef.current;
+    const foil = foilRef.current;
+    const glare = glareRef.current;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return sticker && foil && glare && !still ? follow(sticker, foil, glare) : undefined;
+  }, []);
+
   return (
-    <span className="home-sticker">
+    <span ref={stickerRef} className="home-sticker">
       <svg aria-hidden width="0" height="0" className="absolute">
         <linearGradient
+          ref={foilRef}
           id="home-foil"
           gradientUnits="userSpaceOnUse"
           spreadMethod="repeat"
@@ -29,6 +90,7 @@ export function NameSticker() {
           ))}
         </linearGradient>
         <linearGradient
+          ref={glareRef}
           id="home-glare"
           gradientUnits="userSpaceOnUse"
           spreadMethod="repeat"

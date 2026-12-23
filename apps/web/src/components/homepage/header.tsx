@@ -6,24 +6,16 @@ import {
   MainLinks,
   SignIn,
 } from "@/components/homepage/nav-parts";
-import { useVariant } from "@/components/homepage/variants";
 import { ThemeToggle } from "@/components/theme-toggle";
 import "./header.css";
 
 /** At the top the navigation is part of the page. Reading on it is out of the way, and scrolling back
     up brings it down as a solid bar. */
 export function HomeHeader() {
-  const color = useVariant("bar");
   const { at, bar, show } = usePlace();
 
   return (
-    <header
-      data-color={color}
-      data-at={at}
-      data-bar={bar ? "" : undefined}
-      onFocus={show}
-      className="home-nav"
-    >
+    <header data-at={at} data-bar={bar ? "" : undefined} onFocus={show} className="home-nav">
       <div className="home-nav-bar">
         <div className="home-nav-start">
           <LogoLink />
