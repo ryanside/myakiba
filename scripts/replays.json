@@ -6622,6 +6622,23 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "545923a7ca806c2efb8a2164900330b18a5d6a64",
+      "bug": "Every money input showed and took two decimals in a currency that has none, so a yen or won amount read 5,000.00, unlike the same amount everywhere else.",
+      "test": "apps/web/src/components/whole-amounts.test.tsx",
+      "fixed": [
+        "a JPY cell opens on a whole amount and saves the whole amount typed",
+        "a KRW cell opens on a whole amount and saves the whole amount typed",
+        "a VND cell opens on a whole amount and saves the whole amount typed",
+        "a CLP cell opens on a whole amount and saves the whole amount typed",
+        "deleting a digit from a yen amount leaves the rest of its digits",
+        "a yen amount filled in with decimals keeps only its whole part",
+        "a cell shows a stored fraction rounded, as its button does, and left alone writes nothing",
+        "a won fee left alone keeps its stored fraction when another fee is saved",
+        "Edit Item shows a whole yen price and saves the stored one when it is left alone",
+        "a yen price filter shows whole amounts and applies the one left alone unchanged"
+      ]
     }
   ],
   "lint": [
