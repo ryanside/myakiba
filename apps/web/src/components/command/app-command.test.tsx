@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -104,7 +104,10 @@ await mock.module("@/lib/treaty-client", () => ({
 
 const { AppCommand } = await import("./app-command");
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  onlineManager.setOnline(true);
+});
 
 function renderPalette() {
   const root = createRootRoute({
@@ -333,4 +336,17 @@ test("a search that fails says so once and still finds Shops", async () => {
 
   await screen.findByText("Could not search");
   expect(await screen.findByRole("option", { name: /^Loose Shop/u })).toBeDefined();
+});
+
+test("a search made offline says it could not run, and runs once back online", async () => {
+  onlineManager.setOnline(false);
+  await searchFor("miku");
+
+  await screen.findByText("Could not search");
+  expect(screen.queryByText("No results found.")).toBeNull();
+
+  onlineManager.setOnline(true);
+
+  await screen.findByRole("option", { name: /^Miku preorder/u });
+  expect(screen.queryByText("Could not search")).toBeNull();
 });
