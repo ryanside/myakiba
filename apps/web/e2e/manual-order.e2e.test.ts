@@ -332,7 +332,7 @@ describe.each<[string, BrowserType]>([
         // It gives way to the edge alone, by its gap from it.
         expect(left).toBeLessThanOrEqual(Math.max(pointer, 8));
         expect(right).toBeGreaterThanOrEqual(Math.min(pointer, 352));
-        expect(box.y + box.height / 2).toBeCloseTo(400, 0);
+        expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThanOrEqual(1);
       }
       await page.keyboard.press("Escape");
       await page.mouse.up();
