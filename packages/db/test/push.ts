@@ -22,6 +22,12 @@ export const RELEASE_PRECISION = [
   `ALTER TABLE "order" ADD CONSTRAINT "order_release_date_precision_check" CHECK ("order"."release_date_precision" IN ('day', 'month', 'year'))`,
 ];
 
+export const MANUAL_ORDER = [
+  `ALTER TABLE "collection" ADD COLUMN "manual_rank" integer`,
+  `ALTER TABLE "collection" ADD COLUMN "order_rank" integer`,
+  `ALTER TABLE "order" ADD COLUMN "manual_rank" integer`,
+];
+
 /** Pushes the app schema as push-schema.ts does: no TTY, so any prompt fails. */
 export async function pushSchema(url: string) {
   const child = Bun.spawn(
