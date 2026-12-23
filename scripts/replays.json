@@ -7048,6 +7048,16 @@
       ]
     },
     {
+      "fix": "b430b0f84a45570b468f213c0a11501db6654a68",
+      "bug": "Rows could be moved while the page still showed another sort or filter's rows, so a move left out selected rows the old filter hid.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "the Orders page > has no handle and no menu move while it still shows the sort before Manual",
+        "the Collection page > has no handle and no menu move while it still shows the sort before Manual",
+        "an Order's own page > has no handle and no menu move while it still shows the sort before Manual"
+      ]
+    },
+    {
       "fix": "c17776baa15666d88a88f4487ce739e53dcced42",
       "bug": "A failed Order Item removal or price edit changed back a total and a count that a read had replaced since, and a failed delete put back an Order that another delete had removed.",
       "test": "apps/web/src/data/resources/orders.test.tsx",
