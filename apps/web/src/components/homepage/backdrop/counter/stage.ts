@@ -1,110 +1,182 @@
-import { pools, shine } from "../train/light";
-import { box } from "../train/pixels";
 import type { Pen, Point } from "../train/pixels";
-import { drawArm, drawClerk, drawFingers } from "./clerk";
-import { GOODS, drawGood } from "./goods";
+import { box } from "../train/pixels";
+import { CLERK, drawArm, drawClerk, drawScanner } from "./clerk";
+import type { Pose } from "./clerk";
+import { pictureFor } from "./goods";
+import type { Picture } from "./figures";
+import type { GoodName } from "./goods";
+import { BOARD, bagMouth } from "./layout";
+import type { Shop } from "./layout";
 import type { Palette } from "./palette";
-import { orderOf } from "./round";
-import type { Moment } from "./round";
-import { BAG, TILL, drawBagSide, drawTill } from "./till";
+import { pileOf } from "./round";
+import type { Moment, Trip } from "./round";
+import { BAG, DISPLAY, bagPictures, drawDisplay, drawPointCard, drawTill, drawTray } from "./till";
 
-/** The clerk and everything on the counter, in art pixels. It stands on the section's bottom. */
-export const GROUP = { width: 124, height: 78 } as const;
+type Seen = {
+  readonly name: GoodName;
+  readonly x: number;
+  readonly foot: number;
+  readonly trip: Trip;
+};
 
-/** Where the counter's top starts at the back, where things stand on it, and its front edge. */
-const BACK = 48;
-const FOOT = 57;
-const EDGE = 62;
-
-const BAG_AT = 45;
-const TILL_AT = 84;
-const MOUTH = FOOT - BAG.height;
-
-/** The working hand's place on the bag between two things. */
-const REST: Point = [BAG_AT + 5, MOUTH];
-
-/** The middle of each thing as it waits and once it is bagged, how far it then looks out, and
-    where on its top the hand takes it, from its middle. */
-const PLACES = [
-  { waits: 32, bagged: BAG_AT + 20, out: 9, grip: 0 },
-  { waits: 15, bagged: BAG_AT + 12, out: 6, grip: 5 },
+/** How each thing of a pile sits in the bag: the last ones rest on top and look out. */
+const PACKED = [
+  { aside: 0, up: 0 },
+  { aside: 13, up: 24 },
+  { aside: -3, up: 0 },
 ] as const;
 
-const ease = (value: number) => {
-  const t = Math.min(1, Math.max(0, value));
-  return t * t * (3 - 2 * t);
-};
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
-const between = (from: Point, to: Point, share: number): Point => [
-  mix(from[0], to[0], share),
-  mix(from[1], to[1], share),
-];
 
-/** When a thing leaves the counter and when it is let go in the bag, as shares of its whole way. */
-const LIFTED = 0.24;
-const DROPPED = 0.78;
-
-/** Where each thing of the round is by the middle of its top edge, and where the hand is. */
-export function placesAt({ round, bagged, share }: Moment) {
-  const order = orderOf(round);
-  let hand = REST;
-  const things = PLACES.map(({ waits, bagged: x, out, grip }, i) => {
-    const name = order[i] ?? order[0];
-    const from: Point = [waits, FOOT - GOODS[name].height];
-    const into: Point = [x, MOUTH - out];
-    if (i < bagged) return { name, at: into };
-    if (i > bagged || share === 0) return { name, at: from };
-    /* It goes up faster than across, to clear the bag's side. */
-    const lifted: Point = [
-      mix(from[0], x, ease((share - LIFTED) / 0.38)),
-      mix(from[1], MOUTH - 16, ease((share - LIFTED) / 0.28)),
-    ];
-    const at = between(lifted, into, ease((share - 0.63) / (DROPPED - 0.63)));
-    const near = ease(share / LIFTED) * (1 - ease((share - DROPPED) / (1 - DROPPED)));
-    hand = between(REST, [at[0] + grip, at[1]], near);
-    return { name, at };
-  });
-  return { things, hand };
+/** Where a thing stands now: `x` is its left side, `foot` the row it stands on. */
+function placeOf(shop: Shop, name: GoodName, index: number, trip: Trip): Seen {
+  const { width, height } = pictureFor(name);
+  const { left, right } = shop.pile;
+  const seats = [left, Math.round((left + right - width) / 2) + 6, right - width];
+  const seat = seats[index] ?? left;
+  const packed = PACKED[index] ?? PACKED[2];
+  const bagged = shop.bag + BAG.width / 2 - width / 2 + packed.aside;
+  const x = mix(mix(seat, shop.scan - width, trip.toScan), bagged, trip.toBag);
+  const stand = shop.back + 18 + index * 4;
+  /* A tall carton goes in behind the bag's front before it would touch the board overhead. */
+  const above = Math.max(bagMouth(shop), shop.shelf + BOARD + 2 + height);
+  const lift = Math.min(1, trip.toBag * 1.7);
+  const lifted = mix(mix(stand, shop.back + 24, trip.toScan), above, lift);
+  const inside = mix(lifted, shop.back + 21 - packed.up, trip.fall);
+  return { name, x: Math.round(x), foot: Math.round(inside + (1 - trip.placed) * 90), trip };
 }
 
-/** The plain counter from edge to edge, with one pool of light under the group by night. */
-export function drawCounter(pen: Pen, palette: Palette, width: number) {
-  const { height } = GROUP;
-  const deep = EDGE - BACK;
-  box(pen, palette.top, 0, BACK, width, deep);
-  box(pen, palette.lip, 0, EDGE, width, 3);
-  box(pen, palette.front, 0, EDGE + 3, width, height - EDGE - 3);
-  if (!palette.light) return;
-  const pool = pools([width / 2], FOOT, { flat: 34, across: 52, down: 14 });
-  shine(pen, { x: 0, y: BACK, width, height: deep }, palette.light, pool);
+function drawGood(pen: Pen, { name, x, foot }: Seen) {
+  const { image, height } = pictureFor(name);
+  pen.drawImage(image, x, foot - height);
 }
 
-export function drawGroup(pen: Pen, palette: Palette, moment: Moment) {
-  const { bagged, share } = moment;
-  const { things, hand } = placesAt(moment);
-  /* A thing on its way is already behind the bag's front. */
-  const inBag = share > 0 ? bagged + 1 : bagged;
-  const standing = share < LIFTED ? bagged : bagged + 1;
-  const sold = share > DROPPED ? bagged + 1 : bagged;
-  const total = things.slice(0, sold).reduce((sum, { name }) => sum + GOODS[name].price, 0);
+const seenIn = (shop: Shop, round: number, trips: readonly Trip[]): readonly Seen[] =>
+  trips.map((trip, i) => placeOf(shop, pileOf(round)[i] ?? "cat", i, trip));
 
-  pen.clearRect(0, 0, GROUP.width, GROUP.height);
+/** The polished counter gives back what stands on it. */
+function drawReflection(pen: Pen, { name, x, foot }: Seen, shop: Shop) {
+  const { image, height } = pictureFor(name);
+  if (foot < shop.back + 8) return;
   pen.save();
   pen.beginPath();
-  pen.rect(0, 0, GROUP.width, BACK);
+  pen.rect(0, shop.back, shop.width, shop.edge - 5 - shop.back);
   pen.clip();
-  drawClerk(pen, palette);
+  pen.globalAlpha = 0.16;
+  pen.scale(1, -1);
+  pen.drawImage(image, x, -foot - height);
   pen.restore();
+}
 
-  box(pen, palette.shadow, BAG_AT + 2, FOOT, BAG.width, 2);
-  box(pen, palette.shadow, TILL_AT + 2, FOOT, TILL.width, 2);
-  for (const { at } of things.slice(standing)) box(pen, palette.shadow, at[0] - 6, FOOT, 16, 2);
-  drawTill(pen, palette, TILL_AT, FOOT, total);
-  drawBagSide(pen, "back", BAG_AT, FOOT);
-  for (const { name, at } of things.slice(0, bagged)) drawGood(pen, name, at);
-  drawArm(pen, palette, hand);
-  for (const { name, at } of things.slice(bagged, inBag)) drawGood(pen, name, at);
-  drawBagSide(pen, "front", BAG_AT, FOOT);
-  for (const { name, at } of things.slice(inBag)) drawGood(pen, name, at);
-  drawFingers(pen, palette, hand);
+/** How far below the clerk's shoulders the scanner points at a thing's middle. */
+function aimAt({ name, foot }: Seen, shop: Shop): number {
+  const middle = foot - pictureFor(name).height / 2;
+  return Math.round(
+    Math.max(20, Math.min(40, middle - (shop.back + 6 - CLERK.height + CLERK.shoulder))),
+  );
+}
+
+function poseOf(
+  moment: Moment,
+  shop: Shop,
+  busy: Seen | undefined,
+  look: number,
+  blink: boolean,
+): Pose {
+  const bow = Math.round(moment.bow * 11);
+  const rest: Pose = { mood: blink ? "shut" : "open", look, bow, left: [-9, 37], right: [9, 37] };
+  if (moment.take > 0) {
+    const [x, y] = [shop.tray + 20 - shop.clerk, shop.edge - 15 - (shop.back - 34)];
+    return { ...rest, look: -1, left: [mix(-9, x, moment.take), mix(37, y, moment.take)] };
+  }
+  if (moment.message === "thanks") return { ...rest, mood: "glad" };
+  if (!busy) return rest;
+  const { toBag, fall } = busy.trip;
+  if (toBag > 0 && fall < 1) {
+    const reach = Math.max(2, Math.min(28, busy.x + 7 - shop.clerk));
+    return { ...rest, look: 1, right: [reach, 34 - Math.min(1, toBag * 1.7) * 14] };
+  }
+  if (fall >= 1) return rest;
+  return { ...rest, look: -1, left: [-19, aimAt(busy, shop) + 4], right: [-1, 36] };
+}
+
+export type Watch = { readonly look: number; readonly blink: boolean };
+
+export function drawStage(
+  pen: Pen,
+  palette: Palette,
+  shop: Shop,
+  moment: Moment,
+  round: number,
+  { look, blink }: Watch,
+) {
+  pen.clearRect(0, 0, shop.width, shop.height);
+  const seen = seenIn(shop, round, moment.trips);
+  const coming = seenIn(shop, round + 1, moment.next);
+  const busy = moment.busy === undefined ? undefined : seen[moment.busy];
+  const pose = poseOf(moment, shop, busy, look, blink);
+  const at: Point = [shop.clerk, shop.back + 6 - CLERK.height];
+  pen.save();
+  pen.beginPath();
+  pen.rect(0, 0, shop.width, shop.back - 1);
+  pen.clip();
+  drawClerk(pen, palette, at, pose);
+  pen.restore();
+  drawTill(pen, palette, {
+    x: shop.till,
+    y: shop.back + 14,
+    paper: moment.paper,
+    pole: shop.display.top + DISPLAY.height,
+  });
+  const { left, top } = shop.display;
+  drawDisplay(pen, palette, left, top, moment);
+  drawArm(pen, palette, at, pose, "right");
+  if (moment.take === 0) drawArm(pen, palette, at, pose, "left");
+  const waiting = seen.filter(({ trip }) => trip.toBag === 0);
+  const packed = moment.fresh === undefined ? seen.filter(({ trip }) => trip.toBag > 0) : [];
+  drawBag(pen, shop, packed.toReversed(), moment);
+  const things = [...waiting.filter((good) => good !== busy), ...coming];
+  for (const good of things) drawReflection(pen, good, shop);
+  for (const good of things) drawGood(pen, good);
+  if (busy && busy.trip.toBag === 0) {
+    drawReflection(pen, busy, shop);
+    drawGood(pen, busy);
+    drawBeam(pen, palette, shop, busy, at, moment.beam);
+  }
+  drawTray(pen, shop.tray, shop.edge - 20, moment.money);
+  if (moment.take > 0) drawArm(pen, palette, at, pose, "left");
+  if (moment.card > 0) {
+    drawPointCard(pen, shop.card, shop.edge - 18 + Math.round((1 - moment.card) * 80));
+  }
+}
+
+/** The bag and what is in it. Carried off it goes down past us, and the next one opens out. */
+function drawBag(pen: Pen, shop: Shop, packed: readonly Seen[], { away, fresh = 1 }: Moment) {
+  const gone = Math.round(away * 130);
+  const foot = shop.back + 24;
+  const { back, front } = bagPictures();
+  const put = ({ image, width, height }: Picture) => {
+    const tall = Math.round(height * fresh);
+    pen.drawImage(image, shop.bag, foot + gone - tall, width, tall);
+  };
+  put(back);
+  for (const good of packed) drawGood(pen, { ...good, foot: good.foot + gone });
+  put(front);
+  if (gone > 0) return;
+  for (const high of [7, 3]) {
+    box(pen, "rgb(232 48 42 / 0.12)", shop.bag, foot, BAG.width, Math.round(high * fresh));
+  }
+}
+
+/** The scanner in the clerk's hand, and its red line across the thing. */
+function drawBeam(pen: Pen, palette: Palette, shop: Shop, busy: Seen, at: Point, beam: number) {
+  const x = shop.clerk - 27;
+  const y = at[1] + CLERK.shoulder + aimAt(busy, shop) - 4;
+  if (beam > 0) {
+    const long = Math.round((x - busy.x - 1) * beam);
+    box(pen, "rgb(255 30 30 / 0.28)", x - long, y + 1, long, 4);
+    box(pen, "#ff2222", x - long, y + 2, long, 2);
+    box(pen, "#ffc0b8", x - long + 3, y + 2, Math.max(0, long - 6), 1);
+  }
+  drawScanner(pen, palette, x, y);
 }

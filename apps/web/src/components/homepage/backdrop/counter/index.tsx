@@ -1,63 +1,118 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { sized } from "../train/pixels";
+import type { Pen } from "../train/pixels";
 import { useDark, useFrames, useMeasured } from "../train/stage";
+import { layShop } from "./layout";
+import type { Shop } from "./layout";
 import { paletteFor } from "./palette";
-import { STILL, momentAt } from "./round";
-import { GROUP, drawCounter, drawGroup } from "./stage";
+import type { Palette } from "./palette";
+import { ROUND, STILL, momentAt } from "./round";
+import { drawShop } from "./shop";
+import { drawStage } from "./stage";
 
-/** CSS pixels to one art pixel. */
-const DOT = 2;
+type Scene = {
+  readonly shop: Shop;
+  readonly palette: Palette;
+  readonly pen: Pen;
+};
 
-/** A shop's till: a few things go into one bag, and the total goes up. */
+/** From this section width up, one art pixel is three CSS pixels instead of two. */
+const ROOMY = 1000;
+
+function shopIn(root: HTMLElement, scale: number): Shop | undefined {
+  const window = root.closest("section")?.querySelector("[data-app-window]");
+  if (!window) return undefined;
+  const host = root.getBoundingClientRect();
+  const view = window.getBoundingClientRect();
+  const across = (x: number) => Math.round((x - host.left) / scale);
+  const down = (y: number) => Math.round((y - host.top) / scale);
+  return layShop({
+    width: Math.ceil(host.width / scale),
+    height: Math.ceil(host.height / scale),
+    window: {
+      left: across(view.left),
+      right: across(view.right),
+      top: down(view.top),
+      bottom: down(view.bottom),
+    },
+  });
+}
+
+/** The till of a figure shop: you put your things down, and the clerk rings them up. */
 export default function Counter() {
   const { reduce } = useMotionPreference();
   const dark = useDark();
   const rootRef = useRef<HTMLDivElement>(null);
-  const counterRef = useRef<HTMLCanvasElement>(null);
-  const groupRef = useRef<HTMLCanvasElement>(null);
-  const timeRef = useRef(STILL);
+  const shopRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const timeRef = useRef(STILL - 2);
+  const roundRef = useRef(0);
+  const lookRef = useRef(0);
+
+  const show = useCallback((time: number) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const moment = momentAt(time, roundRef.current);
+    const watch = { look: lookRef.current, blink: time % 3.7 > 3.58 };
+    const { pen, palette, shop } = scene;
+    drawStage(pen, palette, shop, moment, roundRef.current, watch);
+  }, []);
 
   const measure = useCallback(() => {
-    const [root, counter, group] = [rootRef.current, counterRef.current, groupRef.current];
-    if (!root || !counter || !group) return;
-    const width = Math.ceil(root.offsetWidth / DOT);
+    const [root, back, stage] = [rootRef.current, shopRef.current, stageRef.current];
+    if (!root || !back || !stage) return;
+    const scale = root.offsetWidth >= ROOMY ? 3 : 2;
+    const shop = shopIn(root, scale);
+    if (!shop) return;
     const palette = paletteFor(dark);
-    drawCounter(sized(counter, width, GROUP.height), palette, width);
-    drawGroup(
-      sized(group, GROUP.width, GROUP.height),
+    drawShop(sized(back, shop.width, shop.height), palette, shop);
+    sceneRef.current = {
+      shop,
       palette,
-      momentAt(reduce ? STILL : timeRef.current),
-    );
-    for (const canvas of [counter, group]) {
-      canvas.style.width = `${canvas.width * DOT}px`;
-      canvas.style.height = `${canvas.height * DOT}px`;
+      pen: sized(stage, shop.width, shop.height),
+    };
+    for (const canvas of [back, stage]) {
+      canvas.style.width = `${shop.width * scale}px`;
+      canvas.style.height = `${shop.height * scale}px`;
     }
-    group.style.left = `${Math.round((width - GROUP.width) / 2) * DOT}px`;
-  }, [dark, reduce]);
+    show(reduce ? STILL : timeRef.current);
+  }, [dark, reduce, show]);
 
   const frame = useCallback(
     (seconds: number) => {
-      const before = momentAt(timeRef.current);
       timeRef.current += seconds;
-      const now = momentAt(timeRef.current);
-      const pen = groupRef.current?.getContext("2d");
-      if (!pen || (now.share === before.share && now.bagged === before.bagged)) return;
-      drawGroup(pen, paletteFor(dark), now);
+      if (timeRef.current >= ROUND) {
+        timeRef.current -= ROUND;
+        roundRef.current += 1;
+      }
+      show(timeRef.current);
     },
-    [dark],
+    [show],
   );
+
+  useEffect(() => {
+    /* The clerk keeps an eye on whoever is pointing at things. */
+    const follow = ({ clientX }: PointerEvent) => {
+      const scene = sceneRef.current;
+      const root = rootRef.current;
+      if (!scene || !root) return;
+      const face = (scene.shop.clerk / scene.shop.width) * root.offsetWidth;
+      const aside = clientX - face;
+      lookRef.current = Math.abs(aside) < 90 ? 0 : Math.sign(aside);
+    };
+    window.addEventListener("pointermove", follow, { passive: true });
+    return () => window.removeEventListener("pointermove", follow);
+  }, []);
 
   useMeasured(rootRef, measure);
   useFrames(rootRef, reduce, frame);
 
   return (
-    <div
-      ref={rootRef}
-      className="absolute inset-0 [&>canvas]:absolute [&>canvas]:bottom-0 [&>canvas]:left-0 [&>canvas]:[image-rendering:pixelated]"
-    >
-      <canvas ref={counterRef} />
-      <canvas ref={groupRef} />
+    <div ref={rootRef} className="absolute inset-0 [&>canvas]:[image-rendering:pixelated]">
+      <canvas ref={shopRef} className="absolute top-0 left-0" />
+      <canvas ref={stageRef} className="absolute top-0 left-0" />
     </div>
   );
 }

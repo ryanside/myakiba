@@ -3,6 +3,14 @@ import type { Field } from "@/components/homepage/effect/settle";
 
 export type Rgb = readonly [r: number, g: number, b: number];
 
+/** A box of dots. */
+export type Part = {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+};
+
 /** The coloured light that falls on a dot, each channel from 0 to 1. */
 export type Shine = (x: number, y: number) => Rgb;
 

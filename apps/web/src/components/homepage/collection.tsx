@@ -18,7 +18,7 @@ export function Collection() {
         >
           Switch from a compact table to a full table, grid or gallery view at any time.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-[15.5rem] sm:pb-80")}>
+        <div className={cn(INSET, "px-2 pb-[26rem] sm:pb-[34rem]")}>
           <PageWindow name="collection" />
         </div>
       </HomeSection>

@@ -41,7 +41,7 @@ export function Orders() {
         >
           Keep items bought together with their shipping, taxes, duties and tariffs.
         </SectionHead>
-        <div className={cn(INSET, "px-2 pb-[15.5rem] sm:pb-80")}>
+        <div className={cn(INSET, "px-2 pb-[25.5rem] lg:pb-[31.5rem]")}>
           <PageWindow name="orders" />
         </div>
       </HomeSection>

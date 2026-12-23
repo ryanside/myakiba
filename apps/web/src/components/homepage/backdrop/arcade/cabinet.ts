@@ -1,66 +1,126 @@
-import { box } from "../train/pixels";
+import { box, stamp } from "../train/pixels";
 import type { Pen } from "../train/pixels";
+import type { Screen } from "./games/game";
+import { mix } from "./palette";
 import type { Palette } from "./palette";
+import { block } from "./shapes";
 
-/** An upright cabinet from the front, about 40 pixels to the metre. */
-export const CABINET = { width: 44, height: 66 } as const;
-export const SCREEN = { x: 6, y: 11, width: 32, height: 26 } as const;
+/** A sit-down cabinet from the front, about 66 pixels to the metre. */
+export const CABINET = { width: 54, height: 96 } as const;
 
-/** A block with its four corner dots taken away. */
-function block(pen: Pen, color: string, x: number, y: number, w: number, h: number) {
-  box(pen, color, x + 1, y, w - 2, h);
-  box(pen, color, x, y + 1, w, h - 2);
-}
+/** The middle of the monitor, from the cabinet's top left corner. */
+const MONITOR = { x: 27, y: 37 } as const;
 
-function drawHead(pen: Pen, palette: Palette, sign: string) {
+export const screenAt = ({ width, height }: Screen) => ({
+  x: MONITOR.x - width / 2,
+  y: MONITOR.y - height / 2,
+});
+
+export type Trim = {
+  /** The light its screen gives off, as one colour. */
+  readonly light: string;
+  readonly sign: string;
+  readonly emblem: Emblem;
+};
+
+const GREEN = "#19c37d";
+const PINK = "#ff5c9e";
+const YELLOW = "#ffd21f";
+
+/** How far the sign's top rows are cut back, so that its corners are round. */
+const SHOULDER = [6, 4, 2, 1];
+
+function drawSign(pen: Pen, palette: Palette, { sign, emblem }: Trim) {
   const [bright, plain, shade] = palette.shell;
-  block(pen, palette.ink, 3, 0, 38, 12);
-  block(pen, plain, 4, 1, 36, 11);
-  box(pen, bright, 5, 1, 34, 1);
-  box(pen, shade, 38, 2, 2, 10);
-  box(pen, palette.ink, 7, 3, 30, 4);
-  box(pen, sign, 8, 4, 28, 2);
-}
-
-function drawMonitor(pen: Pen, palette: Palette) {
-  const [bright, plain, shade] = palette.shell;
-  box(pen, palette.ink, 2, 9, 40, 31);
-  box(pen, plain, 3, 9, 38, 31);
-  box(pen, bright, 3, 9, 1, 30);
-  box(pen, shade, 39, 9, 2, 30);
-  block(pen, palette.glass, 4, 9, 36, 30);
-}
-
-function drawPanel(pen: Pen, palette: Palette) {
-  const [bright, plain, shade, deep] = palette.shell;
-  block(pen, palette.ink, 0, 38, CABINET.width, 11);
-  block(pen, bright, 1, 39, CABINET.width - 2, 9);
-  box(pen, plain, 1, 44, CABINET.width - 2, 2);
-  box(pen, shade, 1, 46, CABINET.width - 2, 1);
-  box(pen, deep, 2, 47, CABINET.width - 4, 1);
-  box(pen, palette.ink, 8, 40, 1, 3);
-  box(pen, "#e8203a", 7, 37, 3, 3);
-  for (const [i, color] of ["#19c37d", "#ffd21f", "#2f8cff"].entries()) {
-    box(pen, color, 28 + i * 4, 41, 2, 2);
+  const left = (row: number) => 6 - Math.floor(row / 7) + (SHOULDER[row] ?? 0);
+  for (let i = 0; i < 18; i++) {
+    const x = left(i);
+    box(pen, palette.ink, x, i, CABINET.width - x * 2, 1);
+    if (i === 0) continue;
+    const inner = Math.max(x + 1, left(i - 1));
+    box(pen, i < 3 ? bright : plain, inner, i, CABINET.width - inner * 2, 1);
   }
+  box(pen, shade, CABINET.width - 7, 5, 2, 13);
+  block(pen, palette.ink, 9, 3, 36, 13, 2);
+  box(pen, sign, 11, 4, 32, 4);
+  box(pen, mix(sign, "#ffffff", 0.55), 11, 5, 32, 1);
+  box(pen, palette.glass, 10, 8, 34, 7);
+  drawEmblem(pen, sign, emblem);
+}
+
+/** Made-up marks where a cabinet carries its game's name. */
+const EMBLEMS = {
+  wings: ["#...........#", "###...#...###", ".#####O#####.", "...###O###...", ".....###....."],
+  gems: [".#..O..#..O..", "###OOO###OOO.", "#########OOO.", "###OOO###OOO.", ".#..O..#..O.."],
+  bolt: ["......OOO....", "..####OO####.", "....OOOOO....", ".#####OO###..", ".....OO......"],
+  crown: ["..#...#...#..", "..##.###.##..", "..#########..", "..#########..", "..OOOOOOOOO.."],
+  wall: ["###.OOO.###..", ".............", "..OOO.###.OOO", ".............", "......##....."],
+  wheel: ["...####......", "..######.OOO.", ".########OOOO", ".OO####OO....", ".OO....OO...."],
+} as const satisfies Record<string, readonly string[]>;
+
+type Emblem = keyof typeof EMBLEMS;
+
+function drawEmblem(pen: Pen, color: string, emblem: Emblem) {
+  stamp(pen, EMBLEMS[emblem], { "#": color, O: "#ffffff" }, 21, 9);
+  for (const x of [12, 37]) box(pen, mix(color, "#000000", 0.35), x, 11, 5, 1);
+}
+
+function drawPanel(pen: Pen, palette: Palette, lit: string) {
+  const [bright, plain, shade, deep] = palette.shell;
+  for (let i = 0; i < 3; i++) {
+    box(pen, palette.ink, 2 - i, 58 + i, CABINET.width - 4 + i * 2, 1);
+    box(pen, plain, 3 - i, 58 + i, CABINET.width - 6 + i * 2, 1);
+  }
+  block(pen, palette.ink, 0, 60, CABINET.width, 14, 2);
+  block(pen, lit, 1, 60, CABINET.width - 2, 13, 2);
+  box(pen, palette.glass, 4, 61, CABINET.width - 8, 7);
+  box(pen, mix(bright, lit, 0.4), 2, 69, CABINET.width - 4, 1);
+  box(pen, shade, 1, 71, CABINET.width - 2, 1);
+  box(pen, deep, 2, 72, CABINET.width - 4, 1);
+  for (const [x, color] of [
+    [8, GREEN],
+    [32, PINK],
+  ] as const) {
+    box(pen, palette.chrome, x + 1, 63, 1, 3);
+    box(pen, color, x, 60, 3, 3);
+    box(pen, "#ffffff", x, 60, 1, 1);
+    for (let i = 0; i < 3; i++) {
+      box(pen, color, x + 6 + i * 3, 63 - (i === 1 ? 1 : 0), 2, 2);
+      box(pen, mix(color, "#000000", 0.25), x + 6 + i * 3, 66 - (i === 1 ? 1 : 0), 2, 1);
+    }
+  }
+  for (const x of [25, 28]) box(pen, YELLOW, x, 64, 2, 2);
 }
 
 function drawBase(pen: Pen, palette: Palette) {
   const [, plain, shade, deep] = palette.shell;
-  box(pen, palette.ink, 3, 48, 38, 18);
-  box(pen, plain, 4, 48, 36, 15);
-  box(pen, deep, 4, 48, 36, 2);
-  box(pen, shade, 38, 50, 2, 13);
-  box(pen, palette.seam, 8, 52, 26, 9);
-  box(pen, plain, 9, 53, 24, 7);
-  box(pen, palette.ink, 18, 55, 1, 3);
-  box(pen, "#e8203a", 22, 55, 2, 3);
+  box(pen, palette.ink, 3, 74, 48, 22);
+  box(pen, plain, 4, 74, 46, 18);
+  box(pen, deep, 4, 74, 46, 2);
+  box(pen, shade, 47, 76, 3, 16);
+  box(pen, palette.seam, 7, 78, 21, 12);
+  box(pen, plain, 8, 79, 19, 10);
+  box(pen, palette.seam, 30, 78, 16, 12);
+  box(pen, shade, 31, 79, 14, 10);
+  box(pen, palette.ink, 33, 80, 4, 2);
+  box(pen, "#e8203a", 40, 80, 3, 2);
+  box(pen, palette.chrome, 37, 85, 2, 2);
+  box(pen, palette.chromeShade, 5, 93, 44, 2);
 }
 
-/** One machine. `sign` is the colour of the plain strip where a game's name would be. */
-export function drawCabinet(pen: Pen, palette: Palette, sign: string) {
+export function drawCabinet(pen: Pen, palette: Palette, x: number, y: number, trim: Trim) {
+  const [bright, plain, shade] = palette.shell;
+  const lit = mix(bright, trim.light, palette.spill);
+  pen.save();
+  pen.translate(x, y);
   drawBase(pen, palette);
-  drawMonitor(pen, palette);
-  drawHead(pen, palette, sign);
-  drawPanel(pen, palette);
+  box(pen, palette.ink, 2, 17, 50, 43);
+  box(pen, plain, 3, 18, 48, 41);
+  box(pen, bright, 3, 18, 1, 41);
+  box(pen, shade, 49, 18, 2, 41);
+  block(pen, palette.ink, 5, 18, 44, 40, 2);
+  block(pen, palette.glass, 6, 19, 42, 38, 2);
+  drawSign(pen, palette, trim);
+  drawPanel(pen, palette, lit);
+  pen.restore();
 }

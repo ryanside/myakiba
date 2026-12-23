@@ -1,11 +1,14 @@
-/* The room under the window for the station. */
+/* The station's art is drawn in whole blocks of screen pixels. The scene reads the block's size
+   from here, and the section keeps 160 blocks of room under the window for the train. Three pixels
+   is the most that lets the station sign and the lamp board hang side by side under the window. */
 .releases-station {
-  padding-bottom: 248px;
+  --station-px: 2px;
+  padding-bottom: calc(160 * var(--station-px));
 }
 
-@media (width >= 640px) {
+@media (width >= 1160px) {
   .releases-station {
-    padding-bottom: 320px;
+    --station-px: 3px;
   }
 }
 

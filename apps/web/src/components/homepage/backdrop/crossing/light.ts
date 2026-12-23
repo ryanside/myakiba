@@ -1,7 +1,7 @@
 import { settle } from "@/components/homepage/effect/settle";
 import type { Field } from "@/components/homepage/effect/settle";
-import { settleShine } from "./shine";
-import type { Shine } from "./shine";
+import { settleShine } from "../side-street/shine";
+import type { Shine } from "../side-street/shine";
 import type { Rgb } from "./sprite";
 import { SUN, TILT } from "./street";
 import type { Street } from "./street";
