@@ -14,18 +14,20 @@ afterEach(cleanup);
 async function openTags(value: readonly string[], save = async (): Saving => Result.ok()) {
   stubFetch(() => Response.json(null));
   const onSubmit = mock((_tags: string[]) => save());
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const page = (tags: readonly string[]) => (
+    <QueryClientProvider client={client}>
       <button type="button">Outside</button>
-      <PopoverTagsCell value={value} onSubmit={onSubmit} placeholder="Add">
-        {value.map((tag) => (
+      <PopoverTagsCell value={tags} onSubmit={onSubmit} placeholder="Add">
+        {tags.map((tag) => (
           <a key={tag} href="#tag">
             {tag}
           </a>
         ))}
       </PopoverTagsCell>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(page(value));
   const user = userEvent.setup({ delay: null });
   const trigger = screen.getByRole("button", { name: /edit tags$/i });
   await user.click(trigger);
@@ -33,7 +35,15 @@ async function openTags(value: readonly string[], save = async (): Saving => Res
   await waitFor(() => expect(document.activeElement).toBe(field));
   const closed = () =>
     waitFor(() => expect(screen.queryByRole("combobox", { name: "Tags" })).toBeNull());
-  return { user, trigger, field, closed, saved: () => onSubmit.mock.calls.map(([tags]) => tags) };
+  const readAgain = (tags: readonly string[]) => rerender(page(tags));
+  return {
+    user,
+    trigger,
+    field,
+    closed,
+    readAgain,
+    saved: () => onSubmit.mock.calls.map(([tags]) => tags),
+  };
 }
 
 test("leaving the popover saves its tags once, with the one still being typed", async () => {
@@ -135,14 +145,49 @@ describe("tags whose save failed", () => {
     expect(saved()).toHaveLength(1);
   });
 
-  test("are sent again by an editor opened while they were still saving", async () => {
-    const save = Promise.withResolvers<typeof failed>();
-    const { user, trigger, closed, saved } = await openTags(["grail"], () => save.promise);
+  test("do not come back once the collector removed them", async () => {
+    const { user, trigger, closed, saved } = await openTags(["grail"], async () => failed);
     await user.keyboard("gift{Enter}");
     await user.click(screen.getByRole("button", { name: "Done" }));
     await closed();
     await user.click(trigger);
     await tagsField();
+    await user.keyboard("{Backspace}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+
+    await user.click(trigger);
+    await tagsField();
+    expect(chip("gift")).toBeNull();
+    expect(saved()).toHaveLength(1);
+  });
+
+  test("do not come back over tags saved elsewhere since", async () => {
+    const { user, trigger, closed, readAgain } = await openTags(["grail"], async () => failed);
+    await user.keyboard("gift{Enter}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+    readAgain(["grail", "bonus"]);
+
+    await user.click(trigger);
+    await tagsField();
+    expect(chip("bonus")).toBeTruthy();
+    expect(chip("gift")).toBeNull();
+  });
+
+  test("are sent again by an editor opened while they were still saving", async () => {
+    const save = Promise.withResolvers<typeof failed>();
+    const { user, trigger, closed, readAgain, saved } = await openTags(
+      ["grail"],
+      () => save.promise,
+    );
+    await user.keyboard("gift{Enter}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+    readAgain(["grail", "gift"]);
+    await user.click(trigger);
+    await tagsField();
+    readAgain(["grail"]);
     await act(async () => save.resolve(failed));
     expect(chip("gift")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Done" }));
@@ -152,5 +197,30 @@ describe("tags whose save failed", () => {
       ["grail", "gift"],
       ["grail", "gift"],
     ]);
+  });
+
+  test("do not come back when a newer save removed them", async () => {
+    const older = Promise.withResolvers<typeof failed>();
+    const answers: Saving[] = [older.promise, Promise.resolve(Result.ok())];
+    const { user, trigger, closed, readAgain, saved } = await openTags(
+      ["grail"],
+      async () => answers[saved().length - 1] ?? Result.ok(),
+    );
+    await user.keyboard("gift{Enter}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+    readAgain(["grail", "gift"]);
+    await user.click(trigger);
+    await tagsField();
+    await user.keyboard("{Backspace}");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await closed();
+    readAgain(["grail"]);
+    await act(async () => older.resolve(failed));
+
+    await user.click(trigger);
+    await tagsField();
+    expect(chip("gift")).toBeNull();
+    expect(saved()).toEqual([["grail", "gift"], ["grail"]]);
   });
 });

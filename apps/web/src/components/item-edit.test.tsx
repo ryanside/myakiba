@@ -384,6 +384,8 @@ describe("on the Item page", () => {
     await server.answer(0, 409);
 
     await waitFor(() => expect(tags()).toEqual(["Vocaloid"]));
+    await press(user, "Edit Tags");
+    expect(await screen.findByRole("button", { name: "Remove tag Gift" })).toBeTruthy();
   });
 
   test("an open tag editor keeps its draft through a refetch", async () => {
