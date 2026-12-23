@@ -8,9 +8,10 @@ const precisionRank = sql`CASE ${item_release.datePrecision} WHEN 'year' THEN 2 
 /**
  * Locks the Orders the matched Collection Items are in, then the items, each in id order, the
  * order every route that writes an Order and its items takes. It reads which Orders those are
- * before it holds the items, so when an item has moved to another Order by the time it is locked,
- * it gives back every lock it took and reads them again. It answers how many items it locked, since
- * one that was missing may come back from Trash before the caller writes.
+ * before it holds the items, so when a locked item is in an Order it did not lock, it gives back
+ * every lock it took and reads them again. The item moved there meanwhile, or the Order was deleted
+ * before its lock and came back from Trash. It answers how many items it locked, since one that was
+ * missing may come back from Trash before the caller writes.
  */
 export async function lockCollectionItemsAfterTheirOrders(
   tx: Tx,
@@ -23,21 +24,23 @@ export async function lockCollectionItemsAfterTheirOrders(
       .where(and(items, isNotNull(collection.orderId)));
     const orderIds = orders.flatMap(({ id }) => (id === null ? [] : [id]));
     await tx.execute(sql`SAVEPOINT lock_items_after_orders`);
-    if (orderIds.length > 0) {
-      await tx
-        .select({ id: order.id })
-        .from(order)
-        .where(inArray(order.id, orderIds))
-        .orderBy(asc(order.id))
-        .for("no key update");
-    }
+    const lockedOrders =
+      orderIds.length === 0
+        ? []
+        : await tx
+            .select({ id: order.id })
+            .from(order)
+            .where(inArray(order.id, orderIds))
+            .orderBy(asc(order.id))
+            .for("no key update");
+    const lockedOrderIds = new Set(lockedOrders.map(({ id }) => id));
     const locked = await tx
       .select({ orderId: collection.orderId })
       .from(collection)
       .where(items)
       .orderBy(asc(collection.id))
       .for("no key update");
-    if (locked.every(({ orderId }) => orderId === null || orderIds.includes(orderId))) {
+    if (locked.every(({ orderId }) => orderId === null || lockedOrderIds.has(orderId))) {
       await tx.execute(sql`RELEASE SAVEPOINT lock_items_after_orders`);
       return locked.length;
     }

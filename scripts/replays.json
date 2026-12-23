@@ -6639,6 +6639,15 @@
         "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Add Page commit answers 404 and writes nothing",
         "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a shop rename leaves an Order that came back after it looked"
       ]
+    },
+    {
+      "fix": "WORKTREE",
+      "base": "39e39d70dcfcddca2126424cd8c0219e76f8a14c",
+      "bug": "An Item Refresh took an Order it had looked up as locked, so when a delete and its Undo ran before the item lock, the refresh held the item without its Order and deadlocked with a fill of that Order.",
+      "test": "apps/server/src/routers/trash/locks.test.ts",
+      "fixed": [
+        "an Undo and another write at once both finish > an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back"
+      ]
     }
   ],
   "lint": [

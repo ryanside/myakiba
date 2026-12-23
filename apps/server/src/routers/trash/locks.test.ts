@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import path from "node:path";
 import { eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import * as z from "zod";
-import { collection, item } from "@myakiba/db/schema/figure";
-import { NOTHING_SKIPPED, trashApp } from "../../../test/trash";
+import { collection, item, order } from "@myakiba/db/schema/figure";
+import { NOTHING_SKIPPED, RELEASE, trashApp } from "../../../test/trash";
 
 const { db, send, remove, undo, restoreFromPage, stored, seed } = await trashApp();
 
@@ -15,7 +15,10 @@ const page = await Bun.file(
 const FINISHED = [200, 404, 409];
 
 const TABLES = ["trash", "list", "item", "order", "collection"] as const;
-type Row = { readonly table: (typeof TABLES)[number] | "list_member"; readonly id: string };
+type Row = {
+  readonly table: (typeof TABLES)[number] | "list_member" | "item_release";
+  readonly id: string;
+};
 
 /** Every row one request may make another wait on. */
 async function lockableRows(): Promise<Row[]> {
@@ -315,6 +318,39 @@ describe("an Undo and another write at once both finish", () => {
     const { orders } = await whereabouts();
     expect(await itemsOutside(orders)).toEqual(["c-loose"]);
   });
+
+  test("an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back", async () => {
+    await reset();
+    // Of order-1's items only the Owned one is of the refreshed Item, so the Undo needs no lock on
+    // that Item, and the Release Date is one the refresh moves.
+    await db
+      .update(collection)
+      .set({ itemId: "item-2", releaseId: null })
+      .where(eq(collection.id, "c-ordered"));
+    await db
+      .update(collection)
+      .set({ itemId: "item-1", releaseId: RELEASE })
+      .where(eq(collection.id, "c-owned"));
+    await db.update(collection).set({ itemId: "item-1" }).where(eq(collection.id, "c-2"));
+    await db.update(order).set({ releaseDate: "2000-01-01" }).where(eq(order.id, "order-1"));
+    const holdRefreshedItems = await holding({ table: "item_release", id: RELEASE });
+    const holdRefreshedOrders = await holding({ table: "order", id: "order-2" });
+    const holdDelete = await holding({ table: "list_member", id: "m-order" });
+    const deleting = oneOrder();
+    await waitForLockWaits(1, () => false);
+    const refreshed = start(refresh);
+    await waitForLockWaits(2, () => false);
+    await holdDelete();
+    // The refresh looked while order-1 was there, and waits for order-2 once it is gone.
+    expect(await undo(await deleting)).toMatchObject({ status: 200 });
+    await holdRefreshedOrders();
+    await waitForLockWaits(1, refreshed.finished);
+    const filled = start(fillOrders);
+    await waitForLockWaits(2, filled.finished);
+    await holdRefreshedItems();
+
+    expect(await Promise.all([refreshed.status, filled.status])).toEqual([200, 200]);
+  }, 20_000);
 
   test("two Undos of one delete, and only one of them restores", async () => {
     for (const deleted of ["Order Items", "an Order", "Lists", "List Members"] as const) {
