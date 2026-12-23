@@ -185,29 +185,32 @@ export function MasonryTiles<F extends WritableFamily, Row>({
     [estimate, skeleton],
   );
   return (
-    <div ref={gridRef} className="relative [overflow-anchor:none]" style={{ height }}>
-      {tiles.map(({ id, index, column, top }) => (
-        <div
-          key={id}
-          data-slot="tile"
-          data-tile={id}
-          data-index={index}
-          className="absolute"
-          style={{ top, left: column * (shownWidth + gap.x), width: shownWidth }}
-          onFocus={() => hold(id)}
-          onPointerDownCapture={() => hold(id)}
-        >
-          <OrderedTile
-            id={id}
-            read={read}
-            showRow={showRow}
-            renderTile={renderTile}
-            skeleton={placeholder}
-            failure={failure}
-            painted={painted}
-          />
-        </div>
-      ))}
+    <div className="[overflow-anchor:none]" style={{ height }}>
+      {/* It has no height of its own, so watching its width tells nothing when a tile is placed. */}
+      <div ref={gridRef} className="relative">
+        {tiles.map(({ id, index, column, top }) => (
+          <div
+            key={id}
+            data-slot="tile"
+            data-tile={id}
+            data-index={index}
+            className="absolute"
+            style={{ top, left: column * (shownWidth + gap.x), width: shownWidth }}
+            onFocus={() => hold(id)}
+            onPointerDownCapture={() => hold(id)}
+          >
+            <OrderedTile
+              id={id}
+              read={read}
+              showRow={showRow}
+              renderTile={renderTile}
+              skeleton={placeholder}
+              failure={failure}
+              painted={painted}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -102,8 +102,6 @@ export function useMasonryTiles({
         entries.map(({ target }) => target).filter((target) => target instanceof HTMLElement),
       );
     });
-    // The page above the tiles can change its height too.
-    observer.observe(document.body);
     for (const element of gridRef.current?.children ?? []) observer.observe(element);
     sizes.current = observer;
     const listening = new AbortController();

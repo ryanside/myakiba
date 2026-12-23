@@ -383,10 +383,17 @@ describe.each<[string, BrowserType]>([
 
     test("has one gap everywhere and mounts a few tiles at a time, as pictures come late", async () => {
       const page = await open();
+      await page.evaluate(() => {
+        window.addEventListener("error", ({ message }) => {
+          document.body.dataset["error"] = message;
+        });
+      });
       const down = await scrollMasonry(page, 80, 100);
       expect(down).toMatchObject(steady);
       expect(down.mostMounted).toBeLessThanOrEqual(down.columns + 2);
       expect(await scrollMasonry(page, -80, 60)).toMatchObject(steady);
+      // A tile placed late makes the browser report a ResizeObserver loop.
+      expect(await page.evaluate(() => document.body.dataset["error"])).toBeUndefined();
       await page.close();
     });
 
