@@ -2,10 +2,6 @@ import { useSyncExternalStore } from "react";
 
 /** Temporary: the homepage's candidates, until the owner has chosen. Delete with the picker. */
 export const VARIANTS = {
-  nav: [
-    { key: "side", short: "Side", name: "Starts beside the shelf" },
-    { key: "wide", short: "Wide", name: "Starts across the page" },
-  ],
   bar: [
     { key: "flip", short: "Opposite", name: "Black on a light page, white on a dark one" },
     { key: "grey", short: "Dark", name: "Dark on both" },

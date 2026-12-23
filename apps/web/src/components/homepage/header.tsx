@@ -13,13 +13,11 @@ import "./header.css";
 /** At the top the navigation is part of the page. Reading on it is out of the way, and scrolling back
     up brings it down as a solid bar. */
 export function HomeHeader() {
-  const look = useVariant("nav");
   const color = useVariant("bar");
   const { at, bar, show } = usePlace();
 
   return (
     <header
-      data-look={look}
       data-color={color}
       data-at={at}
       data-bar={bar ? "" : undefined}

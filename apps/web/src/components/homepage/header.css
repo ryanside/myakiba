@@ -123,33 +123,19 @@
 
 @media (width >= 1024px) {
   /* The words' column, as home.css sets it. */
-  .home-nav[data-look="side"] {
+  .home-nav {
     --column: min(0.43 * var(--frame), 42rem);
-  }
-
-  /* Over the shelf the buttons need something to stand on. It is the end of the bar to come. */
-  .home-nav[data-look="wide"]:not([data-bar]) .home-nav-end {
-    transform: none;
-
-    &::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: calc(-1 * var(--inset));
-      border-radius: calc(var(--tall) / 2);
-      background: var(--background);
-    }
   }
 }
 
 @media (width >= 1280px) {
-  .home-nav[data-look="side"] {
+  .home-nav {
     --column: min(0.46 * var(--frame), 42rem);
   }
 }
 
 /* Beside the shelf there is not always room for everything. What does not fit waits for the bar. */
-.home-nav[data-look="side"]:not([data-bar]) {
+.home-nav:not([data-bar]) {
   & .home-nav-icons {
     @media (1024px <= width < 1536px) {
       visibility: hidden;

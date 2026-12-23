@@ -32,7 +32,7 @@ function Choices({ kind, label }: { readonly kind: VariantKind; readonly label: 
   );
 }
 
-/** Temporary: switches the navigation between its candidates. */
+/** Temporary: switches the navigation bar's colour in dark mode. */
 export function VariantPicker() {
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   const { resolvedTheme, setTheme } = useTheme();
@@ -44,7 +44,6 @@ export function VariantPicker() {
     >
       {open ? (
         <>
-          <Choices kind="nav" label="Nav" />
           <Choices kind="bar" label="Bar" />
           <button
             type="button"
