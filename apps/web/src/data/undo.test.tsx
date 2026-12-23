@@ -101,6 +101,7 @@ function Screen() {
         Delete order items
       </Button>
       <input aria-label="Notes" />
+      <input aria-label="Shop" role="combobox" aria-expanded="false" aria-controls="shops" />
       <SelectCell
         label="Status"
         value="Ordered"
@@ -308,6 +309,27 @@ test("the keys stay the browser's in a text field and in an open dialog", async 
   await wrote("delete Miku", "restore batch-Miku");
 });
 
+test("the keys undo while focus rests on a closed dropdown", async () => {
+  const { remove, undoKey } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+
+  act(() => screen.getByRole("combobox", { name: "Status" }).focus());
+  await undoKey();
+  await wrote("delete Miku", "restore batch-Miku");
+});
+
+test("the keys stay the browser's in a text field whose suggestions are closed", async () => {
+  const { user, remove, undoKey } = renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+
+  await user.click(screen.getByRole("combobox", { name: "Shop" }));
+  await undoKey();
+  await settled();
+  expect(server.writes).toEqual(["delete Miku"]);
+});
+
 test("the keys stay the browser's in an open cell editor", async () => {
   const { user, remove, undoKey } = renderScreen();
   await remove("Miku");
@@ -377,7 +399,7 @@ test("an Undo of something no longer in Trash says so and is not offered again",
   expect(server.writes).toEqual(["delete Miku", "restore batch-Miku"]);
 });
 
-test("an Undo that brought back only part says what stayed and why", async () => {
+test("an Undo that brought back only part names the delete, what stayed and why", async () => {
   const { remove, undoKey } = renderScreen();
   server.onDelete = (id) => deleted(id, { count: 3, trashed: 3, title: null });
   await remove("Miku");
@@ -393,8 +415,9 @@ test("an Undo that brought back only part says what stayed and why", async () =>
   await undoKey();
 
   await toastSaying(
-    "Restored 2 of 3",
+    "Not fully restored",
     [
+      "3 Lists",
       "Rin: Its order is gone. Restore the order first.",
       "1 item is in another order now, so it stayed there.",
       "2 places in Lists didn't come back, because the List or the record is gone.",
@@ -402,25 +425,117 @@ test("an Undo that brought back only part says what stayed and why", async () =>
   );
 });
 
-test("taking records out of a List never says they went to Trash", async () => {
+test("an Undo never says an item is back in its order when it stayed in another", async () => {
   const { user, undoKey } = renderScreen();
-  server.onDelete = () => deleted("m-1", { trashed: 0, title: "Favorites" });
-  await user.click(screen.getByRole("button", { name: "Remove member" }));
-  await toastSaying("Removed from List", "Favorites");
-
-  await undoKey();
-  await toastSaying("Back in List", "Favorites");
-});
-
-test("deleting Order Items says which went to Trash and which only left the Order", async () => {
-  const { user } = renderScreen();
-  server.onDelete = () => deleted("items", { count: 5, trashed: 3, title: null });
-  await user.click(screen.getByRole("button", { name: "Delete order items" }));
-  await toastSaying("Removed from order", "3 items moved to Trash, 2 still in your Collection");
-
   server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
   await toastSaying("Removed from order", "Miku");
+  server.onRestore = () =>
+    Response.json({ ...ALL_BACK, skipped: { ...ALL_BACK.skipped, itemsInAnotherOrder: 1 } });
+
+  await undoKey();
+
+  await toastSaying(
+    "Not fully restored",
+    "Miku\n1 item is in another order now, so it stayed there.",
+  );
+});
+
+test("an Undo that left many rows never says they are in Trash, which hides some", async () => {
+  const { user, undoKey } = renderScreen();
+  server.onDelete = () => deleted("items", { count: 6, trashed: 0, title: null });
+  await user.click(screen.getByRole("button", { name: "Delete order items" }));
+  await toastSaying("Removed from order", "6 items");
+  const left = ["Miku", "Rin", "Len", "Luka", "Kaito"].map((title) => ({
+    id: title,
+    title,
+    reason: "recordGone" as const,
+  }));
+  server.onRestore = () => Response.json({ ...ALL_BACK, left });
+
+  await undoKey();
+
+  await screen.findByText(/2 more didn't come back\./u);
+});
+
+const DELETE_LIST = "Delete Miku";
+const REMOVE_MEMBER = "Remove member";
+const DELETE_ITEMS = "Delete order items";
+
+test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string, string]]>([
+  [DELETE_LIST, { title: "Miku" }, ["Moved to Trash", "Miku"], ["Restored", "Miku"]],
+  [
+    DELETE_LIST,
+    { count: 3, trashed: 3, title: null },
+    ["Moved to Trash", "3 Lists"],
+    ["Restored", "3 Lists"],
+  ],
+  [DELETE_ITEMS, { title: "Miku" }, ["Moved to Trash", "Miku"], ["Restored", "Miku"]],
+  [
+    DELETE_ITEMS,
+    { trashed: 0, title: "Miku" },
+    ["Removed from order", "Miku"],
+    ["Back in order", "Miku"],
+  ],
+  [
+    DELETE_ITEMS,
+    { count: 2, trashed: 0, title: null },
+    ["Removed from order", "2 items"],
+    ["Back in order", "2 items"],
+  ],
+  [
+    DELETE_ITEMS,
+    { count: 3, trashed: 2, title: null },
+    ["Removed from order", "2 in Trash, 1 still in Collection"],
+    ["Back in order", "3 items"],
+  ],
+  [
+    REMOVE_MEMBER,
+    { trashed: 0, title: "Favorites" },
+    ["Removed from List", "Favorites"],
+    ["Back in List", "Favorites"],
+  ],
+  [
+    REMOVE_MEMBER,
+    { count: 3, trashed: 0, title: "Favorites" },
+    ["3 removed from List", "Favorites"],
+    ["Back in List", "Favorites"],
+  ],
+])("%s that took %o says %o, and once undone %o", async (button, answer, said, undone) => {
+  const { user, undoKey } = renderScreen();
+  server.onDelete = () => deleted("batch", answer);
+  await user.click(screen.getByRole("button", { name: button }));
+  await toastSaying(...said);
+
+  await undoKey();
+  await toastSaying(...undone);
+});
+
+test.each([DELETE_LIST, REMOVE_MEMBER, DELETE_ITEMS])(
+  "two presses of %s with no gap between them send one delete",
+  async (name) => {
+    renderScreen();
+    const button = screen.getByRole("button", { name });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await settled();
+    expect(server.writes).toHaveLength(1);
+  },
+);
+
+test("a second record deleted at once is deleted too, and one brought back can go again", async () => {
+  const { remove, undoKey } = renderScreen();
+  act(() => {
+    screen.getByRole("button", { name: "Delete Miku" }).click();
+    screen.getByRole("button", { name: "Delete Rin" }).click();
+  });
+  await toastSaying("Moved to Trash", "Rin");
+  await undoKey();
+  await toastSaying("Restored", "Rin");
+  await remove("Rin");
+  await wrote("delete Miku", "delete Rin", "restore batch-Rin", "delete Rin");
 });
 
 test("another account cannot undo this one's deletes", async () => {

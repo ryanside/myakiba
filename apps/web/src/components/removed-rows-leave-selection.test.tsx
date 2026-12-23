@@ -233,6 +233,20 @@ describe("the Orders page", () => {
     });
   });
 
+  test("deletes Orders once for two presses with no gap between them", async () => {
+    const server = serveOrders();
+    const user = await renderPage("/orders");
+    await screen.findByText("Alpha");
+    await select(user, "Alpha", "Bravo");
+    const button = within(screen.getByRole("toolbar")).getByText("Delete Orders");
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await act(() => Bun.sleep(50));
+    expect(server.writes).toHaveLength(1);
+  });
+
   test("keeps items from being removed while their Orders are being deleted", async () => {
     const server = serveOrders();
     const user = await renderPage(`/orders?shop=${encodeURIComponent('["AmiAmi"]')}`);
