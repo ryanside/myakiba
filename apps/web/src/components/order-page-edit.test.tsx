@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, setSystemTime, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -256,28 +256,33 @@ test("the Edit Order sheet sends only what changed since it opened, not a date t
   answers[1]?.();
 });
 
-test("the Edit Order sheet opens on an edit still waiting to save, and can set it back", async () => {
+test("the Edit Order sheet opens on the edits still waiting to save, and can set them back", async () => {
   const { answers, answerWrite } = heldWrites();
   const { user, writes } = await openOrderPage({}, answerWrite);
   await choose(user, "Status", "Shipped");
   await type(user, "Alpha Order, edit Order title", "Beta");
+  await user.click(screen.getByRole("checkbox", { name: "Paid" }));
   expect(answers).toHaveLength(1);
 
   await press(user, "Edit");
   const title = await screen.findByLabelText<HTMLInputElement>("Title");
   expect(title.value).toBe("Beta");
+  const paid = within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Paid" });
+  expect(paid.getAttribute("aria-checked")).toBe("true");
   await user.clear(title);
   await user.type(title, "Alpha Order");
+  await user.click(paid);
   await press(user, "Update");
 
-  for (const index of [0, 1, 2]) {
+  for (const index of [0, 1, 2, 3]) {
     await waitFor(() => expect(answers).toHaveLength(index + 1));
     answers[index]?.();
   }
   expect(writes.map(({ body }) => body)).toEqual([
     { order: { status: "Shipped" }, cascadeOptions: ["status"] },
     { order: { title: "Beta" }, cascadeOptions: [] },
-    { order: { title: "Alpha Order" }, cascadeOptions: [] },
+    { orderIds: ["od-alpha"], fill: { field: "paid", value: true } },
+    { order: { title: "Alpha Order", paid: false }, cascadeOptions: [] },
   ]);
 });
 

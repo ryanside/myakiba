@@ -6683,6 +6683,80 @@
       "bug": "The Orders table's Paid box showed its old value while its save waited, and a second click sent the first value again.",
       "test": "apps/web/src/components/orders/orders-columns.test.tsx",
       "fixed": ["a Paid click shows at once while its save waits, and a second click undoes it"]
+    },
+    {
+      "fix": "746668e5cdd95a9b41c2ef1b1aa448fd7875acc5",
+      "bug": "An inline editor compared its text with the live value, so leaving it untouched after another save changed that value put the old value back.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "a title editor whose value changes under it > saves nothing when it is left untouched",
+        "a title editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Shop editor whose value changes under it > saves nothing when it is left untouched",
+        "a Shop editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a fee editor whose value changes under it > saves nothing when it is left untouched",
+        "a fee editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Count editor whose value changes under it > saves nothing when it is left untouched",
+        "a Count editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Notes editor whose value changes under it > saves nothing when it is left untouched",
+        "a Notes editor whose value changes under it > saves nothing when the text it opened on is typed back"
+      ]
+    },
+    {
+      "fix": "1651dc73aee2a957a3f4e44d049788114bd7fad6",
+      "bug": "A failed Notes draft that came back was saved by leaving the editor, over any Notes saved since, and Notes opened again while their save waited were lost when it failed.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": [
+        "a failed draft that came back is not saved by leaving it, only by a key that saves",
+        "notes opened again while their save waits are kept when that save fails"
+      ]
+    },
+    {
+      "fix": "5dbc04e6c09347ed28290cf4ef0f0093cde7be14",
+      "bug": "The fees popover opened on the saved fees, so setting a waiting fee back to its old amount sent nothing, and a second fee dropped the first from the Total.",
+      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
+      "fixed": [
+        "opens on the fees still waiting to save, and keeps each until its own save settles"
+      ]
+    },
+    {
+      "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+      "bug": "The Edit Order sheet opened on the cached Order without the edits still waiting, so setting one back in the sheet sent nothing and the unwanted edit was saved.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": [
+        "the Edit Order sheet opens on the edits still waiting to save, and can set them back"
+      ]
+    },
+    {
+      "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+      "bug": "The Orders table's Total left out an edit still waiting to save.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > an edit waiting its turn shows in the row at once, and a failed one before it leaves it there"
+      ]
+    },
+    {
+      "fix": "6c8522aacdaeb68be58293391056ecee4eccca2b",
+      "bug": "The merge and New Order dialogs read their draft while an Order edit was still saving, so the new Order was made without that edit.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "a dialog that reads its draft from the server > waits for the edits already made: merge dialog",
+        "a dialog that reads its draft from the server > waits for the edits already made: move to a new order"
+      ]
+    },
+    {
+      "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
+      "bug": "One request that never answered held every later Order edit in the tab until a reload.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": [
+        "an edit that never answers holds the next Order edit for 30 seconds, not for good",
+        "a read its refetch waits for that never answers holds the next Order edit for 30 seconds, not for good"
+      ]
+    },
+    {
+      "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
+      "bug": "An API request had no time limit.",
+      "test": "apps/web/src/lib/treaty-client.test.ts",
+      "fixed": ["every request but an upload has a time limit"]
     }
   ],
   "lint": [

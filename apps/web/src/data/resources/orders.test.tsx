@@ -320,6 +320,26 @@ describe("an Order write on the orders page", () => {
     });
   });
 
+  test("an edit waiting its turn shows in the row at once, and a failed one before it leaves it there", async () => {
+    const orders = renderOrdersPage({});
+    await loaded();
+    const showsAlpha = (total: number) =>
+      waitFor(() => expect(shown().orders).toEqual([`Alpha ${total}`, "Bravo 500", "Charlie 200"]));
+
+    const first = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
+    await showsAlpha(1200);
+    const second = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(500), []));
+    await showsAlpha(1400);
+    expect(server.writes).toHaveLength(1);
+
+    await answer(0, "fail");
+    expect(await first).toBe("error");
+    await showsAlpha(1400);
+    await answer(1, "fail");
+    expect(await second).toBe("error");
+    await showsAlpha(1000);
+  });
+
   test("an edit that fails while a delete of the same Order is saving shows the Order until the delete lands", async () => {
     const orders = renderOrdersPage({});
     await loaded();

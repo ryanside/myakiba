@@ -12,7 +12,7 @@ import {
   updateKanbanOrderPaidCommand,
   updateKanbanOrderStatusCommand,
 } from "./dashboard";
-import { orders, useWaitingEdits } from "./orders";
+import { orders } from "./orders";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -45,7 +45,6 @@ function openPages() {
     wrapper,
     orderPage: open(() => useOrdersMutations()),
     ordersTable: open(() => useOrdersMutations({ filters: {} })),
-    shown: open(() => useWaitingEdits()),
     board: open(() => ({
       status: useResourceMutation(updateKanbanOrderStatusCommand),
       date: useResourceMutation(updateKanbanOrderDateCommand),
@@ -123,32 +122,6 @@ test("a failed Order edit puts back only its own change when another page's edit
   });
   sent[1]?.answer(200);
   await act(() => Promise.all(saves));
-});
-
-test("an Order shows its waiting edits, the newest last, until each has had its turn", async () => {
-  const { sent, orderPage, ordersTable, shown } = openPages();
-  const orderId = "od-alpha";
-  const saves: Saving[] = [];
-  act(() => {
-    saves.push(
-      orderPage.current.handleEditOrder({ orderId: "od-bravo", title: "Bravo" }, []),
-      orderPage.current.handleEditOrder({ orderId, taxes: 500, shop: "HLJ" }, []),
-      ordersTable.current.handleEditOrder({ orderId, taxes: 700 }, []),
-      ordersTable.current.handleEditOrder({ orderId: "od-bravo", title: "Charlie" }, []),
-      orderPage.current.handleSetOrderPaid(orderId, true),
-    );
-  });
-  const total = alpha.total - alpha.taxes + 700;
-  await waitFor(() =>
-    expect(shown.current(alpha)).toEqual({ ...alpha, shop: "HLJ", taxes: 700, paid: true, total }),
-  );
-
-  for (const [index, status] of [200, 500, 500, 200, 500].entries()) {
-    await waitFor(() => expect(sent).toHaveLength(index + 1));
-    sent[index]?.answer(status);
-  }
-  await act(() => Promise.all(saves));
-  expect(shown.current(alpha)).toBe(alpha);
 });
 
 /** Stands in for the clock: each request's limit runs out only when its test says so. */
