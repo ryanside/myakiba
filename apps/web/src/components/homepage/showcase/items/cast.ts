@@ -106,25 +106,27 @@ async function fetchModels(): Promise<Uint8Array> {
   return new Uint8Array(await new Response(plain).arrayBuffer());
 }
 
-/** A network change drops a preload, and the page's own request gets that failure too, once. */
-async function fetchModelsAgain(): Promise<Uint8Array> {
-  try {
-    return await fetchModels();
-  } catch {
-    return fetchModels();
-  }
-}
-
 async function fetchSheet(): Promise<Picture> {
-  const source = new Image();
-  source.crossOrigin = "anonymous";
-  source.src = sheetUrl;
-  await source.decode();
+  const answer = await fetch(sheetUrl, { priority: "low" });
+  // From the file's bytes the browser reads the colours beside the page's work, not in the first picture.
+  const source = await createImageBitmap(new Blob([await answer.arrayBuffer()]), {
+    premultiplyAlpha: "none",
+    colorSpaceConversion: "none",
+  });
   return { source, flip: false };
 }
 
+/** A network change drops a preload, and the page's own request gets that failure too, once. */
+async function again<T>(ask: () => Promise<T>): Promise<T> {
+  try {
+    return await ask();
+  } catch {
+    return ask();
+  }
+}
+
 async function fetchCast(): Promise<Cast> {
-  const [file, sheet] = await Promise.all([fetchModelsAgain(), fetchSheet()]);
+  const [file, sheet] = await Promise.all([again(fetchModels), again(fetchSheet)]);
   const length = new DataView(file.buffer).getUint32(0, true);
   const list = parseJson(contents, new TextDecoder().decode(file.subarray(4, 4 + length))).unwrap();
   return {

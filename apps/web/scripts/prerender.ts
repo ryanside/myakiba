@@ -195,10 +195,9 @@ const extras = [
     .filter((file) => !entry.scripts.has(file) && !route.scripts.has(file))
     .map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`),
   ...home.later.map((src) => `<link rel="preload" as="image" href="${src}">`),
-  ...[...new Set(models)].map((file) =>
-    file.endsWith(".bin")
-      ? `<link rel="preload" as="fetch" crossorigin href="/${file}">`
-      : `<link rel="preload" as="image" crossorigin="anonymous" href="/${file}">`,
+  ...[...new Set(models)].map(
+    (file) =>
+      `<link rel="preload" as="fetch" crossorigin${file.endsWith(".webp") ? ' fetchpriority="low"' : ""} href="/${file}">`,
   ),
 ];
 
