@@ -7052,6 +7052,44 @@
         "a second press on a day while a date cell fades out keeps the date just picked",
         "a second press on a day while a release date cell fades out keeps the date just picked"
       ]
+    },
+    {
+      "fix": "9c10e2cd08e9383f1d0dda26cea09240169b7a07",
+      "bug": "A press while the Score, fees or release month popover faded out still saved, even after Escape.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "a press while a rating cell fades out after Escape writes nothing",
+        "a press while a fees cell fades out after Escape writes nothing",
+        "a press while a release date cell fades out after Escape writes nothing"
+      ]
+    },
+    {
+      "fix": "5285e56ead8d1de0d578db71b6e449c446f48b4a",
+      "bug": "Tags whose save failed were gone when the collector opened the tag editor again.",
+      "test": "apps/web/src/components/cells/popover-tags-cell.test.tsx",
+      "fixed": [
+        "tags whose save failed > are in the editor when it opens again, and Done sends them again",
+        "tags whose save failed > are sent again by an editor opened while they were still saving"
+      ]
+    },
+    {
+      "fix": "838bd95a273baffecbe7c40d73259e41645101d7",
+      "bug": "A screen reader could not tell an Item's Collection Items apart, since their cards had no name.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "on the Item page > each of an Item's Collection Items is a group named by its place among them"
+      ]
+    },
+    {
+      "fix": "dfdd96a38c1db0fae6fd4a0450de30a8ef78dea4",
+      "bug": "Enter or Escape in a Count or Price cell dropped focus to the page body.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "an inline count cell > gives focus back to the closed cell on Enter",
+        "an inline count cell > gives focus back to the closed cell on Escape",
+        "an inline currency cell > gives focus back to the closed cell on Enter",
+        "an inline currency cell > gives focus back to the closed cell on Escape"
+      ]
     }
   ],
   "lint": [
