@@ -10,11 +10,11 @@ const DAY = {
   joint: "#b7b3ac",
   kerb: "#efece6",
   kerbSide: "#a6a29b",
-  gutter: "#5f6064",
-  asphalt: "#75767a",
-  paint: "#f2f1ec",
-  iron: "#5e5f63",
-  ironLight: "#7e8084",
+  gutter: "#17181a",
+  asphalt: "#232428",
+  paint: "#a3a29d",
+  iron: "#1b1c1f",
+  ironLight: "#3b3c41",
 } as const;
 
 const NIGHT = {

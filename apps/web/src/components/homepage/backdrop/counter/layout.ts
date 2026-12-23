@@ -27,11 +27,7 @@ export type Shop = Room & {
   readonly display: { readonly left: number; readonly top: number };
   readonly tray: number;
   readonly card: number;
-  /** The hanging sign's left side, if there is room for one. */
-  readonly sign: number | undefined;
 };
-
-export const SIGN = 48;
 
 export const BOARD = 12;
 const FRONT = 54;
@@ -51,10 +47,8 @@ export function layShop(room: Room): Shop {
   const back = edge - TOP;
   const under = window.bottom + BOARD;
   const till = start + span - TILL.width;
-  /* With room to spare under the board, the display goes over the bag and the sign over the pile. */
+  /* With room to spare under the board, the display goes over the bag. */
   const tall = back - under > 84;
-  const beside = till + TILL.width + 14;
-  const roomBeside = beside + SIGN + 6 < width ? beside : undefined;
   return {
     ...room,
     shelf: window.bottom,
@@ -71,7 +65,6 @@ export function layShop(room: Room): Shop {
     },
     tray: at(74, 159),
     card: at(43, 128),
-    sign: tall ? start + 4 : roomBeside,
   };
 }
 

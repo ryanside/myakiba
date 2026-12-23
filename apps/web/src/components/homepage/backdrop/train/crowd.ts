@@ -26,11 +26,8 @@ type Waiting = {
 
 const QUEUE: readonly Waiting[] = [
   { figure: "shopper", door: 0, aside: -15, boards: 1.6 },
-  { figure: "child", door: 0, aside: 3, boards: 2.8 },
   { figure: "plush", door: 2, aside: -2, boards: 1.7 },
-  { figure: "backpack", door: 2, aside: 16 },
   { figure: "tote", door: 3, aside: -17 },
-  { figure: "boxed", door: 5, aside: 15 },
   { figure: "tote", door: 7, aside: -14, boards: 1.8 },
   { figure: "backpack", door: 8, aside: 15 },
 ];
@@ -42,10 +39,7 @@ type Alighting = {
   readonly side: 1 | -1;
 };
 
-const ALIGHTING: readonly Alighting[] = [
-  { figure: "shopper", door: 1, leaves: 1.2, side: -1 },
-  { figure: "boxed", door: 4, leaves: 1.5, side: -1 },
-];
+const ALIGHTING: readonly Alighting[] = [{ figure: "shopper", door: 1, leaves: 1.2, side: -1 }];
 
 const goodsAt = (index: number) => GOODS[index % GOODS.length] ?? GOODS[0];
 
@@ -61,7 +55,7 @@ function inDoorway(pen: Pen, door: number, edge: number, draw: () => void) {
 
 const ELBOW = 17;
 
-/** The nearest free place to `wanted`, clear of the columns and of people already standing. */
+/** The nearest free place to `wanted`, clear of people already standing. */
 function findSpot(wanted: number, taken: readonly number[]): number {
   for (let away = 0; away < 48; away += 4) {
     for (const spot of [wanted - away, wanted + away]) {
@@ -84,7 +78,7 @@ export class Crowd {
   constructor(platform: Platform, wardrobe: Wardrobe, doors: readonly number[]) {
     this.#platform = platform;
     this.#wardrobe = wardrobe;
-    const taken = [...platform.columns];
+    const taken: number[] = [];
     this.#waiting = QUEUE.flatMap((person) => {
       const at = doors[person.door];
       if (at === undefined || at < 0) return [];

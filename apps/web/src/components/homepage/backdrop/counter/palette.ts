@@ -7,16 +7,13 @@ export type Palette = {
   readonly ink: string;
   readonly line: string;
   readonly thin: string;
-  /** The board under the app window and the price rail on its edge. */
+  /** The board under the app window and the rail on its edge. */
   readonly board: string;
   readonly boardShade: string;
   readonly rail: string;
-  readonly tag: string;
   readonly lamp: string;
   /** The wall and the counter's top where no light falls on them, and the lamps' light. */
   readonly wall: string;
-  /** What the stock behind the clerk sinks towards. */
-  readonly stock: string;
   readonly top: string;
   readonly light: Ramp;
   /** The light in the glass case. */
@@ -42,10 +39,8 @@ const LIGHT: Palette = {
   board: "#ffffff",
   boardShade: "#dcdcdc",
   rail: "#f1f1f1",
-  tag: "#ffffff",
   lamp: "#ffffff",
   wall: "#c8c8c8",
-  stock: "#e4e4e4",
   top: "#cdcdcd",
   light: [
     [255, 255, 255, 0],
@@ -91,15 +86,13 @@ const DARK: Palette = {
   board: "#3b3b3b",
   boardShade: "#1f1f1f",
   rail: "#2a2a2a",
-  tag: "#cfcfcf",
   lamp: "#fff8e2",
   wall: "#0f0f0f",
-  stock: "#0f0f0f",
   top: "#141414",
   light: [
     [255, 184, 40, 0],
-    [255, 184, 40, 0.3],
-    [255, 232, 170, 0.85],
+    [255, 184, 40, 0.15],
+    [255, 232, 170, 0.46],
   ],
   caseLight: [
     [255, 184, 40, 0],

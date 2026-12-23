@@ -9,7 +9,6 @@ import { Mirror } from "./mirror";
 import type { Palette } from "./palette";
 import { drawLooker, drawMaid } from "./standing";
 import type { MaidPose } from "./standing";
-import { drawFlats, drawLedge, drawPole, drawTallSign, drawWalls } from "./upstairs";
 import { BODY, REACH, STRIDE, drawWalker } from "./walker";
 import type { Outfit } from "./walker";
 
@@ -62,17 +61,14 @@ const PASSERS = [
 /** Dots a second. */
 const PACE = 25;
 /** How much street each passer-by has to themselves. */
-const APART = 330;
+const APART = 700;
 /** Where they are when the street opens, from the one at the window, and which way they walk. */
 const OPENING = [
   [-150, -1],
-  [300, -1],
-  [-400, 1],
   [460, 1],
 ] as const;
 
 type Passer = {
-  readonly look: number;
   readonly way: 1 | -1;
   readonly start: number;
   readonly pace: number;
@@ -96,7 +92,6 @@ export class Stage {
   readonly #lap: number;
   readonly #passers: readonly Passer[];
   readonly #drawn = new Map<string, Dressed>();
-  readonly #poles: readonly { readonly x: number; readonly picture: HTMLCanvasElement }[];
   #time: number;
 
   constructor(canvases: Canvases, street: Street, palette: Palette, time: number) {
@@ -113,17 +108,11 @@ export class Stage {
     this.#passers = OPENING.slice(0, count).map(([spot, way], i) => {
       const x = Math.max(BODY.middle, street.looker + spot);
       return {
-        look: i % PASSERS.length,
         way,
         start: (way > 0 ? x : street.width - x) + BODY.width / 2,
         pace: PACE + (i % 3) * 2,
         lane: i % 2 === 0 ? 16 : 11,
       };
-    });
-    this.#poles = polesInSight(street).map((x) => {
-      const picture = sheet(64, street.height);
-      drawPole(picture, palette, street, 32);
-      return { x: x - 32, picture: picture.canvas };
     });
     this.draw();
   }
@@ -143,10 +132,12 @@ export class Stage {
     pen.clearRect(0, this.#top, street.width, street.height - this.#top);
     this.#mirror.clear();
     const time = this.#time;
-    const passing = this.#passers.map((passer) => {
+    const passing = this.#passers.map((passer, i) => {
       const walked = passer.start + time * passer.pace;
       const along = (walked % this.#lap) - BODY.width / 2;
-      return { ...passer, walked, x: passer.way > 0 ? along : street.width - along };
+      /* Someone else comes by on every lap. */
+      const look = (i + Math.floor(walked / this.#lap)) % PASSERS.length;
+      return { ...passer, look, walked, x: passer.way > 0 ? along : street.width - along };
     });
     this.#show(
       "looker",
@@ -180,7 +171,6 @@ export class Stage {
       );
     }
     if (this.#palette.dark) this.#mirror.lay(pen, street.road);
-    for (const { x, picture } of this.#poles) pen.drawImage(picture, x, 0);
   }
 
   /** She holds a flyer out to whoever comes near, and bows when they have gone by. */
@@ -289,7 +279,15 @@ function size(canvas: HTMLCanvasElement, width: number, height: number): Pen {
   return pen;
 }
 
-const polesInSight = ({ poles, width }: Street) => poles.filter((x) => x > -6 && x < width + 6);
+/** The ledge along the top of the shops, which the app window stands on. */
+function drawLedge(pen: Pen, palette: Palette, { lots, window }: Street) {
+  const y = window.bottom - 6;
+  for (const { shop, x } of lots) {
+    box(pen, palette.ink, x - 1, y - 1, shop.width + 2, 9);
+    box(pen, palette.tone("#dcdad5", 0.74), x, y, shop.width, 3);
+    box(pen, palette.tone("#b3b0a9", 0.74), x, y + 3, shop.width, 4);
+  }
+}
 
 /** Everything that stands still. */
 function paint(canvas: HTMLCanvasElement, street: Street, palette: Palette) {
@@ -305,10 +303,6 @@ function paint(canvas: HTMLCanvasElement, street: Street, palette: Palette) {
       seen: { from: 0, to: width },
     }),
   );
-  drawWalls(pen, palette, street, lights);
-  drawFlats(pen, palette, street);
-  drawTallSign(pen, palette, street);
   drawLedge(pen, palette, street);
-  for (const x of polesInSight(street)) drawPole(pen, palette, street, x);
   if (palette.dark) lightGround(pen, street, lights);
 }

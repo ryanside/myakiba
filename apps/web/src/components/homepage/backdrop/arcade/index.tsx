@@ -27,12 +27,7 @@ function measureRoom(root: HTMLElement, scale: number): Room {
   return {
     width: Math.ceil(host.width / scale),
     height: Math.ceil(host.height / scale),
-    window: {
-      left: Math.round((view.left - host.left) / scale),
-      right: Math.round((view.right - host.left) / scale),
-      top: Math.round((view.top - host.top) / scale),
-      bottom: Math.round((view.bottom - host.top) / scale),
-    },
+    right: Math.round((view.right - host.left) / scale),
   };
 }
 

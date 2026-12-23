@@ -1,6 +1,3 @@
-import { sheet } from "../train/pixels";
-import type { Pen } from "../train/pixels";
-import { CABINET, drawCabinet, screenAt } from "./cabinet";
 import type { Trim } from "./cabinet";
 import { Bricks } from "./games/bricks";
 import { Fighter } from "./games/fighter";
@@ -10,7 +7,6 @@ import { Gems } from "./games/gems";
 import { Racer } from "./games/racer";
 import { Ranking } from "./games/ranking";
 import { Shooter } from "./games/shooter";
-import type { Palette } from "./palette";
 
 type Machine = {
   readonly screen: Screen;
@@ -68,17 +64,3 @@ const PROGRAMME: readonly GameName[] = [
 
 export const gameAt = (place: number): GameName =>
   PROGRAMME[((place % PROGRAMME.length) + PROGRAMME.length) % PROGRAMME.length] ?? "shooter";
-
-/** One picture of a machine with its game on, for the rows further off. */
-export function pictureOf(palette: Palette, name: GameName): HTMLCanvasElement {
-  const { screen, trim, start } = machineOf(name);
-  const pen: Pen = sheet(CABINET.width, CABINET.height);
-  const game = start(5);
-  for (let i = 0; i < 160; i++) game.tick(0.05);
-  const picture = sheet(screen.width, screen.height);
-  game.draw(picture);
-  drawCabinet(pen, palette, 0, 0, trim);
-  const { x, y } = screenAt(screen);
-  pen.drawImage(picture.canvas, x, y);
-  return pen.canvas;
-}

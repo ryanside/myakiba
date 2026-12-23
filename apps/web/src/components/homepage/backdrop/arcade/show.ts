@@ -12,12 +12,12 @@ import { Ranking } from "./games/ranking";
 import { BEAT, STAGE_SCREEN, Steps, stepAt } from "./games/steps";
 import type { Lane } from "./games/steps";
 import type { Hall, Seat } from "./layout";
+import { poolLight, shine } from "./light";
 import type { Pool } from "./light";
 import { gameAt, machineOf } from "./machines";
 import type { Palette } from "./palette";
 import { PLAYER, drawPlayer, drawStool } from "./player";
 import type { Lean, Look } from "./player";
-import { drawRoom } from "./room";
 import { readable } from "./shapes";
 
 /** Who sits where, counted from the dance machine. The ranking stays free, so that it can be read. */
@@ -25,10 +25,10 @@ const LOOKS: readonly (Look | undefined)[] = [
   { style: "short", hair: "#161616", cloth: "#f0f0f0" },
   undefined,
   { style: "long", hair: "#2a2320", cloth: "#e9e9e9", bag: "#ff4f93" },
-  { style: "cap", hair: "#1a1a1a", cloth: "#2c2c2c", hat: "#e6e6e6", hood: true },
+  undefined,
   undefined,
   { style: "bun", hair: "#241d1b", cloth: "#bdbdbd" },
-  { style: "phones", hair: "#1d1d1d", cloth: "#7a7a7a", bag: "#1f7be0" },
+  undefined,
   undefined,
 ];
 
@@ -93,7 +93,15 @@ const glowPools = (hall: Hall) =>
     changer: { y: hall.base - CHANGER.height + 12, across: 32, down: 40 },
   });
 
-/** The first row of machines, the people at them and the light they throw. */
+/** At night each machine of the first row lights the dark behind it in its sign's colour. */
+function drawGlow(pen: Pen, hall: Hall, pools: readonly Pool[]) {
+  const y = Math.min(...pools.map((pool) => pool.y - pool.down));
+  const area = { x: 0, y, width: hall.width, height: hall.base - y };
+  const near = pools.map((pool) => ({ ...pool, y: pool.y - y }));
+  shine(pen, area, { ...poolLight(near), cover: 0.42, stops: 2 });
+}
+
+/** The row of machines, the people at them and the light they throw. */
 export class Show {
   readonly #hall: Hall;
   readonly #palette: Palette;
@@ -133,7 +141,7 @@ export class Show {
 
   drawStill(pen: Pen): void {
     const { base, seats, dance, changer } = this.#hall;
-    drawRoom(pen, this.#palette, this.#hall, glowPools(this.#hall));
+    if (this.#palette.dark) drawGlow(pen, this.#hall, glowPools(this.#hall));
     for (const { x, place } of seats) {
       const { trim } = machineOf(gameAt(place));
       drawCabinet(pen, this.#palette, x, base - CABINET.height, trim);

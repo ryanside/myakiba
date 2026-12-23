@@ -27,13 +27,11 @@ const HEAD = [
   "......TTTTT.......",
 ] as const;
 
-type Style = "short" | "phones" | "long" | "tails" | "cap" | "bun";
+type Style = "short" | "long" | "tails" | "bun";
 export type Look = {
   readonly style: Style;
   readonly hair: string;
   readonly cloth: string;
-  readonly hat?: string;
-  readonly hood?: boolean;
   /** The shop's bag that stands by the stool. */
   readonly bag?: string;
 };
@@ -42,7 +40,7 @@ export type Look = {
 const SHOULDERS = [4, 7, 9, 10, 11, 12, 12, 13, 13, 14, 14, 14, 15, 15, 15, 15, 14, 13, 12, 11, 10];
 const TORSO = 22;
 
-export function drawHair(pen: Pen, { style, hair, hat }: Look, x: number, y: number) {
+export function drawHair(pen: Pen, { style, hair }: Look, x: number, y: number) {
   const shade = mix(hair, "#000000", 0.4);
   const shine = mix(hair, "#ffffff", 0.22);
   const inks = { H: hair, L: shine, K: shade, S: "#f0c3a0", T: "#c98f6c" };
@@ -65,25 +63,10 @@ export function drawHair(pen: Pen, { style, hair, hat }: Look, x: number, y: num
     box(pen, hair, x + 6, y - 5, 5, 1);
     box(pen, shine, x + 6, y - 3, 2, 1);
     box(pen, shade, x + 5, y + 1, 7, 1);
-  } else if (style === "phones") {
-    box(pen, "#f4f4f4", x + 2, y - 1, 13, 1);
-    box(pen, "#f4f4f4", x, y, 3, 2);
-    box(pen, "#f4f4f4", x + 14, y, 3, 2);
-    for (const side of [x - 2, x + 15]) {
-      box(pen, "#e8203a", side, y + 6, 4, 7);
-      box(pen, "#8f1022", side, y + 11, 4, 2);
-    }
-  } else if (style === "cap" && hat !== undefined) {
-    box(pen, hat, x + 3, y, 11, 1);
-    box(pen, hat, x + 1, y + 1, 15, 2);
-    box(pen, hat, x, y + 3, 17, 5);
-    box(pen, mix(hat, "#000000", 0.35), x, y + 7, 17, 1);
-    box(pen, hair, x + 6, y + 5, 5, 2);
-    box(pen, mix(hat, "#ffffff", 0.35), x + 4, y + 2, 3, 1);
   }
 }
 
-function drawBody(pen: Pen, { cloth, hood }: Look, middle: number, y: number, press: number) {
+function drawBody(pen: Pen, { cloth }: Look, middle: number, y: number, press: number) {
   const shade = mix(cloth, "#000000", 0.34);
   const shine = mix(cloth, "#ffffff", 0.14);
   for (const [row, half] of SHOULDERS.entries()) {
@@ -96,11 +79,6 @@ function drawBody(pen: Pen, { cloth, hood }: Look, middle: number, y: number, pr
       for (const arm of [-10, 9]) box(pen, shade, middle + arm, y + row, 1, 1);
   }
   box(pen, shade, middle, y + 8, 1, 10);
-  if (hood) {
-    box(pen, shade, middle - 7, y + 1, 14, 6);
-    box(pen, cloth, middle - 6, y + 1, 12, 5);
-    box(pen, shade, middle - 4, y + 1, 8, 2);
-  }
 }
 
 /** A round stool on chrome legs, its middle at `middle` and its feet on row `foot`. */

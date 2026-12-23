@@ -5,17 +5,12 @@ export type Palette = {
   readonly dark: boolean;
   readonly page: string;
   readonly ink: string;
-  /** The outline of the canopy and its columns, quieter than the ink. */
+  /** The rods the signs hang from, quieter than the ink. */
   readonly frame: string;
   readonly thin: string;
   /** The town beyond the track, and its windows. */
   readonly far: string;
   readonly farLine: string;
-  readonly lamp: string;
-  /** The light under the canopy, on the town, and on the platform's floor. */
-  readonly air: Ramp;
-  readonly town: Ramp;
-  readonly floor: Ramp;
   /** What the lit train throws on the floor. By day it is not seen. */
   readonly spill?: Ramp;
   readonly pantograph: string;
@@ -55,22 +50,6 @@ const LIGHT: Palette = {
   thin: "#7d7d7d",
   far: "#f4f4f4",
   farLine: "#eaeaea",
-  lamp: "#ffffff",
-  air: [
-    [0, 0, 0, 0.19],
-    [0, 0, 0, 0.08],
-    [0, 0, 0, 0],
-  ],
-  town: [
-    [0, 0, 0, 0.14],
-    [0, 0, 0, 0.07],
-    [0, 0, 0, 0],
-  ],
-  floor: [
-    [0, 0, 0, 0.26],
-    [0, 0, 0, 0.12],
-    [0, 0, 0, 0],
-  ],
   pantograph: "#1c1c1c",
   steel: "#f1f1f1",
   steelLine: "#a6a6a6",
@@ -108,22 +87,6 @@ const DARK: Palette = {
   thin: "#7a7a7a",
   far: "#151515",
   farLine: "#202020",
-  lamp: "#fff8e2",
-  air: [
-    [255, 170, 0, 0],
-    [255, 170, 0, 0.32],
-    [255, 226, 130, 0.8],
-  ],
-  town: [
-    [255, 170, 0, 0],
-    [255, 170, 0, 0.3],
-    [255, 214, 90, 0.75],
-  ],
-  floor: [
-    [255, 170, 0, 0],
-    [255, 176, 0, 0.45],
-    [255, 228, 140, 0.9],
-  ],
   spill: [
     [255, 190, 40, 0],
     [255, 208, 90, 0.4],
