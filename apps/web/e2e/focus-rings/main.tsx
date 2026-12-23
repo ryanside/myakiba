@@ -1,5 +1,7 @@
 import "@fontsource-variable/inter/opsz.css";
 import "./focus-rings.css";
+import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -22,6 +24,8 @@ import { PopoverMultiInputCell } from "@/components/cells/popover-multi-input-ce
 import { PopoverRatingCell } from "@/components/cells/popover-rating-cell";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { SelectCell } from "@/components/cells/select-cell";
+import CollectionItemForm from "@/components/collection/collection-item-form";
+import { OrderForm } from "@/components/orders/order-form";
 import {
   DataGrid,
   DataGridContainer,
@@ -29,6 +33,7 @@ import {
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
@@ -57,6 +62,62 @@ const NO_RELEASE = {
   releaseType: null,
   releasePrice: null,
   releaseCurrency: null,
+  releaseBarcode: null,
+};
+
+/** "May 30, 2026" is the widest date of the year in the app's font. */
+const WIDEST_DATE = "2026-05-30";
+const DATES = {
+  orderDate: WIDEST_DATE,
+  paymentDate: WIDEST_DATE,
+  shippingDate: WIDEST_DATE,
+  collectionDate: WIDEST_DATE,
+};
+
+const ORDER: Order = {
+  ...DATES,
+  orderId: "order0000001",
+  title: "Alpha Order",
+  shop: "Solaris",
+  releaseDate: { start: WIDEST_DATE, precision: "day" },
+  shippingMethod: "EMS",
+  status: "Shipped",
+  paid: false,
+  total: 17_000,
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+  itemCount: 2,
+  images: [],
+  createdAt: "2026-03-01T00:00:00.000Z",
+  updatedAt: "2026-03-01T00:00:00.000Z",
+};
+
+const ITEM: CollectionItemFormValues = {
+  ...DATES,
+  id: "collection01",
+  orderId: "order0000001",
+  itemId: "item0000001",
+  itemExternalId: 1006,
+  itemTitle: "Hatsune Miku 1/7",
+  itemImage: null,
+  status: "Owned",
+  count: 1,
+  score: "7.5",
+  price: 17_000,
+  shop: "Solaris",
+  condition: "New",
+  shippingMethod: "EMS",
+  tags: [],
+  notes: "",
+  releaseId: "release00001",
+  releaseDate: { start: WIDEST_DATE, precision: "day" },
+  releasePrice: 1_700_000,
+  releaseType: "Standard",
+  releaseCurrency: "JPY",
   releaseBarcode: null,
 };
 
@@ -217,19 +278,9 @@ function Page() {
               </SelectContent>
             </Select>
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field id="orderDate" label="Order Date">
-              <DatePicker id="orderDate" value="2026-09-28" />
-            </Field>
-            <Field id="releaseDate" label="Release">
-              <PopoverReleaseDateCell
-                id="releaseDate"
-                value={{ start: "2027-09-28", precision: "day" }}
-                triggerVariant="outline"
-                onSubmit={saved}
-              />
-            </Field>
-          </div>
+          <Field id="orderDate" label="Order Date">
+            <DatePicker id="orderDate" value="2026-09-28" />
+          </Field>
           <Field id="notes" label="Notes">
             <Textarea id="notes" />
           </Field>
@@ -237,6 +288,21 @@ function Page() {
       </div>
       <Grid dense={false} />
       <Grid dense={true} />
+      <div className="flex gap-3">
+        <OrderForm
+          type="edit-order"
+          renderTrigger={<Button variant="outline">Edit Order</Button>}
+          orderData={ORDER}
+          callbackFn={saved}
+          currency="USD"
+        />
+        <CollectionItemForm
+          renderTrigger={<Button variant="outline">Edit Item</Button>}
+          itemData={ITEM}
+          callbackFn={saved}
+          currency="USD"
+        />
+      </div>
     </main>
   );
 }

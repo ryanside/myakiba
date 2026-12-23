@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 
 const dirname = import.meta.dirname;
 
-/** Fields, collapsible sections and grid cells, with the app's stylesheet, for the browser check to lay out. */
+/** Fields, collapsible sections, grid cells and the edit sheets, with the app's stylesheet, for the browser check to lay out. */
 export default defineConfig({
   root: dirname,
   plugins: [tailwindcss(), react()],
