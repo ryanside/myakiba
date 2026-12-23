@@ -89,9 +89,15 @@ export const orders = {
     load: async (filters, context) => {
       const answered = await getOrderIds(filters);
       return answered.map(({ head, ...ordered }) => {
-        // A cancelled read must not write over the edit that cancelled it.
+        // A read must not write over an edit: neither one that cancelled it, nor one still saving
+        // when it started. Once that edit settles, its own refetch brings the rows up to date.
+        const isEditing = context.client.isMutating({ predicate: isOrderEdit }) > 0;
         if (!context.signal.aborted) {
-          for (const order of head) context.client.setQueryData(orderKey(order.orderId), order);
+          for (const order of head) {
+            context.client.setQueryData<Order>(orderKey(order.orderId), (cached) =>
+              isEditing && cached ? cached : order,
+            );
+          }
         }
         return ordered;
       });

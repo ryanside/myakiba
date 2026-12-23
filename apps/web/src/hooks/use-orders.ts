@@ -140,10 +140,13 @@ export function useOrdersMutations() {
     [],
   );
 
-  const handleEditItem = useCallback(
-    (values: CollectionItemFormValues): Saving => editItemMutationRef.current.run({ values }),
-    [],
-  );
+  // An item edit sends the whole row, so a second one before the first has saved could undo it.
+  const handleEditItem = useCallback(async (values: CollectionItemFormValues): Saving => {
+    setPendingCollectionItemIdList((previous) => [...previous, values.id]);
+    const saved = await editItemMutationRef.current.run({ values });
+    setPendingCollectionItemIdList((previous) => previous.filter((id) => id !== values.id));
+    return saved;
+  }, []);
 
   const handleDeleteItem = useCallback(
     (orderId: string, itemId: string): Saving =>

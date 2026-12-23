@@ -97,10 +97,9 @@ describe.each(["orders", "collection"] as const)(
         fireEvent.change(await screen.findByLabelText("Count"), { target: { value: "3" } });
         fireEvent.click(screen.getByRole("button", { name: "Update" }));
         await waitFor(() => expect(requested).toBe(true));
-        // Orders shows the edit at once. A filtered Collection waits for the server.
         expect(
           screen.getByRole("button", { name: "Edit item", hidden: true }).hasAttribute("disabled"),
-        ).toBe(surface === "collection");
+        ).toBe(true);
         await act(async () => {
           response.resolve(new Response("Item could not be saved", { status: 503 }));
         });
