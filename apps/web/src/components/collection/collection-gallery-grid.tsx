@@ -156,6 +156,7 @@ function CollectionGalleryTile({
             alt=""
             className="size-full object-cover object-top"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div
