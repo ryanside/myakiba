@@ -203,6 +203,25 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
+  test.each<[string, List]>([
+    ["Orders", ordersIn("table")],
+    ["Collection", collectionIn("table")],
+    ["an Order's items", ORDER_PAGE],
+  ])("%s keeps the row menu in view beside the handles in a 992 px table", async (_list, list) => {
+    const page = await open(browser, list);
+    const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
+    // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
+    await table.evaluate((element) => {
+      element.style.width = "992px";
+    });
+    const row = page.locator(`tr[data-row="${list.id}"]`);
+    const menu = await row.getByRole("button", { name: "Open menu" }).boundingBox();
+    const box = await table.boundingBox();
+    if (!menu || !box) throw new Error("The row has no menu");
+    expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
+    await page.close();
+  });
+
   test("a selected row brings the whole selection, which stays selected", async () => {
     const list = ordersIn("table");
     const page = await open(browser, list);
