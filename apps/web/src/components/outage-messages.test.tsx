@@ -293,12 +293,12 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: "Command menu search",
-    diagnostic: "Failed to search orders and items",
+    diagnostic: "Failed to search",
     ui: () => <AppCommand />,
     open: async (user) => {
       await user.keyboard("{Control>}k{/Control}");
       await user.type(
-        await screen.findByPlaceholderText("Search pages, actions, orders, or items…"),
+        await screen.findByPlaceholderText("Search items, orders, characters, shops, or pages…"),
         "miku",
       );
     },
