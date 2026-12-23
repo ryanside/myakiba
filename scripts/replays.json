@@ -7200,6 +7200,17 @@
         "a pointerdown while the list loads keeps the collector's own place",
         "a keydown while the list loads keeps the collector's own place"
       ]
+    },
+    {
+      "fix": "3d905fb5703187a1e3b13f701d5ac9500a6d98f6",
+      "bug": "A reload of a masonry gallery showed other tiles, up to thousands of pixels off, because it placed its first tiles while the window stood at the page's top.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "a masonry gallery reloaded at 700 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 1500 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 5000 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 40000 px shows the same tile at the window's top"
+      ]
     }
   ],
   "lint": [
