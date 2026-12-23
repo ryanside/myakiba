@@ -6635,6 +6635,20 @@
         "arriving by a link goes where the link says, and keeps what was typed",
         "a kept Order that is gone asks for another, and a kept List that is gone is dropped",
         "a pick of an Item the draft kept makes no second row"
+      ],
+      "testAt": "688c41b33a5a3e402eebac6547d33569bda62bcc",
+      "reason": "939afc94a added tests to this file that this fix alone does not pass, so the test file stays at 688c41b33, which added this entry."
+    },
+    {
+      "fix": "939afc94a9a980e39052a163b5fc63b66d37af74",
+      "bug": "A user who left the Add page during a commit and came back before its answer kept the saved rows and form, so another Add click wrote a second Order. A new Order's title was lost to a reload while it was typed, and a commit answering under another account emptied that account's draft.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": [
+        "a page the user returns to during a commit waits for it, and its answer empties the page",
+        "a link opened during a commit keeps its own row and destination after the answer",
+        "a commit that answers under another account leaves that account's draft alone",
+        "a page the user returns to during a commit that fails can send it again",
+        "a title is kept while it is typed, and Escape brings back the one before"
       ]
     }
   ],
