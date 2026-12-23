@@ -1,24 +1,21 @@
-/* The homepage's frame and its plain tiles. The page is black and white; items, screens and the
-   backdrop bring the colour. */
+/* The page is black and white. The showcase, its items and the app bring the colour. */
 
 .home-page {
-  --home-gutter: 14px;
-  --home-frame: min(100% - 2 * var(--home-gutter), 1248px);
-  --home-rule: oklch(0.922 0 0);
-  --home-tile: oklch(0.97 0 0);
-  --home-node: oklch(0.3 0 0);
+  --home-gutter: 20px;
+  --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
+  --home-cabinet: #fff;
+  --home-hair: oklch(0.8 0.004 286);
 }
 
 .dark .home-page {
-  --home-rule: oklch(0.27 0 0);
-  --home-tile: oklch(0.205 0 0);
-  --home-node: oklch(0.8 0 0);
+  --home-cabinet: #26262a;
+  --home-hair: oklch(0.38 0.004 286);
   --category-prepainted: oklch(0.7 0.16 148);
 }
 
-@media (width >= 768px) {
+@media (width >= 1024px) {
   .home-page {
-    --home-gutter: 32px;
+    --home-gutter: clamp(40px, 5.2vw, 96px);
   }
 }
 
@@ -28,50 +25,172 @@
   margin-inline: auto;
 }
 
-/* A section hangs from one rule across the page. The frame's two sides run down from it, with a
-   square node on each joint. */
-.home-section {
+/* The words keep the left half. The wall takes the right, and a little more. */
+.home-hero {
   position: relative;
-  border-top: 1px solid var(--home-rule);
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  margin-top: -3.25rem;
+}
 
-  & > .home-frame {
-    border-inline: 1px solid var(--home-rule);
+.home-hero-words {
+  position: relative;
+  z-index: 1;
+  width: var(--home-frame);
+  margin-inline: auto;
+  padding-top: 7rem;
+  pointer-events: none;
 
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      top: -4px;
-      z-index: 1;
-      width: 7px;
-      height: 7px;
-      background: var(--home-node);
-    }
-
-    &::before {
-      left: -4px;
-    }
-
-    &::after {
-      right: -4px;
-    }
+  & > * {
+    pointer-events: auto;
   }
 }
 
-.home-section[data-scene] {
-  isolation: isolate;
-  clip-path: inset(-5px 0 0);
+.home-hero-wall {
+  height: 34rem;
+  margin-top: 1.5rem;
 }
 
-.home-section[data-open] > .home-frame {
-  border-inline-color: transparent;
+@media (width >= 1024px) {
+  .home-hero {
+    height: max(100dvh, 42rem);
+    max-height: 76rem;
+  }
+
+  .home-hero-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: clamp(6.5rem, 17vh, 11rem);
+    padding-bottom: clamp(2rem, 7vh, 5rem);
+
+    & > * {
+      width: min(46%, 42rem);
+    }
+  }
+
+  .home-hero-wall {
+    position: absolute;
+    inset: 0 0 0 44%;
+    height: auto;
+    margin: 0;
+  }
 }
 
-.home-tile {
+.home-section {
+  padding-top: 5rem;
+  scroll-margin-top: 0;
+}
+
+@media (width >= 1024px) {
+  .home-section {
+    padding-top: 8.5rem;
+  }
+
+  .home-section:last-child {
+    min-height: calc(100dvh - 3.25rem);
+  }
+
+  .home-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(15rem, 23vw, 24rem);
+    gap: clamp(1.5rem, 3vw, 4rem);
+  }
+}
+
+.home-rail {
+  position: sticky;
+  top: 3.25rem;
+  height: calc(100dvh - 3.25rem);
+  margin-right: calc(-0.6 * var(--home-gutter));
+}
+
+@media (width < 1024px) {
+  .home-rail {
+    display: none;
+  }
+}
+
+.home-read {
+  transform: scaleX(var(--read, 0));
+}
+
+/* One cube of the showcase seen from the front left: a back wall, the right wall and the floor. */
+.home-booth {
+  --side: clamp(18px, 4.4%, 44px);
+  --floor: clamp(26px, 9%, 60px);
+
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--home-tile);
+  border: 7px solid var(--home-cabinet);
+  border-radius: 22px;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 11%,
+      oklch(1 0 0 / 0.16) 11% 21%,
+      transparent 21% 23%,
+      oklch(1 0 0 / 0.16) 23% 25%,
+      transparent 25%
+    ),
+    var(--booth);
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1.25px var(--home-hair);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  &::before {
+    background: color-mix(in oklab, var(--booth) 84%, black);
+    clip-path: polygon(
+      calc(100% - var(--side)) 0,
+      100% 0,
+      100% 100%,
+      calc(100% - var(--side)) calc(100% - var(--floor))
+    );
+  }
+
+  &::after {
+    background: color-mix(in oklab, var(--booth) 76%, white);
+    clip-path: polygon(
+      0 calc(100% - var(--floor)),
+      calc(100% - var(--side)) calc(100% - var(--floor)),
+      100% 100%,
+      0 100%
+    );
+  }
+}
+
+/* Its demo fades out at the bottom, so there is no floor to see under it. */
+.home-booth[data-floorless]::after {
+  display: none;
+}
+
+.home-swipe {
+  margin-inline: calc(-1 * var(--home-gutter));
+  padding: 2px var(--home-gutter);
+  scroll-padding-inline: var(--home-gutter);
+}
+
+@media (width >= 1280px) {
+  /* Its demo fades out at the bottom, so there is no floor to see under it. */
+  .home-booth[data-floorless]::after {
+    display: none;
+  }
+
+  .home-swipe {
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
 }
 
 /* The window's lights go quiet, so the content is what carries colour */
@@ -80,20 +199,13 @@
   box-shadow: none;
 }
 
-/* An app window or a crop of one */
+/* A page of the app, cut out like everything else here: a rim and one thin line. */
 .home-window {
   overflow: hidden;
+  border: 7px solid var(--home-cabinet);
+  border-radius: 22px;
   background: var(--background);
-  box-shadow:
-    0 0 0 1px oklch(0 0 0 / 0.08),
-    0 2px 4px oklch(0 0 0 / 0.05),
-    0 28px 56px -16px oklch(0 0 0 / 0.2);
-
-  .dark & {
-    box-shadow:
-      0 0 0 1px oklch(1 0 0 / 0.1),
-      0 32px 64px -16px oklch(0 0 0 / 0.7);
-  }
+  box-shadow: 0 0 0 1.25px var(--home-hair);
 }
 
 /* On a phone the dashboard lays its page out in one narrow column and the window shows that

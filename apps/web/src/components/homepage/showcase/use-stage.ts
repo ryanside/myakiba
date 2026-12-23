@@ -1,0 +1,111 @@
+import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
+import { useMotionPreference } from "@/hooks/use-appearance";
+import { reportDefect } from "@/lib/as-panic";
+
+/** A picture that is drawn on a canvas, frame by frame. */
+export type Stage = {
+  still: boolean;
+  readonly setDark: (dark: boolean) => void;
+  readonly resize: (width: number, height: number, ratio: number) => void;
+  readonly point: (x: number, y: number) => void;
+  readonly frame: (seconds: number, moment: number) => void;
+  readonly dispose: () => void;
+};
+
+/** Text on the items is drawn on a canvas, which does not wait for the page's font. */
+async function fontReady(): Promise<void> {
+  await document.fonts.load('700 40px "Inter Variable"');
+}
+
+/** Runs a stage while its canvas is on screen, and holds it still when motion is reduced. */
+export function useStage<S extends Stage>(
+  open: (canvas: HTMLCanvasElement) => Promise<S>,
+  before: (stage: S) => void,
+) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<S>(null);
+  const { resolvedTheme } = useTheme();
+  const { reduce } = useMotionPreference();
+  const dark = resolvedTheme !== "light";
+  const latest = useRef({ dark, reduce, before });
+
+  useEffect(() => {
+    latest.current = { dark, reduce, before };
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.setDark(dark);
+    stage.still = reduce;
+  }, [dark, reduce, before]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let live = true;
+    let handle = 0;
+    let last = 0;
+    let moment = 0;
+    let stage: S | undefined;
+
+    const tick = (now: number) => {
+      const seconds = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      moment += seconds;
+      if (stage) {
+        latest.current.before(stage);
+        stage.frame(seconds, latest.current.reduce ? 9 : moment);
+      }
+      handle = requestAnimationFrame(tick);
+    };
+    const stop = () => cancelAnimationFrame(handle);
+    const fit = () => {
+      const { clientWidth, clientHeight } = canvas;
+      if (clientWidth > 0 && clientHeight > 0) stage?.resize(clientWidth, clientHeight, 2);
+    };
+    const point = (event: PointerEvent) =>
+      stage?.point(
+        (event.clientX / window.innerWidth) * 2 - 1,
+        1 - (event.clientY / window.innerHeight) * 2,
+      );
+    const sizes = new ResizeObserver(fit);
+    const sight = new IntersectionObserver((entries) => {
+      stop();
+      if (entries.at(-1)?.isIntersecting !== true) return;
+      last = performance.now();
+      handle = requestAnimationFrame(tick);
+    });
+
+    const start = async () => {
+      try {
+        const [opened] = await Promise.all([open(canvas), fontReady()]);
+        if (!live) {
+          opened.dispose();
+          return;
+        }
+        stage = opened;
+        stageRef.current = opened;
+        opened.setDark(latest.current.dark);
+        opened.still = latest.current.reduce;
+        fit();
+        sizes.observe(canvas);
+        sight.observe(canvas);
+        canvas.dataset.ready = "";
+      } catch (error) {
+        reportDefect(error);
+      }
+    };
+    void start();
+    window.addEventListener("pointermove", point, { passive: true });
+    return () => {
+      live = false;
+      stop();
+      sizes.disconnect();
+      sight.disconnect();
+      window.removeEventListener("pointermove", point);
+      stageRef.current = null;
+      stage?.dispose();
+    };
+  }, [open]);
+
+  return { canvasRef, stageRef };
+}

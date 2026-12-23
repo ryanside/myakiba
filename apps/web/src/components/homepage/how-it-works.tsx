@@ -2,7 +2,7 @@ import { BookmarkAdd01Icon, PackageAddIcon, PuzzleIcon } from "@hugeicons/core-f
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { PickToAddDemo } from "@/components/demos/pick-to-add";
-import { DemoStage, HomeSection, SectionHead, Tile } from "@/components/homepage/kit";
+import { Booth, DemoStage, Section } from "@/components/homepage/kit";
 import { extensionAvailability } from "@/lib/extension-availability";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
 import type { ExtensionStore } from "@/lib/extension-listings";
@@ -61,20 +61,21 @@ export function HowItWorks() {
     ...PICK_AND_ADD,
   ];
   return (
-    <HomeSection id="how-it-works" labelledBy="how-it-works-title">
-      <SectionHead id="how-it-works-title" title="How it works." align="center">
-        Item details come from MyFigureCollection (MFC), so you never type them in.
-      </SectionHead>
-      <Tile sign="purple" className="md:p-6 lg:px-16 lg:pt-10 lg:pb-12">
+    <Section
+      id="how-it-works"
+      title="How it works."
+      line="Item details come from MyFigureCollection (MFC), so you never type them in."
+    >
+      <Booth cube="How it works" className="md:px-6 md:pt-6 md:pb-8">
         <DemoStage Demo={PickToAddDemo} />
-      </Tile>
-      <ol className="grid border-t border-(--home-rule) max-md:divide-y md:grid-cols-3 md:divide-x">
+      </Booth>
+      <ol className="mt-8 grid gap-x-8 gap-y-6 md:grid-cols-3">
         {steps.map((step) => (
           <li
             key={step.lead}
-            className="border-(--home-rule) px-5 py-6 text-base text-pretty text-muted-foreground md:px-8 md:py-9 lg:px-16 lg:[&:not(:first-child)]:px-10"
+            className="text-base tracking-[-0.01em] text-pretty text-foreground/50"
           >
-            <HugeiconsIcon icon={step.icon} className="mb-3 size-5 text-(--home-node)" />
+            <HugeiconsIcon icon={step.icon} className="mb-2.5 size-5 text-foreground" />
             <span className="font-medium text-foreground">
               {step.href === null ? (
                 step.lead
@@ -94,6 +95,6 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-    </HomeSection>
+    </Section>
   );
 }

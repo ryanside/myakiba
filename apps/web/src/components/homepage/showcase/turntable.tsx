@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import { CHAPTERS } from "@/components/homepage/chapters";
+import type { Chapter } from "@/components/homepage/chapters";
+import type { Pedestal } from "./pedestal";
+import { useStage } from "./use-stage";
+
+type Reading = { readonly chapter: Chapter; readonly progress: number };
+
+/** The chapter that crosses the middle of the window, and how much of it has gone by. */
+function reading(): Reading {
+  const line = window.innerHeight * 0.62;
+  let found: Reading = { chapter: CHAPTERS[0], progress: 0 };
+  for (const chapter of CHAPTERS) {
+    const box = document.querySelector(`#${chapter.id}`)?.getBoundingClientRect();
+    if (!box || box.top > line) break;
+    found = { chapter, progress: Math.min(1, (line - box.top) / Math.max(1, box.height * 0.82)) };
+  }
+  return found;
+}
+
+const open = async (canvas: HTMLCanvasElement) => {
+  const { Pedestal: Table } = await import("./pedestal");
+  return new Table(canvas);
+};
+
+/** Stays beside the page: the current chapter's item, painted as it is read, and the way around. */
+export function Turntable({ className }: { readonly className?: string }) {
+  const [current, setCurrent] = useState<Chapter>(CHAPTERS[0]);
+  const listRef = useRef<HTMLOListElement>(null);
+
+  const before = useCallback((pedestal: Pedestal) => {
+    const { chapter, progress } = reading();
+    pedestal.show(chapter.cube, 0.12 + progress * 0.88);
+    listRef.current?.style.setProperty("--read", String(progress));
+  }, []);
+  const { canvasRef } = useStage(open, before);
+
+  useEffect(() => {
+    const update = () => setCurrent(reading().chapter);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  return (
+    <div className={cn("flex flex-col", className)}>
+      <canvas ref={canvasRef} aria-hidden className="block min-h-0 w-full flex-1" />
+      <nav aria-label="On this page" className="px-8 pt-2 pb-10 xl:px-12">
+        <ol ref={listRef}>
+          {CHAPTERS.map((chapter) => {
+            const here = chapter.id === current.id;
+            return (
+              <li key={chapter.id}>
+                <a
+                  href={`#${chapter.id}`}
+                  aria-current={here ? "location" : undefined}
+                  className={cn(
+                    "group flex items-center gap-3 py-[0.3125rem] text-[0.9375rem] tracking-[-0.01em] color-motion",
+                    here ? "text-foreground" : "text-foreground/40 hover:text-foreground",
+                  )}
+                >
+                  <span className="relative h-[3px] w-6 shrink-0 overflow-hidden rounded-full bg-foreground/12">
+                    <span
+                      className={cn(
+                        "absolute inset-0 origin-left rounded-full",
+                        here ? "home-read" : "scale-x-0",
+                      )}
+                      style={{ background: chapter.color }}
+                    />
+                  </span>
+                  {chapter.name}
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    </div>
+  );
+}

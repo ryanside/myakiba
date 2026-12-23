@@ -11,11 +11,9 @@ import {
   STORE_NAMES,
 } from "@/components/extension/extension-notice";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
-import { HEADING, HomeSection, INSET } from "@/components/homepage/kit";
+import { Section } from "@/components/homepage/kit";
 import { DISCORD_URL } from "@/components/homepage/links";
-import { Machine } from "@/components/homepage/machine/machine";
 import type { ExtensionStore } from "@/lib/extension-listings";
-import { cn } from "@/lib/utils";
 
 const STORE_BROWSERS = {
   chromeWebStore: " for Chrome, Edge and other Chromium browsers",
@@ -113,38 +111,30 @@ function openedFromLink(): string[] {
 
 export default function FAQsSection() {
   return (
-    <HomeSection id="faqs" labelledBy="faqs-title">
-      <div className="grid lg:grid-cols-2">
-        <div className={cn(INSET, "py-16 md:py-24 lg:py-20")}>
-          <h2 id="faqs-title" className={HEADING}>
-            Questions
-          </h2>
-          <Accordion defaultValue={openedFromLink()} className="mt-8 lg:mt-10">
-            {FAQ_ITEMS.map((item) => (
-              <AccordionItem key={item.id} id={item.id} value={item.id} className="scroll-mt-16">
-                <AccordionTrigger className="cursor-pointer py-4 text-base **:data-[slot=accordion-trigger-icon]:mt-1">
-                  {item.question}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <p className="text-base leading-relaxed text-muted-foreground">{item.answer}</p>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-          <p className="mt-6 text-sm text-muted-foreground">
-            Something else?{" "}
-            <a
-              href={DISCORD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-foreground hover:underline"
-            >
-              Ask on Discord
-            </a>
-          </p>
-        </div>
-        <Machine />
-      </div>
-    </HomeSection>
+    <Section id="faqs" title="Questions">
+      <Accordion defaultValue={openedFromLink()} className="max-w-[50rem]">
+        {FAQ_ITEMS.map((item) => (
+          <AccordionItem key={item.id} id={item.id} value={item.id} className="scroll-mt-16">
+            <AccordionTrigger className="cursor-pointer py-4 text-base **:data-[slot=accordion-trigger-icon]:mt-1">
+              {item.question}
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="text-base leading-relaxed text-foreground/55">{item.answer}</p>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+      <p className="mt-6 text-base text-foreground/50">
+        Something else?{" "}
+        <a
+          href={DISCORD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-foreground hover:underline"
+        >
+          Ask on Discord
+        </a>
+      </p>
+    </Section>
   );
 }

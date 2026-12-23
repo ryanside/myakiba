@@ -1,33 +1,24 @@
 import { AnalyticsExpandDemo } from "@/components/demos/analytics-expand";
-import { HEADING, HomeSection, INSET, SectionHead, Split } from "@/components/homepage/kit";
-import { PageWindow } from "@/components/homepage/page-window";
-import { cn } from "@/lib/utils";
+import { Booth, Caption, DemoStage, PageWindow, Section } from "@/components/homepage/kit";
 
 export function Analytics() {
   return (
-    <>
-      <HomeSection id="analytics" labelledBy="analytics-title" open>
-        <SectionHead
-          id="analytics-title"
-          title="See which artists and characters you own most."
-          align="center"
-        >
-          Artists, characters, origins and companies, ranked by count and by spend.
-        </SectionHead>
-        <div className={cn(INSET, "pb-16 md:pb-24 lg:pb-28")}>
-          <PageWindow name="analytics" />
-        </div>
-      </HomeSection>
-      <HomeSection labelledBy="artist-title">
-        <Split sign="lime" Demo={AnalyticsExpandDemo}>
-          <h2 id="artist-title" className={cn(HEADING, "max-w-md")}>
-            Open any artist, character, origin or company.
-          </h2>
-          <p className="max-w-sm text-base text-pretty text-muted-foreground md:text-lg">
+    <Section
+      id="analytics"
+      title="See which artists and characters you own most."
+      line="Artists, characters, origins and companies, ranked by count and by spend."
+    >
+      <PageWindow name="analytics" />
+      <figure className="mt-10 md:mt-14">
+        <Booth cube="Analytics">
+          <DemoStage Demo={AnalyticsExpandDemo} className="mx-auto max-w-[58rem]" />
+        </Booth>
+        <figcaption className="mt-4">
+          <Caption title="Open any artist, character, origin or company.">
             See everything you own from them.
-          </p>
-        </Split>
-      </HomeSection>
-    </>
+          </Caption>
+        </figcaption>
+      </figure>
+    </Section>
   );
 }

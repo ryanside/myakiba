@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { ADD_EVENT } from "@/components/homepage/backdrop/backdrop";
-import type { AddDetail } from "@/components/homepage/backdrop/backdrop";
+import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import "./add-sentence.css";
 
 const SENTENCE =
-  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-[0.28em] sm:text-[2.5rem] md:text-5xl lg:text-[3.5rem]";
+  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-[0.28em] sm:text-[2.75rem] lg:text-[clamp(2.375rem,3.35vw,3.75rem)]";
 
 const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
 
@@ -21,20 +20,33 @@ type Pick = {
   readonly figures: readonly string[];
   readonly label: string;
   readonly destination: string;
+  readonly cube: CubeName;
 };
 
 const PICKS: readonly Pick[] = [
-  { figures: ["/example-item1.webp"], label: "an artbook", destination: "your collection" },
+  {
+    figures: ["/example-item1.webp"],
+    label: "an artbook",
+    destination: "your collection",
+    cube: "Collection",
+  },
   {
     figures: ["/example-item2.webp", "/example-item4.webp", "/example-item5.webp"],
     label: "3 figures",
     destination: "one order",
+    cube: "Orders",
   },
-  { figures: ["/example-item3.webp"], label: "a plushie", destination: "your wishlist" },
+  {
+    figures: ["/example-item3.webp"],
+    label: "a plushie",
+    destination: "your wishlist",
+    cube: "Wishlist",
+  },
   {
     figures: ["/example-item6.webp", "/example-item7.webp"],
     label: "2 scales",
     destination: "a List",
+    cube: "Lists",
   },
 ];
 
@@ -120,7 +132,14 @@ type Motion = {
   readonly dimmed: boolean;
 };
 
-export function AddSentence({ className }: { readonly className?: string }) {
+export function AddSentence({
+  className,
+  onAdd,
+}: {
+  readonly className?: string;
+  /** Hears where each pick has landed. */
+  readonly onAdd?: (cube: CubeName) => void;
+}) {
   const { reduce } = useMotionPreference();
   const [beat, setBeat] = useState<Beat>(START);
   const beatRef = useRef<Beat>(START);
@@ -148,8 +167,8 @@ export function AddSentence({ className }: { readonly className?: string }) {
         beatRef.current = next;
         setBeat(next);
         if (next.phase === "caught") {
-          const figures = next.flyers.map((flyer) => flyer.src);
-          window.dispatchEvent(new CustomEvent<AddDetail>(ADD_EVENT, { detail: { figures } }));
+          const landed = PICKS[next.turn % PICKS.length];
+          if (landed) onAdd?.(landed.cube);
         }
         schedule();
       }, holdOf(beatRef.current));
@@ -166,7 +185,7 @@ export function AddSentence({ className }: { readonly className?: string }) {
       observer.disconnect();
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [reduce]);
+  }, [reduce, onAdd]);
 
   useLayoutEffect(() => {
     const measure = () => {

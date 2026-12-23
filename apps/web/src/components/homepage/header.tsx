@@ -18,11 +18,11 @@ export function HomeHeader() {
       className={cn(
         "sticky top-0 z-40",
         "border-b border-transparent transition-[background-color,border-color,backdrop-filter] duration-200 ease-out motion-reduce:transition-none",
-        "data-scrolled:border-(--home-rule) data-scrolled:bg-background/80 data-scrolled:backdrop-blur-xl data-scrolled:backdrop-saturate-150",
+        "data-scrolled:border-foreground/8 data-scrolled:bg-background/80 data-scrolled:backdrop-blur-xl data-scrolled:backdrop-saturate-150",
       )}
     >
       <div className="home-frame">
-        <div className="flex items-center justify-between gap-6 py-2.5">
+        <div className="flex items-center justify-between gap-6 py-1.5">
           <div className="flex items-center gap-12">
             <Link
               to="/"
@@ -48,7 +48,7 @@ export function HomeHeader() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 rounded-full bg-background p-1 pl-1.5 in-data-scrolled:bg-transparent">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -84,11 +84,11 @@ export function HomeHeader() {
               <DiscordLogo className="size-4 [&_path]:fill-current" />
             </Button>
             <ThemeToggle />
-            <div className="ml-2 flex gap-2">
+            <div className="ml-1 flex gap-1.5">
               <Button
                 size="sm"
                 variant="outline"
-                className="bg-background/55 dark:bg-white/10"
+                className="bg-background dark:bg-neutral-900 dark:hover:bg-neutral-800"
                 render={<Link to="/login" />}
                 nativeButton={false}
               >
