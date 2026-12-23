@@ -5,11 +5,13 @@
   --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
   --home-cabinet: #fff;
   --home-hair: oklch(0.8 0.004 286);
+  --home-sticker-line: oklch(0.72 0.004 286);
 }
 
 .dark .home-page {
   --home-cabinet: #26262a;
   --home-hair: oklch(0.38 0.004 286);
+  --home-sticker-line: transparent;
   --category-prepainted: oklch(0.7 0.16 148);
 }
 
@@ -264,5 +266,32 @@
 @media (width < 640px) {
   .home-window-page {
     width: calc((100% + 14rem) * 1216 / 1440);
+  }
+}
+
+/* The name as a die-cut sticker: the white rim and hairline the shelf's items have. */
+.home-sticker {
+  transform: rotate(-5deg);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+
+  & svg {
+    overflow: visible;
+    fill: #ff3f8e;
+    stroke: #fff;
+    stroke-width: 7px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    filter: drop-shadow(0.6px 0.6px 0 var(--home-sticker-line))
+      drop-shadow(-0.6px -0.6px 0 var(--home-sticker-line));
+  }
+
+  &:hover {
+    transform: rotate(0deg) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-sticker {
+    transition: none;
   }
 }

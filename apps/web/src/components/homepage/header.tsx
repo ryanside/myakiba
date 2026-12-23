@@ -109,7 +109,7 @@ export function HomeHeader() {
   );
 }
 
-function scrollToTop() {
+export function scrollToTop() {
   window.scrollTo({ top: 0 });
 }
 
