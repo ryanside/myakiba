@@ -17,18 +17,41 @@ import { cn } from "@/lib/utils";
 export const LEAD =
   "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2rem] lg:text-[2.25rem]";
 
-/** One part of the page: its name, one smaller line about it, then what it shows. */
-export function Section({
-  id,
-  title,
-  line,
-  children,
-}: {
+type SectionProps = {
   readonly id: string;
   readonly title: string;
   readonly line?: string;
   readonly children: ReactNode;
-}) {
+};
+
+/** A part of the page that needs one demo only: its words stand beside it, on the side they are given.
+    The tile stays under 560px, so its demo keeps the compact layout and grows with it. */
+export function SplitSection({
+  id,
+  title,
+  line,
+  words,
+  children,
+}: SectionProps & { readonly words: "left" | "right" }) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className={cn(
+        "home-section xl:grid xl:items-center xl:gap-10",
+        words === "left"
+          ? "xl:grid-cols-[minmax(0,1fr)_min(34.5rem,60%)]"
+          : "xl:grid-cols-[min(34.5rem,60%)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
+      )}
+    >
+      <Lead id={`${id}-title`} title={title} line={line} />
+      {children}
+    </section>
+  );
+}
+
+/** One part of the page: its name, one smaller line about it, then what it shows. */
+export function Section({ id, title, line, children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="home-section">
       <Lead id={`${id}-title`} title={title} line={line} />

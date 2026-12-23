@@ -1,16 +1,17 @@
 import { ReleaseCalendarDemo } from "@/components/demos/release-calendar";
-import { Booth, DemoStage, Section } from "@/components/homepage/kit";
+import { Booth, DemoStage, SplitSection } from "@/components/homepage/kit";
 
 export function Releases() {
   return (
-    <Section
+    <SplitSection
+      words="left"
       id="releases"
       title="A calendar of your releases."
       line="Click a day on the release calendar to see what comes out on that date."
     >
-      <Booth cube="Releases" className="max-[613px]:aspect-[358/350]">
+      <Booth cube="Releases" className="max-[613px]:aspect-[358/350] xl:aspect-[358/350]">
         <DemoStage Demo={ReleaseCalendarDemo} />
       </Booth>
-    </Section>
+    </SplitSection>
   );
 }
