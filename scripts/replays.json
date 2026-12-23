@@ -1,6 +1,23 @@
 {
   "test": [
     {
+      "fix": "3cbc88b0b9d46844482c860373a414824f6554d1",
+      "bug": "Every date picker's year list ended at the current year, so a day in a later year could not be picked and a later saved date opened on this December.",
+      "test": "apps/web/src/components/ui/calendar.test.tsx",
+      "fixed": [
+        "a form's date picker picks a day in a later year from the year list",
+        "a table's date cell picks a day in a later year from the year list",
+        "a release date cell picks a day in a later year from the year list",
+        "a form's date picker steps from December into the next year",
+        "a table's date cell steps from December into the next year",
+        "a release date cell steps from December into the next year",
+        "a form's date picker opens a saved date outside the list on its own month",
+        "a table's date cell opens a saved date outside the list on its own month",
+        "a release date cell opens a saved date outside the list on its own month",
+        "clearing a saved date past the list leaves its month in view"
+      ]
+    },
+    {
       "fix": "07989b0755ed16dc064ec455b8e64a567e562aff",
       "bug": "The Add page's status region put the failed-picks count and the waiting-Items text side by side with nothing between them, so a screen reader ran them together.",
       "test": "apps/web/src/components/add/add-flow.test.tsx",
