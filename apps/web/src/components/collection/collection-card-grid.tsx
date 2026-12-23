@@ -158,6 +158,7 @@ function CollectionCard({
             alt={item.itemTitle}
             className="size-full object-cover object-top"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="flex size-full items-center justify-center">
