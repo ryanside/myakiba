@@ -14,20 +14,23 @@ import type { CalendarMoney, CalendarResponse, WishlistRelease } from "@/queries
 import { stubFetch } from "./app-route";
 import { signedInSession } from "./session";
 
-export type CalendarAnswer = CalendarResponse | CalendarMoney | readonly WishlistRelease[];
+export type CalendarAnswer = CalendarResponse | CalendarMoney | readonly WishlistRelease[] | null;
 
 const queryClients: QueryClient[] = [];
 afterEach(() => {
   for (const client of queryClients.splice(0)) client.clear();
 });
 
-/** Opens the Calendar through its own route, loader included. `respond` answers each API read. */
-export async function openCalendarPage(search: string, respond: (url: URL) => CalendarAnswer) {
+/** Opens the Calendar through its own route, loader included. `respond` answers each API request. */
+export async function openCalendarPage(
+  search: string,
+  respond: (url: URL, method: string) => CalendarAnswer,
+) {
   const requests: URL[] = [];
   stubFetch((request) => {
     const url = new URL(request.url);
     requests.push(url);
-    return Response.json(respond(url));
+    return Response.json(respond(url, request.method));
   });
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
@@ -54,5 +57,5 @@ export async function openCalendarPage(search: string, respond: (url: URL) => Ca
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { requests, router };
+  return { queryClient, requests, router };
 }

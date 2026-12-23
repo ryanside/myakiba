@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 import type { CalendarOrder, WishlistRelease } from "@/queries/calendar";
 import { openCalendarPage } from "../../../test/calendar-page";
 import type { CalendarAnswer } from "../../../test/calendar-page";
@@ -155,5 +157,40 @@ describe("Wishlist releases", () => {
     await screen.findByText("Wished Month");
     const rows = screen.getAllByRole("link", { name: /Wished Day/u });
     expect(rows.map((row) => row.textContent?.includes("Wishlist"))).toEqual([true]);
+  });
+
+  test("are read again once an Item is starred or unstarred", async () => {
+    const user = userEvent.setup();
+    let starred = false;
+    const { queryClient } = await openCalendarPage(
+      "?month=11&year=2026&view=orders&wishlist=true",
+      (url, method) => {
+        if (url.pathname === "/api/wishlist/wished-day") {
+          starred = method === "PUT";
+          return null;
+        }
+        if (url.pathname === "/api/calendar/wishlist")
+          return starred ? [wishedMonth, wishedDay] : [wishedMonth];
+        return answer(url);
+      },
+    );
+    const star = (isWishlisted: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <WishlistToggleButton itemId="wished-day" itemExternalId={1} isWishlisted={isWishlisted} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(star(false));
+    await screen.findByText("Wished Month");
+    expect(screen.queryByText("Wished Day")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add to Wishlist" }));
+
+    await screen.findByText("Wished Day");
+
+    rerender(star(true));
+    await user.click(screen.getByRole("button", { name: "Remove from Wishlist" }));
+
+    await waitFor(() => expect(screen.queryByText("Wished Day")).toBeNull());
+    expect(screen.getAllByText("Wished Month").length).toBeGreaterThan(0);
   });
 });
