@@ -81,9 +81,9 @@ function poolsOf(
 
 const floorPools = (hall: Hall) =>
   poolsOf(hall, {
-    cabinet: { y: 20, across: 31, down: 38 },
-    dance: { y: 34, across: 64, down: 28 },
-    changer: { y: 16, across: 26, down: 34 },
+    cabinet: { y: 7, across: 32, down: 34 },
+    dance: { y: 28, across: 66, down: 30 },
+    changer: { y: 7, across: 28, down: 34 },
   });
 
 const glowPools = (hall: Hall) =>

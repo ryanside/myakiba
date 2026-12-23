@@ -10,11 +10,14 @@ import { readable } from "./shapes";
 const CORE = 0.45;
 /** How quickly a patch follows its screen, for each time it is drawn. */
 const FOLLOW = 0.12;
+/** How far a patch's heart leans from its machine's own colour to its screen's. */
+const LEAN = 0.3;
 
 type Patch = {
   readonly core: HTMLCanvasElement;
   readonly tint: Pen;
   readonly left: number;
+  readonly own: Rgb;
   ink: Rgb | undefined;
 };
 
@@ -40,7 +43,7 @@ export class Floor {
         ink: () => [255, 255, 255],
         cover: 1,
       });
-      return { core, tint: sheet(wide, depth), left, ink: undefined };
+      return { core, tint: sheet(wide, depth), left, own: pool.ink, ink: undefined };
     });
   }
 
@@ -59,12 +62,14 @@ export class Floor {
     pen.globalCompositeOperation = "copy";
     pen.drawImage(this.#still, 0, 0);
     pen.globalCompositeOperation = "source-atop";
-    for (const { core, tint, left, ink } of this.#patches) {
+    for (const { core, tint, left, own, ink } of this.#patches) {
       if (!ink) continue;
       tint.globalCompositeOperation = "copy";
       tint.drawImage(core, 0, 0);
       tint.globalCompositeOperation = "source-in";
-      tint.fillStyle = `rgb(${glowing(ink).map(Math.round).join(" ")})`;
+      tint.fillStyle = `rgb(${glowing(blend(own, ink, LEAN))
+        .map(Math.round)
+        .join(" ")})`;
       tint.fillRect(0, 0, tint.canvas.width, tint.canvas.height);
       pen.drawImage(tint.canvas, left, 0);
     }
