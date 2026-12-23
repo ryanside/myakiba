@@ -66,7 +66,7 @@ export function PopoverTagsCell({
   };
 
   return (
-    <div className="flex min-h-8 flex-wrap items-center gap-1.5">
+    <div className={cn("flex flex-wrap items-center gap-1.5", !isBlank && "py-1")}>
       {children}
       <Popover
         open={isOpen}

@@ -81,7 +81,7 @@ export function ChipsInput({
           {values.map((value, index) => (
             // Older Collection Items can repeat a tag, so each chip is its own entry.
             <li key={`${index}-${value}`}>
-              <Badge variant="outline" className="h-6 gap-0.5 pr-0.5 pl-1.5">
+              <Badge variant="outline" className="h-auto min-h-6 max-w-full gap-0.5 pr-0.5 pl-1.5">
                 <span className="[overflow-wrap:anywhere] whitespace-normal">{value}</span>
                 <Button
                   type="button"

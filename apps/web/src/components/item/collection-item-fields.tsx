@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import type { Saving } from "@/data/client";
 import { usePendingValue } from "@/hooks/use-pending-value";
+import { cn } from "@/lib/utils";
 import type { CollectionItemChange } from "@/queries/collection";
 
 type EditedItem = {
@@ -228,7 +229,10 @@ export function CollectionItemFields({
                     key={`${index}-${tag}`}
                     variant="secondary"
                     size="sm"
-                    className={isOnCollectionPage ? "hover:underline" : undefined}
+                    className={cn(
+                      "h-auto min-h-5 max-w-full leading-4 [overflow-wrap:anywhere] whitespace-normal",
+                      isOnCollectionPage && "hover:underline",
+                    )}
                     render={
                       isOnCollectionPage ? (
                         <Link to="/collection" search={{ tags: [tag] }} />
