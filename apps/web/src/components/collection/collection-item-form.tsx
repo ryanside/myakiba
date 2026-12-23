@@ -1,4 +1,6 @@
+import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { Result } from "better-result";
 import {
   Sheet,
   SheetContent,
@@ -50,25 +52,30 @@ import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { formatReleasePrice } from "@/lib/locale";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Saving } from "@/data/client";
+import { changedFields } from "@/lib/changed-fields";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { shownMessageOf } from "@/data/api";
+import type { CollectionItemChange } from "@/queries/collection";
 
 type CollectionItemFormProps = {
   renderTrigger: ReactElement;
   itemData: CollectionItemFormValues;
-  callbackFn: (itemData: CollectionItemFormValues) => Saving;
+  callbackFn: (change: CollectionItemChange) => Saving;
   currency: Currency;
   dateFormat?: DateFormat;
 };
 
 export default function CollectionItemForm(props: CollectionItemFormProps) {
-  const { renderTrigger } = props;
-  const [open, setOpen] = useState(false);
+  const { renderTrigger, itemData } = props;
+  // The item as it was when the sheet opened. The live one changes under it as other edits save.
+  const [opening, setOpening] = useState<CollectionItemFormValues | null>(null);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={opening !== null} onOpenChange={(open) => setOpening(open ? itemData : null)}>
       <SheetTrigger render={renderTrigger} />
-      {open ? <CollectionItemFormContent {...props} close={() => setOpen(false)} /> : null}
+      {opening ? (
+        <CollectionItemFormContent {...props} itemData={opening} close={() => setOpening(null)} />
+      ) : null}
     </Sheet>
   );
 }
@@ -90,16 +97,18 @@ function CollectionItemFormContent({
       ...itemData,
       price: priceDraft(itemData.price),
     },
-    onSubmit: async ({ value }) => {
-      const transformedValue: CollectionItemFormValues = {
-        ...value,
-        price: acceptedMoneyToMinorUnits(value.price),
-      };
-      const saved = await run(() => callbackFn(transformedValue), closesOnSuccess);
-      // A failed edit already rolled back and said why, so the form stays open to retry.
-      if (saved.isErr()) return;
-      close();
-    },
+    onSubmit: ({ value }) =>
+      run(async (): Saving => {
+        const edited = { ...value, price: acceptedMoneyToMinorUnits(value.price) };
+        const changed = changedFields<Required<CollectionItemEdit>>(itemData, edited);
+        if (Object.keys(changed).length > 0) {
+          const saved = await callbackFn({ id: itemData.id, ...changed });
+          // A failed edit already rolled back and said why, so the form stays open to retry.
+          if (saved.isErr()) return saved;
+        }
+        close();
+        return Result.ok();
+      }, closesOnSuccess),
   });
 
   const {

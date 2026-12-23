@@ -11,6 +11,7 @@ import {
   listMember,
   order,
 } from "@myakiba/db/schema/figure";
+import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -26,7 +27,7 @@ import { CollectionItemNotFound } from "./errors/collection-item-not-found";
 import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
 import { CollectionItemsNotFound } from "./errors/collection-items-not-found";
 import { StatusNeedsOrder } from "./errors/status-needs-order";
-import type { CollectionQuery, CollectionUpdateType } from "./model";
+import type { CollectionQuery } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
 import { optionalReleaseDateOf } from "@/lib/release-date";
@@ -219,7 +220,7 @@ export const Collection = {
       scope,
       input: {
         readonly id: string;
-        readonly update: CollectionUpdateType;
+        readonly edit: CollectionItemEdit;
         readonly today: string;
       },
     ) => {
@@ -236,10 +237,11 @@ export const Collection = {
         .where(selected)
         .for("no key update");
       if (!existing) return Result.err(new CollectionItemNotFound());
-      if (!statusFitsOrder(input.update.status, existing.orderId)) {
+      const { status, releaseId = null } = input.edit;
+      if (status !== undefined && !statusFitsOrder(status, existing.orderId)) {
         return Result.err(new StatusNeedsOrder());
       }
-      if (input.update.releaseId !== null) {
+      if (releaseId !== null) {
         const [release] = await scope.tx
           .select({ id: item_release.id })
           .from(item_release)
@@ -247,7 +249,7 @@ export const Collection = {
           .where(
             and(
               eq(item.ownerId, scope.viewer.userId),
-              eq(item_release.id, input.update.releaseId),
+              eq(item_release.id, releaseId),
               eq(item_release.itemId, existing.itemId),
             ),
           );
@@ -258,8 +260,8 @@ export const Collection = {
         scope.tx
           .update(collection)
           .set({
-            ...input.update,
-            ...reachedDates(collection, input.update, input.today),
+            ...input.edit,
+            ...reachedDates(collection, input.edit, input.today),
             updatedAt: new Date(),
           })
           .where(selected)
@@ -269,7 +271,7 @@ export const Collection = {
       if (written.isErr()) return written;
       const updated = written.value;
 
-      if (input.update.releaseId !== null && input.update.releaseId !== existing.releaseId) {
+      if (releaseId !== null && releaseId !== existing.releaseId) {
         await advanceOrderReleaseDatesForCollectionItems(
           scope.tx,
           updated.map(({ id }) => id),

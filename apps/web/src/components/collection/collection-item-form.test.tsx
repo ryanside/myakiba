@@ -6,6 +6,7 @@ import { Result } from "better-result";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { Button } from "@/components/ui/button";
 import type { Saving } from "@/data/client";
+import type { CollectionItemChange } from "@/queries/collection";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import CollectionItemForm from "./collection-item-form";
 
@@ -39,7 +40,10 @@ const ITEM: CollectionItemFormValues = {
   releaseBarcode: null,
 };
 
-async function submitEdit(callbackFn: () => Saving, price?: string) {
+const setCount = (value: string) =>
+  fireEvent.change(screen.getByLabelText("Count"), { target: { value } });
+
+async function submitEdit(callbackFn: () => Saving, price = "12.50") {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
@@ -52,8 +56,7 @@ async function submitEdit(callbackFn: () => Saving, price?: string) {
   );
   act(() => screen.getByRole("button", { name: "Edit" }).click());
   await screen.findByText("Edit Item");
-  if (price !== undefined)
-    fireEvent.change(screen.getByLabelText("Price"), { target: { value: price } });
+  fireEvent.change(screen.getByLabelText("Price"), { target: { value: price } });
   act(() => screen.getByRole("button", { name: "Update" }).click());
 }
 
@@ -92,7 +95,7 @@ test("a price too large to save shows a field error and saves nothing", async ()
 });
 
 test("a typed tag saves exactly as typed, and a picked tag saves in its saved spelling", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   const client = new QueryClient();
   client.setQueryData(["vocabulary"], {
     shops: [],
@@ -125,7 +128,7 @@ test("a typed tag saves exactly as typed, and a picked tag saves in its saved sp
 });
 
 test("the sheet has no Paid field, and an update sends no paid", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
@@ -144,13 +147,14 @@ test("the sheet has no Paid field, and an update sends no paid", async () => {
   await screen.findByRole("button", { name: "Payment Date" });
   expect(screen.queryByRole("checkbox", { name: "Paid" }) === null).toBe(true);
 
+  setCount("2");
   await user.click(screen.getByRole("button", { name: "Update" }));
 
   await waitFor(() => expect(saves).toHaveLength(1));
   expect(Object.keys(saves[0] ?? {}).includes("paid")).toBe(false);
 });
 
-async function openEdit(price: number, saves: CollectionItemFormValues[]) {
+async function openEdit(price: number, saves: CollectionItemChange[]) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
@@ -171,18 +175,19 @@ async function openEdit(price: number, saves: CollectionItemFormValues[]) {
 }
 
 test("an item with no price opens with an empty Price and saves no price untouched", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   const user = await openEdit(0, saves);
   expect(screen.getByLabelText<HTMLInputElement>("Price").value).toBe("");
 
+  setCount("2");
   await user.click(screen.getByRole("button", { name: "Update" }));
 
   await waitFor(() => expect(saves).toHaveLength(1));
-  expect(saves[0]?.price).toBe(0);
+  expect(saves).toEqual([{ id: ITEM.id, count: 2 }]);
 });
 
 test("clearing a price saves no price", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   const user = await openEdit(1000, saves);
   expect(screen.getByLabelText<HTMLInputElement>("Price").value).toBe("$10.00");
 

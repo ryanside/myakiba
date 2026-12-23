@@ -13,8 +13,8 @@ import type { ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { Saving } from "@/data/client";
+import type { CollectionItemChange } from "@/queries/collection";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 
@@ -106,9 +106,9 @@ await mock.module("@/queries/collection", () => ({
   deleteCollectionItems: held("delete", (ids: string[]) => {
     server.items = server.items.filter((item) => !ids.includes(item.id));
   }),
-  updateCollectionItem: held("edit", (values: CollectionItemFormValues) => {
+  updateCollectionItem: held("edit", (change: CollectionItemChange) => {
     server.items = server.items.map((item) =>
-      item.id === values.id ? { ...item, price: values.price } : item,
+      item.id === change.id ? { ...item, ...change } : item,
     );
   }),
   fillCollectionItems: held("fill", (ids: string[], fill: ItemFill) => {
@@ -244,8 +244,7 @@ async function answer(index: number, outcome: "finish" | "fail") {
 const toastTitles = () =>
   toastAdd.mock.calls.map(([options]) => `${options.type}: ${String(options.title)}`);
 
-const mikuAt = (price: number) =>
-  ({ id: MIKU.id, itemTitle: MIKU.itemTitle, price }) as CollectionItemFormValues;
+const mikuAt = (price: number): CollectionItemChange => ({ id: MIKU.id, price });
 
 describe("a Collection Item write on the collection page", () => {
   test("an unfiltered delete hides the items before the server answers, and its totals follow the server's answer", async () => {

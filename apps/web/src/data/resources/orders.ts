@@ -1,6 +1,5 @@
 import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { Mutation, QueryClient } from "@tanstack/react-query";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
   CascadeOptions,
   NewOrder,
@@ -15,6 +14,7 @@ import { shownMessageOf } from "../api";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { releaseMonthRange } from "@/lib/release-month";
 import { updateCollectionItem } from "@/queries/collection";
+import type { CollectionItemChange } from "@/queries/collection";
 import {
   deleteOrderItem,
   deleteOrderItems,
@@ -39,6 +39,7 @@ import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { editCachedRow } from "../row-edit";
 
 const orderItemsOf = (orderId: string) => ["orderItems", orderId] as const;
 
@@ -322,75 +323,51 @@ export const splitOrdersCommand = defineCommand({
 export const editOrderItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ values }: { readonly values: CollectionItemFormValues } & OnList) =>
-    updateCollectionItem(values),
-  optimistic: async (queryClient, { values, list }) => {
-    const itemOrderId = values.orderId;
-    if (!itemOrderId) return Result.ok(null);
-
-    await queryClient.cancelQueries({ queryKey: orderItemsOf(itemOrderId) });
-    const previousOrderItems = queryClient.getQueriesData<Page<OrderItem>>({
-      queryKey: orderItemsOf(itemOrderId),
-    });
-
-    let oldPrice: number | undefined;
-    queryClient.setQueriesData<Page<OrderItem>>({ queryKey: orderItemsOf(itemOrderId) }, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        items: old.items.map((item) => {
-          if (item.id === values.id) {
-            oldPrice = item.price;
-            return { ...item, ...values };
-          }
-          return item;
-        }),
-      };
-    });
-
-    const priceChanged = oldPrice !== undefined && oldPrice !== values.price;
-    const priceDelta = priceChanged ? values.price - (oldPrice as number) : 0;
-
-    const orderDetailKey = orders.detail.key(itemOrderId);
-    await queryClient.cancelQueries({ queryKey: orderDetailKey });
-    const previousOrderDetail = queryClient.getQueryData<Order>(orderDetailKey);
-    if (priceChanged) {
-      queryClient.setQueryData<Order>(orderDetailKey, (old) =>
-        old ? { ...old, total: old.total + priceDelta } : old,
-      );
-    }
-
-    const listKey = orders.list.key(list);
-    let previousOrders: OrdersPage | undefined;
-
-    if (!hasActiveFiltersOrSorting(list) && priceChanged) {
+  persist: ({
+    change,
+  }: { readonly orderId: string; readonly change: CollectionItemChange } & OnList) =>
+    updateCollectionItem(change),
+  optimistic: async (queryClient, { orderId, change, list }) => {
+    const itemPages = { queryKey: orderItemsOf(orderId) };
+    const detailKey = orders.detail.key(orderId);
+    const listKey = hasActiveFiltersOrSorting(list) ? null : orders.list.key(list);
+    await queryClient.cancelQueries(itemPages);
+    await queryClient.cancelQueries({ queryKey: detailKey });
+    if (listKey && change.price !== undefined)
       await queryClient.cancelQueries({ queryKey: listKey });
-      previousOrders = queryClient.getQueryData<OrdersPage>(listKey);
-      queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((order) =>
-                order.orderId === itemOrderId
-                  ? { ...order, total: order.total + priceDelta }
-                  : order,
-              ),
-            }
-          : old,
-      );
-    }
 
-    return Result.ok(() => {
-      for (const [queryKey, data] of previousOrderItems) {
-        queryClient.setQueryData(queryKey, data);
+    const shownPrice = () =>
+      queryClient
+        .getQueriesData<Page<OrderItem>>(itemPages)
+        .flatMap(([, page]) => page?.items ?? [])
+        .find(({ id }) => id === change.id)?.price ?? 0;
+    /** Moves the Order's total by what `edit` does to the item's price. */
+    const movingTotal = <Value>(edit: () => Value): Value => {
+      const oldPrice = shownPrice();
+      const edited = edit();
+      const added = shownPrice() - oldPrice;
+      if (added === 0) return edited;
+      const addTo = (order: Order) =>
+        order.orderId === orderId ? { ...order, total: order.total + added } : order;
+      queryClient.setQueryData<Order>(detailKey, (old) => old && addTo(old));
+      if (listKey) {
+        queryClient.setQueryData<OrdersPage>(
+          listKey,
+          (old) => old && { ...old, items: old.items.map(addTo) },
+        );
       }
-      if (previousOrders) {
-        queryClient.setQueryData<OrdersPage>(listKey, previousOrders);
-      }
-      if (previousOrderDetail) {
-        queryClient.setQueryData<Order>(orderDetailKey, previousOrderDetail);
-      }
-    });
+      return edited;
+    };
+
+    const undo = movingTotal(() =>
+      editCachedRow<Page<OrderItem>, OrderItem>(
+        queryClient,
+        itemPages,
+        (page, edit) => ({ ...page, items: page.items.map(edit) }),
+        change,
+      ),
+    );
+    return Result.ok(() => movingTotal(undo));
   },
   successTitle: () => "Item updated",
   failureToast: () => ({ title: "Failed to update item. Please try again." }),
