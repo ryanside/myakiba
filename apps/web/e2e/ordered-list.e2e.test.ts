@@ -64,8 +64,13 @@ const placeOf = async (element: Locator) => {
   return { x: box.x, y: box.y };
 };
 
-async function openOrders(browser: Browser, view = "table", search = ""): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+async function openOrders(
+  browser: Browser,
+  view = "table",
+  search = "",
+  width = 1280,
+): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 800 } });
   page.setDefaultTimeout(10_000);
   await page.addInitScript((mode) => {
     const isMasonry = mode === "masonry";
@@ -132,6 +137,40 @@ describe.each<[string, BrowserType]>([
       await last.first().waitFor();
       expect(await page.getByText("2,000 orders").count()).toBe(1);
       expect(await page.locator("[data-index]").count()).toBeLessThan(60);
+      await page.close();
+    },
+  );
+
+  // At 1280 px this page has four columns of a whole number of pixels, whose heights add up with no
+  // rounding error. At 1024 px it has three, a third of a pixel off, as the app has beside its sidebar.
+  test.each(["grid", "gallery", "masonry"])(
+    "the %s view keeps its height and its Orders as a mouse wheel turns, with tiles a fraction of a pixel high",
+    async (view) => {
+      const page = await openOrders(browser, view, "", 1024);
+      const look = () =>
+        page.evaluate(() => ({
+          height: document.documentElement.scrollHeight,
+          shown: [...document.querySelectorAll(".contents > *")].filter((tile) => {
+            const { top, bottom } = tile.getBoundingClientRect();
+            return bottom > 0 && top < window.innerHeight;
+          }).length,
+        }));
+      await page.mouse.move(500, 500);
+      let { height } = await look();
+      let largestJump = 0;
+      let blankWindows = 0;
+      for (let notch = 0; notch < 80; notch += 1) {
+        await page.mouse.wheel(0, 120);
+        await page.waitForTimeout(50);
+        const now = await look();
+        largestJump = Math.max(largestJump, Math.abs(now.height - height));
+        if (now.shown === 0) blankWindows += 1;
+        ({ height } = now);
+      }
+      await page.waitForFunction(() => window.scrollY > 9000);
+      expect(blankWindows).toBe(0);
+      // A line that turns out taller than its estimate adds a few pixels.
+      expect(largestJump).toBeLessThan(1000);
       await page.close();
     },
   );
