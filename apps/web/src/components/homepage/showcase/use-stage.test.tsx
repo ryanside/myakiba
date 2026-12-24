@@ -34,6 +34,7 @@ const move = async (near: boolean) => {
 
 let did: string[] = [];
 let frames = 0;
+let asleep = Promise.resolve(true);
 const stage: Stage & { onlySways: boolean } = {
   still: false,
   onlySways: false,
@@ -45,6 +46,7 @@ const stage: Stage & { onlySways: boolean } = {
   },
   sleep: async () => {
     did.push("sleep");
+    await asleep;
   },
   wake: async () => {
     did.push("wake");
@@ -68,6 +70,7 @@ beforeEach(() => {
   watching = [];
   did = [];
   frames = 0;
+  asleep = Promise.resolve(true);
   stage.onlySways = false;
   globalThis.IntersectionObserver = Sight;
   Object.defineProperty(document, "fonts", { configurable: true, value: { load: async () => [] } });
@@ -143,4 +146,18 @@ test("a stage that only sways draws fewer frames until the reader points or scro
     expect([input, step(), step()]).toEqual([input, 1, 0]);
   }
   asked.mockRestore();
+});
+
+test("a canvas that leaves the page while it falls asleep is not woken", async () => {
+  const { promise, resolve } = Promise.withResolvers<true>();
+  asleep = promise;
+  const { unmount } = render(<Shelf />);
+  await move(true);
+  await move(false);
+  await wait(1600);
+  await move(true);
+  unmount();
+  resolve(true);
+  await wait(20);
+  expect(did).toEqual(["open", "sleep", "dispose"]);
 });

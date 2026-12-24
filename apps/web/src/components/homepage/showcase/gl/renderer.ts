@@ -75,7 +75,8 @@ export class Renderer {
 
   private turned(event: "webglcontextlost" | "webglcontextrestored"): Promise<void> {
     return new Promise((resolve) => {
-      this.canvas.addEventListener(event, () => resolve(), { once: true });
+      // A browser refuses to restore a context while it still tells of the loss.
+      this.canvas.addEventListener(event, () => setTimeout(resolve, 0), { once: true });
     });
   }
 

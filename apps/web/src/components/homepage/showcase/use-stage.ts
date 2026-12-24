@@ -126,6 +126,7 @@ export function useStage<S extends Stage>(
             stop();
             delete canvas.dataset.drawn;
             await stage.sleep();
+            if (!live) return;
           }
         }
         run();
