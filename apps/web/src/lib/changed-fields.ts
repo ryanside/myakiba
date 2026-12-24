@@ -2,7 +2,6 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 
 export const sameValue = <Value>(a: Value, b: Value) => replaceEqualDeep(a, b) === a;
 
-/** The fields of a form that hold something else than when it opened. */
 export function changedFields<Values extends object>(
   opening: Values,
   edited: Values,
@@ -12,8 +11,11 @@ export function changedFields<Values extends object>(
   return Object.fromEntries(changed.map((field) => [field, edited[field]])) as Partial<Values>;
 }
 
-/** Puts back each field of a failed edit that still shows it. One written since keeps its value. */
-export function withoutEdit<Row extends object>(row: Row, edit: Partial<Row>, before: Row): Row {
+export function restoreFieldsStillShowing<Row extends object>(
+  row: Row,
+  edit: Partial<Row>,
+  before: Row,
+): Row {
   const fields = Object.keys(edit) as (keyof Row)[];
   const shown = fields.filter((field) => sameValue(row[field], edit[field]));
   return { ...row, ...Object.fromEntries(shown.map((field) => [field, before[field]])) };

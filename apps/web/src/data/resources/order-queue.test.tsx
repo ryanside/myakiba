@@ -95,7 +95,6 @@ test("every Order edit, Paid change and Order Fill waits for the one before it, 
   await act(() => Promise.all(saves));
 });
 
-/** Stands in for the clock: each request's limit runs out only when its test says so. */
 function heldLimits() {
   const limits: { readonly ms: number; readonly runOut: () => void }[] = [];
   const timeout = spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
@@ -106,7 +105,6 @@ function heldLimits() {
   return { limits, restore: () => timeout.mockRestore() };
 }
 
-/** Answers nothing, and fails as a fetch does once its limit runs out. */
 const unanswered = (request: Request) =>
   new Promise<Response>((_resolve, reject) => {
     request.signal.addEventListener("abort", () => reject(request.signal.reason));

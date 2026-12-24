@@ -22,7 +22,6 @@ import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
-/** An Order and the fields of it to write. A field left out keeps its saved value. */
 export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 
 export type OrdersListInput = OrderFilters & { readonly today?: string };

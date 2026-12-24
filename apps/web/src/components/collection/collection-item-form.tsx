@@ -67,7 +67,6 @@ type CollectionItemFormProps = {
 
 export default function CollectionItemForm(props: CollectionItemFormProps) {
   const { renderTrigger, itemData } = props;
-  // The item as it was when the sheet opened. The live one changes under it as other edits save.
   const [opening, setOpening] = useState<CollectionItemFormValues | null>(null);
 
   return (

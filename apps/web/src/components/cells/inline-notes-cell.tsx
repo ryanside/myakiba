@@ -15,7 +15,6 @@ interface InlineNotesCellProps {
   readonly onSubmit: (value: string) => Saving;
 }
 
-/** Enter starts a new line, so leaving the field or Ctrl/Cmd+Enter saves. Escape closes it without saving. */
 export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): React.JSX.Element {
   const { triggerRef, ...edit } = useInlineEdit({
     label: "Notes",

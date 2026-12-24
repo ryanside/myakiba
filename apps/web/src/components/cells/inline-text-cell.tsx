@@ -18,7 +18,6 @@ interface InlineTextCellProps {
   previewIcon?: ReactNode;
   /** The preview and the input are as wide as their text, up to the row's width, not always that wide. */
   fitContent?: boolean;
-  /** Reads as the page's title: large, and wrapped where other values truncate. */
   asTitle?: boolean;
   placeholder?: string;
   disabled?: boolean;

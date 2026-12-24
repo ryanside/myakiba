@@ -6,7 +6,6 @@ import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
-/** A Collection Item and the fields of it to write. A field left out keeps its saved value. */
 export type CollectionItemChange = CollectionItemEdit & { readonly id: string };
 
 export function getCollection(filters: CollectionFilters) {
