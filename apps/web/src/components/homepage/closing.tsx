@@ -12,17 +12,18 @@ function ClosingShelf() {
   const [focus, setFocus] = useState<CubeName | null>(null);
   const phone = useIsMobile();
   const narrow = useNarrow();
-  if (phone) {
-    return (
-      <div className="mx-auto aspect-[3/4.75] max-w-md">
-        <CubeWall key="cabinet" plan={CABINET} focus={focus} onFocus={setFocus} />
-      </div>
-    );
+  if (narrow && !phone) {
+    return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
   }
-  if (narrow) return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
+  // The page's markup is the same for every width, so its styles alone keep the room each one needs.
   return (
-    <div className="h-[clamp(20rem,33vw,42rem)]">
-      <CubeWall key="shelf" plan={SHELF} focus={focus} onFocus={setFocus} />
+    <div className="mx-auto aspect-[3/4.75] max-w-md md:aspect-auto md:h-80 md:max-w-none lg:h-[clamp(20rem,33vw,42rem)]">
+      <CubeWall
+        key={phone ? "cabinet" : "shelf"}
+        plan={phone ? CABINET : SHELF}
+        focus={focus}
+        onFocus={setFocus}
+      />
     </div>
   );
 }

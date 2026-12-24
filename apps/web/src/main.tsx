@@ -59,12 +59,17 @@ const loadPages = addPagesLate(router, async () => {
   );
 });
 
-/** Safari lays the first render out shorter for a moment, and would move a reader near the page's end up. */
-function keepHeight() {
+/**
+ * Keeps the place of a reader who scrolled the markup. Safari lays the first render out shorter for a moment,
+ * and would move a reader near the page's end up. The router forgets any scroll from before its first render,
+ * and would open the page at its top on a reload or on the way back.
+ */
+function keepPlace() {
   const { style, scrollHeight } = document.body;
   style.minHeight = `${scrollHeight}px`;
   const stop = router.subscribe("onRendered", () => {
     stop();
+    if (window.scrollY > 0) document.dispatchEvent(new Event("scroll"));
     requestAnimationFrame(() => requestAnimationFrame(() => (style.minHeight = "")));
   });
 }
@@ -91,7 +96,7 @@ if (router.history.location.pathname === "/") {
   const [visit] = performance.getEntriesByType("navigation");
   const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
   if (isNew || window.scrollY > 0) router._scroll.next = false;
-  keepHeight();
+  keepPlace();
   startTransition(() => render());
   await afterFirstScreen();
   // A click asks again, so a failure here loses nothing.
