@@ -216,7 +216,7 @@ async function whatUsersSee(sql: SQL) {
     SELECT jsonb_agg(row ORDER BY row::text) AS rows FROM seen
   `);
   const [orders] = await sql.unsafe<[{ rows: unknown }]>(`
-    SELECT jsonb_agg(to_jsonb(o) - '{status,paid,release_date_precision,manual_rank}'::text[] || ${paidModel("to_jsonb(o)")} ORDER BY o.id)
+    SELECT jsonb_agg(to_jsonb(o) - '{status,paid,release_date_precision,manual_rank,board_place,board_date_place}'::text[] || ${paidModel("to_jsonb(o)")} ORDER BY o.id)
       AS rows
     FROM "order" o
   `);

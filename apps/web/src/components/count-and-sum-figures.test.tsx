@@ -33,7 +33,6 @@ const dashboard = {
   collectionStats: { totalItems: 2, totalSpent: 3000 },
   categoriesOwned: [{ name: "Prepainted", count: 2, totalValue: 3000 }],
   orders: [],
-  sort: "date",
   columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
   ordered: { lastMonth: 1, withNoReleaseDate: 0 },
   ownedSince: "2026-10-16",

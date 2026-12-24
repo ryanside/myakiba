@@ -47,7 +47,6 @@ function answer(url: URL): Response {
   return Response.json({
     collectionStats: { totalItems: 0, totalSpent: 0 },
     categoriesOwned: [],
-    sort: url.searchParams.get("sort"),
     orders: board,
     columnTotals: {
       Ordered: countOf("Ordered"),
@@ -74,7 +73,11 @@ function place(movedId: string, anchorId: string, placement: "before" | "after")
   const moved = board.filter((order) => order.orderId === movedId);
   const rest = board.filter((order) => order.orderId !== movedId);
   const anchor = rest.findIndex((order) => order.orderId === anchorId);
-  board = rest.toSpliced(anchor + (placement === "after" ? 1 : 0), 0, ...moved);
+  board = rest.toSpliced(
+    anchor + (placement === "after" ? 1 : 0),
+    0,
+    ...moved.map((order) => ({ ...order })),
+  );
 }
 
 export function serveBoard(): void {
@@ -89,7 +92,7 @@ export function serveBoard(): void {
       const [, orderId = ""] = /^\/api\/orders\/([^/]+)/u.exec(url.pathname) ?? [];
       const change = body.order ?? (body.status && { status: body.status });
       board = board.map((order) => (order.orderId === orderId ? { ...order, ...change } : order));
-      if (body.anchorId) place(body.movedIds?.[0] ?? orderId, body.anchorId, body.placement);
+      if (body.anchorId) place(orderId, body.anchorId, body.placement);
       return Response.json("Order updated successfully");
     },
     { preconnect: () => {} },

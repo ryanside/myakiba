@@ -19,7 +19,6 @@ import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-ce
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
-import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
@@ -49,7 +48,6 @@ import { getCurrencyLocale } from "@/lib/locale";
 import Loader from "../loader";
 
 interface OrdersKanbanProps {
-  sort: BoardSort;
   orders: readonly DashboardKanbanOrder[];
   columnTotals: Readonly<Record<OrderStatus, number>>;
   ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
@@ -100,31 +98,6 @@ function viewOf({ orders, columnTotals }: Board): BoardView {
       Owned: columnTotals.Owned - columns.Owned.length,
     },
   };
-}
-
-function inShownOrder(
-  shown: readonly DashboardKanbanOrder[],
-  read: readonly DashboardKanbanOrder[],
-): DashboardKanbanOrder[] {
-  return ORDER_STATUSES.flatMap((status) => {
-    const column = inStatus(read, status);
-    const byId = new Map(column.map((order) => [order.orderId, order]));
-    const kept = inStatus(shown, status).flatMap(({ orderId }) => byId.get(orderId) ?? []);
-    const hasNoNewCard = kept.length === column.length;
-    return hasNoNewCard ? kept : column;
-  });
-}
-
-function useShownOrder(
-  read: readonly DashboardKanbanOrder[],
-  sort: BoardSort,
-): readonly DashboardKanbanOrder[] {
-  const [last, setLast] = React.useState({ read, sort, orders: read });
-  if (last.read === read) return last.orders;
-  const keepsPlaces = sort === "date" && last.sort === "date";
-  const orders = keepsPlaces ? inShownOrder(last.orders, read) : read;
-  setLast({ read, sort, orders });
-  return orders;
 }
 
 function besideOf(column: readonly DashboardKanbanOrder[], index: number): Beside | null {
@@ -400,7 +373,6 @@ function HoldTracker({ onHoldChange }: { readonly onHoldChange: (held: boolean) 
 }
 
 export default function OrderKanban({
-  sort,
   orders,
   columnTotals,
   ordersPages,
@@ -410,16 +382,15 @@ export default function OrderKanban({
   currency,
   dateFormat,
 }: OrdersKanbanProps) {
-  const confirmed = useShownOrder(orders, sort);
   const waiting = useInputsSinceOldestWaiting<CardWrite | object>(ORDER_EDITS);
   const board = React.useMemo(
     () =>
       viewOf(
         waiting
           .filter((input): input is CardWrite => "orderId" in input)
-          .reduce<Board>(withCardWrite, { sort, orders: [...confirmed], columnTotals }),
+          .reduce<Board>(withCardWrite, { orders: [...orders], columnTotals }),
       ),
-    [waiting, sort, confirmed, columnTotals],
+    [waiting, orders, columnTotals],
   );
   const [held, setHeld] = React.useState<BoardView | null>(null);
   const { columns, cutCounts } = held ?? board;
@@ -442,7 +413,7 @@ export default function OrderKanban({
       orderId: String(event.active.id),
       above: column.slice(0, overIndex).map(({ orderId }) => orderId),
     };
-    const beside = sort === "manual" ? besideOf(column, overIndex) : null;
+    const beside = besideOf(column, overIndex);
     if (activeContainer !== overContainer) {
       await statusWrite.run({ ...drop, status: overContainer, beside });
     } else if (beside && activeIndex !== overIndex) {

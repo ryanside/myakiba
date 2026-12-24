@@ -22,7 +22,7 @@ const answers: ((saved: boolean) => void)[] = [];
 const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
   ...realOrders,
-  updateOrderStatus: () =>
+  moveOrderOnBoard: () =>
     new Promise((resolve) => {
       answers.push((saved) =>
         resolve(
@@ -65,10 +65,8 @@ const cards = (status: OrderStatus, ids: readonly string[]): DashboardKanbanOrde
 
 type Board = Pick<DashboardResponse, "orders" | "columnTotals"> &
   Partial<Pick<DashboardResponse, "ordered">>;
-const sort = "date";
 
 const overviewOf = (board: Board): DashboardResponse => ({
-  sort,
   ordered: { lastMonth: 2, withNoReleaseDate: 0 },
   ownedSince: "2026-11-24",
   ...board,
@@ -88,7 +86,6 @@ const overviewOf = (board: Board): DashboardResponse => ({
 });
 
 const monthOf = (board: Board): MonthlyData => ({
-  sort,
   ...board,
   itemCount: 0,
   orderCount: 0,
@@ -249,7 +246,7 @@ test("a card dropped into a cut column keeps its place, and every count follows 
   const dropped = [cardsIn("Shipped"), badgeOf("Ordered"), badgeOf("Shipped")];
   await answer(true);
   await refetchLands({
-    orders: [...cards("Ordered", ["luka", "kaito"]), ...cards("Shipped", ["miku", "rin"])],
+    orders: [...cards("Ordered", ["luka", "kaito"]), ...cards("Shipped", ["rin", "miku"])],
     columnTotals: { Ordered: 4, Shipped: 8, Owned: 0 },
   });
 

@@ -28,10 +28,7 @@ const app = new Elysia({ prefix: "/api" }).use(dashboardRouter).use(ordersRouter
 
 type Row = typeof order.$inferInsert;
 type Board = {
-  readonly orders: readonly {
-    readonly orderId: string;
-    readonly status: OrderStatus;
-  }[];
+  readonly orders: readonly { readonly orderId: string; readonly status: OrderStatus }[];
   readonly columnTotals: Readonly<Record<OrderStatus, number>>;
   readonly ordered: { readonly lastMonth: number; readonly withNoReleaseDate: number };
   readonly ownedSince: string;
@@ -43,6 +40,21 @@ async function get<T>(userId: string, path: string): Promise<T> {
   );
   expect(response.status).toBe(200);
   return (await response.json()) as T;
+}
+
+async function moveOnBoard(
+  userId: string,
+  orderId: string,
+  beside: { readonly anchorId: string; readonly placement: "before" | "after" },
+): Promise<void> {
+  const response = await app.handle(
+    new Request(`http://localhost/api/orders/${orderId}/board-move?today=2026-11-15`, {
+      method: "PUT",
+      headers: { "x-test-user": userId, "content-type": "application/json" },
+      body: JSON.stringify(beside),
+    }),
+  );
+  expect(response.status).toBe(200);
 }
 
 const columnOf = ({ orders }: Board, status: OrderStatus) =>
@@ -201,81 +213,45 @@ test.each([
   ["Overview", "/dashboard"],
   ["Monthly", "/dashboard/monthly?month=11&year=2026"],
 ])(
-  "in Manual, the %s board cuts each column by hand order and says how many it leaves out",
+  "the %s board cuts a column with a card moved into it by hand and counts what it leaves out",
   async (tab, path) => {
-    const id = `manual-${tab}`;
-    await collector(id, [
-      ...many(`${tab}-placed`, 80, (index) => ({
+    const id = `moved-${tab}`;
+    await collector(
+      id,
+      many(tab, 80, (index) => ({
         status: "Ordered",
-        releaseDate: daysAfter("2026-11-01", index % 30),
-        manualRank: index,
+        releaseDate: daysAfter("2026-11-01", Math.floor(index / 3)),
       })),
-      { id: `${tab}-new`, status: "Ordered", releaseDate: "2026-11-30" },
-    ]);
+    );
 
-    const board = await get<Board>(id, `${path}${path.includes("?") ? "&" : "?"}sort=manual`);
+    await moveOnBoard(id, `${tab}-079`, { anchorId: `${tab}-001`, placement: "after" });
+    const board = await get<Board>(id, path);
     const cards = columnOf(board, "Ordered");
 
-    expect([cards.length, cards[0], cards[1], cards.at(-1)]).toEqual([
+    expect([cards.length, cards.indexOf(`${tab}-079`)]).toEqual([
       25,
-      `${tab}-new`,
-      `${tab}-placed-079`,
-      `${tab}-placed-056`,
+      cards.indexOf(`${tab}-001`) + 1,
     ]);
-    expect(board.columnTotals.Ordered).toBe(81);
+    expect(board.columnTotals.Ordered).toBe(80);
   },
 );
 
-test("in Manual, Orders never placed stand on the board as they do on the Orders page", async () => {
-  await collector("unplaced", [
-    {
-      id: "placed",
-      status: "Ordered",
-      releaseDate: "2026-11-01",
-      createdAt: new Date("2026-03-01"),
-      manualRank: 1,
-    },
-    {
-      id: "oldest",
-      status: "Ordered",
-      releaseDate: "2026-11-01",
-      createdAt: new Date("2026-01-01"),
-    },
-    {
-      id: "tied-a",
-      status: "Ordered",
-      releaseDate: "2026-11-01",
-      createdAt: new Date("2026-02-01"),
-    },
-    {
-      id: "tied-c",
-      status: "Ordered",
-      releaseDate: "2026-11-01",
-      createdAt: new Date("2026-02-01"),
-    },
-    {
-      id: "tied-b",
-      status: "Ordered",
-      releaseDate: "2026-11-01",
-      createdAt: new Date("2026-02-01"),
-    },
-    {
-      id: "newest",
-      status: "Ordered",
-      releaseDate: "2026-11-01",
-      createdAt: new Date("2026-02-02"),
-    },
+test("each column runs by its own date, dated cards before the others", async () => {
+  await collector("by-date", [
+    { id: "o-late", status: "Ordered", releaseDate: "2026-12-01" },
+    { id: "o-early", status: "Ordered", releaseDate: "2026-11-01" },
+    { id: "s-undated", status: "Shipped" },
+    { id: "s-old", status: "Shipped", shippingDate: "2026-10-01" },
+    { id: "s-new", status: "Shipped", shippingDate: "2026-11-01" },
+    { id: "c-old", status: "Owned", collectionDate: "2026-11-01" },
+    { id: "c-new", status: "Owned", collectionDate: "2026-11-10" },
   ]);
-  const newestFirst = ["newest", "tied-c", "tied-b", "tied-a", "oldest", "placed"];
 
-  const board = await get<Board>("unplaced", "/dashboard?sort=manual");
-  const page = await get<{ readonly ids: readonly string[] }>(
-    "unplaced",
-    "/orders/ids?sort=manual",
-  );
+  const board = await get<Board>("by-date", "/dashboard");
 
-  expect(columnOf(board, "Ordered")).toEqual(newestFirst);
-  expect(page.ids).toEqual(newestFirst);
+  expect(columnOf(board, "Ordered")).toEqual(["o-early", "o-late"]);
+  expect(columnOf(board, "Shipped")).toEqual(["s-new", "s-old", "s-undated"]);
+  expect(columnOf(board, "Owned")).toEqual(["c-new", "c-old"]);
 });
 
 test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {

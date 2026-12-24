@@ -628,7 +628,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
           anchorId: held.orderId,
           placement: "after",
         }),
-      { status: 404, body: "One or more orders not found" },
+      { status: 404, body: "Order not found" },
     ],
     [
       "a move of her Collection Item",

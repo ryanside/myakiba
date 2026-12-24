@@ -1,7 +1,7 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
@@ -30,7 +30,8 @@ const added = (id: string, status: OrderStatus, index: number) => ({
   userId,
   title: id,
   status,
-  releaseDate: "2026-01-31",
+  releaseDate: `2026-01-1${index}`,
+  shippingDate: status === "Shipped" ? `2026-02-1${9 - index}` : null,
   createdAt: new Date(Date.UTC(2026, 0, 28 - index)),
 });
 
@@ -74,7 +75,6 @@ const boardMove = async <Body>(orderId: string, body: Body) => {
 
 const idsSchema = z.object({ ids: z.array(z.string()) });
 const boardSchema = z.object({
-  sort: z.enum(["date", "manual"]),
   orders: z.array(z.object({ orderId: z.string(), status: z.string() })),
 });
 const listed = async (query = "") => {
@@ -82,7 +82,7 @@ const listed = async (query = "") => {
   return idsSchema.parse(await response.json()).ids;
 };
 const column = async (status: OrderStatus) => {
-  const response = await request("GET", "/dashboard?sort=manual");
+  const response = await request("GET", "/dashboard");
   const { orders } = boardSchema.parse(await response.json());
   return orders.filter((card) => card.status === status).map(({ orderId }) => orderId);
 };
@@ -107,28 +107,137 @@ test("a drop in another column saves the status, its date, its items' status and
     ["with-order", "Shipped", TODAY],
   ]);
   expect(await column("Shipped")).toEqual(["kaito", "miku", "meiko"]);
-  expect(await listed()).toEqual(["rin", "kaito", "miku", "off-board", "len", "meiko", "luka"]);
+  expect(await column("Ordered")).toEqual(["rin", "len", "luka"]);
 });
 
-test("a drop above the first card lands right before it, and every other Order keeps its order", async () => {
-  await boardMove("luka", { status: "Shipped", anchorId: "kaito", placement: "before" });
+test("a column runs by date, and a drop in it moves that card alone", async () => {
+  const before = {
+    board: [await column("Ordered"), await column("Shipped")],
+    page: await listed(),
+  };
+  const { orders, items } = await saved();
 
-  expect(await column("Shipped")).toEqual(["luka", "kaito", "meiko"]);
-  expect(await listed()).toEqual(["miku", "rin", "luka", "kaito", "off-board", "len", "meiko"]);
+  expect(await boardMove("luka", { anchorId: "miku", placement: "after" })).toMatchObject({
+    status: 200,
+  });
+
+  expect(before.board).toEqual([
+    ["miku", "rin", "len", "luka"],
+    ["kaito", "meiko"],
+  ]);
+  expect(await column("Ordered")).toEqual(["miku", "luka", "rin", "len"]);
+  expect(await column("Shipped")).toEqual(["kaito", "meiko"]);
+  expect(await listed()).toEqual(before.page);
+  const after = await saved();
+  expect(after.items).toEqual(items);
+  expect(after.orders.filter(({ id }) => id !== "luka")).toEqual(
+    orders.filter(({ id }) => id !== "luka"),
+  );
 });
 
-test("a move on Orders shows on the board, and a drop on the board shows on Orders", async () => {
+test("a move on Orders leaves the board as it was", async () => {
   await request("PUT", "/orders/order", {
     movedIds: ["luka"],
     anchorId: "miku",
-    placement: "after",
+    placement: "before",
   });
-  await boardMove("len", { status: "Shipped", anchorId: "meiko", placement: "after" });
 
-  expect(await column("Ordered")).toEqual(["miku", "luka", "rin"]);
-  expect(await column("Ordered")).toEqual(await listed("?status=Ordered"));
-  expect(await column("Shipped")).toEqual(await listed("?status=Shipped"));
+  expect(await listed()).toEqual(["luka", "miku", "rin", "kaito", "off-board", "len", "meiko"]);
+  expect(await column("Ordered")).toEqual(["miku", "rin", "len", "luka"]);
 });
+
+test("a new Order and an edited date take their own place around a card moved by hand", async () => {
+  await boardMove("luka", { anchorId: "miku", placement: "after" });
+  await db.insert(order).values([
+    { ...added("gumi", "Ordered", 7), releaseDate: "2026-01-12" },
+    { ...added("overdue", "Ordered", 8), releaseDate: "2025-11-01" },
+  ]);
+  await db.update(order).set({ releaseDate: "2026-03-01" }).where(eq(order.id, "rin"));
+
+  expect(await column("Ordered")).toEqual(["overdue", "miku", "luka", "gumi", "len", "rin"]);
+});
+
+test("a card dragged back where its date has it follows its date again", async () => {
+  const before = await saved();
+  const away = await boardMove("luka", { anchorId: "rin", placement: "before" });
+  const moved = await column("Ordered");
+  const back = await boardMove("luka", { anchorId: "len", placement: "after" });
+
+  expect([away.status, back.status]).toEqual([200, 200]);
+  expect(moved).toEqual(["miku", "luka", "rin", "len"]);
+  expect(await saved()).toEqual(before);
+});
+
+test("a card fits between any two, though they share a day and the moment they were added", async () => {
+  const twin = { ...added("twin", "Ordered", 0), releaseDate: "2026-02-01" };
+  const twins = ["a", "b", "c", "d"];
+  await db.insert(order).values(twins.map((id) => ({ ...twin, id, title: id })));
+  const ordered = await column("Ordered");
+  const [first, second, third, fourth] = ordered.filter((id) => twins.includes(id));
+
+  for (let drop = 0; drop < 60; drop += 1) {
+    const moved = drop % 2 === 0 ? "luka" : "len";
+    const answer = await boardMove(moved, { anchorId: second, placement: "before" });
+    expect(answer.status).toBe(200);
+  }
+
+  const after = await column("Ordered");
+  expect(after).toEqual(["miku", "rin", first, "luka", "len", second, third, fourth].map(String));
+});
+
+test("a card keeps a place at the top, at the end and among undated cards", async () => {
+  await db.insert(order).values({ ...added("undated", "Shipped", 7), shippingDate: null });
+  const byDate = await column("Shipped");
+
+  await boardMove("kaito", { anchorId: "undated", placement: "after" });
+  const atTheEnd = await column("Shipped");
+  await boardMove("meiko", { anchorId: "kaito", placement: "before" });
+  const amongUndated = await column("Shipped");
+  await boardMove("kaito", { anchorId: "undated", placement: "before" });
+  await boardMove("meiko", { anchorId: "kaito", placement: "before" });
+
+  expect([byDate, atTheEnd, amongUndated, await column("Shipped")]).toEqual([
+    ["kaito", "meiko", "undated"],
+    ["meiko", "undated", "kaito"],
+    ["undated", "meiko", "kaito"],
+    ["meiko", "kaito", "undated"],
+  ]);
+});
+
+const edit = <Change>(change: Change) =>
+  ["/orders/luka", { order: change, cascadeOptions: [] }] as const;
+const fillShipped = [
+  "/orders/fill",
+  { orderIds: ["luka"], fill: { field: "status", value: "Shipped" } },
+] as const;
+
+test.each([
+  ["an edited status", edit({ status: "Shipped" }), "Shipped", ["luka", "kaito", "meiko"]],
+  ["a filled status", fillShipped, "Shipped", ["luka", "kaito", "meiko"]],
+  [
+    "an edited release date",
+    edit({ releaseDate: { start: "2026-01-13", precision: "day" } }),
+    "Ordered",
+    ["miku", "rin", "luka", "len"],
+  ],
+  ["another edit", edit({ notes: "Paid by card" }), "Ordered", ["miku", "luka", "rin", "len"]],
+  [
+    "a date of another column",
+    edit({ orderDate: "2026-01-02" }),
+    "Ordered",
+    ["miku", "luka", "rin", "len"],
+  ],
+] as const)(
+  "%s puts a moved card where its column's date has it, or leaves it when that did not change",
+  async (_, [path, body], status, cards) => {
+    await boardMove("luka", { anchorId: "rin", placement: "before" });
+
+    const answer = await request("PUT", `${path}?today=${TODAY}`, body);
+    expect(answer.status).toBe(200);
+
+    expect(await column(status)).toEqual([...cards]);
+  },
+);
 
 test.each([
   [
@@ -141,6 +250,18 @@ test.each([
     "of an Order that is gone",
     "gone",
     { status: "Shipped", anchorId: "miku", placement: "after" },
+    404,
+  ],
+  [
+    "beside a card of another column",
+    "miku",
+    { status: "Shipped", anchorId: "rin", placement: "after" },
+    404,
+  ],
+  [
+    "in its own column beside a card of another",
+    "miku",
+    { anchorId: "kaito", placement: "after" },
     404,
   ],
   ["beside no card", "miku", { status: "Shipped", anchorId: null, placement: "after" }, 422],
