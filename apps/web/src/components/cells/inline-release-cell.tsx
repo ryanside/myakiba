@@ -25,6 +25,8 @@ type ReleaseFallback = {
 };
 
 interface InlineReleaseCellProps {
+  readonly label?: string;
+  readonly placeholder?: string;
   readonly releaseId: string | null;
   readonly itemId: string;
   readonly fallback: ReleaseFallback;
@@ -35,6 +37,8 @@ interface InlineReleaseCellProps {
 }
 
 export function InlineReleaseCell({
+  label,
+  placeholder = "Select release",
   releaseId,
   itemId,
   fallback,
@@ -71,8 +75,8 @@ export function InlineReleaseCell({
         }}
         disabled={disabled}
       >
-        <SelectTrigger className={QUIET_SELECT_TRIGGER_CLASS_NAME}>
-          <SelectValue placeholder="Select release">
+        <SelectTrigger className={QUIET_SELECT_TRIGGER_CLASS_NAME} aria-label={label}>
+          <SelectValue placeholder={placeholder}>
             {releaseId && displayData.date && (
               <span className="text-sm tabular-nums">
                 {formatReleaseDate(displayData.date, dateFormat)}

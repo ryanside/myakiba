@@ -140,3 +140,25 @@ test("in a short window, eight Shop suggestions leave the menu's trigger and its
   await filled(page, "shop: A");
   await page.close();
 });
+
+test("in the Tags field, a long tag wraps inside its own chip", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  await openField(page, "Fill from the top", "Tags");
+  for (const tag of ["W".repeat(50), "a tag that runs on over more than one line of it"]) {
+    await page.keyboard.type(tag);
+    await page.keyboard.press("Enter");
+  }
+
+  const overflows = await page
+    .getByRole("dialog", { name: "Fill all" })
+    .locator('[data-slot="badge"]')
+    .evaluateAll((chips) =>
+      chips.map((chip) => {
+        const box = chip.getBoundingClientRect();
+        const text = chip.querySelector("span")?.getBoundingClientRect();
+        return !text || text.top < box.top || text.bottom > box.bottom || text.right > box.right;
+      }),
+    );
+  expect(overflows).toEqual([false, false]);
+  await page.close();
+});

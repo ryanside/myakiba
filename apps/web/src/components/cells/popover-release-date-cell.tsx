@@ -215,11 +215,14 @@ export function PopoverReleaseDateCell({
   const dateValue = value ? parseDateOnly(value.start) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
+    // The popup still takes a press while it fades out, and a second one on a day clears it.
+    if (!isOpen) return;
     setIsOpen(false);
     await onSubmit(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
   };
 
   const handleReleaseSelect = async (picked: ReleaseDate | null): Promise<void> => {
+    if (!isOpen) return;
     setIsOpen(false);
     await onSubmit(picked);
   };

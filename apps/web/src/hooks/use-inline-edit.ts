@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import { toast } from "@/components/ui/toast";
 import type { Saving } from "@/data/client";
 import { isComposingKey } from "@/lib/composing-key";
@@ -25,6 +25,8 @@ interface InlineEditOptions<Value, Draft extends string | number> {
 interface InlineEdit<Draft> {
   shownText: string;
   triggerLabel: string;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  isReturningFocus: () => boolean;
   /** What the editor holds, or null while the cell is closed. */
   draft: Draft | null;
   setDraft: (draft: Draft) => void;
@@ -66,6 +68,15 @@ function useInlineEdit<Value, Draft extends string | number>({
   };
   const submissions = useRef(0);
   const shownText = format(value);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const returningFocus = useRef(false);
+  const isEditing = editor !== null;
+
+  useEffect(() => {
+    if (isEditing || disabled || !returningFocus.current) return;
+    if (document.activeElement === document.body) triggerRef.current?.focus();
+    returningFocus.current = false;
+  }, [isEditing, disabled]);
 
   const save = async (current: Draft): Promise<void> => {
     if (liveEditor.current === null) return;
@@ -100,6 +111,8 @@ function useInlineEdit<Value, Draft extends string | number>({
   return {
     shownText,
     triggerLabel: editLabel(shownText || placeholder, label),
+    triggerRef,
+    isReturningFocus: () => returningFocus.current,
     draft: editor?.draft ?? null,
     setDraft: (draft) => {
       const current = liveEditor.current;
@@ -109,7 +122,10 @@ function useInlineEdit<Value, Draft extends string | number>({
       const on = toDraft(value);
       changeEditor({ kind: "opened", on, draft: on });
     },
-    commit: (current) => runSubmit(() => save(current)),
+    commit: (current) => {
+      returningFocus.current = true;
+      return runSubmit(() => save(current));
+    },
     editorHandlers: {
       onBlur: async () => {
         if (!disabled && liveEditor.current?.kind !== "failed") await runSubmit(saveTyped);
@@ -117,8 +133,12 @@ function useInlineEdit<Value, Draft extends string | number>({
       onKeyDown: async (event) => {
         if (isComposingKey(event)) return;
         if (event.key === "Enter") {
+          // Focus is on the trigger by the key's next event, which would click it open again.
+          event.preventDefault();
+          returningFocus.current = true;
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
+          returningFocus.current = true;
           changeEditor(null);
         }
       },

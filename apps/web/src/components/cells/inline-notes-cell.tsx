@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Saving } from "@/data/client";
 import { useInlineEdit } from "@/hooks/use-inline-edit";
-import { isComposingKey } from "@/lib/composing-key";
 import { cn } from "@/lib/utils";
 import { CELL_EDITOR_CLASS_NAME, CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
@@ -17,7 +16,7 @@ interface InlineNotesCellProps {
 }
 
 export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): React.JSX.Element {
-  const edit = useInlineEdit({
+  const { triggerRef, ...edit } = useInlineEdit({
     label: "Notes",
     value,
     onSubmit,
@@ -28,32 +27,24 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
     keepFailedDraft: true,
   });
   const takesFocus = useRef(false);
-  const focusOnSwap = useCallback((node: HTMLButtonElement | HTMLTextAreaElement | null) => {
+  const focusOnOpen = useCallback((node: HTMLTextAreaElement | null) => {
     if (!node || !takesFocus.current) return;
     takesFocus.current = false;
     node.focus();
-    if (node instanceof HTMLTextAreaElement) {
-      node.setSelectionRange(node.value.length, node.value.length);
-    }
+    node.setSelectionRange(node.value.length, node.value.length);
   }, []);
 
   if (edit.draft !== null) {
     return (
       <Textarea
         {...edit.editorHandlers}
-        ref={focusOnSwap}
+        ref={focusOnOpen}
         aria-label="Notes"
         value={edit.draft}
         maxLength={WRITE_LIMITS.notes}
         onChange={(event) => edit.setDraft(event.target.value)}
         onKeyDown={async (event) => {
-          if (isComposingKey(event)) return;
-          if (event.key === "Enter") {
-            if (!event.metaKey && !event.ctrlKey) return;
-            // Otherwise the same key press clicks the text, which takes focus, and opens it again.
-            event.preventDefault();
-          }
-          if (event.key === "Enter" || event.key === "Escape") takesFocus.current = true;
+          if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) return;
           await edit.editorHandlers.onKeyDown(event);
         }}
         className={cn(CELL_EDITOR_CLASS_NAME, "h-auto min-h-20 py-1.5 leading-relaxed")}
@@ -63,7 +54,7 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
 
   return (
     <Button
-      ref={focusOnSwap}
+      ref={triggerRef}
       type="button"
       variant="ghost"
       aria-label={edit.triggerLabel}

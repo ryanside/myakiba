@@ -3,6 +3,7 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useMemo } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import type { VocabularyResponse } from "@myakiba/contracts/vocabulary/schema";
 import { InlineTextCell } from "@/components/cells/inline-text-cell";
 import { Badge } from "@/components/reui/badge";
@@ -23,6 +24,11 @@ import { rankTerms } from "@/lib/vocabulary-suggestions";
 
 export const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 50;
+
+export const SAVED_TAG_LIMITS = {
+  maxValues: WRITE_LIMITS.tags,
+  maxLength: WRITE_LIMITS.tag,
+} as const;
 
 const NO_SUGGESTIONS = () => [];
 
@@ -62,20 +68,16 @@ export function InlineShopCell(props: InlineShopCellProps) {
 type TagsInputProps = Omit<
   ComponentProps<typeof ChipsInput>,
   "suggest" | "noun" | "maxValues" | "maxLength"
->;
+> & {
+  readonly limits?: { readonly maxValues: number; readonly maxLength: number };
+};
+
+const TIGHTER_TAG_LIMITS = { maxValues: MAX_TAGS, maxLength: MAX_TAG_LENGTH };
 
 /** A Tags field that suggests the user's tags and saves what the user typed or picked. */
-export function TagsInput(props: TagsInputProps) {
+export function TagsInput({ limits = TIGHTER_TAG_LIMITS, ...props }: TagsInputProps) {
   const suggest = useSuggestions("tags");
-  return (
-    <ChipsInput
-      {...props}
-      noun="tag"
-      suggest={suggest}
-      maxValues={MAX_TAGS}
-      maxLength={MAX_TAG_LENGTH}
-    />
-  );
+  return <ChipsInput {...props} {...limits} noun="tag" suggest={suggest} />;
 }
 
 type FilterTerm = { readonly value: string; readonly count: number };

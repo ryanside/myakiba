@@ -62,7 +62,7 @@ function RouteComponent(): ReactNode {
     error: errorItemRelatedCollection,
   } = useRead(items.relatedCollection, externalId, { enabled: data != null });
 
-  if (isError) {
+  if (isError && data === undefined) {
     return (
       <div className="flex flex-col items-center justify-center gap-y-4">
         <RecordTitle kind="Item" />
@@ -110,7 +110,7 @@ function RouteComponent(): ReactNode {
           collectionItems={collectionItems}
           ordersList={ordersList}
           isPending={isPending || isPendingItemRelatedCollection}
-          isError={isErrorItemRelatedCollection}
+          isError={isErrorItemRelatedCollection && itemRelatedCollection === undefined}
           error={errorItemRelatedCollection}
           onEditCollectionItem={handleEditCollectionItem}
           onDeleteCollectionItems={handleDeleteCollectionItems}

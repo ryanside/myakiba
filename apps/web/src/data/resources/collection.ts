@@ -14,6 +14,7 @@ import {
 } from "@/queries/collection";
 import type { CollectionItemChange } from "@/queries/collection";
 import { moveItem, splitOrders } from "@/queries/orders";
+import { shownMessageOf } from "../api";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
 import { editCachedRow } from "../row-edit";
@@ -89,7 +90,9 @@ export const updateCollectionItemCommand = defineCommand({
     });
   },
   successTitle: () => "Collection updated",
-  failureToast: () => ({ title: "Failed to update collection item. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to update collection item. Please try again."),
+  }),
 });
 
 export const deleteCollectionItemsCommand = defineCommand({

@@ -1,6 +1,6 @@
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,19 @@ type ChipsInputProps = Omit<
   noun: string;
   maxValues: number;
   maxLength: number;
+  onTextChange?: (text: string) => void;
 };
+
+export function withChip(
+  values: readonly string[],
+  typed: string,
+  maxValues: number,
+): readonly string[] {
+  const value = typed.trim();
+  return value === "" || values.includes(value) || values.length >= maxValues
+    ? values
+    : [...values, value];
+}
 
 /**
  * Chips for a list of values, with a field that suggests more. Enter adds the typed value as
@@ -31,9 +43,15 @@ export function ChipsInput({
   maxValues,
   maxLength,
   disabled,
+  onTextChange,
   ...inputProps
 }: ChipsInputProps): React.ReactElement {
   const [text, setText] = useState("");
+  const changeText = (next: string) => {
+    setText(next);
+    onTextChange?.(next);
+  };
+  const limitId = useId();
   const input = useRef<HTMLInputElement>(null);
   const full = values.length >= maxValues;
   // An empty field suggests nothing, so the list never reopens over the buttons below after an add.
@@ -45,12 +63,14 @@ export function ChipsInput({
         );
 
   const add = (value: string) => {
-    const trimmed = value.trim();
-    if (trimmed !== "" && !values.includes(trimmed) && values.length < maxValues) {
-      onValuesChange([...values, trimmed]);
-    }
-    setText("");
+    const next = withChip(values, value, maxValues);
+    if (next !== values) onValuesChange([...next]);
+    changeText("");
   };
+
+  let limit: string | null = null;
+  if (full) limit = `Up to ${maxValues} ${noun}s. Remove one to add another.`;
+  else if (text.length >= maxLength) limit = `Up to ${maxLength} characters in one ${noun}.`;
 
   return (
     <div className="grid gap-2">
@@ -59,7 +79,7 @@ export function ChipsInput({
           {values.map((value, index) => (
             // Older Collection Items can repeat a tag, so each chip is its own entry.
             <li key={`${index}-${value}`}>
-              <Badge variant="outline" className="h-6 gap-0.5 pr-0.5 pl-1.5">
+              <Badge variant="outline" className="h-auto min-h-6 max-w-full gap-0.5 pr-0.5 pl-1.5">
                 <span className="[overflow-wrap:anywhere] whitespace-normal">{value}</span>
                 <Button
                   type="button"
@@ -83,8 +103,11 @@ export function ChipsInput({
       <SuggestInput
         {...inputProps}
         ref={input}
+        aria-describedby={
+          [inputProps["aria-describedby"], limit && limitId].filter(Boolean).join(" ") || undefined
+        }
         value={text}
-        onValueChange={setText}
+        onValueChange={changeText}
         onPick={add}
         suggestions={suggestions}
         maxLength={maxLength}
@@ -100,6 +123,11 @@ export function ChipsInput({
           }
         }}
       />
+      {limit ? (
+        <p id={limitId} role="status" className="text-xs text-pretty text-muted-foreground">
+          {limit}
+        </p>
+      ) : null}
     </div>
   );
 }

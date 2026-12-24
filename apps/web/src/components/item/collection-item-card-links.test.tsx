@@ -120,30 +120,33 @@ const tagDestination = (href: string | null) => {
   return { path: url.pathname, tags: url.searchParams.get("tags") };
 };
 
-test("a Collection Item in an Order leads with a chip of its status and the Order's title that opens the Order", async () => {
-  const { container } = await card(entry({}), alphaOrder);
+const statusEditor = () => screen.queryByRole("combobox", { name: "Status" })?.textContent;
 
+test("a Collection Item in an Order leads with its status to edit, beside a link that opens the Order", async () => {
+  await card(entry({}), alphaOrder);
+
+  expect(statusEditor()).toBe("Shipped");
   expect(links()).toEqual([
     {
       href: "/orders/order-alpha",
-      text: "ShippedAlpha Figure + 2 more",
+      text: "Alpha Figure + 2 more",
       title: "Alpha Figure + 2 more",
     },
   ]);
-  expect(container.textContent?.startsWith("ShippedAlpha Figure + 2 more")).toBe(true);
 });
 
-test("a Collection Item in no Order keeps its plain status badge", async () => {
+test("a Collection Item in no Order is always Owned, so its status is a plain badge", async () => {
   await card(entry({ orderId: null, status: "Owned", collectionDate: "2026-03-04" }));
 
   expect(statusBadge("Owned")).toEqual({ shown: true, linked: false });
+  expect(statusEditor()).toBeUndefined();
   expect(links()).toEqual([]);
 });
 
-test("the status badge stays plain until the card has its Order", async () => {
+test("the status can be edited before the card has its Order's title", async () => {
   await card(entry({}));
 
-  expect(statusBadge("Shipped")).toEqual({ shown: true, linked: false });
+  expect(statusEditor()).toBe("Shipped");
   expect(links()).toEqual([]);
 });
 

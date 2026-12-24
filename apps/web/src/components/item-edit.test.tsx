@@ -1,14 +1,16 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import type { RouteComponent } from "@tanstack/react-router";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
+import { toast } from "@/components/ui/toast";
 import { Route as ItemRoute } from "@/routes/(app)/item_.$externalId";
 import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
@@ -60,6 +62,15 @@ type Body = Partial<CollectionItem> & {
   readonly cascadeOptions?: readonly string[];
 };
 
+const RELEASE = {
+  id: "release-june",
+  date: { start: "2026-06-01", precision: "month" },
+  type: "Standard",
+  price: null,
+  priceCurrency: null,
+  barcode: null,
+};
+
 function fakeServer() {
   const item: CollectionItem = collectionItem({
     id: "co-miku",
@@ -84,6 +95,7 @@ function fakeServer() {
     readonly body: Body;
     readonly answer: (status?: number) => Promise<void>;
   }[] = [];
+  const otherItems: CollectionItem[] = [];
   const reads = { answer: "saved" as "saved" | "error" | "never" };
 
   const save = (path: string, body: Body) => {
@@ -128,13 +140,15 @@ function fakeServer() {
           category: null,
           scale: null,
           externalId: 1006,
-          releases: [],
+          releases: [RELEASE],
           entries: [],
         },
       });
     }
+    if (path === `/api/item/${item.itemId}/releases`) return Response.json({ releases: [RELEASE] });
     if (path === "/api/item/1006/orders") return Response.json({ orders: [] });
-    if (path === "/api/item/1006/collection") return Response.json({ collection: [item] });
+    if (path === "/api/item/1006/collection")
+      return Response.json({ collection: [item, ...otherItems] });
     const totals = { totalCount: 1, totalValue: 1000, paidItemCount: 1, totalItemsThisMonth: 0 };
     return Response.json({ items: [item], ...totals });
   });
@@ -149,7 +163,7 @@ function fakeServer() {
     const sent = await write(index);
     await sent.answer(status);
   };
-  return { item, order, writes, write, answer, reads };
+  return { item, otherItems, order, writes, write, answer, reads };
 }
 
 async function open(url: string) {
@@ -215,6 +229,181 @@ describe("an item cell sends the field it edits and no other", () => {
   });
 });
 
+async function choose(user: UserEvent, field: string, option: string | RegExp) {
+  await user.click(screen.getByRole("combobox", { name: field }));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
+async function pickDay(user: UserEvent, trigger: string, day: RegExp) {
+  await press(user, trigger);
+  await press(user, day);
+}
+const TODAY = /^Today, /;
+const today = () => format(new Date(), "yyyy-MM-dd");
+
+type InPlaceEdit = readonly [
+  field: string,
+  edit: (user: UserEvent) => Promise<void>,
+  body: () => Partial<CollectionItem>,
+];
+
+const ITEM_PAGE_EDITS: readonly InPlaceEdit[] = [
+  ["Count", (user) => type(user, "1, edit Count", "2"), () => ({ count: 2 })],
+  ["Price", (user) => type(user, "$10.00, edit Price", "12.50"), () => ({ price: 1250 })],
+  [
+    "Condition",
+    (user) => choose(user, "Condition", "Pre-Owned"),
+    () => ({ condition: "Pre-Owned" }),
+  ],
+  ["Shop", (user) => type(user, "AmiAmi, edit Shop", "Solaris"), () => ({ shop: "Solaris" })],
+  [
+    "Shipping Method",
+    (user) => choose(user, "Shipping method", "EMS"),
+    () => ({ shippingMethod: "EMS" }),
+  ],
+  ["Release", (user) => choose(user, "Release", /Jun 2026/), () => ({ releaseId: "release-june" })],
+  ["status", (user) => choose(user, "Status", "Shipped"), () => ({ status: "Shipped" })],
+  [
+    "Order Date",
+    (user) => pickDay(user, "01/05/2026, edit Order Date", /January 20th, 2026/),
+    () => ({ orderDate: "2026-01-20" }),
+  ],
+  [
+    "Shipping Date",
+    (user) => pickDay(user, "Add date, edit Shipping Date", TODAY),
+    () => ({ shippingDate: today() }),
+  ],
+  [
+    "Collection Date",
+    (user) => pickDay(user, "Add date, edit Collection Date", TODAY),
+    () => ({ collectionDate: today() }),
+  ],
+  [
+    "Payment Date",
+    (user) => pickDay(user, "Add, edit Payment Date", TODAY),
+    () => ({ paymentDate: today() }),
+  ],
+  [
+    "Score",
+    async (user) => {
+      await press(user, "Add, edit Score");
+      await press(user, "8 stars");
+    },
+    () => ({ score: "8.0" }),
+  ],
+  [
+    "Tags",
+    async (user) => {
+      await press(user, "Edit Tags");
+      await user.type(await screen.findByRole("combobox", { name: "Tags" }), "Gift{Enter}");
+      await press(user, "Remove tag Vocaloid");
+      await press(user, "Done");
+    },
+    () => ({ tags: ["Gift"] }),
+  ],
+  [
+    "Notes",
+    async (user) => {
+      await press(user, "Add notes, edit Notes");
+      await user.keyboard("Box dented{Enter}Refund asked{Control>}{Enter}{/Control}");
+    },
+    () => ({ notes: "Box dented\nRefund asked" }),
+  ],
+];
+
+describe("on the Item page", () => {
+  test.each(ITEM_PAGE_EDITS)(
+    "a %s edit in place writes that field alone, once",
+    async (_field, edit, body) => {
+      const server = fakeServer();
+      const user = await open(ITEM);
+
+      await edit(user);
+
+      const sent = await server.write(0);
+      await sent.answer();
+      expect(server.writes.map((write) => write.body)).toEqual([body()]);
+    },
+  );
+
+  test("edits of two fields right after each other both show and both stay", async () => {
+    const server = fakeServer();
+    const user = await open(ITEM);
+
+    await type(user, "AmiAmi, edit Shop", "Solaris");
+    await type(user, "1, edit Count", "2");
+    await server.answer(0);
+    await shows("Solaris, edit Shop");
+    await shows("2, edit Count");
+
+    await server.answer(1);
+    await shows("Solaris, edit Shop");
+    await shows("2, edit Count");
+    expect(server.item).toMatchObject({ shop: "Solaris", count: 2 });
+  });
+
+  test("a status change shows the date the server set", async () => {
+    const server = fakeServer();
+    const user = await open(ITEM);
+
+    await choose(user, "Status", "Shipped");
+    const sent = await server.write(0);
+    server.item.shippingDate = "2026-03-10";
+    await sent.answer();
+
+    await shows("03/10/2026, edit Shipping Date");
+  });
+
+  test("each of an Item's Collection Items is a group named by its place among them", async () => {
+    const server = fakeServer();
+    await open(ITEM);
+    expect(screen.getByRole("group", { name: "Collection item 1 of 1" })).toBeTruthy();
+
+    server.otherItems.push(collectionItem({ id: "co-miku-2", itemExternalId: 1006, count: 3 }));
+    await readAgain();
+
+    const second = await screen.findByRole("group", { name: "Collection item 2 of 2" });
+    expect(within(second).getByRole("button", { name: "3, edit Count" })).toBeTruthy();
+    const first = screen.getByRole("group", { name: "Collection item 1 of 2" });
+    expect(within(first).getByRole("button", { name: "1, edit Count" })).toBeTruthy();
+  });
+
+  test("tags the server refuses go back to the saved ones", async () => {
+    const server = fakeServer();
+    const user = await open(ITEM);
+    const tags = () => screen.getAllByRole("link", { name: /^(Vocaloid|Gift)$/ }).map(textOf);
+
+    await press(user, "Edit Tags");
+    await user.type(await screen.findByRole("combobox", { name: "Tags" }), "Gift{Enter}");
+    await press(user, "Done");
+    await waitFor(() => expect(tags()).toEqual(["Vocaloid", "Gift"]));
+    server.reads.answer = "error";
+    await server.answer(0, 409);
+
+    await waitFor(() => expect(tags()).toEqual(["Vocaloid"]));
+    await press(user, "Edit Tags");
+    expect(await screen.findByRole("button", { name: "Remove tag Gift" })).toBeTruthy();
+  });
+
+  test("an open tag editor keeps its draft through a refetch", async () => {
+    const server = fakeServer();
+    const user = await open(ITEM);
+
+    await press(user, "Edit Tags");
+    await user.type(await screen.findByRole("combobox", { name: "Tags" }), "Gift{Enter}Fr");
+    server.item.tags = ["Vocaloid", "Preorder"];
+    await act(async () => {
+      await queryClient.invalidateQueries();
+    });
+
+    await waitFor(() => expect(screen.getByText("Preorder")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Remove tag Gift" })).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: "Tags" }).value).toBe("Fr");
+  });
+});
+
+const textOf = (element: HTMLElement) => element.textContent;
+
 describe.each([COLLECTION, ORDER, ITEM])("the Edit Item sheet on %s", (url) => {
   const openSheet = async (user: UserEvent) => {
     await press(user, /^Edit (collection )?item$/);
@@ -264,6 +453,37 @@ test("an Order's Shop and then an item's Count, saved before the page refreshes,
   await server.answer(0);
   await count.answer();
   expect(server.item).toMatchObject({ shop: "Solaris", count: 2 });
+});
+
+test("a refetch that fails keeps the Item page and the open sheet's draft on screen", async () => {
+  const server = fakeServer();
+  const user = await open(ITEM);
+  await press(user, "Edit collection item");
+  const sheet = within(await screen.findByRole("dialog", { name: "Edit Item" }));
+  await user.clear(sheet.getByLabelText("Price"));
+  await user.type(sheet.getByLabelText("Price"), "12.50");
+
+  server.reads.answer = "error";
+  await act(async () => {
+    await queryClient.invalidateQueries();
+  });
+  await act(() => Bun.sleep(10));
+
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Price" }).value).toBe("$12.50");
+  expect(screen.getByRole("heading", { name: "Hatsune Miku", hidden: true })).toBeTruthy();
+});
+
+test("an item edit the server refuses says why", async () => {
+  const shown = spyOn(toast, "add");
+  const server = fakeServer();
+  const user = await open(COLLECTION);
+
+  await type(user, "AmiAmi, edit Shop", "Solaris");
+  await server.answer(0, 409);
+
+  const titles = shown.mock.calls.map(([{ title }]) => title);
+  shown.mockRestore();
+  expect(titles).toEqual(["Answered"]);
 });
 
 describe("a failed item edit puts back its own field alone", () => {
