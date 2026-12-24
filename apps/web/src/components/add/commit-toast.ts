@@ -140,11 +140,11 @@ export function showCommitToast(
   const remove = (items: readonly CommittedItem[]) => async () => {
     toast.close(id);
     const removals = await Promise.all(items.map(removeFromWishlist));
-    const gone = removals.filter((answer) => answer.isOk()).length;
-    if (gone === 0) return;
+    const offWishlistCount = removals.filter((answer) => answer.isOk()).length;
+    if (offWishlistCount === 0) return;
     toast.add({
       type: "success",
-      title: `${gone === 1 ? "1 item is" : `${gone} items are`} no longer on your Wishlist`,
+      title: `${offWishlistCount === 1 ? "1 item is" : `${offWishlistCount} items are`} no longer on your Wishlist`,
     });
   };
   const secondaryActions = [
