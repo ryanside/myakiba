@@ -17,6 +17,7 @@ import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { OrderedCollection } from "@myakiba/contracts/collection/types";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { Result } from "better-result";
@@ -27,6 +28,7 @@ import { foundAll } from "@/lib/found-all";
 import { reachedDates } from "@/lib/reached-dates";
 import { guardedWrite } from "@/lib/owner-guard";
 import { lockListMembers } from "@/lib/list-members";
+import { directionOf, lockInManualOrder, planRankMove, writeRanks } from "@/lib/manual-rank";
 import {
   asOrderedList,
   EVERY_MATCH,
@@ -168,12 +170,13 @@ export const Collection = {
 
       const page = await paginate(
         scope,
-        { sort: input.sort, order: input.order, ...EVERY_MATCH },
+        { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: rowLookedUpAfterSort(scope.tx),
           first: HEAD,
           rows: (fields) => collectionItemRows(scope.tx, fields, filters),
           sortBy: {
+            manual: collection.manualRank,
             itemTitle: item.title,
             itemCategory: item.category,
             itemScale: item.scale,
@@ -379,6 +382,24 @@ export const Collection = {
         })
         .where(selected);
       return Result.ok("Collection items filled successfully" as const);
+    },
+  ),
+
+  move: command(
+    { action: "collection.move", failure: "Failed to move collection items" },
+    async (scope, input: PositionOrderInput) => {
+      scope.log.set({ collection: { movedCount: input.movedIds.length } });
+      const rows = await lockInManualOrder(scope.tx, {
+        id: collection.id,
+        rank: collection.manualRank,
+        createdAt: collection.createdAt,
+        where: and(eq(collection.userId, scope.viewer.userId), eq(collection.status, "Owned")),
+      });
+      const plan = planRankMove(rows, input);
+      if (plan.kind === "not_found") return Result.err(new CollectionItemsNotFound());
+
+      await writeRanks(scope.tx, collection.manualRank, plan.updates);
+      return Result.ok("Collection items moved" as const);
     },
   ),
 

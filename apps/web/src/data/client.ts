@@ -322,7 +322,10 @@ export function useInvalidateRead<F extends Family, Input, Data, Failure>(
  * though the server read it before the write. A load that its screen starts itself runs on, since
  * nothing here would start it again.
  */
-function invalidate(queryClient: QueryClient, filters: InvalidateQueryFilters): Promise<void> {
+export function invalidate(
+  queryClient: QueryClient,
+  filters: InvalidateQueryFilters,
+): Promise<void> {
   if (filters.refetchType !== "none") {
     void queryClient.cancelQueries({
       ...filters,

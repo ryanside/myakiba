@@ -225,6 +225,8 @@ export const collection = pgTable(
       .default("New")
       .notNull(),
     notes: text("notes").default("").notNull(),
+    manualRank: integer("manual_rank"),
+    orderRank: integer("order_rank"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -277,6 +279,7 @@ export const order = pgTable(
     tariffs: bigint("tariffs", { mode: "number" }).default(0).notNull(),
     miscFees: bigint("misc_fees", { mode: "number" }).default(0).notNull(),
     notes: text("notes").default("").notNull(),
+    manualRank: integer("manual_rank"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

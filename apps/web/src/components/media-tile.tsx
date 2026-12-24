@@ -38,20 +38,21 @@ export const TILE_PICTURE_CLASS_NAME = "absolute inset-0 size-full object-cover 
 const TILE_FOCUS_CLASS_NAME =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring";
 
-type DropGeometry = { readonly before: string; readonly after: string };
+export type DropGeometry = { readonly before: string; readonly after: string };
+export type DropLines = { readonly beside: DropGeometry; readonly stacked: DropGeometry };
 
 // A 2 px line centred in the gap, so its offset is half the gap plus 1 px.
-const CARD_DROP = {
-  before: "inset-y-2 -left-[11px] w-0.5",
-  after: "inset-y-2 -right-[11px] w-0.5",
+export const CARD_DROP = {
+  beside: { before: "inset-y-2 -left-[11px] w-0.5", after: "inset-y-2 -right-[11px] w-0.5" },
+  stacked: { before: "inset-x-2 -top-[17px] h-0.5", after: "inset-x-2 -bottom-[17px] h-0.5" },
 };
 const ROW_DROP = {
   before: "inset-x-2 top-0 h-0.5 -translate-y-1/2",
   after: "inset-x-2 bottom-0 h-0.5 translate-y-1/2",
 };
-const GALLERY_DROP = {
-  before: "inset-y-2 -left-[5px] w-0.5",
-  after: "inset-y-2 -right-[5px] w-0.5",
+export const GALLERY_DROP = {
+  beside: { before: "inset-y-2 -left-[5px] w-0.5", after: "inset-y-2 -right-[5px] w-0.5" },
+  stacked: { before: "inset-x-2 -top-[5px] h-0.5", after: "inset-x-2 -bottom-[5px] h-0.5" },
 };
 
 export function DropIndicator({
@@ -106,7 +107,7 @@ export function MediaCard({
 }: TileProps): React.JSX.Element {
   return (
     <>
-      <DropIndicator placement={dropIndicator} geometry={CARD_DROP} />
+      <DropIndicator placement={dropIndicator} geometry={CARD_DROP.beside} />
       <div
         className={cn(
           "group/item relative min-w-0 flex h-full flex-col rounded-2xl [--radius-outer:var(--radius-2xl)]",
@@ -312,7 +313,7 @@ export function MediaGalleryTile({
 }: TileProps): React.JSX.Element {
   return (
     <>
-      <DropIndicator placement={dropIndicator} geometry={GALLERY_DROP} />
+      <DropIndicator placement={dropIndicator} geometry={GALLERY_DROP.beside} />
       <div
         className={cn(
           "group/item relative min-w-0 overflow-hidden rounded-lg [--radius-outer:var(--radius-lg)]",

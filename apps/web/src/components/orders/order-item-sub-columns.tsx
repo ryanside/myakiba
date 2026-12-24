@@ -8,6 +8,8 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
+import { MoveToEndItems } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,8 +43,11 @@ import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import type { Saving } from "@/data/client";
 import { RecordLink } from "@/components/record-link";
 
+const DRAG_COLUMN = dragColumn(({ itemTitle }: OrderItem) => itemTitle);
+
 interface OrderItemSubColumnsParams {
   orderId: string;
+  isArranged?: boolean;
   onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   currency: Currency;
@@ -111,6 +116,7 @@ function OrderItemActionsCell({
               View details
             </DropdownMenuLinkItem>
             <OpenOnMfcMenuItem externalId={item.itemExternalId} />
+            <MoveToEndItems id={item.id} />
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -131,6 +137,7 @@ function OrderItemActionsCell({
 
 export function createOrderItemSubColumns({
   orderId,
+  isArranged = false,
   onEditItem,
   onDeleteItem,
   currency,
@@ -143,6 +150,7 @@ export function createOrderItemSubColumns({
 
   return [
     selectColumn(),
+    ...(isArranged ? [DRAG_COLUMN] : []),
     {
       accessorKey: "title",
       accessorFn: (row) => row.itemTitle,
@@ -163,7 +171,7 @@ export function createOrderItemSubColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 300,
+      size: isArranged ? 316 : 300,
       meta: {
         headerTitle: "Item",
         skeleton: (

@@ -5,7 +5,7 @@ import { KPICard, KPIGroup } from "@/components/ui/kpi-card";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { useCollectionQuery } from "@/hooks/use-collection";
 import { preload, preloadPage } from "@/data/client";
-import { collection } from "@/data/resources/collection";
+import { collection, collectionListInput } from "@/data/resources/collection";
 import { searches } from "@/data/resources/search";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { PageHeader } from "@/components/page-header";
@@ -18,11 +18,11 @@ export const Route = createFileRoute("/(app)/collection")({
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => [
-      preload(queryClient, collection.ids, deps),
+      preload(queryClient, collection.ids, collectionListInput(deps)),
       preload(queryClient, searches.entryNames, deps.entries),
     ]),
   search: {
-    middlewares: [stripSearchParams({ sort: "createdAt", order: "desc" })],
+    middlewares: [stripSearchParams({ sort: "manual" })],
   },
   head: () => ({
     meta: [

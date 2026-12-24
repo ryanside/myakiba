@@ -161,6 +161,7 @@ export async function trashApp() {
         tariffs: 5,
         miscFees: 6,
         notes: 'Two "boxes"',
+        manualRank: 20,
         createdAt: micros("2026-01-02 03:04:05.123456"),
         updatedAt: micros("2026-01-04 03:04:05.000001"),
       },
@@ -168,6 +169,7 @@ export async function trashApp() {
         id: "order-2",
         userId: ALICE,
         title: "HLJ preorder",
+        manualRank: 10,
         createdAt: micros("2026-01-02 03:04:05.123457"),
       },
     ]);
@@ -189,10 +191,19 @@ export async function trashApp() {
         tags: ["gift, wrapped", 'say "hi"'],
         condition: "Pre-Owned",
         notes: "Box dented",
+        manualRank: 40,
+        orderRank: 2,
         createdAt: micros("2026-01-02 03:04:05.654321"),
         updatedAt: micros("2026-01-05 03:04:05.000002"),
       },
-      { id: "c-shipped", userId: ALICE, itemId: "item-2", orderId: "order-1", status: "Shipped" },
+      {
+        id: "c-shipped",
+        userId: ALICE,
+        itemId: "item-2",
+        orderId: "order-1",
+        status: "Shipped",
+        orderRank: 1,
+      },
       {
         id: "c-owned",
         userId: ALICE,
@@ -200,6 +211,8 @@ export async function trashApp() {
         orderId: "order-1",
         status: "Owned",
         collectionDate: "2026-02-01",
+        manualRank: 30,
+        orderRank: 3,
         updatedAt: micros("2026-01-06 03:04:05.000003"),
       },
       {
@@ -209,8 +222,17 @@ export async function trashApp() {
         status: "Owned",
         soldFor: 900,
         soldDate: "2026-02-02",
+        manualRank: 20,
       },
-      { id: "c-2", userId: ALICE, itemId: "item-2", orderId: "order-2", status: "Ordered" },
+      {
+        id: "c-2",
+        userId: ALICE,
+        itemId: "item-2",
+        orderId: "order-2",
+        status: "Ordered",
+        manualRank: 10,
+        orderRank: 5,
+      },
     ]);
     await db.insert(list).values([
       {

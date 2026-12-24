@@ -2,6 +2,8 @@ import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
+import { FixedRows } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
@@ -48,6 +50,8 @@ export const OrderItemSelectionContext = createContext<{
   itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 
+const DRAG_COLUMN = dragColumn(({ title }: Order) => title);
+
 interface OrdersColumnsParams {
   onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   onSetPaid: (orderId: string, paid: boolean) => Saving;
@@ -75,11 +79,12 @@ export function createOrdersColumns({
 
   return [
     selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
+    DRAG_COLUMN,
     {
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 40,
+      size: 32,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
@@ -95,14 +100,18 @@ export function createOrdersColumns({
               }
 
               return (
-                <OrderItemSubDataGrid
-                  orderId={row.orderId}
-                  selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
-                  setSelectedOrderIdByCollectionId={itemSelection.setSelectedOrderIdByCollectionId}
-                  views={itemSelection.itemsViews}
-                  onEditItem={onEditItem}
-                  onDeleteItem={onDeleteItem}
-                />
+                <FixedRows>
+                  <OrderItemSubDataGrid
+                    orderId={row.orderId}
+                    selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
+                    setSelectedOrderIdByCollectionId={
+                      itemSelection.setSelectedOrderIdByCollectionId
+                    }
+                    views={itemSelection.itemsViews}
+                    onEditItem={onEditItem}
+                    onDeleteItem={onDeleteItem}
+                  />
+                </FixedRows>
               );
             }}
           </OrderItemSelectionContext.Consumer>
@@ -114,7 +123,7 @@ export function createOrdersColumns({
       id: "title",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("title", (order, edit) => (
-        <div className="flex items-center gap-3 pe-4">
+        <div className="flex items-center gap-3 pe-1">
           <RecordLink
             record={{ kind: "order", id: order.orderId }}
             aria-label={`View ${order.title}`}
@@ -150,7 +159,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: false,
       enableResizing: true,
-      size: 224,
+      size: 212,
       meta: {
         headerTitle: "Order",
         skeleton: <Skeleton className="h-6 my-1" />,
@@ -498,7 +507,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 136,
+      size: 130,
       meta: {
         headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,
@@ -519,7 +528,7 @@ export function createOrdersColumns({
       enableSorting: false,
       enableHiding: true,
       enableResizing: true,
-      size: 56,
+      size: 54,
       meta: {
         headerTitle: "Paid",
         skeleton: <Skeleton className="size-4" />,

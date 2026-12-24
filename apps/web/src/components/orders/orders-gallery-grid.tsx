@@ -2,7 +2,12 @@ import { PackageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
-import { MediaGalleryLink, MediaGallerySkeleton, MediaGalleryTile } from "@/components/media-tile";
+import {
+  GALLERY_DROP,
+  MediaGalleryLink,
+  MediaGallerySkeleton,
+  MediaGalleryTile,
+} from "@/components/media-tile";
 import { OrderControls } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
 import { cn } from "@/lib/utils";
@@ -90,6 +95,7 @@ export function OrdersGalleryGrid({
           {...handlers}
         />
       )}
+      dropLines={GALLERY_DROP}
       skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
       failure={ORDER_ROW_FAILED}
     />

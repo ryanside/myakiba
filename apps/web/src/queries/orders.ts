@@ -21,6 +21,7 @@ import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderedOrders, OrderItem } from "@myakiba/contracts/orders/types";
 import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 
 export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
@@ -29,7 +30,7 @@ export type OrdersListInput = OrderFilters & { readonly today?: string };
 
 export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
   const queryParams = {
-    sort: filters.sort ?? "createdAt",
+    sort: filters.sort ?? "manual",
     order: filters.order ?? "desc",
     search: filters.search,
     shop: filters.shop,
@@ -149,6 +150,19 @@ export function splitOrders(values: NewOrder, collectionIds: ReadonlySet<string>
 export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: CascadeOptions) {
   return call(app.api.orders({ orderId }).put({ order: edited, cascadeOptions }, onToday()), {
     fallback: "Failed to edit order",
+  });
+}
+
+export function moveOrders(move: PositionOrderInput) {
+  return call(app.api.orders.order.put(move), { fallback: "Failed to move orders" });
+}
+
+export function arrangeOrderItems({
+  orderId,
+  ...move
+}: PositionOrderInput & { readonly orderId: string }) {
+  return call(app.api.orders({ orderId }).items.order.put(move), {
+    fallback: "Failed to move items",
   });
 }
 

@@ -47,7 +47,9 @@
       "fixed": [
         "a shop rename holds that shop's Orders while it waits for its items > a move of an item with a later release into one of them finishes too",
         "a shop rename holds that shop's Orders while it waits for its items > an edit of an item moved into one of them meanwhile finishes too"
-      ]
+      ],
+      "testAt": "34aaff4bbb9ae4369dd282ca12f20e41b41a3bce",
+      "reason": "Keep the test file from before Manual Order, because its later test moves an Order in Manual, a request this older code does not know."
     },
     {
       "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
@@ -87,7 +89,9 @@
       "test": "apps/server/src/routers/orders/shop-rename.test.ts",
       "fixed": [
         "a shop rename of Order Items alone and a merge of their Orders at once both finish"
-      ]
+      ],
+      "testAt": "34aaff4bbb9ae4369dd282ca12f20e41b41a3bce",
+      "reason": "Keep the test file from before Manual Order, because its later test moves an Order in Manual, a request this older code does not know."
     },
     {
       "fix": "35103edee6555c1499db567b1c3087f5f7f86d76",
@@ -5632,7 +5636,9 @@
       "fixed": [
         "a shop rename and a delete of an Order from that shop at once both finish",
         "a shop rename and a merge of an Order from that shop at once both finish"
-      ]
+      ],
+      "testAt": "e83b3b3d96d414e591140edb3a28e28ac48c2b1e",
+      "reason": "Keep the test file of that fix, because tests added after it send requests this older code refuses."
     },
     {
       "fix": "bb923ed185e9f4f245e71595b50799cca424d4e1",
@@ -7812,6 +7818,48 @@
       "fixed": [
         "signing out closes the account's toasts and still says it worked",
         "deleting an account closes the account's toasts and still says it worked"
+      ]
+    },
+    {
+      "fix": "b430b0f84a45570b468f213c0a11501db6654a68",
+      "bug": "Rows could be moved while the page still showed another sort or filter's rows, so a move left out selected rows the old filter hid.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "the Orders page > has no handle and no menu move while it still shows the sort before Manual",
+        "the Collection page > has no handle and no menu move while it still shows the sort before Manual",
+        "an Order's own page > has no handle and no menu move while it still shows the sort before Manual"
+      ]
+    },
+    {
+      "fix": "70b753ed3900b350fa79d9ec686aaddd2a12cd2c",
+      "bug": "A saved move counted as the newest read of the list, so a selected row that only a later read had found left the selection.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": ["a saved move does not pass for a newer read of the list"]
+    },
+    {
+      "fix": "5b54a78a32e54881754af3344dd626d795e3e04c",
+      "bug": "An item moved to the Order it was already in lost its place there and jumped to the top.",
+      "test": "apps/server/src/routers/orders/move.test.ts",
+      "fixed": [
+        "where a row lands once the lists are arranged > an item moved to the Order it is in keeps its place, also beside one that joins"
+      ]
+    },
+    {
+      "fix": "10bc3d61bb89320aae9fbb7c4195d6b670e81b8d",
+      "bug": "A shop rename also wrote rows that took the old shop after it had locked its rows, so it and a move at once deadlocked and one of them answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "an Order that takes the old shop while a rename runs keeps it, and a move of it at once finishes",
+        "a Collection Item that takes the old shop while a rename runs keeps it, and a move of it at once finishes"
+      ]
+    },
+    {
+      "fix": "a43a2c00c04d59098a7526030c8832d289f3661b",
+      "bug": "A list first read while a move was saving kept the order from before the move.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "a search first read while a move saves shows the move, and the one that waits behind it",
+        "an Order first expanded while a move of its items saves shows the move"
       ]
     }
   ],

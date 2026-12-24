@@ -487,6 +487,131 @@ describe("what changed since the delete stays, and the answer says what did not 
   });
 });
 
+describe("a restored row is where it was in Manual", () => {
+  const idsAt = async (path: string) => {
+    const { body } = await send("GET", path);
+    return z.object({ ids: z.array(z.string()) }).parse(body).ids;
+  };
+  const orders = () => idsAt("/orders/ids");
+  const itemsOf = (orderId: string) => idsAt(`/orders/${orderId}/items/ids`);
+  const place = (path: string, movedIds: string[], anchorId: string | null, placement: string) =>
+    send("PUT", path, { movedIds, anchorId, placement });
+
+  test("on every list that has an order of its own, by Undo and from the Trash page", async () => {
+    await place("/orders/order", ["order-1"], "order-2", "after");
+    await place("/collection/order", ["c-owned"], "c-loose", "after");
+    await place("/orders/order-1/items/order", ["c-shipped"], "c-ordered", "before");
+    const lists = async () => ({
+      orders: await orders(),
+      collection: await idsAt("/collection/ids"),
+      items: await itemsOf("order-1"),
+    });
+    const before = await lists();
+    expect(before).toEqual({
+      orders: ["order-2", "order-1"],
+      collection: ["c-loose", "c-owned"],
+      items: ["c-owned", "c-shipped", "c-ordered"],
+    });
+
+    expect(await undo(await remove("/orders", { orderIds: ["order-1"] }))).toEqual(allBack(1));
+    expect(await lists()).toEqual(before);
+
+    await remove("/collection/c-loose");
+    await remove("/orders/order-1/items/c-shipped");
+    await remove("/orders", { orderIds: ["order-1"] });
+    await restoreFromPage("AmiAmi preorder");
+    await restoreFromPage("Saber", "Asuka");
+    expect(await lists()).toEqual(before);
+  });
+
+  test("an item that goes back into another Order than it left is on top there", async () => {
+    const deleted = await remove("/orders/items", { collectionIds: ["c-ordered", "c-owned"] });
+    await send("POST", "/orders/merge", { orderIds: ["order-1", "order-2"], newOrder });
+    const [merged = ""] = await orders();
+    await place(`/orders/${merged}/items/order`, ["c-2"], null, "before");
+
+    expect(await undo(deleted)).toEqual(allBack(2));
+
+    const rows = await db
+      .select({ id: collection.id, rank: collection.orderRank })
+      .from(collection);
+    const ranks = new Map(rows.map(({ id, rank }) => [id, rank]));
+    expect([ranks.get("c-ordered"), ranks.get("c-owned")]).toEqual([null, null]);
+    const items = await itemsOf(merged);
+    expect(items.slice(0, 2).toSorted()).toEqual(["c-ordered", "c-owned"]);
+  });
+
+  test("an item that left another Order since has its place in the Order it goes back into", async () => {
+    const deleted = await remove("/orders", { orderIds: ["order-1"] });
+    await move("order-2", "c-owned");
+    await place("/orders/order-2/items/order", ["c-owned"], null, "after");
+    await remove("/orders/order-2/items/c-owned");
+
+    expect(await undo(deleted)).toEqual(allBack(1));
+
+    expect(await itemsOf("order-1")).toEqual(["c-owned", "c-ordered", "c-shipped"]);
+  });
+
+  test("a row from before there were places comes back on top, as a new one", async () => {
+    const batches = [
+      await remove("/orders/order-1/items/c-owned"),
+      await remove("/orders", { orderIds: ["order-2"] }),
+      await remove("/collection/c-loose"),
+    ];
+    await db.update(trash).set({
+      snapshot: sql`regexp_replace(${trash.snapshot}::text, '(, )?"(manualRank|orderRank)": (null|-?[0-9]+)', '', 'g')::jsonb`,
+    });
+    expect(JSON.stringify(await db.select().from(trash))).not.toContain("Rank");
+
+    for (const batch of batches) expect(await undo(batch)).toEqual(allBack(1));
+
+    expect(await orders()).toEqual(["order-2", "order-1"]);
+    expect(await itemsOf("order-1")).toEqual(["c-owned", "c-ordered", "c-shipped"]);
+    expect(await idsAt("/collection/ids")).toEqual(["c-loose", "c-owned"]);
+  });
+
+  test("a place taken since is shared in one order on every read, and a move there works", async () => {
+    const deleted = await remove("/orders", { orderIds: ["order-1"] });
+    await db.insert(order).values(
+      ["order-3", "order-4"].map((id) => ({
+        id,
+        userId: ALICE,
+        title: id,
+        manualRank: 20,
+        createdAt: sql`'2026-01-02 03:04:05.123456'::timestamp`,
+      })),
+    );
+
+    expect(await undo(deleted)).toEqual(allBack(1));
+
+    const shared = ["order-4", "order-3", "order-1", "order-2"];
+    for (const id of ["order-1", "order-4", "order-3"]) {
+      // An update moves the row to another spot in the table, where a read without a full order finds it.
+      await db.update(order).set({ notes: "" }).where(eq(order.id, id));
+      expect(await orders()).toEqual(shared);
+    }
+
+    expect(await place("/orders/order", ["order-2"], "order-3", "after")).toMatchObject({
+      status: 200,
+    });
+    expect(await orders()).toEqual(["order-4", "order-3", "order-2", "order-1"]);
+  });
+
+  test("50 rows go back to 50 places, between the ones that stayed", async () => {
+    await db.execute(sql`INSERT INTO "order" (id, user_id, title, manual_rank)
+      SELECT 'bulk-' || n, ${ALICE}, 'Bulk ' || n, 100 + n FROM generate_series(1, 120) n`);
+    const before = await orders();
+    const deleted = await remove("/orders", {
+      orderIds: before.filter((_, index) => index % 2 === 0).slice(0, 50),
+    });
+    await place("/orders/order", ["order-1"], "order-2", "after");
+
+    expect(await undo(deleted)).toEqual(allBack(50));
+
+    expect(await orders()).toEqual([...before.slice(0, 120), "order-2", "order-1"]);
+  });
+});
+
 describe("an Order Merge takes along what was deleted from its Orders", () => {
   const merge = () => send("POST", "/orders/merge", { orderIds: ["order-1", "order-2"], newOrder });
 

@@ -120,6 +120,7 @@ await mock.module("@/queries/collection", () => ({
       item.id === change.id ? { ...item, ...change } : item,
     );
   }),
+  moveCollectionItems: held("arrange", () => {}),
   fillCollectionItems: held("fill", (ids: string[], fill: ItemFill) => {
     if (fill.field !== "price") return;
     server.items = server.items.map((item) =>

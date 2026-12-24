@@ -14,7 +14,7 @@ const commaSeparatedStatusArray = createCommaSeparatedEnumArraySchema(ORDER_STAT
 
 export const ordersQuerySchema = searchSchema
   .extend({
-    sort: orderSearchSortSchema.default("createdAt"),
+    sort: orderSearchSortSchema.default("manual"),
     order: sortDirectionSchema.default("desc"),
     shop: commaSeparatedStringArraySchema,
     shipMethod: commaSeparatedShipMethodArray,

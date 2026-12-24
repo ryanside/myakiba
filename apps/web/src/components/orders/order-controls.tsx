@@ -10,6 +10,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
+import { MoveToEndItems, RowDragHandle } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import { useState } from "react";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
@@ -64,6 +65,7 @@ export function OrderControls({
           onCheckedChange={onToggleSelection}
           label={`${isSelected ? "Deselect" : "Select"} ${order.title}`}
         />
+        <RowDragHandle id={order.orderId} title={order.title} surface="tile" />
         <OrderForm
           renderTrigger={
             <ItemControl disabled={isPending} title="Edit order">
@@ -107,6 +109,7 @@ export function OrderControls({
                   Add to List
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={order.orderId} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem

@@ -197,7 +197,7 @@ async function whatUsersSee(sql: SQL) {
       FROM item i
     ), seen AS (
       SELECT jsonb_build_object(
-        'collection', to_jsonb(c) - '{item_id,release_id,status,paid}'::text[] || ${paidModel("to_jsonb(c)")},
+        'collection', to_jsonb(c) - '{item_id,release_id,status,paid,manual_rank,order_rank}'::text[] || ${paidModel("to_jsonb(c)")},
         'item', v.item,
         'release', to_jsonb(r) - '{id,item_id,date_precision}'::text[]
       ) AS row
@@ -217,7 +217,7 @@ async function whatUsersSee(sql: SQL) {
     SELECT jsonb_agg(row ORDER BY row::text) AS rows FROM seen
   `);
   const [orders] = await sql.unsafe<[{ rows: unknown }]>(`
-    SELECT jsonb_agg(to_jsonb(o) - '{status,paid,release_date_precision}'::text[] || ${paidModel("to_jsonb(o)")} ORDER BY o.id)
+    SELECT jsonb_agg(to_jsonb(o) - '{status,paid,release_date_precision,manual_rank}'::text[] || ${paidModel("to_jsonb(o)")} ORDER BY o.id)
       AS rows
     FROM "order" o
   `);

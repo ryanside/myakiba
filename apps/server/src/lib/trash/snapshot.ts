@@ -14,6 +14,8 @@ import type { trash } from "@myakiba/db/schema/figure";
 
 export const TRASH_VERSION = 1;
 
+const rank = z.number().nullable().default(null);
+
 const orderRow = z.object({
   id: z.string(),
   userId: z.string(),
@@ -34,6 +36,7 @@ const orderRow = z.object({
   tariffs: z.number(),
   miscFees: z.number(),
   notes: z.string(),
+  manualRank: rank,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -59,6 +62,8 @@ const collectionRow = z.object({
   tags: z.array(z.string()),
   condition: z.enum(CONDITIONS),
   notes: z.string(),
+  manualRank: rank,
+  orderRank: rank,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -122,12 +127,12 @@ const SNAPSHOT_SCHEMAS = {
   order: z.object({
     order: orderRow,
     items: z.array(collectionRow),
-    detached: z.array(z.object({ id: z.string() })),
+    detached: z.array(z.object({ id: z.string(), orderRank: rank })),
     members,
   }),
   collectionItem: z.object({ item: collectionRow, members }),
   list: z.object({ list: listRow, members }),
-  detachedItem: z.object({ id: z.string(), orderId: z.string() }),
+  detachedItem: z.object({ id: z.string(), orderId: z.string(), orderRank: rank }),
   listMembers: z.object({ members }),
 } as const satisfies Record<(typeof TRASH_KINDS)[number], z.ZodType>;
 

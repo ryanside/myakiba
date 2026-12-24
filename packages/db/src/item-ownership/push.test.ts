@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { snapshot, testDatabases } from "../../test/database";
 import {
+  MANUAL_ORDER,
   PICTURE_LEDGER,
   PUSH_TIMEOUT,
   REPEATED_ON_EVERY_PUSH,
@@ -48,7 +49,12 @@ test(
     expect(before.triggers.map((trigger) => trigger.tgname)).toEqual(OWNER_GUARDS);
     expect(await pushSchema(url)).toMatchObject({
       applied: true,
-      statements: [...REPEATED_ON_EVERY_PUSH, ...PICTURE_LEDGER, ...TRASH].toSorted(),
+      statements: [
+        ...REPEATED_ON_EVERY_PUSH,
+        ...PICTURE_LEDGER,
+        ...TRASH,
+        ...MANUAL_ORDER,
+      ].toSorted(),
     });
     const after = await snapshot(sql);
     expect(after.rows).toEqual({ ...before.rows, picture: "", trash: "" });

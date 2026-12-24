@@ -149,6 +149,11 @@ const fillOrders: Request = () =>
   });
 const moveItems: Request = () =>
   send("PUT", "/orders/move-items", { targetOrderId: "order-2", collectionIds: ["c-owned"] });
+const place = (route: string, movedIds: string[]) => () =>
+  send("PUT", route, { movedIds, anchorId: null, placement: "before" });
+const arrangeOrders: Request = place("/orders/order", ["order-2"]);
+const arrangeCollection: Request = place("/collection/order", ["c-loose"]);
+const arrangeOrderItems: Request = place("/orders/order-1/items/order", ["c-shipped"]);
 const addToLists: Request = () =>
   send("PUT", "/lists/targets", {
     listIds: ["list-2", "list-1"],
@@ -164,6 +169,14 @@ const races: readonly (readonly [keyof typeof deletedRows, string, Request])[] =
   ["Order Items", "a delete of their Lists", deleteLists],
   ["Order Items", "a fill of their Orders", fillOrders],
   ["Order Items", "an Item Refresh", refresh],
+  ["two Order Items", "a move of Orders in Manual", arrangeOrders],
+  ["two Order Items", "a move of the Collection in Manual", arrangeCollection],
+  ["two Order Items", "a move of their Order's items in Manual", arrangeOrderItems],
+  ["an Order", "a move of Orders in Manual", arrangeOrders],
+  ["an Order", "a move of the Collection in Manual", arrangeCollection],
+  ["an Order", "a move of its items in Manual", arrangeOrderItems],
+  ["Lists", "a move of Orders in Manual", arrangeOrders],
+  ["Lists", "a move of the Collection in Manual", arrangeCollection],
   ["an Order", "a delete of its Lists", deleteLists],
   ["an Order", "a delete of its Owned item", deleteItems],
   ["an Order", "a List Member move", moveMembers],

@@ -27,11 +27,13 @@ import type { FillOrdersBody } from "@myakiba/contracts/orders/fill";
 import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
 import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
 import { lockListMembers } from "@/lib/list-members";
+import { directionOf, lockInManualOrder, planRankMove, writeRanks } from "@/lib/manual-rank";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { reachedDates } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
@@ -180,6 +182,7 @@ const orderItemSortBy = {
   price: collection.price,
   status: collection.status,
   createdAt: collection.createdAt,
+  manual: collection.orderRank,
 };
 const orderItemTiebreak = [collection.createdAt, collection.id] as const;
 
@@ -278,7 +281,7 @@ async function removeItems(
             kind: "detachedItem",
             title,
             orderId: row.orderId,
-            snapshot: { id: row.id, orderId: row.orderId },
+            snapshot: { id: row.id, orderId: row.orderId, orderRank: row.orderRank },
           },
         ]
       : [],
@@ -321,12 +324,13 @@ export const Orders = {
 
       const page = await paginate(
         scope,
-        { sort: input.sort, order: input.order, ...EVERY_MATCH },
+        { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: orderRow,
           first: HEAD,
           rows,
           sortBy: {
+            manual: order.manualRank,
             title: order.title,
             shop: sql`LOWER(${order.shop})`,
             orderDate: order.orderDate,
@@ -380,12 +384,16 @@ export const Orders = {
     { action: "orders.items", failure: "Failed to get order items" },
     async (scope, input: OrderItemsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const { items, totalCount } = await paginate(scope, input, {
-        select: orderItemRow,
-        rows: (fields) => orderItemRows(scope, input.orderId, fields),
-        sortBy: orderItemSortBy,
-        tiebreak: orderItemTiebreak,
-      });
+      const { items, totalCount } = await paginate(
+        scope,
+        { ...input, order: directionOf(input) },
+        {
+          select: orderItemRow,
+          rows: (fields) => orderItemRows(scope, input.orderId, fields),
+          sortBy: orderItemSortBy,
+          tiebreak: orderItemTiebreak,
+        },
+      );
       scope.log.set({ orders: { itemCount: items.length } });
       const page: Page<OrderItem> = { items: rowsOf(items), totalCount };
       return Result.ok(page);
@@ -398,7 +406,7 @@ export const Orders = {
       scope.log.set({ order: { id: orderId } });
       const page = await paginate(
         scope,
-        { ...sorting, ...EVERY_MATCH },
+        { sort: sorting.sort, order: directionOf(sorting), ...EVERY_MATCH },
         {
           select: orderItemRow,
           first: HEAD,
@@ -548,7 +556,7 @@ export const Orders = {
 
       const moved = await scope.tx
         .update(collection)
-        .set({ orderId: inserted.id })
+        .set({ orderId: inserted.id, orderRank: null })
         .where(items)
         .returning({ id: collection.id });
       if (moved.length === 0) return Result.err(new OrderItemsNotFound());
@@ -596,7 +604,7 @@ export const Orders = {
           "Inserting the split order returned no row, so orders.split has no order to move items into",
         );
 
-      await scope.tx.update(collection).set({ orderId: inserted.id }).where(items);
+      await scope.tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
       await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
 
       return Result.ok("Items split successfully" as const);
@@ -644,9 +652,60 @@ export const Orders = {
       if (!foundAll(input.collectionIds, locked.length)) {
         return Result.err(new OrderItemsNotFound());
       }
-      await scope.tx.update(collection).set({ orderId: input.targetOrderId }).where(movable);
+      await scope.tx
+        .update(collection)
+        .set({
+          orderId: input.targetOrderId,
+          orderRank: sql`CASE WHEN ${collection.orderId} = ${input.targetOrderId} THEN ${collection.orderRank} END`,
+        })
+        .where(movable);
       await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
       return Result.ok("Items moved successfully" as const);
+    },
+  ),
+
+  move: command(
+    { action: "orders.move", failure: "Failed to move orders" },
+    async (scope, input: PositionOrderInput) => {
+      const userId = scope.viewer.userId;
+      scope.log.set({ orders: { movedCount: input.movedIds.length } });
+      const rows = await lockInManualOrder(scope.tx, {
+        id: order.id,
+        rank: order.manualRank,
+        createdAt: order.createdAt,
+        where: eq(order.userId, userId),
+      });
+      const plan = planRankMove(rows, input);
+      if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
+
+      await writeRanks(scope.tx, order.manualRank, plan.updates);
+      return Result.ok("Orders moved" as const);
+    },
+  ),
+
+  moveOrderItems: command(
+    { action: "orders.move_order_items", failure: "Failed to move order items" },
+    async (scope, { orderId, ...move }: PositionOrderInput & { readonly orderId: string }) => {
+      const userId = scope.viewer.userId;
+      scope.log.set({ order: { id: orderId }, orders: { movedCount: move.movedIds.length } });
+      const [found] = await scope.tx
+        .select({ id: order.id })
+        .from(order)
+        .where(and(eq(order.userId, userId), eq(order.id, orderId)))
+        .for("no key update");
+      if (!found) return Result.err(new OrderNotFound());
+
+      const rows = await lockInManualOrder(scope.tx, {
+        id: collection.id,
+        rank: collection.orderRank,
+        createdAt: collection.createdAt,
+        where: and(eq(collection.userId, userId), eq(collection.orderId, orderId)),
+      });
+      const plan = planRankMove(rows, move);
+      if (plan.kind === "not_found") return Result.err(new OrderItemsNotFound());
+
+      await writeRanks(scope.tx, collection.orderRank, plan.updates);
+      return Result.ok("Order items moved" as const);
     },
   ),
 
@@ -798,7 +857,7 @@ export const Orders = {
               snapshot: {
                 order: row,
                 items: deleted,
-                detached: detached.map(({ id }) => ({ id })),
+                detached: detached.map(({ id, orderRank }) => ({ id, orderRank })),
                 members: [row, ...deleted].flatMap(({ id }) => placesOf.get(id) ?? []),
               },
             };

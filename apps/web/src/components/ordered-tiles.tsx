@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+import { useDropRow } from "@/components/arranged-rows";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
+import { DropIndicator } from "@/components/media-tile";
+import type { DropGeometry, DropLines } from "@/components/media-tile";
 import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
 import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
@@ -8,6 +11,7 @@ import { useMasonryTiles } from "@/hooks/use-masonry-tiles";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
 import { Masonry } from "@/lib/masonry";
+import { cn } from "@/lib/utils";
 
 type TilesProps<F extends WritableFamily, Row> = {
   readonly ids: readonly string[];
@@ -18,6 +22,7 @@ type TilesProps<F extends WritableFamily, Row> = {
   readonly gap: { readonly x: number; readonly y: number };
   readonly estimateTileHeight: (width: number) => number;
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
+  readonly dropLines: DropLines;
   readonly skeleton: ReactNode;
   readonly failure: string;
 };
@@ -68,6 +73,7 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   gap,
   estimateTileHeight,
   renderTile,
+  dropLines,
   skeleton,
   failure,
 }: TilesProps<F, Row>): React.JSX.Element {
@@ -120,12 +126,11 @@ export function OrderedTiles<F extends WritableFamily, Row>({
     >
       {rows.flatMap(({ key: line, index }, position) => [
         ...ids.slice(index * columns, (index + 1) * columns).map((id) => (
-          <div
+          <TileFrame
             key={id}
-            data-slot="tile"
-            className="contents"
-            onFocus={() => hold(id)}
-            onPointerDownCapture={() => hold(id)}
+            id={id}
+            dropLine={columns === 1 ? dropLines.stacked : dropLines.beside}
+            hold={hold}
           >
             <OrderedTile
               id={id}
@@ -136,7 +141,7 @@ export function OrderedTiles<F extends WritableFamily, Row>({
               failure={failure}
               painted={painted}
             />
-          </div>
+          </TileFrame>
         )),
         <div
           key={`below ${line}`}
@@ -154,6 +159,33 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   );
 }
 
+function TileFrame({
+  id,
+  dropLine,
+  hold,
+  children,
+}: {
+  readonly id: string;
+  readonly dropLine: DropGeometry;
+  readonly hold: (id: string) => void;
+  readonly children: ReactNode;
+}): React.JSX.Element {
+  const { setNodeRef, dropPlacement, isDragged } = useDropRow(id);
+  return (
+    <div
+      ref={setNodeRef}
+      data-slot="tile"
+      data-tile={id}
+      className={cn("relative min-w-0", isDragged && "opacity-50")}
+      onFocus={() => hold(id)}
+      onPointerDownCapture={() => hold(id)}
+    >
+      <DropIndicator placement={dropPlacement} geometry={dropLine} />
+      {children}
+    </div>
+  );
+}
+
 export function MasonryTiles<F extends WritableFamily, Row>({
   ids,
   read,
@@ -165,7 +197,7 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   renderTile,
   skeleton,
   failure,
-}: TilesProps<F, Row>): React.JSX.Element {
+}: Omit<TilesProps<F, Row>, "dropLines">): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
   const { isLaidOut, width, columns, shownWidth } = useColumns(gridRef, {
     heights,

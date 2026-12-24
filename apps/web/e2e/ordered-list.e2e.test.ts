@@ -1,65 +1,15 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Locator, Page } from "playwright";
+import { serveHarness } from "./ordered-list/serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "ordered-list-"));
-let server: ReturnType<typeof Bun.serve>;
-
-async function latePicture(index: number): Promise<Response> {
-  await Bun.sleep(120);
-  const height = 40 + (((index * 1597 + 511) % 3989) % 120);
-  return new Response(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="${height}"><rect width="80" height="${height}" fill="hsl(${(index * 47) % 360} 50% 50%)"/></svg>`,
-    { headers: { "content-type": "image/svg+xml", "cache-control": "max-age=600" } },
-  );
-}
-
-beforeAll(() => {
-  const build = Bun.spawnSync(
-    [
-      "bun",
-      "run",
-      "e2e:build:ordered-list",
-      "--outDir",
-      out,
-      "--emptyOutDir",
-      "--logLevel",
-      "error",
-    ],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The ordered list harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const picture = /^\/pictures\/(\d+)/u.exec(pathname);
-      if (picture) return await latePicture(Number(picture[1]));
-      const file = Bun.file(path.join(out, pathname));
-      return new Response((await file.exists()) ? file : Bun.file(path.join(out, "index.html")));
-    },
-  });
+let server: Awaited<ReturnType<typeof serveHarness>>;
+beforeAll(async () => {
+  server = await serveHarness();
 });
-
-afterAll(async () => {
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
-});
+afterAll(() => server.stop());
 
 const scrollTo = async (page: Page, y: number) => {
   await page.evaluate((top) => window.scrollTo(0, top), y);
@@ -106,7 +56,7 @@ async function openOrders(
     localStorage.setItem("orders:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
     localStorage.setItem("orders:galleryLayout", JSON.stringify(isMasonry ? mode : "square"));
   }, view);
-  await page.goto(`${server.url.href}orders${search}`);
+  await page.goto(`${server.href}orders${search}`);
   await page.getByText("Order 0000").first().waitFor();
   return page;
 }
@@ -150,7 +100,7 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   const look = () =>
     page.evaluate(() => ({
       height: document.documentElement.scrollHeight,
-      shown: [...document.querySelectorAll(".contents > *, [data-tile]")].filter((tile) => {
+      shown: [...document.querySelectorAll("[data-tile]")].filter((tile) => {
         const { top, bottom } = tile.getBoundingClientRect();
         return bottom > 0 && top < window.innerHeight;
       }).length,
@@ -296,7 +246,7 @@ const COLLECTION: ItemList = {
   idsRead: "/api/collection/ids",
   rowsRead: "/api/collection/rows",
   sortByPrice: async (page) => {
-    await page.goto(`${server.url.href}collection?sort=price&order=asc`);
+    await page.goto(`${server.href}collection?sort=price&order=asc`);
   },
 };
 
@@ -327,11 +277,40 @@ async function openItems(
     localStorage.setItem("collection:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
     localStorage.setItem("collection:galleryLayout", JSON.stringify(isMasonry ? mode : "square"));
   }, view);
-  await page.goto(`${server.url.href}${list.url}`);
+  await page.goto(`${server.href}${list.url}`);
   await page.getByText(list.first, { exact: true }).first().waitFor();
   return page;
 }
 
+async function expectUndoInPlace(
+  page: Page,
+  deleteOne: string,
+  counted: { readonly deleted: () => Promise<void>; readonly undone: () => Promise<void> },
+): Promise<void> {
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await scrollTo(page, 40_000);
+  await standStill(page);
+  const { id, row } = await rowInView(page);
+  const before = await placeOf(row);
+  const top = await scrollY();
+  await row.getByRole("button", { name: "Open menu" }).click();
+  // Playwright's own click scrolls the page to the menu first in Firefox and WebKit.
+  await page.getByRole("menuitem", { name: deleteOne }).dispatchEvent("click");
+  await counted.deleted();
+  await page.getByRole("button", { name: "Undo" }).waitFor();
+  await standStill(page);
+  expect({ rows: await row.count(), scrollY: await scrollY() }).toEqual({ rows: 0, scrollY: top });
+
+  await page.keyboard.press("Control+z");
+  await counted.undone();
+  await standStill(page);
+  const inView = await rowInView(page);
+  expect(inView.id).toBe(id);
+  const after = await placeOf(row);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  expect(await scrollY()).toBe(top);
+  await page.close();
+}
 const firstShown = async (page: Page) => {
   const shown = await page.waitForFunction(() => {
     const orderAt = (x: number, y: number) => {
@@ -605,7 +584,7 @@ describe.each<[string, BrowserType]>([
     expect(made.filter((request) => request.includes("/orders/ids"))).toHaveLength(1);
     const rowsRead = made
       .filter((request) => request.includes("/orders/rows"))
-      .flatMap((request) => new URL(request.slice(4), server.url).searchParams.getAll("ids"));
+      .flatMap((request) => new URL(request.slice(4), server.href).searchParams.getAll("ids"));
     expect(rowsRead).toHaveLength(await page.locator("tbody[data-index]").count());
     await page.close();
   });
@@ -822,6 +801,14 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
+  test("Undo puts an item back at its place on an Order's own page, and the page stands still", async () => {
+    const page = await openItems(browser, ORDER_PAGE);
+    await expectUndoInPlace(page, "Remove item", {
+      deleted: () => page.getByText("Items (999)").waitFor(),
+      undone: () => page.getByText("Items (1000)").waitFor(),
+    });
+  });
+
   describe.each([
     ["Orders", "orders", "Order 0000", "Delete order", "Delete Orders", "orders"],
     ["Collection", "collection", "Item 0000", "Delete item", "Delete", "items"],
@@ -830,40 +817,19 @@ describe.each<[string, BrowserType]>([
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       page.setDefaultTimeout(10_000);
       await page.addInitScript((list) => localStorage.setItem(`${list}:viewMode`, '"table"'), url);
-      await page.goto(`${server.url.href}${url}`);
+      await page.goto(`${server.href}${url}`);
       await page.getByText(first).first().waitFor();
       return page;
     };
     const counts = (page: Page, count: string) =>
       page.getByText(`${count} ${noun}`, { exact: true }).and(page.locator("main p")).waitFor();
-    const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
     test("puts a deleted row back at its place, and the page stands still", async () => {
       const page = await open();
-      await scrollTo(page, 40_000);
-      const { id, row } = await rowInView(page);
-      const before = await placeOf(row);
-      const top = await scrollY(page);
-      await row.getByRole("button", { name: "Open menu" }).click();
-      // Playwright's own click scrolls the page to the menu first in Firefox and WebKit.
-      await page.getByRole("menuitem", { name: deleteOne }).dispatchEvent("click");
-      await counts(page, "1,999");
-      await page.getByText("Moved to Trash").waitFor();
-      await standStill(page);
-      expect({ rows: await row.count(), scrollY: await scrollY(page) }).toEqual({
-        rows: 0,
-        scrollY: top,
+      await expectUndoInPlace(page, deleteOne, {
+        deleted: () => counts(page, "1,999"),
+        undone: () => counts(page, "2,000"),
       });
-
-      await page.keyboard.press("Control+z");
-      await counts(page, "2,000");
-      await standStill(page);
-      const inView = await rowInView(page);
-      expect(inView.id).toBe(id);
-      const after = await placeOf(row);
-      expect(Math.abs(after.y - before.y)).toBeLessThan(1);
-      expect(await scrollY(page)).toBe(top);
-      await page.close();
     });
 
     test("brings back all 2,000 rows of Select all, down to the last", async () => {
@@ -1131,7 +1097,7 @@ describe.each<[string, BrowserType]>([
       expect(made.filter((request) => request.includes(list.idsRead))).toHaveLength(1);
       const rowsRead = made
         .filter((request) => request.includes(list.rowsRead))
-        .flatMap((request) => new URL(request.slice(4), server.url).searchParams.getAll("ids"));
+        .flatMap((request) => new URL(request.slice(4), server.href).searchParams.getAll("ids"));
       expect(rowsRead).toHaveLength(await page.locator("tbody[data-index]").count());
       await page.close();
     });
@@ -1196,7 +1162,7 @@ describe.each<[string, BrowserType]>([
     await page.addInitScript(() => {
       window.latency = 150;
     });
-    await page.goto(`${server.url.href}orders/order-2`);
+    await page.goto(`${server.href}orders/order-2`);
     await page.getByRole("heading", { name: "Order 0002" }).waitFor();
     const places = () =>
       page.evaluate(() => ({

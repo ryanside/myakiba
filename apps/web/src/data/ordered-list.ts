@@ -9,7 +9,7 @@ import type { Family, WritableFamily } from "./catalog";
 import { invalidateFamilies, preload, useRead } from "./client";
 import type { Rollback, RootedRead } from "./client";
 
-type OrderedIds = {
+export type OrderedIds = {
   readonly ids: readonly string[];
   readonly totalCount: number;
   readonly idsRead?: readonly string[];

@@ -10,12 +10,14 @@ import type {
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
 import { updateCollectionItem } from "@/queries/collection";
 import {
+  arrangeOrderItems,
   deleteOrderItem,
   deleteOrderItems,
   deleteOrders,
@@ -32,6 +34,7 @@ import {
   getNewOrderDraft,
   mergeOrders,
   moveItem,
+  moveOrders,
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
@@ -49,6 +52,8 @@ import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-lis
 import { layEdit, patchCached, patchUntilRead } from "../row-edit";
 import { offersUndo } from "../undo";
 import { useInputsSinceOldestWaiting, inputsSinceOldestWaiting } from "../waiting-inputs";
+import { manualOrderCommand } from "../manual-order";
+import { isManual } from "@/lib/filters";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 export const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -60,9 +65,10 @@ export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
 export function ordersListInput(
-  { releaseMonth, ...search }: OrdersPageSearch,
+  { releaseMonth, sort, order, ...rest }: OrdersPageSearch,
   today: string,
 ): OrdersListInput {
+  const search = isManual(sort) ? rest : { ...rest, sort, order };
   const filters = search.overdue === true ? { ...search, today } : search;
   if (releaseMonth === undefined) return filters;
   const { start, end } = releaseMonthRange(releaseMonth, today);
@@ -93,7 +99,7 @@ export function orderItemIdsInput(orderId: string, sort?: ItemSort) {
   return {
     orderId,
     query: {
-      sort: (sort?.id as OrderItemsQuery["sort"] | undefined) ?? "createdAt",
+      sort: (sort?.id as OrderItemsQuery["sort"] | undefined) ?? "manual",
       order: sort?.desc === false ? "asc" : "desc",
     } satisfies OrderItemIdsQuery,
   };
@@ -316,6 +322,30 @@ export const setOrderPaidCommand = defineCommand({
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
   }),
+});
+
+export const ORDER_MOVES = "order-moves";
+
+export const moveOrdersCommand = manualOrderCommand({
+  queue: ORDER_MOVES,
+  family: "orders",
+  lists: () => [ORDER_IDS_KEY],
+  arranged: () => [...ORDER_IDS_KEY, {}],
+  persist: moveOrders,
+  failureTitle: "Failed to move orders",
+});
+
+export const ORDER_ITEM_MOVES = "order-item-moves";
+
+export type OrderItemsMove = PositionOrderInput & { readonly orderId: string };
+
+export const arrangeOrderItemsCommand = manualOrderCommand({
+  queue: ORDER_ITEM_MOVES,
+  family: "orders",
+  lists: ({ orderId }: OrderItemsMove) => [itemPagesKey(orderId), itemIdsKey(orderId)],
+  arranged: ({ orderId }) => orders.itemIds.key(orderItemIdsInput(orderId)),
+  persist: arrangeOrderItems,
+  failureTitle: "Failed to move items",
 });
 
 export const deleteOrdersCommand = defineCommand({

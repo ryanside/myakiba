@@ -1,5 +1,6 @@
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Order } from "@myakiba/contracts/orders/types";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { parseJson } from "@myakiba/utils/parse-json";
 import * as z from "zod";
 
@@ -8,10 +9,10 @@ const ITEM_COUNT = 2000;
 const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
 const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
-const orderCount = "window" in globalThis ? window.orderCount : undefined;
+const { orderCount, titleEnd = "" } = "window" in globalThis ? window : {};
 const orders: Order[] = Array.from({ length: orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
-  title: `Order ${String(index).padStart(4, "0")}`,
+  title: `Order ${String(index).padStart(4, "0")}${titleEnd}`,
   shop: ["AmiAmi", "Solaris", "HobbyLink Japan"][index % 3] ?? "",
   releaseDate: { start: "2026-06-01", precision: "month" },
   shippingMethod: "EMS",
@@ -77,7 +78,7 @@ const collection = Array.from({ length: ITEM_COUNT }, (_, index) =>
   itemAt(index, {
     id: `co-${index}`,
     orderId: null,
-    title: `Item ${String(index).padStart(4, "0")}`,
+    title: `Item ${String(index).padStart(4, "0")}${titleEnd}`,
   }),
 );
 const orderItems = new Map(
@@ -87,7 +88,7 @@ const orderItems = new Map(
       itemAt(index, {
         id: `${orderId}-item-${index}`,
         orderId,
-        title: `Item ${index} of ${orderId}`,
+        title: `Item ${index} of ${orderId}${titleEnd}`,
       }),
     ),
   ]),
@@ -129,6 +130,7 @@ declare global {
     requests: string[];
     latency: number;
     orderCount?: number;
+    titleEnd?: string;
     forgetAnswers: () => void;
   }
 }
@@ -154,6 +156,23 @@ const orderAsListed = ({ orderId, title, total }: Order): Listed => ({
   price: total,
 });
 
+const numberOf = (id: string): number => Number(id.slice(id.lastIndexOf("-") + 1));
+
+function arrange<Row>(
+  rows: Row[],
+  idOf: (row: Row) => string,
+  { movedIds, anchorId, placement }: PositionOrderInput,
+): void {
+  const moving = new Set(movedIds);
+  const moved = rows.filter((row) => moving.has(idOf(row)));
+  const rest = rows.filter((row) => !moving.has(idOf(row)));
+  const end = placement === "before" ? 0 : rest.length;
+  const anchor = rest.findIndex((row) => idOf(row) === anchorId);
+  const place = anchorId === null ? end : anchor + (placement === "after" ? 1 : 0);
+  rest.splice(place, 0, ...moved);
+  rows.splice(0, rows.length, ...rest);
+}
+
 function answerList<Row extends object>(
   url: URL,
   stored: readonly Row[],
@@ -171,6 +190,7 @@ function answerList<Row extends object>(
   const sort = search.get("sort");
   if (sort === "title")
     matches.sort((a, b) => direction * listed(a).title.localeCompare(listed(b).title));
+  if (sort === "createdAt") matches.sort((a, b) => numberOf(listed(a).id) - numberOf(listed(b).id));
   if (sort === "price") matches.sort((a, b) => direction * (listed(a).price - listed(b).price));
   const totalCount = matches.length;
   if (!url.pathname.endsWith("/ids")) return Response.json({ items: matches, totalCount });
@@ -183,6 +203,17 @@ function answerList<Row extends object>(
 }
 
 type Change = Partial<CollectionItem> & { readonly order?: Partial<Order> };
+
+const orderIdOf = ({ orderId }: Order) => orderId;
+const itemIdOf = ({ id }: CollectionItem) => id;
+
+function answerMove({ pathname }: URL, move: PositionOrderInput): Response {
+  const [, orderId] = /^\/api\/orders\/([^/]+)\/items\/order$/u.exec(pathname) ?? [];
+  if (orderId !== undefined) arrange(orderItems.get(orderId) ?? [], itemIdOf, move);
+  else if (pathname === "/api/orders/order") arrange(orders, orderIdOf, move);
+  else arrange(collection, itemIdOf, move);
+  return new Response("Moved");
+}
 
 export function answer(url: URL, change?: Change): Response {
   const [, resource, id = "", items] =
@@ -220,7 +251,9 @@ export function serveLists(): void {
         setTimeout(resolve, window.latency);
       });
       const isTrash = request.method === "DELETE" || url.pathname.startsWith("/api/trash");
-      return isTrash ? await writeTrash(request, url) : answer(url, change);
+      if (isTrash) return await writeTrash(request, url);
+      if (change && url.pathname.endsWith("/order")) return answerMove(url, change);
+      return answer(url, change);
     },
     { preconnect: () => {} },
   );

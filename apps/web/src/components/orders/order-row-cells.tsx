@@ -8,6 +8,7 @@ import {
   MoreHorizontalIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
+import { MoveToEndItems } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
@@ -112,6 +113,7 @@ export function OrderActionsCell({
                   Add to List
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={order.orderId} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem

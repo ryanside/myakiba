@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { testDatabases } from "../test/database";
 import {
+  MANUAL_ORDER,
   PICTURE_LEDGER,
   PUSH_TIMEOUT,
   RELEASE_PRECISION,
@@ -117,6 +118,7 @@ test.skipIf(template === undefined)(
         ...PICTURE_LEDGER,
         ...RELEASE_PRECISION,
         ...TRASH,
+        ...MANUAL_ORDER,
       ].toSorted(),
     });
     expect(await commitRecords(sql)).toEqual(before);
@@ -146,6 +148,7 @@ test.skipIf(template === undefined)(
         ...PICTURE_LEDGER,
         ...RELEASE_PRECISION,
         ...TRASH,
+        ...MANUAL_ORDER,
       ].toSorted(),
     });
     expect(await pushSchema(url)).toMatchObject({

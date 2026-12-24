@@ -10,6 +10,7 @@ import {
   MediaCardImage,
   MediaCardSkeleton,
   MediaCardTitle,
+  CARD_DROP,
   CARD_GRID_GAP_CLASS_NAME,
 } from "@/components/media-tile";
 import { cn } from "@/lib/utils";
@@ -106,6 +107,7 @@ export function CollectionCardGrid({
           {...handlers}
         />
       )}
+      dropLines={CARD_DROP}
       skeleton={CARD_SKELETON}
       failure={COLLECTION_ROW_FAILED}
     />

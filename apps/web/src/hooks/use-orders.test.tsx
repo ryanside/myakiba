@@ -63,6 +63,8 @@ await mock.module("@/queries/orders", () => ({
   deleteOrderItem: write("delete item"),
   deleteOrderItems: write("delete items"),
   moveItem: write("move items"),
+  moveOrders: write("arrange orders"),
+  arrangeOrderItems: write("arrange items"),
   fillOrders: write("fill orders"),
   fillOrderPaid: write("set paid"),
 }));
@@ -72,6 +74,7 @@ await mock.module("@/queries/collection", () => ({
   updateCollectionItem: write("edit item"),
   deleteCollectionItems: write("delete collection items"),
   fillCollectionItems: write("fill items"),
+  moveCollectionItems: write("arrange collection"),
 }));
 
 const { useOrdersMutations } = await import("./use-orders");

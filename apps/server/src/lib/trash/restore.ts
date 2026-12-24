@@ -121,7 +121,7 @@ function planRestore<R extends TrashRecord>(newestFirst: readonly R[], targets: 
   const liveLists = targets.lists.union(new Set(lists.map(({ id }) => id)));
 
   const items = new Map<string, CollectionRow>();
-  const rejoins = new Map<string, string>();
+  const rejoins = new Map<string, Pick<CollectionRow, "orderId" | "orderRank">>();
   const movedToAnotherOrder: string[] = [];
   const orderless: string[] = [];
   const left = new Map<R, TrashReason>();
@@ -137,7 +137,12 @@ function planRestore<R extends TrashRecord>(newestFirst: readonly R[], targets: 
     const releaseIsLive =
       row.releaseId === null || targets.itemOfRelease.get(row.releaseId) === row.itemId;
     if (!releaseIsLive) skipped.releasesGone += 1;
-    items.set(row.id, { ...row, orderId, releaseId: releaseIsLive ? row.releaseId : null });
+    items.set(row.id, {
+      ...row,
+      orderId,
+      orderRank: orderId === row.orderId ? row.orderRank : null,
+      releaseId: releaseIsLive ? row.releaseId : null,
+    });
   };
   for (const record of newestFirst) {
     if (record.kind === "order") {
@@ -161,30 +166,31 @@ function planRestore<R extends TrashRecord>(newestFirst: readonly R[], targets: 
   }
 
   const itemIsLive = (id: string) => items.has(id) || targets.orderOfCollectionItem.has(id);
-  const rejoin = (id: string, orderId: string, leftOrderId = orderId) => {
+  const rejoin = (id: string, orderId: string, rank: number | null, leftOrderId = orderId) => {
     const back = items.get(id);
     const current =
-      back?.orderId ?? rejoins.get(id) ?? targets.orderOfCollectionItem.get(id) ?? null;
+      back?.orderId ?? rejoins.get(id)?.orderId ?? targets.orderOfCollectionItem.get(id) ?? null;
     if (current === orderId) return;
     if (current !== null) {
       skipped.itemsInAnotherOrder += 1;
       return;
     }
-    if (back) items.set(id, { ...back, orderId });
-    else rejoins.set(id, orderId);
+    const place = { orderId, orderRank: orderId === leftOrderId ? rank : null };
+    if (back) items.set(id, { ...back, ...place });
+    else rejoins.set(id, place);
     if (orderId !== leftOrderId) movedToAnotherOrder.push(id);
   };
   for (const record of newestFirst) {
     if (record.kind === "order") {
-      for (const { id } of record.snapshot.detached) {
-        if (itemIsLive(id)) rejoin(id, record.snapshot.order.id);
+      for (const { id, orderRank } of record.snapshot.detached) {
+        if (itemIsLive(id)) rejoin(id, record.snapshot.order.id, orderRank);
         else skipped.itemsGone += 1;
       }
     }
     if (record.kind === "detachedItem") {
-      const { id, orderId: leftOrderId } = record.snapshot;
+      const { id, orderId: leftOrderId, orderRank } = record.snapshot;
       if (record.orderId === null || !liveOrders.has(record.orderId)) left.set(record, "orderGone");
-      else if (itemIsLive(id)) rejoin(id, record.orderId, leftOrderId);
+      else if (itemIsLive(id)) rejoin(id, record.orderId, orderRank, leftOrderId);
       else left.set(record, "recordGone");
     }
   }
@@ -260,11 +266,13 @@ export async function restoreRows(
   await inChunks(plan.orders, (chunk) => tx.insert(order).values(chunk.map(stamped)));
   await inChunks(plan.items, (chunk) => tx.insert(collection).values(chunk.map(stamped)));
   if (plan.rejoins.size > 0) {
-    const rejoined = JSON.stringify([...plan.rejoins].map(([id, orderId]) => ({ id, orderId })));
+    const rejoined = JSON.stringify([...plan.rejoins].map(([id, place]) => ({ id, ...place })));
     await tx
       .update(collection)
-      .set({ orderId: sql`rejoined."orderId"` })
-      .from(sql`jsonb_to_recordset(${rejoined}::text::jsonb) AS rejoined(id text, "orderId" text)`)
+      .set({ orderId: sql`rejoined."orderId"`, orderRank: sql`rejoined."orderRank"` })
+      .from(
+        sql`jsonb_to_recordset(${rejoined}::text::jsonb) AS rejoined(id text, "orderId" text, "orderRank" integer)`,
+      )
       .where(sql`${collection.id} = rejoined.id`);
   }
   await inChunks(plan.members, (chunk) =>

@@ -54,6 +54,10 @@ _Avoid_: Collection row, Item, owned item
 A Collection Item attached to an Order. Order Item is another name for that Collection Item while it belongs to the Order, not a separate thing.
 _Avoid_: Item, line item
 
+**Manual Order**:
+The order a user drags their Orders, their Collection or one Order's items into. Each list shows it unless another sort is picked, on every visit. A row that was never placed sits on top, newest first, so a list nobody has arranged is newest first. The three orders are separate: arranging an Order's items moves nothing in the Collection. A new or merged Order starts on top. An item that joins an Order counts as never placed there. What comes back from Trash returns to the place it had, and an Order Item to its place in the Order it left. When other rows were moved meanwhile, a row that had been placed comes back about as far down the list as it was, and one that was never placed comes back on top. Rows can be moved only in the whole list, so not while a search, a filter or another sort is on. Masonry shows the order but cannot change it.
+_Avoid_: Custom sort, Position, Rank
+
 **Acquisition Status**:
 An Order and each Collection Item have their own Acquisition Status, which says where the package is. Ordered means not yet sent, Shipped means sent but not received, and Owned means received. It says nothing about money; Paid does. Changing a saved Order or Collection Item to Shipped sets its blank Shipping Date to the collector's local date, and changing it to Owned sets its blank Collection Date the same way. Changing Acquisition Status by itself never replaces or clears a date already entered. An edit that saves Shipping Date or Collection Date blank clears it unless the same edit changes Acquisition Status to that date's status. Creating an Order or Collection Item dates nothing, and neither does restoring one from Trash.
 _Avoid_: Ownership status, Collected status
@@ -143,7 +147,7 @@ A Wishlist Release Filter for Items whose latest Item Release has a released-fro
 ### Deleting and restoring
 
 **Trash**:
-Where a deleted Order, Collection Item or List waits for 30 days, along with its List places. A deleted Order takes its Ordered and Shipped Order Items with it and lets go of its Owned ones, which stay in the Collection. Restoring brings a record back as it was, with its dates, amounts and places in Lists, and puts let-go Order Items back into their Order unless they have joined another since. What is in Trash is on no other page and in no total.
+Where a deleted Order, Collection Item or List waits for 30 days, along with its List places. A deleted Order takes its Ordered and Shipped Order Items with it and lets go of its Owned ones, which stay in the Collection. Restoring brings a record back as it was, with its dates, amounts, places in Lists and place in Manual Order, and puts let-go Order Items back into their Order unless they have joined another since. What is in Trash is on no other page and in no total.
 _Avoid_: Archive, recycle bin, recently deleted
 
 **Undo**:

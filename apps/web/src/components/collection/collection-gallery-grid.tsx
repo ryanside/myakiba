@@ -3,6 +3,7 @@ import { PackageIcon } from "@hugeicons/core-free-icons";
 import { CollectionItemControls } from "@/components/collection/collection-item-controls";
 import { useCollectionPending } from "@/components/collection/collection-pending-context";
 import {
+  GALLERY_DROP,
   MediaGalleryLink,
   MediaGallerySkeleton,
   MediaGalleryTile,
@@ -96,6 +97,7 @@ export function CollectionGalleryGrid({
           {...handlers}
         />
       )}
+      dropLines={GALLERY_DROP}
       skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
       failure={COLLECTION_ROW_FAILED}
     />

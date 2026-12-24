@@ -164,6 +164,8 @@ await mock.module("@/queries/orders", () => ({
   deleteOrderItem: held("delete item", () => {}),
   deleteOrderItems: held("delete items", () => {}),
   moveItem: held("move items", () => {}),
+  moveOrders: held("arrange orders", () => {}),
+  arrangeOrderItems: held("arrange items", () => {}),
   fillOrders: held("fill orders", () => {}),
   fillOrderPaid: held("set paid", (orderId: string, paid: boolean) => {
     server.orders = server.orders.map((order) =>
@@ -176,6 +178,7 @@ await mock.module("@/queries/collection", () => ({
   getCollectionRows: async () => Result.ok([]),
   updateCollectionItem: held("edit item", () => {}),
   deleteCollectionItems: held("delete collection items", () => {}),
+  moveCollectionItems: held("arrange collection", () => {}),
   fillCollectionItems: held("fill items", () => {}),
 }));
 

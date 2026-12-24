@@ -8,6 +8,7 @@ import {
   MediaCardImage,
   MediaCardSkeleton,
   MediaCardTitle,
+  CARD_DROP,
   TILE_PICTURE_CLASS_NAME,
   CARD_GRID_GAP_CLASS_NAME,
 } from "@/components/media-tile";
@@ -95,6 +96,7 @@ export function OrdersCardGrid({
           {...handlers}
         />
       )}
+      dropLines={CARD_DROP}
       skeleton={CARD_SKELETON}
       failure={ORDER_ROW_FAILED}
     />

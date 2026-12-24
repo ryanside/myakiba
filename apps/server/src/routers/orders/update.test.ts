@@ -198,6 +198,7 @@ describe("an Order edit writes each shape the app sends", () => {
       ...editedOrder,
       releaseDate: "2026-03-01",
       releaseDatePrecision: "month",
+      manualRank: null,
       id: "order-1",
       userId,
       createdAt: before.order.createdAt,

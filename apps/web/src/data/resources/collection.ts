@@ -10,6 +10,7 @@ import {
   fillCollectionItems,
   getCollectionIds,
   getCollectionRows,
+  moveCollectionItems,
   updateCollectionItem,
 } from "@/queries/collection";
 import { moveItem, splitOrders } from "@/queries/orders";
@@ -22,6 +23,8 @@ import { confirmItemEdit, ITEM_EDITS } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
 import { offersUndo } from "../undo";
+import { manualOrderCommand } from "../manual-order";
+import { isManual } from "@/lib/filters";
 
 type ItemRelatedCollectionData = { readonly collection: readonly { readonly id: string }[] };
 
@@ -30,6 +33,14 @@ const isItemRelatedCollection = (query: Query) =>
 
 export const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
 const rowKey = (id: string) => ["collection", "row", id] as const;
+
+export function collectionListInput({
+  sort,
+  order,
+  ...filters
+}: CollectionFilters): CollectionFilters {
+  return isManual(sort) ? filters : { ...filters, sort, order };
+}
 
 export const COLLECTION_ROW_FAILED = "Couldn't load this item.";
 
@@ -58,6 +69,17 @@ export const updateCollectionItemCommand = defineCommand({
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update collection item. Please try again."),
   }),
+});
+
+export const COLLECTION_MOVES = "collection-moves";
+
+export const moveCollectionItemsCommand = manualOrderCommand({
+  queue: COLLECTION_MOVES,
+  family: "collection",
+  lists: () => [COLLECTION_IDS_KEY],
+  arranged: () => collection.ids.key({}),
+  persist: moveCollectionItems,
+  failureTitle: "Failed to move items",
 });
 
 export const deleteCollectionItemsCommand = defineCommand({

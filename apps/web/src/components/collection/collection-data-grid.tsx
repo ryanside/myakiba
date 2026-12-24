@@ -16,6 +16,7 @@ import type {
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { useCallback, useMemo } from "react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import { ArrangedRows } from "@/components/arranged-rows";
 import { DataGrid, DataGridContainer } from "@/components/reui/data-grid/data-grid";
 import { ScrollArea } from "../ui/scroll-area";
 import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-ordered-table";
@@ -43,7 +44,8 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { withNewColumns } from "@/lib/column-order";
-import { listSummary } from "@/lib/list-text";
+import { dragBlockedBy, isManual } from "@/lib/filters";
+import { countOf, listSummary } from "@/lib/list-text";
 import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { useKeptView } from "@/hooks/use-kept-view";
@@ -59,6 +61,7 @@ const DEFAULT_VISIBILITY: VisibilityState = {
 };
 const DEFAULT_COLUMN_ORDER = [
   "select",
+  "drag",
   "itemTitle",
   "itemScale",
   "count",
@@ -75,6 +78,8 @@ const DEFAULT_COLUMN_ORDER = [
 ];
 
 const newCollectionView = () => ({ heights: new RowHeights() });
+
+const selectionLabel = (count: number): string => countOf(count, "item");
 
 const NO_ROWS: CollectionItem[] = [];
 
@@ -94,6 +99,7 @@ export const CollectionDataGrid = () => {
     handleEditCollectionItem,
     handleDeleteCollectionItems,
     handleFillCollectionItems,
+    handleMoveCollectionItems,
     isCollectionPending,
     isDeletingCollectionItems,
     isFillingCollectionItems,
@@ -107,13 +113,17 @@ export const CollectionDataGrid = () => {
   } = useCollectionOrderMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
 
+  const dragBlocked = dragBlockedBy({
+    rows: "items",
+    filters,
+    masonry: viewMode === "gallery" && galleryLayout === "masonry",
+  });
+
   const sorting = useMemo<SortingState>(
-    () => [
-      {
-        id: filters.sort ?? "createdAt",
-        desc: (filters.order ?? "desc") === "desc",
-      },
-    ],
+    () =>
+      isManual(filters.sort)
+        ? []
+        : [{ id: filters.sort, desc: (filters.order ?? "desc") === "desc" }],
     [filters.sort, filters.order],
   );
 
@@ -203,15 +213,11 @@ export const CollectionDataGrid = () => {
 
   const handleSortingChange = useCallback(
     (updater: Updater<SortingState>) => {
-      const newSorting = functionalUpdate(updater, sorting);
-
-      const [sortConfig] = newSorting;
-      if (sortConfig) {
-        setFilters({
-          sort: sortConfig.id as CollectionFilters["sort"],
-          order: sortConfig.desc ? "desc" : "asc",
-        });
-      }
+      const [sort] = functionalUpdate(updater, sorting);
+      setFilters({
+        sort: sort?.id as CollectionFilters["sort"],
+        order: sort && (sort.desc ? "desc" : "asc"),
+      });
     },
     [sorting, setFilters],
   );
@@ -245,7 +251,7 @@ export const CollectionDataGrid = () => {
   return (
     <CollectionPendingContext value={pendingContextValue}>
       <DataToolbar
-        query={<CollectionToolbar />}
+        query={<CollectionToolbar dragBlocked={dragBlocked} />}
         columns={isTableView ? <DataGridColumnCombobox table={table} /> : null}
         view={
           <ViewToggle
@@ -293,30 +299,54 @@ export const CollectionDataGrid = () => {
           }}
         >
           <div className="w-full space-y-2.5">
-            {(() => {
-              if (isTableView) {
+            <ArrangedRows
+              ids={ids}
+              canMove={dragBlocked === null && !isOfOldFilter}
+              selectedIds={selectedCollectionIds}
+              selectionLabel={selectionLabel}
+              onMove={handleMoveCollectionItems}
+            >
+              {(() => {
+                if (isTableView) {
+                  return (
+                    <DataGridContainer>
+                      <ScrollArea>
+                        <DataGridOrderedTable
+                          ids={ids}
+                          read={collection.row}
+                          showRow={withWaitingEdits}
+                          heights={heights}
+                          rowHeight={viewMode === "compact" ? 49 : 57}
+                          failure={COLLECTION_ROW_FAILED}
+                        />
+                      </ScrollArea>
+                    </DataGridContainer>
+                  );
+                }
+                if (viewMode === "gallery") {
+                  return (
+                    <CollectionGalleryGrid
+                      ids={ids}
+                      heights={heights}
+                      tileSize={cardWidth}
+                      galleryLayout={galleryLayout}
+                      rowSelection={collectionSelection}
+                      onToggleSelection={toggleSelection}
+                      onEditCollectionItem={handleEditCollectionItem}
+                      onDeleteCollectionItems={deleteCollectionItems}
+                      onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
+                      onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
+                      currency={currency}
+                      dateFormat={dateFormat}
+                      isLoading={isPending}
+                    />
+                  );
+                }
                 return (
-                  <DataGridContainer>
-                    <ScrollArea>
-                      <DataGridOrderedTable
-                        ids={ids}
-                        read={collection.row}
-                        showRow={withWaitingEdits}
-                        heights={heights}
-                        rowHeight={viewMode === "compact" ? 49 : 57}
-                        failure={COLLECTION_ROW_FAILED}
-                      />
-                    </ScrollArea>
-                  </DataGridContainer>
-                );
-              }
-              if (viewMode === "gallery") {
-                return (
-                  <CollectionGalleryGrid
+                  <CollectionCardGrid
                     ids={ids}
                     heights={heights}
-                    tileSize={cardWidth}
-                    galleryLayout={galleryLayout}
+                    cardWidth={cardWidth}
                     rowSelection={collectionSelection}
                     onToggleSelection={toggleSelection}
                     onEditCollectionItem={handleEditCollectionItem}
@@ -324,29 +354,13 @@ export const CollectionDataGrid = () => {
                     onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
                     onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
                     currency={currency}
+                    locale={locale}
                     dateFormat={dateFormat}
                     isLoading={isPending}
                   />
                 );
-              }
-              return (
-                <CollectionCardGrid
-                  ids={ids}
-                  heights={heights}
-                  cardWidth={cardWidth}
-                  rowSelection={collectionSelection}
-                  onToggleSelection={toggleSelection}
-                  onEditCollectionItem={handleEditCollectionItem}
-                  onDeleteCollectionItems={deleteCollectionItems}
-                  onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
-                  onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
-                  currency={currency}
-                  locale={locale}
-                  dateFormat={dateFormat}
-                  isLoading={isPending}
-                />
-              );
-            })()}
+              })()}
+            </ArrangedRows>
             {isPending ? null : (
               <p className="text-sm text-muted-foreground tabular-nums">
                 {listSummary({
