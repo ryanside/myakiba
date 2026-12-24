@@ -43,6 +43,7 @@ type S = {
 const ITEM_WIDE = 280;
 const ITEM_NARROW = 208;
 const SCROLL = 278;
+const COMPACT_SCROLL = 96;
 
 const initial: S = {
   editing: null,
@@ -243,6 +244,11 @@ async function script(a: Act<S>): Promise<void> {
   a.put({ editing: null, savedPrice: true });
   await a.wait(620);
 
+  if (a.layout === "compact") {
+    // A phone slides the table along to have the Shop column whole
+    a.put({ scroll: COMPACT_SCROLL });
+    await a.wait(560);
+  }
   a.mark("shop");
   await a.moveCursor({ at: "shop", x: 0.5, y: 0.62 }, { duration: 520 });
   await a.wait(120);
@@ -297,7 +303,9 @@ async function script(a: Act<S>): Promise<void> {
     return;
   }
   await a.moveCursor(REST[a.layout], { duration: 760 });
-  await a.wait(2600);
+  await a.wait(1400);
+  a.put({ scroll: 0 });
+  await a.wait(1200);
 }
 
 function Empty(): ReactNode {
@@ -485,7 +493,7 @@ export function CollectionEditingDemo({ theme }: DemoProps): ReactNode {
       className="look-myakiba mk-collection-editing"
     >
       {(s, rect, layout) => {
-        const at = places(layout === "wide" ? s : { ...s, pinned: false, scroll: 0 }, layout);
+        const at = places(layout === "wide" ? s : { ...s, pinned: false }, layout);
         const shop = rect("shop");
         return (
           <>

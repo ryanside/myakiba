@@ -273,9 +273,14 @@
     font-size: 12px;
     line-height: 16px;
     font-weight: 500;
-    color: var(--ss-text-strong);
+    color: var(--ss-text);
 
-    &::after {
+    &[data-on],
+    &[data-hover] {
+      color: var(--ss-text-strong);
+    }
+
+    &[data-on]::after {
       content: "";
       position: absolute;
       left: 0;

@@ -1,7 +1,9 @@
 import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { ANALYTICS_SECTIONS } from "@myakiba/contracts/shared/constants";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { sectionLabel } from "@/components/analytics/section-utils";
 import { Bar, Collapse, Row, Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { ExpandIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
@@ -10,7 +12,9 @@ import type { DemoProps } from "../demo-props";
 import {
   MIKU_BIRTHDAY,
   MIKU_BLUE_ARCHIVE,
+  MIKU_MAGICAL,
   MIKU_MANEKI,
+  MIKU_RACING,
   MIKU_SHAOHUA,
   MIKU_V3,
   MIKU_WEDDING,
@@ -20,17 +24,29 @@ import "./analytics-expand.css";
 
 // Analytics, Characters: one character's row opens in place. The rows below are
 // carried down by the opening space, the owned figures resolve from their
-// skeleton tiles in a stagger, and the Artists relationships resolve with
-// them. The pointer closes it again, the cause of the reset.
+// skeleton tiles in a stagger, and the relationships resolve with them. The
+// pointer opens their Artists tab, then closes the row, the cause of the reset.
 //
 // Real strings: the section title, the column headers, the ranked rows (the
-// subject), "Items for", the Artists tab and its artist rows. The
-// other relationship tabs are filler.
+// subject), "Items for", and the relationship tabs with their rows. A narrow
+// tile has no room for the tabs and shows its first artist.
 
-type State = { open: boolean; panel: boolean; items: boolean; related: boolean };
+type State = {
+  open: boolean;
+  panel: boolean;
+  items: boolean;
+  related: boolean;
+  artists: boolean;
+};
 
-const initial: State = { open: false, panel: false, items: false, related: false };
-const poster: State = { open: true, panel: true, items: true, related: true };
+const initial: State = {
+  open: false,
+  panel: false,
+  items: false,
+  related: false,
+  artists: false,
+};
+const poster: State = { open: true, panel: true, items: true, related: true, artists: true };
 
 interface Ranked {
   readonly name: string;
@@ -75,6 +91,13 @@ const ARTISTS: readonly Related[] = [
   { name: "ASK", count: 1, previews: [MIKU_SHAOHUA.src] },
 ];
 
+// The tab a character opens on
+const CLASSIFICATIONS: readonly Related[] = [
+  { name: "Nendoroid", count: 2, previews: [MIKU_RACING.src, MIKU_MAGICAL.src] },
+];
+
+const TABS = ANALYTICS_SECTIONS.filter((section) => section !== "characters");
+
 const PHONE = { width: 358, height: 400 };
 
 // Where the pointer rests between loops: empty row surface, near the chevron.
@@ -96,6 +119,16 @@ async function script(a: Act<State>): Promise<void> {
   a.mark("items");
   a.put({ items: true, related: true });
   await a.wait(1100);
+  if (a.layout === "wide") {
+    a.mark("artists");
+    await a.moveCursor({ at: "artists", x: 0.6, y: 0.6 }, { duration: 620 });
+    await a.wait(140);
+    await a.click();
+    a.put({ artists: true, related: false });
+    await a.wait(240);
+    a.put({ related: true });
+    await a.wait(900);
+  }
   // Off the chevron while the result is read, onto the opened row's blank
   // header line, near where it goes back to close it.
   await a.moveCursor(READ[a.layout], { duration: 800 });
@@ -105,7 +138,7 @@ async function script(a: Act<State>): Promise<void> {
   a.put({ open: false });
   await a.wait(700);
   // Under the closed row: the next opening loads again from its skeleton.
-  await a.snap({ panel: false, items: false, related: false });
+  await a.snap({ panel: false, items: false, related: false, artists: false });
   await a.moveCursor(REST[a.layout], { duration: 600 });
   await a.wait(300);
 }
@@ -159,13 +192,13 @@ function Thumb({
   );
 }
 
-function ArtistRow({
-  artist,
+function RelatedRow({
+  row,
   index,
   shown,
   label,
 }: {
-  readonly artist: Related;
+  readonly row: Related;
   readonly index: number;
   readonly shown: boolean;
   readonly label: string;
@@ -193,13 +226,13 @@ function ArtistRow({
       <Row
         pad={0}
         className="mk-analytics-expand-rel-row"
-        title={<Text className="mk-analytics-expand-rel-name">{artist.name}</Text>}
+        title={<Text className="mk-analytics-expand-rel-name">{row.name}</Text>}
         subtitle={
-          <Text className="mk-analytics-expand-rel-count">{`${label}${artist.count} ${artist.count === 1 ? "item" : "items"}`}</Text>
+          <Text className="mk-analytics-expand-rel-count">{`${label}${row.count} ${row.count === 1 ? "item" : "items"}`}</Text>
         }
       >
         <span className="mk-analytics-expand-previews">
-          {artist.previews.map((src) => (
+          {row.previews.map((src) => (
             <span key={src} className="mk-analytics-expand-preview">
               <img src={src} alt="" />
             </span>
@@ -219,7 +252,9 @@ function Expanded({
 }): ReactNode {
   const compact = layout === "compact";
   const figures = compact ? FIGURES.slice(0, 5) : FIGURES;
-  const artists = compact ? ARTISTS.slice(0, 1) : ARTISTS;
+  const wideRows = state.artists ? ARTISTS : CLASSIFICATIONS;
+  const rows = compact ? ARTISTS.slice(0, 1) : wideRows;
+  const tab = state.artists ? "artists" : TABS[0];
   return (
     <div className="mk-analytics-expand-panel">
       <div className="mk-analytics-expand-for">
@@ -235,18 +270,23 @@ function Expanded({
         <div className="mk-analytics-expand-related">
           {compact ? null : (
             <div className="mk-analytics-expand-tabs">
-              <Bar w={72} h={6} tone={2} />
-              <Bar w={40} h={6} tone={2} />
-              <span className="mk-analytics-expand-tab">Artists</span>
-              <Bar w={58} h={6} tone={2} />
-              <Bar w={44} h={6} tone={2} />
+              {TABS.map((section) => (
+                <span
+                  key={section}
+                  className="mk-analytics-expand-tab"
+                  data-on={section === tab || undefined}
+                  data-target={section === "artists" ? "artists" : undefined}
+                >
+                  {sectionLabel(section)}
+                </span>
+              ))}
             </div>
           )}
           <ul className="mk-analytics-expand-rels">
-            {artists.map((artist, i) => (
-              <ArtistRow
-                key={artist.name}
-                artist={artist}
+            {rows.map((row, i) => (
+              <RelatedRow
+                key={row.name}
+                row={row}
                 index={i}
                 shown={state.related}
                 label={compact ? "Artist · " : ""}
