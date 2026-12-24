@@ -92,7 +92,7 @@ export const destinationFormSchema = z
     kind: z.enum(["collection", "order", "none"]).nullable(),
     shared: sharedFieldsSchema,
     order: orderChoiceSchema,
-    otherOrder: orderChoiceSchema.optional(),
+    unchosenOrder: orderChoiceSchema.optional(),
     wishlist: z.boolean(),
     lists: z.array(chosenListSchema).readonly(),
   })
@@ -396,16 +396,16 @@ export function choose(form: DestinationForm, choice: Choice): DestinationForm {
       return {
         ...form,
         kind: "order",
-        order: form.otherOrder ?? { kind: "new", fields: DEFAULT_ORDER_FIELDS },
-        otherOrder: form.order,
+        order: form.unchosenOrder ?? { kind: "new", fields: DEFAULT_ORDER_FIELDS },
+        unchosenOrder: form.order,
       };
     case "order-existing":
       if (form.order.kind === "existing") return { ...form, kind: "order" };
       return {
         ...form,
         kind: "order",
-        order: form.otherOrder ?? { kind: "existing", order: null },
-        otherOrder: form.order,
+        order: form.unchosenOrder ?? { kind: "existing", order: null },
+        unchosenOrder: form.order,
       };
   }
 }

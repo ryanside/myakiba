@@ -115,12 +115,12 @@ type Arrival = {
 
 const NO_DRAFT: AddDraft = { userId: "", rows: [], waiting: [], form: null };
 
-let live = NO_DRAFT;
+let tabDraft = NO_DRAFT;
 const openPages = new Set<(draft: AddDraft) => void>();
 
 function showDraftOn(page: (draft: AddDraft) => void) {
   openPages.add(page);
-  page(live);
+  page(tabDraft);
   return () => {
     openPages.delete(page);
   };
@@ -143,22 +143,22 @@ function writeRows({ userId, rows, waiting }: AddDraft) {
 
 function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
   const stored = storedDraftOf(userId);
-  live = {
+  tabDraft = {
     ...stored,
     ...draftReducer(stored, { type: "add", itemIds: item === undefined ? [] : [item] }),
     form: stored.form && !arriving ? stored.form : presetDestination(to, stored.form ?? undefined),
   };
-  writeRows(live);
-  return live;
+  writeRows(tabDraft);
+  return tabDraft;
 }
 
 function changeDraft(userId: string, edit: (draft: AddDraft) => Partial<AddDraft>) {
-  if (live.userId !== userId) return;
-  const draft = openPages.size === 0 ? storedDraftOf(userId) : live;
-  live = { ...draft, ...edit(draft) };
-  writeRows(live);
-  if (live.form === null) storedForm.clear();
-  for (const show of openPages) show(live);
+  if (tabDraft.userId !== userId) return;
+  const draft = openPages.size === 0 ? storedDraftOf(userId) : tabDraft;
+  tabDraft = { ...draft, ...edit(draft) };
+  writeRows(tabDraft);
+  if (tabDraft.form === null) storedForm.clear();
+  for (const show of openPages) show(tabDraft);
 }
 
 /**

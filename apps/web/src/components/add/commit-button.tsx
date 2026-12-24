@@ -63,7 +63,7 @@ export function CommitButton({
     <div ref={glide} className="ms-auto flex">
       <StatusButton
         type="button"
-        status={formSubmitStatus(status, commit.isPending)}
+        status={formSubmitStatus(status, commit.isPendingOnAnyPage)}
         disabled={plan.kind === "blocked" || loading}
         className="w-full min-w-0"
         onClick={handleCommit}

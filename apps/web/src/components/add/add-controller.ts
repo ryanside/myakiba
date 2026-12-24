@@ -51,7 +51,7 @@ export function useAddController(search: AddSearchParams) {
   const [searchOpen, setSearchOpen] = useState(Boolean(search.q));
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
-  const { isPending: sending } = useCommitAdd(session.user.id);
+  const { isPendingOnAnyPage: sending } = useCommitAdd(session.user.id);
   const settling = useRef(false);
 
   const intake = usePickIntake({
@@ -63,8 +63,9 @@ export function useAddController(search: AddSearchParams) {
   });
 
   const [emptied, setEmptied] = useState(false);
-  const keepForm = rows.length + intake.rows.length > 0 || !(intake.answered || emptied);
-  useKeptForm(session.user.id, ownForm, keepForm);
+  const hasRows = rows.length + intake.rows.length > 0;
+  const mayStillGetPicks = !(intake.answered || emptied);
+  useKeptForm(session.user.id, ownForm, hasRows || mayStillGetPicks);
 
   // The draft holds the row now, so a reload after its commit must not add it again.
   const hasPreset = search.item !== undefined || (search.to !== undefined && !presetTaken);
