@@ -386,11 +386,6 @@ export const addCommit = pgTable(
   (t) => [uniqueIndex("add_commit_user_id_commit_id_idx").on(t.userId, t.commitId)],
 );
 
-/**
- * One row per record a delete took away, written in the delete's own transaction. The rows of one
- * delete share a `batch_id`, which Undo restores. A row leaves when it is restored, deleted forever,
- * or swept by its user's next delete after 30 days.
- */
 export const trash = pgTable(
   "trash",
   {
@@ -401,7 +396,6 @@ export const trash = pgTable(
     batchId: uuid("batch_id").notNull(),
     kind: text("kind", { enum: TRASH_KINDS }).notNull(),
     title: text("title").notNull(),
-    /** The Order a Collection Item goes back into. No foreign key, since that Order may be in Trash too. */
     orderId: text("order_id"),
     version: integer("version").notNull(),
     snapshot: jsonb("snapshot").$type<unknown>().notNull(),

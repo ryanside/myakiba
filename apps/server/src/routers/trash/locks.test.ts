@@ -20,7 +20,6 @@ type Row = {
   readonly id: string;
 };
 
-/** Every row one request may make another wait on. */
 async function lockableRows(): Promise<Row[]> {
   const rows = await Promise.all(
     TABLES.map(async (table) => {
@@ -33,7 +32,6 @@ async function lockableRows(): Promise<Row[]> {
   return rows.flat();
 }
 
-/** Trash ids differ each time the same rows are deleted, so a row is found by its place among them. */
 async function lockableRow(index: number): Promise<Row> {
   const rows = await lockableRows();
   const row = rows[index];
@@ -80,7 +78,6 @@ function start(request: Request) {
   return { status, finished: () => finished };
 }
 
-/** Runs both requests while another transaction holds one row, so that they meet partway through. */
 async function meet(held: Row, first: Request, second: Request) {
   const release = await holding(held);
   const one = start(first);
@@ -100,7 +97,6 @@ const whereaboutsSchema = z.object({
 });
 type Whereabouts = z.infer<typeof whereaboutsSchema>;
 
-/** Every record, once for its table and once for Trash, and the items that break the Owned rule. */
 async function whereabouts(): Promise<Whereabouts> {
   const [rows] = await db.execute(sql`SELECT
     ARRAY(SELECT id FROM "order"
@@ -212,13 +208,11 @@ async function deletedBy(remover: () => ReturnType<typeof remove>) {
   return { before, restore: () => undo(deleted) };
 }
 
-/** Every row a race may meet on, when nothing has been deleted yet. */
 async function withNothingDeleted() {
   await reset();
   return lockableRows();
 }
 
-/** The Collection Items that are in none of these Orders. */
 async function itemsOutside(orders: string[]) {
   const rows = await db
     .select({ id: collection.id })
@@ -228,7 +222,6 @@ async function itemsOutside(orders: string[]) {
   return rows.map(({ id }) => id);
 }
 
-/** Races an Undo with the write once for each row they may meet on, starting each of them first. */
 async function onEveryRow(
   remover: () => ReturnType<typeof remove>,
   write: Request,
@@ -253,7 +246,6 @@ describe("an Undo and another write at once both finish", () => {
     async (deleted, _, write) => {
       await onEveryRow(deletedRows[deleted], write, async (before, [undone, written]) => {
         expect(await whereabouts()).toEqual(before);
-        // Either may find what it names gone, but neither fails.
         expect(FINISHED).toContain(undone);
         expect(FINISHED).toContain(written);
       });
@@ -308,7 +300,6 @@ describe("an Undo and another write at once both finish", () => {
     const merged = start(merge);
     await waitForLockWaits(2, () => false);
     await holdRemoval();
-    // The merge now holds the Orders the removed item goes back into.
     const undone = start(async () => undo(await removal));
     await removal;
     await waitForLockWaits(2, undone.finished);
@@ -321,8 +312,6 @@ describe("an Undo and another write at once both finish", () => {
 
   test("an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back", async () => {
     await reset();
-    // Of order-1's items only the Owned one is of the refreshed Item, so the Undo needs no lock on
-    // that Item, and the Release Date is one the refresh moves.
     await db
       .update(collection)
       .set({ itemId: "item-2", releaseId: null })
@@ -341,7 +330,6 @@ describe("an Undo and another write at once both finish", () => {
     const refreshed = start(refresh);
     await waitForLockWaits(2, () => false);
     await holdDelete();
-    // The refresh looked while order-1 was there, and waits for order-2 once it is gone.
     expect(await undo(await deleting)).toMatchObject({ status: 200 });
     await holdRefreshedOrders();
     await waitForLockWaits(1, refreshed.finished);
@@ -374,7 +362,6 @@ const oneList = () => remove("/lists", { listIds: ["list-1"] });
 const item2: Row = { table: "collection", id: "c-2" };
 const order2: Row = { table: "order", id: "order-2" };
 
-/** Each names one record in Trash and one it finds, and the row it waits for once it has looked. */
 const staleWrites: readonly (readonly [string, () => ReturnType<typeof remove>, Row, Request])[] = [
   ["an Order Merge", oneOrder, item2, merge],
   [

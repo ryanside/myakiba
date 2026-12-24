@@ -12,10 +12,6 @@ import type { TRASH_KINDS } from "@myakiba/contracts/trash/schema";
 import { collection, list, listMember, order } from "@myakiba/db/schema/figure";
 import type { trash } from "@myakiba/db/schema/figure";
 
-/**
- * Raise it when a rename or a removed enum value makes stored rows unreadable, and convert the older
- * versions in `readTrashRow` until the last of them is 30 days old.
- */
 export const TRASH_VERSION = 1;
 
 const orderRow = z.object({
@@ -88,7 +84,6 @@ const listMemberRow = z.object({
   createdAt: z.string(),
 });
 
-/** Give a field added here a default, since rows already in Trash lack it. */
 export const ROW_SCHEMAS = {
   order: orderRow,
   collection: collectionRow,
@@ -126,9 +121,7 @@ const members = z.array(listMemberRow);
 const SNAPSHOT_SCHEMAS = {
   order: z.object({
     order: orderRow,
-    /** The Order Items the delete took with it. */
     items: z.array(collectionRow),
-    /** The Owned Order Items it only took out of the Order. */
     detached: z.array(z.object({ id: z.string() })),
     members,
   }),
@@ -141,7 +134,6 @@ const SNAPSHOT_SCHEMAS = {
 type Snapshots = { [K in keyof typeof SNAPSHOT_SCHEMAS]: z.infer<(typeof SNAPSHOT_SCHEMAS)[K]> };
 type OfKind<K extends keyof Snapshots> = { readonly kind: K; readonly snapshot: Snapshots[K] };
 
-/** What one Trash row holds. */
 export type TrashRecord = {
   readonly title: string;
   readonly orderId: string | null;
@@ -149,11 +141,9 @@ export type TrashRecord = {
 
 type StoredRow = typeof trash.$inferSelect;
 
-/** Undefined when the row does not parse, which leaves it in Trash. */
 export function readTrashRow(row: StoredRow): (StoredRow & TrashRecord) | undefined {
   if (row.version !== TRASH_VERSION) return undefined;
   const parsed = SNAPSHOT_SCHEMAS[row.kind].safeParse(row.snapshot);
-  // `kind` chose the schema, a link TS cannot follow through the lookup.
   return parsed.success
     ? ({ ...row, snapshot: parsed.data } as StoredRow & TrashRecord)
     : undefined;

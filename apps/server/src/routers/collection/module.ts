@@ -44,7 +44,6 @@ const withTimestampStrings = <T extends { readonly createdAt: Date; readonly upd
 const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
-/** Moves the Collection Items to Trash, or answers undefined and touches none when one is missing. */
 async function deleteItems(
   tx: Tx,
   userId: string,

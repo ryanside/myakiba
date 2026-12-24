@@ -9,7 +9,6 @@ const REASON_MESSAGE = {
   unreadable: "This can't be restored.",
 } as const satisfies Record<TrashReason, string>;
 
-/** Nothing asked for could come back, and all of it is still in Trash. */
 export class RestoreBlocked extends Failure(
   "RestoreBlocked",
   "conflict",

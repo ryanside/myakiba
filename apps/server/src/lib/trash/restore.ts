@@ -27,7 +27,6 @@ const present = (ids: Iterable<string | null>) =>
 
 const timestampOf = (text: string) => sql`${text}::timestamp`;
 
-/** When the delete took effect, in microseconds, which a JavaScript Date drops. */
 const deletedMicros = sql`extract(epoch from ${trash.deletedAt}) * 1000000`.mapWith(Number);
 
 function membersOf(record: TrashRecord): readonly ListMemberRow[] {
@@ -44,11 +43,6 @@ function detachedOf(record: TrashRecord): readonly string[] {
   return record.kind === "detachedItem" ? [record.snapshot.id] : [];
 }
 
-/**
- * Locks everything the records point at, in the order every other write takes: Lists, Items,
- * Orders, Collection Items, each in id order. Answers which of it still exists, which nothing can
- * change until the restore commits.
- */
 async function lockTargets(tx: Tx, userId: string, records: readonly TrashRecord[]) {
   const members = records.flatMap(membersOf);
   const items = records.flatMap(itemsOf);
@@ -60,7 +54,6 @@ async function lockTargets(tx: Tx, userId: string, records: readonly TrashRecord
     .where(and(eq(list.userId, userId), isAnyOf(list.id, present(members.map((m) => m.listId)))))
     .orderBy(asc(list.id))
     .for("update");
-  // An Item Refresh takes its Item FOR UPDATE before it deletes a release, so this also holds the releases.
   const databaseItems = await tx
     .select({ id: item.id })
     .from(item)
@@ -81,7 +74,6 @@ async function lockTargets(tx: Tx, userId: string, records: readonly TrashRecord
         present(items.map(({ itemId, releaseId }) => (releaseId === null ? null : itemId))),
       ),
     );
-  // One pass over both kinds of target, since two passes would each start again from the lowest id.
   const orders = await tx
     .select({ id: order.id })
     .from(order)
@@ -122,11 +114,6 @@ async function lockTargets(tx: Tx, userId: string, records: readonly TrashRecord
 
 type Targets = Awaited<ReturnType<typeof lockTargets>>;
 
-/**
- * Decides what comes back and what does not: first the records, then which items rejoin an Order,
- * then the List places, since each step depends on all of the one before. `records` run newest
- * first, so the latest delete of an item decides which Order it rejoins.
- */
 function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targets) {
   const orders = records.flatMap((r) => (r.kind === "order" ? [r.snapshot.order] : []));
   const lists = records.flatMap((r) => (r.kind === "list" ? [r.snapshot.list] : []));
@@ -135,7 +122,6 @@ function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targ
 
   const items = new Map<string, CollectionRow>();
   const rejoins = new Map<string, string>();
-  /** Items that go into another Order than the one they left, which is a move into it. */
   const moved: string[] = [];
   const orderless: string[] = [];
   const left = new Map<R, TrashReason>();
@@ -165,7 +151,6 @@ function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targ
       const orderIsLive = record.orderId !== null && liveOrders.has(record.orderId);
       const orderIsGone = record.orderId !== null && !orderIsLive;
       if (!targets.items.has(row.itemId)) left.set(record, "itemGone");
-      // Outside an Order a Collection Item is always Owned.
       else if (orderIsGone && row.status !== "Owned") left.set(record, "orderGone");
       else {
         if (orderIsGone) orderless.push(row.id);
@@ -222,11 +207,6 @@ function planRestore<R extends TrashRecord>(records: readonly R[], targets: Targ
   return { orders, lists, items: [...items.values()], rejoins, moved, members, left, skipped };
 }
 
-/**
- * Puts Trash rows back as they were: the same ids, dates, amounts and times, so it runs none of the
- * rules an edit runs. What changed since stays, such as an item that joined another Order. It locks
- * the Trash rows first, so a second restore of them waits, then finds them gone.
- */
 export async function restoreRows(
   tx: Tx,
   userId: string,
@@ -278,7 +258,6 @@ export async function restoreRows(
       .from(sql`jsonb_to_recordset(${rejoined}::text::jsonb) AS rejoined(id text, "orderId" text)`)
       .where(sql`${collection.id} = rejoined.id`);
   }
-  // A place the user has given the same record since stays where they put it.
   await inChunks(plan.members, (chunk) =>
     tx
       .insert(listMember)

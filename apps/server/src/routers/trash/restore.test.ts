@@ -227,7 +227,6 @@ describe("what changed since the delete stays, and the answer says what did not 
     await remove("/orders", { orderIds: ["order-1"] });
     await move("order-2", "c-owned");
     await remove("/orders", { orderIds: ["order-2"] });
-    // The earlier delete also comes first by id, the order the rows are read in.
     await db.execute(sql`UPDATE trash SET
       id = CASE title WHEN 'AmiAmi preorder' THEN ${RELEASE}::uuid ELSE ${LATER_ID}::uuid END,
       deleted_at = date_trunc('milliseconds', now()::timestamp)
@@ -403,7 +402,6 @@ describe("what changed since the delete stays, and the answer says what did not 
     const deleted = await remove("/orders", { orderIds: ["order-1"] });
     await remove("/lists", { listIds: ["list-1"] });
 
-    // m-order and m-ordered were in list-1, m-order-2nd is in list-2.
     expect(await undo(deleted)).toEqual(without({ listPlaces: 2 }));
     expect(await memberIds("list-2")).toEqual(["m-order-2nd", "m-owned", "m-other-order"]);
   });
