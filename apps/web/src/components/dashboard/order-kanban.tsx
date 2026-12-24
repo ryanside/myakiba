@@ -20,6 +20,7 @@ import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
+import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
 import { functionalUpdate } from "@tanstack/react-table";
 import { Result } from "better-result";
@@ -35,6 +36,7 @@ import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { TILE_HOVER_CLASS_NAME, TILE_SURFACE_CLASS_NAME } from "@/components/media-tile";
 import { RecordLink } from "@/components/record-link";
+import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { PaidCheckbox } from "@/components/orders/payment";
@@ -44,6 +46,8 @@ import Loader from "../loader";
 
 interface OrdersKanbanProps {
   orders: readonly DashboardKanbanOrder[];
+  columnTotals: Readonly<Record<OrderStatus, number>>;
+  ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
   ordersUpdatedAt: number;
   isLoading: boolean;
   currency: Currency;
@@ -431,6 +435,8 @@ function OrderCard({
 interface OrderColumnProps {
   readonly columnId: OrderStatus;
   readonly orders: readonly DashboardKanbanOrder[];
+  readonly cutCount: number;
+  readonly ordersPage: OrderFilters;
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
@@ -477,6 +483,8 @@ function ColumnBody({
 function OrderColumn({
   columnId,
   orders,
+  cutCount,
+  ordersPage,
   isLoading,
   currency,
   dateFormat,
@@ -496,10 +504,18 @@ function OrderColumn({
             {isLoading ? (
               <Skeleton className="size-2" />
             ) : (
-              <span className="animate-data-in">{orders.length}</span>
+              <span className="animate-data-in">{orders.length + cutCount}</span>
             )}
           </Badge>
         </FrameHeader>
+        {cutCount > 0 ? (
+          <div className="flex flex-wrap justify-between gap-x-3 px-0.5 pb-2 text-xs text-muted-foreground tabular-nums">
+            <span>{cutCount} more not shown</span>
+            <Link to="/orders" search={ordersPage} className="text-foreground hover:underline">
+              View {col.title} orders
+            </Link>
+          </div>
+        ) : null}
         <KanbanColumnContent value={columnId} className="flex flex-1 flex-col gap-2 p-0.5">
           <ColumnBody
             orders={orders}
@@ -530,6 +546,8 @@ function HeldOrderTracker({
 
 function OrderKanbanBoard({
   snapshot,
+  columnTotals,
+  ordersPages,
   isLoading,
   currency,
   dateFormat,
@@ -764,6 +782,8 @@ function OrderKanbanBoard({
             key={columnId}
             columnId={columnId}
             orders={columns[columnId]}
+            cutCount={columnTotals[columnId] - snapshot.columns[columnId].length}
+            ordersPage={ordersPages[columnId]}
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
@@ -779,6 +799,8 @@ function OrderKanbanBoard({
 
 export default function OrderKanban({
   orders,
+  columnTotals,
+  ordersPages,
   ordersUpdatedAt,
   isLoading,
   currency,
@@ -801,6 +823,8 @@ export default function OrderKanban({
   return (
     <OrderKanbanBoard
       snapshot={snapshot}
+      columnTotals={columnTotals}
+      ordersPages={ordersPages}
       isLoading={isLoading}
       currency={currency}
       dateFormat={dateFormat}

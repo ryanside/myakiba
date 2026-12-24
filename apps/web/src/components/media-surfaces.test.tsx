@@ -24,6 +24,7 @@ import { CollectionCardGrid } from "./collection/collection-card-grid";
 import { CollectionGalleryGrid } from "./collection/collection-gallery-grid";
 import { CollectionPendingContext } from "./collection/collection-pending-context";
 import OrderKanban from "./dashboard/order-kanban";
+import { uncutColumns } from "../../test/kanban-columns";
 import { ReleaseCalendar } from "./dashboard/release-calendar";
 import { DataTable } from "./data-table/data-table";
 import { ExpenseOrderRow } from "./expenses/order-row";
@@ -169,7 +170,6 @@ const kanbanOrder = {
   shop: "AmiAmi",
   total: 12_000,
   itemImages: [image],
-  itemIds: ["item-1"],
   releaseDate: null,
   orderDate: null,
   paymentDate: null,
@@ -435,6 +435,7 @@ const SCREENS: readonly {
     ui: () => (
       <OrderKanban
         orders={[kanbanOrder]}
+        {...uncutColumns([kanbanOrder])}
         ordersUpdatedAt={0}
         isLoading={false}
         currency="JPY"

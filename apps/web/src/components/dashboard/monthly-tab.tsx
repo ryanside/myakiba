@@ -49,6 +49,7 @@ export function MonthlyTab({
     shopBreakdown,
     costBreakdown,
     orders,
+    columnTotals,
   } = data ?? {
     itemCount: 0,
     orderCount: 0,
@@ -58,6 +59,7 @@ export function MonthlyTab({
     shopBreakdown: [],
     costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
     orders: [],
+    columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
   };
   const { start, end } = getDateOnlyMonthBounds(year, month);
   const releasing = { releaseDateStart: start, releaseDateEnd: end };
@@ -112,6 +114,12 @@ export function MonthlyTab({
       </div>
       <OrderKanban
         orders={orders}
+        columnTotals={columnTotals}
+        ordersPages={{
+          Ordered: { status: ["Ordered"], ...releasing },
+          Shipped: { status: ["Shipped"], ...releasing },
+          Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
+        }}
         ordersUpdatedAt={dataUpdatedAt}
         isLoading={isLoading}
         currency={currency}

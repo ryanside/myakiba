@@ -3254,7 +3254,9 @@
       "fix": "c083f8ad",
       "bug": "the overview board recomputed the UTC server window in browser local time and described only some matching dates",
       "test": "apps/web/src/components/dashboard/overview-tab.test.tsx",
-      "fixed": ["the overview board describes its scope without browser date math"]
+      "fixed": ["the overview board describes its scope without browser date math"],
+      "testAt": "c083f8ad",
+      "reason": "Pinned at its fix because the board's scope text changed when it began to show every active Order."
     },
     {
       "fix": "2c83af1a",
@@ -7279,6 +7281,17 @@
       "bug": "Offline, Cmd+K said No results found for an Item that exists, because a read that waits for the network is neither loading nor failed.",
       "test": "apps/web/src/components/command/app-command.test.tsx",
       "fixed": ["a search made offline says it could not run, and runs once back online"]
+    },
+    {
+      "fix": "d4314df114ec4b621536e6f3462daceb65115327",
+      "bug": "The Dashboard's Overview board left out an Ordered or Shipped Order with no date near today, and its one cut of 75 kept the oldest dates, so Owned Orders pushed active ones off.",
+      "test": "apps/server/src/routers/dashboard/board.test.ts",
+      "fixed": [
+        "the Overview board > shows an active Order with no dates or with dates outside the window, and an Owned Order only inside it",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
+      ]
     }
   ],
   "lint": [

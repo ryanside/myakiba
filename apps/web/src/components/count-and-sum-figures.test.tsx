@@ -33,6 +33,7 @@ const dashboard = {
   collectionStats: { totalItems: 2, totalSpent: 3000 },
   categoriesOwned: [{ name: "Prepainted", count: 2, totalValue: 3000 }],
   orders: [],
+  columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
   ordersSummary: {
     totalActiveOrderCount: 1,
     totalShippingAllTime: 300,
