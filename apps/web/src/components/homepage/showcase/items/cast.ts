@@ -1,0 +1,114 @@
+import { breathe } from "../gl/breathe";
+import type { Picture } from "../gl/renderer";
+import type { Solid } from "../gl/solids";
+import { Group } from "../gl/group";
+import { Mesh } from "../gl/mesh";
+import type { Finish, Painter } from "../toon";
+import modelsUrl from "./cast.bin?url";
+import sheetUrl from "./cast.avif";
+import { bodiesOf } from "./unpack";
+import type { Body } from "./unpack";
+
+type Sculpt = { readonly geometry: Solid; readonly parts: readonly string[] };
+
+export type Cast = {
+  readonly figure: Sculpt;
+  readonly plush: Sculpt;
+  readonly mecha: Sculpt;
+  readonly sheet: Picture;
+};
+
+function sculptOf({ positions, normals, uvs, indices, groups }: Body): Sculpt {
+  return {
+    geometry: {
+      spots: positions,
+      slants: normals,
+      places: uvs,
+      corners: indices,
+      runs: groups.map(({ start, count }) => [start, count] as const),
+    },
+    parts: groups.map(({ name }) => name),
+  };
+}
+
+async function calmly(work: Generator<undefined, Body>): Promise<Sculpt> {
+  for (;;) {
+    await breathe();
+    const step = work.next();
+    if (step.done === true) return sculptOf(step.value);
+  }
+}
+
+async function fetchModels(): Promise<Uint8Array> {
+  const answer = await fetch(modelsUrl);
+  return new Uint8Array(await answer.arrayBuffer());
+}
+
+async function fetchSheet(): Promise<Picture> {
+  const answer = await fetch(sheetUrl, { priority: "low" });
+  // From the file's bytes the browser reads the colours beside the page's work, not in the first picture.
+  const source = await createImageBitmap(
+    new Blob([await answer.arrayBuffer()], { type: "image/avif" }),
+    {
+      premultiplyAlpha: "none",
+      colorSpaceConversion: "none",
+    },
+  );
+  return { source, flip: false };
+}
+
+async function retryOnce<T>(ask: () => Promise<T>): Promise<T> {
+  try {
+    return await ask();
+  } catch {
+    return ask();
+  }
+}
+
+async function fetchCast(): Promise<Cast> {
+  const [file, sheet] = await Promise.all([retryOnce(fetchModels), retryOnce(fetchSheet)]);
+  const read = bodiesOf(file);
+  const figure = await calmly(read());
+  const plush = await calmly(read());
+  return { figure, plush, mecha: await calmly(read()), sheet };
+}
+
+let cast: Promise<Cast> | undefined;
+
+export function loadCast(): Promise<Cast> {
+  cast ??= fetchCast();
+  return cast;
+}
+
+const SHADE = {
+  skin: "#f3b7ab",
+  hair: "#dc8bd0",
+  cloth: "#bdb4e6",
+} as const;
+
+function finishOf(name: string): Finish {
+  if (/^(face|head|hand|skin|ear)/.test(name))
+    return { shade: SHADE.skin, flat: name === "face" || name === "head" };
+  if (/^(back|side|fringe|tail|nape)/.test(name)) return { shade: SHADE.hair };
+  return { shade: SHADE.cloth, gloss: name.startsWith("shoe") ? 0.985 : undefined };
+}
+
+const PORTRAIT = { left: 1116 / 1312, top: 548 / 824, wide: 192 / 1312, tall: 192 / 824 };
+
+export function artOf(geometry: Solid): Solid {
+  const places = geometry.places.map((place, i) =>
+    i % 2 === 0
+      ? PORTRAIT.left + place * PORTRAIT.wide
+      : PORTRAIT.top + (1 - place) * PORTRAIT.tall,
+  );
+  return { ...geometry, places };
+}
+
+export function sculpted(paint: Painter, sculpt: Sculpt, sheet: Picture): Group {
+  const group = new Group();
+  const materials = sculpt.parts.map((name) =>
+    paint.material("#ffffff", { ...finishOf(name), map: sheet, cut: true, bothSides: true }),
+  );
+  group.add(new Mesh(sculpt.geometry, ...materials));
+  return group;
+}

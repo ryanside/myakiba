@@ -6,12 +6,8 @@ import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability, ExtensionListing } from "@/lib/extension-availability";
 import { useExtensionStatus } from "@/lib/extension-gate";
 import type { ExtensionStore } from "@/lib/extension-listings";
+import { EXTENSION_UPDATE_FAQ_ID, STORE_NAMES } from "@/lib/extension-names";
 import { cn } from "@/lib/utils";
-
-export const STORE_NAMES = {
-  chromeWebStore: "the Chrome Web Store",
-  firefoxAddons: "Firefox Add-ons",
-} as const satisfies Record<ExtensionStore, string>;
 
 const STORE_BROWSERS = {
   chromeWebStore: "Chrome, Edge or another Chromium browser",
@@ -23,10 +19,6 @@ export type ExtensionNoticeCopy = {
   readonly body: string;
   readonly link: { readonly label: string; readonly href: string } | null;
 };
-
-export const EXTENSION_FAQ_ID = "faq-extension";
-
-export const EXTENSION_UPDATE_FAQ_ID = "faq-extension-update";
 
 export const UPDATE_LINK = {
   label: "How to update it",

@@ -52,7 +52,7 @@
 
 .mk-order-cascade .mk-order-cascade-row {
   display: grid;
-  grid-template-columns: 28px 28px 228px 136px 72px 112px 132px 56px 72px;
+  grid-template-columns: 28px 28px 206px 128px 62px 116px 96px 110px 50px 40px;
   align-items: center;
   height: 52px;
   white-space: nowrap;
@@ -313,7 +313,7 @@
 
 .mk-order-cascade .mk-order-cascade-sub-row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 95px 132px 56px 56px;
+  grid-template-columns: 32px minmax(0, 1fr) 95px 110px 50px 24px;
   align-items: center;
   padding: 6px 0;
   white-space: nowrap;

@@ -1,0 +1,143 @@
+import { addMonths, format } from "date-fns";
+import { useMemo } from "react";
+import { Stage } from "@/components/stageshow/kit";
+import type { Act } from "@/components/stageshow/kit";
+import { cn } from "@/lib/utils";
+import { getCategoryColor } from "@/lib/category-colors";
+import type { DemoProps } from "../demo-props";
+import {
+  MIKU_BIRTHDAY,
+  MIKU_BLUE_ARCHIVE,
+  MIKU_MANEKI,
+  MIKU_ORANGE,
+  MIKU_WEDDING,
+  TETO,
+  priceOf,
+} from "../items";
+import type { DemoItem } from "../items";
+import "./wishlist.css";
+
+const FILTERS = ["All", "Upcoming", "Released"] as const;
+type Filter = (typeof FILTERS)[number];
+
+type S = { readonly filter: Filter };
+
+type Item = DemoItem & {
+  readonly months: number;
+};
+
+const ITEMS: readonly Item[] = [
+  { ...MIKU_BIRTHDAY, months: 3 },
+  { ...MIKU_MANEKI, months: -4 },
+  { ...MIKU_BLUE_ARCHIVE, months: 7 },
+  { ...TETO, months: -2 },
+  { ...MIKU_WEDDING, months: 9 },
+  { ...MIKU_ORANGE, months: -7 },
+];
+
+const COUNT = { All: 24, Upcoming: 15, Released: 9 } as const satisfies Record<Filter, number>;
+
+const SHOWN = {
+  All: ITEMS,
+  Upcoming: ITEMS.filter(({ months }) => months > 0),
+  Released: ITEMS.filter(({ months }) => months < 0),
+} as const satisfies Record<Filter, readonly Item[]>;
+
+const REST = { x: 356, y: 68 };
+const initial: S = { filter: "All" };
+
+async function script(a: Act<S>): Promise<void> {
+  await a.wait(1400);
+  for (const filter of ["Upcoming", "Released", "All"] as const) {
+    a.mark(filter);
+    await a.moveCursor({ at: `filter-${filter}`, x: 0.6, y: 0.62 }, { duration: 650 });
+    await a.wait(140);
+    await a.click();
+    a.put({ filter });
+    await a.wait(filter === "All" ? 500 : 2200);
+  }
+  await a.moveCursor(REST, { duration: 650 });
+  await a.wait(1200);
+}
+
+function Card({ item, now }: { readonly item: Item; readonly now: Date }) {
+  const release = format(addMonths(now, item.months), "MMM yyyy");
+  return (
+    <div className="flex min-w-0 animate-data-in flex-col">
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--image-edge)">
+        <img
+          src={item.src}
+          alt=""
+          draggable={false}
+          className="size-full object-cover object-[50%_30%]"
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5 px-1.5 pt-3 pb-1.5">
+        <span
+          className="text-xs leading-4 font-medium"
+          style={{ color: getCategoryColor(item.category) }}
+        >
+          {item.category}
+        </span>
+        <span className="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-pretty">
+          {item.title}
+        </span>
+        <span className="flex min-w-0 flex-col gap-1 pt-2">
+          <span className="text-sm leading-5 font-medium tabular-nums">{priceOf(item)}</span>
+          <span className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
+            {item.months > 0 ? "Releases" : "Released"} {release}
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function WishlistDemo({ theme }: DemoProps) {
+  const now = useMemo(() => new Date(), []);
+  return (
+    <Stage<S>
+      width={416}
+      height={465}
+      theme={theme}
+      play="loop"
+      initial={initial}
+      poster={initial}
+      script={script}
+      cursor={{ at: REST }}
+      className="look-myakiba mk-wishlist"
+    >
+      {({ filter }) => (
+        <div className="ss-window mk-wishlist-panel" data-crop>
+          <div className="mk-wishlist-page text-foreground">
+            <div className="flex items-baseline gap-3">
+              <span className="text-xl font-medium tracking-tight">Wishlist</span>
+              <span className="text-base text-muted-foreground tabular-nums">
+                {COUNT[filter]} Items
+              </span>
+            </div>
+            <div className="mt-2 flex w-fit items-center gap-0.5 rounded-full bg-muted p-0.5">
+              {FILTERS.map((name) => (
+                <span
+                  key={name}
+                  data-target={`filter-${name}`}
+                  className={cn(
+                    "inline-flex h-7 items-center rounded-full px-3 text-sm font-medium text-muted-foreground",
+                    name === filter && "bg-background text-foreground shadow-xs dark:bg-input",
+                  )}
+                >
+                  {name}
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-8">
+              {SHOWN[filter].map((item) => (
+                <Card key={`${filter}-${item.title}`} item={item} now={now} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </Stage>
+  );
+}

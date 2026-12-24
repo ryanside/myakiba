@@ -20,25 +20,25 @@ import {
   Settings01Icon,
   StarIcon,
 } from "@hugeicons/core-free-icons";
-import { Bar, Collapse, Stage, Window } from "@/components/stageshow/kit";
+import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
 import "./command-menu.css";
 
-// From the dashboard, Cmd+K opens the command menu and "spring" is typed.
+// From the dashboard, Cmd+K opens the command menu and "miku" is typed.
 // Navigate narrows on every key and drops away, Orders and Items search while
-// the query settles, then "Spring preorders" lands under Orders and one item
+// the query settles, then "Miku preorders" lands under Orders and one item
 // under Items. As in the app, the highlight stays on "View all orders" when
 // the results arrive, so Up moves it to the order and Enter opens the order's
 // page. The pointer clicks Back, the cause of the reset. On the empty query
 // the Actions group's "Add items" sits under Navigate, below the list's fold;
-// no word of "spring" starts its title or keywords, so it drops on the first
+// no word of "miku" starts its title or keywords, so it drops on the first
 // key and never shows with the results.
 //
 // Real strings: the placeholder, the query, the group headings, the Navigate
-// rows the typing filters, the results, and the order page's header. The
-// dashboard behind and the order's summary are filler.
+// rows the typing filters, the results, and the order page.
 
 type View = "dashboard" | "order";
 
@@ -51,7 +51,7 @@ type S = {
 };
 
 const initial: S = { open: false, query: "", searched: false, up: false, view: "dashboard" };
-const poster: S = { open: true, query: "spring", searched: true, up: true, view: "dashboard" };
+const poster: S = { open: true, query: "miku", searched: true, up: true, view: "dashboard" };
 
 const cls = (name: string) => `mk-command-menu-${name}`;
 
@@ -85,7 +85,7 @@ const NAV: readonly NavItem[] = [
 
 // The Actions group's one row (app-command.tsx): it shows while its title or
 // a keyword matches, so it stands under Navigate on the empty query and drops
-// with the first key of "spring".
+// with the first key of "miku".
 const ADD_ITEMS: NavItem = {
   title: "Add items",
   icon: Add01Icon,
@@ -103,19 +103,15 @@ const ADD_ITEMS: NavItem = {
 };
 
 const ORDER = {
-  title: "Spring preorders",
+  title: "Miku preorders",
   id: "m8k2v7qzc3w1h9t4p6b0r5nj",
-  shop: "Kumo Hobby",
+  shop: "AmiAmi",
   shipping: "EMS",
   items: "3 items",
-  images: ["/example-item2.webp", "/example-item3.webp", "/example-item4.webp"],
+  images: [MIKU_V3.src, MIKU_SHAOHUA.src, MIKU_BIRTHDAY.src],
 } as const;
 
-const ITEM = {
-  title: "Hanami Spring Ver. 1/7 Scale",
-  category: "Prepainted",
-  image: "/example-item4.webp",
-} as const;
+const ITEM = MIKU_SHAOHUA;
 
 const TERM_SEPARATOR = /[^a-z0-9]+/i;
 
@@ -162,12 +158,12 @@ async function script(a: Act<S>) {
   await a.set({ open: true });
   await a.wait(800);
   a.mark("type");
-  await a.type("query", "spring", { interval: 130 });
+  await a.type("query", "miku", { interval: 100 });
   // The search waits out its 200ms debounce, then the results come back
-  await a.wait(420);
+  await a.wait(240);
   a.mark("results");
   await a.set({ searched: true });
-  await a.wait(1200);
+  await a.wait(1800);
   a.mark("up");
   await a.key("up");
   await a.set({ up: true });
@@ -217,52 +213,58 @@ function AppHeader({ compact }: { readonly compact: boolean }) {
 
 const DAYS = Array.from({ length: 21 }, (_, i) => i);
 const RELEASES = new Map([
-  [4, "/example-item5.webp"],
-  [9, "/example-item6.webp"],
-  [16, "/example-item7.webp"],
+  [4, KURISU.src],
+  [9, MADOKA.src],
+  [16, SAYA.src],
 ]);
 const CHART = [44, 62, 38, 70, 52, 86, 58, 48] as const;
+
+const KPIS = [
+  ["Total Items", "237"],
+  ["Total Spent", "$22,728.27"],
+  ["Active Orders", "28"],
+  ["Unpaid Costs", "$2,556.70"],
+] as const;
 const BREAKDOWN = [
-  [78, 44],
-  [64, 40],
-  [86, 36],
-  [56, 42],
+  ["Prepainted", "$17,204.80"],
+  ["Plushes", "$2,310.42"],
+  ["Books", "$1,846.55"],
+  ["Accessories", "$1,366.50"],
 ] as const;
 
-function Dashboard({ compact }: { readonly compact: boolean }) {
+function Dashboard() {
+  const month = new Date().toLocaleDateString("en-US", { month: "long" });
   return (
     <div className={cls("dashboard")}>
       <div className={cls("title-row")}>
-        <Bar w={compact ? 132 : 112} h={10} tone={4} r={3} />
+        <span className={cls("title")}>Dashboard</span>
         <span className={cls("tabs")}>
           <span className={cls("tab")} data-active>
-            <Bar w={46} h={5} tone={4} />
+            Overview
           </span>
-          <span className={cls("tab")}>
-            <Bar w={44} h={5} tone={2} />
-          </span>
+          <span className={cls("tab")}>Monthly</span>
         </span>
       </div>
       <div className={cls("kpis")}>
-        {[52, 60, 66, 58].map((w) => (
-          <span key={w} className={cls("kpi")}>
-            <Bar w={w} h={5} tone={2} />
-            <Bar w={w + 18} h={12} tone={4} r={3} />
+        {KPIS.map(([label, value]) => (
+          <span key={label} className={cls("kpi")}>
+            <span className={cls("line-label")}>{label}</span>
+            <span className={cls("kpi-value")}>{value}</span>
           </span>
         ))}
       </div>
       <div className={cls("panels")}>
         <section className={cls("panel")}>
-          <Bar w={92} h={7} tone={3} />
+          <span className={cls("panel-title")}>237 items across 4 categories</span>
           {BREAKDOWN.map(([label, value]) => (
             <span key={label} className={cls("line")}>
-              <Bar w={label} h={5} tone={2} />
-              <Bar w={value} h={5} tone={3} />
+              <span className={cls("line-label")}>{label}</span>
+              <span>{value}</span>
             </span>
           ))}
         </section>
         <section className={cls("panel")}>
-          <Bar w={84} h={7} tone={3} />
+          <span className={cls("panel-title")}>3 orders releasing in {month}</span>
           <span className={cls("chart")}>
             {CHART.map((h, i) => (
               <span key={`${h}-${String(i)}`} className={cls("column")} style={{ height: h }} />
@@ -270,7 +272,7 @@ function Dashboard({ compact }: { readonly compact: boolean }) {
           </span>
         </section>
         <section className={cls("panel")}>
-          <Bar w={104} h={7} tone={3} />
+          <span className={cls("panel-title")}>{month}</span>
           <span className={cls("calendar")}>
             {DAYS.map((day) => {
               const image = RELEASES.get(day);
@@ -304,15 +306,15 @@ function Thumbs({
 }
 
 const COSTS = [
-  [40, 64],
-  [56, 48],
-  [36, 44],
+  ["Items", "$692.99"],
+  ["Shipping", "$38.50"],
+  ["Total", "$731.49"],
 ] as const;
 
 const STEPS = [
-  { key: "ordered", state: "current", w: 46 },
-  { key: "shipped", state: "todo", w: 50 },
-  { key: "owned", state: "todo", w: 42 },
+  { title: "Ordered", state: "current" },
+  { title: "Shipped", state: "todo" },
+  { title: "Owned", state: "todo" },
 ] as const;
 
 function OrderPage({ compact }: { readonly compact: boolean }) {
@@ -357,23 +359,23 @@ function OrderPage({ compact }: { readonly compact: boolean }) {
       </div>
       <div className={cls("summary")}>
         <section className={cls("section")}>
-          <Bar w={68} h={7} tone={3} />
+          <span className={cls("section-title")}>Progress</span>
           <span className={cls("timeline")}>
             {STEPS.map((step) => (
-              <span key={step.key} className={cls("step")} data-state={step.state}>
+              <span key={step.title} className={cls("step")} data-state={step.state}>
                 <span className={cls("step-mark")} />
-                <Bar w={step.w} h={5} tone={step.state === "todo" ? 2 : 3} />
+                {step.title}
               </span>
             ))}
           </span>
         </section>
         {compact ? null : (
           <section className={`${cls("section")} ${cls("costs")}`}>
-            <Bar w={104} h={7} tone={3} />
+            <span className={cls("section-title")}>Cost breakdown</span>
             {COSTS.map(([label, value]) => (
               <span key={label} className={cls("line")}>
-                <Bar w={label} h={5} tone={2} />
-                <Bar w={value} h={5} tone={3} />
+                <span className={cls("line-label")}>{label}</span>
+                <span>{value}</span>
               </span>
             ))}
           </section>
@@ -547,7 +549,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
               <CommandRow
                 value="item"
                 selected={selected}
-                lead={<img className={cls("thumb")} src={ITEM.image} alt="" draggable={false} />}
+                lead={<img className={cls("thumb")} src={ITEM.src} alt="" draggable={false} />}
                 title={ITEM.title}
                 subtitle={ITEM.category}
               />
@@ -596,7 +598,7 @@ export function CommandMenuDemo({ theme }: DemoProps) {
                 <AppHeader compact={compact} />
                 <div className={cls("pages")}>
                   <div className={cls("page")} data-show={s.view === "dashboard" || undefined}>
-                    <Dashboard compact={compact} />
+                    <Dashboard />
                   </div>
                   <div className={cls("page")} data-show={s.view === "order" || undefined}>
                     <OrderPage compact={compact} />

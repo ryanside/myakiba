@@ -32,7 +32,7 @@ export function Panel({
           action ? "py-1" : "py-2",
         )}
       >
-        <h2 className="text-base font-medium">{title}</h2>
+        <div className="text-base font-medium">{title}</div>
         {action}
       </header>
       <div className={cn("relative grow overflow-hidden rounded-2xl p-3", panelClassName)}>

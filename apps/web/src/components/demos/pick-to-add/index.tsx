@@ -25,6 +25,7 @@ import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, ExternalIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO, priceOf } from "../items";
 import "./pick-to-add.css";
 
 // One figure from someone else's catalog into the collection, in one browser.
@@ -51,7 +52,7 @@ import "./pick-to-add.css";
 //
 // Real strings: the figure's title, the toggle, the note, the page title and
 // its count, the sentence and its choices, the row, the commit and the toast.
-// The other site's chrome and specs are bars.
+// The other site's menu, actions, field names and item number are its own.
 
 type Page = "mfc" | "add" | "collection";
 type Pick = "idle" | "busy" | "picked";
@@ -95,9 +96,9 @@ const poster: S = {
 
 const cls = (name: string) => `mk-pick-to-add-${name}`;
 
-const FIGURE = "/example-item4.webp";
-const TITLE = "Suiren: Plum Moon Ver. 1/7";
-const MFC_ID = "1784203";
+const FIGURE = MIKU_SHAOHUA.src;
+const TITLE = "Vocaloid - Hatsune Miku - 1/7 - Shaohua (Myethos)";
+const MFC_ID = "998271";
 const MFC_URL = `myfigurecollection.net/item/${MFC_ID}`;
 const ADD_URL = "myakiba.app/add?from=mfc";
 const COLLECTION_URL =
@@ -182,15 +183,17 @@ function Icon({
 }
 
 /* ---------------------------------------------------------------------------
-   The other site: a neutral catalog page, its chrome in bars
+   The other site: a neutral catalog page in its own words
 --------------------------------------------------------------------------- */
 
-const NEIGHBORS = [44, 52, 38];
+const SITE_NAV = ["Databases", "Pictures", "Community"] as const;
+const NEIGHBORS = ["¥ Buy", "Add to my collection"] as const;
 const SPECS = [
-  [58, 132],
-  [72, 104],
-  [50, 156],
-  [64, 92],
+  ["Category", "Prepainted"],
+  ["Character", "Hatsune Miku"],
+  ["Company", "Myethos"],
+  ["Artist", "ASK"],
+  ["Releases", "2021 as Standard (Japan)"],
 ] as const;
 
 function PickToggle({ pick }: { readonly pick: Pick }) {
@@ -218,17 +221,15 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
   return (
     <div className={cls("page")} data-show={s.page === "mfc" || undefined}>
       <div className={cls("site-head")}>
-        <Bar w={compact ? 52 : 64} h={8} r={4} tone={3} />
+        <span className={cls("site-name")}>MyFigureCollection</span>
         {compact ? null : (
           <span className={cls("site-nav")}>
-            <Bar w={44} h={6} r={3} tone={2} />
-            <Bar w={56} h={6} r={3} tone={2} />
-            <Bar w={40} h={6} r={3} tone={2} />
+            {SITE_NAV.map((name) => (
+              <span key={name}>{name}</span>
+            ))}
           </span>
         )}
-        <span className={cls("site-search")}>
-          <Bar w={compact ? 40 : 96} h={6} r={3} tone={2} />
-        </span>
+        <span className={cls("site-search")}>Search</span>
       </div>
       <div className={cls("item")}>
         <span className={cls("item-image")}>
@@ -236,26 +237,18 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
         </span>
         <div className={cls("item-main")}>
           <span className={cls("crumbs")}>
-            <Bar w={36} h={6} r={3} tone={2} />
-            <Bar w={52} h={6} r={3} tone={2} />
+            {compact ? null : "Databases › "}Item #{MFC_ID}
           </span>
           <span className={cls("item-title")}>{TITLE}</span>
-          <span className={cls("maker")}>
-            <Bar w={compact ? 72 : 112} h={7} r={3.5} tone={2} />
-          </span>
-          {compact ? null : (
-            <>
-              <Actions s={s} compact={false} />
-              <span className={cls("specs")}>
-                {SPECS.map(([label, value]) => (
-                  <span key={label} className={cls("spec")}>
-                    <Bar w={label} h={6} r={3} tone={2} />
-                    <Bar w={value} h={6} r={3} tone={3} />
-                  </span>
-                ))}
+          {compact ? null : <Actions s={s} compact={false} />}
+          <span className={cls("specs")}>
+            {SPECS.slice(0, compact ? 4 : 5).map(([label, value]) => (
+              <span key={label} className={cls("spec")}>
+                <span className={cls("spec-label")}>{label}</span>
+                {value}
               </span>
-            </>
-          )}
+            ))}
+          </span>
         </div>
         {compact ? null : <Related />}
       </div>
@@ -272,25 +265,20 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
   );
 }
 
-// The site's own column of related items: other figures, their words as bars
-const RELATED = [
-  { n: 6, title: 96, meta: 58 },
-  { n: 3, title: 74, meta: 66 },
-  { n: 7, title: 88, meta: 48 },
-] as const;
+const RELATED = [MADOKA, MIKU_V3, TETO] as const;
 
 function Related() {
   return (
     <div className={cls("related")}>
-      <Bar w={72} h={7} r={3.5} tone={3} />
+      <span className={cls("related-head")}>Related Items</span>
       {RELATED.map((r) => (
-        <span key={r.n} className={cls("related-row")}>
+        <span key={r.src} className={cls("related-row")}>
           <span className={cls("related-thumb")}>
-            <img src={`/example-item${r.n}.webp`} alt="" draggable={false} />
+            <img src={r.src} alt="" draggable={false} />
           </span>
           <span className={cls("related-text")}>
-            <Bar w={r.title} h={6} r={3} tone={3} />
-            <Bar w={r.meta} h={6} r={3} tone={2} />
+            <span>{r.title}</span>
+            <span className={cls("spec-label")}>{r.category}</span>
           </span>
         </span>
       ))}
@@ -301,9 +289,9 @@ function Related() {
 function Actions({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   return (
     <span className={cls("actions")}>
-      {NEIGHBORS.slice(0, compact ? 1 : 3).map((w) => (
-        <span key={w} className={cls("action")}>
-          <Bar w={w} h={6} r={3} tone={3} />
+      {NEIGHBORS.slice(0, compact ? 1 : 2).map((label) => (
+        <span key={label} className={cls("action")}>
+          {label}
         </span>
       ))}
       <PickToggle pick={s.pick} />
@@ -497,7 +485,7 @@ function ItemRow({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       {compact ? null : (
         <>
           <span className={cls("cell")} data-on={saved || undefined}>
-            $214.99
+            {priceOf(MIKU_SHAOHUA)}
           </span>
           <span className={cls("cell")} data-on={saved || undefined}>
             1
@@ -559,12 +547,10 @@ function Table({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       <div className={cls("foot")}>
         <span className={cls("foot-mfc")}>
           <Icon icon={Search01Icon} size={14} stroke={2} />
-          <Bar w={compact ? 64 : 132} h={6} r={3} tone={3} />
+          {compact ? "MyFigureCollection" : "Search MyFigureCollection"}
           <Icon icon={ExternalIcon} size={14} stroke={2} />
         </span>
-        <span className={cls("foot-search")}>
-          <Bar w={compact ? 40 : 88} h={6} r={3} tone={2} />
-        </span>
+        <span className={cls("foot-search")}>{compact ? "myakiba" : "Search myakiba"}</span>
       </div>
     </div>
   );
@@ -644,11 +630,11 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
         <div className={cls("toolbar")}>
           <span className={cls("tool")} data-field>
             <Icon icon={SearchIcon} />
-            <Bar w={compact ? 48 : 96} h={6} r={3} tone={2} />
+            Search
           </span>
           <span className={cls("tool")}>
             <Icon icon={FilterIcon} />
-            {compact ? null : <Bar w={40} h={6} r={3} tone={3} />}
+            {compact ? null : <span className={cls("tool-name")}>Filters</span>}
           </span>
           {compact ? null : (
             <span className={cls("views")}>
@@ -702,7 +688,7 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
                   1
                 </span>
                 <span className={cls("cell")} data-on>
-                  $214.99
+                  {priceOf(MIKU_SHAOHUA)}
                 </span>
               </>
             )}
