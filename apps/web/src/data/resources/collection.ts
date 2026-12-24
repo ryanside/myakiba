@@ -75,7 +75,7 @@ export const COLLECTION_MOVES = "collection-moves";
 
 export const moveCollectionItemsCommand = manualOrderCommand({
   queue: COLLECTION_MOVES,
-  family: "collection",
+  families: ["collection"],
   lists: () => [COLLECTION_IDS_KEY],
   arranged: () => collection.ids.key({}),
   persist: moveCollectionItems,

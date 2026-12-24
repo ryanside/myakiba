@@ -17,6 +17,7 @@ import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-re
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type {
+  BoardMove,
   CascadeOptions,
   NewOrder,
   OrderEdit,
@@ -297,6 +298,80 @@ async function removeItems(
         .where(and(selected, eq(collection.status, "Owned"))),
     ],
   });
+}
+
+async function lockAndPlaceOrders(
+  tx: Tx,
+  userId: string,
+  move: PositionOrderInput,
+): Promise<Result<void, SomeOrdersNotFound>> {
+  const rows = await lockInManualOrder(tx, {
+    id: order.id,
+    rank: order.manualRank,
+    createdAt: order.createdAt,
+    where: eq(order.userId, userId),
+  });
+  const plan = planRankMove(rows, move);
+  if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
+
+  await writeRanks(tx, order.manualRank, plan.updates);
+  return Result.ok();
+}
+
+type OrderEditInput = {
+  readonly orderId: string;
+  readonly order: OrderEdit;
+  readonly cascadeOptions: CascadeOptions;
+  readonly today: string;
+};
+
+async function cascadeToMatchingItems(
+  tx: Tx,
+  userId: string,
+  { orderId, order: edit, today }: OrderEditInput,
+  before: Pick<typeof order.$inferSelect, CascadeOptions[number]>,
+  fields: CascadeOptions,
+): Promise<void> {
+  const items = and(eq(collection.userId, userId), eq(collection.orderId, orderId));
+  await tx
+    .select({ id: collection.id })
+    .from(collection)
+    .where(items)
+    .orderBy(asc(collection.id))
+    .for("no key update");
+  for (const field of fields) {
+    const old = before[field];
+    const copied = Object.fromEntries([[field, edit[field]]]);
+    await tx
+      .update(collection)
+      .set({ ...copied, ...reachedDates(collection, copied, today) })
+      .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
+  }
+}
+
+async function editOrder(
+  tx: Tx,
+  userId: string,
+  input: OrderEditInput,
+): Promise<Result<void, OrderNotFound>> {
+  const selected = and(eq(order.userId, userId), eq(order.id, input.orderId));
+  const [before] = await tx.select().from(order).where(selected).for("no key update");
+  if (!before) return Result.err(new OrderNotFound());
+
+  await tx
+    .update(order)
+    .set({
+      ...withOrderReleaseColumns(input.order),
+      ...reachedDates(order, input.order, input.today),
+      updatedAt: new Date(),
+    })
+    .where(selected);
+
+  const changed = [...new Set(input.cascadeOptions)]
+    .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
+    .toSorted(statusLast);
+  if (changed.length > 0) await cascadeToMatchingItems(tx, userId, input, before, changed);
+  return Result.ok();
 }
 
 export const Orders = {
@@ -667,19 +742,9 @@ export const Orders = {
   move: command(
     { action: "orders.move", failure: "Failed to move orders" },
     async (scope, input: PositionOrderInput) => {
-      const userId = scope.viewer.userId;
       scope.log.set({ orders: { movedCount: input.movedIds.length } });
-      const rows = await lockInManualOrder(scope.tx, {
-        id: order.id,
-        rank: order.manualRank,
-        createdAt: order.createdAt,
-        where: eq(order.userId, userId),
-      });
-      const plan = planRankMove(rows, input);
-      if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
-
-      await writeRanks(scope.tx, order.manualRank, plan.updates);
-      return Result.ok("Orders moved" as const);
+      const placed = await lockAndPlaceOrders(scope.tx, scope.viewer.userId, input);
+      return placed.map(() => "Orders moved" as const);
     },
   ),
 
@@ -709,58 +774,42 @@ export const Orders = {
     },
   ),
 
-  /**
-   * Updates the Order, then copies each listed field the edit changed to the items that still
-   * held the Order's old value, so a value set on one item stays. It locks the Order, then its
-   * items in id order, as Orders.fill does.
-   */
   update: command(
     { action: "orders.update", failure: "Failed to update order" },
+    async (scope, input: OrderEditInput) => {
+      scope.log.set({ order: { id: input.orderId } });
+      const edited = await editOrder(scope.tx, scope.viewer.userId, input);
+      return edited.map(() => "Order updated successfully" as const);
+    },
+  ),
+
+  moveOnBoard: command(
+    { action: "orders.move_on_board", failure: "Failed to move order" },
     async (
       scope,
-      input: {
-        readonly orderId: string;
-        readonly order: OrderEdit;
-        readonly cascadeOptions: CascadeOptions;
-        readonly today: string;
-      },
+      {
+        orderId,
+        status,
+        today,
+        ...beside
+      }: BoardMove & { readonly orderId: string; readonly today: string },
     ) => {
       const userId = scope.viewer.userId;
-      scope.log.set({ order: { id: input.orderId } });
-      const selected = and(eq(order.userId, userId), eq(order.id, input.orderId));
-      const [before] = await scope.tx.select().from(order).where(selected).for("no key update");
-      if (!before) return Result.err(new OrderNotFound());
-
-      await scope.tx
-        .update(order)
-        .set({
-          ...withOrderReleaseColumns(input.order),
-          ...reachedDates(order, input.order, input.today),
-          updatedAt: new Date(),
-        })
-        .where(selected);
-
-      const changed = [...new Set(input.cascadeOptions)]
-        .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
-        .toSorted(statusLast);
-      if (changed.length === 0) return Result.ok("Order updated successfully" as const);
-
-      const items = and(eq(collection.userId, userId), eq(collection.orderId, input.orderId));
-      await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(items)
-        .orderBy(asc(collection.id))
-        .for("no key update");
-      for (const field of changed) {
-        const old = before[field];
-        const copied = Object.fromEntries([[field, input.order[field]]]);
-        await scope.tx
-          .update(collection)
-          .set({ ...copied, ...reachedDates(collection, copied, input.today) })
-          .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
-      }
-      return Result.ok("Order updated successfully" as const);
+      scope.log.set({ order: { id: orderId } });
+      return Result.gen(async function* () {
+        yield* Result.await(
+          lockAndPlaceOrders(scope.tx, userId, { movedIds: [orderId], ...beside }),
+        );
+        yield* Result.await(
+          editOrder(scope.tx, userId, {
+            orderId,
+            order: { status },
+            cascadeOptions: ["status"],
+            today,
+          }),
+        );
+        return Result.ok("Order moved" as const);
+      });
     },
   ),
 

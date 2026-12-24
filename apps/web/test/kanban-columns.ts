@@ -8,6 +8,7 @@ export const countByStatus = (orders: readonly Pick<DashboardKanbanOrder, "statu
 
 export function uncutColumns(orders: readonly Pick<DashboardKanbanOrder, "status">[]) {
   return {
+    sort: "date" as const,
     columnTotals: countByStatus(orders),
     ordersPages: { Ordered: {}, Shipped: {}, Owned: {} },
   };

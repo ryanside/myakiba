@@ -1,3 +1,4 @@
+import { positionOrderInputSchema } from "../shared/position-order";
 import * as z from "zod";
 import { ORDER_STATUSES, SHIPPING_METHODS } from "../shared/constants";
 import {
@@ -85,6 +86,13 @@ export const editedOrderSchema = newOrderSchema.extend({
 });
 
 export const cascadeOptionSchema = z.enum(ORDER_CASCADE_OPTIONS);
+/** A drop in another column of the Dashboard board: the new status, and the card it lands beside. */
+export const boardMoveSchema = positionOrderInputSchema.omit({ movedIds: true }).extend({
+  status: z.enum(ORDER_STATUSES),
+  anchorId: z.string().trim().min(1).max(WRITE_LIMITS.id),
+});
+export type BoardMove = z.infer<typeof boardMoveSchema>;
+
 export const cascadeOptionsSchema = z.array(cascadeOptionSchema).max(ORDER_CASCADE_OPTIONS.length);
 
 export type OrderFilters = z.infer<typeof orderFiltersSchema>;

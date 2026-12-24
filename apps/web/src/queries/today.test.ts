@@ -12,8 +12,14 @@ globalThis.fetch = Object.assign(
   { preconnect: realFetch.preconnect },
 );
 
-const { editOrder, fillOrderPaid, fillOrders, updateOrderDate, updateOrderStatus } =
-  await import("./orders");
+const {
+  editOrder,
+  fillOrderPaid,
+  fillOrders,
+  moveOrderOnBoard,
+  updateOrderDate,
+  updateOrderStatus,
+} = await import("./orders");
 const { fillCollectionItems, updateCollectionItem } = await import("./collection");
 
 afterEach(() => {
@@ -50,6 +56,11 @@ const order: EditedOrder = {
 const WRITES = [
   ["an Order edit", () => editOrder(order, ["status"])],
   ["a move on the Dashboard board", () => updateOrderStatus("order-1", "Shipped")],
+  [
+    "a move beside another card",
+    () =>
+      moveOrderOnBoard("order-1", { status: "Shipped", anchorId: "order-2", placement: "after" }),
+  ],
   [
     "a date on a Dashboard card",
     () => updateOrderDate("order-1", { field: "orderDate", date: null }),

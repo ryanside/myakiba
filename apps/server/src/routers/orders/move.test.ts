@@ -44,6 +44,7 @@ beforeEach(async () => {
       id,
       userId,
       title: id,
+      status: "Owned" as const,
       createdAt: day(17 + index),
       updatedAt: day(1),
     })),
@@ -302,6 +303,8 @@ async function holding(table: "order" | "collection", id: string) {
 }
 
 const today = "?today=2026-06-15";
+const dropOnBoard = ([orderId]: readonly [string], ...[anchorId, placement]: Place) =>
+  send("PUT", `/orders/${orderId}/board-move${today}`, { status: "Shipped", anchorId, placement });
 const fillOrders = () =>
   send("PUT", `/orders/fill${today}`, {
     orderIds: ["order-3", "order-2", "order-1"],
@@ -331,6 +334,18 @@ test.each([
     ["collection", "b"],
     fillItems,
     () => moveItems("order-1", ["d"], "a", "after"),
+  ],
+  [
+    "Orders in id order when it is a drop on the board",
+    ["order", "order-2"],
+    fillOrders,
+    () => dropOnBoard(["order-3"], "order-1", "after"),
+  ],
+  [
+    "a dropped Order's items in id order",
+    ["collection", "b"],
+    fillItems,
+    () => dropOnBoard(["order-1"], "order-4", "after"),
   ],
 ] as const)(
   "a move locks %s, so it and a fill at once both finish",
@@ -379,14 +394,19 @@ test("a move of an Order's items waits for an item that is leaving, and gives it
   expect(await itemsOf("order-2")).toEqual(["c", "e"]);
 });
 
-test("two moves made at once both stay", async () => {
+test.each([
+  ["two moves on Orders", move, move],
+  ["two drops on the board", dropOnBoard, dropOnBoard],
+  ["a drop on the board and then a move on Orders", dropOnBoard, move],
+  ["a move on Orders and then a drop on the board", move, dropOnBoard],
+] as const)("%s made at once both stay", async (_, startFirst, startSecond) => {
   const release = await holding("order", "order-2");
-  const first = move(["order-4"], "order-1", "before");
+  const first = startFirst(["order-4"], "order-1", "before");
   await waitForLockWaits(1);
-  const second = move(["order-3"], "order-1", "after");
+  const second = startSecond(["order-3"], "order-1", "after");
   await waitForLockWaits(2);
   await release();
 
-  expect(await Promise.all([first, second])).toEqual([MOVED, MOVED]);
+  expect(await Promise.all([first, second])).toMatchObject([{ status: 200 }, { status: 200 }]);
   expect(await listed()).toEqual(["order-4", "order-1", "order-3", "order-2"]);
 });

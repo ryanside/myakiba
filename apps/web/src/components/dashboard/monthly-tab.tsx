@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 import { CostBreakdown } from "@/components/dashboard/cost-breakdown";
+import { BoardSortToggle } from "@/components/dashboard/board-sort-toggle";
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { ReleaseCalendar } from "@/components/dashboard/release-calendar";
 import { ShopBreakdown } from "@/components/dashboard/shop-breakdown";
@@ -13,7 +14,6 @@ import type { MonthlyData } from "@/queries/dashboard";
 
 interface MonthlyTabProps {
   readonly data: MonthlyData | undefined;
-  readonly dataUpdatedAt: number;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
@@ -26,7 +26,6 @@ interface MonthlyTabProps {
 
 export function MonthlyTab({
   data,
-  dataUpdatedAt,
   isLoading,
   isError,
   error,
@@ -48,6 +47,7 @@ export function MonthlyTab({
     unpaidAmount,
     shopBreakdown,
     costBreakdown,
+    sort,
     orders,
     columnTotals,
   } = data ?? {
@@ -58,6 +58,7 @@ export function MonthlyTab({
     unpaidAmount: 0,
     shopBreakdown: [],
     costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
+    sort: "date" as const,
     orders: [],
     columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
   };
@@ -112,19 +113,24 @@ export function MonthlyTab({
         />
         <ReleaseCalendar currency={currency} month={month} year={year} hideControls />
       </div>
-      <OrderKanban
-        orders={orders}
-        columnTotals={columnTotals}
-        ordersPages={{
-          Ordered: { status: ["Ordered"], ...releasing },
-          Shipped: { status: ["Shipped"], ...releasing },
-          Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
-        }}
-        ordersUpdatedAt={dataUpdatedAt}
-        isLoading={isLoading}
-        currency={currency}
-        dateFormat={dateFormat}
-      />
+      <section className="flex flex-col gap-3">
+        <div className="flex justify-end">
+          <BoardSortToggle />
+        </div>
+        <OrderKanban
+          sort={sort}
+          orders={orders}
+          columnTotals={columnTotals}
+          ordersPages={{
+            Ordered: { status: ["Ordered"], ...releasing },
+            Shipped: { status: ["Shipped"], ...releasing },
+            Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
+          }}
+          isLoading={isLoading}
+          currency={currency}
+          dateFormat={dateFormat}
+        />
+      </section>
     </>
   );
 }

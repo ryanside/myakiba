@@ -95,6 +95,7 @@ const dashboard = {
   unpaidOrderCount: 3,
   unpaidCosts: 3600,
   columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
+  sort: "date",
   monthlyOrders: [],
 } satisfies DashboardResponse;
 
@@ -126,6 +127,7 @@ const monthly = {
   costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
   orders: [],
   columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
+  sort: "date",
 } satisfies MonthlyData;
 
 test("each Dashboard Monthly card of Orders opens the shown month's Orders", async () => {

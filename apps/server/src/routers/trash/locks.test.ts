@@ -154,6 +154,12 @@ const place = (route: string, movedIds: string[]) => () =>
 const arrangeOrders: Request = place("/orders/order", ["order-2"]);
 const arrangeCollection: Request = place("/collection/order", ["c-loose"]);
 const arrangeOrderItems: Request = place("/orders/order-1/items/order", ["c-shipped"]);
+const dropOnBoard: Request = () =>
+  send("PUT", `/orders/order-2/board-move?${today}`, {
+    status: "Owned",
+    anchorId: "order-1",
+    placement: "before",
+  });
 const addToLists: Request = () =>
   send("PUT", "/lists/targets", {
     listIds: ["list-2", "list-1"],
@@ -175,6 +181,7 @@ const races: readonly (readonly [keyof typeof deletedRows, string, Request])[] =
   ["an Order", "a move of Orders in Manual", arrangeOrders],
   ["an Order", "a move of the Collection in Manual", arrangeCollection],
   ["an Order", "a move of its items in Manual", arrangeOrderItems],
+  ["an Order", "a drop beside it on the board", dropOnBoard],
   ["Lists", "a move of Orders in Manual", arrangeOrders],
   ["Lists", "a move of the Collection in Manual", arrangeCollection],
   ["an Order", "a delete of its Lists", deleteLists],

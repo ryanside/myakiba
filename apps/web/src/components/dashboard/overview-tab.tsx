@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { CollectionBreakdown } from "@/components/dashboard/collection-breakdown";
+import { BoardSortToggle } from "@/components/dashboard/board-sort-toggle";
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { OrdersBarChart } from "@/components/dashboard/orders-bar-chart";
 import { ReleaseCalendar } from "@/components/dashboard/release-calendar";
@@ -11,7 +12,6 @@ import type { DashboardResponse } from "@/queries/dashboard";
 
 interface OverviewTabProps {
   readonly data: DashboardResponse | undefined;
-  readonly dataUpdatedAt: number;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
@@ -22,7 +22,6 @@ interface OverviewTabProps {
 
 export function OverviewTab({
   data,
-  dataUpdatedAt,
   isLoading,
   isError,
   error,
@@ -36,6 +35,7 @@ export function OverviewTab({
   const {
     collectionStats,
     categoriesOwned,
+    sort,
     orders,
     columnTotals,
     ordersSummary,
@@ -45,6 +45,7 @@ export function OverviewTab({
   } = data ?? {
     collectionStats: { totalItems: 0, totalSpent: 0 },
     categoriesOwned: [],
+    sort: "date" as const,
     orders: [],
     columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
     ordersSummary: {
@@ -116,8 +117,12 @@ export function OverviewTab({
       </div>
 
       <section className="flex flex-col gap-3">
-        <SectionHeading title="In progress" scope="Active and recently owned" />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <SectionHeading title="In progress" scope="Active and recently owned" />
+          <BoardSortToggle />
+        </div>
         <OrderKanban
+          sort={sort}
           orders={orders}
           columnTotals={columnTotals}
           ordersPages={{
@@ -125,7 +130,6 @@ export function OverviewTab({
             Shipped: { status: ["Shipped"] },
             Owned: { status: ["Owned"] },
           }}
-          ordersUpdatedAt={dataUpdatedAt}
           isLoading={isLoading}
           currency={currency}
           dateFormat={dateFormat}

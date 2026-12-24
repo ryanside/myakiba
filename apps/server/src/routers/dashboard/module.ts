@@ -4,6 +4,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { item, collection, item_release, order } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
 import { DASHBOARD_CHART_MONTHS_BACK } from "@myakiba/contracts/shared/constants";
+import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import type { Category, OrderStatus } from "@myakiba/contracts/shared/types";
 import { getDateOnlyMonthBounds, toDateOnlyString } from "@myakiba/utils/date-only";
 import { joinedImagesWithRepeatsSql, previewOf } from "@/lib/order-preview";
@@ -83,16 +84,20 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
     .orderBy(desc(count()), asc(item.category)),
 );
 
-function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
-  return prepared(name, (tx) => {
-    const place = sql<number>`ROW_NUMBER() OVER (
-      PARTITION BY ${order.status}
-      ORDER BY
-        CASE WHEN ${order.status} = 'Ordered' THEN ${order.releaseDate} END ASC NULLS LAST,
-        CASE ${order.status} WHEN 'Shipped' THEN ${order.shippingDate} WHEN 'Owned' THEN ${order.collectionDate} END DESC NULLS LAST,
-        ${order.createdAt},
-        ${order.id}
-    )`;
+type BoardQuery = { readonly sort: BoardSort };
+
+const CARD_ORDER = {
+  date: sql`
+    CASE WHEN ${order.status} = 'Ordered' THEN ${order.releaseDate} END ASC NULLS LAST,
+    CASE ${order.status} WHEN 'Shipped' THEN ${order.shippingDate} WHEN 'Owned' THEN ${order.collectionDate} END DESC NULLS LAST,
+    ${order.createdAt},
+    ${order.id}`,
+  manual: sql`${order.manualRank} DESC, ${order.createdAt} DESC, ${order.id} DESC`,
+} satisfies Record<BoardSort, SQL>;
+
+function kanbanOrdersRead(name: string, sort: BoardSort, onBoard: SQL | undefined) {
+  return prepared(`${name}_${sort}`, (tx) => {
+    const place = sql<number>`ROW_NUMBER() OVER (PARTITION BY ${order.status} ORDER BY ${CARD_ORDER[sort]})`;
     const placed = tx.$with("placed").as(
       tx
         .select({ orderId: order.id, status: order.status, place: place.as("place") })
@@ -136,13 +141,20 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
   });
 }
 
+const kanbanOrdersReads = (name: string, onBoard: SQL | undefined) => ({
+  date: kanbanOrdersRead(name, "date", onBoard),
+  manual: kanbanOrdersRead(name, "manual", onBoard),
+});
+
 function boardOf<TCard extends { readonly itemImages: readonly string[] }>(
   rows: readonly {
     readonly card: TCard;
     readonly columnTotals: Readonly<Record<OrderStatus, number>>;
   }[],
+  { sort }: BoardQuery,
 ) {
   return {
+    sort,
     orders: rows.map(({ card }) => ({ ...card, itemImages: previewOf(card.itemImages) })),
     columnTotals: rows[0]?.columnTotals ?? { Ordered: 0, Shipped: 0, Owned: 0 },
   };
@@ -151,7 +163,7 @@ function boardOf<TCard extends { readonly itemImages: readonly string[] }>(
 const inWindow = (day: AnyPgColumn) =>
   and(gte(day, sql.placeholder("startDate")), lte(day, sql.placeholder("endDate")));
 
-const overviewKanbanRead = kanbanOrdersRead(
+const overviewKanbanReads = kanbanOrdersReads(
   "orders_kanban",
   or(
     ne(order.status, "Owned"),
@@ -163,7 +175,7 @@ const overviewKanbanRead = kanbanOrdersRead(
   ),
 );
 
-const monthlyKanbanRead = kanbanOrdersRead(
+const monthlyKanbanReads = kanbanOrdersReads(
   "monthly_orders_kanban",
   or(
     and(ne(order.status, "Owned"), inWindow(order.releaseDate)),
@@ -300,7 +312,7 @@ const monthlyShopBreakdownRead = prepared("monthly_shop_breakdown", (tx) => {
 export const Dashboard = {
   overview: query(
     { action: "get_dashboard", failure: "Failed to get dashboard data" },
-    async (scope) => {
+    async (scope, input: BoardQuery) => {
       const userId = scope.viewer.userId;
       const now = new Date();
       const currentYear = now.getUTCFullYear();
@@ -332,7 +344,7 @@ export const Dashboard = {
 
         scope.read(categoriesOwnedRead, { userId }),
 
-        scope.read(overviewKanbanRead, {
+        scope.read(overviewKanbanReads[input.sort], {
           userId,
           startDate: overviewStartDate,
           endDate: overviewEndDate,
@@ -380,7 +392,7 @@ export const Dashboard = {
       return Result.ok({
         collectionStats,
         categoriesOwned,
-        ...boardOf(kanbanRows),
+        ...boardOf(kanbanRows, input),
         ordersSummary,
         unpaidOrderCount,
         unpaidCosts,
@@ -408,7 +420,7 @@ export const Dashboard = {
 
   monthly: query(
     { action: "get_monthly_dashboard", failure: "Failed to get monthly dashboard data" },
-    async (scope, input: MonthQuery) => {
+    async (scope, input: MonthQuery & BoardQuery) => {
       scope.log.set({ query: { month: input.month, year: input.year } });
       const userId = scope.viewer.userId;
       const { start: startDate, end: endDate } = getDateOnlyMonthBounds(input.year, input.month);
@@ -417,7 +429,7 @@ export const Dashboard = {
       const [monthlySummaryRows, shopBreakdownRows, kanbanRows] = await Promise.all([
         scope.read(monthlySummaryRead, params),
         scope.read(monthlyShopBreakdownRead, params),
-        scope.read(monthlyKanbanRead, params),
+        scope.read(monthlyKanbanReads[input.sort], params),
       ]);
 
       const monthlySummary = monthlySummaryRows[0] ?? {
@@ -443,7 +455,7 @@ export const Dashboard = {
         unpaidAmount: monthlySummary.unpaidAmount,
         shopBreakdown: shopBreakdownRows,
         costBreakdown: { items, shipping, taxes, duties, tariffs, miscFees },
-        ...boardOf(kanbanRows),
+        ...boardOf(kanbanRows, input),
       });
     },
   ),

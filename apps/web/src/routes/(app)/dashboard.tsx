@@ -8,6 +8,7 @@ import * as z from "zod";
 import { MonthlyTab } from "@/components/dashboard/monthly-tab";
 import { OverviewTab } from "@/components/dashboard/overview-tab";
 import { Button } from "@/components/ui/button";
+import { readBoardSort, useBoardSort } from "@/hooks/use-board-sort";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { randomKaomoji } from "@/lib/kaomoji";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,10 +34,11 @@ export const Route = createFileRoute("/(app)/dashboard")({
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => {
       const month = monthOf(new Date());
+      const sort = readBoardSort();
       return [
         deps.tab === "monthly"
-          ? preload(queryClient, dashboard.monthly, month)
-          : preload(queryClient, dashboard.overview),
+          ? preload(queryClient, dashboard.monthly, { ...month, sort })
+          : preload(queryClient, dashboard.overview, { sort }),
         preload(queryClient, calendar.releases, month),
       ];
     }),
@@ -94,10 +96,13 @@ function RouteComponent(): ReactElement {
     });
   }
 
-  const { isPending, isError, data, error, dataUpdatedAt } = useRead(
+  const [sort] = useBoardSort();
+  const { isPending, isError, data, error } = useRead(
     dashboard.overview,
-    undefined,
-    { enabled: activeTab === "overview" },
+    { sort },
+    {
+      enabled: activeTab === "overview",
+    },
   );
 
   const {
@@ -105,10 +110,9 @@ function RouteComponent(): ReactElement {
     isError: monthlyIsError,
     data: monthlyData,
     error: monthlyError,
-    dataUpdatedAt: monthlyDataUpdatedAt,
   } = useRead(
     dashboard.monthly,
-    { month: selectedMonth, year: selectedYear },
+    { month: selectedMonth, year: selectedYear, sort },
     { enabled: activeTab === "monthly" },
   );
 
@@ -167,7 +171,6 @@ function RouteComponent(): ReactElement {
         {activeTab === "overview" && (
           <OverviewTab
             data={data}
-            dataUpdatedAt={dataUpdatedAt}
             isLoading={isPending}
             isError={isError}
             error={error}
@@ -181,7 +184,6 @@ function RouteComponent(): ReactElement {
         {activeTab === "monthly" && (
           <MonthlyTab
             data={monthlyData}
-            dataUpdatedAt={monthlyDataUpdatedAt}
             isLoading={monthlyIsPending}
             isError={monthlyIsError}
             error={monthlyError}

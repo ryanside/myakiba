@@ -328,8 +328,8 @@ export const ORDER_MOVES = "order-moves";
 
 export const moveOrdersCommand = manualOrderCommand({
   queue: ORDER_MOVES,
-  family: "orders",
-  lists: () => [ORDER_IDS_KEY],
+  families: ["orders", "dashboard"],
+  lists: () => [ORDER_IDS_KEY, ["dashboard"]],
   arranged: () => [...ORDER_IDS_KEY, {}],
   persist: moveOrders,
   failureTitle: "Failed to move orders",
@@ -341,7 +341,7 @@ export type OrderItemsMove = PositionOrderInput & { readonly orderId: string };
 
 export const arrangeOrderItemsCommand = manualOrderCommand({
   queue: ORDER_ITEM_MOVES,
-  family: "orders",
+  families: ["orders"],
   lists: ({ orderId }: OrderItemsMove) => [itemPagesKey(orderId), itemIdsKey(orderId)],
   arranged: ({ orderId }) => orders.itemIds.key(orderItemIdsInput(orderId)),
   persist: arrangeOrderItems,

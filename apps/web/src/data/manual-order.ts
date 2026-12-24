@@ -58,14 +58,14 @@ export function manualOrderCommand<
   Move extends PositionOrderInput = PositionOrderInput,
 >({
   queue,
-  family,
+  families,
   lists,
   arranged,
   persist,
   failureTitle,
 }: {
   readonly queue: string;
-  readonly family: F;
+  readonly families: readonly [F, ...F[]];
   readonly lists: (move: Move) => readonly RefetchKey<F>["queryKey"][];
   readonly arranged: (move: Move) => readonly unknown[];
   readonly persist: (move: Move) => Promise<Result<unknown, ApiFailure>>;
@@ -73,7 +73,7 @@ export function manualOrderCommand<
 }) {
   return defineCommand<Move, unknown, ApiFailure, F>({
     queue,
-    invalidates: [family],
+    invalidates: families,
     refetchBy: "caller",
     persist,
     saved: async (queryClient, move) => confirmMove(queryClient, arranged(move), move),

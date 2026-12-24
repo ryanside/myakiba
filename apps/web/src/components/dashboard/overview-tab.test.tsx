@@ -11,7 +11,6 @@ test("the overview board describes its scope without browser date math", () => {
     <QueryClientProvider client={client}>
       <OverviewTab
         data={undefined}
-        dataUpdatedAt={0}
         isLoading
         isError={false}
         error={null}

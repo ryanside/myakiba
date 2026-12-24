@@ -11,9 +11,9 @@ import {
 import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { Result } from "better-result";
-import { useSyncExternalStore } from "react";
 import type { DashboardKanbanOrder, DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import { ApiServerError } from "@/lib/errors/api-server-error";
+import { useSyncExternalStore } from "react";
 import { countByStatus } from "../../../test/kanban-columns";
 import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
 
@@ -64,8 +64,10 @@ const cards = (status: OrderStatus, ids: readonly string[]): DashboardKanbanOrde
   }));
 
 type Board = Pick<DashboardResponse, "orders" | "columnTotals">;
+const sort = "date";
 
 const overviewOf = (board: Board): DashboardResponse => ({
+  sort,
   ...board,
   collectionStats: { totalItems: 0, totalSpent: 0 },
   categoriesOwned: [],
@@ -83,6 +85,7 @@ const overviewOf = (board: Board): DashboardResponse => ({
 });
 
 const monthOf = (board: Board): MonthlyData => ({
+  sort,
   ...board,
   itemCount: 0,
   orderCount: 0,
@@ -104,22 +107,17 @@ const shown = {
 
 async function renderTab(tab: "overview" | "december", first: Board) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
-  let fetched = { board: first, at: 1 };
-  let onFetched = () => {};
-  const useFetched = () =>
-    useSyncExternalStore(
-      (notify) => {
-        onFetched = notify;
-        return () => {};
-      },
-      () => fetched,
-    );
+  const queryKey = ["dashboard"];
+  client.setQueryData(queryKey, first);
   function Tab() {
-    const { board, at } = useFetched();
+    const board = useSyncExternalStore(
+      (notify) => client.getQueryCache().subscribe(notify),
+      () => client.getQueryData<Board>(queryKey) ?? first,
+    );
     return tab === "overview" ? (
-      <OverviewTab data={overviewOf(board)} dataUpdatedAt={at} {...shown} />
+      <OverviewTab data={overviewOf(board)} {...shown} />
     ) : (
-      <MonthlyTab data={monthOf(board)} dataUpdatedAt={at} month={12} year={2026} {...shown} />
+      <MonthlyTab data={monthOf(board)} month={12} year={2026} {...shown} />
     );
   }
   const root = createRootRoute();
@@ -147,8 +145,7 @@ async function renderTab(tab: "overview" | "december", first: Board) {
   return {
     router,
     refetchLands: async (board: Board) => {
-      fetched = { board, at: fetched.at + 1 };
-      act(() => onFetched());
+      await act(async () => client.setQueryData(queryKey, board));
       await frame();
     },
   };

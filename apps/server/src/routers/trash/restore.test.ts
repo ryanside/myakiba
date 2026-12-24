@@ -494,6 +494,12 @@ describe("a restored row is where it was in Manual", () => {
   };
   const orders = () => idsAt("/orders/ids");
   const itemsOf = (orderId: string) => idsAt(`/orders/${orderId}/items/ids`);
+  const orderedCards = async () => {
+    const { body } = await send("GET", "/dashboard?sort=manual");
+    const cards = z.array(z.object({ orderId: z.string(), status: z.string() }));
+    const board = z.object({ orders: cards }).parse(body);
+    return board.orders.flatMap((card) => (card.status === "Ordered" ? [card.orderId] : []));
+  };
   const place = (path: string, movedIds: string[], anchorId: string | null, placement: string) =>
     send("PUT", path, { movedIds, anchorId, placement });
 
@@ -589,6 +595,7 @@ describe("a restored row is where it was in Manual", () => {
       // An update moves the row to another spot in the table, where a read without a full order finds it.
       await db.update(order).set({ notes: "" }).where(eq(order.id, id));
       expect(await orders()).toEqual(shared);
+      expect(await orderedCards()).toEqual(["order-4", "order-3", "order-2"]);
     }
 
     expect(await place("/orders/order", ["order-2"], "order-3", "after")).toMatchObject({

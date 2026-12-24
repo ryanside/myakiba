@@ -671,6 +671,16 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       { status: 404, body: "One or more orders not found" },
     ],
     [
+      "a move of her Order on the Dashboard board",
+      (held) =>
+        call(BOB, "PUT", `/orders/${held.orderId}/board-move?today=2026-06-15`, {
+          status: "Owned",
+          anchorId: held.orderId,
+          placement: "after",
+        }),
+      { status: 404, body: "One or more orders not found" },
+    ],
+    [
       "a move of her Collection Item",
       (held) =>
         call(BOB, "PUT", "/collection/order", {
@@ -820,6 +830,16 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         call(BOB, "PUT", "/orders/fill?today=2026-06-15", {
           orderIds: [bobs.orderId, held.orderId],
           fill: { field: "paid", value: true },
+        }),
+      { status: 404, body: "One or more orders not found" },
+    ],
+    [
+      "a move of his own Order beside hers on the Dashboard board",
+      (held, bobs) =>
+        call(BOB, "PUT", `/orders/${bobs.orderId}/board-move?today=2026-06-15`, {
+          status: "Owned",
+          anchorId: held.orderId,
+          placement: "after",
         }),
       { status: 404, body: "One or more orders not found" },
     ],

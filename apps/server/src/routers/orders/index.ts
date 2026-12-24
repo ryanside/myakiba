@@ -4,6 +4,7 @@ import {
   cascadeOptionsSchema,
   newOrderSchema,
   orderEditSchema,
+  boardMoveSchema,
   orderItemIdsQuerySchema,
   orderItemsQuerySchema,
 } from "@myakiba/contracts/orders/schema";
@@ -70,6 +71,11 @@ const ordersRouter = privateApi("/orders")
       orderIds: idListSchema.optional(),
     }),
   })
+  .put(
+    "/:orderId/board-move",
+    (ctx) => serve(ctx, Orders.moveOnBoard, { ...ctx.params, ...ctx.query, ...ctx.body }),
+    { params: orderIdParamSchema, query: todayQuerySchema, body: boardMoveSchema },
+  )
   .put("/order", (ctx) => serve(ctx, Orders.move, ctx.body), { body: positionOrderInputSchema })
   .put(
     "/:orderId/items/order",
