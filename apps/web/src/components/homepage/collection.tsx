@@ -3,13 +3,17 @@ import { BoothFigure, Section } from "@/components/homepage/kit";
 
 export function Collection() {
   return (
-    <Section id="collection" title="Manage your collection.">
+    <Section
+      id="collection"
+      title="Manage your collection."
+      line="Track prices, shops, orders and dates."
+    >
       <div className="grid gap-y-10">
         <BoothFigure
           item={{
             cube: "Collection",
             demo: "editing",
-            title: "Track prices, shops, orders and dates",
+            title: "Quick and customizable editing experience",
           }}
           boothClassName="max-[613px]:aspect-[358/318]"
         />
