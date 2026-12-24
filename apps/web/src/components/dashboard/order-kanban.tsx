@@ -109,7 +109,8 @@ function inShownOrder(
     const column = inStatus(read, status);
     const byId = new Map(column.map((order) => [order.orderId, order]));
     const kept = inStatus(shown, status).flatMap(({ orderId }) => byId.get(orderId) ?? []);
-    return kept.length === column.length ? kept : column;
+    const hasNoNewCard = kept.length === column.length;
+    return hasNoNewCard ? kept : column;
   });
 }
 

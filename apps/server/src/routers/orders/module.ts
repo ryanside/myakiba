@@ -262,7 +262,7 @@ async function removeItems(
   return detached.length + deleted.length;
 }
 
-async function placeOrders(
+async function lockAndPlaceOrders(
   tx: Tx,
   userId: string,
   move: PositionOrderInput,
@@ -287,6 +287,30 @@ type OrderEditInput = {
   readonly today: string;
 };
 
+async function cascadeToMatchingItems(
+  tx: Tx,
+  userId: string,
+  { orderId, order: edit, today }: OrderEditInput,
+  before: Pick<typeof order.$inferSelect, CascadeOptions[number]>,
+  fields: CascadeOptions,
+): Promise<void> {
+  const items = and(eq(collection.userId, userId), eq(collection.orderId, orderId));
+  await tx
+    .select({ id: collection.id })
+    .from(collection)
+    .where(items)
+    .orderBy(asc(collection.id))
+    .for("no key update");
+  for (const field of fields) {
+    const old = before[field];
+    const copied = Object.fromEntries([[field, edit[field]]]);
+    await tx
+      .update(collection)
+      .set({ ...copied, ...reachedDates(collection, copied, today) })
+      .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
+  }
+}
+
 async function editOrder(
   tx: Tx,
   userId: string,
@@ -308,23 +332,7 @@ async function editOrder(
   const changed = [...new Set(input.cascadeOptions)]
     .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
     .toSorted(statusLast);
-  if (changed.length === 0) return Result.ok();
-
-  const items = and(eq(collection.userId, userId), eq(collection.orderId, input.orderId));
-  await tx
-    .select({ id: collection.id })
-    .from(collection)
-    .where(items)
-    .orderBy(asc(collection.id))
-    .for("no key update");
-  for (const field of changed) {
-    const old = before[field];
-    const copied = Object.fromEntries([[field, input.order[field]]]);
-    await tx
-      .update(collection)
-      .set({ ...copied, ...reachedDates(collection, copied, input.today) })
-      .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
-  }
+  if (changed.length > 0) await cascadeToMatchingItems(tx, userId, input, before, changed);
   return Result.ok();
 }
 
@@ -709,7 +717,7 @@ export const Orders = {
     { action: "orders.move", failure: "Failed to move orders" },
     async (scope, input: PositionOrderInput) => {
       scope.log.set({ orders: { movedCount: input.movedIds.length } });
-      const placed = await placeOrders(scope.tx, scope.viewer.userId, input);
+      const placed = await lockAndPlaceOrders(scope.tx, scope.viewer.userId, input);
       return placed.map(() => "Orders moved" as const);
     },
   ),
@@ -763,7 +771,9 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ order: { id: orderId } });
       return Result.gen(async function* () {
-        yield* Result.await(placeOrders(scope.tx, userId, { movedIds: [orderId], ...beside }));
+        yield* Result.await(
+          lockAndPlaceOrders(scope.tx, userId, { movedIds: [orderId], ...beside }),
+        );
         yield* Result.await(
           editOrder(scope.tx, userId, {
             orderId,
