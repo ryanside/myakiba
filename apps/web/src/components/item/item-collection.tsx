@@ -46,7 +46,20 @@ export function ItemCollection({
 
   return (
     <div className="lg:col-span-2 lg:pl-8 pt-8 pb-8" aria-busy={isPending}>
-      <h2 className="text-xs font-medium text-muted-foreground">Your Collection</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xs font-medium text-muted-foreground">Your Collection</h2>
+        {item && !isPending && !isError && collectionItems.length > 0 ? (
+          <AddLink
+            search={{ item: item.id }}
+            variant="ghost"
+            size="sm"
+            className="-my-1.5 -mr-2 text-muted-foreground"
+            hint="A separate Collection Item, with its own price and dates"
+          >
+            Add another copy
+          </AddLink>
+        ) : null}
+      </div>
 
       <div className="mt-4">
         {isError && <LoadError title="Couldn't load your Collection" error={error} />}

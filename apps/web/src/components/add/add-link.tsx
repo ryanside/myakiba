@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
 import { TOOLBAR_LABEL_CLASS } from "@/components/ui/data-toolbar";
+import { DropdownMenuLinkItem } from "@/components/ui/dropdown-menu";
 import type { AddSearch } from "@/lib/add-search";
+
+type Preset = Omit<AddSearch, "returnTo">;
 
 /**
  * A way to the Add page. Its `search` presets the destination from where the user came, and the
@@ -18,13 +21,15 @@ export function AddLink({
   size = "default",
   className,
   icon = true,
+  hint,
   children,
 }: {
-  readonly search?: Omit<AddSearch, "returnTo">;
-  readonly variant?: "default" | "outline";
+  readonly search?: Preset;
+  readonly variant?: "default" | "outline" | "ghost";
   readonly size?: "default" | "sm";
   readonly className?: string;
   readonly icon?: boolean;
+  readonly hint?: string;
   readonly children?: ReactNode;
 }) {
   const returnTo = useLocation({ select: ({ href }) => href });
@@ -47,5 +52,21 @@ export function AddLink({
       )}
     </Link>
   );
-  return children === undefined ? <ControlTooltip label="Add">{link}</ControlTooltip> : link;
+  const tooltip = children === undefined ? "Add" : hint;
+  return tooltip === undefined ? link : <ControlTooltip label={tooltip}>{link}</ControlTooltip>;
+}
+
+export function AddMenuItem({
+  search,
+  children,
+}: {
+  readonly search: Preset;
+  readonly children: ReactNode;
+}) {
+  const returnTo = useLocation({ select: ({ href }) => href });
+  return (
+    <DropdownMenuLinkItem render={<Link to="/add" search={{ ...search, returnTo }} />}>
+      {children}
+    </DropdownMenuLinkItem>
+  );
 }

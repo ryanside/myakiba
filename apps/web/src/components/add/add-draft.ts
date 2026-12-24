@@ -141,11 +141,18 @@ function writeRows({ userId, rows, waiting }: AddDraft) {
   storedWaiting.write(userId, waiting);
 }
 
+function withLinkedItem(state: DraftState, itemId: string): DraftState {
+  const added = draftReducer(state, { type: "add", itemIds: [itemId] });
+  return draftReducer(added, { type: "select", itemId, selected: true });
+}
+
 function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
   const stored = storedDraftOf(userId);
+  const { rows, waiting } = item === undefined ? stored : withLinkedItem(stored, item);
   tabDraft = {
     ...stored,
-    ...draftReducer(stored, { type: "add", itemIds: item === undefined ? [] : [item] }),
+    rows,
+    waiting,
     form: stored.form && !arriving ? stored.form : presetDestination(to, stored.form ?? undefined),
   };
   writeRows(tabDraft);

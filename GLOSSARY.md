@@ -47,7 +47,7 @@ _Avoid_: Category Group
 All the Collection Items a user owns. An Owned Order Item is also in the Collection because it is still a Collection Item.
 
 **Collection Item**:
-One user's purchase or ownership details for an Item. A Collection Item can exist before the user owns it, and several Collection Items can point to the same Item. Outside an Order it is always Owned, so only an Order Item can be Ordered or Shipped.
+One user's purchase or ownership details for an Item. A Collection Item can exist before the user owns it, and several Collection Items can point to the same Item. Outside an Order it is always Owned, so only an Order Item can be Ordered or Shipped. Add another copy on an Item page starts a second Collection Item, with its own price and dates; a Collection Item's Count is how many copies share one price and one set of dates.
 _Avoid_: Collection row, Item, owned item
 
 **Order Item**:
@@ -128,7 +128,7 @@ One user's private, manually arranged set of Items they plan to get. Each user h
 _Avoid_: Saved list, reading list, release watchlist
 
 **Wishlist Item**:
-One Item included in a Wishlist. An Item can appear only once and stays until the user removes it, even if the user adds a Collection Item or Order Item for that Item.
+One Item included in a Wishlist. An Item can appear only once and stays until the user removes it, even if the user adds a Collection Item or Order Item for that Item. When the Add Page saves a Wishlist Item to the Collection or an Order, its success message offers Remove from Wishlist.
 _Avoid_: Wishlist Entry, List Member, wished Item
 
 **Wishlist Release Filter**:
