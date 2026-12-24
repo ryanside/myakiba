@@ -16,10 +16,13 @@ export function HomeFooter() {
       >
         <NameSticker />
       </Link>
-      <div className="flex flex-col items-center gap-x-2.5 gap-y-1 sm:flex-row">
-        <MadeBy />
-        <Dot className="max-sm:hidden" />
-        <FooterNav />
+      <div className="flex flex-col items-center gap-1">
+        <div className="flex flex-col items-center gap-x-2.5 gap-y-1 sm:flex-row">
+          <MadeBy />
+          <Dot className="max-sm:hidden" />
+          <FooterNav />
+        </div>
+        <InspiredBy />
       </div>
     </footer>
   );
@@ -44,6 +47,17 @@ function MadeBy() {
         className={LINK}
       >
         @ryanside
+      </a>
+    </p>
+  );
+}
+
+function InspiredBy() {
+  return (
+    <p>
+      Homepage inspired by{" "}
+      <a href="https://www.teki.gg/" target="_blank" rel="noopener noreferrer" className={LINK}>
+        teki
       </a>
     </p>
   );
