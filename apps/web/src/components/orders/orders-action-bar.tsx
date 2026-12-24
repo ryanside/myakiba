@@ -55,7 +55,6 @@ export function OrdersActionBar({
   isFillingItems,
 }: {
   readonly selectedOrderIds: ReadonlySet<string>;
-  /** How many of the selected Orders the page's filters leave out of the list. */
   readonly filteredOutOrderCount: number;
   readonly selectedItems: {
     readonly collectionIds: ReadonlySet<string>;

@@ -772,7 +772,6 @@ describe.each<[string, ItemsShownIn, (actions: Actions) => Saving, string, strin
   const alphaItems = () => screen.getByLabelText("Alpha's items").textContent;
   const UNCHANGED = "2: Miku 300, Luka 700";
 
-  /** Starts the write, and waits until the page shows it. */
   async function start() {
     const orders = renderOrdersPage({}, shownIn);
     await loaded();
@@ -785,7 +784,6 @@ describe.each<[string, ItemsShownIn, (actions: Actions) => Saving, string, strin
     return { orders, writing };
   }
 
-  /** Fails the write, and expects the Order's own total before and after the reads answer. */
   async function failAndExpect(writing: Promise<string>, total: string) {
     const releaseReads = holdListReads();
     const releaseItems = holdItemReads();
@@ -877,7 +875,6 @@ describe.each<[string, ItemsShownIn]>([
     };
   };
 
-  /** Answers a write while every read waits, so the page shows what the write left. */
   async function answerAndExpect(
     index: number,
     outcome: "finish" | "fail",

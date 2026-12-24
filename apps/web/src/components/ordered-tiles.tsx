@@ -10,22 +10,18 @@ import type { RowHeights } from "@/hooks/use-window-rows";
 import { Masonry } from "@/lib/masonry";
 
 type TilesProps<F extends WritableFamily, Row> = {
-  /** Every tile's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<F, Row>;
   readonly showRow?: ShowRow<Row>;
   readonly heights: RowHeights;
   readonly tileWidth: number;
-  /** Pixels between tiles. */
   readonly gap: { readonly x: number; readonly y: number };
   readonly estimateTileHeight: (width: number) => number;
-  /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
   readonly skeleton: ReactNode;
   readonly failure: string;
 };
 
-/** A line's height: from the rule above it, or the top of the tiles, down to its own rule. */
 function heightOfLine(rule: HTMLElement): number {
   let above = rule.previousElementSibling;
   while (above && !above.matches("[data-index]")) above = above.previousElementSibling;
@@ -226,7 +222,6 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   );
 }
 
-/** The grid's width. The one last seen is kept, so a page opened with Back lays out at once. */
 function useWidth(
   gridRef: RefObject<HTMLDivElement | null>,
   heights: RowHeights,
@@ -262,7 +257,6 @@ function Tile<F extends WritableFamily, Row>({
   painted,
 }: OrderedTileProps<F, Row>): ReactNode {
   const { row, failed, retry } = useRow(read, id, showRow);
-  // Only the tiles of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);
   if (row !== undefined) return renderTile(row, animated);
   return failed ? <RowLoadFailed message={failure} onRetry={retry} /> : skeleton;

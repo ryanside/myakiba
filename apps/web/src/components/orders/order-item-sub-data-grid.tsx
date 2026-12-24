@@ -30,7 +30,6 @@ export function OrderItemSubDataGrid({
   views,
   ...props
 }: OrderItemTableProps & {
-  /** Where the page and sort are kept by Order, so they survive an unmount. */
   readonly views?: Map<string, OrderItemsView>;
 }) {
   const { orderId, selectedOrderIdByCollectionId } = props;

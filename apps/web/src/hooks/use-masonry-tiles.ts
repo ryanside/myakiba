@@ -80,7 +80,7 @@ export function useMasonryTiles({
     const top = topOfWindow();
     const row = showsTiles && top >= 0 ? masonry.tileAt(top) : undefined;
     if (row === undefined) return;
-    return { row, untilNext: masonry.endOf(row) - top };
+    return { row, pixelsToRowEnd: masonry.endOf(row) - top };
   };
   useSavedPlace(layout, tileAtTop);
   const startedLayout = useRef<string | null>(null);
@@ -95,9 +95,10 @@ export function useMasonryTiles({
     startedLayout.current = layout;
     if (isFirstTime) {
       window.scrollTo({ top });
-      if (isInList) masonry.startAt(start.row, Math.max(0, topOfWindow()) + start.untilNext);
+      if (isInList) masonry.startAt(start.row, Math.max(0, topOfWindow()) + start.pixelsToRowEnd);
     }
-    if (isInList) window.scrollTo({ top: listTop + masonry.endOf(start.row) - start.untilNext });
+    if (isInList)
+      window.scrollTo({ top: listTop + masonry.endOf(start.row) - start.pixelsToRowEnd });
     else if (showsTiles) window.scrollTo({ top });
     if (isFirstTime && showsTiles) show([]);
     if (start || !showsTiles) return;

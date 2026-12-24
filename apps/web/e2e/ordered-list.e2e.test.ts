@@ -65,7 +65,6 @@ const scrollTo = async (page: Page, y: number) => {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await page.waitForTimeout(300);
 };
-/** Waits until the rows in view have loaded and the page has stood still for half a second. */
 const standStill = (page: Page) =>
   page.evaluate(async () => {
     const seen = () => {
@@ -482,8 +481,6 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  // At 1280 px this page has four columns of a whole number of pixels, whose heights add up with no
-  // rounding error. At 1024 px it has three, a third of a pixel off, as the app has beside its sidebar.
   test.each(["grid", "gallery", "masonry"])(
     "the %s view keeps its height and its Orders as a mouse wheel turns, with tiles a fraction of a pixel high",
     async (view) => {
@@ -630,7 +627,6 @@ describe.each<[string, BrowserType]>([
     expect(await shipping.evaluate((element) => element === document.activeElement)).toBe(true);
     await shipping.press("Enter");
     await shipping.waitFor({ state: "detached" });
-    // Its shipping was $10.00.
     expect(await total.textContent()).toBe(`$${withFee.toFixed(2)}`);
     await page.close();
   });
@@ -926,7 +922,6 @@ describe.each<[string, BrowserType]>([
               ...(box.closest(".contents > *, [data-tile]")?.querySelectorAll("button") ?? []),
             ];
             const edit = buttons.find((button) => button.textContent.includes("Edit order"));
-            // Focus on a button below the window would scroll the page.
             const bottom = edit?.getBoundingClientRect().bottom ?? Infinity;
             return box.getBoundingClientRect().top > 0 && bottom < window.innerHeight;
           })
@@ -944,7 +939,6 @@ describe.each<[string, BrowserType]>([
         await sheetTitle.waitFor({ state: "detached" });
       };
 
-      // One tile fewer above moves each tile by one, so within its line it keeps its height.
       const heightOf = async (title: string) => {
         const { y } = await placeOf(editButton(title));
         return y;

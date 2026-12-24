@@ -96,11 +96,9 @@ export function orderItemIdsInput(orderId: string, sort?: ItemSort) {
   };
 }
 
-/** What an Order's row or tile says when it fails to load. */
 export const ORDER_ROW_FAILED = "Couldn't load this order.";
 
 export const orders = {
-  /** The id of every match in order. The rows that come with it fill the first rows' own reads. */
   ids: rootedRead("orders", {
     key: (filters: OrdersListInput) => [...ORDER_IDS_KEY, filters] as const,
     load: (filters, context) =>
@@ -109,12 +107,10 @@ export const orders = {
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
-  /** One Order of a list. Rows asked for together load in one request. */
   row: rootedRead<"orders", string, Order, ApiFailure>("orders", {
     key: orderKey,
     ...rowsById(getOrderRows, ({ orderId }) => orderId, "Order not found"),
   }),
-  /** The Order its own page shows. It shares the row's cache, so an edit shows on both. */
   detail: rootedRead("orders", {
     key: orderKey,
     load: getOrder,
@@ -190,12 +186,10 @@ function withChange(order: Order, change: OrderChange): Order {
   return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
 }
 
-/** Puts a saved change on the cached Order, so it still shows if the refetch fails. */
 function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
   patchCached<Order>(queryClient, orderKey(change.orderId), (order) => withChange(order, change));
 }
 
-/** Stops the reads that could put back the Order an Order Item's write is about to change. */
 const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
   Promise.all([
     queryClient.cancelQueries({ queryKey: orderKey(orderId) }),
@@ -239,7 +233,6 @@ function countedPrice(
   return read[0] && withItemEdits(read[0].item, counted).price;
 }
 
-/** Adds to an Order's total and item count. */
 const adding =
   (total: number, itemCount = 0) =>
   (order: Order): Order => ({
@@ -383,7 +376,6 @@ export const editOrderItemCommand = defineCommand({
     const oldPrice = countedPrice(queryClient, orderId, id, edit);
     if (oldPrice === undefined) return Result.ok(null);
 
-    // The total can be read when the items are not, so it keeps its own count of the unsaved prices.
     const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
     const undoTotal = patchUntilRead(
       queryClient,
@@ -392,7 +384,6 @@ export const editOrderItemCommand = defineCommand({
     );
     return Result.ok(() => {
       const before = counted.takeOff();
-      // An item removed meanwhile took its price out of the total with it.
       if (before.price === undefined || countedPrice(queryClient, orderId, id) === undefined)
         return;
       undoTotal(adding(before.price - price));

@@ -80,7 +80,6 @@ const DEFAULT_COLUMN_ORDER = [
   "actions",
 ];
 
-/** What Back finds again: the expanded rows, their items' page and sort, and how tall each row was. */
 type OrdersView = {
   expanded: ExpandedState;
   readonly itemsViews: Map<string, OrderItemsView>;
@@ -93,7 +92,6 @@ const newOrdersView = (): OrdersView => ({
   heights: new RowHeights(),
 });
 
-/** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: Order[] = [];
 
 export default function OrdersDataGrid() {

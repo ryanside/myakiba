@@ -11,7 +11,7 @@ import {
   updateCollectionItemCommand,
   COLLECTION_IDS_KEY,
 } from "@/data/resources/collection";
-import { useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useEveryId } from "@/data/ordered-list";
 import { useFilters } from "@/hooks/use-filters";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
@@ -22,8 +22,6 @@ import type { NewOrder } from "@myakiba/contracts/orders/schema";
 export function useCollectionFilters() {
   return useFilters("/(app)/collection");
 }
-
-const NO_IDS: readonly string[] = [];
 
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
-import { useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useEveryId } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import {
   deleteOrderItemCommand,
@@ -32,9 +32,6 @@ export function useOrdersFilters() {
   return useFilters("/(app)/orders");
 }
 
-const NO_IDS: readonly string[] = [];
-
-/** The id of every Order the filters match, in order, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
   const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
@@ -47,9 +44,7 @@ export function useOrdersQuery() {
 
   return {
     ids: data?.ids ?? NO_IDS,
-    /** While a new filter's ids load, `ids` still holds the old filter's. */
     isOfOldFilter: isPlaceholderData,
-    /** The id of every Order there is, when the list was just read whole with no filter on. */
     everyOrderId,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,

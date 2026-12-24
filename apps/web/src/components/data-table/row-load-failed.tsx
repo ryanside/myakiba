@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 
-/** Stands in for a row or tile that failed to load. */
 export function RowLoadFailed({
   message,
   onRetry,

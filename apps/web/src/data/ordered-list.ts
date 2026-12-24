@@ -9,21 +9,14 @@ import type { Family, WritableFamily } from "./catalog";
 import { invalidateFamilies, preload, useRead } from "./client";
 import type { Rollback, RootedRead } from "./client";
 
-/**
- * A list that loads as you scroll reads the id of every match in order, then each row by its id,
- * so an edit, a jump and a trip Back never depend on how far the list was loaded.
- */
 type OrderedIds = {
   readonly ids: readonly string[];
   readonly totalCount: number;
-  /** The ids as the last read answered them, while a write hides some. */
   readonly idsRead?: readonly string[];
 };
 
-/** One row of an ordered list, by id. */
 export type RowRead<F extends Family, Row> = RootedRead<F, string, Row, ApiFailure>;
 
-/** How long a list keeps what it showed, so Back finds it as it was. */
 export const KEPT_FOR_BACK_MS = 30 * 60_000;
 
 export async function loadOrdered<Row, List extends { readonly head: readonly Row[] }, Failure>(
@@ -43,7 +36,6 @@ type Batch<Row, Failure> = {
   readonly rows: Promise<Result<ReadonlyMap<string, Row>, Failure>>;
 };
 
-/** A row read's load. The rows asked for in one task load in one request of at most 100 ids. */
 export function batchedLoad<Row, Failure>({
   load,
   idOf,
@@ -51,7 +43,6 @@ export function batchedLoad<Row, Failure>({
 }: {
   readonly load: (ids: readonly string[]) => Promise<Result<readonly Row[], Failure>>;
   readonly idOf: (row: Row) => string;
-  /** The failure of a row the server left out. */
   readonly gone: () => Failure;
 }): (id: string) => Promise<Result<Row, Failure>> {
   let open: Batch<Row, Failure> | null = null;
@@ -97,7 +88,6 @@ export const rowsById = <Row>(
   retry: (failures: number, error: Error) => failures < 3 && !ApiNotFound.is(error),
 });
 
-/** A list's ids as the last read answered them, those that a write hides included. */
 const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
 
 export function useEveryId(
@@ -121,10 +111,6 @@ export function useEveryId(
   return data.ids.length === data.totalCount ? idsAsRead(data) : undefined;
 }
 
-/**
- * Takes ids out of every cached list under `queryKey`, and returns what puts these ids back where
- * the last read had them. An id another write hides stays hidden, and a list read since is left alone.
- */
 export async function dropIds(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -145,12 +131,10 @@ export async function dropIds(
   };
 }
 
-/** The row a list shows for a loaded one, such as an Order with its waiting edits. */
 export type ShowRow<Row> = (loaded: Row) => Row;
 
 const asLoaded = <Row>(loaded: Row): Row => loaded;
 
-/** One row's data. `retry` refetches its whole family, because a row that is gone is still listed. */
 export function useRow<F extends WritableFamily, Row>(
   read: RowRead<F, Row>,
   id: string,
@@ -168,10 +152,8 @@ export function useRow<F extends WritableFamily, Row>(
 
 const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS);
 
-/** What a list reads ahead before it shows a row. */
 export const NO_IDS: readonly string[] = [];
 
-/** Loads whole blocks of rows from the first row shown to one block past the last. */
 export function useReadAhead<F extends Family, Row>(
   read: RowRead<F, Row>,
   ids: readonly string[],

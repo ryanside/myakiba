@@ -11,7 +11,6 @@ export function answerRows<Row>(
   return Response.json(rows.filter((row) => ids.has(idOf(row))));
 }
 
-/** Answers the id read and the rows read of the Orders page from `orders`. */
 export function answerOrders(url: URL, orders: readonly Order[]): Response {
   if (url.pathname === "/api/orders/rows") return answerRows(url, orders, (row) => row.orderId);
   const search = url.searchParams.get("search") ?? "";

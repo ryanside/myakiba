@@ -91,17 +91,13 @@ const orderItems = new Map(
   ]),
 );
 
-/** Every request the page made, as its method and path with its query. */
 export const requests: string[] = [];
 
 declare global {
   interface Window {
     requests: string[];
-    /** How long each answer takes, in milliseconds. */
     latency: number;
-    /** How many Orders there are, when a check sets it before the page loads. */
     orderCount?: number;
-    /** Forgets every answer, as a page left for long does. */
     forgetAnswers: () => void;
   }
 }

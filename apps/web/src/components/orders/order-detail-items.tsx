@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
-import { useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useEveryId } from "@/data/ordered-list";
 import { useWaitingItemEdits } from "@/data/item-edits";
 import {
   itemIdsKey,
@@ -37,7 +37,6 @@ function keepSorting(view: ItemsView, sorting: SortingState): void {
 }
 
 const MAX_SKELETON_ROWS = 12;
-const NO_IDS: readonly string[] = [];
 
 const NO_ROWS: OrderItem[] = [];
 

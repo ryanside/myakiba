@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 
-/** The selection with these ids added or removed. The rest stay as they were. */
 export function withSelected(
   selection: RowSelectionState,
   ids: readonly string[],
@@ -49,10 +48,10 @@ export function useFilteredOutCount(
   { ids, totalCount }: { readonly ids: readonly string[]; readonly totalCount: number },
   isTakingRowsOff: boolean,
 ): number {
-  const showsEveryMatch = ids.length === totalCount && !isTakingRowsOff;
+  const canCountFilteredOut = ids.length === totalCount && !isTakingRowsOff;
   return useMemo(
-    () => (showsEveryMatch ? selectedIds.difference(new Set(ids)).size : 0),
-    [showsEveryMatch, selectedIds, ids],
+    () => (canCountFilteredOut ? selectedIds.difference(new Set(ids)).size : 0),
+    [canCountFilteredOut, selectedIds, ids],
   );
 }
 

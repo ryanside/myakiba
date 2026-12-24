@@ -213,11 +213,11 @@ describe("a masonry gallery", () => {
       before.scrollTo(y);
       before.settle();
       const index = before.gallery.tileAt(before.scrollY) ?? -1;
-      const untilNext = before.gallery.endOf(index) - before.scrollY;
+      const pixelsToRowEnd = before.gallery.endOf(index) - before.scrollY;
 
       const page = openAgain(before);
       expect(page.gallery.tileAt(page.scrollY)).toBe(index);
-      expect(page.gallery.endOf(index) - page.scrollY).toBe(untilNext);
+      expect(page.gallery.endOf(index) - page.scrollY).toBe(pixelsToRowEnd);
       expect([...page.gaps()]).toEqual([GAP]);
     },
   );

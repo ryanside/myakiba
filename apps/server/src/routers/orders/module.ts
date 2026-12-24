@@ -158,7 +158,6 @@ const orderItemSortBy = {
 };
 const orderItemTiebreak = [collection.createdAt, collection.id] as const;
 
-/** The user's Orders with these ids, in the ids' order. An id that is not theirs is left out. */
 async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   if (ids.length === 0) return [];
   const found = await tx

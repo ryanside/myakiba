@@ -1,6 +1,5 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
-/** Changes a cached query and keeps the time it was read, so that time moves only when a read lands. */
 export function patchCached<Data>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -11,10 +10,6 @@ export function patchCached<Data>(
   queryClient.setQueryData<Data>(queryKey, (data) => data && patch(data), { updatedAt: readAt });
 }
 
-/**
- * Shows an unsaved change in a cached query, and returns what takes it out again. A read that
- * landed since has replaced the change already, so the undo then does nothing.
- */
 export function patchUntilRead<Data>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -30,7 +25,6 @@ export function patchUntilRead<Data>(
 
 type UnsavedEdit = { readonly change: { readonly id: string }; before: object };
 
-/** The unsaved edits of each cached query since its last read, oldest first. */
 const unsavedEdits = new WeakMap<
   Query,
   { readonly readAt: number; readonly edits: UnsavedEdit[] }
@@ -45,11 +39,6 @@ function editsSinceRead(query: Query): UnsavedEdit[] {
   return edits;
 }
 
-/**
- * Lays an unsaved edit of one row over the older ones a cached query holds. `before` is the row
- * under it. `takeOff` answers what to put back once the edit fails: a field that a newer edit covers
- * is left out, and that edit then puts back what was under this one.
- */
 export function layEdit<Row extends { readonly id: string }>(
   queryClient: QueryClient,
   queryKey: QueryKey,
