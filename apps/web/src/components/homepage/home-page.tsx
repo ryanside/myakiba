@@ -29,8 +29,8 @@ export function HomePage() {
             <HowItWorks />
             <Collection />
             <Orders />
-            <Releases />
             <Expenses />
+            <Releases />
             <Analytics />
             <More />
             <FAQsSection />
