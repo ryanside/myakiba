@@ -8,7 +8,6 @@ import { RELEASE_MONTH_LABELS } from "@/lib/release-month";
 
 type WithoutChip = "limit" | "offset" | "sort" | "order" | "search";
 
-/** Every filter that can narrow the Collection or Orders page. */
 export type ChipFilters = Omit<CollectionFilters, WithoutChip> &
   Omit<OrdersPageSearch, WithoutChip>;
 type FilterKey = keyof ChipFilters;
@@ -26,9 +25,7 @@ type Formats = {
 };
 
 type FilterChip = {
-  /** The filters one chip shows and removes together, such as both ends of a range. */
   readonly keys: readonly FilterKey[];
-  /** The chip's text, or undefined when its filters narrow nothing. */
   readonly text: (filters: ChipFilters, formats: Formats) => string | undefined;
 };
 
@@ -57,14 +54,11 @@ type ShowAmount = (minorUnits: number, filters: ChipFilters, formats: Formats) =
 const inUserCurrency: ShowAmount = (minorUnits, _filters, { currency, locale }) =>
   formatCurrencyFromMinorUnits(minorUnits, currency, locale);
 
-/**
- * The server compares each release's own price, unconverted. So the amount has a currency only when
- * the page is filtered to one, and is a plain number when several can match.
- */
-const inReleaseCurrency: ShowAmount = (minorUnits, { relCurrency = [] }, { locale }) => {
-  const currency =
+const unconvertedReleasePrice: ShowAmount = (minorUnits, { relCurrency = [] }, { locale }) => {
+  const onlyReleaseCurrency =
     relCurrency.length === 1 ? CURRENCIES.find((known) => known === relCurrency[0]) : undefined;
-  if (currency) return formatCurrencyFromMinorUnits(minorUnits, currency, locale);
+  if (onlyReleaseCurrency)
+    return formatCurrencyFromMinorUnits(minorUnits, onlyReleaseCurrency, locale);
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: minorUnits % 100 === 0 ? 0 : 2,
   }).format(minorUnits / 100);
@@ -109,7 +103,6 @@ function dates<Start extends KeyOf<string>, End extends KeyOf<string>>(
   );
 }
 
-/** The chip of every filter key, in the order the chips show. A key without one is a type error. */
 const FILTER_CHIPS = {
   ...chip(["ids"], ({ ids = [] }) =>
     ids.length === 0
@@ -135,7 +128,6 @@ const FILTER_CHIPS = {
   ...chip(["paidItemsMin"], ({ paidItemsMin }) =>
     paidItemsMin === undefined ? undefined : `Paid Items: ${paidItemsMin} or more`,
   ),
-  // A chosen month replaces the typed dates, so the three are one filter.
   ...chip(
     ["releaseMonth", "releaseDateStart", "releaseDateEnd"],
     ({ releaseMonth, releaseDateStart, releaseDateEnd }, formats) =>
@@ -149,9 +141,8 @@ const FILTER_CHIPS = {
   ...dates("shipDateStart", "shipDateEnd", "Shipping Date"),
   ...dates("colDateStart", "colDateEnd", "Collection Date"),
   ...dates("expenseDateStart", "expenseDateEnd", "Expense Date"),
-  // The words of the Expenses line that opens the page with this filter.
   ...chip(["undated"], ({ undated }) => (undated ? "No date" : undefined)),
-  ...amounts("relPriceMin", "relPriceMax", "Release Price", inReleaseCurrency),
+  ...amounts("relPriceMin", "relPriceMax", "Release Price", unconvertedReleasePrice),
   ...values("relCurrency", "Release Price Currency"),
 } satisfies Record<FilterKey, FilterChip>;
 

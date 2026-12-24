@@ -316,7 +316,6 @@ export const Search = {
     },
   ),
 
-  /** The viewer's Item Entries with these ids. An id that is not theirs is left out. */
   entryNames: query(
     { action: "search.entries.names", failure: "Failed to load entry names" },
     async (scope, input: { readonly ids: string[] }) => {
