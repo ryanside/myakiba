@@ -6,7 +6,7 @@ import type { ReadTx } from "@myakiba/db/tx";
 import { DASHBOARD_CHART_MONTHS_BACK } from "@myakiba/contracts/shared/constants";
 import type { Category, OrderStatus } from "@myakiba/contracts/shared/types";
 import { getDateOnlyMonthBounds, toDateOnlyString } from "@myakiba/utils/date-only";
-import { joinedPreviewImagesSql, previewOf } from "@/lib/order-preview";
+import { joinedImagesWithRepeatsSql, previewOf } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { prepared, query } from "@/domain/kernel";
 import { itemImageSql } from "@/lib/item-image-url";
@@ -117,7 +117,7 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
           paymentDate: order.paymentDate,
           shippingDate: order.shippingDate,
           collectionDate: order.collectionDate,
-          itemImages: joinedPreviewImagesSql,
+          itemImages: joinedImagesWithRepeatsSql,
           total: orderTotal,
         },
         columnTotals: {

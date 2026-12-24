@@ -22,7 +22,7 @@ export const orderPreviewImagesSql = sql<string[]>`ARRAY(
   ORDER BY first_image.created_at DESC, first_image.sort_key DESC
 )`;
 
-export const joinedPreviewImagesSql = sql<
+export const joinedImagesWithRepeatsSql = sql<
   string[]
 >`COALESCE(ARRAY_AGG(${itemImageSql()} ORDER BY ${collection.createdAt} DESC, ${collection.id} DESC) FILTER (WHERE ${itemImageSql()} IS NOT NULL), '{}')`;
 
