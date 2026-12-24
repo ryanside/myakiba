@@ -7,6 +7,7 @@ import type { WritableFamily } from "./catalog";
 import { defineCommand, invalidate, messageAs } from "./client";
 import type { RefetchKey } from "./client";
 import type { OrderedIds } from "./ordered-list";
+import { patchCached } from "./row-edit";
 import { useInputsSinceOldestWaiting } from "./waiting-inputs";
 
 function withMove(
@@ -33,16 +34,11 @@ function confirmMove(
   queryKey: readonly unknown[],
   move: PositionOrderInput,
 ): void {
-  queryClient.setQueryData<OrderedIds>(
-    queryKey,
-    (list) =>
-      list && {
-        ...list,
-        ids: withMove(list.ids, move),
-        ...(list.idsRead && { idsRead: withMove(list.idsRead, move) }),
-      },
-    { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
-  );
+  patchCached<OrderedIds>(queryClient, queryKey, (list) => ({
+    ...list,
+    ids: withMove(list.ids, move),
+    ...(list.idsRead && { idsRead: withMove(list.idsRead, move) }),
+  }));
 }
 
 export function manualOrderCommand<

@@ -41,25 +41,36 @@ export function lockInManualOrder(
     .orderBy(desc(locked.rank), desc(locked.createdAt), desc(locked.id));
 }
 
+type PositionedRow = { readonly id: string; readonly position: number };
+
+function positionsFromRanks(rows: readonly RankedRow[], unplacedCount: number): PositionedRow[] {
+  const highestRank = rows[unplacedCount]?.rank ?? 0;
+  return rows.map(({ id, rank }, index) => ({
+    id,
+    position: -(rank ?? highestRank + unplacedCount - index),
+  }));
+}
+
+function rowsBelowHighestChange(
+  rows: readonly PositionedRow[],
+  changes: readonly PositionedRow[],
+): PositionedRow[] {
+  const highestChange = Math.min(...changes.map(({ position }) => position));
+  const changedIds = new Set(changes.map(({ id }) => id));
+  return rows.filter(({ id, position }) => position > highestChange && !changedIds.has(id));
+}
+
 export function planRankMove(
   rows: readonly RankedRow[],
   { movedIds, anchorId, placement }: PositionOrderInput,
 ) {
   const placedAt = rows.findIndex(({ rank }) => rank !== null);
   const unplacedCount = placedAt === -1 ? rows.length : placedAt;
-  const highestRank = rows[unplacedCount]?.rank ?? 0;
-  const positioned = rows.map(({ id, rank }, index) => ({
-    id,
-    position: -(rank ?? highestRank + unplacedCount - index),
-  }));
+  const positioned = positionsFromRanks(rows, unplacedCount);
   const plan = planPositionOrderMove(positioned, movedIds, anchorId, placement);
   if (plan.kind === "not_found") return plan;
 
-  const topPosition = Math.min(...plan.updates.map(({ position }) => position));
-  const movedPast = new Set(plan.updates.map(({ id }) => id));
-  const nowPlaced = positioned
-    .slice(0, unplacedCount)
-    .filter(({ id, position }) => position > topPosition && !movedPast.has(id));
+  const nowPlaced = rowsBelowHighestChange(positioned.slice(0, unplacedCount), plan.updates);
   const updates = [...plan.updates, ...nowPlaced].map(({ id, position }) => ({
     id,
     rank: -position,
