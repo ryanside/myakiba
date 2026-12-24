@@ -5,6 +5,7 @@ import { collection, item, list, listMember, order } from "@myakiba/db/schema/fi
 import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
+import { listMemberColumns } from "@/lib/trash/snapshot";
 
 const LIST_MEMBER_INSERT_CHUNK_SIZE = 5000;
 
@@ -48,6 +49,10 @@ export async function canTarget(
     collectionRows.length === collectionIds.length &&
     orderRows.length === orderIds.length
   );
+}
+
+export function lockListOrder(tx: Tx, userId: string) {
+  return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`lists:${userId}`}, 0))`);
 }
 
 /** Locks the viewer's Lists in id order, answering whether the viewer owns every one. */
@@ -97,14 +102,10 @@ async function lockOwnedTargets(
   );
 }
 
-/**
- * Locks List Members in id order, after the Lists or the targets they belong to. Every write that
- * deletes or moves several List Members takes it first, also a delete of a List, Collection Item
- * or Order, whose cascade would otherwise lock them in whatever order its plan visits them.
- */
-export async function lockListMembers(tx: Tx, members: SQL | undefined) {
-  await tx
-    .select({ id: listMember.id })
+/** One connection runs what it is sent in order, also the statements of one `Promise.all`. */
+export function lockListMembers(tx: Tx, members: SQL | undefined) {
+  return tx
+    .select(listMemberColumns)
     .from(listMember)
     .where(members)
     .orderBy(asc(listMember.id))

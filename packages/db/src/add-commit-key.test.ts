@@ -6,6 +6,7 @@ import {
   PUSH_TIMEOUT,
   RELEASE_PRECISION,
   REPEATED_ON_EVERY_PUSH,
+  TRASH,
   pushSchema,
 } from "../test/push";
 import { migrateItemOwnership } from "./item-ownership/migrate";
@@ -115,6 +116,7 @@ test.skipIf(template === undefined)(
         CREATE_INDEX,
         ...PICTURE_LEDGER,
         ...RELEASE_PRECISION,
+        ...TRASH,
       ].toSorted(),
     });
     expect(await commitRecords(sql)).toEqual(before);
@@ -143,6 +145,7 @@ test.skipIf(template === undefined)(
         ...REPEATED_ON_EVERY_PUSH,
         ...PICTURE_LEDGER,
         ...RELEASE_PRECISION,
+        ...TRASH,
       ].toSorted(),
     });
     expect(await pushSchema(url)).toMatchObject({

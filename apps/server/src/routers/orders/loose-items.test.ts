@@ -106,7 +106,7 @@ describe("deleting an Order never leaves an Ordered or Shipped Collection Item o
     await waitForALockWait();
     await commit();
 
-    expect(await deleted).toEqual({ status: 200, body: "Orders deleted successfully" });
+    expect(await deleted).toMatchObject({ status: 200 });
     expect(await readItems()).toEqual([]);
   });
 
@@ -117,7 +117,7 @@ describe("deleting an Order never leaves an Ordered or Shipped Collection Item o
     await waitForALockWait();
     await commit();
 
-    expect(await deleted).toEqual({ status: 200, body: "Orders deleted successfully" });
+    expect(await deleted).toMatchObject({ status: 200 });
     expect(await readItems()).toEqual([{ id: "c-owned", orderId: null, status: "Owned" }]);
   });
 });

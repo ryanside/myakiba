@@ -14,6 +14,7 @@ import {
   list,
   listMember,
   order,
+  trash,
   wishlistItem,
 } from "@myakiba/db/schema/figure";
 
@@ -48,6 +49,7 @@ const { default: wishlistRouter } = await import("./wishlist/index");
 const { default: listsRouter } = await import("./lists/index");
 const { default: collectionRouter } = await import("./collection/index");
 const { default: ordersRouter } = await import("./orders/index");
+const { default: trashRouter } = await import("./trash/index");
 const { default: analyticsRouter } = await import("./analytics/index");
 const { default: calendarRouter } = await import("./calendar/index");
 const app = new Elysia({ prefix: "/api" })
@@ -59,6 +61,7 @@ const app = new Elysia({ prefix: "/api" })
   .use(listsRouter)
   .use(collectionRouter)
   .use(ordersRouter)
+  .use(trashRouter)
   .use(analyticsRouter)
   .use(calendarRouter);
 
@@ -222,6 +225,11 @@ async function aliceHolds() {
     }),
   ).toMatchObject({ status: 200 });
   expect(await call(ALICE, "PUT", `/wishlist/${itemId}`)).toMatchObject({ status: 200 });
+  await db.insert(list).values({ id: "list-deleted", userId: ALICE, title: "Alice's old shelf" });
+  expect(await call(ALICE, "DELETE", "/lists", { listIds: ["list-deleted"] })).toMatchObject({
+    status: 200,
+  });
+  const [deleted] = await db.select().from(trash).where(eq(trash.userId, ALICE));
   const collected = await onlyCollectionItemOf(ALICE);
   const [member] = await db
     .select({ id: listMember.id })
@@ -232,6 +240,7 @@ async function aliceHolds() {
     .from(wishlistItem)
     .where(eq(wishlistItem.userId, ALICE));
   if (!member || !wished) throw new Error("Alice's List Member or Wishlist Item was not saved");
+  if (!deleted) throw new Error("Alice's deleted List is not in Trash");
   return {
     itemId,
     releaseId: release.id,
@@ -241,6 +250,8 @@ async function aliceHolds() {
     orderId: "order-alice",
     memberId: member.id,
     wishlistItemId: wished.id,
+    batchId: deleted.batchId,
+    trashId: deleted.id,
   };
 }
 
@@ -292,11 +303,12 @@ async function aliceSees(held: Held) {
     .orderBy(asc(listMember.id));
   const lists = await db.select().from(list).where(eq(list.userId, ALICE));
   const wished = await db.select().from(wishlistItem).where(eq(wishlistItem.userId, ALICE));
+  const deleted = await db.select().from(trash).where(eq(trash.userId, ALICE));
   return {
     itemPage: await call(ALICE, "GET", `/item/${MFC_ID}`),
     search: await call(ALICE, "GET", `/search/items?query=${MFC_ID}`),
     members: await call(ALICE, "GET", `/lists/${held.listId}/members`),
-    rows: { itemRow, links, entries, releases, collected, orders, members, lists, wished },
+    rows: { itemRow, links, entries, releases, collected, orders, members, lists, wished, deleted },
   };
 }
 
@@ -322,10 +334,36 @@ const COLLECTION_ITEM_NOT_FOUND = { status: 404, body: "Collection item not foun
 const LIST_NOT_FOUND = { status: 404, body: "List not found" };
 const ORDER_NOT_FOUND = { status: 404, body: "Order not found" };
 const ORDER_ITEMS_NOT_FOUND = { status: 404, body: "Order items not found" };
+const NOT_IN_TRASH = { status: 404, body: "This is no longer in Trash" };
 const NOT_A_RELEASE = { status: 404, body: "A chosen release is not a release of its item" };
 
 describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were", () => {
   const cases: readonly [string, (held: Held) => ReturnType<typeof call>, object][] = [
+    [
+      "an Undo of her delete",
+      (held) => call(BOB, "POST", "/trash/restore", { batchId: held.batchId }),
+      NOT_IN_TRASH,
+    ],
+    [
+      "a restore of her Trash row",
+      (held) => call(BOB, "POST", "/trash/restore", { ids: [held.trashId] }),
+      NOT_IN_TRASH,
+    ],
+    [
+      "a permanent delete of her Trash row",
+      (held) => call(BOB, "DELETE", "/trash", { ids: [held.trashId] }),
+      NOT_IN_TRASH,
+    ],
+    [
+      "Empty Trash, while only hers holds a row",
+      () => call(BOB, "DELETE", "/trash", { all: true }),
+      { status: 200, body: { count: 0 } },
+    ],
+    [
+      "the Trash page",
+      () => call(BOB, "GET", "/trash"),
+      { status: 200, body: { items: [], totalCount: 0 } },
+    ],
     [
       "the Item page of her MFC id",
       () => call(BOB, "GET", `/item/${MFC_ID}`),
@@ -592,7 +630,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
           newOrder: NEW_ORDER,
           cascadeOptions: [],
         }),
-      ORDER_ITEMS_NOT_FOUND,
+      { status: 404, body: "One or more orders not found" },
     ],
     [
       "a split of her Order Item",

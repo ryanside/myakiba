@@ -1,8 +1,8 @@
 /**
  * The wire of every operation a route serves: each failure's status and literal
  * message, the 500, and each string answer's literal. Written against the kernel
- * before better-result and never edited since, so a change to any of them fails
- * `tsc -b` at that operation. The calls are never run; only their types are read.
+ * before better-result, so a change to any of them fails `tsc -b` at that operation.
+ * The calls are never run; only their types are read.
  */
 
 import type { ElysiaCustomStatusResponse as S } from "elysia";
@@ -20,6 +20,7 @@ import { MfcItems } from "@/routers/mfc-items/module";
 import { Orders } from "@/routers/orders/module";
 import { Search } from "@/routers/search/module";
 import { Settings } from "@/routers/settings/module";
+import { Trash } from "@/routers/trash/module";
 import { Wishlist } from "@/routers/wishlist/module";
 
 type Equal<A, B> =
@@ -125,14 +126,6 @@ void (true satisfies Equal<
     removeMany:
       | S<404, "Collection item(s) not found">
       | S<500, "Failed to delete collection item(s)">;
-  }
->);
-void (true satisfies Equal<
-  {
-    removeMany: Strings<typeof collectionRemoveMany>;
-  },
-  {
-    removeMany: "Collection item(s) deleted successfully";
   }
 >);
 
@@ -364,18 +357,12 @@ void (true satisfies Equal<
     split: Strings<typeof ordersSplit>;
     moveItems: Strings<typeof ordersMoveItems>;
     update: Strings<typeof ordersUpdate>;
-    remove: Strings<typeof ordersRemove>;
-    removeItems: Strings<typeof ordersRemoveItems>;
-    removeItem: Strings<typeof ordersRemoveItem>;
   },
   {
     merge: "Orders merged successfully";
     split: "Items split successfully";
     moveItems: "Items moved successfully";
     update: "Order updated successfully";
-    remove: "Orders deleted successfully";
-    removeItems: "Order items deleted successfully";
-    removeItem: "Order item deleted successfully";
   }
 >);
 
@@ -408,6 +395,32 @@ void (true satisfies Equal<
   },
   {
     accountType: S<500, "Failed to check account type">;
+  }
+>);
+
+const trashList = () => serve(caller, Trash.list, inputOf(Trash.list));
+const trashRestore = () => serve(caller, Trash.restore, inputOf(Trash.restore));
+const trashPurge = () => serve(caller, Trash.purge, inputOf(Trash.purge));
+void (true satisfies Equal<
+  {
+    list: Failures<typeof trashList>;
+    restore: Failures<typeof trashRestore>;
+    purge: Failures<typeof trashPurge>;
+  },
+  {
+    list: S<500, "Failed to load Trash">;
+    restore:
+      | S<404, "This is no longer in Trash">
+      | S<
+          409,
+          | "Its order is gone. Restore the order first."
+          | "Its item is no longer in your item database."
+          | "Its list is gone. Restore the list first."
+          | "What you removed was deleted too. Restore that first."
+          | "This can't be restored."
+        >
+      | S<500, "Failed to restore">;
+    purge: S<404, "This is no longer in Trash"> | S<500, "Failed to delete from Trash">;
   }
 >);
 

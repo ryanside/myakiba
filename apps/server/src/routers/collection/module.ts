@@ -12,12 +12,13 @@ import {
   listMember,
   order,
 } from "@myakiba/db/schema/figure";
-import type { ReadTx } from "@myakiba/db/tx";
+import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { OrderedCollection } from "@myakiba/contracts/collection/types";
 import type { CollectionStatus } from "@myakiba/contracts/shared/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { Result } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
 import { ReleaseNotOfItem } from "@/lib/errors/release-not-of-item";
@@ -39,10 +40,12 @@ import { CollectionItemTagsFull } from "./errors/collection-item-tags-full";
 import { CollectionItemsNotFound } from "./errors/collection-items-not-found";
 import { StatusNeedsOrder } from "./errors/status-needs-order";
 import type { CollectionQuery } from "./model";
+import { isAnyOf } from "@/lib/is-any-of";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
 import { ownItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
+import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
 const withTimestampStrings = <T extends { readonly createdAt: Date; readonly updatedAt: Date }>(
   row: T,
@@ -103,6 +106,23 @@ const rowLookedUpAfterSort = (tx: ReadTx): typeof collectionItemRow => ({
     WHERE found.id = ${collection.id}
   )`,
 });
+
+async function deleteItems(
+  tx: Tx,
+  userId: string,
+  selected: SQL | undefined,
+  ids: readonly string[],
+): Promise<Deleted | undefined> {
+  const [items, members] = await Promise.all([
+    lockItemsForTrash(tx, selected),
+    lockListMembers(tx, and(eq(listMember.userId, userId), isAnyOf(listMember.collectionId, ids))),
+  ]);
+  if (!foundAll(ids, items.length)) return undefined;
+  return moveToTrash(tx, userId, {
+    records: deletedItems(items, members),
+    deletes: [tx.delete(collection).where(selected)],
+  });
+}
 
 export const Collection = {
   ids: query(
@@ -259,7 +279,8 @@ export const Collection = {
     ) => {
       scope.log.set({ collection: { id: input.id } });
       const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
-      await lockCollectionItemsAfterTheirOrders(scope.tx, selected);
+      const lockedCount = await lockCollectionItemsAfterTheirOrders(scope.tx, selected);
+      if (lockedCount === 0) return Result.err(new CollectionItemNotFound());
       const [existing] = await scope.tx
         .select({
           itemId: collection.itemId,
@@ -366,15 +387,8 @@ export const Collection = {
     async (scope, input: { readonly id: string }) => {
       scope.log.set({ collection: { id: input.id } });
       const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
-      await scope.tx.select({ id: collection.id }).from(collection).where(selected).for("update");
-      await lockListMembers(
-        scope.tx,
-        and(eq(listMember.userId, scope.viewer.userId), eq(listMember.collectionId, input.id)),
-      );
-      const [deleted] = await scope.tx.delete(collection).where(selected).returning();
-      if (!deleted) return Result.err(new CollectionItemNotFound());
-
-      return Result.ok({ deleted: withTimestampStrings(deleted) });
+      const deleted = await deleteItems(scope.tx, scope.viewer.userId, selected, [input.id]);
+      return deleted ? Result.ok(deleted) : Result.err(new CollectionItemNotFound());
     },
   ),
 
@@ -384,27 +398,10 @@ export const Collection = {
       scope.log.set({ collection: { itemCount: input.ids.length } });
       const selected = and(
         eq(collection.userId, scope.viewer.userId),
-        inArray(collection.id, input.ids),
+        isAnyOf(collection.id, input.ids),
       );
-      await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(selected)
-        .orderBy(asc(collection.id))
-        .for("update");
-      await lockListMembers(
-        scope.tx,
-        and(
-          eq(listMember.userId, scope.viewer.userId),
-          inArray(listMember.collectionId, input.ids),
-        ),
-      );
-      const deleted = await scope.tx.delete(collection).where(selected).returning();
-      if (deleted.length === 0 || deleted.length < new Set(input.ids).size) {
-        return Result.err(new CollectionItemsNotFound());
-      }
-
-      return Result.ok("Collection item(s) deleted successfully" as const);
+      const deleted = await deleteItems(scope.tx, scope.viewer.userId, selected, input.ids);
+      return deleted ? Result.ok(deleted) : Result.err(new CollectionItemsNotFound());
     },
   ),
 };

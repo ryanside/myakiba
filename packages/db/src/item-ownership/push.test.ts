@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import { snapshot, testDatabases } from "../../test/database";
-import { PICTURE_LEDGER, PUSH_TIMEOUT, REPEATED_ON_EVERY_PUSH, pushSchema } from "../../test/push";
+import {
+  PICTURE_LEDGER,
+  PUSH_TIMEOUT,
+  REPEATED_ON_EVERY_PUSH,
+  TRASH,
+  pushSchema,
+} from "../../test/push";
 import { ownershipMismatches } from "../../test/ownership";
 import { migratePaid } from "../paid/migrate";
 import { migrateOrderPaid } from "../paid/order-paid";
@@ -42,10 +48,10 @@ test(
     expect(before.triggers.map((trigger) => trigger.tgname)).toEqual(OWNER_GUARDS);
     expect(await pushSchema(url)).toMatchObject({
       applied: true,
-      statements: [...REPEATED_ON_EVERY_PUSH, ...PICTURE_LEDGER].toSorted(),
+      statements: [...REPEATED_ON_EVERY_PUSH, ...PICTURE_LEDGER, ...TRASH].toSorted(),
     });
     const after = await snapshot(sql);
-    expect(after.rows).toEqual({ ...before.rows, picture: "" });
+    expect(after.rows).toEqual({ ...before.rows, picture: "", trash: "" });
     expect(after.triggers).toEqual(before.triggers);
     expect(after.functions).toEqual(before.functions);
     expect(await isItemOwnershipMigrated(sql)).toBe(true);

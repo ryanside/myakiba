@@ -1019,6 +1019,7 @@
       "bug": "collection edit and delete returned Date timestamps that the wire sends as strings",
       "test": "apps/server/src/routers/collection/routes.test.ts",
       "fixed": ["the edit and delete operations return strings, so Eden types them as strings"],
+      "atHead": ["the edit operation returns strings, so Eden types them as strings"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
@@ -6181,7 +6182,9 @@
       "fixed": [
         "Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were > the New Order draft of her Order Item",
         "Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were > the merge draft of her Order"
-      ]
+      ],
+      "testAt": "c57aef43d023293a8a9f7ccc49df5aa3ca8f1267",
+      "reason": "The Trash PR made this file import the Trash router, which this revision lacks, so the replay takes main's copy from before it."
     },
     {
       "fix": "bef99b28acaab9c3cc40889c4d6707413b8e5a96",
@@ -6326,7 +6329,11 @@
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
       "bug": "A Collection Items fill accepted Paid, which only an Order holds now.",
       "test": "apps/server/src/routers/collection/fill.test.ts",
-      "fixed": ["a fill with a Paid fill, which only an Order takes answers 422 and changes no row"]
+      "fixed": [
+        "a fill with a Paid fill, which only an Order takes answers 422 and changes no row"
+      ],
+      "testAt": "2f891693334018192a5ef47163c9b1bae9534f1e",
+      "reason": "Tests that came to this file later make two writes meet on one row, and they time out on this fix's code, so the test file and harness stay at the fix."
     },
     {
       "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
@@ -6638,7 +6645,9 @@
       "fix": "6786905087fcff5caa70e8c247a6f7676ae0042d",
       "bug": "A pick of an MFC Item page the collector had already saved answered the saved Item untouched, so a new title, a new release, a changed date or a new picture on the picked page never reached the Item.",
       "test": "apps/server/src/routers/owner-isolation.test.ts",
-      "fixed": ["Bob's pick of an MFC id they both hold refreshes only his own Item"]
+      "fixed": ["Bob's pick of an MFC id they both hold refreshes only his own Item"],
+      "testAt": "c57aef43d023293a8a9f7ccc49df5aa3ca8f1267",
+      "reason": "The Trash PR made this file import the Trash router, which this revision lacks, so the replay takes main's copy from before it."
     },
     {
       "fix": "2c9a0eebe36ae6316ae62255bd8c00352d6eacae",
@@ -7598,6 +7607,26 @@
         "a masonry gallery > opened again at 700 px, has its columns meet halfway as its top comes back into view",
         "a masonry gallery > opened again at 1000 px, has its columns meet halfway as its top comes back into view",
         "a masonry gallery > opened again at 1500 px, has its columns meet halfway as its top comes back into view"
+      ]
+    },
+    {
+      "fix": "1394e2882cc3926581a45d37b44a5a2d7164b129",
+      "bug": "An Order Merge, a split, a move, an Add commit and a shop rename named their records again after locking them, so a record an Undo brought back in between was moved, deleted or renamed though the request never locked it.",
+      "test": "apps/server/src/routers/trash/locks.test.ts",
+      "fixed": [
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Order Merge answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a split answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a move answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Add Page commit answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a shop rename leaves an Order that came back after it looked"
+      ]
+    },
+    {
+      "fix": "b8b03d1a50d89ca08fa3a97cf7f2ecfef638cbfe",
+      "bug": "An Item Refresh took an Order it had looked up as locked, so when a delete and its Undo ran before the item lock, the refresh held the item without its Order and deadlocked with a fill of that Order.",
+      "test": "apps/server/src/routers/trash/locks.test.ts",
+      "fixed": [
+        "an Undo and another write at once both finish > an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back"
       ]
     }
   ],
