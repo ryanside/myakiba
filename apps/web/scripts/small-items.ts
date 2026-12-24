@@ -1,9 +1,9 @@
 import path from "node:path";
 import { chromium } from "playwright";
 
-// The homepage's first screen draws its product photos no wider than this, on a sharp screen too. Run it
-// again when a photo in public/ changes: `bun scripts/small-items.ts` in apps/web.
-const WIDTH = 160;
+// The homepage's first screen fills no larger a place than this with a product photo, on a sharp screen too.
+// Run it again when a photo in public/ changes: `bun run small-items` in apps/web.
+const PLACE = { width: 160, height: 206 };
 
 const PUBLIC = path.join(import.meta.dir, "../public");
 const photos = [...new Bun.Glob("example-item+([0-9]).webp").scanSync(PUBLIC)];
@@ -14,10 +14,13 @@ for (const photo of photos) {
   const file = Bun.file(path.join(PUBLIC, photo));
   const source = `data:image/webp;base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
   const small = await page.evaluate(
-    async ([src, width]) => {
+    async ([src, place]) => {
       const answer = await fetch(src);
-      const image = await createImageBitmap(await answer.blob(), {
-        resizeWidth: width,
+      const blob = await answer.blob();
+      const full = await createImageBitmap(blob);
+      const scale = Math.min(1, Math.max(place.width / full.width, place.height / full.height));
+      const image = await createImageBitmap(blob, {
+        resizeWidth: Math.round(full.width * scale),
         resizeQuality: "high",
       });
       const canvas = document.createElement("canvas");
@@ -26,7 +29,7 @@ for (const photo of photos) {
       canvas.getContext("2d")?.drawImage(image, 0, 0);
       return canvas.toDataURL("image/webp", 0.72);
     },
-    [source, WIDTH] as const,
+    [source, PLACE] as const,
   );
   await Bun.write(
     path.join(PUBLIC, photo.replace(".webp", "-small.webp")),

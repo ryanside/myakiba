@@ -5,7 +5,7 @@ type Category = "Prepainted" | "Plushes" | "Books" | "Action/Dolls";
 
 export interface DemoItem {
   readonly src: string;
-  /** The same picture for places up to 80 px wide, made by scripts/small-items.ts. */
+  /** The same picture for places up to 80 by 103 px, made by scripts/small-items.ts. */
   readonly small: string;
   readonly title: string;
   readonly category: Category;
