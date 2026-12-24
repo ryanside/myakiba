@@ -861,7 +861,7 @@ describe("a dropped card", () => {
     await releaseFetches();
     const [miku, rin, len, kaito, meiko] = columns();
     if (!miku || !rin || !len || !kaito || !meiko) throw new Error("an Order is missing");
-    await refetchLands([rin, { ...miku }, { ...meiko }, kaito, { ...len, status: "Shipped" }]);
+    await refetchLands([rin, miku, meiko, kaito, { ...len, status: "Shipped" }]);
 
     expect(waiting.sent).toBe(1);
     expect(second).toMatchObject({ orderId: "len", change: { status: "Shipped" } });

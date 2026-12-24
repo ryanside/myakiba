@@ -825,11 +825,7 @@ export const Orders = {
       const columns = fillColumns(input.fill);
       await scope.tx
         .update(order)
-        .set({
-          ...columns,
-          ...reachedDates(order, columns, input.today),
-          updatedAt: new Date(),
-        })
+        .set({ ...columns, ...reachedDates(order, columns, input.today), updatedAt: new Date() })
         .where(selected);
       await cascadeToItems(scope.tx, userId, input.orderIds, columns, input.today);
       return Result.ok("Orders filled successfully" as const);

@@ -77,8 +77,8 @@ const idsSchema = z.object({ ids: z.array(z.string()) });
 const boardSchema = z.object({
   orders: z.array(z.object({ orderId: z.string(), status: z.string() })),
 });
-const listed = async (query = "") => {
-  const response = await request("GET", `/orders/ids${query}`);
+const listed = async () => {
+  const response = await request("GET", "/orders/ids");
   return idsSchema.parse(await response.json()).ids;
 };
 const column = async (status: OrderStatus) => {
@@ -168,21 +168,36 @@ test("a card dragged back where its date has it follows its date again", async (
   expect(await saved()).toEqual(before);
 });
 
+test("a status that is put back puts a moved card back where it was dropped", async () => {
+  await boardMove("luka", { anchorId: "miku", placement: "after" });
+  const dropped = await column("Ordered");
+  for (const status of ["Shipped", "Ordered"]) {
+    const edit = { order: { status }, cascadeOptions: [] };
+    const { status: answer } = await request("PUT", `/orders/luka?today=${TODAY}`, edit);
+    expect(answer).toBe(200);
+  }
+
+  expect(dropped).toEqual(["miku", "luka", "rin", "len"]);
+  expect(await column("Ordered")).toEqual(dropped);
+});
+
 test("a card fits between any two, though they share a day and the moment they were added", async () => {
   const twin = { ...added("twin", "Ordered", 0), releaseDate: "2026-02-01" };
   const twins = ["a", "b", "c", "d"];
   await db.insert(order).values(twins.map((id) => ({ ...twin, id, title: id })));
   const ordered = await column("Ordered");
-  const [first, second, third, fourth] = ordered.filter((id) => twins.includes(id));
+  const twinsInOrder = ordered.filter((id) => twins.includes(id));
 
   for (let drop = 0; drop < 60; drop += 1) {
     const moved = drop % 2 === 0 ? "luka" : "len";
-    const answer = await boardMove(moved, { anchorId: second, placement: "before" });
+    const answer = await boardMove(moved, { anchorId: twinsInOrder[1], placement: "before" });
     expect(answer.status).toBe(200);
   }
 
-  const after = await column("Ordered");
-  expect(after).toEqual(["miku", "rin", first, "luka", "len", second, third, fourth].map(String));
+  const [first, ...others] = twinsInOrder.map((id) => [id]);
+  expect(await column("Ordered")).toEqual(
+    ["miku", "rin", first ?? [], "luka", "len", others.flat()].flat(),
+  );
 });
 
 test("a card keeps a place at the top, at the end and among undated cards", async () => {

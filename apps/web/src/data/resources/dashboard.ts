@@ -68,11 +68,7 @@ export function withCardWrite(board: Board, write: CardWrite): Board {
   const columnTotals = { ...board.columnTotals };
   columnTotals[card.status] -= 1;
   columnTotals[status] += 1;
-  return {
-    ...board,
-    orders: others.toSpliced(place, 0, { ...card, status }),
-    columnTotals,
-  };
+  return { ...board, orders: others.toSpliced(place, 0, { ...card, status }), columnTotals };
 }
 
 async function confirmCard(queryClient: QueryClient, write: CardWrite): Promise<void> {

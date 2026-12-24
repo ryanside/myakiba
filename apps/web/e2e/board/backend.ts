@@ -73,11 +73,7 @@ function place(movedId: string, anchorId: string, placement: "before" | "after")
   const moved = board.filter((order) => order.orderId === movedId);
   const rest = board.filter((order) => order.orderId !== movedId);
   const anchor = rest.findIndex((order) => order.orderId === anchorId);
-  board = rest.toSpliced(
-    anchor + (placement === "after" ? 1 : 0),
-    0,
-    ...moved.map((order) => ({ ...order })),
-  );
+  board = rest.toSpliced(anchor + (placement === "after" ? 1 : 0), 0, ...moved);
 }
 
 export function serveBoard(): void {
