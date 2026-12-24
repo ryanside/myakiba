@@ -165,11 +165,8 @@ export class StickerPass {
   renderIfMoved(scene: Scene, camera: Camera, pose: readonly number[]): void {
     const { renderer, width, height } = this;
     const { gl, canvas } = renderer;
-    if (renderer.lost) {
-      this.drawnPose = [];
-      return;
-    }
-    const next = [this.dark.value, ...pose];
+    if (renderer.lost) return;
+    const next = [renderer.losses, this.dark.value, ...pose];
     if (same(next, this.drawnPose)) return;
     this.drawnPose = next;
     const target = renderer.sheet(width, height, TILE);

@@ -37,6 +37,8 @@ export class Renderer {
   readonly canvas: HTMLCanvasElement;
   readonly gl: WebGL2RenderingContext;
   lost = false;
+  /** A lost context empties the canvas, so what was drawn before the last one is gone. */
+  losses = 0;
   private readonly programs = new Map<Shader, Program>();
   private readonly solids = new Map<Solid, WebGLVertexArrayObject>();
   private readonly buffers: WebGLBuffer[] = [];
@@ -63,6 +65,7 @@ export class Renderer {
   private readonly onLost = (event: Event) => {
     event.preventDefault();
     this.lost = true;
+    this.losses += 1;
   };
 
   private readonly onRestored = () => {
