@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Stage } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { cn } from "@/lib/utils";
+import { getCategoryColor } from "@/lib/category-colors";
 import type { DemoProps } from "../demo-props";
 import {
   MIKU_BIRTHDAY,
@@ -79,7 +80,7 @@ function Card({ item, now }: { readonly item: Item; readonly now: Date }) {
       <div className="flex min-w-0 flex-col gap-1.5 px-1.5 pt-3 pb-1.5">
         <span
           className="text-xs leading-4 font-medium"
-          style={{ color: `var(--category-${item.category.toLowerCase()})` }}
+          style={{ color: getCategoryColor(item.category) }}
         >
           {item.category}
         </span>

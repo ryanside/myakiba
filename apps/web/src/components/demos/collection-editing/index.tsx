@@ -13,6 +13,7 @@ import {
   SortDescendingIcon,
   UnsortedIcon,
 } from "@/lib/icons";
+import { getCategoryColor } from "@/lib/category-colors";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } from "../items";
 import type { DemoItem } from "../items";
@@ -157,13 +158,6 @@ const ROWS: readonly Row[] = [
     collected: "01/20/2026",
   },
 ];
-
-const CATEGORY_COLOR = {
-  Prepainted: "var(--category-prepainted)",
-  Plushes: "var(--category-plushes, var(--muted-foreground))",
-  Books: "var(--category-books, var(--muted-foreground))",
-  "Action/Dolls": "var(--category-action-dolls)",
-} as const;
 
 type Column =
   | "check"
@@ -368,7 +362,7 @@ function CellValue({
           </span>
           <span className={cls("lines")}>
             <span className={cls("title")}>{row.title}</span>
-            <span className={cls("category")} style={{ color: CATEGORY_COLOR[row.category] }}>
+            <span className={cls("category")} style={{ color: getCategoryColor(row.category) }}>
               {row.category}
             </span>
           </span>

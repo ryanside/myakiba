@@ -58,7 +58,6 @@ export function Hero() {
       </div>
       <div ref={windowRef} className="home-frame home-hero-app">
         <div className="home-window">
-          {/* `ShowcaseScreen` brings every screen's code. This is its dashboard alone. */}
           <ShowcaseFrame label="Dashboard" className="w-full">
             <AppShell path="/dashboard">
               <Dashboard now={now} />

@@ -5,6 +5,7 @@ import type { Page } from "playwright";
 // Run it again when the shelf's items change: `bun run shelf-pictures <url of the homepage>`.
 // It keeps the shelf as it stands before its first item gets its colour, for the time before the 3D code is there,
 // and each chapter's item in full colour, which phones show beside the chapter's heading in place of the turntable.
+// heading-item.tsx names each of those pictures' heights, so change them there too.
 
 const OUT = path.join(import.meta.dir, "../src/assets/homepage");
 const SHELVES = [
