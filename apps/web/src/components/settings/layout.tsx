@@ -47,8 +47,9 @@ export function Layout() {
 }
 
 function ViewRow({ setting, page }: (typeof VIEW_ROWS)[number]) {
-  const { modes } = VIEW_PREFERENCES[page];
-  const [view, setView] = useNextView<ViewMode>(VIEW_PREFERENCES[page]);
+  const preference = VIEW_PREFERENCES[page];
+  const { modes } = preference;
+  const [view, setView] = useNextView<ViewMode>(preference);
 
   return (
     <SettingsRow setting={setting}>
