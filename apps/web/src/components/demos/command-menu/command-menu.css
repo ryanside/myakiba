@@ -155,12 +155,12 @@
       transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1) 0.06s;
   }
 
-  /* The words end a gutter inside the stage; only filler runs off the right */
+  /* The words end a gutter inside the stage; only the chart runs off the right */
   & .ss-stage[data-layout="compact"] .mk-command-menu-page {
     padding: 16px 62px 0 16px;
   }
 
-  /* ---- Dashboard, as filler ---- */
+  /* ---- Dashboard ---- */
 
   & .mk-command-menu-title-row {
     display: flex;
@@ -206,10 +206,32 @@
     margin-top: 24px;
   }
 
+  & .mk-command-menu-title {
+    color: var(--foreground);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  & .mk-command-menu-dashboard {
+    color: var(--foreground);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
   & .mk-command-menu-kpi {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
+  }
+
+  & .mk-command-menu-kpi-value {
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  & .mk-command-menu-panel-title {
+    font-weight: 500;
   }
 
   & .mk-command-menu-panels {
@@ -246,8 +268,20 @@
     gap: 10px;
   }
 
-  & .mk-command-menu-costs > .ss-bar:first-child {
-    margin-bottom: 2px;
+  & .mk-command-menu-section-title {
+    color: var(--foreground);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+
+  & .mk-command-menu-costs .mk-command-menu-line {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .mk-command-menu-line-label {
+    color: var(--muted-foreground);
   }
 
   & .mk-command-menu-chart {
@@ -284,7 +318,7 @@
     object-position: top;
   }
 
-  /* ---- The order's page: Back, the hero, then its summary as filler ---- */
+  /* ---- The order's page: Back, the hero, then its progress and costs ---- */
 
   & .mk-command-menu-back {
     display: flex;
@@ -437,6 +471,7 @@
 
   & .ss-stage[data-layout="compact"] .mk-command-menu-summary {
     grid-template-columns: 420px;
+    margin-top: 16px;
   }
 
   & .mk-command-menu-section {
@@ -468,6 +503,13 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  & .mk-command-menu-step[data-state="todo"] {
+    color: var(--muted-foreground);
+    font-weight: 400;
   }
 
   & .mk-command-menu-step-mark {

@@ -144,33 +144,20 @@
   }
 
   & .mk-score-closeup-title {
-    display: flex;
-    align-items: center;
     height: 20px;
     overflow: hidden;
     font-weight: 500;
     text-overflow: ellipsis;
   }
 
-  /* A placeholder title keeps the real lines' air, not their pitch */
-  & .mk-score-closeup-lines[data-filler] .mk-score-closeup-title {
-    align-items: flex-end;
-    padding-bottom: 3px;
-    box-sizing: border-box;
-  }
-
-  /* Under the title: the MFC number, then the category, 8px apart */
-  & .mk-score-closeup-sub {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 16px;
-  }
-
   & .mk-score-closeup-category {
     color: var(--category-prepainted);
     font-size: 12px;
     line-height: 16px;
+
+    &[data-category="Plushes"] {
+      color: var(--category-plushes, var(--muted-foreground));
+    }
   }
 
   /* The Score cell: the app's ghost button, the cell's width and 8px past
@@ -363,7 +350,7 @@
     }
 
     & .mk-score-closeup-row {
-      grid-template-columns: 172px 88px minmax(0, 1fr);
+      grid-template-columns: 218px 88px minmax(0, 1fr);
     }
 
     & .mk-score-closeup-cell-check,

@@ -241,41 +241,20 @@ function Expand() {
   );
 }
 
-function OrderRow({
-  row,
-  quiet = false,
-}: {
-  readonly row: (typeof ROWS)[number];
-  readonly quiet?: boolean;
-}) {
+function OrderRow({ row }: { readonly row: (typeof ROWS)[number] }) {
   return (
     <div className={`${cls("row")} ${cls("other")}`}>
       <Expand />
       <span className={cls("cell")}>
         <span className={cls("order")}>
           <Thumbs images={row.images} />
-          {quiet ? (
-            <Bar w={92} h={7} tone={2} />
-          ) : (
-            <span className={cls("order-title")}>{row.title}</span>
-          )}
+          <span className={cls("order-title")}>{row.title}</span>
         </span>
       </span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
-        {quiet ? <Bar w={8} h={7} tone={2} /> : row.items}
-      </span>
-      <span className={`${cls("cell")} ${cls("num")}`}>
-        {quiet ? <Bar w={51} h={7} tone={2} /> : money(row.total)}
-      </span>
+      <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>{row.items}</span>
+      <span className={`${cls("cell")} ${cls("num")}`}>{money(row.total)}</span>
       <span className={`${cls("cell")} ${cls("col-status")}`}>
-        {quiet ? (
-          <span className={cls("status")}>
-            <span className={cls("dot")} data-status={row.status} />
-            <Bar w={46} h={7} tone={2} />
-          </span>
-        ) : (
-          <StatusValue status={row.status} />
-        )}
+        <StatusValue status={row.status} />
       </span>
       <Paid paid={row.paid} />
     </div>
@@ -439,14 +418,10 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                   <div className={cls("toolbar")}>
                     <span className={cls("search")}>
                       <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} />
-                      <Bar w={88} h={6} tone={2} />
+                      Search
                     </span>
-                    <span className={cls("filter")}>
-                      <Bar w={44} h={6} tone={2} />
-                    </span>
-                    <span className={`${cls("filter")} ${cls("filter-2")}`}>
-                      <Bar w={36} h={6} tone={2} />
-                    </span>
+                    <span className={cls("filter")}>Filters</span>
+                    <span className={`${cls("filter")} ${cls("filter-2")}`}>Sort</span>
                   </div>
                   <div className={`${cls("row")} ${cls("head")}`}>
                     <span />
@@ -487,9 +462,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                     </span>
                     <Paid paid />
                   </div>
-                  {compact
-                    ? null
-                    : BELOW.map((row) => <OrderRow key={row.title} row={row} quiet />)}
+                  {compact ? null : BELOW.map((row) => <OrderRow key={row.title} row={row} />)}
                 </div>
               </div>
             </Window>

@@ -419,6 +419,10 @@
     height: 400px;
   }
 
+  & .mk-analytics-expand-row {
+    grid-template-columns: 36px 28px minmax(0, 1fr) 84px 84px;
+  }
+
   & .mk-analytics-expand-panel {
     padding-block: 12px 10px;
   }

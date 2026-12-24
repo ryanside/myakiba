@@ -50,7 +50,7 @@ test("the demo shows the page's presets and a bar for each month, and asks the s
   fetchSpy.mockRestore();
 });
 
-test("its cursor opens Orders, then goes back to Collection", async () => {
+test("its cursor opens Collection, then goes back to Orders", async () => {
   for (const layout of ["wide", "compact"] as const) {
     const opened: unknown[] = [];
     let pointedAt: string | undefined;
@@ -78,7 +78,7 @@ test("its cursor opens Orders, then goes back to Collection", async () => {
       place: () => {},
     };
     await script(act);
-    expect(opened).toEqual(["tab-Orders", "Orders", "tab-Collection", "Collection"]);
+    expect(opened).toEqual(["tab-Collection", "Collection", "tab-Orders", "Orders"]);
   }
 });
 

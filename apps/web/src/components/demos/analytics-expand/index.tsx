@@ -113,7 +113,7 @@ function Chevron({ open }: { readonly open: boolean }): ReactNode {
   );
 }
 
-function Header({ compact }: { readonly compact: boolean }): ReactNode {
+function Header({ spent }: { readonly spent: boolean }): ReactNode {
   return (
     <div className="mk-analytics-expand-row mk-analytics-expand-head">
       <span />
@@ -126,12 +126,12 @@ function Header({ compact }: { readonly compact: boolean }): ReactNode {
         count
         <HugeiconsIcon icon={SortDescendingIcon} size={14} strokeWidth={2} />
       </span>
-      {compact ? null : (
+      {spent ? (
         <span className="mk-analytics-expand-sort">
           spent
           <HugeiconsIcon icon={UnsortedIcon} size={14} strokeWidth={2} />
         </span>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -252,11 +252,20 @@ function Expanded({
   );
 }
 
-function Table({ state, layout }: { readonly state: State; readonly layout: Layout }): ReactNode {
-  const compact = layout === "compact";
+function Table({
+  state,
+  layout,
+  half,
+}: {
+  readonly state: State;
+  readonly layout: Layout;
+  readonly half: boolean;
+}): ReactNode {
+  // A phone has no room for the last column.
+  const spent = half || layout === "wide";
   return (
     <div className="mk-analytics-expand-table">
-      <Header compact={compact} />
+      <Header spent={spent} />
       {ARTISTS.map((artist, i) => (
         <Fragment key={artist.name}>
           <div
@@ -268,7 +277,7 @@ function Table({ state, layout }: { readonly state: State; readonly layout: Layo
             <span className="mk-analytics-expand-rank">{i + 1}</span>
             <span className="mk-analytics-expand-name">{artist.name}</span>
             <span className="mk-analytics-expand-num">{artist.count}</span>
-            {compact ? null : <span className="mk-analytics-expand-num">{artist.spent}</span>}
+            {spent ? <span className="mk-analytics-expand-num">{artist.spent}</span> : null}
           </div>
           {i === 0 ? (
             <Collapse open={state.open}>
@@ -323,7 +332,7 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
                   </span>
                 </div>
               )}
-              <Table state={state} layout={layout} />
+              <Table state={state} layout={layout} half={half} />
             </div>
           </Window>
         </div>

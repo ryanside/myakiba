@@ -194,7 +194,7 @@
     border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   }
 
-  & .mk-collection-layouts-row > .ss-bar:not(.mk-collection-layouts-end) {
+  & .mk-collection-layouts-cell {
     margin-left: 8px;
   }
 
@@ -217,7 +217,7 @@
   }
 
   /* The thumbnail's slot is kept empty: the figure layer draws it. The title
-     sits over the MFC number and the category, 1px apart */
+     sits over the category, 1px apart */
   & .mk-collection-layouts-item {
     display: flex;
     flex-direction: column;
@@ -237,10 +237,21 @@
   }
 
   & .mk-collection-layouts-item-sub {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 16px;
+    color: var(--category-prepainted);
+    font-size: 12px;
+    line-height: 16px;
+
+    &[data-category="Plushes"] {
+      color: var(--category-plushes, var(--muted-foreground));
+    }
+
+    &[data-category="Books"] {
+      color: var(--category-books, var(--muted-foreground));
+    }
+
+    &[data-category="Accessories"] {
+      color: var(--category-accessories, var(--muted-foreground));
+    }
   }
 
   /* Price is numeric: right-aligned, clear of the next column */

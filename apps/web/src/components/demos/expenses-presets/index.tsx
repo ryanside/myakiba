@@ -26,8 +26,9 @@ import type { DemoProps } from "../demo-props";
 import { useHalfStage } from "../use-half-stage";
 import "./expenses-presets.css";
 
-// The Expenses page. The pointer reads a month off the chart, opens the Orders
-// tab, where Unpaid Costs stands, and scrolls to its shops and cost types.
+// The Expenses page, open on the Orders tab, where Unpaid Costs stands. The
+// pointer reads a month off the chart, scrolls to the shops and cost types,
+// then looks at the Collection tab and comes back.
 
 type S = {
   readonly scope: Exclude<Scope, "Shipping">;
@@ -89,7 +90,7 @@ const SCROLL = 296;
 const FIRST = 3;
 const SECOND = 11;
 
-const initial: S = { scope: "Collection", bar: null, scroll: 0 };
+const initial: S = { scope: "Orders", bar: null, scroll: 0 };
 const poster: S = { scope: "Orders", bar: null, scroll: 0 };
 
 export async function script(a: Act<S>): Promise<void> {
@@ -103,12 +104,6 @@ export async function script(a: Act<S>): Promise<void> {
     }
   }
   a.put({ bar: null });
-  a.mark("orders");
-  await a.moveCursor({ at: "tab-Orders", x: 0.6, y: 0.62 }, { duration: 800 });
-  await a.wait(140);
-  await a.click();
-  a.put({ scope: "Orders" });
-  await a.wait(2200);
   if (a.layout === "wide") {
     await a.moveCursor({ x: 560, y: 420 }, { duration: 620 });
     a.mark("scroll");
@@ -116,13 +111,17 @@ export async function script(a: Act<S>): Promise<void> {
     await a.wait(3400);
     a.put({ scroll: 0 });
     await a.wait(900);
+  } else {
+    await a.wait(1400);
   }
-  a.mark("back");
-  await a.moveCursor({ at: "tab-Collection", x: 0.6, y: 0.62 }, { duration: 700 });
-  await a.wait(140);
-  await a.click();
-  a.put({ scope: "Collection" });
-  await a.wait(500);
+  for (const scope of ["Collection", "Orders"] as const) {
+    a.mark(scope);
+    await a.moveCursor({ at: `tab-${scope}`, x: 0.6, y: 0.62 }, { duration: 800 });
+    await a.wait(140);
+    await a.click();
+    a.put({ scope });
+    await a.wait(scope === "Collection" ? 2600 : 500);
+  }
   await a.moveCursor(REST[a.layout], { duration: 700 });
   await a.wait(1200);
 }
