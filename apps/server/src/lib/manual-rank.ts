@@ -6,7 +6,6 @@ import type { PageRequest } from "@myakiba/contracts/shared/pagination";
 import type { Tx } from "@myakiba/db/tx";
 import { planPositionOrderMove } from "@/lib/position-order";
 
-/** A row and its place: the highest rank first, after every null, which was never placed. */
 export type RankedRow = { readonly id: string; readonly rank: number | null };
 
 type Request = Pick<PageRequest<string>, "sort" | "order">;
@@ -15,7 +14,6 @@ type Request = Pick<PageRequest<string>, "sort" | "order">;
 export const directionOf = ({ sort, order }: Request): Request["order"] =>
   sort === "manual" ? "desc" : order;
 
-/** Locks the rows in id order, the order every write of several rows takes, and answers them in Manual Order. */
 export function lockInManualOrder(
   tx: Tx,
   {
@@ -43,11 +41,6 @@ export function lockInManualOrder(
     .orderBy(desc(locked.rank), desc(locked.createdAt), desc(locked.id));
 }
 
-/**
- * The ranks to write so that `rows`, given in Manual Order, take the order the move asks for. A row
- * that was never placed keeps no rank while it is above every row the move changes, so a row added
- * later still lands on top.
- */
 export function planRankMove(
   rows: readonly RankedRow[],
   { movedIds, anchorId, placement }: PositionOrderInput,
@@ -55,7 +48,6 @@ export function planRankMove(
   const placedAt = rows.findIndex(({ rank }) => rank !== null);
   const unplacedCount = placedAt === -1 ? rows.length : placedAt;
   const highestRank = rows[unplacedCount]?.rank ?? 0;
-  // The planner numbers from the top down, so a position is a rank negated.
   const positioned = rows.map(({ id, rank }, index) => ({
     id,
     position: -(rank ?? highestRank + unplacedCount - index),
@@ -75,7 +67,6 @@ export function planRankMove(
   return { kind: "moved", updates } as const;
 }
 
-/** Writes the ranks in one statement. It leaves `updated_at`, since a place is not a detail of the row. */
 export async function writeRanks(
   tx: Tx,
   rank: AnyColumn,

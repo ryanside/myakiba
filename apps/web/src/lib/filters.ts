@@ -3,7 +3,6 @@ import type { OrderFilters, OrderItemIdsQuery } from "@myakiba/contracts/orders/
 
 type ListFilters = CollectionFilters | OrderFilters | Partial<OrderItemIdsQuery>;
 
-/** Whether a list is in Manual Order, the one it has until the collector picks a sort. */
 export const isManual = (sort: ListFilters["sort"]): sort is "manual" | undefined =>
   sort === undefined || sort === "manual";
 
@@ -17,13 +16,11 @@ export function hasActiveFiltersOrSorting(list: ListFilters): boolean {
   return !isManual(list.sort) || hasActiveFilters(list);
 }
 
-/** What to change before rows can be dragged, or null when they can. */
 export function dragBlockedBy({
   rows,
   filters,
   masonry,
 }: {
-  /** The rows' name, such as "Orders". */
   readonly rows: string;
   readonly filters: ListFilters;
   readonly masonry: boolean;

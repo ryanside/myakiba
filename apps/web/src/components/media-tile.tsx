@@ -43,7 +43,6 @@ const TILE_FOCUS_CLASS_NAME =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring";
 
 export type DropGeometry = { readonly before: string; readonly after: string };
-/** A drop's line beside a tile, or above or below it when the tiles stack in one column. */
 export type DropLines = { readonly beside: DropGeometry; readonly stacked: DropGeometry };
 
 // A 2 px line centred in the gap, so its offset is half the gap plus 1 px.

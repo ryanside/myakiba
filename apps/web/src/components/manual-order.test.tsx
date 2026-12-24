@@ -81,10 +81,8 @@ function moved<Row>(rows: readonly Row[], idOf: (row: Row) => string, move: Posi
   return (move.placement === "before" ? ends : ends.toReversed()).flat();
 }
 
-/** An edit of one Collection Item. */
 const ITEM_PATH = /^\/api\/collection\/co-\d+$/u;
 
-/** Three rows on every page, in the order of the last saved move to an end. More Orders follow them when a test asks. */
 function fakeServer(orderCount: number) {
   let orders = Array.from({ length: orderCount }, (_, index) => ({
     ...baseOrder,
@@ -139,13 +137,11 @@ function fakeServer(orderCount: number) {
     if (/\/(?:ids|items)$/u.test(url.pathname)) await listsAnswer;
     return answer;
   });
-  /** Keeps the answer of every list read, made when the read arrives, until the returned function runs. */
   const holdLists = () => {
     const { promise, resolve } = Promise.withResolvers();
     listsAnswer = promise;
     return () => resolve();
   };
-  /** A move that another tab saves. */
   const moveElsewhere = (move: PositionOrderInput) => {
     orders = moved(orders, ({ orderId }) => orderId, move);
     items = moved(items, ({ id }) => id, move);
@@ -158,7 +154,6 @@ async function open(url: string, orderCount = TITLES.length) {
   const server = fakeServer(orderCount);
   const { currentUrl, goTo } = await renderAppRoute(url, PAGES, queryClient);
   await screen.findByText("Beta");
-  /** The titles of the rows, from the top, read from the box each row is selected with. */
   const shown = () =>
     [...document.querySelectorAll("tbody tr[data-row]")].map((row) =>
       TITLES.find((title) => row.textContent?.includes(title)),
@@ -248,7 +243,6 @@ describe.each(EVERY_PAGE)("%s", (_name, page) => {
       [null, "after"],
       [null, "before"],
     ]);
-    // The move is not a sort or a filter, so the address stays as it was.
     expect(list.currentUrl()).toBe(page.url);
   });
 

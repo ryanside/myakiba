@@ -626,7 +626,6 @@ export const Orders = {
         .update(collection)
         .set({
           orderId: input.targetOrderId,
-          // An item already in the target Order keeps its place there.
           orderRank: sql`CASE WHEN ${collection.orderId} = ${input.targetOrderId} THEN ${collection.orderRank} END`,
         })
         .where(movable)
@@ -643,7 +642,6 @@ export const Orders = {
     },
   ),
 
-  /** Places Orders in Manual Order. It locks every Order of the user, since a move can renumber any. */
   move: command(
     { action: "orders.move", failure: "Failed to move orders" },
     async (scope, input: PositionOrderInput) => {
@@ -663,7 +661,6 @@ export const Orders = {
     },
   ),
 
-  /** Places an Order's items in Manual Order on its own page. Their place on the Collection page stays. */
   moveOrderItems: command(
     { action: "orders.move_order_items", failure: "Failed to move order items" },
     async (scope, { orderId, ...move }: PositionOrderInput & { readonly orderId: string }) => {

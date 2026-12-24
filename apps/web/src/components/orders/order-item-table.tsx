@@ -75,7 +75,6 @@ export function useOrderItemTable({
     TableOptions<OrderItem>,
     "data" | "onSortingChange" | "onPaginationChange" | "manualPagination" | "pageCount"
   > & {
-    /** Whether the table is inside `ArrangedRows`. */
     readonly isArranged?: boolean;
     /** The items Select all takes. It is disabled until they are known and on screen. */
     readonly itemIds: readonly string[] | undefined;

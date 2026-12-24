@@ -61,7 +61,6 @@ const itemRowKey = (orderId: string, id: string) => ["orderItems", orderId, "row
 export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
-/** The filters and sort a list of Orders is read with. Manual Order is one list however it is asked for. */
 export function ordersListInput(
   { releaseMonth, sort, order, ...rest }: OrdersPageSearch,
   today: string,

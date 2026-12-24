@@ -23,7 +23,6 @@ const app = new Elysia({ prefix: "/api" }).use(collectionRouter).use(ordersRoute
 
 const userId = "user-1";
 
-/** The rows go in from the last id to the first, so a write that locks them as found is not in id order. */
 beforeEach(async () => {
   await db.execute('TRUNCATE "user", item CASCADE');
   await db
@@ -141,7 +140,6 @@ async function waitForLockWaits(count: number) {
   }
 }
 
-/** Starts the first write, then the second, while b is held, so that they meet there. */
 async function meetingAtB<Answer>(first: () => Promise<Answer>, second: () => Promise<Answer>) {
   const locked = Promise.withResolvers<null>();
   const release = Promise.withResolvers<null>();

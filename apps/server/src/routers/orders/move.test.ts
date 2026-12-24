@@ -31,10 +31,6 @@ const day = (date: number) => new Date(Date.UTC(2026, 0, date));
 const MOVED = { status: 200, body: "Orders moved" };
 const ITEMS_MOVED = { status: 200, body: "Order items moved" };
 
-/**
- * The newest Order is order-1, and the newest item of order-1 is a. The rows go in from the last
- * id to the first, so a write that locks them as Postgres finds them does not lock in id order.
- */
 beforeEach(async () => {
   await db.execute('TRUNCATE "user", item CASCADE');
   await db
@@ -107,7 +103,6 @@ const idsAt = async (path: string) => {
   return ids;
 };
 const collectionIds = () => idsAt("/collection/ids");
-/** An Order's items as its own page lists them, which its expanded row on the Orders page must match. */
 const itemsOf = async (orderId: string) => {
   const ids = await idsAt(`/orders/${orderId}/items/ids`);
   const response = await request("GET", `/orders/${orderId}/items`);
@@ -318,7 +313,6 @@ const fillItems = () =>
     fill: { field: "notes", value: "Checked" },
   });
 
-/** Each pair deadlocks when the move locks its rows in another order than the one named. */
 test.each([
   [
     "Orders in id order",

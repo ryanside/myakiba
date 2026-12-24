@@ -13,8 +13,6 @@ import type { Saving } from "@/data/client";
 
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 
-// The overlay can be wider than a tile. Compare centers with a 1 px tolerance so
-// Chrome's subpixel centering cannot select the tile already under the label.
 export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   event,
   { context: { collisionRect, droppableRects, droppableContainers, over } },
@@ -23,7 +21,6 @@ export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   event.preventDefault();
   if (!collisionRect) return;
 
-  // A handle can sit away from its row's centre, so the first key counts from the row too.
   const from = (over && droppableRects.get(over.id)) ?? collisionRect;
   const fromX = from.left + from.width / 2;
   const fromY = from.top + from.height / 2;
@@ -48,10 +45,6 @@ export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   };
 };
 
-/**
- * Dragging rows of one list into another order. A selected row brings the whole selection. The
- * drop names the row it lands on, so the list may hold rows that are not on the page.
- */
 export function useDragOrder({
   ids,
   totalCount,
@@ -60,13 +53,10 @@ export function useDragOrder({
   instruction,
   onMove,
 }: {
-  /** Every row's id, in order. */
   readonly ids: readonly string[];
   readonly totalCount: number;
   readonly selectedIds: ReadonlySet<string>;
-  /** What is in hand, such as a title or "3 orders". */
   readonly labelOf: (active: Active) => string;
-  /** How to drag with the keyboard, for a screen reader. */
   readonly instruction: string;
   readonly onMove: (move: PositionOrderInput) => Saving | Promise<void>;
 }) {
@@ -82,7 +72,6 @@ export function useDragOrder({
   const isDragging = activeId !== undefined;
   useEffect(() => {
     if (!isDragging) return;
-    // Escape gives up the drag and nothing else, such as the selection in hand.
     const keepEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") event.preventDefault();
     };
@@ -139,7 +128,6 @@ export function useDragOrder({
         ? ids.filter((id) => selectedIds.has(id))
         : [draggedId];
       if (movedIds.includes(anchorId)) return;
-      // A failed move restores the saved order and says why itself.
       await onMove({ movedIds, anchorId, placement: from < to ? "after" : "before" });
     },
     [stop, ids, selectedIds, onMove],

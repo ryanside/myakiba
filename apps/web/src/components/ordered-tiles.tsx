@@ -25,7 +25,6 @@ type TilesProps<F extends WritableFamily, Row> = {
   readonly estimateTileHeight: (width: number) => number;
   /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
-  /** Where a drop's line sits in the gap. */
   readonly dropLines: DropLines;
   readonly skeleton: ReactNode;
   readonly failure: string;
@@ -171,7 +170,6 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   );
 }
 
-/** A tile's box, which takes the drop of another. A drag renders it alone, not the tile. */
 function TileFrame({
   id,
   dropLine,

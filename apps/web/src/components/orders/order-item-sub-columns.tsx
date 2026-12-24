@@ -48,7 +48,6 @@ const DRAG_COLUMN = dragColumn(({ itemTitle }: OrderItem) => itemTitle);
 
 interface OrderItemSubColumnsParams {
   orderId: string;
-  /** Whether the table is inside `ArrangedRows`. */
   isArranged?: boolean;
   onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
@@ -184,7 +183,6 @@ export function createOrderItemSubColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      // The handles' column would narrow the title when the table stretches.
       size: isArranged ? 316 : 300,
       meta: {
         headerTitle: "Item",

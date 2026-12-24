@@ -105,7 +105,6 @@ declare global {
     latency: number;
     /** How many Orders there are, when a check sets it before the page loads. */
     orderCount?: number;
-    /** What every title ends with, when a check sets it before the page loads. */
     titleEnd?: string;
     /** Forgets every answer, as a page left for long does. */
     forgetAnswers: () => void;
@@ -135,7 +134,6 @@ const orderAsListed = ({ orderId, title, total }: Order): Listed => ({
 
 const numberOf = (id: string): number => Number(id.slice(id.lastIndexOf("-") + 1));
 
-/** Puts the moved rows before or after another. The rows start newest first and stay as arranged. */
 function arrange<Row>(
   rows: Row[],
   idOf: (row: Row) => string,

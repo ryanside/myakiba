@@ -369,7 +369,6 @@ export const Collection = {
     },
   ),
 
-  /** Places Owned Collection Items in Manual Order. It locks every one, since a move can renumber any. */
   move: command(
     { action: "collection.move", failure: "Failed to move collection items" },
     async (scope, input: PositionOrderInput) => {

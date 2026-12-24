@@ -40,7 +40,6 @@ export function useOrdersFilters() {
 
 const NO_IDS: readonly string[] = [];
 
-/** The id of every Order the filters match, in the order shown, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
   const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));

@@ -203,7 +203,6 @@ const DROP_LINE = {
   after: "[&>tr:last-child>td]:shadow-[inset_0_-2px_0_var(--primary)]",
 } as const;
 
-/** A row's body, which takes the drop of another. A drag renders it alone, not the row's cells. */
 function DropBody({
   id,
   measure,

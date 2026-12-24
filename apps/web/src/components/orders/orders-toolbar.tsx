@@ -38,7 +38,6 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
 export function OrdersToolbar({
   dragBlocked = null,
 }: {
-  /** What to change before Orders can be dragged, or null when they can. */
   readonly dragBlocked?: string | null;
 }): React.JSX.Element {
   const { filters, setFilters, resetFilters } = useOrdersFilters();

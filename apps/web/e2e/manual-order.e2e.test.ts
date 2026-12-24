@@ -1,5 +1,3 @@
-// Dragging a row of a long list further than the rows that are mounted, in real browsers. Only a
-// browser lays rows out, scrolls the page under a drag and tells a swipe from a touch that holds.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, CDPSession, Locator, Page } from "playwright";
@@ -16,7 +14,6 @@ afterAll(() => server.stop());
 type List = {
   readonly path: string;
   readonly view: string;
-  /** The first row's title, and the id its handle and its place go by. */
   readonly title: string;
   readonly id: string;
   readonly ids: string;
@@ -90,7 +87,6 @@ const centreOf = async (page: Page, title: string) => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
-/** The row or tile at a point of the window, under whatever a drag shows there. */
 const rowAt = (page: Page, point: { readonly x: number; readonly y: number }) =>
   page.evaluate(
     ({ x, y }) =>
@@ -116,10 +112,6 @@ const movesSent = (page: Page, { order }: List) =>
 const moveSaved = (page: Page, { order }: List) =>
   page.waitForFunction((path) => window.requests.includes(`PUT ${path}`), order);
 
-/**
- * How far a drag's label is from its place: centred on the pointer, but 8 px inside the window's
- * sides. It gives the label a second to get there.
- */
 async function labelOffBy(
   page: Page,
   label: Locator,
@@ -137,7 +129,6 @@ async function labelOffBy(
   return offBy;
 }
 
-/** A point near the middle of the window that is on a row, not in the gap between two lines of tiles. */
 async function rowInView(page: Page, x: number) {
   for (const y of [400, 440]) {
     const id = await rowAt(page, { x, y });
@@ -146,7 +137,6 @@ async function rowInView(page: Page, x: number) {
   throw new Error("No row is in view");
 }
 
-/** How wide a row's title can get before it is cut, in px. */
 const roomForTitle = (page: Page, { id, title }: List): Promise<number> =>
   page
     .locator(`tr[data-row="${id}"]`)
@@ -156,7 +146,6 @@ const roomForTitle = (page: Page, { id, title }: List): Promise<number> =>
       return element.clientWidth;
     });
 
-/** The texts of a row that a box cuts off with no ellipsis, except those only a screen reader reads. */
 const cutLabels = (page: Page, id: string): Promise<readonly string[]> =>
   page.locator(`tr[data-row="${id}"]`).evaluate((row) => {
     const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
@@ -176,7 +165,6 @@ const cutLabels = (page: Page, id: string): Promise<readonly string[]> =>
     return cut;
   });
 
-/** The ids of the rows in the page, from the top. */
 const shownIds = (page: Page): Promise<readonly string[]> =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("tbody tr[data-row], [data-tile]")].map(
@@ -184,13 +172,11 @@ const shownIds = (page: Page): Promise<readonly string[]> =>
     ),
   );
 
-/** Waits while a drag scrolls the page past `distance`, and counts the looks past the page's own header that found no row. */
 async function scrollUnderDrag(page: Page, distance: number, x: number): Promise<number> {
   let blanks = 0;
   for (let look = 0; look < 200; look += 1) {
     const scrolled = await page.evaluate(() => window.scrollY);
     if (scrolled > distance) return blanks;
-    // Two points, since one can fall in the gap between two lines of tiles.
     const rows = await Promise.all([400, 440].map((y) => rowAt(page, { x, y })));
     if (scrolled > 800 && rows.every((row) => row === undefined)) blanks += 1;
     await page.waitForTimeout(50);
@@ -198,7 +184,6 @@ async function scrollUnderDrag(page: Page, distance: number, x: number): Promise
   throw new Error("The page did not scroll under the drag");
 }
 
-/** Expects the row that was first to follow `anchor`, on screen and where it is saved. */
 async function expectMovedTo(page: Page, list: List, anchor: string): Promise<void> {
   await moveSaved(page, list);
   await page.waitForTimeout(300);
@@ -296,7 +281,6 @@ describe.each<[string, BrowserType]>([
     ["the Collection gallery", collectionIn("gallery")],
   ])("in one column of %s the drop line lies between the two tiles", async (_place, list) => {
     const page = await open(browser, list, { width: 360, tileWidth: 280 });
-    // Every tile of the drag is away from the window's edges, so the page does not scroll.
     await page.setViewportSize({ width: 360, height: 2400 });
     const tiles = () =>
       page.locator("[data-tile]").evaluateAll((elements) =>
@@ -385,7 +369,6 @@ describe.each<[string, BrowserType]>([
     async (_list, list, titleRoom) => {
       const page = await open(browser, list);
       const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
-      // The app's sidebar and page padding leave 992 of 1280 px, and this page has no sidebar.
       await table.evaluate((element) => {
         element.style.width = "992px";
       });

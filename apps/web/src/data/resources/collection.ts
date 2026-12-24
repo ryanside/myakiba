@@ -32,7 +32,6 @@ const isItemRelatedCollection = (query: Query) =>
 export const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
 const rowKey = (id: string) => ["collection", "row", id] as const;
 
-/** The filters and sort a list of Collection Items is read with. Manual Order is one list however it is asked for. */
 export function collectionListInput({
   sort,
   order,
