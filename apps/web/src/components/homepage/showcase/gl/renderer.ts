@@ -37,6 +37,7 @@ export class Renderer {
   readonly canvas: HTMLCanvasElement;
   readonly gl: WebGL2RenderingContext;
   lost = false;
+  disposed = false;
   /** A lost context empties the canvas, so what was drawn before the last one is gone. */
   losses = 0;
   private readonly programs = new Map<Shader, Program>();
@@ -262,6 +263,7 @@ export class Renderer {
   }
 
   dispose(): void {
+    this.disposed = true;
     const { gl, canvas } = this;
     canvas.removeEventListener("webglcontextlost", this.onLost);
     canvas.removeEventListener("webglcontextrestored", this.onRestored);

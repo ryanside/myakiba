@@ -35,6 +35,7 @@ const move = async (near: boolean) => {
 let did: string[] = [];
 let frames = 0;
 let asleep = Promise.resolve(true);
+let woken = Promise.resolve(true);
 const stage: Stage & { onlySways: boolean } = {
   still: false,
   onlySways: false,
@@ -50,6 +51,7 @@ const stage: Stage & { onlySways: boolean } = {
   },
   wake: async () => {
     did.push("wake");
+    await woken;
   },
   dispose: () => {
     did.push("dispose");
@@ -71,6 +73,7 @@ beforeEach(() => {
   did = [];
   frames = 0;
   asleep = Promise.resolve(true);
+  woken = Promise.resolve(true);
   stage.onlySways = false;
   globalThis.IntersectionObserver = Sight;
   Object.defineProperty(document, "fonts", { configurable: true, value: { load: async () => [] } });
@@ -160,4 +163,19 @@ test("a canvas that leaves the page while it falls asleep is not woken", async (
   resolve(true);
   await wait(20);
   expect(did).toEqual(["open", "sleep", "dispose"]);
+});
+
+test("a canvas that leaves the page while it wakes gives back what it made since", async () => {
+  const { promise, resolve } = Promise.withResolvers<true>();
+  woken = promise;
+  const { unmount } = render(<Shelf />);
+  await move(true);
+  await move(false);
+  await wait(1600);
+  await move(true);
+  unmount();
+  expect(did).toEqual(["open", "sleep", "wake", "dispose"]);
+  resolve(true);
+  await wait(20);
+  expect(did).toEqual(["open", "sleep", "wake", "dispose", "dispose"]);
 });
