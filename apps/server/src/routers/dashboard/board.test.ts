@@ -154,7 +154,7 @@ describe("the Overview board", () => {
 test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
   await collector("pictures", [{ id: "pictured", status: "Ordered" }]);
   await db.insert(item).values(
-    ["a", "b", "a", "c", "d", null, "e"].map((image, index) => ({
+    ["b", "a", "c", "e", "d", null, "e"].map((image, index) => ({
       id: `item-${index}`,
       ownerId: "pictures",
       source: "custom" as const,
