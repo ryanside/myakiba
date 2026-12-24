@@ -54,10 +54,11 @@ type ShowAmount = (minorUnits: number, filters: ChipFilters, formats: Formats) =
 const inUserCurrency: ShowAmount = (minorUnits, _filters, { currency, locale }) =>
   formatCurrencyFromMinorUnits(minorUnits, currency, locale);
 
-const inReleaseCurrency: ShowAmount = (minorUnits, { relCurrency = [] }, { locale }) => {
-  const currency =
+const unconvertedReleasePrice: ShowAmount = (minorUnits, { relCurrency = [] }, { locale }) => {
+  const onlyReleaseCurrency =
     relCurrency.length === 1 ? CURRENCIES.find((known) => known === relCurrency[0]) : undefined;
-  if (currency) return formatCurrencyFromMinorUnits(minorUnits, currency, locale);
+  if (onlyReleaseCurrency)
+    return formatCurrencyFromMinorUnits(minorUnits, onlyReleaseCurrency, locale);
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: minorUnits % 100 === 0 ? 0 : 2,
   }).format(minorUnits / 100);
@@ -140,7 +141,7 @@ const FILTER_CHIPS = {
   ...dates("shipDateStart", "shipDateEnd", "Shipping Date"),
   ...dates("colDateStart", "colDateEnd", "Collection Date"),
   ...dates("expenseDateStart", "expenseDateEnd", "Expense Date"),
-  ...amounts("relPriceMin", "relPriceMax", "Release Price", inReleaseCurrency),
+  ...amounts("relPriceMin", "relPriceMax", "Release Price", unconvertedReleasePrice),
   ...values("relCurrency", "Release Price Currency"),
 } satisfies Record<FilterKey, FilterChip>;
 
