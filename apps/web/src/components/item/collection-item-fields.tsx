@@ -31,7 +31,6 @@ type FieldEdit<Field extends keyof CollectionItemEdit> = {
   readonly onSubmit: (value: ItemCollectionEntry[Field]) => Saving;
 };
 
-/** One field of a Collection Item, which shows its own edit until it saves, and saves it alone. */
 export function EditedField<Field extends keyof CollectionItemEdit>({
   collectionItem,
   onEdit,
@@ -225,7 +224,6 @@ export function CollectionItemFields({
               <PopoverTagsCell value={tags} onSubmit={onSubmit} placeholder={ADD}>
                 {tags.map((tag, index) => (
                   <Badge
-                    // Older Collection Items can repeat a tag.
                     key={`${index}-${tag}`}
                     variant="secondary"
                     size="sm"

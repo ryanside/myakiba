@@ -30,9 +30,7 @@ interface InlineEditOptions<Value, Draft extends string | number> {
 interface InlineEdit<Draft> {
   shownText: string;
   triggerLabel: string;
-  /** Goes on the trigger, which takes focus back when Enter, Escape or a picked suggestion closes the editor. */
   triggerRef: (trigger: HTMLButtonElement | null) => void;
-  /** Whether focus on the trigger is that return, so a trigger that opens on focus stays closed. */
   isReturningFocus: () => boolean;
   /** What the editor holds, or null while the cell is closed. */
   draft: Draft | null;
@@ -82,7 +80,6 @@ function useInlineEdit<Value, Draft extends string | number>({
   const returningFocus = useRef(false);
   const isEditing = draft !== null;
 
-  // A save can disable the trigger for a moment, so this waits. By then focus may have moved on.
   useEffect(() => {
     if (isEditing || disabled || !returningFocus.current) return;
     if (document.activeElement === document.body) trigger.current?.focus();

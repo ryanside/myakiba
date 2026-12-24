@@ -62,7 +62,6 @@ function RouteComponent(): ReactNode {
     error: errorItemRelatedCollection,
   } = useRead(items.relatedCollection, externalId, { enabled: data != null });
 
-  // A failed refetch keeps the page and any open editor on screen.
   if (isError && data === undefined) {
     return (
       <div className="flex flex-col items-center justify-center gap-y-4">

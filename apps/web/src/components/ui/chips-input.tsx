@@ -17,11 +17,9 @@ type ChipsInputProps = Omit<
   noun: string;
   maxValues: number;
   maxLength: number;
-  /** Called with the text not yet added as a chip, each time it changes. */
   onTextChange?: (text: string) => void;
 };
 
-/** Adds a typed value, trimmed. A blank or repeated one, or one past the limit, adds nothing. */
 export function withChip(
   values: readonly string[],
   typed: string,

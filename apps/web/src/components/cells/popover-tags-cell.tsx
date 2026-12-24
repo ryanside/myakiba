@@ -14,25 +14,21 @@ import { cn } from "@/lib/utils";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 
-// The suggestions open below the popover, so it opens up where they would not fit.
 const ROOM_FOR_SUGGESTIONS = { top: 5, right: 5, bottom: 144, left: 5 };
 
 interface PopoverTagsCellProps {
   readonly value: readonly string[];
   readonly onSubmit: (tags: string[]) => Saving;
   readonly placeholder: string;
-  /** The tags as the page shows them, such as links. The trigger sits after them. */
   readonly children: ReactNode;
 }
 
 type Session = {
   readonly count: number;
-  /** The tags as they were when the popover opened. The live ones change as other edits save. */
   readonly opening: readonly string[];
   readonly tags: readonly string[];
 };
 
-/** Closing the popover saves its tags, with the one still being typed. Escape closes it without saving. */
 export function PopoverTagsCell({
   value,
   onSubmit,
@@ -42,14 +38,8 @@ export function PopoverTagsCell({
   const [isOpen, setIsOpen] = useState(false);
   const [session, setSession] = useState<Session>({ count: 0, opening: value, tags: value });
   const [popup, setPopup] = useState<HTMLDivElement | null>(null);
-  /**
-   * The text not yet added as a tag, or null once the popover closed. Leaving it can close it twice
-   * at once, and it still takes a press while it fades out.
-   */
   const typed = useRef<string | null>(null);
-  /** The last tags sent. Only their failure counts, not that of an older save. */
   const sent = useRef<readonly string[] | null>(null);
-  /** Tags whose save failed, for the next time the popover opens on the same saved tags. */
   const failed = useRef<Pick<Session, "opening" | "tags"> | null>(null);
   const isBlank = value.length === 0;
 
@@ -75,7 +65,6 @@ export function PopoverTagsCell({
     if (saved.isOk() || sent.current !== tags) return;
     const { opening } = session;
     failed.current = { opening, tags };
-    // A popover opened again while this save waited opened on tags that did not save.
     setSession((current) => ({ ...current, opening }));
   };
 
@@ -116,7 +105,6 @@ export function PopoverTagsCell({
           align="start"
           collisionPadding={ROOM_FOR_SUGGESTIONS}
           className="max-h-[max(var(--available-height),11rem)] w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
-          // Touch keeps the default, which leaves the on-screen keyboard closed until the field is tapped.
           initialFocus={(openedBy) =>
             openedBy === "touch" || (popup?.querySelector("input") ?? true)
           }

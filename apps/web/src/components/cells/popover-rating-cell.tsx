@@ -10,7 +10,6 @@ import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 
 interface PopoverRatingCellProps {
-  /** What the cell holds, for the trigger's accessible name. */
   label?: string;
   value: string;
   onSubmit: (newValue: string) => Saving;

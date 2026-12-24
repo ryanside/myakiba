@@ -27,7 +27,6 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
     placeholder: PLACEHOLDER,
     keepFailedDraft: true,
   });
-  // Set when a click opens the editor, which then takes focus. A failed save opening it again moves none.
   const takesFocus = useRef(false);
   const focusOnOpen = useCallback((node: HTMLTextAreaElement | null) => {
     if (!node || !takesFocus.current) return;

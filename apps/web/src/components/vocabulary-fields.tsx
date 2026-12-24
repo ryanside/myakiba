@@ -25,7 +25,6 @@ import { rankTerms } from "@/lib/vocabulary-suggestions";
 export const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 50;
 
-/** What a saved Collection Item can hold. The Add page and Fill keep the tighter caps above. */
 export const SAVED_TAG_LIMITS = {
   maxValues: WRITE_LIMITS.tags,
   maxLength: WRITE_LIMITS.tag,

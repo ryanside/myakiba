@@ -20,19 +20,16 @@ const STEPS = [
 
 type StepField = (typeof STEPS)[number]["field"];
 
-/** What a step's date cell takes as it is. */
 type StepDateCell = {
   readonly label: string;
   readonly placeholder: string;
   readonly triggerClassName: string;
 };
 
-/** The steps an Order or a Collection Item goes through, up to its status, each with its date cell. */
 export function StatusTimeline({
   status,
   renderDate,
 }: {
-  /** Undefined while the page loads. */
   readonly status: OrderStatus | undefined;
   readonly renderDate: (field: StepField, cell: StepDateCell) => ReactNode;
 }) {

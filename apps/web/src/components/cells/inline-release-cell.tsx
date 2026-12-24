@@ -25,7 +25,6 @@ type ReleaseFallback = {
 };
 
 interface InlineReleaseCellProps {
-  /** What the cell holds, for the combobox's accessible name. */
   readonly label?: string;
   readonly placeholder?: string;
   readonly releaseId: string | null;

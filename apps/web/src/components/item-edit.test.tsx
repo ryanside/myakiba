@@ -379,7 +379,6 @@ describe("on the Item page", () => {
     await user.type(await screen.findByRole("combobox", { name: "Tags" }), "Gift{Enter}");
     await press(user, "Done");
     await waitFor(() => expect(tags()).toEqual(["Vocaloid", "Gift"]));
-    // The page puts them back itself, even when it cannot read the item again.
     server.reads.answer = "error";
     await server.answer(0, 409);
 

@@ -47,7 +47,6 @@ export function CollectionItemCard({
   isOrderActionPending,
   className,
 }: {
-  /** Tells this card from the Item's others. */
   readonly label?: string;
   readonly collectionItem: ItemCollectionEntry | null;
   readonly item: ItemDetail | undefined;
