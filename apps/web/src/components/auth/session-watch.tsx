@@ -25,6 +25,7 @@ export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions
     if (confirmedUserId.current !== null && confirmedUserId.current !== userId) {
       forgetAccountStorage();
       forgetDeletions();
+      toast.close();
       // Reads on screen keep their data through a clear, so another account resets them instead.
       if (userId === null) clearServerData();
       else resetting = resetServerData();

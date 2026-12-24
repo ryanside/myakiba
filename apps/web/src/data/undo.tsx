@@ -100,12 +100,10 @@ function undo(deletion: Deletion) {
   lastUndo = restoreAfter(lastUndo, deletion);
 }
 
-const loadingIdOf = ({ id }: Deletion) => `${id}:restoring`;
-
 async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
   await earlier;
   if (!isKept(deletion)) return;
-  const loadingId = loadingIdOf(deletion);
+  const loadingId = `${deletion.id}:restoring`;
   const slow = setTimeout(() => {
     if (isKept(deletion))
       toast.add({ id: loadingId, type: "loading", title: "Restoring…", timeout: 0 });
@@ -154,10 +152,6 @@ export function undoNewest(): boolean {
 }
 
 export function forgetDeletions() {
-  for (const deletion of deletions) {
-    toast.close(deletion.id);
-    toast.close(loadingIdOf(deletion));
-  }
   deletions = [];
   lastUndo = Promise.resolve();
 }

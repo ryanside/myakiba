@@ -90,6 +90,7 @@ function Screen() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const changeAccount = () => {
     forgetDeletions();
+    toast.close();
     clearServerData();
   };
   return (
