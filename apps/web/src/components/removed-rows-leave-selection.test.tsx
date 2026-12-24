@@ -42,7 +42,6 @@ function serve(read: (path: string) => object, apply: (write: Write) => void) {
   const server = {
     writes: [] as Write[],
     failWrites: false,
-    /** Set to keep the writes after it waiting for their answer. */
     hold: undefined as Promise<void> | undefined,
   };
   stubFetch(async (request) => {

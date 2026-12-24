@@ -87,7 +87,6 @@ function Dashboard() {
   );
 }
 
-/** Opens the app the way it starts, signed in, on a page that can delete one List or empty Trash. */
 async function openApp() {
   let account: ReturnType<typeof signedInSession> | null = signedInSession();
   answerAuth(() => Response.json(account));
@@ -99,7 +98,6 @@ async function openApp() {
     writes.push(`${request.method} ${pathname}`);
     return Response.json(movedToTrash(1, "Miku"));
   });
-  // The auth client keeps the last test's session until it asks again.
   const auth = renderHook(() => authClient.useSession());
   await act(() => auth.result.current.refetch());
   auth.unmount();
@@ -225,7 +223,6 @@ test.each([
       fireEvent.click(screen.getByRole("button", { name }));
       await screen.findByText(failed);
     } finally {
-      // The network is back before this tab reads the session again.
       await act(async () => onlineManager.setOnline(true));
     }
     await signInAsAnother();

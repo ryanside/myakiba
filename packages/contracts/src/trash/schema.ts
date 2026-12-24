@@ -23,21 +23,16 @@ export const purgeBodySchema = z.union([rowsSchema, z.strictObject({ all: z.lite
 export type RestoreBody = z.infer<typeof restoreBodySchema>;
 export type PurgeBody = z.infer<typeof purgeBodySchema>;
 
-/** What every delete answers. */
 export type Deleted = {
   readonly batchId: string;
-  /** How many records it deleted or took out. */
   readonly count: number;
-  /** How many of them the Trash page shows. The rest still exist, and only Undo puts them back. */
   readonly trashed: number;
-  /** The title of the one Trash row it wrote, which for List Members is their List's. */
   readonly title: string | null;
 };
 
 /** `recordGone` is a removal whose Order Item, or every record it took out of a List, was deleted since. */
 export type TrashReason = "orderGone" | "itemGone" | "listGone" | "recordGone" | "unreadable";
 
-/** What the user reads for each reason, when nothing came back and when some did. */
 export const TRASH_REASON_TEXT = {
   orderGone: "Its order is gone. Restore the order first.",
   itemGone: "Its item is no longer in your item database.",

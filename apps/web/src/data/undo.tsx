@@ -11,10 +11,8 @@ import { restoreTrashCommand } from "./resources/trash";
 import type { Restore } from "./resources/trash";
 
 const BUTTON_MS = 10_000;
-/** A restore that answers sooner shows only its result. */
 const QUICK_MS = 400;
 
-/** What one delete did, and what to say once it is undone. */
 type Words = {
   readonly title: string;
   readonly description: string;
@@ -22,38 +20,27 @@ type Words = {
 };
 
 type Deletion = {
-  /** Its toast's id. */
   readonly id: string;
   readonly queryClient: QueryClient;
-  /** The server's answer, still to come while the delete is in flight. It is null when it failed. */
   readonly answer: Promise<(Words & { readonly batchId: string }) | null>;
   undoing: boolean;
-  /** The notice of its last Undo when that one left something in Trash. */
   noticeId?: string;
 };
 
-/**
- * The deletes this tab can undo, in the order they were sent, so the keys take the newest from the
- * end. A delete joins when it is sent and leaves once it is undone or fails.
- */
 let deletions: readonly Deletion[] = [];
-/** Undos run one after another, since an Order Item goes back only into an Order that is back. */
 let lastUndo: Promise<void> = Promise.resolve();
 
-/** False once the deletion is undone, failed, or its account went away. */
 const isKept = (deletion: Deletion) => deletions.includes(deletion);
 
 function forget(deletion: Deletion) {
   deletions = deletions.filter((other) => other !== deletion);
 }
 
-/** Lets the keys reach the other deletes before one that cannot come back yet. */
 function tryLast(deletion: Deletion) {
   deletions = [deletion, ...deletions.filter((other) => other !== deletion)];
   deletion.undoing = false;
 }
 
-/** A delete command's `sent`: the delete can be undone from the moment it is sent. */
 export function offersUndo(wordsOf: (deleted: Deleted) => Words) {
   return (queryClient: QueryClient) => {
     const { promise, resolve } = Promise.withResolvers<Awaited<Deletion["answer"]>>();
@@ -122,7 +109,6 @@ async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
       toast.add({ id: loadingId, type: "loading", title: "Restoring…", timeout: 0 });
   }, QUICK_MS);
   const answer = await deletion.answer;
-  // The delete said so itself when it failed.
   if (answer !== null && isKept(deletion)) await restoreBatch(deletion, answer);
   clearTimeout(slow);
   toast.close(loadingId);
@@ -161,7 +147,6 @@ function undoFailed(deletion: Deletion, shown: FailureToast, failure: Error | nu
   });
 }
 
-/** Undoes the newest delete left and answers whether there was one. */
 export function undoNewest(): boolean {
   const newest = deletions.findLast(({ undoing }) => !undoing);
   if (newest === undefined) return false;
@@ -169,10 +154,6 @@ export function undoNewest(): boolean {
   return true;
 }
 
-/**
- * Forgets every delete and takes its toasts away, for when the signed-in account goes away. An Undo
- * still waiting never starts, and one whose delete never gets an answer holds up no later one.
- */
 export function forgetDeletions() {
   for (const deletion of deletions) {
     toast.close(deletion.id);

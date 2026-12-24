@@ -77,7 +77,6 @@ export function useOrdersQuery() {
 
 export function useOrdersMutations(options?: {
   readonly filters?: OrderFilters;
-  /** Runs before the refetch, so a deleted Order's page can leave before its Order reads as gone. */
   readonly onOrdersDeleted?: () => Promise<void>;
 }) {
   const list = options?.filters ?? NO_FILTERS;

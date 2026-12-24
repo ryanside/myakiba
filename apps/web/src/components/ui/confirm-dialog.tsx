@@ -33,7 +33,6 @@ interface ConfirmDialogProps {
   /** Resolves Ok to close the dialog, or Err to keep it open once it has said why. It never rejects. */
   readonly onConfirm: () => Promise<Result<unknown, unknown>>;
   readonly disabled?: boolean;
-  /** What takes focus once it closes, for a dialog whose trigger may be gone by then. */
   readonly finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
 

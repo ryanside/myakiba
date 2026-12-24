@@ -12,7 +12,6 @@ import { stillInTrash } from "@/lib/trash/trash";
 const shownTo = (userId: string) =>
   and(eq(trash.userId, userId), inArray(trash.kind, SHOWN_TRASH_KINDS), stillInTrash);
 
-/** `shownTo` lets no other kind through. */
 const shownKind = sql<(typeof SHOWN_TRASH_KINDS)[number]>`${trash.kind}`;
 
 /** An Order's items include the Owned ones it only let go. */

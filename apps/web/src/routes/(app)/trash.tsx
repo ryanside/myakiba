@@ -42,7 +42,6 @@ function RouteComponent(): React.JSX.Element {
   const [emptying, setEmptying] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   const handleLoadMore = query.fetchNextPage;
-  /** What takes focus when a delete's dialog closes, once the row that opened it is gone. */
   const nextFocus = useRef<HTMLElement | null>(null);
   const takeNextFocus = () => {
     const next = nextFocus.current;
@@ -50,7 +49,6 @@ function RouteComponent(): React.JSX.Element {
     return next ?? true;
   };
 
-  /** The Restore button beside this row's, or the page when it is the only row. */
   const besideRow = ({ id }: TrashRow): HTMLElement | null => {
     const buttons = list.current?.querySelectorAll<HTMLElement>("[data-restore]") ?? [];
     const index = rows.findIndex((row) => row.id === id);

@@ -108,7 +108,6 @@ export function CollectionItemCard({
   ) => Saving;
   readonly onMoveToNew: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
   readonly isOrderActionPending: boolean;
-  /** Whether any delete on the page runs. The next card moves up under the pointer meanwhile. */
   readonly isDeleting: boolean;
   readonly className?: string;
 }): ReactNode {

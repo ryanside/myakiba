@@ -383,16 +383,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
 > & {
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
-  /**
-   * Runs as soon as `run` is called, before the write starts or waits its turn. What it returns
-   * hears the write's output, or null when the write failed. Until then, `run` with the same input
-   * joins this write from any screen, so a second press sends nothing even before its button turns off.
-   */
   readonly sent?: (queryClient: QueryClient) => (output: Output | null) => void;
-  /**
-   * `"always"` sends the write at once even offline, so it fails there and is never kept to send
-   * later, when another account may be signed in. Without it, a write waits for the network.
-   */
   readonly networkMode?: "always";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
   readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
@@ -423,7 +414,6 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   readonly settled?: (queryClient: QueryClient, input: Input) => void;
 };
 
-/** Stands for the account whose data a client holds. An account change puts a new one in its place. */
 const accounts = new WeakMap<QueryClient, object>();
 
 function accountOf(queryClient: QueryClient): object {
@@ -432,13 +422,11 @@ function accountOf(queryClient: QueryClient): object {
   return account;
 }
 
-/** Drops the writes that wait for the network, and leaves the ones already sent with nobody to tell. */
 export function forgetWrites(queryClient: QueryClient) {
   accounts.delete(queryClient);
   queryClient.getMutationCache().clear();
 }
 
-/** A write with no answer yet, and what each place that asked for it does once it is saved. */
 type Unanswered<Input, Output> = {
   readonly places: Map<object, WriteOptions<Input, Output>["onSaved"]>;
   readonly saving: Saving<Output>;
@@ -450,7 +438,6 @@ const unanswered = Symbol("unanswered");
 /** Screens cannot reach `persist`, so every write goes through `useResourceMutation`. */
 export type Command<Input, Output, Failure extends Error> = {
   readonly [commandSpec]: CommandSpec<Input, Output, Failure, WritableFamily>;
-  /** Each account's writes of a command with `sent` that have no answer yet, by their input. */
   readonly [unanswered]: WeakMap<object, Map<string, Unanswered<Input, Output>>>;
 };
 
@@ -583,7 +570,6 @@ async function supervise<Output>(
   });
 }
 
-/** One write from outside a component, such as from a toast that outlives its screen. */
 export function runWrite<Input, Output, Failure extends Error>(
   queryClient: QueryClient,
   command: Command<Input, Output, Failure>,

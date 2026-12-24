@@ -236,7 +236,6 @@ test.each([
   await act(() => Bun.sleep(100));
 
   expect(server.writes).toEqual([]);
-  // The dialog still open hides the page behind it.
   expect(screen.getAllByRole("listitem", { hidden: true })).toHaveLength(3);
 });
 

@@ -28,7 +28,6 @@ Object.defineProperty(document, "fonts", {
 
 afterEach(cleanup);
 
-/** Opens a record's real page among stand-ins for the others, and deletes the record with the answer held back. */
 async function deleteFrom(path: `/${string}`, button: string) {
   const answer = Promise.withResolvers<Response>();
   let deletes = 0;
@@ -58,7 +57,6 @@ async function deleteFrom(path: `/${string}`, button: string) {
   });
   const standIn = (at: `/${string}`) =>
     createRoute({ getParentRoute: () => app, path: at, component: () => <h1>Page {at}</h1> });
-  // The same ids and paths the generated route tree gives these pages.
   orderRoute.update({
     id: "/orders_/$id",
     path: "/orders/$id",

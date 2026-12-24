@@ -69,7 +69,6 @@ function AppRouteError(props: ErrorComponentProps) {
   return <RouteError {...props} />;
 }
 
-/** Another account mounts the layout again, so nothing the last one opened or typed stays. */
 function RouteComponent() {
   const { session } = Route.useRouteContext();
   return <AppLayout key={session.user.id} session={session} />;

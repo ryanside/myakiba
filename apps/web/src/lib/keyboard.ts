@@ -1,4 +1,3 @@
-/** Whether a key pressed on `target` types into it, so the browser keeps its shortcuts there. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -15,5 +14,4 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-/** Apple keyboards name their shortcut key Command, and the rest have Control. */
 export const isAppleKeyboard = (): boolean => /mac|iphone|ipad/i.test(navigator.platform);

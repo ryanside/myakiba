@@ -52,7 +52,6 @@ afterEach(() => {
   leaving = Promise.withResolvers();
 });
 
-/** Answers each read with `read`, and holds every delete until the test lets it through. */
 function serve(read: (path: string) => object) {
   const answer = Promise.withResolvers<undefined>();
   const deletes: string[] = [];

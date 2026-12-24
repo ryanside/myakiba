@@ -38,7 +38,6 @@ export function useListMutations({
   onListsDeleted,
 }: {
   readonly showCreateErrorToast?: boolean;
-  /** Runs before the refetch, so a deleted List's page can leave before its List reads as gone. */
   readonly onListsDeleted?: () => Promise<void>;
 } = {}) {
   const navigate = useNavigate();

@@ -42,10 +42,8 @@ async function takeRowsOut(queryClient: QueryClient, ids: readonly string[]) {
   };
 }
 
-/** The most rows a toast names one by one. */
 const NAMED_ROWS = 3;
 
-/** What a restore could not bring back and why, one sentence a line. It is empty when all came back. */
 function missingFrom({ left, skipped }: Restored): readonly string[] {
   const { itemsInAnotherOrder, itemsGone, ordersGone, releasesGone, listPlaces } = skipped;
   const sentence = (count: number, one: string, many: string) => {
@@ -87,11 +85,8 @@ function missingFrom({ left, skipped }: Restored): readonly string[] {
 
 export type Restore = {
   readonly body: RestoreBody;
-  /** What to say once everything is back. */
   readonly title: string;
-  /** Names the one record this is for, or counts what came back of several, which may not be all. */
   readonly describe: (restored: Restored, isAll: boolean) => string;
-  /** The id of the notice that says what stayed, for a caller that closes it later. */
   readonly noticeId?: string;
 };
 

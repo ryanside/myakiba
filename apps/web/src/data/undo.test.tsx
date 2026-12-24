@@ -41,7 +41,6 @@ const ALL_BACK: Restored = {
 
 type Answer = Response | Promise<Response>;
 const server = {
-  /** Every request that writes, in order: the ids a delete names, or the batch a restore does. */
   writes: [] as string[],
   onDelete: (_id: string): Answer => new Response(null, { status: 500 }),
   onRestore: (_batchId: string): Answer => Response.json(ALL_BACK),
@@ -89,7 +88,6 @@ function Screen() {
   const orderItems = useResourceMutation(deleteOrderItemsCommand);
   const clearServerData = useClearServerData();
   const [dialogOpen, setDialogOpen] = useState(false);
-  /** What the app does when the signed-in account goes away. */
   const changeAccount = () => {
     forgetDeletions();
     clearServerData();
@@ -149,7 +147,6 @@ function renderScreen() {
 
 const wrote = (...writes: string[]) => waitFor(() => expect(server.writes).toEqual(writes));
 
-/** The toast that shows both texts. A toast's box is found by its slot, since dialogs share its role. */
 async function toastSaying(title: string, description: string): Promise<HTMLElement> {
   return waitFor(() => {
     const found = [...document.querySelectorAll<HTMLElement>("[data-slot='toast']")].find(
@@ -169,7 +166,6 @@ async function toastSaying(title: string, description: string): Promise<HTMLElem
 
 const settled = () => act(() => Bun.sleep(50));
 
-/** An answer the test sends when it is ready. */
 function heldAnswer() {
   const { promise, resolve } = Promise.withResolvers<Response>();
   return { promise, send: (response: Response) => act(async () => resolve(response)) };
@@ -513,7 +509,6 @@ test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string
 ])("%s that took %o says %o, and once undone %o", async (button, answer, said, undone) => {
   const { user, undoKey } = renderScreen();
   server.onDelete = () => deleted("batch", answer);
-  // One Trash row holds everything a List lost at once, and the others hold one record each.
   const restored = button === REMOVE_MEMBER ? 1 : (answer.count ?? 1);
   server.onRestore = () => Response.json({ ...ALL_BACK, restored });
   await user.click(screen.getByRole("button", { name: button }));

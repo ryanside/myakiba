@@ -7,7 +7,6 @@ const ITEMS: Noun = { one: "item", many: "items" };
 const counted = (count: number, { one, many }: Noun) =>
   `${count.toLocaleString()} ${count === 1 ? one : many}`;
 
-/** Names one record, or counts what came back of several, which can be fewer than were deleted. */
 const whatCameBack =
   (title: string | null, noun: Noun, countOf: (restored: Restored) => number) =>
   (restored: Restored, isAll: boolean) => {
@@ -16,7 +15,6 @@ const whatCameBack =
     return isAll ? count : `${count} came back.`;
   };
 
-/** What the toast says for a delete that puts every record in Trash. */
 export const movedToTrash =
   (noun: Noun) =>
   ({ count, title }: Deleted) => {
@@ -30,7 +28,6 @@ export const movedToTrash =
     };
   };
 
-/** Owned Order Items only leave their Order, so the toast never says they went to Trash. */
 export function orderItemsRemoved(deleted: Deleted) {
   const { count, trashed, title } = deleted;
   if (trashed === count) return movedToTrash(ITEMS)(deleted);
