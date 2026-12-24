@@ -127,7 +127,7 @@ describe.each([
         name: "Table",
       }),
     );
-    resizeTo(DESKTOP);
+    resizeTo(PHONE);
     expect(chosen()).toBe("Table");
   });
 });

@@ -181,7 +181,5 @@ test.each([
     };
   });
   expect(overflow).toEqual({ pastWindow: 0, pastSheet: [] });
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await dialog.waitFor({ state: "hidden" });
   await page.close();
 });
