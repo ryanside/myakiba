@@ -2,11 +2,15 @@ import { loadFont, loadLetters } from "@/lib/load-font";
 
 let loading: Promise<void> | undefined;
 
-/** Turns the stylesheet on, and tells whether it came. */
+/** Turns the stylesheet on. One that does not come is held back again, so the next call asks for it again. */
 const fetched = (link: HTMLLinkElement) =>
-  new Promise<boolean>((resolve) => {
-    link.addEventListener("load", () => resolve(true), { once: true });
-    link.addEventListener("error", () => resolve(false), { once: true });
+  new Promise<void>((resolve, reject) => {
+    const failed = () => {
+      link.setAttribute("disabled", "");
+      reject(new Error(`The stylesheet ${link.href} did not load`));
+    };
+    link.addEventListener("load", () => resolve(), { once: true });
+    link.addEventListener("error", failed, { once: true });
     link.removeAttribute("disabled");
   });
 
@@ -28,9 +32,11 @@ async function loadFullFonts() {
 }
 
 async function load(held: readonly HTMLLinkElement[]) {
-  const came = await Promise.all(held.map(fetched));
-  loading = undefined;
-  if (came.includes(false)) return;
+  try {
+    await Promise.all(held.map(fetched));
+  } finally {
+    loading = undefined;
+  }
   // A rule that stands in two sheets costs twice each time a part of the page is styled again.
   drop("link[data-first-styles]");
   void loadFullFonts();
@@ -38,7 +44,8 @@ async function load(held: readonly HTMLLinkElement[]) {
 
 /**
  * The homepage's file comes with the part of the app's stylesheet that page uses, and holds the whole one
- * back. The page asks for it once its first screen is drawn, and it takes over from that part.
+ * back. The page asks for it once its first screen is drawn, and it takes over from that part. Rejects when
+ * it does not come, so nobody opens a page that would miss its styles.
  */
 export function appStyles(): Promise<void> | undefined {
   const held = [...document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet][disabled]")];

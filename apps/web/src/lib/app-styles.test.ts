@@ -42,12 +42,18 @@ test("the held stylesheet loads once, a page waits for it, and it takes over fro
   expect(document.querySelector("style")).toBeNull();
 });
 
-test("a stylesheet that does not come holds nothing up, and the first ones stay", async () => {
+test("a stylesheet that does not come fails the wait, and the next one asks for it again", async () => {
   document.body.innerHTML = PAGE;
   const waiting = appStyles();
   answer("error");
-  expect(await settled(waiting)).toBe(true);
-  await Bun.sleep(5);
+  expect(await Promise.resolve(waiting).catch(() => "failed")).toBe("failed");
   expect(sheets()).toEqual(["data-first-styles", "data-app", "data-page"]);
   expect(document.querySelector("style")).not.toBeNull();
+
+  const again = appStyles();
+  expect(again).toBeDefined();
+  answer("load");
+  expect(await settled(again)).toBe(true);
+  await Bun.sleep(5);
+  expect(sheets()).toEqual(["data-app", "data-page"]);
 });

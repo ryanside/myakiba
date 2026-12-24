@@ -77,8 +77,8 @@ function keepPlace() {
 /** Once the homepage's shelf stands, or 6 s without it, and its demos have had a start on the network. */
 async function afterFirstScreen() {
   await Promise.race([firstDrawn, pause(6000)]);
-  void appStyles();
-  await pause(1500);
+  // A stylesheet that does not come is asked for again with the pages, which report it.
+  await Promise.allSettled([appStyles(), pause(1500)]);
 }
 
 const pause = (ms: number) =>
