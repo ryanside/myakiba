@@ -104,6 +104,29 @@ test("a tag at the longest length the server takes says so where it is typed", a
   expect(screen.getByText("Up to 100 characters in one tag.")).toBeTruthy();
 });
 
+test.each([
+  { item: "an untagged item", tags: [] },
+  { item: "a tagged item", tags: ["grail"] },
+])(
+  "a tap that opens the tags of $item focuses the popover, so the phone's keyboard stays closed",
+  async ({ tags }) => {
+    stubFetch(() => Response.json(null));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PopoverTagsCell value={tags} onSubmit={async () => Result.ok()} placeholder="Add">
+          {null}
+        </PopoverTagsCell>
+      </QueryClientProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: /edit tags$/i });
+
+    await userEvent.setup({ delay: null }).pointer({ keys: "[TouchA]", target: trigger });
+
+    const popover = await screen.findByRole("dialog", { name: "Edit Tags" });
+    await waitFor(() => expect(document.activeElement === popover).toBe(true));
+  },
+);
+
 describe("tags whose save failed", () => {
   const failed = Result.err(new WriteFailed({ cause: new Error("Offline"), message: "Offline" }));
   const chip = (tag: string) => screen.queryByRole("button", { name: `Remove tag ${tag}` });
