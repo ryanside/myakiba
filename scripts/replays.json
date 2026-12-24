@@ -7312,7 +7312,9 @@
         "a touchstart while the list loads keeps the collector's own place",
         "a pointerdown while the list loads keeps the collector's own place",
         "a keydown while the list loads keeps the collector's own place"
-      ]
+      ],
+      "testAt": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",
+      "reason": "A later test of a hidden list flips at this fix too: before it, a list learned where it starts only at its first resize, so that test's resize mounts more rows. The test file and harness stay at the fix."
     },
     {
       "fix": "3d905fb5703187a1e3b13f701d5ac9500a6d98f6",
