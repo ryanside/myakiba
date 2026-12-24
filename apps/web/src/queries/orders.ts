@@ -23,7 +23,6 @@ import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 
-/** An Order and the fields of it to write. A field left out keeps its saved value. */
 export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 
 export type OrdersListInput = OrderFilters & { readonly today?: string };

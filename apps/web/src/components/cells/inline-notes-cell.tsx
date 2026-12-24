@@ -16,7 +16,6 @@ interface InlineNotesCellProps {
   readonly onSubmit: (value: string) => Saving;
 }
 
-/** Enter starts a new line, so leaving the field or Ctrl/Cmd+Enter saves. Escape closes it without saving. */
 export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): React.JSX.Element {
   const edit = useInlineEdit({
     label: "Notes",
@@ -28,8 +27,6 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
     placeholder: PLACEHOLDER,
     keepFailedDraft: true,
   });
-  // Set when a click or key swaps the text and its editor, so the new one takes focus.
-  // Leaving the editor, or a failed save opening it again, moves no focus.
   const takesFocus = useRef(false);
   const focusOnSwap = useCallback((node: HTMLButtonElement | HTMLTextAreaElement | null) => {
     if (!node || !takesFocus.current) return;

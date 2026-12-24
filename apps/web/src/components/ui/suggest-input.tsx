@@ -55,7 +55,6 @@ export function SuggestInput({
         render={<Input className={className} />}
         {...inputProps}
         onKeyDown={(event) => {
-          // Neither the popup nor the field may act on it.
           if (isComposingKey(event)) {
             event.preventBaseUIHandler();
             return;

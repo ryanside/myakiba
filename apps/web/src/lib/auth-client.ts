@@ -110,15 +110,10 @@ function settleSignedOut() {
   });
 }
 
-/** How long the app waits for a read, an edit or a session check that never answers. */
 export const REQUEST_LIMIT_MS = 30_000;
 
 let checkingSession: Promise<void> | undefined;
 
-/**
- * Rechecks the session that `useSession` reads, unless it is already signed out. Callers during a
- * check share it. Past the limit they stop waiting, and the next caller starts a new check.
- */
 export async function recheckSession() {
   if (classifySession(sessionStore.get()) === "signed-out") return;
   checkingSession ??= checkSession();

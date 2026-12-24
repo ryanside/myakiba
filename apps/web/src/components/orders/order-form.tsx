@@ -93,7 +93,6 @@ export function OrderForm(props: OrderFormProps) {
 }
 
 function EditOrderSheet({ renderTrigger, ...props }: EditOrderFormProps) {
-  // The Order as it was when the sheet opened. The live one changes under it as other edits save.
   const [opening, setOpening] = useState<Order | null>(null);
 
   return (

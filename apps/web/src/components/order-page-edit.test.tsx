@@ -81,7 +81,6 @@ async function openOrderPage(
   return { user: userEvent.setup(), writes, saved: order };
 }
 
-/** Holds each write until its own answer is given. */
 function heldWrites() {
   const answers: ((status?: number) => void)[] = [];
   const answerWrite = () =>

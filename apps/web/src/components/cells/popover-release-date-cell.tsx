@@ -33,7 +33,6 @@ import { useToday } from "@/hooks/use-today";
 
 interface PopoverReleaseDateCellProps {
   readonly id?: string;
-  /** What the cell holds, for the trigger's accessible name when no `<label>` names it. */
   readonly label?: string;
   readonly value: ReleaseDate | null;
   readonly dateFormat?: DateFormat;
