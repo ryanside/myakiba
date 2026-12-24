@@ -73,7 +73,6 @@ const DEFAULT_COLUMN_ORDER = [
   "actions",
 ];
 
-/** What Back finds again: the expanded rows, their items' page and sort, and how tall each row was. */
 type OrdersView = {
   expanded: ExpandedState;
   readonly itemsViews: Map<string, OrderItemsView>;
@@ -86,7 +85,6 @@ const newOrdersView = (): OrdersView => ({
   heights: new RowHeights(),
 });
 
-/** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: Order[] = [];
 
 export default function OrdersDataGrid() {
@@ -144,14 +142,11 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
-  // An Order deleted elsewhere is gone from the whole list. A write of it would fail for all of them.
   const goneOrderIds = useMemo(
     () => (everyOrderId ? selectedOrderIds.difference(new Set(everyOrderId)) : undefined),
     [everyOrderId, selectedOrderIds],
   );
   if (goneOrderIds?.size) deselectOrders(goneOrderIds);
-  // No filter hides an Order past the most a list holds, nor one that a delete or a merge takes off
-  // the list before it saves.
   const showsEveryMatch =
     ids.length === totalCount && !(isPending || isDeletingOrders || isMerging);
   const filteredOutOrderCount = useMemo(

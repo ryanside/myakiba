@@ -133,13 +133,8 @@ function usePresence(
   return state;
 }
 
-/** The height the open bar covers at the end of the page. */
 let coveredHeight = 0;
 
-/**
- * Keeps room below the page for the open bar. Room that is in the window stays after the bar
- * closes, until it is scrolled out of sight, because taking it away would move the page.
- */
 function fitRoomBelowPage() {
   const { body } = document;
   const room = Number.parseFloat(body.style.paddingBottom) || 0;

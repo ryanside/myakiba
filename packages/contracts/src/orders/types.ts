@@ -27,7 +27,6 @@ export type Order = {
   updatedAt: string;
 };
 
-/** The id of every Order the filters match in order, the first of their rows, and their summary. */
 export type OrderedOrders = {
   readonly ids: readonly string[];
   readonly head: readonly Order[];

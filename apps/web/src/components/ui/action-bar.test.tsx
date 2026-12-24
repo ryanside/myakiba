@@ -92,7 +92,6 @@ test("an open bar leaves room to scroll the end of the page above it, and takes 
     resizeObserver.resize();
     expect(body.style.paddingBottom).toBe("162px");
 
-    // The page is scrolled to its new end, so taking the room away would move it.
     scrollPageTo(5000, window.innerHeight - 162);
     rerender(<ActionBar open={false}>Three actions</ActionBar>);
     expect(body.style.paddingBottom).toBe("162px");

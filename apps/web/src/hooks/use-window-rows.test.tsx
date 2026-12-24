@@ -46,7 +46,6 @@ beforeEach(() => {
   isLoaded = true;
   measuredAt = [];
   resizeObserver = stubResizeObserver();
-  // As a browser does, a scroll stops at the end of the page and reports itself a moment later.
   const report = () =>
     queueMicrotask(() => document.dispatchEvent(new Event("scroll", { bubbles: true })));
   scrolls = [
@@ -76,13 +75,11 @@ function Rows({ heights }: { readonly heights: RowHeights }) {
     estimatedHeight: ESTIMATED_HEIGHT,
     topOf: listTop,
     heightIn: () => {
-      // The page is as tall as what it shows now, and the browser keeps the window on it.
       scrollWindowTo(window.scrollY);
       measuredAt.push(window.scrollY);
       return ROW_HEIGHT;
     },
   });
-  // The stubbed ResizeObserver does not report the rows that a scroll mounts.
   useLayoutEffect(remeasure);
   return (
     <>
@@ -133,7 +130,6 @@ const scrollByHand = async (y: number) => {
   });
 };
 
-/** The row at the window's top, and how far down it the window starts. */
 const rowAtTop = () => {
   let bottom = LIST_TOP;
   for (const element of document.querySelectorAll<HTMLElement>("[data-height]")) {
@@ -146,7 +142,6 @@ const rowAtTop = () => {
   return null;
 };
 
-/** Loads the page again on the same history entry, which forgets every row's height. */
 async function reload(history: Awaited<ReturnType<typeof openList>>["history"]) {
   window.dispatchEvent(new Event("pagehide"));
   cleanup();
@@ -168,7 +163,6 @@ test.each([350, 5000, 40_000])(
 
     await reload(history);
     await finishLoading();
-    // Rows measured while the window is elsewhere would move the page by each one's difference.
     expect(Math.abs((measuredAt[0] ?? 0) - y)).toBeLessThan(y * 0.25);
     expect(rowAtTop()).toEqual(before);
   },
@@ -187,7 +181,6 @@ test("the router's own scroll to the old pixel does not move a list that shows a
 test("Back to a list whose rows load again comes back to the same row", async () => {
   const { history, router } = await openList();
   await scrollByHand(5000);
-  // The list settles its rows once the scroll has ended.
   await act(async () => Bun.sleep(200));
   const before = rowAtTop();
   const y = window.scrollY;

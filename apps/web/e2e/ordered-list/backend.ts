@@ -28,17 +28,13 @@ const orders: Order[] = Array.from({ length: window.orderCount ?? ORDER_COUNT },
   updatedAt: "2026-01-05T00:00:00.000Z",
 }));
 
-/** Every request the page made, as its method and path with its query. */
 export const requests: string[] = [];
 
 declare global {
   interface Window {
     requests: string[];
-    /** How long each answer takes, in milliseconds. */
     latency: number;
-    /** How many Orders there are, when a check sets it before the page loads. */
     orderCount?: number;
-    /** Forgets every answer, as a page left for long does. */
     forgetAnswers: () => void;
   }
 }
@@ -108,7 +104,6 @@ function answer(url: URL, change: Partial<Order> | undefined): Response {
   return Response.json({ shops: [], tags: [], scales: [] });
 }
 
-/** Answers the page's requests from 2,000 Orders held in memory. */
 export function serveOrders(): void {
   window.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {

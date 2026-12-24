@@ -1,5 +1,3 @@
-// The Orders page over 2,000 Orders in real browsers. Only a browser lays rows out, scrolls them
-// and restores the scroll on Back, so a DOM without layout cannot show any of this.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,7 +53,6 @@ const scrollTo = async (page: Page, y: number) => {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await page.waitForTimeout(300);
 };
-/** Waits until the rows in view have loaded and the page has stood still for half a second. */
 const standStill = (page: Page) =>
   page.evaluate(async () => {
     const seen = () => {
@@ -102,7 +99,6 @@ async function openOrders(
   return page;
 }
 
-/** The first Order's row near the middle of the window, once it has loaded. */
 async function rowInView(page: Page): Promise<{ readonly id: string; readonly row: Locator }> {
   const found = await page.waitForFunction(() => {
     const rows = [...document.querySelectorAll<HTMLElement>("tr[data-row^=order]")];
@@ -141,10 +137,8 @@ describe.each<[string, BrowserType]>([
         for (const y of [...steps, 40_000, document.documentElement.scrollHeight]) {
           window.scrollTo(0, y);
           let filled = false;
-          // A jump fills in one frame. A busy machine can take a few more.
           for (let frame = 0; frame < 5 && !filled; frame += 1) {
             await new Promise(requestAnimationFrame);
-            // Two points, since one can fall in the gap between two lines of tiles.
             filled = [0, 40].some((below) =>
               document
                 .elementFromPoint(600, window.innerHeight / 2 + below)
@@ -165,8 +159,6 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  // At 1280 px this page has four columns of a whole number of pixels, whose heights add up with no
-  // rounding error. At 1024 px it has three, a third of a pixel off, as the app has beside its sidebar.
   test.each(["grid", "gallery", "masonry"])(
     "the %s view keeps its height and its Orders as a mouse wheel turns, with tiles a fraction of a pixel high",
     async (view) => {
@@ -193,7 +185,6 @@ describe.each<[string, BrowserType]>([
       }
       await page.waitForFunction(() => window.scrollY > 9000);
       expect(blankWindows).toBe(0);
-      // A line that turns out taller than its estimate adds a few pixels.
       expect(largestJump).toBeLessThan(1000);
       await page.close();
     },
@@ -261,7 +252,6 @@ describe.each<[string, BrowserType]>([
     expect(await shipping.evaluate((element) => element === document.activeElement)).toBe(true);
     await shipping.press("Enter");
     await shipping.waitFor({ state: "detached" });
-    // Its shipping was $10.00.
     expect(await total.textContent()).toBe(`$${withFee.toFixed(2)}`);
     await page.close();
   });
@@ -294,7 +284,6 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  /** The number of the first Order down the left edge of the window, and how many share its row. */
   const firstShown = async (page: Page) => {
     const shown = await page.waitForFunction(() => {
       const orderAt = (x: number, y: number) => {
@@ -340,7 +329,6 @@ describe.each<[string, BrowserType]>([
         ({ before, after }) =>
           after.number === before.number && Math.abs(after.top - before.top) > 5,
       );
-      // A masonry row is a block of three tiles in each column.
       const most = view === "masonry" ? 3 : 1;
       expect(landings.filter(({ rows }) => rows > most)).toEqual([]);
       expect(moved).toEqual([]);
@@ -507,7 +495,6 @@ describe.each<[string, BrowserType]>([
 
       await toEnd();
       expect(await roomBelow()).toBe("0px");
-      // A tile shows its checkbox only under the pointer, so the keyboard checks it.
       await checkboxes.last().focus();
       await toEnd();
       const endBefore = await endOfList();
@@ -648,7 +635,6 @@ describe.each<[string, BrowserType]>([
           .filter((box) => {
             const buttons = [...(box.closest(".contents > *")?.querySelectorAll("button") ?? [])];
             const edit = buttons.find((button) => button.textContent.includes("Edit order"));
-            // Focus on a button below the window would scroll the page.
             const bottom = edit?.getBoundingClientRect().bottom ?? Infinity;
             return box.getBoundingClientRect().top > 0 && bottom < window.innerHeight;
           })
@@ -666,7 +652,6 @@ describe.each<[string, BrowserType]>([
         await sheetTitle.waitFor({ state: "detached" });
       };
 
-      // One tile fewer above moves each tile by one, so within its line it keeps its height.
       const heightOf = async (title: string) => {
         const { y } = await placeOf(editButton(title));
         return y;

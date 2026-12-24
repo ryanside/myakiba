@@ -12,7 +12,6 @@ export function changedFields<Values extends object>(
   return Object.fromEntries(changed.map((field) => [field, edited[field]])) as Partial<Values>;
 }
 
-/** Puts back each field in `before` that still shows the failed edit. One written since keeps its value. */
 export function withoutEdit<Row extends object>(
   row: Row,
   edit: Partial<Row>,

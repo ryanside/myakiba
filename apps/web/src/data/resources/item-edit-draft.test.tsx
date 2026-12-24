@@ -70,7 +70,6 @@ async function renderGrid(surface: "orders" | "collection", queryClient: QueryCl
   await screen.findByRole("button", { name: "Edit item" });
 }
 
-// A filtered Collection cannot show an edit before it saves, so it holds the item's controls.
 describe.each([
   ["orders", false],
   ["collection", true],

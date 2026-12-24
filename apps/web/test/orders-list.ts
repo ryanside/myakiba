@@ -1,7 +1,6 @@
 import type { Order, OrderedOrders } from "@myakiba/contracts/orders/types";
 import { ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
 
-/** Answers the id read and the rows read of the Orders page from `orders`. */
 export function answerOrders(url: URL, orders: readonly Order[]): Response {
   if (url.pathname === "/api/orders/rows") {
     const ids = new Set(url.searchParams.getAll("ids").flatMap((id) => id.split(",")));

@@ -61,7 +61,6 @@ export function OrderItemSubDataGrid({
   orderId: string;
   selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
-  /** Where the page and sort are kept by Order, so they survive an unmount. */
   views?: Map<string, OrderItemsView>;
   onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;

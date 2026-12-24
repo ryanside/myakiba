@@ -34,7 +34,6 @@ export function useOrdersFilters() {
 
 const NO_IDS: readonly string[] = [];
 
-/** The id of every Order the filters match, in order, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
   const { data, dataUpdatedAt, isPending, isPlaceholderData, isLoadingError, error } = useRead(
@@ -51,9 +50,7 @@ export function useOrdersQuery() {
 
   return {
     ids: data?.ids ?? NO_IDS,
-    /** While a new filter's ids load, `ids` still holds the old filter's. */
     isOfOldFilter: isPlaceholderData,
-    /** The id of every Order there is, when the list was just read whole with no filter on. */
     everyOrderId: isEveryOrder ? idsAsRead(data) : undefined,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,

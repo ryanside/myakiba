@@ -18,7 +18,6 @@ const TILE_GAP = { x: 8, y: 8 } as const;
 const SQUARE_SKELETON = <MediaGallerySkeleton />;
 const MASONRY_SKELETON = <Skeleton className="mb-2 h-48 w-full break-inside-avoid rounded-lg" />;
 
-/** Every matching Order as a tile. Only the tiles near the window mount. */
 export function OrdersGalleryGrid({
   ids,
   heights,

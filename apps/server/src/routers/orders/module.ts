@@ -85,7 +85,6 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
 const utcInstant = (column: AnyPgColumn) =>
   sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
-/** An `Order` as the API sends it, so a statement can also build it as JSON. */
 const orderFields = {
   orderId: order.id,
   title: order.title,
@@ -116,7 +115,6 @@ const orderJson = sql<Order | null>`json_build_object(${sql.join(
   sql`, `,
 )})`;
 
-/** The user's Orders with these ids, in the ids' order. An id that is not theirs is left out. */
 async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]): Promise<Order[]> {
   if (ids.length === 0) return [];
   const found = await tx

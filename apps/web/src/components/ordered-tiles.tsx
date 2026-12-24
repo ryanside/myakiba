@@ -6,28 +6,22 @@ import type { RowRead, ShowRow } from "@/data/ordered-list";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
-/** Tiles per column in one masonry block. CSS balances each block, so no tile moves later. A taller block mounts too many tiles in one frame. */
 const MASONRY_COLUMN = 3;
 
 type OrderedTilesProps<Row> = {
-  /** Every tile's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<Row>;
   readonly showRow: ShowRow<Row>;
   readonly heights: RowHeights;
   readonly tileWidth: number;
-  /** Pixels between tiles. */
   readonly gap: { readonly x: number; readonly y: number };
-  /** `lines` puts tiles in equal rows, and `masonry` fills columns with tiles of any height. */
   readonly arrangement: "lines" | "masonry";
   readonly estimateTileHeight: (width: number) => number;
-  /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
   readonly skeleton: ReactNode;
   readonly failure: string;
 };
 
-/** A line's height: from the rule above it, or the top of the tiles, down to its own rule. */
 function heightOfLine(rule: HTMLElement): number {
   let above = rule.previousElementSibling;
   while (above && !above.matches("[data-index]")) above = above.previousElementSibling;
@@ -38,11 +32,6 @@ function heightOfLine(rule: HTMLElement): number {
   return rule.getBoundingClientRect().top - top;
 }
 
-/**
- * Tiles of a list that loads as you scroll. It mounts the lines near the window. The tiles share
- * one parent, with an empty rule across it below each line, so a tile that an edit moves to
- * another line keeps its element, with the focus and any open sheet.
- */
 export function OrderedTiles<Row>({
   ids,
   read,
@@ -136,7 +125,6 @@ export function OrderedTiles<Row>({
           className={arrangement === "lines" ? "col-span-full" : "[column-span:all]"}
           style={{
             height: rows[position + 1]?.spaceBefore ?? spaceAfter,
-            // A masonry tile brings its own gap.
             marginTop: arrangement === "lines" ? gap.y : 0,
           }}
         />,
@@ -145,7 +133,6 @@ export function OrderedTiles<Row>({
   );
 }
 
-/** The grid's width. The one last seen is kept, so a page opened with Back lays out at once. */
 function useWidth(
   gridRef: RefObject<HTMLDivElement | null>,
   heights: RowHeights,
@@ -181,7 +168,6 @@ function Tile<Row>({
   painted,
 }: OrderedTileProps<Row>): ReactNode {
   const { row, failed, retry } = useRow(read, id, showRow);
-  // Only the tiles of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);
   if (row !== undefined) return renderTile(row, animated);
   return failed ? <RowLoadFailed message={failure} onRetry={retry} /> : skeleton;

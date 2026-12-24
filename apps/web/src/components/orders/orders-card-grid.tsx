@@ -36,7 +36,6 @@ const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 112;
 const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-8/5" />;
 
-/** Every matching Order as a card. Only the cards near the window mount. */
 export function OrdersCardGrid({
   ids,
   heights,

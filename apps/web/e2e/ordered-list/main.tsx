@@ -47,7 +47,6 @@ const orderPage = createRoute({
 const queryClient = createQueryClient();
 Object.assign(window, {
   requests,
-  // A check can set the latency before the page loads.
   latency: window.latency ?? 25,
   forgetAnswers: () => queryClient.clear(),
 });
