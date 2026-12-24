@@ -1,5 +1,4 @@
 import { afterAll, afterEach, expect, setSystemTime, test } from "bun:test";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { EditedOrder } from "@myakiba/contracts/orders/schema";
 
 const realFetch = globalThis.fetch;
@@ -13,8 +12,14 @@ globalThis.fetch = Object.assign(
   { preconnect: realFetch.preconnect },
 );
 
-const { editOrder, fillOrderPaid, fillOrders, updateOrderDate, updateOrderStatus } =
-  await import("./orders");
+const {
+  editOrder,
+  fillOrderPaid,
+  fillOrders,
+  moveOrderOnBoard,
+  updateOrderDate,
+  updateOrderStatus,
+} = await import("./orders");
 const { fillCollectionItems, updateCollectionItem } = await import("./collection");
 
 afterEach(() => {
@@ -48,44 +53,21 @@ const order: EditedOrder = {
   notes: "",
 };
 
-const orderItem: CollectionItemFormValues = {
-  id: "collection-1",
-  orderId: "order-1",
-  itemId: "item-1",
-  itemExternalId: 186,
-  itemTitle: "Nendoroid Hatsune Miku",
-  itemImage: null,
-  status: "Owned",
-  count: 1,
-  score: "0",
-  price: 0,
-  shop: "AmiAmi",
-  condition: "New",
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  tags: [],
-  notes: "",
-  releaseId: null,
-  releaseDate: null,
-  releasePrice: null,
-  releaseType: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-};
-
 const WRITES = [
   ["an Order edit", () => editOrder(order, ["status"])],
   ["a move on the Dashboard board", () => updateOrderStatus("order-1", "Shipped")],
+  [
+    "a move beside another card",
+    () =>
+      moveOrderOnBoard("order-1", { status: "Shipped", anchorId: "order-2", placement: "after" }),
+  ],
   [
     "a date on a Dashboard card",
     () => updateOrderDate("order-1", { field: "orderDate", date: null }),
   ],
   ["an Order fill", () => fillOrders(["order-1"], { field: "status", value: "Owned" })],
   ["a Paid tick", () => fillOrderPaid("order-1", true)],
-  ["a Collection Item edit", () => updateCollectionItem(orderItem)],
+  ["a Collection Item edit", () => updateCollectionItem({ id: "collection-1", status: "Owned" })],
   [
     "a Collection fill",
     () => fillCollectionItems(["collection-1"], { field: "status", value: "Owned" }),

@@ -25,6 +25,8 @@ export {
   ArrowRight03Icon as PinRightIcon,
   MoveLeftIcon,
   MoveRightIcon,
+  ArrowUpToLineIcon as MoveToTopIcon,
+  ArrowDownToLineIcon as MoveToBottomIcon,
   ArrowUp02Icon as SortAscendingIcon,
   ArrowDown02Icon as SortDescendingIcon,
   ArrowUpDownIcon as UnsortedIcon,

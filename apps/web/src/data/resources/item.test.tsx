@@ -15,6 +15,7 @@ type Refreshed = Result<
   },
   ApiRejected
 >;
+const viewItem = { link: expect.objectContaining({ props: { externalId: 98_777 } }) };
 const kept = { moved: 0, cleared: 0 };
 const refreshed = async (): Promise<Refreshed> =>
   Result.ok({ saved: "refreshed", picture: "absent", selections: kept });
@@ -73,8 +74,8 @@ test("an Item Refresh refetches the item, its releases, and the collection, orde
 test("an Item Refresh refetches the dashboard, analytics, searches, Wishlist, lists and expenses that show it", async () => {
   const queryClient = new QueryClient();
   const shown = [
-    ["dashboard"],
-    ["dashboard", "monthly", 10, 2026],
+    ["dashboard", "overview", "date"],
+    ["dashboard", "monthly", 10, 2026, "date"],
     ["analytics"],
     ["app-command", "search", "miku"],
     ["item-database-items", { search: "miku" }],
@@ -145,7 +146,7 @@ test.each([
     });
 
     expect(toastAdd.mock.calls).toEqual([
-      [{ type: "warning", title: "Item details refreshed", description }],
+      [{ type: "warning", title: "Item details refreshed", description, data: viewItem }],
     ]);
   },
 );
@@ -166,6 +167,7 @@ test("an Item Refresh over the picture quota that cleared a release choice says 
         title: "Item details refreshed without the new picture",
         description:
           "Your pictures already take the 2 GB one account can store. Release date cleared on 1 item in your collection. Edit it to select a release.",
+        data: viewItem,
       },
     ],
   ]);

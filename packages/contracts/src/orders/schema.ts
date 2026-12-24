@@ -1,3 +1,4 @@
+import { positionOrderInputSchema } from "../shared/position-order";
 import * as z from "zod";
 import { ORDER_STATUSES, SHIPPING_METHODS } from "../shared/constants";
 import {
@@ -11,8 +12,6 @@ import { WRITE_LIMITS } from "../shared/write-limits";
 import { releaseDateSchema } from "../shared/release-date";
 
 export const orderFiltersSchema = z.object({
-  limit: paginationLimitSchema.optional(),
-  offset: paginationOffsetSchema.optional(),
   sort: orderSearchSortSchema.optional(),
   order: sortDirectionSchema.optional(),
   search: z.string().optional(),
@@ -33,6 +32,8 @@ export const orderFiltersSchema = z.object({
   status: z.array(z.enum(ORDER_STATUSES)).optional(),
   paid: z.boolean().optional(),
   overdue: z.boolean().optional(),
+  /** Orders with no Realized Expense Date. */
+  undated: z.boolean().optional(),
   totalMin: z.coerce.number().int().optional(),
   totalMax: z.coerce.number().int().optional(),
   paidItemsMin: z.coerce.number().int().optional(),
@@ -52,10 +53,12 @@ export const orderItemsQuerySchema = z.object({
   limit: paginationLimitSchema.default(6),
   offset: paginationOffsetSchema.default(0),
   sort: z
-    .enum(["title", "orderDate", "releaseDate", "count", "price", "status", "createdAt"])
-    .default("createdAt"),
+    .enum(["manual", "title", "orderDate", "releaseDate", "count", "price", "status", "createdAt"])
+    .default("manual"),
   order: sortDirectionSchema.default("desc"),
 });
+
+export const orderItemIdsQuerySchema = orderItemsQuerySchema.omit({ limit: true, offset: true });
 
 export const newOrderSchema = z.strictObject({
   status: z.enum(ORDER_STATUSES),
@@ -83,12 +86,20 @@ export const editedOrderSchema = newOrderSchema.extend({
 });
 
 export const cascadeOptionSchema = z.enum(ORDER_CASCADE_OPTIONS);
+/** A drop on the Dashboard board: the card it lands beside, and the status when its column changes. */
+export const boardMoveSchema = positionOrderInputSchema.omit({ movedIds: true }).extend({
+  status: z.enum(ORDER_STATUSES).optional(),
+  anchorId: z.string().trim().min(1).max(WRITE_LIMITS.id),
+});
+export type BoardMove = z.infer<typeof boardMoveSchema>;
+
 export const cascadeOptionsSchema = z.array(cascadeOptionSchema).max(ORDER_CASCADE_OPTIONS.length);
 
 export type OrderFilters = z.infer<typeof orderFiltersSchema>;
 export type ReleaseMonth = (typeof RELEASE_MONTHS)[number];
 export type OrdersPageSearch = z.infer<typeof ordersPageSearchSchema>;
 export type OrderItemsQuery = z.infer<typeof orderItemsQuerySchema>;
+export type OrderItemIdsQuery = z.infer<typeof orderItemIdsQuerySchema>;
 export type NewOrder = z.infer<typeof newOrderSchema>;
 export type OrderEdit = z.infer<typeof orderEditSchema>;
 export type EditedOrder = z.infer<typeof editedOrderSchema>;

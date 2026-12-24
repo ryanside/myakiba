@@ -10,10 +10,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { MaskInput } from "@/components/ui/mask-input";
 import { useForm } from "@tanstack/react-form";
-import { useMemo, useRef, useState } from "react";
-import { formatCurrencyFromMinorUnits, minorUnitsToMajorString } from "@myakiba/utils/currency";
+import { useRef, useState } from "react";
+import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { FieldError } from "@/components/ui/field";
-import { acceptedMoneyToMinorUnits, moneyInput } from "@/lib/money-input";
+import { acceptedMoneyToMinorUnits, moneyDraft, moneyInput } from "@/lib/money-input";
 import type { Saving } from "@/data/client";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { cn } from "@/lib/utils";
@@ -37,12 +37,6 @@ interface PopoverMultiInputCellProps {
   readonly description?: string;
 }
 
-function sumValues(values: Iterable<number>): number {
-  let sum = 0;
-  for (const v of values) sum += v;
-  return sum;
-}
-
 export function PopoverMultiInputCell({
   inputs,
   totalAmount,
@@ -54,31 +48,16 @@ export function PopoverMultiInputCell({
   description,
 }: PopoverMultiInputCellProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
-  const [pending, setPending] = useState<Record<string, number> | null>(null);
+  const [opening, setOpening] = useState({ formKey: 0, inputs });
+  const formattedTotal = formatCurrencyFromMinorUnits(totalAmount, currency, locale);
 
-  const inputsSum = useMemo(() => sumValues(inputs.map((input) => input.value)), [inputs]);
-
-  const pendingMatchesInputs = useMemo<boolean>(() => {
-    if (!pending) return false;
-    if (Object.keys(pending).length !== inputs.length) return false;
-    return inputs.every((input) => pending[input.name] === input.value);
-  }, [pending, inputs]);
-
-  const displayInputsSum =
-    pending && !pendingMatchesInputs ? sumValues(Object.values(pending)) : inputsSum;
-  const displayTotal = totalAmount - inputsSum + displayInputsSum;
-  const formattedTotal = formatCurrencyFromMinorUnits(displayTotal, currency, locale);
-
-  const handleSubmit = async (newValues: Record<string, number>): Promise<void> => {
-    setPending(newValues);
-    const saved = await onSubmit(newValues);
-    if (saved.isErr()) {
-      setPending(null);
-    }
+  const handleOpenChange = (open: boolean) => {
+    if (open) setOpening(({ formKey }) => ({ formKey: formKey + 1, inputs }));
+    setIsOpen(open);
   };
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
           <Button
@@ -90,101 +69,103 @@ export function PopoverMultiInputCell({
           </Button>
         }
       />
-      {isOpen && (
-        <PopoverMultiInputCellContent
-          inputs={inputs}
+      <PopoverContent className="w-72 p-0" align="start">
+        <PopoverMultiInputForm
+          key={opening.formKey}
+          inputs={opening.inputs}
           currency={currency}
           locale={locale}
-          onSubmit={handleSubmit}
+          onSubmit={onSubmit}
           title={title}
           description={description}
+          isOpen={isOpen}
           close={() => setIsOpen(false)}
         />
-      )}
+      </PopoverContent>
     </Popover>
   );
 }
 
-function PopoverMultiInputCellContent({
+function PopoverMultiInputForm({
   inputs,
   currency,
   locale,
   onSubmit,
   title,
   description,
+  isOpen,
   close,
 }: {
   readonly inputs: readonly PopoverInput[];
   readonly currency: string;
   readonly locale: string;
-  readonly onSubmit: (newValues: Record<string, number>) => Promise<void>;
+  readonly onSubmit: (newValues: Record<string, number>) => Saving;
   readonly title?: string;
   readonly description?: string;
+  readonly isOpen: boolean;
   readonly close: () => void;
 }) {
   const firstInputRef = useRef<HTMLInputElement>(null);
   const form = useForm({
     defaultValues: Object.fromEntries(
-      inputs.map((input) => [input.name, minorUnitsToMajorString(input.value)]),
+      inputs.map((input) => [input.name, moneyDraft(input.value, currency)]),
     ),
     onSubmit: async ({ value }) => {
+      // The popup still takes a press while it fades out.
+      if (!isOpen) return;
       close();
-      const converted = Object.fromEntries(
-        Object.entries(value).map(([key, amount]) => [key, acceptedMoneyToMinorUnits(amount)]),
-      );
-      await onSubmit(converted);
+      const changed = inputs.flatMap(({ name, value: opened }) => {
+        const amount = acceptedMoneyToMinorUnits(value[name] ?? "");
+        return amount === opened ? [] : [[name, amount] as const];
+      });
+      if (changed.length > 0) await onSubmit(Object.fromEntries(changed));
     },
   });
 
   return (
-    <PopoverContent className="w-72 p-0" align="start">
-      <form onSubmit={formSubmitHandler(form)}>
-        <PopoverHeader className="px-3 pt-3 pb-2">
-          <PopoverTitle className="text-xs">{title}</PopoverTitle>
-          {description && <p className="text-[11px] text-muted-foreground">{description}</p>}
-        </PopoverHeader>
+    <form onSubmit={formSubmitHandler(form)}>
+      <PopoverHeader className="px-3 pt-3 pb-2">
+        <PopoverTitle className="text-xs">{title}</PopoverTitle>
+        {description && <p className="text-[11px] text-muted-foreground">{description}</p>}
+      </PopoverHeader>
 
-        <div className="flex flex-col gap-2 px-3 pb-3">
-          {inputs.map((input, index) => (
-            <form.Field key={input.name} name={input.name} validators={{ onChange: moneyInput }}>
-              {(field) => (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-1">
-                  <Label htmlFor={input.name} className="truncate text-xs text-muted-foreground">
-                    {input.title}
-                  </Label>
-                  <MaskInput
-                    ref={index === 0 ? firstInputRef : undefined}
-                    id={input.name}
-                    name={input.name}
-                    mask={input.type}
-                    currency={currency}
-                    locale={locale}
-                    value={field.state.value}
-                    invalid={!field.state.meta.isValid}
-                    onValueChange={(_, unmasked) => field.handleChange(unmasked)}
-                    className="h-7 text-xs"
-                  />
-                  <FieldError
-                    className="col-start-2 text-[11px]"
-                    errors={field.state.meta.errors}
-                  />
-                </div>
-              )}
-            </form.Field>
-          ))}
-        </div>
+      <div className="flex flex-col gap-2 px-3 pb-3">
+        {inputs.map((input, index) => (
+          <form.Field key={input.name} name={input.name} validators={{ onChange: moneyInput }}>
+            {(field) => (
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-1">
+                <Label htmlFor={input.name} className="truncate text-xs text-muted-foreground">
+                  {input.title}
+                </Label>
+                <MaskInput
+                  ref={index === 0 ? firstInputRef : undefined}
+                  id={input.name}
+                  name={input.name}
+                  mask={input.type}
+                  currency={currency}
+                  locale={locale}
+                  value={field.state.value}
+                  invalid={!field.state.meta.isValid}
+                  onValueChange={(_, unmasked) => field.handleChange(unmasked)}
+                  className="h-7 text-xs"
+                />
+                <FieldError className="col-start-2 text-[11px]" errors={field.state.meta.errors} />
+              </div>
+            )}
+          </form.Field>
+        ))}
+      </div>
 
-        <Separator />
+      <Separator />
 
-        <div className="flex justify-end gap-1.5 px-3 py-2">
-          <Button type="button" variant="ghost" size="xs" onClick={close}>
-            Cancel
-          </Button>
-          <Button type="submit" size="xs">
-            Save
-          </Button>
-        </div>
-      </form>
-    </PopoverContent>
+      <div className="flex justify-end gap-1.5 px-3 py-2">
+        <Button type="button" variant="ghost" size="xs" onClick={close}>
+          Cancel
+        </Button>
+        <Button type="submit" size="xs">
+          Save
+        </Button>
+      </div>
+    </form>
   );
 }

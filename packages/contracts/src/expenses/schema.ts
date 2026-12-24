@@ -36,7 +36,7 @@ export const expenseFilterOptionsSchema = z.object({
 
 const spendHeadlineSchema = z.object({
   spend: z.number(),
-  undatedSpend: z.number(),
+  undatedSpend: z.object({ orders: z.number(), items: z.number() }),
 });
 
 const monthSpendSchema = z.object({

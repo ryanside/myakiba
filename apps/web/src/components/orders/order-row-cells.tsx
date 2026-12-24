@@ -8,9 +8,10 @@ import {
   MoreHorizontalIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
+import { MoveToEndItems } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
@@ -24,8 +25,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 import { cn } from "@/lib/utils";
 import { OrderForm } from "./order-form";
 
@@ -54,11 +55,10 @@ export function OrderActionsCell({
 }: {
   readonly order: Order;
   readonly isPending: boolean;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly currency: Currency;
 }): React.JSX.Element {
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -113,13 +113,14 @@ export function OrderActionsCell({
                   Add to List
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={order.orderId} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteOrders(new Set([order.orderId]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -135,13 +136,6 @@ export function OrderActionsCell({
         onOpenChange={setAddToListsOpen}
         targets={[{ type: "order", id: order.orderId }]}
         targetTitle={order.title}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete order?"
-        description='This will permanently delete this order and all its items. Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.'
-        onConfirm={() => onDeleteOrders(new Set([order.orderId]))}
       />
     </>
   );

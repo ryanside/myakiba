@@ -33,6 +33,7 @@ interface ConfirmDialogProps {
   /** Resolves Ok to close the dialog, or Err to keep it open once it has said why. It never rejects. */
   readonly onConfirm: () => Promise<Result<unknown, unknown>>;
   readonly disabled?: boolean;
+  readonly finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
 
 const ACCENT_BY_VARIANT = {
@@ -56,6 +57,7 @@ export function ConfirmDialog({
   icon = AlertCircleIcon,
   onConfirm,
   disabled = false,
+  finalFocus,
 }: ConfirmDialogProps): React.ReactElement {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const { status, run } = useButtonStatus();
@@ -90,7 +92,7 @@ export function ConfirmDialog({
     <Dialog open={actualOpen} onOpenChange={handleOpenChange}>
       {renderTrigger ? <DialogTrigger render={renderTrigger} /> : null}
       {actualOpen ? (
-        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+        <DialogContent className="sm:max-w-sm" showCloseButton={false} finalFocus={finalFocus}>
           <div className="flex items-start gap-3 py-1">
             <div
               className={cn(
@@ -100,7 +102,7 @@ export function ConfirmDialog({
             >
               <HugeiconsIcon icon={icon} strokeWidth={2} className={cn("size-5", accent.fg)} />
             </div>
-            <div className="flex flex-col justify-center gap-1">
+            <div className="flex flex-col justify-center gap-1 wrap-anywhere">
               <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
               {description ? (
                 <DialogDescription className="text-muted-foreground text-sm">

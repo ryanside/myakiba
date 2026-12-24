@@ -413,14 +413,14 @@
     padding: 2px 5px;
     box-sizing: border-box;
     border-radius: var(--radius-sm);
-    background: color-mix(in oklab, var(--success) 10%, transparent);
+    background: color-mix(in oklab, var(--badge-tone, var(--success)) 10%, transparent);
     font-size: 12px;
     line-height: 16px;
     color: var(--success-foreground);
   }
 
   & .ss-stage[data-theme="dark"] .mk-command-menu-badge {
-    background: color-mix(in oklab, var(--success) 20%, transparent);
+    background: color-mix(in oklab, var(--badge-tone, var(--success)) 20%, transparent);
   }
 
   & .mk-command-menu-meta {
@@ -671,11 +671,11 @@
   }
 
   & .ss-stage[data-layout="compact"] .mk-command-menu-list[data-overflow] {
-    max-height: 217px;
+    max-height: 221px;
   }
 
   & .ss-stage[data-layout="compact"] .mk-command-menu-list {
-    max-height: 229px;
+    max-height: 233px;
   }
 
   /* A row's text is laid out in the list's width, never its own */
@@ -695,18 +695,23 @@
     color: var(--muted-foreground);
   }
 
-  /* A search's first row: its loading row, then its result in the same place,
-     the slot easing from the loading row's height to the result's */
+  /* A search's one loading row, then its groups in the same place, the slot
+     easing from the loading row's height to theirs */
   & .mk-command-menu-slot {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: center;
+    align-items: start;
     height: 48px;
+    overflow: hidden;
     transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   & .mk-command-menu-slot[data-searched] {
-    height: 52px;
+    height: 280px;
+  }
+
+  & .ss-stage[data-layout="compact"] .mk-command-menu-slot[data-searched] {
+    height: 232px;
   }
 
   & .mk-command-menu-slot > * {
@@ -730,11 +735,6 @@
   & .mk-command-menu-slot[data-searched] .mk-command-menu-slot-result {
     opacity: 1;
     transition: opacity 0.24s ease 0.06s;
-  }
-
-  & .mk-command-menu-separator {
-    height: 1px;
-    background: var(--border);
   }
 
   & .mk-command-menu-item {
@@ -811,6 +811,26 @@
     color: var(--muted-foreground);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  & .mk-command-menu-row-facts {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & .mk-command-menu-row-facts .mk-command-menu-badge {
+    margin-left: 0;
+  }
+
+  & .mk-command-menu-badge[data-status="ordered"] {
+    --badge-tone: var(--info);
+    color: var(--info-foreground);
+  }
+
+  & .ss-stage .mk-command-menu-badge[data-status="held"] {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
   }
 
   /* A search still running: the app's disabled row, its spinner turning */

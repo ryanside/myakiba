@@ -146,15 +146,10 @@ const get = async (path: string) => {
 const pastEnd = "limit=2&offset=100";
 
 describe("a page past the end keeps the filtered set's totals", () => {
-  test("GET /orders", async () => {
-    const totals = { totalCount: 3, totalSpent: 3700, activeOrders: 2, unpaidCosts: 3500 };
-    expect(await get("/orders?limit=2")).toMatchObject(totals);
-    expect(await get(`/orders?${pastEnd}`)).toEqual({ items: [], ...totals });
-  });
-
-  test("GET /orders with a filter that matches nothing", async () => {
-    expect(await get("/orders?search=nothing")).toEqual({
-      items: [],
+  test("GET /orders/ids with a filter that matches nothing", async () => {
+    expect(await get("/orders/ids?search=nothing")).toEqual({
+      ids: [],
+      head: [],
       totalCount: 0,
       totalSpent: 0,
       activeOrders: 0,
@@ -167,10 +162,20 @@ describe("a page past the end keeps the filtered set's totals", () => {
     expect(await get(`/orders/order-1/items?${pastEnd}`)).toEqual({ items: [], totalCount: 2 });
   });
 
-  test("GET /collection", async () => {
-    const totals = { totalCount: 4, totalValue: 18_000 };
-    expect(await get("/collection?limit=2")).toMatchObject(totals);
-    expect(await get(`/collection?${pastEnd}`)).toMatchObject({ items: [], ...totals });
+  test("GET /orders/:orderId/items/ids", async () => {
+    expect(await get("/orders/order-1/items/ids")).toMatchObject({ totalCount: 2 });
+  });
+
+  test("GET /collection/ids", async () => {
+    expect(await get("/collection/ids")).toMatchObject({ totalCount: 4, totalValue: 18_000 });
+    expect(await get("/collection/ids?search=nothing")).toEqual({
+      ids: [],
+      head: [],
+      totalCount: 0,
+      totalValue: 0,
+      paidItemCount: 0,
+      totalItemsThisMonth: 0,
+    });
   });
 
   test("GET /search/items", async () => {

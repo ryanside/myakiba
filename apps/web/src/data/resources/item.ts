@@ -1,5 +1,7 @@
 import { Result } from "better-result";
 import type { InferOk } from "better-result";
+import { createElement } from "react";
+import { ViewItemLink } from "@/components/item/view-item-link";
 import { requireExtension } from "@/lib/extension-gate";
 import { PICTURE_QUOTA_FULL } from "@/lib/pick-failure";
 import {
@@ -47,11 +49,10 @@ function clearedReleasesText(cleared: number): string {
 type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
 
 /** What a refresh left out: a new picture over the quota, or release choices it cleared. */
-export function refreshWarning({
-  saved,
-  picture,
-  selections,
-}: Refreshed): FailureToast | undefined {
+export function refreshWarning(
+  externalId: number,
+  { saved, picture, selections }: Refreshed,
+): FailureToast | undefined {
   const overQuota = picture === "over_quota";
   if (!overQuota && selections.cleared === 0) return;
   const overQuotaTitle =
@@ -64,6 +65,9 @@ export function refreshWarning({
       ...(overQuota ? [`${PICTURE_QUOTA_FULL}.`] : []),
       ...(selections.cleared > 0 ? [clearedReleasesText(selections.cleared)] : []),
     ].join(" "),
+    ...(selections.cleared > 0 && {
+      data: { link: createElement(ViewItemLink, { externalId }) },
+    }),
   };
 }
 
@@ -76,7 +80,7 @@ export const refreshItemCommand = defineCommand({
       ? "Item details refreshed"
       : "Item details are up to date";
   },
-  warningToast: (_externalId, refreshed) => refreshWarning(refreshed),
+  warningToast: refreshWarning,
   failureToast: (_externalId, failure) => ({
     title: "Failed to request item refresh",
     ...(failure && { description: refreshFailureText(failure) }),

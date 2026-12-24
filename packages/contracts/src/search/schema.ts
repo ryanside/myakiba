@@ -1,13 +1,15 @@
 import * as z from "zod";
-import { CATEGORIES, DEFAULT_PAGE_SIZE } from "../shared/constants";
+import { CATEGORIES, DEFAULT_PAGE_SIZE, ORDER_STATUSES } from "../shared/constants";
 import {
   paginationLimitSchema,
   paginationOffsetSchema,
   paginationPageSchema,
 } from "../shared/pagination";
 import { releaseDateSchema } from "../shared/release-date";
+import { commaSeparatedStringArraySchema } from "./query-params";
 
 export const orderSearchSortSchema = z.enum([
+  "manual",
   "title",
   "shop",
   "orderDate",
@@ -29,6 +31,7 @@ export const orderSearchSortSchema = z.enum([
 ]);
 
 export const collectionSearchSortSchema = z.enum([
+  "manual",
   "itemTitle",
   "itemCategory",
   "itemScale",
@@ -49,36 +52,13 @@ export const searchCommandQuerySchema = z.object({
   search: z.string().trim().min(1),
 });
 
-export const searchCommandCollectionResultSchema = z.object({
-  itemId: z.string(),
-  itemExternalId: z.number().nullable(),
-  itemTitle: z.string(),
-  itemImage: z.string().nullable(),
-  itemCategory: z.string().nullable(),
-});
-
-export const searchCommandOrderResultSchema = z.object({
-  orderId: z.string(),
-  orderTitle: z.string(),
-  itemImages: z.array(z.string()),
-});
-
-const searchCommandListResultSchema = z.object({
-  listId: z.string(),
-  listTitle: z.string(),
-});
-
-export const searchCommandDataSchema = z.object({
-  collectionResults: z.array(searchCommandCollectionResultSchema),
-  orderResults: z.array(searchCommandOrderResultSchema),
-  listResults: z.array(searchCommandListResultSchema),
-});
+export const ITEM_SEARCH_MAX_LENGTH = 200;
 
 export const itemDatabaseSearchSchema = z.object({
   query: z
     .string()
     .trim()
-    .max(200)
+    .max(ITEM_SEARCH_MAX_LENGTH)
     .optional()
     .transform((value) => value || undefined),
   page: paginationPageSchema.default(1),
@@ -108,10 +88,44 @@ export const itemDatabaseSearchResponseSchema = z.object({
   totalCount: z.number().int().nonnegative(),
 });
 
+const searchCommandItemResultSchema = itemDatabaseItemSchema.omit({ latestRelease: true });
+
+const searchCommandCharacterResultSchema = z.object({
+  entryId: z.string(),
+  name: z.string(),
+  /** The character's Owned Collection Items, the ones the Collection page lists. */
+  ownedCount: z.number().int().nonnegative(),
+});
+
+const searchCommandOrderResultSchema = z.object({
+  orderId: z.string(),
+  orderTitle: z.string(),
+  itemImages: z.array(z.string()),
+  shop: z.string(),
+  status: z.enum(ORDER_STATUSES),
+  paid: z.boolean(),
+});
+
+const searchCommandListResultSchema = z.object({
+  listId: z.string(),
+  listTitle: z.string(),
+});
+
+export const searchCommandDataSchema = z.object({
+  itemResults: z.array(searchCommandItemResultSchema),
+  characterResults: z.array(searchCommandCharacterResultSchema),
+  orderResults: z.array(searchCommandOrderResultSchema),
+  listResults: z.array(searchCommandListResultSchema),
+});
+
 export const searchEntriesQuerySchema = z.object({
   search: z.string().trim().min(1),
   limit: paginationLimitSchema.optional(),
   offset: paginationOffsetSchema.optional(),
+});
+
+export const entryNamesQuerySchema = z.object({
+  ids: commaSeparatedStringArraySchema.pipe(z.array(z.string()).min(1)),
 });
 
 export const searchEntryResultSchema = z.object({
@@ -150,7 +164,6 @@ export const searchOrdersResponseSchema = z.object({
 
 export type OrderSearchSort = z.infer<typeof orderSearchSortSchema>;
 export type CollectionSearchSort = z.infer<typeof collectionSearchSortSchema>;
-export type SearchCommandCollectionResult = z.infer<typeof searchCommandCollectionResultSchema>;
 export type SearchCommandData = z.infer<typeof searchCommandDataSchema>;
 export type ItemDatabaseSearch = z.infer<typeof itemDatabaseSearchSchema>;
 export type ItemDatabaseItem = z.infer<typeof itemDatabaseItemSchema>;

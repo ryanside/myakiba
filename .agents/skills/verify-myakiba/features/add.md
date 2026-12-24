@@ -8,6 +8,8 @@ A user gathers Items in a table, chooses where they go, and commits them in one 
 - `add-destination` chooses `Collection`, `New Order`, `Existing Order` or `Item Database` in `Where these go`.
 - `add-preset` opens the page with the destination, and sometimes the Item, already chosen by the link that led there.
 - `add-order-details` edits the new Order's title, status, Paid, shop, dates and fees before the commit.
+- `add-order-total` shows what the Order will total while the user types.
+- `add-reload` keeps the rows, the destination and the Order fields through a reload, in this tab.
 - `add-fill-all` writes one value to every selected row.
 - `add-commit` writes every row in one request and returns to the page the user came from.
 - `add-picks` lists Items the browser extension picked on MyFigureCollection. Unreachable here, see `README.md`.
@@ -39,12 +41,14 @@ Preconditions:
 - **Preset Item.** On `<url>/item/900002`, an Item with no Collection Item yet, click `role=main >> role=link[name='Add to collection']`. The link is `/add?item=verifyitem2&to=collection&returnTo=%2Fitem%2F900002`, and the row is already in the table with `Add 1 to collection` ready. The commit returns to the Item page, which now shows `Your Collection`.
 - **New Order details.** Open `<url>/add?to=order-new&returnTo=%2Forders` and add `900002`. A `New Order` section shows the title button `Verify Figure Beta, edit Order title`, `Status`, `Paid`, `Shop`, `Shipping Method`, five dates, the fee textboxes `Shipping Fee`, `Taxes`, `Duties`, `Tariffs` and `Miscellaneous Fees`, and `Notes`. Type `100` into `role=textbox[name='Price for Verify Figure Beta']` and `10` into `role=textbox[name='Shipping Fee']`, then click `Create order with 1`. `$H psql <run> "select title, status, paid, shipping_fee from \"order\""` has the row `Verify Figure Beta|Ordered|f|1000`, and `/orders` shows `unpaid costs` of `$110.00`.
 - **Existing Order.** On that Order's page, click `main a[href^='/add?to=order%3A']`, add `900003`, and click `role=button[name='Add 1 to order']`. The Order page returns with the heading `Items (2)`.
+- **Reload.** On `<url>/add?to=order-new&returnTo=%2Forders`, add `900001`, type `100` into its price box, `12.50` into `role=textbox[name='Shipping Fee']` and any text into `Notes`. The `New Order` section reads `Fees $12.50` and `Total $112.50`. Reload the page. The row, the price, the fee, the notes and both amounts are still there. Commit, and `$H psql <run> "select sum(c.price) + o.shipping_fee from \"order\" o join collection c on c.order_id = o.id group by o.id"` has the row `11250`. `/add` then opens empty. With an existing Order the section reads `Total after adding`, and an Order deleted before the reload reads `Choose an Order`.
 - **Fill all.** With a row in the table, click `role=button[name='Fill all']`. The dialog `Fill all` lists `Price`, `Count`, `Condition`, `Score`, `Tags` and `Notes`. Click `Price`, type `50` into `role=dialog[name='Fill all'] >> role=textbox[name='Price']`, and click `role=button[name='Fill 1 selected']`. The row's price box reads `$50`.
 - **Proof.** Save a snapshot of the table before the commit, the SQL rows and the `POST /api/add/commit` log lines to `evidence/add/`.
 
 ## Gotchas
 
 - Money is stored in minor units. `100` typed in USD is `10000` in `collection.price`.
+- A blank price counts the release's price only when its currency is the user's. `seed-items` releases are in yen, so under USD they count as nothing.
 - A new Order's title defaults to its first row's Item title.
 - A row added to the Collection is `Owned` and counts as paid. A row added to an Order takes the Order's status and counts as the Order's Paid.
 - The page drops an `item` preset whose id does not match `^[a-z0-9]{8,64}$` and opens empty. `seed-items` uses ids that match. After it reads the preset, the page removes `item=` from the URL.

@@ -1,0 +1,123 @@
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { Result } from "better-result";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import type { ReactElement } from "react";
+import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-cell";
+import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
+import { DatePicker } from "./date-picker";
+
+type Picker = (props: {
+  readonly value: string | null;
+  readonly onPick: (day: string | null) => void;
+}) => ReactElement;
+
+const pickers: readonly (readonly [string, Picker])[] = [
+  ["a form's date picker", ({ value, onPick }) => <DatePicker value={value} onChange={onPick} />],
+  [
+    "a table's date cell",
+    ({ value, onPick }) => (
+      <PopoverDatePickerCell
+        value={value}
+        onSubmit={async (day) => {
+          onPick(day);
+          return Result.ok();
+        }}
+      />
+    ),
+  ],
+  [
+    "a release date cell",
+    ({ value, onPick }) => (
+      <PopoverReleaseDateCell
+        value={value ? { start: value, precision: "day" } : null}
+        onSubmit={async (release) => {
+          onPick(release?.start ?? null);
+          return Result.ok();
+        }}
+      />
+    ),
+  ],
+];
+
+beforeEach(() => {
+  setSystemTime(new Date(2026, 11, 23, 12));
+});
+
+afterEach(() => {
+  setSystemTime();
+  cleanup();
+});
+
+async function open(Picker: Picker, saved: string | null) {
+  const user = userEvent.setup();
+  const picked: (string | null)[] = [];
+  function Field() {
+    const [value, setValue] = useState(saved);
+    return (
+      <Picker
+        value={value}
+        onPick={(day) => {
+          picked.push(day);
+          setValue(day);
+        }}
+      />
+    );
+  }
+  render(<Field />);
+  await user.click(screen.getByRole("button"));
+  await screen.findByRole("grid");
+  return { user, picked };
+}
+
+const yearList = () => screen.getByRole<HTMLSelectElement>("combobox", { name: /year/i });
+const day = (name: RegExp) => within(screen.getByRole("grid")).getByRole("button", { name });
+
+test.each(pickers)("%s picks a day in a later year from the year list", async (_, Picker) => {
+  const { user, picked } = await open(Picker, null);
+  await user.selectOptions(yearList(), "2036");
+  await user.click(day(/December 31st, 2036/));
+  expect(picked).toEqual(["2036-12-31"]);
+});
+
+test.each(pickers)("%s steps from December into the next year", async (_, Picker) => {
+  const { user, picked } = await open(Picker, null);
+  await user.click(screen.getByRole("button", { name: /next month/i }));
+  await user.click(day(/January 15th, 2027/));
+  expect(picked).toEqual(["2027-01-15"]);
+});
+
+test.each(pickers)("%s picks a day in the next year with the keyboard", async (_, Picker) => {
+  const { user, picked } = await open(Picker, "2026-12-09");
+  while (!screen.getByRole("grid").contains(document.activeElement)) await user.tab();
+  await user.keyboard("{Shift>}{PageDown}{/Shift}{ArrowDown}{ArrowRight}{Enter}");
+  expect(picked).toEqual(["2027-12-17"]);
+});
+
+test.each(pickers)("%s opens a saved date outside the list on its own month", async (_, Picker) => {
+  for (const [saved, grid] of [
+    ["2050-03-09", "March 2050"],
+    ["1899-05-09", "May 1899"],
+  ] as const) {
+    const { user } = await open(Picker, saved);
+    expect(screen.getByRole("grid", { name: grid })).toBeTruthy();
+    expect(yearList().selectedOptions[0]?.textContent).toBe(saved.slice(0, 4));
+
+    await user.selectOptions(yearList(), "2026");
+    await user.selectOptions(yearList(), saved.slice(0, 4));
+    expect(screen.getByRole("grid", { name: grid })).toBeTruthy();
+    cleanup();
+  }
+});
+
+test("clearing a saved date past the list leaves its month in view", async () => {
+  const { user, picked } = await open(
+    ({ value, onPick }) => <DatePicker value={value} onChange={onPick} />,
+    "2050-03-09",
+  );
+  await user.click(day(/March 9th, 2050/));
+  expect(picked).toEqual([null]);
+  expect(screen.getByRole("grid", { name: "March 2050" })).toBeTruthy();
+  expect(yearList().value).toBe("2050");
+});

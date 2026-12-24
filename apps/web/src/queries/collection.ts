@@ -1,26 +1,36 @@
 import { call } from "@/data/api";
+import type { ApiFailure } from "@/data/api";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
+import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
+import type { CollectionItem, OrderedCollection } from "@myakiba/contracts/collection/types";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import type { Result } from "better-result";
 
-export function getCollection(filters: CollectionFilters) {
-  const queryParams = {
-    ...filters,
-    limit: filters.limit ?? DEFAULT_LIMIT,
-    offset: filters.offset ?? 0,
-    sort: filters.sort ?? "createdAt",
-    order: filters.order ?? "desc",
-  };
+export type CollectionItemChange = CollectionItemEdit & { readonly id: string };
 
-  return call(
-    app.api.collection.get({
-      query: queryParams,
-    }),
-    { fallback: "Failed to get collection", empty: "Failed to get collection" },
-  );
+const LOAD_FAILED = {
+  fallback: "Failed to get collection",
+  empty: "Failed to get collection",
+} as const;
+
+export function getCollectionIds(
+  filters: CollectionFilters,
+): Promise<Result<OrderedCollection, ApiFailure>> {
+  const { sort = "manual", order = "desc" } = filters;
+  return call(app.api.collection.ids.get({ query: { ...filters, sort, order } }), LOAD_FAILED);
+}
+
+export function getCollectionRows(
+  ids: readonly string[],
+): Promise<Result<readonly CollectionItem[], ApiFailure>> {
+  return call(app.api.collection.rows.get({ query: { ids: [...ids] } }), LOAD_FAILED);
+}
+
+export function moveCollectionItems(move: PositionOrderInput) {
+  return call(app.api.collection.order.put(move), { fallback: "Failed to move items" });
 }
 
 export function deleteCollectionItems(ids: string[]) {
@@ -29,24 +39,8 @@ export function deleteCollectionItems(ids: string[]) {
   });
 }
 
-export function updateCollectionItem(values: CollectionItemFormValues) {
-  const edit = {
-    status: values.status,
-    count: values.count,
-    score: values.score,
-    price: values.price,
-    shop: values.shop,
-    orderDate: values.orderDate,
-    paymentDate: values.paymentDate,
-    shippingDate: values.shippingDate,
-    collectionDate: values.collectionDate,
-    shippingMethod: values.shippingMethod,
-    tags: values.tags,
-    notes: values.notes,
-    releaseId: values.releaseId,
-    condition: values.condition,
-  };
-  return call(app.api.collection({ id: values.id }).put(edit, onToday()), {
+export function updateCollectionItem({ id, ...edit }: CollectionItemChange) {
+  return call(app.api.collection({ id }).put(edit, onToday()), {
     fallback: "Failed to update collection item",
   });
 }

@@ -2,6 +2,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { createContext, use, useState } from "react";
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
+import { isComposingKey } from "@/lib/composing-key";
 
 /**
  * The popup a suggest input sits in. Its suggestions then open outside that popup, above one that
@@ -54,8 +55,7 @@ export function SuggestInput({
         render={<Input className={className} />}
         {...inputProps}
         onKeyDown={(event) => {
-          // An IME's Enter confirms composed text, so neither the popup nor the field may act on it.
-          if (event.nativeEvent.isComposing || event.keyCode === 229) {
+          if (isComposingKey(event)) {
             event.preventBaseUIHandler();
             return;
           }

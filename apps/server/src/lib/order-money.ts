@@ -41,25 +41,36 @@ export function selectSpend(
   inRange: (day: SQL) => SQL | undefined,
 ) {
   const paidOrders = tx
-    .select({ day: sql`${orders.day}`.as("day"), amount: orderTotal.as("amount") })
+    .select({
+      day: sql`${orders.day}`.as("day"),
+      amount: orderTotal.as("amount"),
+      isOrder: sql`TRUE`.as("is_order"),
+    })
     .from(order)
     .leftJoin(collection, eq(order.id, collection.orderId))
     .where(and(orders.where, orderIsPaid))
     .groupBy(order.id);
   const itemsOutsideOrders = tx
-    .select({ day: sql`${items.day}`.as("day"), amount: sql`${collection.price}`.as("amount") })
+    .select({
+      day: sql`${items.day}`.as("day"),
+      amount: sql`${collection.price}`.as("amount"),
+      isOrder: sql`FALSE`.as("is_order"),
+    })
     .from(collection)
     .where(and(items.where, isNull(collection.orderId)));
   const day = sql`spend_rows.day`;
   const amount = sql`spend_rows.amount`;
+  const isOrder = sql`spend_rows.is_order`;
   const range = inRange(day);
   const sumWhere = (keep: SQL) =>
     sql<number>`COALESCE(SUM(${amount}) FILTER (WHERE ${keep}), 0)`.mapWith(Number);
+  const zero = sql<number>`0`.mapWith(Number);
+  const undated = (source: SQL) => (range ? sumWhere(sql`${day} IS NULL AND ${source}`) : zero);
 
   return tx
     .select({
       spend: range ? sumWhere(range) : sumWhere(sql`TRUE`),
-      undatedSpend: range ? sumWhere(sql`${day} IS NULL`) : sql<number>`0`.mapWith(Number),
+      undatedSpend: { orders: undated(isOrder), items: undated(sql`NOT ${isOrder}`) },
     })
     .from(sql`(${paidOrders} UNION ALL ${itemsOutsideOrders}) AS spend_rows`);
 }
@@ -79,6 +90,27 @@ export function selectUnpaidCosts(tx: ReadTx, where: SQL | undefined) {
   return tx
     .select({
       unpaidOrderCount: sql<number>`COUNT(*) FILTER (WHERE ${byOrder.isUnpaid})`.mapWith(Number),
+      unpaidCosts: sql<number>`COALESCE(SUM(${byOrder.unpaidCosts}), 0)`.mapWith(Number),
+    })
+    .from(byOrder);
+}
+
+export function selectOrderTotals(tx: ReadTx, where: SQL | undefined) {
+  const byOrder = tx
+    .select({
+      orderTotal: orderTotal.as("order_total"),
+      unpaidCosts: orderUnpaidCosts.as("unpaid_costs"),
+    })
+    .from(order)
+    .leftJoin(collection, eq(order.id, collection.orderId))
+    .where(where)
+    .groupBy(order.id)
+    .as("totals_by_order");
+
+  return tx
+    .select({
+      orderCount: sql<number>`COUNT(*)`.mapWith(Number),
+      orderTotal: sql<number>`COALESCE(SUM(${byOrder.orderTotal}), 0)`.mapWith(Number),
       unpaidCosts: sql<number>`COALESCE(SUM(${byOrder.unpaidCosts}), 0)`.mapWith(Number),
     })
     .from(byOrder);

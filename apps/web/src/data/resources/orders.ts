@@ -1,21 +1,23 @@
-import { keepPreviousData } from "@tanstack/react-query";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { useIsMutating } from "@tanstack/react-query";
+import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type {
   CascadeOptions,
-  EditedOrder,
   NewOrder,
-  OrderFilters,
+  OrderItemIdsQuery,
   OrderItemsQuery,
   OrdersPageSearch,
 } from "@myakiba/contracts/orders/schema";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
-import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/types";
+import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
+import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
 import { updateCollectionItem } from "@/queries/collection";
 import {
+  arrangeOrderItems,
   deleteOrderItem,
   deleteOrderItems,
   deleteOrders,
@@ -23,36 +25,57 @@ import {
   fillOrders,
   getOrder,
   getOrderItemReleases,
+  getOrderIds,
+  getOrderItemIds,
+  getOrderItemRows,
   getOrderItems,
+  getOrderRows,
   getMergeDraft,
   getNewOrderDraft,
-  getOrders,
   mergeOrders,
   moveItem,
+  moveOrders,
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
-import type { OrdersListInput } from "@/queries/orders";
+import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
+import { useCallback, useMemo } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { movedToTrash, orderItemsRemoved } from "../deleted-words";
+import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
+import type { ItemEdit } from "../item-edits";
+import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
+import { layEdit, patchCached, patchUntilRead } from "../row-edit";
+import { offersUndo } from "../undo";
+import { useInputsSinceOldestWaiting, inputsSinceOldestWaiting } from "../waiting-inputs";
+import { manualOrderCommand } from "../manual-order";
+import { isManual } from "@/lib/filters";
 
-const orderItemsOf = (orderId: string) => ["orderItems", orderId] as const;
+const orderKey = (orderId: string) => ["order", orderId] as const;
+export const ORDER_IDS_KEY = ["orders", "ids"] as const;
+const itemPagesKey = (orderId: string) => ["orderItems", orderId, "page"] as const;
+export const itemIdsKey = (orderId: string) => ["orderItems", orderId, "ids"] as const;
+const itemRowKey = (orderId: string, id: string) => ["orderItems", orderId, "row", id] as const;
 
 export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
 export function ordersListInput(
-  { releaseMonth, ...search }: OrdersPageSearch,
+  { releaseMonth, sort, order, ...rest }: OrdersPageSearch,
   today: string,
 ): OrdersListInput {
+  const search = isManual(sort) ? rest : { ...rest, sort, order };
   const filters = search.overdue === true ? { ...search, today } : search;
   if (releaseMonth === undefined) return filters;
   const { start, end } = releaseMonthRange(releaseMonth, today);
   return { ...filters, releaseDateStart: start, releaseDateEnd: end };
 }
+
+type ItemSort = { readonly id: string; readonly desc: boolean };
 
 export function orderItemsInput(
   orderId: string,
@@ -60,38 +83,68 @@ export function orderItemsInput(
     pageIndex,
     pageSize,
   }: { readonly pageIndex: number; readonly pageSize: number } = FIRST_ORDER_ITEMS_PAGE,
-  sort?: { readonly id: string; readonly desc: boolean },
+  sort?: ItemSort,
 ) {
   return {
     orderId,
     query: {
       limit: pageSize,
       offset: pageIndex * pageSize,
-      sort: (sort?.id as OrderItemsQuery["sort"] | undefined) ?? "createdAt",
-      order: sort?.desc === false ? "asc" : "desc",
+      ...orderItemIdsInput(orderId, sort).query,
     } satisfies OrderItemsQuery,
   };
 }
 
+export function orderItemIdsInput(orderId: string, sort?: ItemSort) {
+  return {
+    orderId,
+    query: {
+      sort: (sort?.id as OrderItemsQuery["sort"] | undefined) ?? "manual",
+      order: sort?.desc === false ? "asc" : "desc",
+    } satisfies OrderItemIdsQuery,
+  };
+}
+
+export const ORDER_ROW_FAILED = "Couldn't load this order.";
+
 export const orders = {
-  list: rootedRead("orders", {
-    key: (filters: OrdersListInput) => ["orders", filters] as const,
-    load: getOrders,
-    placeholderData: keepPreviousData,
+  ids: rootedRead("orders", {
+    key: (filters: OrdersListInput) => [...ORDER_IDS_KEY, filters] as const,
+    load: (filters, context) =>
+      loadOrdered(getOrderIds(filters), context, ({ orderId }: Order) => orderKey(orderId)),
+    keepPrevious: () => true,
     staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
+  }),
+  row: rootedRead<"orders", string, Order, ApiFailure>("orders", {
+    key: orderKey,
+    ...rowsById(getOrderRows, ({ orderId }) => orderId, "Order not found"),
   }),
   detail: rootedRead("orders", {
-    key: (orderId: string) => ["order", orderId] as const,
+    key: orderKey,
     load: getOrder,
     staleTime: 1000 * 60 * 5,
+    gcTime: KEPT_FOR_BACK_MS,
     retry: false,
   }),
   items: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
-      [...orderItemsOf(orderId), query] as const,
+      [...itemPagesKey(orderId), query] as const,
     load: ({ orderId, query }) => getOrderItems(orderId, query),
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
+  }),
+  itemIds: rootedRead("orders", {
+    key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemIdsQuery }) =>
+      [...itemIdsKey(orderId), query] as const,
+    load: ({ orderId, query }, context) =>
+      loadOrdered(getOrderItemIds(orderId, query), context, ({ id }: OrderItem) =>
+        itemRowKey(orderId, id),
+      ),
+    keepPrevious: () => true,
+    staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
   }),
   itemReleases: rootedRead("orders", {
     key: (orderId: string) => ["orderItemReleases", orderId] as const,
@@ -116,93 +169,142 @@ export const orders = {
   }),
 };
 
+export const ORDER_ITEM_ROW_FAILED = "Couldn't load this item.";
+
+const orderItemRowRead = (orderId: string) =>
+  rootedRead<"orders", string, OrderItem, ApiFailure>("orders", {
+    key: (id) => itemRowKey(orderId, id),
+    ...rowsById(
+      (ids) => getOrderItemRows(orderId, ids),
+      ({ id }) => id,
+      "Order item not found",
+    ),
+  });
+
+export const useOrderItemRowRead = (orderId: string) =>
+  useMemo(() => orderItemRowRead(orderId), [orderId]);
+
 type MergeDraftRead = { readonly dialogOpening: string; readonly orderIds: readonly string[] };
 type NewOrderDraftRead = {
   readonly dialogOpening: string;
   readonly collectionIds: readonly string[];
 };
 
-/** The orders list the page shows. Optimistic patches touch it only when no filter or sort is on. */
-type OnList = { readonly list: OrderFilters };
+const feesOf = ({ shippingFee, taxes, duties, tariffs, miscFees }: Order): number =>
+  shippingFee + taxes + duties + tariffs + miscFees;
+
+function withChange(order: Order, change: OrderChange): Order {
+  const changed = { ...order, ...change };
+  return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
+}
+
+function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
+  patchCached<Order>(queryClient, orderKey(change.orderId), (order) => withChange(order, change));
+}
+
+const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
+  Promise.all([
+    queryClient.cancelQueries({ queryKey: orderKey(orderId) }),
+    queryClient.cancelQueries({ queryKey: ORDER_IDS_KEY }),
+  ]);
+
+const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) =>
+  Promise.all(
+    [itemPagesKey(orderId), itemIdsKey(orderId), itemRowKey(orderId, id)].map((queryKey) =>
+      queryClient.cancelQueries({ queryKey }),
+    ),
+  );
+
+function editsCountedInTotal(
+  queryClient: QueryClient,
+  orderId: string,
+  before: ItemEdit | undefined,
+): readonly ItemEdit[] {
+  const edits = inputsSinceOldestWaiting<ItemEdit & { readonly orderId?: string }>(
+    queryClient,
+    ITEM_EDITS,
+  );
+  return edits.slice(0, before && edits.indexOf(before)).filter((edit) => edit.orderId === orderId);
+}
+
+function countedPrice(
+  queryClient: QueryClient,
+  orderId: string,
+  id: string,
+  before?: ItemEdit,
+): number | undefined {
+  const isListed = queryClient
+    .getQueriesData<{ readonly ids: readonly string[] }>({ queryKey: itemIdsKey(orderId) })
+    .some(([, list]) => list?.ids.includes(id));
+  const rowKey = itemRowKey(orderId, id);
+  const row = isListed ? queryClient.getQueryData<OrderItem>(rowKey) : undefined;
+  const pages = queryClient.getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) });
+  const read = [
+    { queryKey: rowKey, item: row },
+    ...pages.map(([queryKey, page]) => ({
+      queryKey,
+      item: page?.items.find((item) => item.id === id),
+    })),
+  ]
+    .flatMap(({ queryKey, item }) =>
+      item ? [{ item, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }] : [],
+    )
+    .toSorted((a, b) => b.readAt - a.readAt);
+  const edits = editsCountedInTotal(queryClient, orderId, before);
+  return read[0] && withItemEdits(read[0].item, edits).price;
+}
+
+const adding =
+  (total: number, itemCount = 0) =>
+  (order: Order): Order => ({
+    ...order,
+    total: order.total + total,
+    itemCount: order.itemCount + itemCount,
+  });
+
+export const ORDER_EDITS = "order-edits";
+
+const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
+
+export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
+
+type WaitingInput =
+  | { readonly values: OrderChange }
+  | { readonly orderId: string; readonly paid: boolean }
+  | { readonly orderId: string; readonly status: OrderStatus }
+  | { readonly orderId: string; readonly change: OrderDateChange }
+  | { readonly orderIds: readonly string[]; readonly fill: OrderFill };
+
+function shownChange(input: WaitingInput): OrderChange | null {
+  if ("values" in input) return input.values;
+  if ("paid" in input) return { orderId: input.orderId, paid: input.paid };
+  return null;
+}
+
+export function useWaitingEdits(): (confirmed: Order) => Order {
+  const inputs = useInputsSinceOldestWaiting<WaitingInput>(ORDER_EDITS);
+  return useCallback(
+    (confirmed) =>
+      inputs.reduce<Order>((order, input) => {
+        const change = shownChange(input);
+        return change?.orderId === order.orderId ? withChange(order, change) : order;
+      }, confirmed),
+    [inputs],
+  );
+}
 
 export const editOrderCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
+  refetchBy: "unawaited",
   persist: ({
     values,
     cascadeOptions,
-  }: { readonly values: EditedOrder; readonly cascadeOptions: CascadeOptions } & OnList) =>
-    editOrder(values, cascadeOptions),
-  optimistic: async (queryClient, { values, list }) => {
-    // Always patch the order detail cache; it is keyed by id, so it is safe to update
-    // regardless of any list-page filter state.
-    const orderDetailKey = orders.detail.key(values.orderId);
-    await queryClient.cancelQueries({ queryKey: orderDetailKey });
-    const previousOrderDetail = queryClient.getQueryData<Order>(orderDetailKey);
-    const detailNewTotal = previousOrderDetail
-      ? previousOrderDetail.total +
-        (values.shippingFee - previousOrderDetail.shippingFee) +
-        (values.taxes - previousOrderDetail.taxes) +
-        (values.duties - previousOrderDetail.duties) +
-        (values.tariffs - previousOrderDetail.tariffs) +
-        (values.miscFees - previousOrderDetail.miscFees)
-      : undefined;
-    queryClient.setQueryData<Order>(orderDetailKey, (old) =>
-      old
-        ? {
-            ...old,
-            ...values,
-            ...(detailNewTotal !== undefined && { total: detailNewTotal }),
-          }
-        : old,
-    );
-
-    const listKey = orders.list.key(list);
-    let previousList: OrdersPage | undefined;
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousList = queryClient.getQueryData<OrdersPage>(listKey);
-      const oldOrder = previousList?.items.find((o) => o.orderId === values.orderId);
-
-      const newTotal = oldOrder
-        ? oldOrder.total +
-          (values.shippingFee - oldOrder.shippingFee) +
-          (values.taxes - oldOrder.taxes) +
-          (values.duties - oldOrder.duties) +
-          (values.tariffs - oldOrder.tariffs) +
-          (values.miscFees - oldOrder.miscFees)
-        : undefined;
-
-      queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((order) =>
-                order.orderId === values.orderId
-                  ? {
-                      ...order,
-                      ...values,
-                      ...(newTotal !== undefined && { total: newTotal }),
-                    }
-                  : order,
-              ),
-            }
-          : old,
-      );
-    }
-
-    return Result.ok(() => {
-      if (previousList) {
-        queryClient.setQueryData<OrdersPage>(listKey, previousList);
-      }
-      if (previousOrderDetail) {
-        queryClient.setQueryData<Order>(
-          orders.detail.key(previousOrderDetail.orderId),
-          previousOrderDetail,
-        );
-      }
-    });
-  },
+  }: {
+    readonly values: OrderChange;
+    readonly cascadeOptions: CascadeOptions;
+  }) => editOrder(values, cascadeOptions),
+  saved: async (queryClient, { values }) => confirmOrder(queryClient, values),
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update order. Please try again."),
@@ -210,63 +312,50 @@ export const editOrderCommand = defineCommand({
 });
 
 export const setOrderPaidCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean } & OnList) =>
+  refetchBy: "unawaited",
+  persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean }) =>
     fillOrderPaid(orderId, paid),
-  optimistic: async (queryClient, { orderId, paid, list }) => {
-    if (hasActiveFiltersOrSorting(list)) return Result.ok(null);
-
-    const listKey = orders.list.key(list);
-    await queryClient.cancelQueries({ queryKey: listKey });
-    const previous = queryClient.getQueryData<OrdersPage>(listKey);
-    queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-      old
-        ? {
-            ...old,
-            items: old.items.map((order) =>
-              order.orderId === orderId ? { ...order, paid } : order,
-            ),
-          }
-        : old,
-    );
-
-    return Result.ok(() => {
-      if (previous) queryClient.setQueryData<OrdersPage>(listKey, previous);
-    });
-  },
+  saved: async (queryClient, { orderId, paid }) => confirmOrder(queryClient, { orderId, paid }),
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
   }),
 });
 
+export const ORDER_MOVES = "order-moves";
+
+export const moveOrdersCommand = manualOrderCommand({
+  queue: ORDER_MOVES,
+  families: ["orders", "dashboard"],
+  lists: () => [ORDER_IDS_KEY, ["dashboard"]],
+  arranged: () => [...ORDER_IDS_KEY, {}],
+  persist: moveOrders,
+  failureTitle: "Failed to move orders",
+});
+
+export const ORDER_ITEM_MOVES = "order-item-moves";
+
+export type OrderItemsMove = PositionOrderInput & { readonly orderId: string };
+
+export const arrangeOrderItemsCommand = manualOrderCommand({
+  queue: ORDER_ITEM_MOVES,
+  families: ["orders"],
+  lists: ({ orderId }: OrderItemsMove) => [itemPagesKey(orderId), itemIdsKey(orderId)],
+  arranged: ({ orderId }) => orders.itemIds.key(orderItemIdsInput(orderId)),
+  persist: arrangeOrderItems,
+  failureTitle: "Failed to move items",
+});
+
 export const deleteOrdersCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ orderIds }: { readonly orderIds: Set<string> } & OnList) => deleteOrders(orderIds),
-  optimistic: async (queryClient, { orderIds, list }) => {
-    if (hasActiveFiltersOrSorting(list)) return Result.ok(null);
-
-    const listKey = orders.list.key(list);
-    await queryClient.cancelQueries({ queryKey: listKey });
-    const previous = queryClient.getQueryData<OrdersPage>(listKey);
-
-    queryClient.setQueryData<OrdersPage>(listKey, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        items: old.items.filter((order) => !orderIds.has(order.orderId)),
-        totalCount: old.totalCount - orderIds.size,
-      };
-    });
-
-    return Result.ok(() => {
-      if (previous) queryClient.setQueryData<OrdersPage>(listKey, previous);
-    });
-  },
-  successTitle: ({ orderIds }) =>
-    orderIds.size === 1 ? "Order deleted" : `Successfully deleted ${orderIds.size} orders`,
+  refetchBy: "unawaited",
+  persist: ({ orderIds }: { readonly orderIds: Set<string> }) => deleteOrders(orderIds),
+  optimistic: async (queryClient, { orderIds }) =>
+    Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
+  sentOnce: offersUndo(movedToTrash({ one: "order", many: "orders" })),
   failureToast: () => ({ title: "Failed to delete order(s). Please try again." }),
 });
 
@@ -277,6 +366,7 @@ function ordersFilled(count: number, field: OrderFill["field"]): string {
 }
 
 export const fillOrdersCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
   persist: ({
@@ -294,29 +384,10 @@ export const fillOrdersCommand = defineCommand({
 export const mergeOrdersCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({
-    values,
-    orderIds,
-  }: {
-    readonly values: NewOrder;
-    readonly orderIds: Set<string>;
-  } & OnList) => mergeOrders(values, orderIds),
-  optimistic: async (queryClient, { orderIds, list }) => {
-    if (hasActiveFiltersOrSorting(list)) return Result.ok(null);
-
-    const listKey = orders.list.key(list);
-    await queryClient.cancelQueries({ queryKey: listKey });
-    const previous = queryClient.getQueryData<OrdersPage>(listKey);
-
-    queryClient.setQueryData<OrdersPage>(listKey, (old) => {
-      if (!old) return old;
-      return { ...old, items: old.items.filter((order) => !orderIds.has(order.orderId)) };
-    });
-
-    return Result.ok(() => {
-      if (previous) queryClient.setQueryData<OrdersPage>(listKey, previous);
-    });
-  },
+  persist: ({ values, orderIds }: { readonly values: NewOrder; readonly orderIds: Set<string> }) =>
+    mergeOrders(values, orderIds),
+  optimistic: async (queryClient, { orderIds }) =>
+    Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
   successTitle: ({ orderIds }) => `Successfully merged ${orderIds.size} orders into one!`,
   failureToast: () => ({ title: "Failed to merge orders. Please try again." }),
 });
@@ -337,78 +408,33 @@ export const splitOrdersCommand = defineCommand({
 });
 
 export const editOrderItemCommand = defineCommand({
+  name: ITEM_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ values }: { readonly values: CollectionItemFormValues } & OnList) =>
-    updateCollectionItem(values),
-  optimistic: async (queryClient, { values, list }) => {
-    const itemOrderId = values.orderId;
-    if (!itemOrderId) return Result.ok(null);
+  refetchBy: "unawaited",
+  persist: ({ change }: ItemEdit & { readonly orderId: string }) => updateCollectionItem(change),
+  optimistic: async (queryClient, edit) => {
+    const { orderId, change } = edit;
+    const { id, price } = change;
+    if (price === undefined) return Result.ok(null);
+    await cancelOrderReads(queryClient, orderId);
 
-    await queryClient.cancelQueries({ queryKey: orderItemsOf(itemOrderId) });
-    const previousOrderItems = queryClient.getQueriesData<Page<OrderItem>>({
-      queryKey: orderItemsOf(itemOrderId),
-    });
+    const oldPrice = countedPrice(queryClient, orderId, id, edit);
+    if (oldPrice === undefined) return Result.ok(null);
 
-    let oldPrice: number | undefined;
-    queryClient.setQueriesData<Page<OrderItem>>({ queryKey: orderItemsOf(itemOrderId) }, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        items: old.items.map((item) => {
-          if (item.id === values.id) {
-            oldPrice = item.price;
-            return { ...item, ...values };
-          }
-          return item;
-        }),
-      };
-    });
-
-    const priceChanged = oldPrice !== undefined && oldPrice !== values.price;
-    const priceDelta = priceChanged ? values.price - (oldPrice as number) : 0;
-
-    const orderDetailKey = orders.detail.key(itemOrderId);
-    await queryClient.cancelQueries({ queryKey: orderDetailKey });
-    const previousOrderDetail = queryClient.getQueryData<Order>(orderDetailKey);
-    if (priceChanged) {
-      queryClient.setQueryData<Order>(orderDetailKey, (old) =>
-        old ? { ...old, total: old.total + priceDelta } : old,
-      );
-    }
-
-    const listKey = orders.list.key(list);
-    let previousOrders: OrdersPage | undefined;
-
-    if (!hasActiveFiltersOrSorting(list) && priceChanged) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousOrders = queryClient.getQueryData<OrdersPage>(listKey);
-      queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((order) =>
-                order.orderId === itemOrderId
-                  ? { ...order, total: order.total + priceDelta }
-                  : order,
-              ),
-            }
-          : old,
-      );
-    }
-
+    const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
+    const undoTotal = patchUntilRead(
+      queryClient,
+      orderKey(orderId),
+      adding(price - counted.before.price),
+    );
     return Result.ok(() => {
-      for (const [queryKey, data] of previousOrderItems) {
-        queryClient.setQueryData(queryKey, data);
-      }
-      if (previousOrders) {
-        queryClient.setQueryData<OrdersPage>(listKey, previousOrders);
-      }
-      if (previousOrderDetail) {
-        queryClient.setQueryData<Order>(orderDetailKey, previousOrderDetail);
-      }
+      const before = counted.takeOff();
+      if (before.price === undefined || countedPrice(queryClient, orderId, id) === undefined)
+        return;
+      undoTotal(adding(before.price - price));
     });
   },
+  saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
   successTitle: () => "Item updated",
   failureToast: () => ({ title: "Failed to update item. Please try again." }),
 });
@@ -416,76 +442,41 @@ export const editOrderItemCommand = defineCommand({
 export const deleteOrderItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ orderId, itemId }: { readonly orderId: string; readonly itemId: string } & OnList) =>
+  persist: ({ orderId, itemId }: { readonly orderId: string; readonly itemId: string }) =>
     deleteOrderItem(orderId, itemId),
-  optimistic: async (queryClient, { orderId, itemId, list }) => {
-    await queryClient.cancelQueries({ queryKey: orderItemsOf(orderId) });
-    const previousOrderItems = queryClient.getQueriesData<Page<OrderItem>>({
-      queryKey: orderItemsOf(orderId),
-    });
+  optimistic: async (queryClient, { orderId, itemId }) => {
+    await Promise.all([
+      cancelItemReads(queryClient, orderId, itemId),
+      cancelOrderReads(queryClient, orderId),
+    ]);
 
-    let removedPrice = 0;
-    queryClient.setQueriesData<Page<OrderItem>>({ queryKey: orderItemsOf(orderId) }, (old) => {
-      if (!old) return old;
-      const removedItem = old.items.find((item) => item.id === itemId);
-      if (removedItem) removedPrice = removedItem.price;
-      return {
-        items: old.items.filter((item) => item.id !== itemId),
-        totalCount: old.totalCount - 1,
-      };
-    });
-
-    const orderDetailKey = orders.detail.key(orderId);
-    await queryClient.cancelQueries({ queryKey: orderDetailKey });
-    const previousOrderDetail = queryClient.getQueryData<Order>(orderDetailKey);
-    queryClient.setQueryData<Order>(orderDetailKey, (old) =>
-      old
-        ? {
-            ...old,
-            total: old.total - removedPrice,
-            itemCount: old.itemCount - 1,
-          }
-        : old,
-    );
-
-    const listKey = orders.list.key(list);
-    let previousOrders: OrdersPage | undefined;
-
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousOrders = queryClient.getQueryData<OrdersPage>(listKey);
-      queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((order) =>
-                order.orderId === orderId
-                  ? {
-                      ...order,
-                      total: order.total - removedPrice,
-                      itemCount: order.itemCount - 1,
-                    }
-                  : order,
-              ),
-            }
-          : old,
-      );
-    }
+    const removedPrice = countedPrice(queryClient, orderId, itemId) ?? 0;
+    const undoPages = queryClient
+      .getQueriesData<Page<OrderItem>>({ queryKey: itemPagesKey(orderId) })
+      .map(([queryKey, cached]) => {
+        const place = cached?.items.findIndex(({ id }) => id === itemId) ?? -1;
+        const removed = cached?.items[place];
+        const undoPage = patchUntilRead<Page<OrderItem>>(queryClient, queryKey, (page) => ({
+          items: page.items.filter(({ id }) => id !== itemId),
+          totalCount: page.totalCount - 1,
+        }));
+        return () =>
+          undoPage((page) => ({
+            items: removed ? page.items.toSpliced(place, 0, removed) : page.items,
+            totalCount: page.totalCount + 1,
+          }));
+      });
+    const showId = await dropIds(queryClient, itemIdsKey(orderId), new Set([itemId]));
+    const undoTotal = patchUntilRead(queryClient, orderKey(orderId), adding(-removedPrice, -1));
 
     return Result.ok(() => {
-      for (const [queryKey, data] of previousOrderItems) {
-        queryClient.setQueryData(queryKey, data);
-      }
-      if (previousOrders) {
-        queryClient.setQueryData<OrdersPage>(listKey, previousOrders);
-      }
-      if (previousOrderDetail) {
-        queryClient.setQueryData<Order>(orderDetailKey, previousOrderDetail);
-      }
+      showId();
+      for (const undoPage of undoPages) undoPage();
+      undoTotal(adding(countedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },
-  successTitle: () => "Item deleted",
-  failureToast: () => ({ title: "Failed to delete item. Please try again." }),
+  sentOnce: offersUndo(orderItemsRemoved),
+  failureToast: () => ({ title: "Failed to remove item. Please try again." }),
 });
 
 export const deleteOrderItemsCommand = defineCommand({
@@ -493,9 +484,8 @@ export const deleteOrderItemsCommand = defineCommand({
   refetchBy: "settled",
   persist: ({ collectionIds }: { readonly collectionIds: Set<string> }) =>
     deleteOrderItems(collectionIds),
-  successTitle: ({ collectionIds }) =>
-    collectionIds.size === 1 ? "Item deleted" : `Successfully deleted ${collectionIds.size} items`,
-  failureToast: () => ({ title: "Failed to delete items. Please try again." }),
+  sentOnce: offersUndo(orderItemsRemoved),
+  failureToast: () => ({ title: "Failed to remove items. Please try again." }),
 });
 
 export const moveOrderItemsCommand = defineCommand({

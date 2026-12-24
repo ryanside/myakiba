@@ -2,16 +2,10 @@ import * as z from "zod";
 import { MAX_ADD_ROWS } from "../add/constants";
 import { itemIdField } from "../add/schema";
 import { CATEGORIES, CONDITIONS, SHIPPING_METHODS } from "../shared/constants";
-import {
-  paginationLimitSchema,
-  paginationOffsetSchema,
-  sortDirectionSchema,
-} from "../shared/pagination";
+import { sortDirectionSchema } from "../shared/pagination";
 import { collectionSearchSortSchema } from "../search/schema";
 
 export const collectionSearchSchema = z.object({
-  limit: paginationLimitSchema.optional(),
-  offset: paginationOffsetSchema.optional(),
   sort: collectionSearchSortSchema.optional(),
   order: sortDirectionSchema.optional(),
   search: z.string().optional(),
@@ -35,6 +29,8 @@ export const collectionSearchSchema = z.object({
   scale: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   condition: z.array(z.enum(CONDITIONS)).optional(),
+  /** Collection Items outside an Order with no Realized Expense Date. */
+  undated: z.boolean().optional(),
   ids: z.array(itemIdField).max(MAX_ADD_ROWS).optional(),
 });
 

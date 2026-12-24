@@ -13,11 +13,12 @@ import {
   selectSpend,
   selectUnpaidCosts,
 } from "@/lib/order-money";
+import { ownItemDate, realizedOrderDate } from "@/lib/realized-date";
 import type { ExpenseFilters } from "../model";
 
 export interface SpendRow {
   readonly spend: number;
-  readonly undatedSpend: number;
+  readonly undatedSpend: { readonly orders: number; readonly items: number };
 }
 
 export interface OrderTotalRow {
@@ -63,12 +64,6 @@ export interface UnpaidCostsRow {
   readonly unpaidCosts: number;
 }
 
-function realizedOrderDateSql(): SQL<string | null> {
-  return sql<
-    string | null
-  >`COALESCE(${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
-}
-
 export function realizedOrderDateWithPrecisionSql() {
   const dated = sql`COALESCE(${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate})`;
   return sql<ReleaseDate | null>`CASE
@@ -78,14 +73,8 @@ export function realizedOrderDateWithPrecisionSql() {
   END`;
 }
 
-function ownItemDateSql(): SQL<string | null> {
-  return sql<
-    string | null
-  >`COALESCE(${collection.paymentDate}, ${collection.collectionDate}, ${collection.shippingDate}, ${collection.orderDate})`;
-}
-
 function realizedItemDateSql(): SQL {
-  return sql`CASE WHEN ${collection.orderId} IS NULL THEN ${ownItemDateSql()} ELSE ${realizedOrderDateSql()} END`;
+  return sql`CASE WHEN ${collection.orderId} IS NULL THEN ${ownItemDate} ELSE ${realizedOrderDate} END`;
 }
 
 function inRange(day: SQL, filters: ExpenseFilters): SQL | undefined {
@@ -123,16 +112,16 @@ export async function getSpend(
     {
       orders: {
         where: and(eq(order.userId, userId), shopWhere(filters.shop)),
-        day: realizedOrderDateSql(),
+        day: realizedOrderDate,
       },
       items: {
         where: and(eq(collection.userId, userId), collectionShopWhere(filters.shop)),
-        day: ownItemDateSql(),
+        day: ownItemDate,
       },
     },
     (day) => inRange(day, filters),
   );
-  return row ?? { spend: 0, undatedSpend: 0 };
+  return row ?? { spend: 0, undatedSpend: { orders: 0, items: 0 } };
 }
 
 export async function getCollectionSummary(
@@ -194,7 +183,7 @@ function matchingOrderWhere(
   return and(
     eq(order.userId, userId),
     shopWhere(filters.shop),
-    dateWhere(realizedOrderDateSql(), filters, mode),
+    dateWhere(realizedOrderDate, filters, mode),
   );
 }
 
@@ -298,7 +287,7 @@ export function getOrderMonths(
 ): Promise<MonthRow[]> {
   const orderItems = createOrderItemSpendByOrder(tx, userId, filters);
   const { orderSpend } = orderSpendSums(orderItems);
-  const month = monthSql(realizedOrderDateSql());
+  const month = monthSql(realizedOrderDate);
   return tx
     .select({ month, spend: orderSpend })
     .from(order)
@@ -322,7 +311,7 @@ export function getShippingMonths(
   userId: string,
   filters: ExpenseFilters,
 ): Promise<MonthRow[]> {
-  const month = monthSql(realizedOrderDateSql());
+  const month = monthSql(realizedOrderDate);
   return tx
     .select({ month, spend: sql<number>`COALESCE(${sum(order.shippingFee)}, 0)::double precision` })
     .from(order)

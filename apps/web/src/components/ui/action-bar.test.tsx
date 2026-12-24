@@ -1,7 +1,8 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { stubResizeObserver } from "../../../test/resize-observer";
 import { ActionBar, ActionBarGroup, ActionBarItem } from "./action-bar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
@@ -67,4 +68,41 @@ test("Escape closes an item's open popup before the bar, even with focus outside
 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+});
+
+test("an open bar leaves room to scroll the end of the page above it, and takes it back out of sight", () => {
+  const { body } = document;
+  let contentEnd = 700;
+  const resizeObserver = stubResizeObserver();
+  const place = spyOn(body, "getBoundingClientRect").mockImplementation(
+    () => new DOMRect(0, 0, 0, contentEnd + (Number.parseFloat(body.style.paddingBottom) || 0)),
+  );
+  const scrollPageTo = (scrollY: number, end: number) => {
+    document.documentElement.scrollTop = scrollY;
+    contentEnd = end;
+    fireEvent.scroll(window);
+  };
+  try {
+    const { rerender } = render(
+      <ActionBar open sideOffset={16}>
+        Three actions
+      </ActionBar>,
+    );
+    Object.defineProperty(screen.getByRole("toolbar"), "offsetHeight", { value: 146 });
+    resizeObserver.resize();
+    expect(body.style.paddingBottom).toBe("162px");
+
+    scrollPageTo(5000, window.innerHeight - 162);
+    rerender(<ActionBar open={false}>Three actions</ActionBar>);
+    expect(body.style.paddingBottom).toBe("162px");
+
+    scrollPageTo(4900, window.innerHeight - 62);
+    expect(body.style.paddingBottom).toBe("62px");
+    scrollPageTo(4000, window.innerHeight + 838);
+    expect(body.style.paddingBottom).toBe("");
+  } finally {
+    resizeObserver.restore();
+    place.mockRestore();
+    document.documentElement.scrollTop = 0;
+  }
 });

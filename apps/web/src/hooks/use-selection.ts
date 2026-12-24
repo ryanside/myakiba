@@ -1,6 +1,16 @@
 import { useCallback, useMemo, useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 
+export function withSelected(
+  selection: RowSelectionState,
+  ids: readonly string[],
+  selected: boolean,
+): RowSelectionState {
+  if (selected) return { ...selection, ...Object.fromEntries(ids.map((id) => [id, true])) };
+  const removed = new Set(ids);
+  return Object.fromEntries(Object.entries(selection).filter(([id]) => !removed.has(id)));
+}
+
 export function useSelection() {
   const [selection, setSelection] = useState<RowSelectionState>({});
 
@@ -10,10 +20,7 @@ export function useSelection() {
   );
 
   const deselect = useCallback((ids: Iterable<string>) => {
-    const removed = new Set(ids);
-    setSelection((current) =>
-      Object.fromEntries(Object.entries(current).filter(([id]) => !removed.has(id))),
-    );
+    setSelection((current) => withSelected(current, [...ids], false));
   }, []);
 
   return {
@@ -22,6 +29,30 @@ export function useSelection() {
     selectedIds,
     deselect,
   } as const;
+}
+
+export function useDeselectGone(
+  selectedIds: ReadonlySet<string>,
+  everyId: readonly string[] | undefined,
+  deselect: (ids: Iterable<string>) => void,
+): void {
+  const gone = useMemo(
+    () => (everyId ? selectedIds.difference(new Set(everyId)) : undefined),
+    [everyId, selectedIds],
+  );
+  if (gone?.size) deselect(gone);
+}
+
+export function useFilteredOutCount(
+  selectedIds: ReadonlySet<string>,
+  { ids, totalCount }: { readonly ids: readonly string[]; readonly totalCount: number },
+  isTakingRowsOff: boolean,
+): number {
+  const canCountFilteredOut = ids.length === totalCount && !isTakingRowsOff;
+  return useMemo(
+    () => (canCountFilteredOut ? selectedIds.difference(new Set(ids)).size : 0),
+    [canCountFilteredOut, selectedIds, ids],
+  );
 }
 
 export function withoutOrderItems(

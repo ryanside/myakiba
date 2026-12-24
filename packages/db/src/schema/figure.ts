@@ -28,6 +28,7 @@ import {
 } from "@myakiba/contracts/shared/constants";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import type { AddCommitResponse } from "@myakiba/contracts/add/schema";
+import { TRASH_KINDS } from "@myakiba/contracts/trash/schema";
 
 const releasePrecisionIn = (column: AnyPgColumn) => sql`${column} IN ('day', 'month', 'year')`;
 
@@ -224,6 +225,8 @@ export const collection = pgTable(
       .default("New")
       .notNull(),
     notes: text("notes").default("").notNull(),
+    manualRank: integer("manual_rank"),
+    orderRank: integer("order_rank"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -276,6 +279,9 @@ export const order = pgTable(
     tariffs: bigint("tariffs", { mode: "number" }).default(0).notNull(),
     miscFees: bigint("misc_fees", { mode: "number" }).default(0).notNull(),
     notes: text("notes").default("").notNull(),
+    manualRank: integer("manual_rank"),
+    boardPlace: decimal("board_place"),
+    boardDatePlace: decimal("board_date_place"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -383,4 +389,28 @@ export const addCommit = pgTable(
   // Not a composite primary key: drizzle-kit 0.31.10 reads one's columns in no fixed order, so
   // push would drop and re-add it, and every Add commit fails while it is gone.
   (t) => [uniqueIndex("add_commit_user_id_commit_id_idx").on(t.userId, t.commitId)],
+);
+
+export const trash = pgTable(
+  "trash",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id").notNull(),
+    kind: text("kind", { enum: TRASH_KINDS }).notNull(),
+    title: text("title").notNull(),
+    orderId: text("order_id"),
+    version: integer("version").notNull(),
+    snapshot: jsonb("snapshot").$type<unknown>().notNull(),
+    /** Not `now()`, the transaction's start, since a delete that waits for another takes effect after it. */
+    deletedAt: timestamp("deleted_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (t) => [
+    index("trash_user_id_batch_id_idx").on(t.userId, t.batchId),
+    index("trash_user_id_deleted_at_id_idx").on(t.userId, t.deletedAt.desc(), t.id),
+  ],
 );

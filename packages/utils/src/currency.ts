@@ -39,6 +39,15 @@ export function formatCurrencyFromMinorUnits(
     .replaceAll("\uFFE5", "\u00A5");
 }
 
+/** How many decimals a currency is written with: 2 for USD, 0 for JPY. Stored amounts have 2 for both. */
+export function currencyFractionDigits(currency: string): number {
+  const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+  }).resolvedOptions();
+  return maximumFractionDigits;
+}
+
 /** Parses nonnegative decimal money with optional comma thousands groups into safe minor units. */
 export function parseMoneyInputToMinorUnits(input: string): Result<number, MoneyInputInvalid> {
   const text = input.trim();

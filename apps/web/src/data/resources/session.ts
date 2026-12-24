@@ -1,14 +1,24 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { forgetWrites } from "../client";
 
-/** Drops every cached read, for when the signed-in account goes away. */
+/** Drops every cached read and waiting write, for when the signed-in account goes away. */
 export function useClearServerData() {
   const queryClient = useQueryClient();
-  return useCallback(() => queryClient.clear(), [queryClient]);
+  return useCallback(() => {
+    forgetWrites(queryClient);
+    queryClient.clear();
+  }, [queryClient]);
 }
 
-/** Empties every cached read and refetches the ones on screen, for when another account signs in. */
+/**
+ * Empties every cached read, refetches the ones on screen and drops every waiting write, for when
+ * another account signs in.
+ */
 export function useResetServerData() {
   const queryClient = useQueryClient();
-  return useCallback(() => queryClient.resetQueries(), [queryClient]);
+  return useCallback(() => {
+    forgetWrites(queryClient);
+    return queryClient.resetQueries();
+  }, [queryClient]);
 }

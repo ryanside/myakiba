@@ -24,6 +24,7 @@ import { CollectionCardGrid } from "./collection/collection-card-grid";
 import { CollectionGalleryGrid } from "./collection/collection-gallery-grid";
 import { CollectionPendingContext } from "./collection/collection-pending-context";
 import OrderKanban from "./dashboard/order-kanban";
+import { uncutColumns } from "../../test/kanban-columns";
 import { ReleaseCalendar } from "./dashboard/release-calendar";
 import { DataTable } from "./data-table/data-table";
 import { ExpenseOrderRow } from "./expenses/order-row";
@@ -40,6 +41,9 @@ import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import { analytics } from "@/data/resources/analytics";
 import { calendar } from "@/data/resources/calendar";
 import { expenses } from "@/data/resources/expenses";
+import { collection } from "@/data/resources/collection";
+import { orders as orderReads } from "@/data/resources/orders";
+import { RowHeights } from "@/hooks/use-window-rows";
 import { searches } from "@/data/resources/search";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
@@ -169,7 +173,6 @@ const kanbanOrder = {
   shop: "AmiAmi",
   total: 12_000,
   itemImages: [image],
-  itemIds: ["item-1"],
   releaseDate: null,
   orderDate: null,
   paymentDate: null,
@@ -273,9 +276,10 @@ function listDetail(viewMode: MediaViewMode): ReactNode {
 }
 
 const collectionProps = {
-  items: [ownedItem],
+  ids: [ownedItem.id],
+  heights: new RowHeights(),
   rowSelection: {},
-  onRowSelectionChange: () => {},
+  onToggleSelection: () => {},
   onEditCollectionItem: noop,
   onDeleteCollectionItems: noop,
   onAddCollectionItemsToOrder: noop,
@@ -286,9 +290,10 @@ const collectionProps = {
 } as const;
 
 const ordersProps = {
-  orders: [order],
+  ids: [order.orderId],
+  heights: new RowHeights(),
   rowSelection: {},
-  onRowSelectionChange: () => {},
+  onToggleSelection: () => {},
   onEditOrder: noop,
   onDeleteOrders: noop,
   currency: "JPY",
@@ -299,6 +304,8 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
   for (const [key, value] of Object.entries(storage))
     localStorage.setItem(key, JSON.stringify(value));
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(orderReads.row.key(order.orderId), order);
+  client.setQueryData(collection.row.key(ownedItem.id), ownedItem);
   const search = itemDatabaseSearchSchema.parse({});
   client.setQueryData(searches.itemDatabase.key(search), {
     items: [
@@ -435,7 +442,7 @@ const SCREENS: readonly {
     ui: () => (
       <OrderKanban
         orders={[kanbanOrder]}
-        ordersUpdatedAt={0}
+        {...uncutColumns([kanbanOrder])}
         isLoading={false}
         currency="JPY"
         dateFormat="MM/DD/YYYY"

@@ -5,13 +5,12 @@ import { OverviewTab } from "./overview-tab";
 
 afterEach(cleanup);
 
-test("the overview board describes its scope without browser date math", () => {
+test("the overview board says what each column shows, before the server has answered too", () => {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
   render(
     <QueryClientProvider client={client}>
       <OverviewTab
         data={undefined}
-        dataUpdatedAt={0}
         isLoading
         isError={false}
         error={null}
@@ -21,6 +20,8 @@ test("the overview board describes its scope without browser date math", () => {
       />
     </QueryClientProvider>,
   );
-  expect(screen.getByText("Recent and upcoming")).not.toBeNull();
+  expect(screen.getByText("On its way")).not.toBeNull();
+  expect(screen.getByText("Collected in the last 30 days")).not.toBeNull();
+  expect(screen.queryByText(/^Overdue or releasing/)).toBeNull();
   client.clear();
 });

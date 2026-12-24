@@ -28,14 +28,13 @@ import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../i
 import "./command-menu.css";
 
 // From the dashboard, Cmd+K opens the command menu and "miku" is typed.
-// Navigate narrows on every key and drops away, Orders and Items search while
-// the query settles, then "Miku preorders" lands under Orders and one item
-// under Items. As in the app, the highlight stays on "View all orders" when
-// the results arrive, so Up moves it to the order and Enter opens the order's
-// page. The pointer clicks Back, the cause of the reset. On the empty query
-// the Actions group's "Add items" sits under Navigate, below the list's fold;
-// no word of "miku" starts its title or keywords, so it drops on the first
-// key and never shows with the results.
+// Navigate narrows on every key and drops away, one row searches while the
+// query settles, then "Miku preorders" lands under Orders and one item under
+// Items. As in the app, the first result takes the highlight, so Enter opens
+// the order's page. The pointer clicks Back, the cause of the reset. On the
+// empty query the Actions group's "Add items" sits under Navigate, below the
+// list's fold; no word of "miku" starts its title or keywords, so it drops on
+// the first key and never shows with the results.
 //
 // Real strings: the placeholder, the query, the group headings, the Navigate
 // rows the typing filters, the results, and the order page.
@@ -46,65 +45,39 @@ type S = {
   readonly open: boolean;
   readonly query: string;
   readonly searched: boolean;
-  readonly up: boolean;
   readonly view: View;
 };
 
-const initial: S = { open: false, query: "", searched: false, up: false, view: "dashboard" };
-const poster: S = { open: true, query: "miku", searched: true, up: true, view: "dashboard" };
+const initial: S = { open: false, query: "", searched: false, view: "dashboard" };
+const poster: S = { open: true, query: "miku", searched: true, view: "dashboard" };
 
 const cls = (name: string) => `mk-command-menu-${name}`;
 
 interface NavItem {
   readonly title: string;
   readonly icon: IconSvgElement;
-  readonly keywords: readonly string[];
 }
 
 // The app's Navigate rows, in its order (APP_COMMAND_NAVIGATION_ITEMS).
 const NAV: readonly NavItem[] = [
-  { title: "Dashboard", icon: Home01Icon, keywords: ["home", "overview"] },
-  { title: "Analytics", icon: ChartColumnIcon, keywords: ["reports", "insights", "stats"] },
-  {
-    title: "Expenses",
-    icon: CreditCardIcon,
-    keywords: ["costs", "spending", "budget", "payments"],
-  },
-  { title: "Orders", icon: PackageIcon, keywords: ["purchases", "order history"] },
-  { title: "Collection", icon: LibraryIcon, keywords: ["items", "figures", "owned"] },
-  { title: "Wishlist", icon: StarIcon, keywords: ["starred", "wanted", "planned"] },
-  { title: "Lists", icon: Folder01Icon, keywords: ["folders", "groups", "organize"] },
-  {
-    title: "Item Database",
-    icon: DatabaseIcon,
-    keywords: ["database", "mfc", "figures", "goods", "media"],
-  },
-  { title: "Calendar", icon: Calendar01Icon, keywords: ["releases", "schedule", "dates", "month"] },
-  { title: "Settings", icon: Settings01Icon, keywords: ["preferences", "account"] },
+  { title: "Dashboard", icon: Home01Icon },
+  { title: "Analytics", icon: ChartColumnIcon },
+  { title: "Expenses", icon: CreditCardIcon },
+  { title: "Orders", icon: PackageIcon },
+  { title: "Collection", icon: LibraryIcon },
+  { title: "Wishlist", icon: StarIcon },
+  { title: "Lists", icon: Folder01Icon },
+  { title: "Item Database", icon: DatabaseIcon },
+  { title: "Calendar", icon: Calendar01Icon },
+  { title: "Settings", icon: Settings01Icon },
 ];
 
-// The Actions group's one row (app-command.tsx): it shows while its title or
-// a keyword matches, so it stands under Navigate on the empty query and drops
-// with the first key of "miku".
-const ADD_ITEMS: NavItem = {
-  title: "Add items",
-  icon: Add01Icon,
-  keywords: [
-    "add",
-    "pick",
-    "picks",
-    "collection",
-    "order",
-    "wishlist",
-    "item",
-    "mfc",
-    "myfigurecollection",
-  ],
-};
+// The Actions group's one row (app-command.tsx): it stands under Navigate on
+// the empty query and drops with the first key of "miku".
+const ADD_ITEMS: NavItem = { title: "Add items", icon: Add01Icon };
 
 const ORDER = {
   title: "Miku preorders",
-  id: "m8k2v7qzc3w1h9t4p6b0r5nj",
   shop: "AmiAmi",
   shipping: "EMS",
   items: "3 items",
@@ -113,19 +86,9 @@ const ORDER = {
 
 const ITEM = MIKU_SHAOHUA;
 
-const TERM_SEPARATOR = /[^a-z0-9]+/i;
-
-const termsOf = (value: string) =>
-  value
-    .toLowerCase()
-    .split(TERM_SEPARATOR)
-    .filter((term) => term.length > 0);
-
-/** The app's Navigate filter: every typed term starts some word of the title or a keyword. */
+/** The app's rule for the pages above the results: the title starts with the search. */
 function matches(item: NavItem, query: string): boolean {
-  if (query.length === 0) return true;
-  const words = [item.title, ...item.keywords].flatMap(termsOf);
-  return termsOf(query).every((term) => words.some((word) => word.startsWith(term)));
+  return item.title.toLowerCase().startsWith(query.toLowerCase());
 }
 
 // Row geometry, as the app's command items lay out: a 32px lead with 8px
@@ -133,22 +96,23 @@ function matches(item: NavItem, query: string): boolean {
 const ROW = 52;
 const LOADING_ROW = 48;
 const GROUP = 8 + 28;
-const LIST_MAX = { wide: 281, compact: 229 } as const;
+const LIST_MAX = { wide: 281, compact: 233 } as const;
 
 function listHeight(s: S, compact: boolean): number {
   const nav = NAV.filter((item) => matches(item, s.query)).length;
   const navigate = nav > 0 ? GROUP + nav * ROW : 0;
   const actions = matches(ADD_ITEMS, s.query) ? GROUP + ROW : 0;
-  const first = s.searched ? ROW : LOADING_ROW;
-  const search = s.query ? 2 * (GROUP + first) + (compact ? 1 : 2) * ROW + 1 : 0;
+  const results = 2 * GROUP + (compact ? 3 : 4) * ROW;
+  const typed = s.searched ? results : LOADING_ROW;
+  const search = s.query ? typed : 0;
   return navigate + actions + search;
 }
 
-/** Which row cmdk highlights: the first enabled row after each keystroke, kept when results land. */
+/** Which row cmdk highlights: the first enabled row, once there is one. */
 function selectedRow(s: S): string {
   const first = NAV.find((item) => matches(item, s.query));
   if (first) return `nav-${first.title}`;
-  return s.up ? "order" : "orders-all";
+  return "order";
 }
 
 async function script(a: Act<S>) {
@@ -163,17 +127,13 @@ async function script(a: Act<S>) {
   await a.wait(240);
   a.mark("results");
   await a.set({ searched: true });
-  await a.wait(1800);
-  a.mark("up");
-  await a.key("up");
-  await a.set({ up: true });
-  await a.wait(800);
+  await a.wait(2200);
   a.mark("enter");
   await a.key("enter");
   await a.set({ open: false, view: "order" });
   await a.wait(500);
   // Closing clears the input, as the app does, out of sight
-  await a.snap({ query: "", searched: false, up: false }, "dialog");
+  await a.snap({ query: "", searched: false }, "dialog");
   await a.wait(2000);
   a.mark("back");
   await a.moveCursor({ at: "back", x: 0.14, y: 0.55 });
@@ -396,14 +356,14 @@ function CommandRow({
   readonly selected: string;
   readonly lead: ReactNode;
   readonly title: ReactNode;
-  readonly subtitle: string;
+  readonly subtitle?: ReactNode;
 }) {
   return (
     <div className={cls("item")} data-selected={value === selected || undefined}>
       {lead}
       <span className={cls("item-text")}>
         <span className={cls("item-title")}>{title}</span>
-        <span className={cls("item-subtitle")}>{subtitle}</span>
+        {subtitle ? <span className={cls("item-subtitle")}>{subtitle}</span> : null}
       </span>
     </div>
   );
@@ -432,28 +392,15 @@ function LoadingRow({ label }: { readonly label: string }) {
 
 function SearchGroup({
   heading,
-  loading,
-  searched,
-  result,
-  all,
+  children,
 }: {
   readonly heading: string;
-  readonly loading: string;
-  readonly searched: boolean;
-  readonly result: ReactNode;
-  readonly all: ReactNode;
+  readonly children: ReactNode;
 }) {
   return (
     <div className={cls("group")}>
       <div className={cls("heading")}>{heading}</div>
-      {/* The result takes the loading row's place: one slot, the rows crossfading */}
-      <div className={cls("slot")} data-searched={searched || undefined}>
-        <div className={cls("slot-loading")}>
-          <LoadingRow label={loading} />
-        </div>
-        <div className={cls("slot-result")}>{result}</div>
-      </div>
-      {all}
+      {children}
     </div>
   );
 }
@@ -462,7 +409,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
   const selected = selectedRow(s);
   const navOpen = NAV.some((item) => matches(item, s.query));
   const overflow = listHeight(s, compact) > (compact ? LIST_MAX.compact : LIST_MAX.wide);
-  const quoted = `"${s.query}"`;
+  const quoted = `“${s.query}”`;
   return (
     <div className={cls("dialog")} data-show={s.open || undefined} data-target="dialog">
       <div className={cls("input")}>
@@ -481,7 +428,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
             data-hidden={s.query.length > 0 || undefined}
             data-typing
           >
-            Search pages, actions, orders, or items…
+            Search items, orders, characters, shops, or pages…
           </span>
         </span>
       </div>
@@ -517,56 +464,61 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
         {/* Solid: it opens below the fold on the first key, so its rows are
             already drawn when Navigate drops away and they rise into view */}
         <Collapse className={cls("collapse")} open={s.query.length > 0} solid>
-          <SearchGroup
-            heading="Orders"
-            loading="Searching orders..."
-            searched={s.searched}
-            result={
-              <CommandRow
-                value="order"
-                selected={selected}
-                lead={<Thumbs images={ORDER.images} className={cls("thumbs")} />}
-                title={ORDER.title}
-                subtitle={`Open order ${ORDER.id}`}
-              />
-            }
-            all={
-              <CommandRow
-                value="orders-all"
-                selected={selected}
-                lead={<LeadIcon icon={NavigateIcon} />}
-                title={<span data-typing>{`View all orders for ${quoted}`}</span>}
-                subtitle="Open the full orders page with this query"
-              />
-            }
-          />
-          <div className={cls("separator")} />
-          <SearchGroup
-            heading="Items"
-            loading="Searching items..."
-            searched={s.searched}
-            result={
-              <CommandRow
-                value="item"
-                selected={selected}
-                lead={<img className={cls("thumb")} src={ITEM.src} alt="" draggable={false} />}
-                title={ITEM.title}
-                subtitle={ITEM.category}
-              />
-            }
-            all={
-              // The phone column's list ends at the item; this row sits below its fold
-              compact ? null : (
+          <div className={cls("slot")} data-searched={s.searched || undefined}>
+            <div className={cls("slot-loading")}>
+              <LoadingRow label="Searching…" />
+            </div>
+            <div className={cls("slot-result")}>
+              <SearchGroup heading="Orders">
                 <CommandRow
-                  value="items-all"
+                  value="order"
+                  selected={selected}
+                  lead={<Thumbs images={ORDER.images} className={cls("thumbs")} />}
+                  title={ORDER.title}
+                  subtitle={
+                    <span className={cls("row-facts")}>
+                      {ORDER.shop}
+                      <span className={cls("badge")} data-status="ordered">
+                        Ordered
+                      </span>
+                      <span className={cls("badge")}>Paid</span>
+                    </span>
+                  }
+                />
+                <CommandRow
+                  value="orders-all"
                   selected={selected}
                   lead={<LeadIcon icon={NavigateIcon} />}
-                  title={<span data-typing>{`View all items for ${quoted}`}</span>}
-                  subtitle="Open the collection page with this query"
+                  title={<span data-typing>{`View all orders for ${quoted}`}</span>}
                 />
-              )
-            }
-          />
+              </SearchGroup>
+              <SearchGroup heading="Items">
+                <CommandRow
+                  value="item"
+                  selected={selected}
+                  lead={<img className={cls("thumb")} src={ITEM.src} alt="" draggable={false} />}
+                  title={ITEM.title}
+                  subtitle={
+                    <span className={cls("row-facts")}>
+                      {ITEM.category}
+                      <span className={cls("badge")} data-status="held">
+                        On order
+                      </span>
+                    </span>
+                  }
+                />
+                {/* The phone column's list ends at the item; this row sits below its fold */}
+                {compact ? null : (
+                  <CommandRow
+                    value="items-all"
+                    selected={selected}
+                    lead={<LeadIcon icon={NavigateIcon} />}
+                    title={<span data-typing>{`View all items for ${quoted}`}</span>}
+                  />
+                )}
+              </SearchGroup>
+            </div>
+          </div>
         </Collapse>
       </div>
     </div>

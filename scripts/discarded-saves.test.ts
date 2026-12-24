@@ -14,12 +14,6 @@ const WRITE =
 const SKIPPED =
   /\.test\.tsx?$|^apps\/web\/src\/components\/(?:ui|reui|evilcharts|kibo-ui|extension)\/|^apps\/web\/src\/data\/item-refresh\.ts$|^apps\/web\/src\/lib\/extension-(?:bridge|gate)\.ts$/u;
 
-/** Callers that carry on whichever way the write settled, and why that is right. */
-const SETTLED_EITHER_WAY = new Set([
-  // A cell drops its draft once its edit settles. A failed edit already rolled back.
-  "apps/web/src/hooks/use-pending-value.ts onSubmit",
-]);
-
 function calleeName({ callee }: CallExpression): string | undefined {
   if (callee.type === "Identifier") return callee.name;
   if (callee.type === "MemberExpression" && callee.property.type === "Identifier") {
@@ -39,7 +33,6 @@ function discardedSaves(file: string, text: string): string[] {
       if (expression.argument.type !== "CallExpression") continue;
       const name = calleeName(expression.argument);
       if (name === undefined || !WRITE.test(name)) continue;
-      if (SETTLED_EITHER_WAY.has(`${file} ${name}`)) continue;
       const line = text.slice(0, statement.start).split("\n").length;
       hits.push(`${file}:${line} awaits ${name}(…) and carries on without reading its Result`);
     }

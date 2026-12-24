@@ -32,7 +32,7 @@ function answer(url: URL) {
   const series = year ? months(year, year) : months(2022, 2026);
   const spend = series.length * 1000;
   return {
-    headline: { spend, undatedSpend: 0 },
+    headline: { spend, undatedSpend: { orders: 0, items: 0 } },
     summary: { spend },
     kpis: {
       itemCount: 1,

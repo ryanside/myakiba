@@ -2,6 +2,7 @@ import { afterEach } from "bun:test";
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react/pure";
+import type { RenderResult } from "@testing-library/react/pure";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,7 +11,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { AnyValidator, RouteComponent } from "@tanstack/react-router";
+import type { AnyRoute, AnyValidator, RouteComponent } from "@tanstack/react-router";
 import { signedInSession } from "./session";
 
 const realFetch = globalThis.fetch;
@@ -36,14 +37,17 @@ export type AppPage = {
   readonly path: `/${string}`;
   readonly component: RouteComponent;
   readonly validateSearch: AnyValidator;
+  readonly remountDeps?: AnyRoute["options"]["remountDeps"];
 };
 
-/** Renders `url` among `pages` inside the signed-in `(app)` layout. */
+/** Renders `url` among `pages` inside the signed-in `(app)` layout. `goTo` moves that screen to another URL, and `currentUrl` says where it is. */
 export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
   queryClient: QueryClient,
-): Promise<void> {
+): Promise<
+  RenderResult & { readonly goTo: (url: string) => void; readonly currentUrl: () => string }
+> {
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({
     getParentRoute: () => root,
@@ -51,16 +55,22 @@ export async function renderAppRoute(
     component: Outlet,
     beforeLoad: () => ({ session: signedInSession() }),
   });
+  const history = createMemoryHistory({ initialEntries: [url] });
   const router = createRouter({
     routeTree: root.addChildren([
       app.addChildren(pages.map((page) => createRoute({ getParentRoute: () => app, ...page }))),
     ]),
-    history: createMemoryHistory({ initialEntries: [url] }),
+    history,
   });
   await router.load();
-  render(
+  const rendered = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return {
+    ...rendered,
+    goTo: (next) => history.push(next),
+    currentUrl: () => history.location.href,
+  };
 }

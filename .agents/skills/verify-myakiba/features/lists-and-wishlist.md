@@ -6,9 +6,9 @@ A user groups Items, Collection Items and Orders into named Lists, and keeps a W
 
 - `list-create` creates a List with a title and optional description.
 - `list-edit` renames a List.
-- `list-delete` deletes a List after confirmation and keeps its members' records.
+- `list-delete` deletes a List with one click and keeps its members' records.
 - `list-add-member` adds an Item, Collection Item or Order to one or more Lists.
-- `list-remove-member` removes a member after confirmation.
+- `list-remove-member` removes a member with one click.
 - `wishlist-toggle` adds and removes an Item from the Wishlist on its Item page.
 
 ## How to get to it (user POV)
@@ -28,9 +28,9 @@ Preconditions:
 - **Add a Collection Item.** On `/collection`, click the row's `role=button[name='Open menu']`, then `role=menuitem[name='Add to List']`. In the `Add to List` dialog, click `role=dialog[name='Add to List'] >> role=checkbox[name='Verify List']`, then `role=button[name='Save']`. The toast reads `1 Collection Item added to 1 List`, `$H logs <run>` has `PUT /api/lists/targets`, and `$H psql <run> "select item_id, collection_id, order_id from list_member"` returns one row with only `collection_id` set.
 - **See the member.** `preview_navigate` to `<url>/lists/<listId>`. The title is `Verify List - myakiba`, the page reads `1 in this List`, and the member card reads `Collection Item` above `Verify Figure Alpha`.
 - **Rename.** On the List page, click `role=main >> role=button[name='Edit']`. In `Edit List`, type `Verify List Renamed` into `role=dialog >> role=textbox[name='Title']` with `clear: true` and click `Save`. The heading and the title show `Verify List Renamed`, and `$H logs <run>` has `PUT /api/lists/<id>`.
-- **Remove the member.** Hover `role=main >> role=link[name='Verify Figure Alpha'] >> nth=0`, then click `role=button[name='Remove Verify Figure Alpha from List']`. In `Remove from List?`, click `role=dialog >> role=button[name='Remove']`. The toast reads `1 removed from List`, the page shows `This List is empty`, and `$H logs <run>` has `DELETE /api/lists/<id>/members`.
+- **Remove the member.** Hover `role=main >> role=link[name='Verify Figure Alpha'] >> nth=0`, then click `role=button[name='Remove Verify Figure Alpha from List']`. The toast reads `Removed from List` and the List's title, with `Undo`, the page shows `This List is empty`, and `$H logs <run>` has `DELETE /api/lists/<id>/members`.
 - **Add an Item.** On `<url>/item/900002`, click `role=button[name='Add Item to List']`, check `Verify List Renamed` in the same dialog, and click `Save`. The toast reads `1 Item added to 1 List`, and `list_member` has one row with only `item_id` set.
-- **Delete.** On `/lists`, hover `role=main >> role=link[name='Verify List Renamed']`, click `role=button[name='Actions for Verify List Renamed']`, then `role=menuitem[name='Delete']`, then `role=dialog >> role=button[name='Delete']` in `Delete List?`. `No Lists yet` returns, `$H logs <run>` has `DELETE /api/lists`, `list_member` is empty, and the `item` row for `verifyitem2` is still in SQL.
+- **Delete.** On `/lists`, hover `role=main >> role=link[name='Verify List Renamed']`, click `role=button[name='Actions for Verify List Renamed']`, then `role=menuitem[name='Delete']`. The toast reads `Moved to Trash`, `No Lists yet` returns, `$H logs <run>` has `DELETE /api/lists`, `list_member` is empty, and the `item` row for `verifyitem2` is still in SQL.
 - **Add an Order with a new List.** On an Order page, click `role=main >> role=button[name='Add to List']`. Type `Verify Inline List` into `role=dialog[name='Add to List'] >> role=textbox[name='New List']` and click `role=button[name='Create']`. The new List appears already checked. Click `Save`. The toast reads `1 Order added to 1 List`, and `list_member` has one row with only `order_id` set. This List stays for the rest of the run.
 - **Wishlist add.** `preview_navigate` to `<url>/item/900002`. Click `role=button[name='Add to Wishlist']`. The button becomes `Remove from Wishlist` with `aria-pressed="true"`, `$H logs <run>` has `PUT /api/wishlist/verifyitem2`, and `$H psql <run> "select count(*) from wishlist_item"` is `1`.
 - **Wishlist page.** `preview_navigate` to `<url>/wishlist`. The page reads `1 Item` and lists `Verify Figure Beta`. Hover `role=main >> role=link[name='Verify Figure Beta'] >> nth=0`, then click `role=button[name='Remove Verify Figure Beta from Wishlist']`. `Your Wishlist is empty` shows, `$H logs <run>` has `DELETE /api/wishlist/verifyitem2`, and the count is `0`.
@@ -42,6 +42,7 @@ Preconditions:
 - `Save` in `Add to List` stays disabled until a List is checked.
 - An Item, its Collection Item and its Order are three different members.
 - The remove buttons and `Actions for <list>` time out with `element is visible, enabled and stable` unless the card is hovered first.
-- The List page deletes its List too. Click `role=button[name='Delete List']`, then `role=dialog >> role=button[name='Delete']` in `Delete List?`. The page returns to `/lists`, and `$H logs <run>` has `DELETE /api/lists`.
+- The List page deletes its List too. Click `role=button[name='Delete List']`. The page returns to `/lists`, and `$H logs <run>` has `DELETE /api/lists`.
 - The Wishlist is its own `wishlist_item` table, not a collection status. Its routes use the internal item id, not the MFC id.
-- Adding to and removing from the Wishlist shows no toast, and removing has no confirmation.
+- Adding to and removing from the Wishlist shows no toast, and removing has no confirmation. The one exception is `Remove from Wishlist` in the Add page's success toast, which answers with `1 item is no longer on your Wishlist`.
+- A Wishlist tile's `Actions for <title>` menu holds `Add to Order` and `Add to Collection`. Both open `/add` with that Item as a row and save nothing. Hover the tile first.

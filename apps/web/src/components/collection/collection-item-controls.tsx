@@ -8,14 +8,15 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { CollectionItem, CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { useState } from "react";
+import { MoveToEndItems, RowDragHandle } from "@/components/arranged-rows";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,7 +51,7 @@ export function CollectionItemControls({
   readonly variant: "card" | "media";
   readonly isPending: boolean;
   readonly isSelected: boolean;
-  readonly onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onAddCollectionItemsToOrder: (
     targetOrderId: string,
@@ -68,7 +69,6 @@ export function CollectionItemControls({
   const [menuOpen, setMenuOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [assignOrderOpen, setAssignOrderOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const selectedItems = {
     collectionIds: new Set([item.id]),
     orderIds: item.orderId ? new Set([item.orderId]) : new Set<string>(),
@@ -86,6 +86,7 @@ export function CollectionItemControls({
           onCheckedChange={onToggleSelection}
           label={`${isSelected ? "Deselect" : "Select"} ${item.itemTitle}`}
         />
+        <RowDragHandle id={item.id} title={item.itemTitle} surface="tile" />
         <CollectionItemForm
           renderTrigger={
             <ItemControl disabled={isPending} title="Edit item">
@@ -143,13 +144,14 @@ export function CollectionItemControls({
                   Assign order
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={item.id} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteCollectionItems(new Set([item.id]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -174,13 +176,6 @@ export function CollectionItemControls({
         onOpenChange={setAddToListsOpen}
         targets={[{ type: "collectionItem", id: item.id }]}
         targetTitle={item.itemTitle}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete item?"
-        description="This will permanently remove this item from your collection."
-        onConfirm={() => onDeleteCollectionItems(new Set([item.id]))}
       />
     </>
   );

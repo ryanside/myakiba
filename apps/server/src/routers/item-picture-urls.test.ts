@@ -152,9 +152,12 @@ async function get(url: string) {
 }
 
 const BOTH = [
-  "/collection",
-  "/orders",
+  "/collection/ids",
+  "/collection/rows?ids=col-keyed,col-legacy",
+  "/orders/ids",
+  "/orders/rows?ids=order-1",
   "/orders/order-1/items",
+  "/orders/order-1/items/ids",
   "/lists",
   "/lists/list-1/members",
   "/wishlist?today=2026-06-01",
@@ -162,6 +165,7 @@ const BOTH = [
   "/search/command?search=Figure",
   "/calendar?view=items&month=6&year=2026",
   "/calendar?view=orders&month=6&year=2026",
+  "/calendar/wishlist?month=6&year=2026",
   "/dashboard/release-calendar?month=6&year=2026",
   "/analytics/shops/items?match=Shop",
   "/expenses/shops/shop:Shop/expansion?scope=collection",

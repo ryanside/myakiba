@@ -1,3 +1,4 @@
+import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { afterEach, beforeAll, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,6 +7,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import type { ReactNode } from "react";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
+import { countByStatus, uncutColumns } from "../../../test/kanban-columns";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 
@@ -53,6 +55,7 @@ const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
   ...realOrders,
   updateOrderStatus: (orderId: string, status: string) => sendWrite(orderId, { status }),
+  moveOrderOnBoard: (orderId: string, move: BoardMove) => sendWrite(orderId, move),
   updateOrderDate: (
     orderId: string,
     change: { field: string; date: string | ReleaseDate | null },
@@ -105,7 +108,6 @@ const order = (
   shop: "AmiAmi",
   total: 1000,
   itemImages: [],
-  itemIds: [],
   releaseDate: null,
   orderDate: null,
   paymentDate: null,
@@ -116,17 +118,18 @@ const order = (
 });
 
 function Dashboard() {
-  const { data, isPending, dataUpdatedAt } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
       await heldFetches;
-      return structuredClone(server);
+      const orders = structuredClone(server);
+      return { orders, columnTotals: countByStatus(orders) };
     },
   });
   return (
     <OrderKanban
-      orders={data ?? []}
-      ordersUpdatedAt={dataUpdatedAt}
+      {...uncutColumns([])}
+      {...(data ?? { orders: [] })}
       isLoading={isPending}
       currency="USD"
       dateFormat="MM/DD/YYYY"
@@ -222,7 +225,7 @@ describe("a failed dashboard kanban write rolls back only its own change", () =>
 
     expect({ sent: sentWrites(), afterFailure, afterRefetch: board() }).toEqual({
       sent: [
-        { orderId: "miku", change: { status: "Shipped" } },
+        { orderId: "miku", change: { status: "Shipped", anchorId: "rin", placement: "after" } },
         { orderId: "luka", change: { status: "Owned" } },
       ],
       afterFailure: { Ordered: ["miku"], Shipped: ["rin"], Owned: ["luka"] },

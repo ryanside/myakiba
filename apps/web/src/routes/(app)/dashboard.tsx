@@ -94,18 +94,15 @@ function RouteComponent(): ReactElement {
     });
   }
 
-  const { isPending, isError, data, error, dataUpdatedAt } = useRead(
-    dashboard.overview,
-    undefined,
-    { enabled: activeTab === "overview" },
-  );
+  const { isPending, isError, data, error } = useRead(dashboard.overview, undefined, {
+    enabled: activeTab === "overview",
+  });
 
   const {
     isPending: monthlyIsPending,
     isError: monthlyIsError,
     data: monthlyData,
     error: monthlyError,
-    dataUpdatedAt: monthlyDataUpdatedAt,
   } = useRead(
     dashboard.monthly,
     { month: selectedMonth, year: selectedYear },
@@ -167,7 +164,6 @@ function RouteComponent(): ReactElement {
         {activeTab === "overview" && (
           <OverviewTab
             data={data}
-            dataUpdatedAt={dataUpdatedAt}
             isLoading={isPending}
             isError={isError}
             error={error}
@@ -181,7 +177,6 @@ function RouteComponent(): ReactElement {
         {activeTab === "monthly" && (
           <MonthlyTab
             data={monthlyData}
-            dataUpdatedAt={monthlyDataUpdatedAt}
             isLoading={monthlyIsPending}
             isError={monthlyIsError}
             error={monthlyError}

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+export const UNLOADED_PICTURE_CLASS_NAME = "aspect-[auto_3/4]";
+
 type ImageThumbnailProps = {
   readonly images: readonly string[];
   readonly title: string;
@@ -46,13 +48,20 @@ export function ImageThumbnail({
         <img
           src={displayImages[0]}
           alt={decorative ? "" : title}
-          className={cn("w-full object-cover object-top", layout === "fixed" && "h-full")}
+          className={cn(
+            "w-full object-cover object-top",
+            layout === "fixed" ? "h-full" : UNLOADED_PICTURE_CLASS_NAME,
+          )}
           loading={loading}
         />
       </div>
     );
   }
 
+  const pictureClassName = cn(
+    "h-full w-full object-cover object-top",
+    layout === "masonry" && UNLOADED_PICTURE_CLASS_NAME,
+  );
   return (
     <div
       className={cn(
@@ -65,23 +74,20 @@ export function ImageThumbnail({
       <img
         src={displayImages[0]}
         alt={decorative ? "" : `${title} item 1`}
-        className={cn(
-          "h-full w-full object-cover object-top",
-          displayImages.length === 3 && "row-span-2",
-        )}
+        className={cn(pictureClassName, displayImages.length === 3 && "row-span-2")}
         loading={loading}
       />
       <img
         src={displayImages[1]}
         alt={decorative ? "" : `${title} item 2`}
-        className="h-full w-full object-cover object-top"
+        className={pictureClassName}
         loading={loading}
       />
       {displayImages[2] ? (
         <img
           src={displayImages[2]}
           alt={decorative ? "" : `${title} item 3`}
-          className="h-full w-full object-cover object-top"
+          className={pictureClassName}
           loading={loading}
         />
       ) : null}
@@ -89,7 +95,7 @@ export function ImageThumbnail({
         <img
           src={displayImages[3]}
           alt={decorative ? "" : `${title} item 4`}
-          className="h-full w-full object-cover object-top"
+          className={pictureClassName}
           loading={loading}
         />
       ) : null}

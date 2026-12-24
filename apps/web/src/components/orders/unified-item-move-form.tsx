@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
+import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { useForm } from "@tanstack/react-form";
@@ -35,10 +35,9 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
 import type { OrderDraft, NewOrder } from "@myakiba/contracts/orders/schema";
-import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Spinner } from "@/components/ui/spinner";
-import { orders } from "@/data/resources/orders";
+import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
 import { Textarea } from "../ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRead, useRootedInfiniteRead } from "@/data/client";
@@ -379,7 +378,11 @@ type NewOrderDestinationProps = {
 function NewOrderDestination(props: NewOrderDestinationProps) {
   const dialogOpening = useMemo(() => crypto.randomUUID(), []);
   const collectionIds = [...props.collectionIds].toSorted();
-  const draft = useRead(orders.newOrderDraft, { dialogOpening, collectionIds });
+  const draft = useRead(
+    orders.newOrderDraft,
+    { dialogOpening, collectionIds },
+    { enabled: !useOrderEditsUnsaved() },
+  );
   if (draft.isSuccess) {
     return (
       <NewOrderForm
@@ -412,11 +415,11 @@ function NewOrderForm({
     defaultValues: {
       ...initial,
       title: "New Order",
-      shippingFee: minorUnitsToMajorString(initial.shippingFee),
-      taxes: minorUnitsToMajorString(initial.taxes),
-      duties: minorUnitsToMajorString(initial.duties),
-      tariffs: minorUnitsToMajorString(initial.tariffs),
-      miscFees: minorUnitsToMajorString(initial.miscFees),
+      shippingFee: moneyDraft(initial.shippingFee, currency),
+      taxes: moneyDraft(initial.taxes, currency),
+      duties: moneyDraft(initial.duties, currency),
+      tariffs: moneyDraft(initial.tariffs, currency),
+      miscFees: moneyDraft(initial.miscFees, currency),
     },
     onSubmit: async ({ value }) => {
       const transformedValue: NewOrder = {
@@ -650,42 +653,22 @@ function NewOrderForm({
                 form={newOrderForm}
                 name="shippingFee"
                 currency={currency}
-                placeholder="0.00"
                 label="Shipping"
               />
 
-              <MoneyField
-                form={newOrderForm}
-                name="taxes"
-                currency={currency}
-                placeholder="0.00"
-                label="Taxes"
-              />
+              <MoneyField form={newOrderForm} name="taxes" currency={currency} label="Taxes" />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <MoneyField
-                form={newOrderForm}
-                name="duties"
-                currency={currency}
-                placeholder="0.00"
-                label="Duties"
-              />
+              <MoneyField form={newOrderForm} name="duties" currency={currency} label="Duties" />
 
-              <MoneyField
-                form={newOrderForm}
-                name="tariffs"
-                currency={currency}
-                placeholder="0.00"
-                label="Tariffs"
-              />
+              <MoneyField form={newOrderForm} name="tariffs" currency={currency} label="Tariffs" />
             </div>
 
             <MoneyField
               form={newOrderForm}
               name="miscFees"
               currency={currency}
-              placeholder="0.00"
               label="Miscellaneous"
             />
           </FormSection>

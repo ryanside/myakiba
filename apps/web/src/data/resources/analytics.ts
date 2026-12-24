@@ -1,4 +1,3 @@
-import { keepPreviousData } from "@tanstack/react-query";
 import type {
   AnalyticsSectionFilters,
   AnalyticsSectionItemsFilters,
@@ -28,7 +27,7 @@ export const analytics = {
     load: ({ sectionName, filters }) => getAnalyticsSection(sectionName, filters),
     staleTime: 1000 * 60 * 5,
     retry: false,
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
   }),
   sectionItems: rootedRead("analytics", {
     key: ({ sectionName, filters }: InSection<Required<AnalyticsSectionItemsFilters>>) =>
@@ -41,7 +40,7 @@ export const analytics = {
         filters.offset,
       ] as const,
     load: ({ sectionName, filters }) => getAnalyticsSectionItems(sectionName, filters),
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
   sectionRelationships: rootedRead("analytics", {

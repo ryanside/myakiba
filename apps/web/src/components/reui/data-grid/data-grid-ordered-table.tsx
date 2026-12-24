@@ -1,0 +1,221 @@
+import { createRow } from "@tanstack/react-table";
+import type { Table } from "@tanstack/react-table";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef } from "react";
+import type { ComponentProps, ReactNode, RefObject } from "react";
+import { useDataGrid } from "@/components/reui/data-grid/data-grid";
+import {
+  DataGridTableBase,
+  DataGridTableBody,
+  DataGridTableBodyRow,
+  DataGridTableBodyRowExpandded,
+  DataGridTableEmpty,
+  DataGridTableHeader,
+  DataGridTableRowCells,
+  DataGridTableSkeletonRow,
+} from "@/components/reui/data-grid/data-grid-table";
+import { useDropRow } from "@/components/arranged-rows";
+import { RowLoadFailed } from "@/components/data-table/row-load-failed";
+import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
+import type { WritableFamily } from "@/data/catalog";
+import type { RowRead, ShowRow } from "@/data/ordered-list";
+import { useWindowRows } from "@/hooks/use-window-rows";
+import type { RowHeights } from "@/hooks/use-window-rows";
+import { cn } from "@/lib/utils";
+
+const SKELETON_ROWS = 12;
+
+type OrderedTableProps<F extends WritableFamily, TData> = {
+  readonly ids: readonly string[];
+  readonly read: RowRead<F, TData>;
+  readonly showRow?: ShowRow<TData>;
+  readonly heights: RowHeights;
+  readonly rowHeight: number;
+  readonly failure: string;
+};
+
+export function DataGridOrderedTable<F extends WritableFamily, TData extends object>(
+  props: OrderedTableProps<F, TData>,
+) {
+  const { isLoading, props: grid } = useDataGrid();
+  const headRef = useRef<HTMLTableSectionElement>(null);
+
+  return (
+    <DataGridTableBase>
+      <DataGridTableHeader ref={headRef} />
+      {(() => {
+        if (isLoading) {
+          return (
+            <DataGridTableBody>
+              {Array.from({ length: grid.skeletonRowCount ?? SKELETON_ROWS }, (_, index) => (
+                <DataGridTableSkeletonRow key={index} />
+              ))}
+            </DataGridTableBody>
+          );
+        }
+        if (props.ids.length === 0) {
+          return (
+            <DataGridTableBody>
+              <DataGridTableEmpty />
+            </DataGridTableBody>
+          );
+        }
+        return <OrderedRows {...props} headRef={headRef} />;
+      })()}
+    </DataGridTableBase>
+  );
+}
+
+function OrderedRows<F extends WritableFamily, TData extends object>({
+  ids,
+  read,
+  showRow,
+  heights,
+  rowHeight,
+  failure,
+  headRef,
+}: OrderedTableProps<F, TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
+  const { table, props } = useDataGrid();
+  const density = props.tableLayout?.dense ? "dense" : "default";
+  const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
+    keys: ids,
+    layout: `table:${density}`,
+    heights,
+    estimatedHeight: rowHeight,
+    topOf: useCallback(() => headRef.current?.getBoundingClientRect().bottom, [headRef]),
+  });
+  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown, lastShown);
+
+  const painted = useRef(false);
+  useEffect(() => {
+    painted.current = showsRows;
+  }, [showsRows]);
+
+  return (
+    <>
+      {rows.map(({ key, index, spaceBefore }) => (
+        <Fragment key={key}>
+          {spaceBefore > 0 && <Spacer height={spaceBefore} />}
+          <OrderedRow
+            id={key}
+            index={index}
+            read={read}
+            showRow={showRow}
+            table={table}
+            tableState={table.getState()}
+            failure={failure}
+            measure={measure}
+            hold={hold}
+            painted={painted}
+          />
+        </Fragment>
+      ))}
+      {spaceAfter > 0 && <Spacer height={spaceAfter} />}
+    </>
+  );
+}
+
+function Spacer({ height }: { readonly height: number }) {
+  return (
+    <tbody aria-hidden="true">
+      <tr style={{ height }} />
+    </tbody>
+  );
+}
+
+type OrderedRowProps<F extends WritableFamily, TData> = {
+  readonly id: string;
+  readonly index: number;
+  readonly read: RowRead<F, TData>;
+  readonly showRow?: ShowRow<TData>;
+  readonly table: Table<TData>;
+  readonly tableState: object;
+  readonly failure: string;
+  readonly measure: (element: HTMLElement | null) => void;
+  readonly hold: (id: string) => void;
+  readonly painted: RefObject<boolean>;
+};
+
+function Row<F extends WritableFamily, TData extends object>({
+  id,
+  index,
+  read,
+  showRow,
+  table,
+  failure,
+  measure,
+  hold,
+  painted,
+}: OrderedRowProps<F, TData>): ReactNode {
+  const { row: data, failed, retry } = useRow(read, id, showRow);
+  const animated = useMemo(() => !painted.current, [painted]);
+  const row = useMemo(
+    () => (data === undefined ? undefined : createRow(table, id, data, index, 0)),
+    [table, id, data, index],
+  );
+  const columnCount = table.getVisibleFlatColumns().length;
+
+  return (
+    <DropBody
+      id={id}
+      measure={measure}
+      data-index={index}
+      onFocus={() => hold(id)}
+      onPointerDownCapture={() => hold(id)}
+    >
+      {(() => {
+        if (row) {
+          return (
+            <>
+              <DataGridTableBodyRow row={row} ariaRowIndex={index + 2} animated={animated}>
+                <DataGridTableRowCells row={row} />
+              </DataGridTableBodyRow>
+              {row.getIsExpanded() && <DataGridTableBodyRowExpandded row={row} />}
+            </>
+          );
+        }
+        if (failed) {
+          return (
+            <tr>
+              <td colSpan={columnCount} className="px-3 py-2.5">
+                <RowLoadFailed message={failure} onRetry={retry} />
+              </td>
+            </tr>
+          );
+        }
+        return <DataGridTableSkeletonRow />;
+      })()}
+    </DropBody>
+  );
+}
+
+const DROP_LINE = {
+  before: "[&>tr:first-child>td]:shadow-[inset_0_2px_0_var(--primary)]",
+  after: "[&>tr:last-child>td]:shadow-[inset_0_-2px_0_var(--primary)]",
+} as const;
+
+function DropBody({
+  id,
+  measure,
+  ...props
+}: Omit<ComponentProps<typeof DataGridTableBody>, "ref" | "className"> & {
+  readonly id: string;
+  readonly measure: (element: HTMLElement | null) => void;
+}) {
+  const { setNodeRef, dropPlacement, isDragged } = useDropRow(id);
+  const ref = useCallback(
+    (element: HTMLElement | null) => {
+      measure(element);
+      setNodeRef(element);
+    },
+    [measure, setNodeRef],
+  );
+  return (
+    <DataGridTableBody
+      {...props}
+      ref={ref}
+      className={cn(isDragged && "opacity-50", dropPlacement && DROP_LINE[dropPlacement])}
+    />
+  );
+}
+
+const OrderedRow = memo(Row) as typeof Row;

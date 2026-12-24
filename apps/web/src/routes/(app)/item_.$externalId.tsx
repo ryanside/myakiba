@@ -8,6 +8,7 @@ import { ItemNotFound } from "@/components/item/item-not-found";
 import { RecordTitle } from "@/components/record-title";
 import { useCollectionMutations, useCollectionOrderMutations } from "@/hooks/use-collection";
 import { preload, preloadPage, useRead } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { items, useRefreshItem } from "@/data/resources/item";
 import { itemListTargets, preloadItemLists } from "@/data/resources/lists";
 import { InLists } from "@/components/lists/in-lists";
@@ -48,7 +49,9 @@ function RouteComponent(): ReactNode {
     enabled: data != null,
   });
 
-  const { handleEditCollectionItem, handleDeleteCollectionItems } = useCollectionMutations();
+  const { handleEditCollectionItem, handleDeleteCollectionItems, isDeletingCollectionItems } =
+    useCollectionMutations();
+  const withWaitingEdits = useWaitingItemEdits();
   const {
     handleAddCollectionItemsToOrder,
     handleAddCollectionItemsToNewOrder,
@@ -62,7 +65,7 @@ function RouteComponent(): ReactNode {
     error: errorItemRelatedCollection,
   } = useRead(items.relatedCollection, externalId, { enabled: data != null });
 
-  if (isError) {
+  if (isError && data === undefined) {
     return (
       <div className="flex flex-col items-center justify-center gap-y-4">
         <RecordTitle kind="Item" />
@@ -84,7 +87,9 @@ function RouteComponent(): ReactNode {
   }
 
   const item = data?.item;
-  const collectionItems = itemRelatedCollection?.collection ?? [];
+  const collectionItems = (itemRelatedCollection?.collection ?? []).map((row) =>
+    withWaitingEdits(row),
+  );
   const ordersList = itemRelatedOrders?.orders ?? [];
 
   return (
@@ -110,13 +115,14 @@ function RouteComponent(): ReactNode {
           collectionItems={collectionItems}
           ordersList={ordersList}
           isPending={isPending || isPendingItemRelatedCollection}
-          isError={isErrorItemRelatedCollection}
+          isError={isErrorItemRelatedCollection && itemRelatedCollection === undefined}
           error={errorItemRelatedCollection}
           onEditCollectionItem={handleEditCollectionItem}
           onDeleteCollectionItems={handleDeleteCollectionItems}
           onMoveToExistingOrder={handleAddCollectionItemsToOrder}
           onMoveToNewOrder={handleAddCollectionItemsToNewOrder}
           isCollectionOrderPending={isCollectionOrderPending}
+          isDeletingCollectionItems={isDeletingCollectionItems}
         />
       </div>
 

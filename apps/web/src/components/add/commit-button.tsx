@@ -1,5 +1,5 @@
 import type { InferOk } from "better-result";
-import { StatusButton, useButtonStatus } from "@/components/ui/status-button";
+import { formSubmitStatus, StatusButton, useButtonStatus } from "@/components/ui/status-button";
 import { useGlide } from "@/hooks/use-glide";
 import { useCommitAdd } from "@/data/resources/add";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,6 @@ export function CommitButton({
   emailVerified,
   loading,
   onIssues,
-  onSending,
-  onFailed,
   onCommitted,
   onDone,
 }: {
@@ -34,8 +32,6 @@ export function CommitButton({
   /** Some selected rows have no summary yet, so the commit would leave them out. */
   readonly loading: boolean;
   readonly onIssues: (issues: readonly CommitIssue[]) => void;
-  readonly onSending: () => void;
-  readonly onFailed: () => void;
   readonly onCommitted: (answer: CommitAnswer) => void;
   readonly onDone: () => void;
 }) {
@@ -55,15 +51,11 @@ export function CommitButton({
       return;
     }
     onIssues([]);
-    onSending();
     const committed = await run(
       () => commit.run(choices.value),
       (result) => result.isOk(),
     );
-    if (committed.isErr()) {
-      onFailed();
-      return;
-    }
+    if (committed.isErr()) return;
     onCommitted(committed.value);
   };
 
@@ -71,7 +63,7 @@ export function CommitButton({
     <div ref={glide} className="ms-auto flex">
       <StatusButton
         type="button"
-        status={status}
+        status={formSubmitStatus(status, commit.isPendingOnAnyPage)}
         disabled={plan.kind === "blocked" || loading}
         className="w-full min-w-0"
         onClick={handleCommit}

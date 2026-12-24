@@ -7,7 +7,7 @@ import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, order } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
-import type { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
+import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
 import { latestRelease } from "@/lib/latest-release";
 import { addListMembers, lockOwnedLists } from "@/lib/list-members";
 import { appendToWishlist } from "@/lib/wishlist-append";
@@ -158,8 +158,9 @@ export async function writeCommit(
   }
 
   // Lists lock before the Order, as Lists.addTargets locks Lists before its members' Orders.
-  // addListMembers checks that the viewer owns them once the rows exist.
-  if (choices.listIds.length > 0) await lockOwnedLists(tx, userId, choices.listIds);
+  if (choices.listIds.length > 0 && !(await lockOwnedLists(tx, userId, choices.listIds))) {
+    return Result.err(new ListOrSelectionNotFound());
+  }
 
   const placement = await placementOf(tx, userId, choices.ownership);
   if (placement.isErr()) return placement;

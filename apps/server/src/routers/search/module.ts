@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import {
   collection,
   entry,
@@ -18,50 +18,45 @@ import type {
   SearchOrdersQuery,
   SuggestedEntriesResponse,
 } from "@myakiba/contracts/search/schema";
+import type { ReadTx } from "@myakiba/db/tx";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 import { itemSummaryColumns } from "@/lib/item-summaries";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { paginateBy, prepared, query } from "@/domain/kernel";
-import {
-  SEARCH_COLLECTION_RESULT_LIMIT,
-  SEARCH_LIST_RESULT_LIMIT,
-  SEARCH_ORDER_RESULT_LIMIT,
-  SUGGESTED_ENTRY_LIMIT,
-} from "./model";
+import { SEARCH_LIST_RESULT_LIMIT, SEARCH_RESULT_LIMIT, SUGGESTED_ENTRY_LIMIT } from "./model";
+import { itemSearch } from "./item-search";
 import { itemImageSql } from "@/lib/item-image-url";
 import { releaseDateOf } from "@/lib/release-date";
 import { listOrder } from "@/routers/lists/module";
 
-const latestOwnedAt = sql<Date>`max(${collection.createdAt})`;
+const ownedUses = sql<number>`COUNT(${collection.id})::integer`;
+const nameIsSearch = sql`LOWER(${entry.name}) = LOWER(${sql.placeholder("exact")})`;
 
-const collectionResultsRead = prepared("search_collection", (pool) =>
+const characterResultsRead = prepared("search_characters", (pool) =>
   pool
-    .select({
-      itemId: item.id,
-      itemExternalId: item.externalId,
-      itemTitle: item.title,
-      itemImage: itemImageSql().as("item_image"),
-      itemCategory: item.category,
-    })
-    .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
-    .where(
+    .select({ entryId: entry.id, name: entry.name, ownedCount: ownedUses })
+    .from(entry)
+    .innerJoin(entry_to_item, eq(entry_to_item.entryId, entry.id))
+    .leftJoin(
+      collection,
       and(
-        ilike(item.title, sql.placeholder("search")),
+        eq(collection.itemId, entry_to_item.itemId),
         eq(collection.userId, sql.placeholder("userId")),
+        eq(collection.status, "Owned"),
       ),
     )
-    .groupBy(
-      item.id,
-      item.externalId,
-      item.title,
-      item.legacyImageUrl,
-      item.imageKey,
-      item.category,
+    .where(
+      and(
+        ilike(entry.name, sql.placeholder("search")),
+        eq(entry.ownerId, sql.placeholder("userId")),
+        eq(entry.source, "mfc"),
+        eq(entry.category, "Characters"),
+      ),
     )
-    .orderBy(desc(latestOwnedAt), desc(item.id))
-    .limit(SEARCH_COLLECTION_RESULT_LIMIT),
+    .groupBy(entry.id, entry.name)
+    .orderBy(desc(nameIsSearch), desc(ownedUses), asc(entry.name), asc(entry.id))
+    .limit(SEARCH_RESULT_LIMIT),
 );
 
 const orderResultsRead = prepared("search_orders", (pool) =>
@@ -70,6 +65,9 @@ const orderResultsRead = prepared("search_orders", (pool) =>
       orderId: order.id,
       orderTitle: order.title,
       itemImages: sql<string[]>`(${orderPreviewImagesSql})[1:4]`,
+      shop: order.shop,
+      status: order.status,
+      paid: order.paid,
     })
     .from(order)
     .where(
@@ -79,7 +77,7 @@ const orderResultsRead = prepared("search_orders", (pool) =>
       ),
     )
     .orderBy(desc(order.createdAt), desc(order.id))
-    .limit(SEARCH_ORDER_RESULT_LIMIT),
+    .limit(SEARCH_RESULT_LIMIT),
 );
 
 const listResultsRead = prepared("search_lists", (pool) =>
@@ -93,24 +91,51 @@ const listResultsRead = prepared("search_lists", (pool) =>
     .limit(SEARCH_LIST_RESULT_LIMIT),
 );
 
+async function topItems(tx: ReadTx, userId: string, search: string) {
+  const { byTitleOrMfcId, where, orderBy } = itemSearch(tx, userId, search);
+  const read = (matches: typeof where) =>
+    tx
+      .select({
+        itemId: item.id,
+        externalId: sql<number>`${item.externalId}`,
+        title: item.title,
+        image: itemImageSql().as("image"),
+        category: item.category,
+        ...itemSummaryColumns(tx, userId),
+      })
+      .from(item)
+      .where(matches)
+      .orderBy(...orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by)))
+      .limit(SEARCH_RESULT_LIMIT);
+  const top = await read(byTitleOrMfcId);
+  return top.length === SEARCH_RESULT_LIMIT ? top : read(where);
+}
+
 export const Search = {
   command: query(
     { action: "search.command", failure: "Failed to search" },
     async (scope, input: { readonly search: string }) => {
       scope.log.set({ search: { query: input.search } });
-      const values = { search: `%${input.search}%`, userId: scope.viewer.userId };
-      const [collectionResults, orderResults, listResults] = await Promise.all([
-        scope.read(collectionResultsRead, values),
+      const { userId } = scope.viewer;
+      const values = { search: `%${input.search}%`, userId };
+      const [itemResults, characterResults, orderResults, listResults] = await Promise.all([
+        topItems(scope.tx, userId, input.search),
+        scope.read(characterResultsRead, { ...values, exact: input.search }),
         scope.read(orderResultsRead, values),
         scope.read(listResultsRead, values),
       ]);
 
-      const searchData: SearchCommandData = { collectionResults, orderResults, listResults };
+      const searchData: SearchCommandData = {
+        itemResults,
+        characterResults,
+        orderResults,
+        listResults,
+      };
       const result = { searchData };
       scope.log.set({
         search: {
-          resultCount: collectionResults.length + orderResults.length + listResults.length,
-          collectionCount: collectionResults.length,
+          itemCount: itemResults.length,
+          characterCount: characterResults.length,
           orderCount: orderResults.length,
           listCount: listResults.length,
         },
@@ -125,7 +150,6 @@ export const Search = {
       scope.log.set({
         query: { search: input.query, page: input.page, pageSize: input.pageSize },
       });
-      const normalizedSearch = input.query?.trim();
       const offset = (input.page - 1) * input.pageSize;
 
       const latestRelease = scope.tx
@@ -141,83 +165,7 @@ export const Search = {
         .limit(1)
         .as("latest_release");
 
-      const parsedExternalId =
-        normalizedSearch && /^\d+$/.test(normalizedSearch) ? Number(normalizedSearch) : undefined;
-      const exactExternalIdMatch =
-        parsedExternalId !== undefined && Number.isSafeInteger(parsedExternalId)
-          ? eq(item.externalId, parsedExternalId)
-          : sql`FALSE`;
-      const externalIdPrefixMatch = normalizedSearch
-        ? sql`${item.externalId}::text LIKE ${`${normalizedSearch}%`}`
-        : sql`FALSE`;
-      const titleExactMatch = normalizedSearch
-        ? sql`LOWER(${item.title}) = LOWER(${normalizedSearch})`
-        : sql`FALSE`;
-      const titleSubstringMatch = normalizedSearch
-        ? ilike(item.title, `%${normalizedSearch}%`)
-        : sql`FALSE`;
-      const titleFuzzyMatch = normalizedSearch
-        ? sql`${item.title} % ${normalizedSearch}`
-        : sql`FALSE`;
-
-      const entrySubstringMatch = normalizedSearch
-        ? exists(
-            scope.tx
-              .select({ entryId: entry_to_item.entryId })
-              .from(entry_to_item)
-              .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
-              .where(
-                and(
-                  eq(entry_to_item.itemId, item.id),
-                  eq(entry.source, "mfc"),
-                  ilike(entry.name, `%${normalizedSearch}%`),
-                ),
-              ),
-          )
-        : sql`FALSE`;
-      const entryFuzzyMatch = normalizedSearch
-        ? exists(
-            scope.tx
-              .select({ entryId: entry_to_item.entryId })
-              .from(entry_to_item)
-              .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
-              .where(
-                and(
-                  eq(entry_to_item.itemId, item.id),
-                  eq(entry.source, "mfc"),
-                  sql`${entry.name} % ${normalizedSearch}`,
-                ),
-              ),
-          )
-        : sql`FALSE`;
-
-      const searchFilter = normalizedSearch
-        ? or(
-            exactExternalIdMatch,
-            externalIdPrefixMatch,
-            titleExactMatch,
-            titleSubstringMatch,
-            titleFuzzyMatch,
-            entrySubstringMatch,
-            entryFuzzyMatch,
-          )
-        : undefined;
-      const relevance = sql<number>`CASE
-      WHEN ${exactExternalIdMatch} THEN 0
-      WHEN ${externalIdPrefixMatch} THEN 1
-      WHEN ${titleExactMatch} THEN 2
-      WHEN ${titleSubstringMatch} THEN 3
-      WHEN ${titleFuzzyMatch} THEN 4
-      WHEN ${entrySubstringMatch} THEN 5
-      WHEN ${entryFuzzyMatch} THEN 6
-      ELSE 7
-    END`;
-      const titleSimilarity = normalizedSearch
-        ? sql<number>`GREATEST(
-          SIMILARITY(${item.title}, ${normalizedSearch}),
-          WORD_SIMILARITY(${normalizedSearch}, ${item.title})
-        )`
-        : sql<number>`0`;
+      const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
       const select = {
         itemId: item.id,
         externalId: sql<number>`${item.externalId}`,
@@ -234,14 +182,7 @@ export const Search = {
           .select(fields)
           .from(item)
           .leftJoinLateral(latestRelease, sql`TRUE`)
-          .where(
-            and(
-              eq(item.ownerId, scope.viewer.userId),
-              eq(item.source, "mfc"),
-              isNotNull(item.externalId),
-              searchFilter,
-            ),
-          )
+          .where(where)
           .$dynamic();
       const page = await paginateBy(
         scope,
@@ -249,16 +190,7 @@ export const Search = {
         {
           select,
           rows,
-          orderBy: [
-            ...(normalizedSearch
-              ? ([
-                  [relevance, "asc"],
-                  [titleSimilarity, "desc"],
-                ] as const)
-              : []),
-            [item.createdAt, "desc"],
-            [item.id, "desc"],
-          ],
+          orderBy,
         },
       );
 
@@ -313,6 +245,19 @@ export const Search = {
       scope.log.set({ result: { count: entries.length } });
       const result = { entries };
       return Result.ok(result);
+    },
+  ),
+
+  entryNames: query(
+    { action: "search.entries.names", failure: "Failed to load entry names" },
+    async (scope, input: { readonly ids: string[] }) => {
+      const entries: SearchEntryResult[] = await scope.tx
+        .select({ id: entry.id, name: entry.name, category: entry.category })
+        .from(entry)
+        .where(and(eq(entry.ownerId, scope.viewer.userId), inArray(entry.id, input.ids)));
+
+      scope.log.set({ result: { count: entries.length } });
+      return Result.ok({ entries });
     },
   ),
 

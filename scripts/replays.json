@@ -1,6 +1,14 @@
 {
   "test": [
     {
+      "fix": "b08c43f89e5059961bc90c5bec7625a19b6d53b2",
+      "bug": "The Collection Filters dialog kept the names of picked Item Entries in component state, so after a reload or from an Analytics link it showed their raw ids.",
+      "test": "apps/web/src/components/collection-entry-filter.test.tsx",
+      "fixed": [
+        "after a reload the Filters dialog names the entries it filters by, never their ids"
+      ]
+    },
+    {
       "fix": "07989b0755ed16dc064ec455b8e64a567e562aff",
       "bug": "The Add page's status region put the failed-picks count and the waiting-Items text side by side with nothing between them, so a screen reader ran them together.",
       "test": "apps/web/src/components/add/add-flow.test.tsx",
@@ -39,7 +47,9 @@
       "fixed": [
         "a shop rename holds that shop's Orders while it waits for its items > a move of an item with a later release into one of them finishes too",
         "a shop rename holds that shop's Orders while it waits for its items > an edit of an item moved into one of them meanwhile finishes too"
-      ]
+      ],
+      "testAt": "34aaff4bbb9ae4369dd282ca12f20e41b41a3bce",
+      "reason": "Keep the test file from before Manual Order, because its later test moves an Order in Manual, a request this older code does not know."
     },
     {
       "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
@@ -79,7 +89,9 @@
       "test": "apps/server/src/routers/orders/shop-rename.test.ts",
       "fixed": [
         "a shop rename of Order Items alone and a merge of their Orders at once both finish"
-      ]
+      ],
+      "testAt": "34aaff4bbb9ae4369dd282ca12f20e41b41a3bce",
+      "reason": "Keep the test file from before Manual Order, because its later test moves an Order in Manual, a request this older code does not know."
     },
     {
       "fix": "35103edee6555c1499db567b1c3087f5f7f86d76",
@@ -861,7 +873,17 @@
         "an order action's promise settles after the server write (unfiltered list) > handleMoveItem: a rejected write rejects the caller's await"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
+      "atHead": [
+        "an order action's promise settles after the server write > handleMerge: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleMerge: a rejected write rejects the caller's await",
+        "an order action's promise settles after the server write > handleSplit: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleSplit: a rejected write rejects the caller's await",
+        "an order action's promise settles after the server write > handleDeleteItems: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleDeleteItems: a rejected write rejects the caller's await",
+        "an order action's promise settles after the server write > handleMoveItem: the caller's await waits for the write",
+        "an order action's promise settles after the server write > handleMoveItem: a rejected write rejects the caller's await"
+      ]
     },
     {
       "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
@@ -871,13 +893,17 @@
         "the Collection page > drops a row deleted from its row menu and keeps the other selected row",
         "the Orders page > drops an Order Item removed from its row menu and keeps the other selected item",
         "the Orders page > drops a deleted Order and its selected items and keeps another Order's"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
       "bug": "An Order Item removed from its row menu on an Order's page stayed in the page's selection, so the action bar counted it and the next bulk action sent its id.",
       "test": "apps/web/src/components/order-page-removed-items.test.tsx",
-      "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"]
+      "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"],
+      "testAt": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
+      "reason": "Pinned at its fix because the Order page's items now load by id and Paid moved to the Order, and this fix's code does neither."
     },
     {
       "fix": "52f1b8fa30b31e10ac0a20c8b190e223439e04a1",
@@ -954,7 +980,16 @@
         "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column once the write settles"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
+      "atHead": [
+        "a dashboard kanban card keeps the user's change while its write is in flight > a moved card stays in its new column when a refetch lands mid-write, then follows the server",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a moved card keeps its slot when the refetch also brings a new card into its column",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a moved card stays below the card it was dropped under when the refetch brings a new card above both",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card whose moves all fail returns to its first slot, then the board follows the server",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved again during its status write shows in the server's column once the write settles",
+        "a dashboard kanban card keeps the user's change while its write is in flight > an edited date stays on the card when a refetch lands mid-write",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column with its new date"
+      ]
     },
     {
       "fix": "bcefafcf17ea8cbec3e55d19e10a558be945260b",
@@ -965,7 +1000,8 @@
         "reconciling the board with a fetch > returns new columns for a real change and keeps the columns it did not touch"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip. The board no longer copies its columns, so the function these tests called is gone; the board now shows the order the server read.",
+      "atHead": ["a read puts a card whose date changed where the server has it"]
     },
     {
       "fix": "0e06a016c9b7cbc4a39f78b2b8e145e2f3104c4b",
@@ -997,6 +1033,7 @@
       "bug": "collection edit and delete returned Date timestamps that the wire sends as strings",
       "test": "apps/server/src/routers/collection/routes.test.ts",
       "fixed": ["the edit and delete operations return strings, so Eden types them as strings"],
+      "atHead": ["the edit operation returns strings, so Eden types them as strings"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
@@ -1201,6 +1238,10 @@
         "a refetch that cannot reach the server shows a readable message on the order page",
         "a refetch of a deleted order shows the server's message on the order page"
       ],
+      "atHead": [
+        "a first load that cannot reach the server shows a readable message on the order page",
+        "a refetch of a deleted order shows the server's message on the order page"
+      ],
       "testAt": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
       "reason": "The change that made Paid its own yes/no gives this file's fixtures paid and payment fields and three statuses that do not exist at this fix, so its harness stays at the fix."
     },
@@ -1209,6 +1250,9 @@
       "bug": "a 4xx with a blank body left the order page's error panel empty",
       "test": "apps/web/src/components/orders/order-detail-error.test.tsx",
       "fixed": ["a refetch answered with a blank 400 shows a readable message on the order page"],
+      "atHead": [
+        "a first load answered with a blank 400 shows a readable message on the order page"
+      ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
       "reason": "The change that made Paid its own yes/no gives this file's fixtures paid and payment fields and three statuses that do not exist at this fix, so its harness stays at the fix."
     },
@@ -2130,6 +2174,13 @@
       "fixed": [
         "choosing Edit in a List's actions menu closes the menu behind its dialog",
         "choosing Delete in a List's actions menu closes the menu behind its dialog",
+        "editing a List again after cancelling starts from its saved title"
+      ],
+      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
+      "reason": "Keep the harness that answers the delete's question, because Undo retired that question and the fix is older than it. Edit still opens a dialog over the menu, and Delete now deletes the List and closes the menu.",
+      "atHead": [
+        "choosing Edit in a List's actions menu closes the menu behind its dialog",
+        "choosing Delete in a List's actions menu deletes the List and closes the menu",
         "editing a List again after cancelling starts from its saved title"
       ]
     },
@@ -3239,7 +3290,12 @@
       "fix": "c083f8ad",
       "bug": "the overview board recomputed the UTC server window in browser local time and described only some matching dates",
       "test": "apps/web/src/components/dashboard/overview-tab.test.tsx",
-      "fixed": ["the overview board describes its scope without browser date math"]
+      "fixed": ["the overview board describes its scope without browser date math"],
+      "testAt": "c083f8ad",
+      "reason": "Pinned at its fix because each column now says what it shows, in place of one line for the board.",
+      "atHead": [
+        "the overview board says what each column shows, before the server has answered too"
+      ]
     },
     {
       "fix": "2c83af1a",
@@ -3514,7 +3570,9 @@
         "a failed order edit from fees > keeps the fallback when the server answers 503",
         "a failed order edit from fees > keeps the fallback when the server cannot be reached",
         "a failed order edit from dialog > shows the server's message when the order no longer exists"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "b87a9ccf",
@@ -3601,7 +3659,9 @@
       "fixed": [
         "the edit order sheet on the filtered list > keeps the draft after a 404 response",
         "the edit order sheet on the filtered list > keeps the draft after a 503 response"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "734e0b51",
@@ -3633,7 +3693,9 @@
       "fixed": [
         "the edit item sheet on filtered orders > keeps the typed draft after a failed save and updates pending controls",
         "the edit item sheet on filtered collection > keeps the typed draft after a failed save and updates pending controls"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "9a853b04",
@@ -4887,7 +4949,24 @@
         "/item/98777 shows its own picture"
       ],
       "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
-      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename."
+      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename.",
+      "atHead": [
+        "/collection/ids shows a keyed picture by its URL and a legacy picture as stored",
+        "/orders/ids shows a keyed picture by its URL and a legacy picture as stored",
+        "/orders/order-1/items shows a keyed picture by its URL and a legacy picture as stored",
+        "/lists shows a keyed picture by its URL and a legacy picture as stored",
+        "/lists/list-1/members shows a keyed picture by its URL and a legacy picture as stored",
+        "/wishlist?today=2026-06-01 shows a keyed picture by its URL and a legacy picture as stored",
+        "/search/items?query=Figure shows a keyed picture by its URL and a legacy picture as stored",
+        "/search/command?search=Figure shows a keyed picture by its URL and a legacy picture as stored",
+        "/calendar?view=items&month=6&year=2026 shows a keyed picture by its URL and a legacy picture as stored",
+        "/calendar?view=orders&month=6&year=2026 shows a keyed picture by its URL and a legacy picture as stored",
+        "/dashboard/release-calendar?month=6&year=2026 shows a keyed picture by its URL and a legacy picture as stored",
+        "/analytics/shops/items?match=Shop shows a keyed picture by its URL and a legacy picture as stored",
+        "/expenses/shops/shop:Shop/expansion?scope=collection shows a keyed picture by its URL and a legacy picture as stored",
+        "/add/items?ids=keyed&ids=legacy shows a keyed picture by its URL and a legacy picture as stored",
+        "/item/98777 shows its own picture"
+      ]
     },
     {
       "fix": "5b24098e5697f5514e997ff0e81b1979fd764751",
@@ -5437,7 +5516,9 @@
         "an Order's money is a JSON number on every page that shows it > the Dashboard sends each kanban Order Total as a number",
         "an Order's money is a JSON number on every page that shows it > the Dashboard month sends each kanban Order Total as a number",
         "an Order's money is a JSON number on every page that shows it > the Calendar sends each Order Total as a number"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "85ff4a5110430de64cd59d9cfa61691821d2727b",
@@ -5568,7 +5649,9 @@
       "fixed": [
         "a shop rename and a delete of an Order from that shop at once both finish",
         "a shop rename and a merge of an Order from that shop at once both finish"
-      ]
+      ],
+      "testAt": "e83b3b3d96d414e591140edb3a28e28ac48c2b1e",
+      "reason": "Keep the test file of that fix, because tests added after it send requests this older code refuses."
     },
     {
       "fix": "bb923ed185e9f4f245e71595b50799cca424d4e1",
@@ -5753,7 +5836,12 @@
         "the selection footer counts every selected row, not only the page's > in an Order's items"
       ],
       "testAt": "0dbf0fad9063b0a6d501471b69cdd4ba8bd4e16e",
-      "reason": "The next fix in this PR drops \"of N\" from the footer and changes these tests' expected text, so this fix replays against the test file as it stood before that change."
+      "reason": "The next fix in this PR drops \"of N\" from the footer and changes these tests' expected text, so this fix replays against the test file as it stood before that change.",
+      "atHead": [
+        "the selection footer counts every selected row, not only the page's > on the Collection page",
+        "the selection footer counts every selected row, not only the page's > on the Orders page, where Select all takes every match and not only the rows in the page",
+        "the selection footer counts every selected row, not only the page's > in an Order's items"
+      ]
     },
     {
       "fix": "c278a271f0651ecd2c8d27d7bb1889c222c1df97",
@@ -5762,6 +5850,14 @@
       "fixed": [
         "the selection footer counts every selected row, not only the page's > on the Collection page",
         "the selection footer counts every selected row, not only the page's > on the Orders page",
+        "the selection footer keeps counting rows a search hides > on the Collection page",
+        "the selection footer keeps counting rows a search hides > on the Orders page"
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
+      "atHead": [
+        "the selection footer counts every selected row, not only the page's > on the Collection page",
+        "the selection footer counts every selected row, not only the page's > on the Orders page, where Select all takes every match and not only the rows in the page",
         "the selection footer keeps counting rows a search hides > on the Collection page",
         "the selection footer keeps counting rows a search hides > on the Orders page"
       ]
@@ -5891,6 +5987,11 @@
       "test": "apps/web/src/data/resources/orders.test.tsx",
       "fixed": [
         "a Paid click on the orders page > sets Paid on the Order and its items in one write, marking a filtered Order saving until it lands"
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
+      "atHead": [
+        "a Paid click on the orders page > sets Paid on the Order in one write and shows it before the server answers"
       ]
     },
     {
@@ -6086,7 +6187,7 @@
       "testAt": "5556c18d4bb36d534d564894936b067577c90213",
       "atHead": [
         "a merge starts from its source Orders > the draft takes the shared Shop, the earliest Order Date, the latest other dates, the least advanced status and the summed fees",
-        "a merge starts from its source Orders > the draft reads 1,000 Orders, as many as a merge takes",
+        "a merge starts from its source Orders > the draft reads 5,000 Orders, as many as a merge takes",
         "a merge starts from its source Orders > the draft leaves the Shop blank when the sources differ and Paid off when one source is unpaid",
         "a merge starts from its source Orders > the draft keeps every note in full past the notes limit, and merging it writes nothing",
         "a merge starts from its source Orders > merging with the draft keeps the source fees and every item's own values",
@@ -6094,7 +6195,7 @@
         "a New Order starts from the selected items > items take the shared Shop, the least advanced status, the earliest Order Date and the latest other dates, as Merge does",
         "a New Order starts from the selected items > an item outside any Order with every field blank gives a blank draft that starts Paid",
         "a New Order starts from the selected items > the draft's Paid follows each item's Order: Paid outside any Order or in a Paid Order, Unpaid once one item is in an Unpaid Order",
-        "a New Order starts from the selected items > the draft reads 1,000 items, as many as a move takes",
+        "a New Order starts from the selected items > the draft reads 5,000 items, as many as a move takes",
         "a New Order starts from the selected items > an id the viewer does not hold answers 404",
         "a New Order starts from the selected items > moving items to a New Order made from the draft keeps every item's own values"
       ],
@@ -6107,7 +6208,9 @@
       "fixed": [
         "Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were > the New Order draft of her Order Item",
         "Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were > the merge draft of her Order"
-      ]
+      ],
+      "testAt": "c57aef43d023293a8a9f7ccc49df5aa3ca8f1267",
+      "reason": "The Trash PR made this file import the Trash router, which this revision lacks, so the replay takes main's copy from before it."
     },
     {
       "fix": "bef99b28acaab9c3cc40889c4d6707413b8e5a96",
@@ -6199,7 +6302,13 @@
       "fixed": [
         "the steps are Ordered, Shipped and Owned, with no Paid or Unpaid badge and no Payment line without a Payment Date",
         "a Payment Date shows on its own beside the steps, with no Paid badge"
-      ]
+      ],
+      "testAt": "9ce7ab659994c52e8f8d74e58d7a22d05118e2cc",
+      "atHead": [
+        "the steps are Ordered, Shipped and Owned with their dates, and nothing says Paid or Unpaid",
+        "each filled field shows its value"
+      ],
+      "reason": "The Item page now edits each field in place, so this file names the rows and their triggers instead; the test this fix flips stays at the last revision that had it."
     },
     {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
@@ -6246,7 +6355,11 @@
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
       "bug": "A Collection Items fill accepted Paid, which only an Order holds now.",
       "test": "apps/server/src/routers/collection/fill.test.ts",
-      "fixed": ["a fill with a Paid fill, which only an Order takes answers 422 and changes no row"]
+      "fixed": [
+        "a fill with a Paid fill, which only an Order takes answers 422 and changes no row"
+      ],
+      "testAt": "2f891693334018192a5ef47163c9b1bae9534f1e",
+      "reason": "Tests that came to this file later make two writes meet on one row, and they time out on this fix's code, so the test file and harness stay at the fix."
     },
     {
       "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
@@ -6255,7 +6368,9 @@
       "fixed": [
         "a fill on the orders page > an Order fill of Paid names only the Orders in its toast, since Paid is the Order's alone",
         "a fill on the orders page > an Order fill of one Order names the Order, and its items only for a field that cascades"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
@@ -6263,7 +6378,9 @@
       "test": "apps/web/src/components/fill/saved-fill-menu.test.tsx",
       "fixed": [
         "an Orders fill of Paid starts checked, says nothing beside the checkbox, and sets only the Orders"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
@@ -6332,7 +6449,9 @@
       "test": "apps/web/src/components/orders-title-column.test.tsx",
       "fixed": [
         "a saved layout that hid the Title column still shows it, with its link, and the Columns picker never offers it"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "b6c008f36c257e05ad9267442e39b26d581b156d",
@@ -6341,7 +6460,9 @@
       "fixed": [
         "an item with no price opens with an empty Price and saves no price untouched",
         "clearing a price saves no price"
-      ]
+      ],
+      "testAt": "655d8ea2469a12dae99760483ee2f520f00e827f",
+      "reason": "An Edit Item save now sends only the changed fields, so HEAD's copy expects a body without the untouched price, which this fix still sent. The test file and harness stay at 655d8ea24, the build before that change."
     },
     {
       "fix": "cc0453ab8db418790101620f7d1e9ec12fa02f44",
@@ -6356,7 +6477,13 @@
       "fix": "f51aab6e846972036536bc39d0dce76b6ad8497e",
       "bug": "The Item page's Collection Item card read $0.00 for a Collection Item with no price, while the Collection cards read No price and the Edit Item sheet it opens starts blank.",
       "test": "apps/web/src/components/item/collection-item-card.test.tsx",
-      "fixed": ["a Collection Item with no price reads No price, and a priced one its amount"]
+      "fixed": ["a Collection Item with no price reads No price, and a priced one its amount"],
+      "testAt": "9ce7ab659994c52e8f8d74e58d7a22d05118e2cc",
+      "atHead": [
+        "each blank field keeps its row and offers a way in",
+        "each filled field shows its value"
+      ],
+      "reason": "The Item page now edits each field in place, so this file names the rows and their triggers instead; the test this fix flips stays at the last revision that had it."
     },
     {
       "fix": "fa10e40d5def71bd6a320895fd71be9e80e1b865",
@@ -6412,7 +6539,9 @@
       "fixed": [
         "Orders sorted by Release Date fall back to when they were made, whatever their precision",
         "an Order's items sorted by Release Date fall back to when they were added, whatever their precision"
-      ]
+      ],
+      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
     {
       "fix": "60ad5bba6129eb84c989cb2404a34cd4ac0dbfa0",
@@ -6488,7 +6617,9 @@
         "an Item Refresh that cleared the release on 1 items says to select a release again",
         "an Item Refresh that cleared the release on 2 items says to select a release again",
         "an Item Refresh over the picture quota that cleared a release choice says both"
-      ]
+      ],
+      "testAt": "953775dfdc34d049dd3d4488ffcd8dfbed41f0f0",
+      "reason": "The toast of an Item Refresh now carries a View item link that this fix's code never gives it, so HEAD's copy fails on both sides; the fix's own copy replays it."
     },
     {
       "fix": "32b8d85c5c4f5ff0b7e870e30dedcd9a2b5eaa93",
@@ -6540,7 +6671,9 @@
       "fix": "6786905087fcff5caa70e8c247a6f7676ae0042d",
       "bug": "A pick of an MFC Item page the collector had already saved answered the saved Item untouched, so a new title, a new release, a changed date or a new picture on the picked page never reached the Item.",
       "test": "apps/server/src/routers/owner-isolation.test.ts",
-      "fixed": ["Bob's pick of an MFC id they both hold refreshes only his own Item"]
+      "fixed": ["Bob's pick of an MFC id they both hold refreshes only his own Item"],
+      "testAt": "c57aef43d023293a8a9f7ccc49df5aa3ca8f1267",
+      "reason": "The Trash PR made this file import the Trash router, which this revision lacks, so the replay takes main's copy from before it."
     },
     {
       "fix": "2c9a0eebe36ae6316ae62255bd8c00352d6eacae",
@@ -6624,6 +6757,1232 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "545923a7ca806c2efb8a2164900330b18a5d6a64",
+      "bug": "Every money input opened with two decimals in a currency that has none, so a yen or won amount read 5,000.00, unlike the same amount everywhere else, and Backspace on 1,234 left 1.23.",
+      "test": "apps/web/src/components/whole-amounts.test.tsx",
+      "fixed": [
+        "a JPY cell opens on a whole amount and saves the whole amount typed",
+        "a KRW cell opens on a whole amount and saves the whole amount typed",
+        "a VND cell opens on a whole amount and saves the whole amount typed",
+        "a CLP cell opens on a whole amount and saves the whole amount typed",
+        "deleting the last digit of a JPY amount leaves the rest of its digits",
+        "deleting the last digit of a KRW amount leaves the rest of its digits",
+        "deleting the last digit of a VND amount leaves the rest of its digits",
+        "deleting the last digit of a CLP amount leaves the rest of its digits"
+      ]
+    },
+    {
+      "fix": "6a1fdc43c6f984ed285fbfd9764a1f3e14934d8a",
+      "bug": "A yen field hid the decimals typed or stored in it, so a second separator deleted digits, digits typed before a kept separator were dropped, and the separator outlived an amount set from outside.",
+      "test": "apps/web/src/components/whole-amounts.test.tsx",
+      "fixed": [
+        "a JPY amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a JPY amount",
+        "a decimal separator typed inside a JPY amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a JPY decimal separator",
+        "a JPY cell opens on a stored fraction, and keys it rejects leave it",
+        "a KRW amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a KRW amount",
+        "a decimal separator typed inside a KRW amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a KRW decimal separator",
+        "a KRW cell opens on a stored fraction, and keys it rejects leave it",
+        "a VND amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a VND amount",
+        "a decimal separator typed inside a VND amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a VND decimal separator",
+        "a VND cell opens on a stored fraction, and keys it rejects leave it",
+        "a CLP amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a CLP amount",
+        "a decimal separator typed inside a CLP amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a CLP decimal separator",
+        "a CLP cell opens on a stored fraction, and keys it rejects leave it",
+        "an amount set from outside replaces a typed yen separator",
+        "a fraction set to a whole amount from outside shows the whole amount",
+        "a separator typed in an empty yen field leaves nothing behind in another currency",
+        "a yen cell whose button rounds a stored fraction opens on the exact amount",
+        "a won fee left alone keeps its stored fraction when another fee is saved",
+        "Edit Item shows a stored yen fraction and saves it when no edit changes it",
+        "a yen price filter shows a stored fraction and applies it unchanged beside a typed whole amount"
+      ]
+    },
+    {
+      "fix": "14a723208745061d5810d47680a0b61775f97d08",
+      "bug": "The Edit Order sheet sent the whole form and compared it with the live Order, so a Shipping Date the server set while the sheet was open was cleared on the Order and its items by a title edit.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": [
+        "the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile"
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 loads the Order page's items by id, which this fix's code does not do, so the test file and harness stay at c2f740a97, the last commit before L2."
+    },
+    {
+      "fix": "14a723208745061d5810d47680a0b61775f97d08",
+      "bug": "The Edit Order sheet wrote the whole Order when nothing in it had changed.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": ["the edit-order sheet > closes and saves nothing when nothing changed"],
+      "testAt": "cb4c7bf4ddc338f0950ca8a9f8c2a4183cd7b4f9",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at cb4c7bf4d, the last commit before it."
+    },
+    {
+      "fix": "6c403ed5483c50efaf9fdf5e306823d100a356a3",
+      "bug": "A failed Notes save opened the editor again on its older text after a newer save, and leaving the editor saved the older text over the newer.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": ["a failed save does not bring its older text back over a newer save"]
+    },
+    {
+      "fix": "d95e175ca17395562b30c73b4df41c5d8d764030",
+      "bug": "Cmd+Enter in Notes saved the text, then the same key press clicked it and opened the editor again.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": [
+        "Cmd+Enter closes the editor and does not open it again",
+        "Cmd+Enter on unchanged text closes the editor and does not open it again"
+      ]
+    },
+    {
+      "fix": "938bad988a816ce2f3281b46b75691d6fc4f1700",
+      "bug": "An Orders table cell sent every field of its row, so an edit made while another save was on its way wrote the old values back over it.",
+      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
+      "fixed": [
+        "saves a shop edit with only the fields a user edits, cascading the shop to its items",
+        "saves a fee edit without cascading"
+      ]
+    },
+    {
+      "fix": "938bad988a816ce2f3281b46b75691d6fc4f1700",
+      "bug": "The Orders table's fees popover sent all five fees, changed or not, and its total kept the last saved fees after a later fee edit.",
+      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
+      "fixed": [
+        "sends only the fees changed since it opened, and its total follows a later fee edit"
+      ]
+    },
+    {
+      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
+      "bug": "Only the Order page queued its edits, so an Orders table edit, an Order Fill or a Dashboard board change could overtake an older edit, and a failed edit's rollback put its old Order back over a newer edit.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": [
+        "every Order edit, Paid change and Order Fill waits for the one before it, whichever page made it",
+        "a failed Order edit puts back only its own change when another page's edit follows it"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "The head no longer writes an unsaved edit into the cache this test reads.",
+      "head": [
+        {
+          "test": "apps/web/src/data/resources/order-queue.test.tsx",
+          "fixed": [
+            "every Order edit, Paid change and Order Fill waits for the one before it, whichever page made it"
+          ],
+          "reason": "The queue's own order is unchanged."
+        },
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds"
+          ],
+          "reason": "The table fails an edit while another page's edit follows it, and reads both pages."
+        }
+      ]
+    },
+    {
+      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
+      "bug": "The Orders table's Paid box showed its old value while its save waited, and a second click sent the first value again.",
+      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
+      "fixed": ["a Paid click shows at once while its save waits, and a second click undoes it"],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "The Paid box no longer keeps a copy of its own, so alone it shows only its row.",
+      "head": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": ["a Paid click shows everywhere at once, and a second click undoes it"],
+          "reason": "The box shows a waiting click through the Orders table and the Order's page."
+        }
+      ]
+    },
+    {
+      "fix": "746668e5cdd95a9b41c2ef1b1aa448fd7875acc5",
+      "bug": "An inline editor compared its text with the live value, so leaving it untouched after another save changed that value put the old value back.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "a title editor whose value changes under it > saves nothing when it is left untouched",
+        "a title editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Shop editor whose value changes under it > saves nothing when it is left untouched",
+        "a Shop editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a fee editor whose value changes under it > saves nothing when it is left untouched",
+        "a fee editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Count editor whose value changes under it > saves nothing when it is left untouched",
+        "a Count editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Notes editor whose value changes under it > saves nothing when it is left untouched",
+        "a Notes editor whose value changes under it > saves nothing when the text it opened on is typed back"
+      ]
+    },
+    {
+      "fix": "1651dc73aee2a957a3f4e44d049788114bd7fad6",
+      "bug": "A failed Notes draft that came back was saved by leaving the editor, over any Notes saved since, and Notes opened again while their save waited were lost when it failed.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": [
+        "a failed draft that came back is not saved by leaving it, only by a key that saves",
+        "notes opened again while their save waits are kept when that save fails"
+      ]
+    },
+    {
+      "fix": "5dbc04e6c09347ed28290cf4ef0f0093cde7be14",
+      "bug": "The fees popover opened on the saved fees, so setting a waiting fee back to its old amount sent nothing, and a second fee dropped the first from the Total.",
+      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
+      "fixed": [
+        "opens on the fees still waiting to save, and keeps each until its own save settles"
+      ],
+      "testAt": "cb4c7bf4ddc338f0950ca8a9f8c2a4183cd7b4f9",
+      "reason": "A later fix in this PR took the waiting amounts out of the popover and put them on the table's rows, so this test of the popover alone stays as that round left it.",
+      "head": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back"
+          ],
+          "reason": "The Orders table now hands the popover its waiting amounts, so the head runs the same edits through the table."
+        }
+      ]
+    },
+    {
+      "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+      "bug": "The Edit Order sheet opened on the cached Order without the edits still waiting, so setting one back in the sheet sent nothing and the unwanted edit was saved.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": [
+        "the Edit Order sheet opens on the edits still waiting to save, and can set them back"
+      ]
+    },
+    {
+      "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+      "bug": "The Orders table's Total left out an edit still waiting to save.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > an edit waiting its turn shows in the row at once, and a failed one before it leaves it there"
+      ],
+      "testAt": "cb4c7bf4ddc338f0950ca8a9f8c2a4183cd7b4f9",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at cb4c7bf4d, the last commit before it."
+    },
+    {
+      "fix": "6c8522aacdaeb68be58293391056ecee4eccca2b",
+      "bug": "The merge and New Order dialogs read their draft while an Order edit was still saving, so the new Order was made without that edit.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "a dialog that reads its draft from the server > waits for the edits already made: merge dialog",
+        "a dialog that reads its draft from the server > waits for the edits already made: move to a new order"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "An Order edit then also took the list it was made on, which the head's test no longer passes."
+    },
+    {
+      "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
+      "bug": "One request that never answered held every later Order edit in the tab until a reload.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": [
+        "an edit that never answers holds the next Order edit for 30 seconds, not for good",
+        "a read its refetch waits for that never answers holds the next Order edit for 30 seconds, not for good"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "At the head the queue waits for no Order edit's refetch, so a silent read no longer holds it.",
+      "head": [
+        {
+          "test": "apps/web/src/data/resources/order-queue.test.tsx",
+          "fixed": [
+            "an edit that never answers holds the next Order edit for 30 seconds, not for good",
+            "a read that never answers holds no Order edit"
+          ],
+          "reason": "The edit keeps its limit, and the read holds nothing."
+        }
+      ]
+    },
+    {
+      "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
+      "bug": "An API request had no time limit.",
+      "test": "apps/web/src/lib/treaty-client.test.ts",
+      "fixed": ["every request but an upload has a time limit"],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "The head limits reads and edits only, so a slow create does not look failed and get sent again.",
+      "atHead": [
+        "only a read or an edit has a time limit, since a create that seems to fail is sent again"
+      ]
+    },
+    {
+      "fix": "669f00e634b1461b2cdb75fb1adf6ae94908bd8e",
+      "bug": "The Orders table put the edit being saved only on a cached list with no filter or sort, so after a filter, sort or page change the Total and the Edit Order sheet held the old fee, and the fees popover's own copy of a saving fee hid a newer one from the fee's column.",
+      "test": "apps/web/src/components/orders-table-edit.test.tsx",
+      "fixed": [
+        "after a change of page, the Total and the Edit Order sheet still hold the fee being saved",
+        "after a change of filter, the Total and the Edit Order sheet still hold the fee being saved",
+        "after a change of sort, the Total and the Edit Order sheet still hold the fee being saved",
+        "the fees popover opens on a newer amount from the fee's own column",
+        "a fee that fails to save leaves the Total and the sheet once its save settles"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "This file is gone at the head, where one table of finishing orders covers it.",
+      "head": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "on the whole list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch succeeds",
+            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back"
+          ],
+          "reason": "The table opens a filtered list during a save and fails a save, and the popover and the sheet open on the fee being saved."
+        }
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A first read that started before a save and answered after it put the old value back on the page, and the fee's column opened on its own older edit instead of a newer one from another place. A failed refetch took the page away.",
+      "test": "apps/web/src/components/order-edits.test.tsx",
+      "fixed": [
+        "a list filtered while a fee saves shows the right fee before the new list answers, when the save fails",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit fails, the second fails and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit fails, the second fails and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit fails, the second is not made and the refetch fails",
+        "on the whole list and the Order's page, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the whole list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second fails and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second succeeds and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second fails and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch fails",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second fails and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds",
+        "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back",
+        "a Paid click shows everywhere at once, and a second click undoes it"
+      ],
+      "testAt": "e870503ec55caecb7a63af0c19ef09fad3b39cce",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e870503ec, the last commit before it."
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A failed refetch replaced the Order page with its error, dropping an open Notes draft.",
+      "test": "apps/web/src/components/orders/order-detail-error.test.tsx",
+      "fixed": [
+        "a refetch that cannot reach the server keeps the Order and an open Notes draft on screen",
+        "a refetch that is answered with a 500 keeps the Order and an open Notes draft on screen"
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A slow Move to New Order was reported as failed after 30 seconds though the server had done it, and a 401 waited without limit for a session check that never answered, which held every later Order edit.",
+      "test": "apps/web/src/lib/treaty-client.test.ts",
+      "fixed": [
+        "only a read or an edit has a time limit, since a create that seems to fail is sent again",
+        "a session check that never answers holds an API 401 for 30 seconds, and the next one checks again"
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A read that never answered held the next Order edit for 30 seconds.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": ["a read that never answers holds no Order edit"]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "The Enter that confirms Japanese text saved and closed an inline cell, and Escape dropped the text.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "Enter and Escape that belong to an input method > Enter with {\"isComposing\":true} leaves the text cell open and saves nothing",
+        "Enter and Escape that belong to an input method > Escape with {\"isComposing\":true} leaves the text cell open and saves nothing",
+        "Enter and Escape that belong to an input method > Enter with {\"keyCode\":229} leaves the text cell open and saves nothing",
+        "Enter and Escape that belong to an input method > Escape leaves the Notes editor open"
+      ]
+    },
+    {
+      "fix": "8b12141e96812cfd7e86b865c5e28a356ab15a65",
+      "bug": "After a date, release date, rating or fees popover was opened and closed, Tab from the control before the cell and Shift+Tab from the one after it bounced back until a reload.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "Tab and Shift+Tab walk past a date cell that was opened and closed",
+        "Tab and Shift+Tab walk past a release date cell that was opened and closed",
+        "Tab and Shift+Tab walk past a rating cell that was opened and closed",
+        "Tab and Shift+Tab walk past a fees cell that was opened and closed"
+      ]
+    },
+    {
+      "fix": "4cf086da21e239046dc9232c408feae92b7eb9b4",
+      "bug": "A fee saved while the filter changed went back to its old amount, in the table and in the Edit Order sheet, until the new list answered.",
+      "test": "apps/web/src/components/order-edits.test.tsx",
+      "fixed": [
+        "a list filtered while a fee saves shows the right fee before the new list answers, when the save succeeds"
+      ],
+      "testAt": "e870503ec55caecb7a63af0c19ef09fad3b39cce",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e870503ec, the last commit before it."
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "After a write, a load still running kept its older answer as fresh.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": [
+        "a write's refetch drops the answer of a load still running, unless its screen alone starts it"
+      ]
+    },
+    {
+      "fix": "098e4d8a8c35f8b632e343b87f5c1c31bdf7ff5f",
+      "bug": "A Collection Item edit had to send every field, so it wrote back values that another save had changed since the page read them.",
+      "test": "apps/server/src/routers/collection/edit.test.ts",
+      "fixed": [
+        "a Collection Item edit writes the fields it sends and no other > {\"count\":2}",
+        "a Collection Item edit writes the fields it sends and no other > {\"score\":\"9.5\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"price\":6200}",
+        "a Collection Item edit writes the fields it sends and no other > {\"shop\":\"Solaris\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"orderDate\":\"2026-02-01\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"paymentDate\":null}",
+        "a Collection Item edit writes the fields it sends and no other > {\"shippingDate\":\"2026-02-20\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"collectionDate\":\"2026-02-25\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"shippingMethod\":\"DHL\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"tags\":[\"Vocaloid\",\"Favorite\"]}",
+        "a Collection Item edit writes the fields it sends and no other > {\"notes\":\"\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"releaseId\":\"00000000-0000-0000-0000-000000000002\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"releaseId\":null}",
+        "a Collection Item edit writes the fields it sends and no other > {\"condition\":\"Pre-Owned\"}",
+        "a Collection Item edit writes the fields it sends and no other > {\"count\":3,\"notes\":\"Two for a friend\"}",
+        "a Collection Item edit writes the fields it sends and no other > a Count sent from a page that still shows the old Shop keeps the Shop its Order was given",
+        "a Collection Item edit writes the fields it sends and no other > two edits of one item at once keep both fields",
+        "the rules of a Collection Item edit hold for the fields it sends > {\"status\":\"Shipped\"} dates the item it moves",
+        "the rules of a Collection Item edit hold for the fields it sends > {\"status\":\"Owned\"} dates the item it moves",
+        "the rules of a Collection Item edit hold for the fields it sends > {\"status\":\"Shipped\",\"shippingDate\":\"2026-06-01\"} dates the item it moves",
+        "the rules of a Collection Item edit hold for the fields it sends > a status change alone keeps a date already set",
+        "the rules of a Collection Item edit hold for the fields it sends > an edit that sends no status leaves a blank date of an Owned item blank",
+        "the rules of a Collection Item edit hold for the fields it sends > a new release alone moves its Order's Release Date, and another field alone does not",
+        "the rules of a Collection Item edit hold for the fields it sends > Shipped outside an Order is refused and writes nothing",
+        "the rules of a Collection Item edit hold for the fields it sends > another Item's release is refused and writes nothing"
+      ]
+    },
+    {
+      "fix": "098e4d8a8c35f8b632e343b87f5c1c31bdf7ff5f",
+      "bug": "An item cell and the Edit Item sheet sent the whole Collection Item as the page last read it, so a Count edit after an Order's Shop edit put the old Shop back, and a failed edit put back every field.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "an item cell sends the field it edits and no other > on /collection, Shop",
+        "an item cell sends the field it edits and no other > on /collection, Price",
+        "an item cell sends the field it edits and no other > on /orders_/od-alpha, Count",
+        "an item cell sends the field it edits and no other > on /orders_/od-alpha, Price",
+        "the Edit Item sheet on /collection > sends what the collector changed, not what the page read again meanwhile",
+        "the Edit Item sheet on /collection > closes without a request when nothing changed, a tag added and removed included",
+        "the Edit Item sheet on /orders_/od-alpha > sends what the collector changed, not what the page read again meanwhile",
+        "the Edit Item sheet on /orders_/od-alpha > closes without a request when nothing changed, a tag added and removed included",
+        "the Edit Item sheet on /item_/1006 > sends what the collector changed, not what the page read again meanwhile",
+        "the Edit Item sheet on /item_/1006 > closes without a request when nothing changed, a tag added and removed included",
+        "an Order's Shop and then an item's Count, saved before the page refreshes, both stay",
+        "a failed item edit puts back its own field alone > on an Order's page, a title saved meanwhile stays before the refetch answers",
+        "a failed item edit puts back its own field alone > on an Order's page, the total keeps a price saved meanwhile before the refetch answers",
+        "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails",
+        "a failed item edit puts back its own field alone > in the Collection table, a Shop read since the edit stays when the refetch fails",
+        "a failed item edit puts back its own field alone > on an Order's page, a price read since the edit stays before the refetch answers"
+      ],
+      "testAt": "41acfc0e025d29969e1b10401e4608855d4813d1",
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at 41acfc0e0, the last commit before it."
+    },
+    {
+      "fix": "5b0e95e192bdf7e031eb42d2c3aea39577a3a321",
+      "bug": "A click on the star an item already has in the Edit Item sheet sent its score again, as 8 for a stored 8.0.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": ["a click on the star an item already has saves nothing"]
+    },
+    {
+      "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
+      "bug": "A refetch that failed replaced the Item page with its error, so an open editor and its draft were lost, and a refused Collection Item edit never said why.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a refetch that fails keeps the Item page and the open sheet's draft on screen",
+        "an item edit the server refuses says why"
+      ],
+      "testAt": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at the fix."
+    },
+    {
+      "fix": "b3d286f89ba67247804f5719a599025f4fc42c8b",
+      "bug": "A second Enter on a day while the date popover faded out cleared the date just picked.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "a second press on a day while a date cell fades out keeps the date just picked",
+        "a second press on a day while a release date cell fades out keeps the date just picked"
+      ]
+    },
+    {
+      "fix": "9c10e2cd08e9383f1d0dda26cea09240169b7a07",
+      "bug": "A press while the Score, fees or release month popover faded out still saved, even after Escape.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "a press while a rating cell fades out after Escape writes nothing",
+        "a press while a fees cell fades out after Escape writes nothing",
+        "a press while a release date cell fades out after Escape writes nothing"
+      ]
+    },
+    {
+      "fix": "5285e56ead8d1de0d578db71b6e449c446f48b4a",
+      "bug": "Tags whose save failed were gone when the collector opened the tag editor again.",
+      "test": "apps/web/src/components/cells/popover-tags-cell.test.tsx",
+      "fixed": [
+        "tags whose save failed > are in the editor when it opens again, and Done sends them again",
+        "tags whose save failed > do not come back once the collector removed them",
+        "tags whose save failed > are sent again by an editor opened while they were still saving"
+      ]
+    },
+    {
+      "fix": "838bd95a273baffecbe7c40d73259e41645101d7",
+      "bug": "A screen reader could not tell an Item's Collection Items apart, since their cards had no name.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "on the Item page > each of an Item's Collection Items is a group named by its place among them"
+      ],
+      "testAt": "838bd95a273baffecbe7c40d73259e41645101d7",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at the fix."
+    },
+    {
+      "fix": "dfdd96a38c1db0fae6fd4a0450de30a8ef78dea4",
+      "bug": "Enter or Escape in a Count or Price cell dropped focus to the page body.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "an inline count cell > gives focus back to the closed cell on Enter",
+        "an inline count cell > gives focus back to the closed cell on Escape",
+        "an inline currency cell > gives focus back to the closed cell on Enter",
+        "an inline currency cell > gives focus back to the closed cell on Escape"
+      ]
+    },
+    {
+      "fix": "fcf7f216eded236c3976dbe4d7e44725fc06d26b",
+      "bug": "On a phone, a tap that opened the tags of an untagged item focused the text field, so the keyboard opened too.",
+      "test": "apps/web/src/components/cells/popover-tags-cell.test.tsx",
+      "fixed": [
+        "a tap that opens the tags of an untagged item focuses the popover, so the phone's keyboard stays closed",
+        "a tap that opens the tags of a tagged item focuses the popover, so the phone's keyboard stays closed"
+      ]
+    },
+    {
+      "fix": "ceb2111e0d716ce98ea39f6a73df318a6d3f131d",
+      "bug": "A reload of the Add page lost the chosen destination and every typed Order field, so a commit whose answer was lost could be sent again as another Order, and a commit that answered after the user left the page left its rows there to be saved twice.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": [
+        "a reload keeps the destination, the Order's fields, the Wishlist and the Lists",
+        "a failed commit keeps the form through a reload",
+        "a new Order whose answer was lost to a reload is sent again as the same commit",
+        "a commit that answers after the user left takes its rows and form with it",
+        "arriving by a link goes where the link says, and keeps what was typed",
+        "a kept Order that is gone asks for another, and a kept List that is gone is dropped",
+        "a pick of an Item the draft kept makes no second row"
+      ],
+      "testAt": "688c41b33a5a3e402eebac6547d33569bda62bcc",
+      "reason": "939afc94a added tests to this file that this fix alone does not pass, so the test file stays at 688c41b33, which added this entry."
+    },
+    {
+      "fix": "939afc94a9a980e39052a163b5fc63b66d37af74",
+      "bug": "A user who left the Add page during a commit and came back before its answer kept the saved rows and form, so another Add click wrote a second Order. A new Order's title was lost to a reload while it was typed, and a commit answering under another account emptied that account's draft.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": [
+        "a page the user returns to during a commit waits for it, and its answer empties the page",
+        "a link opened during a commit keeps its own row and destination after the answer",
+        "a commit that answers under another account leaves that account's draft alone",
+        "a page the user returns to during a commit that fails can send it again",
+        "a title is kept while it is typed, and Escape brings back the one before"
+      ]
+    },
+    {
+      "fix": "19ddd43fa0c381a313b680553bc53de98943ca5d",
+      "bug": "Removing the Add page's last row within 5 seconds of a reload, before the extension answered, left the Order's typed fields in the tab, so they came back with the next Item added and were saved.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": [
+        "leaving after the last row is removed drops the form before the extension answers",
+        "a reload after the last row is removed drops the form before the extension answers"
+      ]
+    },
+    {
+      "fix": "93a1638891398e08ace35d43c17deba9f9a27fc0",
+      "bug": "A link to an Item that the kept Add page held unselected opened with it still unselected, so the next Order could be created without it.",
+      "test": "apps/web/src/components/add/add-wishlist.test.tsx",
+      "fixed": ["a link's Item is selected, even when the kept page holds it unselected"]
+    },
+    {
+      "fix": "dd0f0354f0fc985d604cd1965e12c5fa9e3f2df5",
+      "bug": "Remove from Wishlist in the Add page's success toast answered that it removed an Item that another tab had already taken off.",
+      "test": "apps/web/src/components/add/add-wishlist.test.tsx",
+      "fixed": [
+        "a Wishlist tile's Add to Order saves nothing itself, and after the save the toast takes the Item off",
+        "a Wishlist tile's Add to Collection saves nothing itself, and after the save the toast takes the Item off",
+        "of several saved Items, only those on the Wishlist come off it, and View list stays",
+        "a removal that fails for one Item says so, and counts the one that came off",
+        "an Item another tab already took off is never said to be removed now"
+      ]
+    },
+    {
+      "fix": "8abad9aa9de2c1510558c710d5fa2bb1258c2b96",
+      "bug": "Orders and Collection opened on a table that a phone must scroll sideways, and Settings showed that table as their view, though both pages have a card view.",
+      "test": "apps/web/src/components/opening-view.test.tsx",
+      "fixed": [
+        "Orders > opens on cards on a phone, and saves nothing by doing so",
+        "Orders > keeps its view when the window changes width, until it opens again",
+        "Orders > shows in Settings as the view it would open in, at any width",
+        "Collection > opens on cards on a phone, and saves nothing by doing so",
+        "Collection > keeps its view when the window changes width, until it opens again",
+        "Collection > shows in Settings as the view it would open in, at any width"
+      ]
+    },
+    {
+      "fix": "8abad9aa9de2c1510558c710d5fa2bb1258c2b96",
+      "bug": "The Release button in the Edit Order sheet wrote its date in full on one line, so on a phone it ran past the edge of the sheet.",
+      "test": "apps/web/src/components/cells/popover-release-date-cell.test.tsx",
+      "fixed": [
+        "the form field shows its day as the date fields beside it do, with the full date on hover",
+        "an Order Item's month-only release saves as its month, and a day picked over it saves as that day"
+      ]
+    },
+    {
+      "fix": "48468e801f2918b7339ab7759a10e1def3789ad2",
+      "bug": "Each default view row in Settings was replaced when the window crossed the phone width, so keyboard focus on it was lost.",
+      "test": "apps/web/src/components/opening-view.test.tsx",
+      "fixed": [
+        "Orders > keeps keyboard focus on its row in Settings when the window changes width",
+        "Collection > keeps keyboard focus on its row in Settings when the window changes width"
+      ]
+    },
+    {
+      "fix": "a3abc0d567f94f31fa0fd3f1f73e443f20b56c15",
+      "bug": "Cmd+K put settings and pages found by a hidden word above the results, and showed them while results loaded, so Enter on Rem opened Delete account. A search with no Latin letter or digit, such as レム, matched every page and opened the Dashboard.",
+      "test": "apps/web/src/components/command/app-command.test.tsx",
+      "fixed": [
+        "the groups come in one order",
+        "Enter on Rem opens the first result, not a page or setting it finds by another word",
+        "Enter on Light opens the first result, not a page or setting it finds by another word",
+        "Enter on Mon opens the first result, not a page or setting it finds by another word",
+        "Enter on Red opens the first result, not a page or setting it finds by another word",
+        "Enter on レム opens the first result, not a page or setting it finds by another word",
+        "Enter opens no setting while results load",
+        "a search with no letter or number finds no page"
+      ]
+    },
+    {
+      "fix": "a3abc0d567f94f31fa0fd3f1f73e443f20b56c15",
+      "bug": "The Item search read %, _ and \\ as wildcards, so 100% also found 1000, and scored one and two letter searches by similarity instead of listing the newest matches first.",
+      "test": "apps/server/src/routers/search/routes.test.ts",
+      "fixed": [
+        "each search route answers as before > Item search takes 100% as plain text",
+        "each search route answers as before > Item search takes MG_01 as plain text",
+        "each search route answers as before > Item search takes A\\B as plain text",
+        "each search route answers as before > Item search for one or two letters lists the newest matches first"
+      ]
+    },
+    {
+      "fix": "1dfbee0a21d1573f70e88b5981e8f3252767a1dd",
+      "bug": "Offline, Cmd+K said No results found for an Item that exists, because a read that waits for the network is neither loading nor failed.",
+      "test": "apps/web/src/components/command/app-command.test.tsx",
+      "fixed": ["a search made offline says it could not run, and runs once back online"]
+    },
+    {
+      "fix": "d4314df114ec4b621536e6f3462daceb65115327",
+      "bug": "The Dashboard's Overview board left out an Ordered or Shipped Order with no date near today, and its one cut of 75 kept the oldest dates, so Owned Orders pushed active ones off.",
+      "test": "apps/server/src/routers/dashboard/board.test.ts",
+      "fixed": [
+        "the Overview board > shows an active Order with no dates or with dates outside the window, and an Owned Order only inside it",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
+      ],
+      "testAt": "d4314df114ec4b621536e6f3462daceb65115327",
+      "reason": "At this fix the Orders page still read GET /orders in pages; HEAD's copy counts its Orders through GET /orders/ids. Its first test is renamed at HEAD, where the board shows only the Orders that need attention now.",
+      "atHead": [
+        "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
+      ]
+    },
+    {
+      "fix": "b5b77f5056b9c0751b06d76e333d818c830d2cf7",
+      "bug": "Arrow and Page keys in a date picker moved no focus, so a keyboard user could pick only the first focusable day of each month.",
+      "test": "apps/web/src/components/ui/calendar.test.tsx",
+      "fixed": [
+        "a form's date picker picks a day in the next year with the keyboard",
+        "a table's date cell picks a day in the next year with the keyboard",
+        "a release date cell picks a day in the next year with the keyboard"
+      ]
+    },
+    {
+      "fix": "3cbc88b0b9d46844482c860373a414824f6554d1",
+      "bug": "Every date picker's year list ended at the current year, so a day in a later year could not be picked and a later saved date opened on this December.",
+      "test": "apps/web/src/components/ui/calendar.test.tsx",
+      "fixed": [
+        "a form's date picker picks a day in a later year from the year list",
+        "a table's date cell picks a day in a later year from the year list",
+        "a release date cell picks a day in a later year from the year list",
+        "a form's date picker steps from December into the next year",
+        "a table's date cell steps from December into the next year",
+        "a release date cell steps from December into the next year",
+        "a form's date picker opens a saved date outside the list on its own month",
+        "a table's date cell opens a saved date outside the list on its own month",
+        "a release date cell opens a saved date outside the list on its own month",
+        "clearing a saved date past the list leaves its month in view"
+      ]
+    },
+    {
+      "fix": "44edd853427d4cd8415435474c9e9c2d43a485c7",
+      "bug": "An Order Item write that failed put its Order back as it was before the write, so a fee saved meanwhile went back to its old amount until the refetch. A list read that began before an edit saved also put the old Order back in its row.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > a list read that began before an edit saved leaves the saved edit in its row",
+        "a removal of an Order Item that fails > keeps a fee saved meanwhile, before the Order is read again"
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
+    },
+    {
+      "fix": "c1ba9edbae547c5c4bf05fc59f1e322dcba6b320",
+      "bug": "Select all took the old filter's Orders while a new filter's ids loaded, and an Order deleted elsewhere stayed selected, so a write of the selection failed.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "the selection on the Orders page holds only Orders the collector chose and still has > Select all waits for the ids of a new search, and takes only those",
+        "the selection on the Orders page holds only Orders the collector chose and still has > an Order that was deleted elsewhere leaves the selection once the whole list is read"
+      ]
+    },
+    {
+      "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
+      "bug": "Two edits of one item's price that both failed left the first refused price on the item, and the Order's total followed it.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "a price edit of an Order Item while another write of it saves > both fail in order: the saved price is back",
+        "a price edit of an Order Item while another write of it saves > both fail after the list was read between them: the total is the server's",
+        "a price edit of an Order Item while another write of it saves > both fail after only the items were read between them: the total follows the price"
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
+    },
+    {
+      "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
+      "bug": "The action bar called a selected Order filtered out when it matched but fell past the most Orders a list holds.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "the selection footer keeps counting rows a search hides > on the Orders page, but calls no Order filtered out when the list holds only some matches"
+      ]
+    },
+    {
+      "fix": "c17776baa15666d88a88f4487ce739e53dcced42",
+      "bug": "A failed Order Item removal or price edit changed back a total and a count that a read had replaced since, and a failed delete put back an Order that another delete had removed.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > two deletes that fail put both Orders back where they were",
+        "an Order write on the orders page > a delete that fails leaves out an Order that another delete removed meanwhile",
+        "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a removal of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
+        "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2. Order deletes now wait in ORDER_EDITS, so at HEAD a merge is the write that takes Orders while a delete fails.",
+      "atHead": [
+        "an Order write on the orders page > two deletes that fail put both Orders back where they were",
+        "an Order write on the orders page > a delete that fails leaves out the Orders a merge took meanwhile",
+        "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a removal of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
+        "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
+      ]
+    },
+    {
+      "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
+      "bug": "A reload of a list lost the scroll place, because the router restores it once, while the list still loads and the page is too short.",
+      "test": "apps/web/src/hooks/use-kept-view.test.tsx",
+      "fixed": [
+        "a list that is still short when its page opens comes back to its place as it grows"
+      ],
+      "testAt": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
+      "reason": "The list now goes to its place itself, so the page's own restore this case drove is gone, and its harness stays at the fix.",
+      "head": [
+        {
+          "test": "apps/web/src/hooks/use-window-rows.test.tsx",
+          "fixed": ["Back to a list whose rows load again comes back to the same row"],
+          "reason": "The list puts the window at its place in place of the page as it grows."
+        }
+      ]
+    },
+    {
+      "fix": "93f8e5220ac81a0af4ece51827b1da3965fbaadd",
+      "bug": "On a phone the action bar covered the last Orders and no scroll brought them out.",
+      "test": "apps/web/src/components/ui/action-bar.test.tsx",
+      "fixed": [
+        "an open bar leaves room to scroll the end of the page above it, and takes it back out of sight"
+      ]
+    },
+    {
+      "fix": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",
+      "bug": "A reload from a place that already fit the loading skeleton landed far off, and an early input did not keep the page still, because the list measured its first rows while the window stood elsewhere.",
+      "test": "apps/web/src/hooks/use-window-rows.test.tsx",
+      "fixed": [
+        "a list reloaded at 350 px measures its first row at its place and shows the same row",
+        "a list reloaded at 5000 px measures its first row at its place and shows the same row",
+        "a list reloaded at 40000 px measures its first row at its place and shows the same row",
+        "the router's own scroll to the old pixel does not move a list that shows already",
+        "Back to a list whose rows load again comes back to the same row",
+        "a wheel while the list loads keeps the collector's own place",
+        "a touchstart while the list loads keeps the collector's own place",
+        "a pointerdown while the list loads keeps the collector's own place",
+        "a keydown while the list loads keeps the collector's own place"
+      ],
+      "testAt": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",
+      "reason": "A later test of a hidden list flips at this fix too: before it, a list learned where it starts only at its first resize, so that test's resize mounts more rows. The test file and harness stay at the fix."
+    },
+    {
+      "fix": "7856bbbcaad351d0750293a30e69d5b9da509acd",
+      "bug": "On an Order's page, Select all took the items while the table still showed skeletons.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "Select all waits for the rows it would take > on an Order's own page, while the Order loads after its items"
+      ]
+    },
+    {
+      "fix": "4899fb8cd64e61331fdd16cd8ab5fe6191a9eaf3",
+      "bug": "On Collection, Select all took the old search's items while a new search's ids loaded, and an item deleted elsewhere stayed selected there and on its Order's page.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "Select all waits for the rows it would take > on the Collection page, while a search loads",
+        "a selected row that another tab deleted leaves the selection > on the Collection page",
+        "a selected row that another tab deleted leaves the selection > on an Order's own page"
+      ]
+    },
+    {
+      "fix": "3d905fb5703187a1e3b13f701d5ac9500a6d98f6",
+      "bug": "A reload of a masonry gallery showed other tiles, up to thousands of pixels off, because it placed its first tiles while the window stood at the page's top.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "a masonry gallery reloaded at 700 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 1500 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 5000 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 40000 px shows the same tile at the window's top"
+      ]
+    },
+    {
+      "fix": "5c143512ecc00551717a558c5e146806d1d9c3f0",
+      "bug": "In Safari, a reload whose stylesheet came after the gallery showed another tile, because the gallery gave up its place when its width changed.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "a masonry gallery that shows before its stylesheet applies comes back to the same tile after"
+      ]
+    },
+    {
+      "fix": "0dd7fe21af86713dd958f6154fefe9580a50447a",
+      "bug": "A search, a sort or a page opened while an item edit saved read the old item, and the page showed its old value until the save answered.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a price edit that saves after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that saves after the old price was read again > shows in cards of a search",
+        "a price edit that saves after the old price was read again > shows in the gallery of a search",
+        "a price edit that saves after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that saves after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that saves after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that saves after the old price was read again > shows on the Item's page, opened while it saves",
+        "a price edit that fails after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that fails after the old price was read again > shows in cards of a search",
+        "a price edit that fails after the old price was read again > shows in the gallery of a search",
+        "a price edit that fails after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that fails after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that fails after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that fails after the old price was read again > shows on the Item's page, opened while it saves"
+      ]
+    },
+    {
+      "fix": "5a805a44f7616b41c592714175a4c95d50c16b8e",
+      "bug": "After a reload, a masonry gallery scrolled straight to the page's top moved the page back down by up to 59 px as its columns lined up.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "after a reload at 500 px, a scroll to the page's top ends there",
+        "after a reload at 650 px, a scroll to the page's top ends there",
+        "after a reload at 800 px, a scroll to the page's top ends there",
+        "after a reload at 900 px, a scroll to the page's top ends there",
+        "after a reload at 1000 px, a scroll to the page's top ends there"
+      ]
+    },
+    {
+      "fix": "a15571307c9f8fe2c55876683172b5b3dee7e57d",
+      "bug": "An Order's total skipped a price that was still saving on the Collection page, so an edit made on the Order after it showed a total too low until the next read.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a failed item edit puts back its own field alone > on an Order's page, a saved price counts in full in a total that never held a price waiting on Collection",
+        "a failed item edit puts back its own field alone > on an Order's page, a failed price counts in full in a total that never held a price waiting on Collection"
+      ]
+    },
+    {
+      "fix": "726a5bc0d517a66a39b352b06da7bd5b7fcbb9c2",
+      "bug": "In WebKit, a row that loaded while the Lists or Settings page's stylesheet did had no height, so a reload at the end of a list showed rows about 22 too high.",
+      "test": "apps/web/src/app-stylesheet.test.ts",
+      "fixed": ["no page of the signed-in app brings a stylesheet of its own"]
+    },
+    {
+      "fix": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
+      "bug": "Removing an Order Item whose price was still saving on the Collection page took the new price out of the Order's total, which only counted the old one, so the total went below zero.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both saved",
+        "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
+      ],
+      "testAt": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
+      "reason": "Undo retired the question this test answers before a removal, so the test file and harness stay at the fix."
+    },
+    {
+      "fix": "070124f48b3a50e0f9b775e469caeec8856f2aa3",
+      "bug": "After a reload, a masonry gallery moved every tile up to 670 px down at once when a wheel brought its top back into view.",
+      "test": "apps/web/src/lib/masonry.test.ts",
+      "fixed": [
+        "a masonry gallery > opened again at 700 px, has its columns meet halfway as its top comes back into view",
+        "a masonry gallery > opened again at 1000 px, has its columns meet halfway as its top comes back into view",
+        "a masonry gallery > opened again at 1500 px, has its columns meet halfway as its top comes back into view"
+      ]
+    },
+    {
+      "fix": "1394e2882cc3926581a45d37b44a5a2d7164b129",
+      "bug": "An Order Merge, a split, a move, an Add commit and a shop rename named their records again after locking them, so a record an Undo brought back in between was moved, deleted or renamed though the request never locked it.",
+      "test": "apps/server/src/routers/trash/locks.test.ts",
+      "fixed": [
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Order Merge answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a split answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a move answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Add Page commit answers 404 and writes nothing",
+        "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a shop rename leaves an Order that came back after it looked"
+      ],
+      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
+      "reason": "A delete answers its record's title since one-click deletes, and this fix is older, so the test file and harness stay at 9a5ae4b3a, the last commit before that."
+    },
+    {
+      "fix": "b8b03d1a50d89ca08fa3a97cf7f2ecfef638cbfe",
+      "bug": "An Item Refresh took an Order it had looked up as locked, so when a delete and its Undo ran before the item lock, the refresh held the item without its Order and deadlocked with a fill of that Order.",
+      "test": "apps/server/src/routers/trash/locks.test.ts",
+      "fixed": [
+        "an Undo and another write at once both finish > an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back"
+      ],
+      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
+      "reason": "A delete answers its record's title since one-click deletes, and this fix is older, so the test file and harness stay at 9a5ae4b3a, the last commit before that."
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "The undo keys did nothing on a Russian, Greek or Hebrew keyboard, where the Z key types another letter, while the toast offered them.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "the Z key undoes on a Russian keyboard, where it types я",
+        "the Z key undoes on a Greek keyboard, where it types ζ",
+        "the Z key undoes on a Hebrew keyboard, where it types ז"
+      ]
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "A second press while a delete ran sent another delete, from the Item page, a List's menu, the List page and an Order Item's row.",
+      "test": "apps/web/src/components/one-click-deletes.test.tsx",
+      "fixed": [
+        "a second press of the Item page's delete never reaches the Collection Item that moved up",
+        "a List's menu cannot delete it twice",
+        "the List page's delete stays off until the page has been left",
+        "an Order Item the action bar is removing cannot be removed from its row too"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "The Orders page removed selected items a second time while their Orders were being deleted.",
+      "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
+      "fixed": [
+        "the Orders page > keeps items from being removed while their Orders are being deleted"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
+      "bug": "Undoing a removal of Ordered and Owned Order Items together said some were in Trash when all were back, a partial Undo named no record and could say an item was back in an Order it never rejoined, two presses with no gap sent two deletes, and the undo keys did nothing on a closed dropdown.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "Delete order items that took {\"count\":3,\"trashed\":2,\"title\":null} says [\"Removed from order\",\"2 in Trash, 1 still in Collection\"], and once undone [\"Back in order\",\"3 items\"]",
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo never says an item is back in its order when it stayed in another",
+        "an Undo that left many rows never says they are in Trash, which hides some",
+        "two presses of Delete Miku with no gap between them send one delete",
+        "two presses of Remove member with no gap between them send one delete",
+        "two presses of Delete order items with no gap between them send one delete",
+        "the keys undo while focus rests on a closed dropdown"
+      ],
+      "testAt": "8efb9da373f9df12a928ae5bfd4ff6116bd9e3d9",
+      "reason": "Keep the words of that fix, because a partial Undo of several records now counts what came back instead of what was deleted."
+    },
+    {
+      "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
+      "bug": "A double press of Delete Orders with no gap sent two deletes, and the second said it failed.",
+      "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
+      "fixed": ["the Orders page > deletes Orders once for two presses with no gap between them"],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "c97221b6845c55a1e9844025821276dc588a8446",
+      "bug": "The undo keys did nothing while focus was inside an expanded Order row, which kept every key from the rest of the app, and Escape there could not clear the selection.",
+      "test": "apps/web/src/components/expanded-row-keys.test.tsx",
+      "fixed": [
+        "Cmd+Z undoes from a checkbox inside an expanded row",
+        "Cmd+Z undoes from a closed Status dropdown inside an expanded row",
+        "Escape in an open menu inside an expanded row closes it first, and only then the selection"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "Undoing a delete of several records said the delete's own count after one of them was deleted forever or had come back before, and an account change left the next account's Undos waiting behind one that would never answer, with Restoring… on screen.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo of two Lists counts only what came back once one was deleted forever",
+        "an Undo of three Order Items counts only what came back once one was deleted forever",
+        "a second Undo of what stayed counts only what that one brought back",
+        "an Undo of items that all stayed in other orders never says one came back",
+        "an account change before Restoring… shows keeps it from showing later",
+        "a delete and its Undo still waiting for the network hold up nothing of the next account's"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A write answered after its account went away still showed its toast, ran its screen's callback and put the old account's rows back in the cache, and a delete sent from a List's menu and then from its page went out twice.",
+      "test": "apps/web/src/data/account-change.test.tsx",
+      "fixed": [
+        "a write that saved after its account went away says and changes nothing",
+        "a write that failed after its account went away says and changes nothing",
+        "a delete sent from two places goes out once, and each place then does its own part"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "testAt": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "A dialog stayed open for the next account, and a delete waiting for the network went out as that account.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "a dialog one account opened is gone once another account signs in",
+        "a delete still waiting for the network is dropped once the tab hears of another account"
+      ],
+      "reason": "The head's test renders SessionWatch beside the router, which this revision has inside AuthRouterProvider, so the test stays at 73fa6ec1e, the last revision before that change that holds both names."
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A late answer to a delete on an Order's or a List's page pulled the collector back from the page they had opened since.",
+      "test": "apps/web/src/components/late-delete-answer.test.tsx",
+      "fixed": [
+        "a late answer to a delete on its Order's page leaves the collector where they went",
+        "a late answer to a delete on its List's page leaves the collector where they went"
+      ]
+    },
+    {
+      "fix": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "Empty Trash or Delete forever confirmed offline waited for the network with no notice, and went out once it was back.",
+      "test": "apps/web/src/components/trash/trash-page.test.tsx",
+      "fixed": [
+        "Empty Trash fails at once offline, and never goes out later",
+        "Delete Miku forever fails at once offline, and never goes out later"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "testAt": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "Empty Trash or Delete forever confirmed offline went out as the account that had signed in elsewhere, because the network was back before the tab read the session.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "Empty Trash confirmed offline never goes out as the account that signed in elsewhere",
+        "Delete forever confirmed offline never goes out as the account that signed in elsewhere"
+      ],
+      "reason": "The head's test renders SessionWatch beside the router, which this revision has inside AuthRouterProvider, so the test stays at the fix."
+    },
+    {
+      "fix": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "The Not fully restored notice stayed after a retry had brought the rest back.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": ["the notice of a partial Undo stays until a retry brings the rest back"]
+    },
+    {
+      "fix": "11de1349c59523d0e7c80ed1cbe3be042aec97bc",
+      "bug": "The Not fully restored notice, and the toast of any other write, stayed on screen for the account that signed in next.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "the notice of an Undo that left a record in Trash is gone once another account signs in",
+        "the notice of an Undo that brought a record back changed is gone once another account signs in",
+        "the notice of a partial Undo is gone once its account signs out elsewhere",
+        "the toast of any other write is gone once another account signs in"
+      ]
+    },
+    {
+      "fix": "11de1349c59523d0e7c80ed1cbe3be042aec97bc",
+      "bug": "An account's toasts stayed on the login page after it signed out or was deleted.",
+      "test": "apps/web/src/components/auth/auth-router-provider.test.tsx",
+      "fixed": [
+        "signing out closes the account's toasts and still says it worked",
+        "deleting an account closes the account's toasts and still says it worked"
+      ]
+    },
+    {
+      "fix": "b430b0f84a45570b468f213c0a11501db6654a68",
+      "bug": "Rows could be moved while the page still showed another sort or filter's rows, so a move left out selected rows the old filter hid.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "the Orders page > has no handle and no menu move while it still shows the sort before Manual",
+        "the Collection page > has no handle and no menu move while it still shows the sort before Manual",
+        "an Order's own page > has no handle and no menu move while it still shows the sort before Manual"
+      ]
+    },
+    {
+      "fix": "70b753ed3900b350fa79d9ec686aaddd2a12cd2c",
+      "bug": "A saved move counted as the newest read of the list, so a selected row that only a later read had found left the selection.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": ["a saved move does not pass for a newer read of the list"]
+    },
+    {
+      "fix": "5b54a78a32e54881754af3344dd626d795e3e04c",
+      "bug": "An item moved to the Order it was already in lost its place there and jumped to the top.",
+      "test": "apps/server/src/routers/orders/move.test.ts",
+      "fixed": [
+        "where a row lands once the lists are arranged > an item moved to the Order it is in keeps its place, also beside one that joins"
+      ],
+      "testAt": "5b54a78a32e54881754af3344dd626d795e3e04c",
+      "reason": "The test file now reads the board's own order from a module this fix does not have, so its harness stays at the fix."
+    },
+    {
+      "fix": "10bc3d61bb89320aae9fbb7c4195d6b670e81b8d",
+      "bug": "A shop rename also wrote rows that took the old shop after it had locked its rows, so it and a move at once deadlocked and one of them answered 500.",
+      "test": "apps/server/src/routers/orders/shop-rename.test.ts",
+      "fixed": [
+        "an Order that takes the old shop while a rename runs keeps it, and a move of it at once finishes",
+        "a Collection Item that takes the old shop while a rename runs keeps it, and a move of it at once finishes"
+      ]
+    },
+    {
+      "fix": "a43a2c00c04d59098a7526030c8832d289f3661b",
+      "bug": "A list first read while a move was saving kept the order from before the move.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "a search first read while a move saves shows the move, and the one that waits behind it",
+        "an Order first expanded while a move of its items saves shows the move"
+      ]
+    },
+    {
+      "fix": "308cee2e72f69630ad7f48e22deda61176d3fd33",
+      "bug": "the board kept its own copy of each card and its own queue for each of its status, dates and Paid, so a card with two date changes waiting, then dropped on Shipped, saved the drop before the second date",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a card's changes save in the order they were made > two dates change, then the card is dropped on Shipped",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved again during its status write shows in the server's column once the write settles",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a read that lands while a card is in hand moves no card under it until it is let go",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column with its new date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card moved again after a month round trip ends in the column it was moved to last",
+        "an Overdue Order's card > says Overdue, and loses it once dropped on Shipped, before the save answers",
+        "a read of the board By date > a card dropped in its own column returns to its place and sends nothing"
+      ],
+      "testAt": "5d4b96f58fce28e38e44ff9c38e79ba7cb109254",
+      "reason": "The board has no By date and Manual to switch between any more, and a drop in a card's own column saves its place, so the harness stays at the last board that had the switch.",
+      "atHead": [
+        "a card's changes save in the order they were made > two dates change, then the card is dropped on Shipped",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved again during its status write shows in the server's column once the write settles",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a read that lands while a card is in hand moves no card under it until it is let go",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column with its new date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card moved again after a month round trip ends in the column it was moved to last",
+        "an Overdue Order's card > says Overdue, and loses it once dropped on Shipped, before the save answers",
+        "a dropped card > in its own column keeps its new place, sends one move beside the card above, and a failed one returns it"
+      ]
+    },
+    {
+      "fix": "b003456458b110c6ca614156e9c10e9a6d1e7347",
+      "bug": "a keyboard drop in another column, or Escape after it, loses the focus: the card returns to its old column for a moment once its write saved, and the held view ends a render late",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the keyboard dropped in another column keeps the focus while it saves and once it saved, by date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card held over another column keeps the focus when Escape sends it back, by date",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the keyboard dropped in another column keeps the focus while it saves and once it saved, by manual",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card held over another column keeps the focus when Escape sends it back, by manual"
+      ],
+      "testAt": "5d4b96f58fce28e38e44ff9c38e79ba7cb109254",
+      "reason": "The board has no By date and Manual to switch between any more, so each of these is one test now, and the harness stays at the last board that had the switch.",
+      "atHead": [
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card the keyboard dropped in another column keeps the focus while it saves and once it saved",
+        "a dashboard kanban card keeps the user's change while its write is in flight > a card held over another column keeps the focus when Escape sends it back"
+      ]
+    },
+    {
+      "fix": "dc7fda91f76815ef91cc10c9aa71c3581c6fcd82",
+      "bug": "a finger that rested on Paid or a date for over a quarter second lifted the card, so Paid did not change and the date picker stayed shut",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a finger that rests on a card > lifts it by its title, and leaves it on Paid and on a date"
+      ]
+    },
+    {
+      "fix": "9f995efedf898e6d2fefd96bafbacd1865b6b84c",
+      "bug": "The Dashboard's Overview board showed every Ordered Order, up to 75 a column, so releases a year away crowded out the ones due now.",
+      "test": "apps/server/src/routers/dashboard/board.test.ts",
+      "fixed": [
+        "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
+        "the Overview board > counts the Ordered Orders it leaves out when it shows none",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "in Manual, the Overview board cuts each column by hand order and says how many it leaves out",
+        "in Manual, the Monthly board cuts each column by hand order and says how many it leaves out",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
+      ],
+      "testAt": "9f995efedf898e6d2fefd96bafbacd1865b6b84c",
+      "reason": "The board keeps its own order now, in a column this fix does not have, so the harness stays at the fix.",
+      "atHead": [
+        "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
+        "the Overview board > counts the Ordered Orders it leaves out when it shows none",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "the Overview board cuts a column with a card moved into it by hand and counts what it leaves out",
+        "the Monthly board cuts a column with a card moved into it by hand and counts what it leaves out",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
+      ]
+    },
+    {
+      "fix": "71d4cd8b30dde9565ebad79e6dccee9c43a9ee10",
+      "bug": "A card dropped in its own column of the Dashboard board went back and saved nothing while the board ran By date, though it showed a drag handle.",
+      "test": "apps/server/src/routers/orders/board-move.test.ts",
+      "fixed": [
+        "a column runs by date, and a drop in it moves that card alone",
+        "a new Order and an edited date take their own place around a card moved by hand",
+        "a card dragged back where its date has it follows its date again",
+        "a status that is put back puts a moved card back where it was dropped",
+        "a card fits between any two, though they share a day and the moment they were added",
+        "a card keeps a place at the top, at the end and among undated cards",
+        "a drop in another column saves the status, its date, its items' status and the place",
+        "another edit puts a moved card where its column's date has it, or leaves it when that did not change",
+        "a date of another column puts a moved card where its column's date has it, or leaves it when that did not change",
+        "a drop beside a card of another column is refused, and neither its status nor its place is saved",
+        "a drop in its own column beside a card of another is refused, and neither its status nor its place is saved"
+      ]
+    },
+    {
+      "fix": "a77b4810ac3d75e80ebfef33ca552986598ce132",
+      "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
+      "test": "apps/server/src/routers/orders/move.test.ts",
+      "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
     }
   ],
   "lint": [

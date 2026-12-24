@@ -56,7 +56,6 @@ export function OrdersQuickFilters(): React.ReactElement {
             releaseDateEnd: undefined,
           }),
           ...(nextOverdue !== overdue && { overdue: nextOverdue ? true : undefined }),
-          offset: 0,
         });
       }}
     />

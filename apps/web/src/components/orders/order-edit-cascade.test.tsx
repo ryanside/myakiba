@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { parseJson } from "@myakiba/utils/parse-json";
 
@@ -69,7 +69,7 @@ async function fromDashboard(): Promise<readonly string[] | string> {
 async function fromOrdersTable(): Promise<CascadeOptions | undefined> {
   const edits: CascadeOptions[] = [];
   const columns = createOrdersColumns({
-    onEditOrder: async (_values: EditedOrder, cascadeOptions: CascadeOptions) => {
+    onEditOrder: async (_values, cascadeOptions) => {
       edits.push(cascadeOptions);
       return Result.ok();
     },

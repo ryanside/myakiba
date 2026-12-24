@@ -14,6 +14,7 @@ import {
   list,
   listMember,
   order,
+  trash,
   wishlistItem,
 } from "@myakiba/db/schema/figure";
 
@@ -48,7 +49,9 @@ const { default: wishlistRouter } = await import("./wishlist/index");
 const { default: listsRouter } = await import("./lists/index");
 const { default: collectionRouter } = await import("./collection/index");
 const { default: ordersRouter } = await import("./orders/index");
+const { default: trashRouter } = await import("./trash/index");
 const { default: analyticsRouter } = await import("./analytics/index");
+const { default: calendarRouter } = await import("./calendar/index");
 const app = new Elysia({ prefix: "/api" })
   .use(itemRouter)
   .use(mfcItemsRouter)
@@ -58,7 +61,9 @@ const app = new Elysia({ prefix: "/api" })
   .use(listsRouter)
   .use(collectionRouter)
   .use(ordersRouter)
-  .use(analyticsRouter);
+  .use(trashRouter)
+  .use(analyticsRouter)
+  .use(calendarRouter);
 
 const ALICE = "user-alice";
 const BOB = "user-bob";
@@ -220,6 +225,11 @@ async function aliceHolds() {
     }),
   ).toMatchObject({ status: 200 });
   expect(await call(ALICE, "PUT", `/wishlist/${itemId}`)).toMatchObject({ status: 200 });
+  await db.insert(list).values({ id: "list-deleted", userId: ALICE, title: "Alice's old shelf" });
+  expect(await call(ALICE, "DELETE", "/lists", { listIds: ["list-deleted"] })).toMatchObject({
+    status: 200,
+  });
+  const [deleted] = await db.select().from(trash).where(eq(trash.userId, ALICE));
   const collected = await onlyCollectionItemOf(ALICE);
   const [member] = await db
     .select({ id: listMember.id })
@@ -230,6 +240,7 @@ async function aliceHolds() {
     .from(wishlistItem)
     .where(eq(wishlistItem.userId, ALICE));
   if (!member || !wished) throw new Error("Alice's List Member or Wishlist Item was not saved");
+  if (!deleted) throw new Error("Alice's deleted List is not in Trash");
   return {
     itemId,
     releaseId: release.id,
@@ -239,6 +250,8 @@ async function aliceHolds() {
     orderId: "order-alice",
     memberId: member.id,
     wishlistItemId: wished.id,
+    batchId: deleted.batchId,
+    trashId: deleted.id,
   };
 }
 
@@ -290,11 +303,12 @@ async function aliceSees(held: Held) {
     .orderBy(asc(listMember.id));
   const lists = await db.select().from(list).where(eq(list.userId, ALICE));
   const wished = await db.select().from(wishlistItem).where(eq(wishlistItem.userId, ALICE));
+  const deleted = await db.select().from(trash).where(eq(trash.userId, ALICE));
   return {
     itemPage: await call(ALICE, "GET", `/item/${MFC_ID}`),
     search: await call(ALICE, "GET", `/search/items?query=${MFC_ID}`),
     members: await call(ALICE, "GET", `/lists/${held.listId}/members`),
-    rows: { itemRow, links, entries, releases, collected, orders, members, lists, wished },
+    rows: { itemRow, links, entries, releases, collected, orders, members, lists, wished, deleted },
   };
 }
 
@@ -308,14 +322,48 @@ beforeEach(async () => {
 });
 
 const NOT_IN_DATABASE = { status: 404, body: "Some items are no longer in the item database" };
+const NO_COLLECTION_ITEMS = {
+  ids: [],
+  head: [],
+  totalCount: 0,
+  totalValue: 0,
+  paidItemCount: 0,
+  totalItemsThisMonth: 0,
+};
 const COLLECTION_ITEM_NOT_FOUND = { status: 404, body: "Collection item not found" };
 const LIST_NOT_FOUND = { status: 404, body: "List not found" };
 const ORDER_NOT_FOUND = { status: 404, body: "Order not found" };
 const ORDER_ITEMS_NOT_FOUND = { status: 404, body: "Order items not found" };
+const NOT_IN_TRASH = { status: 404, body: "This is no longer in Trash" };
 const NOT_A_RELEASE = { status: 404, body: "A chosen release is not a release of its item" };
 
 describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were", () => {
   const cases: readonly [string, (held: Held) => ReturnType<typeof call>, object][] = [
+    [
+      "an Undo of her delete",
+      (held) => call(BOB, "POST", "/trash/restore", { batchId: held.batchId }),
+      NOT_IN_TRASH,
+    ],
+    [
+      "a restore of her Trash row",
+      (held) => call(BOB, "POST", "/trash/restore", { ids: [held.trashId] }),
+      NOT_IN_TRASH,
+    ],
+    [
+      "a permanent delete of her Trash row",
+      (held) => call(BOB, "DELETE", "/trash", { ids: [held.trashId] }),
+      NOT_IN_TRASH,
+    ],
+    [
+      "Empty Trash, while only hers holds a row",
+      () => call(BOB, "DELETE", "/trash", { all: true }),
+      { status: 200, body: { count: 0 } },
+    ],
+    [
+      "the Trash page",
+      () => call(BOB, "GET", "/trash"),
+      { status: 200, body: { items: [], totalCount: 0 } },
+    ],
     [
       "the Item page of her MFC id",
       () => call(BOB, "GET", `/item/${MFC_ID}`),
@@ -380,17 +428,27 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       { status: 200, body: { entries: [] } },
     ],
     [
+      "the entry names for her Item Entry",
+      (held) => call(BOB, "GET", `/search/entries/names?ids=${held.entryId}`),
+      { status: 200, body: { entries: [] } },
+    ],
+    [
       "the command search for her List's and Order's titles",
       () => call(BOB, "GET", "/search/command?search=Alice"),
       {
         status: 200,
-        body: { searchData: { collectionResults: [], orderResults: [], listResults: [] } },
+        body: { searchData: { orderResults: [], listResults: [] } },
       },
     ],
     [
+      "the command search for her Item's title and character",
+      () => call(BOB, "GET", "/search/command?search=Yukishiro"),
+      { status: 200, body: { searchData: { itemResults: [], characterResults: [] } } },
+    ],
+    [
       "a Collection filter by her Item Entry",
-      (held) => call(BOB, "GET", `/collection?entries=${held.entryId}`),
-      { status: 200, body: { items: [], totalCount: 0 } },
+      (held) => call(BOB, "GET", `/collection/ids?entries=${held.entryId}`),
+      { status: 200, body: NO_COLLECTION_ITEMS },
     ],
     [
       "the Orders of her MFC id",
@@ -439,8 +497,13 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     ],
     [
       "a Collection filter by her Collection Item's id",
-      (held) => call(BOB, "GET", `/collection?ids=${held.collectionId}`),
-      { status: 200, body: { items: [], totalCount: 0 } },
+      (held) => call(BOB, "GET", `/collection/ids?ids=${held.collectionId}`),
+      { status: 200, body: NO_COLLECTION_ITEMS },
+    ],
+    [
+      "the row of her Collection Item",
+      (held) => call(BOB, "GET", `/collection/rows?ids=${held.collectionId}`),
+      { status: 200, body: [] },
     ],
     ["her List", (held) => call(BOB, "GET", `/lists/${held.listId}`), LIST_NOT_FOUND],
     [
@@ -514,11 +577,34 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         }),
       { status: 404, body: "Wishlist Item not found" },
     ],
+    [
+      "the ids of his Orders",
+      () => call(BOB, "GET", "/orders/ids"),
+      {
+        status: 200,
+        body: { ids: [], head: [], totalCount: 0, totalSpent: 0, activeOrders: 0, unpaidCosts: 0 },
+      },
+    ],
+    [
+      "the row of her Order",
+      (held) => call(BOB, "GET", `/orders/rows?ids=${held.orderId}`),
+      { status: 200, body: [] },
+    ],
     ["her Order", (held) => call(BOB, "GET", `/orders/${held.orderId}`), ORDER_NOT_FOUND],
     [
       "her Order's items",
       (held) => call(BOB, "GET", `/orders/${held.orderId}/items`),
       { status: 200, body: { items: [], totalCount: 0 } },
+    ],
+    [
+      "the ids of her Order's items",
+      (held) => call(BOB, "GET", `/orders/${held.orderId}/items/ids`),
+      { status: 200, body: { ids: [], head: [], totalCount: 0 } },
+    ],
+    [
+      "the row of her Order's item",
+      (held) => call(BOB, "GET", `/orders/${held.orderId}/items/rows?ids=${held.collectionId}`),
+      { status: 200, body: [] },
     ],
     [
       "her Order's item releases",
@@ -544,7 +630,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
           newOrder: NEW_ORDER,
           cascadeOptions: [],
         }),
-      ORDER_ITEMS_NOT_FOUND,
+      { status: 404, body: "One or more orders not found" },
     ],
     [
       "a split of her Order Item",
@@ -573,6 +659,46 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
           fill: { field: "status", value: "Owned" },
         }),
       { status: 404, body: "One or more orders not found" },
+    ],
+    [
+      "a move of her Order",
+      (held) =>
+        call(BOB, "PUT", "/orders/order", {
+          movedIds: [held.orderId],
+          anchorId: null,
+          placement: "before",
+        }),
+      { status: 404, body: "One or more orders not found" },
+    ],
+    [
+      "a move of her Order on the Dashboard board",
+      (held) =>
+        call(BOB, "PUT", `/orders/${held.orderId}/board-move?today=2026-06-15`, {
+          status: "Owned",
+          anchorId: held.orderId,
+          placement: "after",
+        }),
+      { status: 404, body: "Order not found" },
+    ],
+    [
+      "a move of her Collection Item",
+      (held) =>
+        call(BOB, "PUT", "/collection/order", {
+          movedIds: [held.collectionId],
+          anchorId: null,
+          placement: "before",
+        }),
+      { status: 404, body: "Collection item(s) not found" },
+    ],
+    [
+      "a move of her Order Item in her Order",
+      (held) =>
+        call(BOB, "PUT", `/orders/${held.orderId}/items/order`, {
+          movedIds: [held.collectionId],
+          anchorId: null,
+          placement: "before",
+        }),
+      ORDER_NOT_FOUND,
     ],
     [
       "a delete of her Order",
@@ -708,6 +834,26 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       { status: 404, body: "One or more orders not found" },
     ],
     [
+      "a move of his own Order beside hers on the Dashboard board",
+      (held, bobs) =>
+        call(BOB, "PUT", `/orders/${bobs.orderId}/board-move?today=2026-06-15`, {
+          status: "Owned",
+          anchorId: held.orderId,
+          placement: "after",
+        }),
+      { status: 404, body: "One or more orders not found" },
+    ],
+    [
+      "a move of his own Order below hers",
+      (held, bobs) =>
+        call(BOB, "PUT", "/orders/order", {
+          movedIds: [bobs.orderId],
+          anchorId: held.orderId,
+          placement: "after",
+        }),
+      { status: 404, body: "One or more orders not found" },
+    ],
+    [
       "a merge of her Order with his own",
       (held, bobs) =>
         call(BOB, "POST", "/orders/merge", {
@@ -839,4 +985,22 @@ test("the item database search shows each user only their own Items", async () =
 
   expect(searched).toEqual({ items: [{ itemId }], totalCount: 1 });
   expect(itemId).not.toBe(held.itemId);
+});
+
+test("the Calendar shows each user only their own Orders' money and Wishlist releases", async () => {
+  const held = await aliceHolds();
+  const [release] = await db
+    .select({ date: item_release.date })
+    .from(item_release)
+    .where(eq(item_release.id, held.releaseId));
+  if (!release) throw new Error("Alice's release was not saved");
+  await db.update(order).set({ releaseDate: release.date }).where(eq(order.id, held.orderId));
+  const [year, month] = release.date.split("-").map(Number);
+  const read = (as: string, part: "money" | "wishlist") =>
+    bodyOf(as, "GET", `/calendar/${part}?month=${month}&year=${year}`);
+
+  expect(await read(ALICE, "money")).toMatchObject({ orderCount: 1 });
+  expect(await read(ALICE, "wishlist")).toMatchObject([{ itemId: held.itemId }]);
+  expect(await read(BOB, "money")).toEqual({ orderCount: 0, orderTotal: 0, unpaidCosts: 0 });
+  expect(await read(BOB, "wishlist")).toEqual([]);
 });

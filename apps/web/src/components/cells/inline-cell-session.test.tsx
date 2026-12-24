@@ -2,10 +2,12 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { Result } from "better-result";
 import type { Saving } from "@/data/client";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
+import { InlineNotesCell } from "./inline-notes-cell";
 import { InlineTextCell } from "./inline-text-cell";
 
 afterEach(() => {
@@ -95,6 +97,17 @@ describe.each([textCell, countCell, currencyCell] as CellCase<unknown>[])(
       expect(writes).toEqual([]);
     });
 
+    test.each(["Enter", "Escape"])("gives focus back to the closed cell on %s", async (key) => {
+      const user = userEvent.setup({ delay: null });
+      render(cell.render(async () => Result.ok()));
+
+      cell.open(screen.getByRole("button", { name: cell.trigger }));
+      await waitFor(() => expect(document.activeElement).toBe(cell.editor()));
+      await user.keyboard(`{${key}}`);
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: cell.trigger }));
+    });
+
     test("saves nothing on Enter when the value is unchanged", async () => {
       const { writes, onSubmit } = recordedWrites<unknown>();
       render(cell.render(onSubmit));
@@ -112,17 +125,6 @@ describe("an inline text cell", () => {
   test("shows a dash for an empty value and names its trigger Empty", () => {
     render(<InlineTextCell label="Shop" value="" onSubmit={async () => Result.ok()} />);
     expect(screen.getByRole("button", { name: "Empty, edit Shop" }).textContent).toBe("—");
-  });
-
-  test("shows the saved value while the save is pending", async () => {
-    render(<InlineTextCell label="Shop" value="AmiAmi" onSubmit={() => new Promise(() => {})} />);
-
-    fireEvent.focus(screen.getByRole("button", { name: "AmiAmi, edit Shop" }));
-    fireEvent.change(screen.getByLabelText("Shop"), { target: { value: "HLJ" } });
-    fireEvent.keyDown(screen.getByLabelText("Shop"), { key: "Enter" });
-
-    const trigger = await screen.findByRole("button", { name: "HLJ, edit Shop" });
-    expect(trigger.textContent).toBe("HLJ");
   });
 
   test("shows the validation error and saves nothing when the typed value fails validation", async () => {
@@ -208,6 +210,39 @@ describe("an inline currency cell", () => {
   });
 });
 
+describe("Enter and Escape that belong to an input method", () => {
+  test.each([
+    ["Enter", { isComposing: true }],
+    ["Escape", { isComposing: true }],
+    ["Enter", { keyCode: 229 }],
+  ])("%s with %o leaves the text cell open and saves nothing", async (key, marker) => {
+    const { writes, onSubmit } = recordedWrites<string>();
+    render(<InlineTextCell label="Title" value="Miku" onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Miku, edit Title" }));
+    const editor = screen.getByLabelText<HTMLInputElement>("Title");
+    fireEvent.change(editor, { target: { value: "にほん" } });
+    fireEvent.keyDown(editor, { key, ...marker });
+    await Bun.sleep(5);
+    expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("にほん");
+    expect(writes).toEqual([]);
+
+    fireEvent.keyDown(editor, { key: "Enter" });
+    await waitFor(() => expect(writes).toEqual(["にほん"]));
+  });
+
+  test("Escape leaves the Notes editor open", async () => {
+    const { writes, onSubmit } = recordedWrites<string>();
+    render(<InlineNotesCell value="" onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add notes, edit Notes" }));
+    const editor = screen.getByLabelText("Notes");
+    fireEvent.change(editor, { target: { value: "にほん" } });
+    fireEvent.keyDown(editor, { key: "Escape", isComposing: true });
+    await Bun.sleep(5);
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Notes").value).toBe("にほん");
+    expect(writes).toEqual([]);
+  });
+});
+
 describe("an inline count cell", () => {
   test("reads a cleared field as 1", async () => {
     const { writes, onSubmit } = recordedWrites<number>();
@@ -220,4 +255,115 @@ describe("an inline count cell", () => {
 
     await waitFor(() => expect(writes).toEqual([1]));
   });
+});
+
+type LiveCell = {
+  readonly name: string;
+  readonly cell: (changed: boolean, onSubmit: (value: string | number) => Saving) => ReactElement;
+  readonly trigger: string;
+  readonly typed: string;
+  readonly opened: string;
+};
+
+const SHOPS = ["AmiAmi", "HLJ"];
+
+const liveCells: readonly LiveCell[] = [
+  {
+    name: "title",
+    cell: (changed, onSubmit) => (
+      <InlineTextCell label="Title" value={changed ? "Beta" : "Alpha"} onSubmit={onSubmit} />
+    ),
+    trigger: "Alpha, edit Title",
+    typed: "Gamma",
+    opened: "Alpha",
+  },
+  {
+    name: "Shop",
+    cell: (changed, onSubmit) => (
+      <InlineTextCell
+        label="Shop"
+        value={changed ? "HLJ" : "AmiAmi"}
+        suggest={() => SHOPS}
+        onSubmit={onSubmit}
+      />
+    ),
+    trigger: "AmiAmi, edit Shop",
+    typed: "Solaris",
+    opened: "AmiAmi",
+  },
+  {
+    name: "fee",
+    cell: (changed, onSubmit) => (
+      <InlineCurrencyCell
+        label="Taxes"
+        value={changed ? 2000 : 1000}
+        currency="USD"
+        locale="en-US"
+        onSubmit={onSubmit}
+      />
+    ),
+    trigger: "$10.00, edit Taxes",
+    typed: "30",
+    opened: "10",
+  },
+  {
+    name: "Count",
+    cell: (changed, onSubmit) => (
+      <InlineCountCell label="Count" value={changed ? 3 : 2} onSubmit={onSubmit} />
+    ),
+    trigger: "2, edit Count",
+    typed: "4",
+    opened: "2",
+  },
+  {
+    name: "Notes",
+    cell: (changed, onSubmit) => (
+      <InlineNotesCell value={changed ? "Box 2" : "Box 1"} onSubmit={onSubmit} />
+    ),
+    trigger: "Box 1, edit Notes",
+    typed: "Box 3",
+    opened: "Box 1",
+  },
+];
+
+describe.each(liveCells)("a $name editor whose value changes under it", (cell) => {
+  const openThenChange = () => {
+    const { writes, onSubmit } = recordedWrites<string | number>();
+    const { rerender } = render(cell.cell(false, onSubmit));
+    fireEvent.click(screen.getByRole("button", { name: cell.trigger }));
+    rerender(cell.cell(true, onSubmit));
+    const label = cell.trigger.split(", edit ")[1] ?? "";
+    const editor = screen.getByLabelText(label);
+    return { writes, editor, closed: () => screen.findByRole("button", { name: /, edit / }) };
+  };
+
+  test("saves nothing when it is left untouched", async () => {
+    const { writes, editor, closed } = openThenChange();
+    fireEvent.blur(editor);
+    await closed();
+    expect(writes).toEqual([]);
+  });
+
+  test("saves nothing when the text it opened on is typed back", async () => {
+    const { writes, editor, closed } = openThenChange();
+    fireEvent.change(editor, { target: { value: cell.typed } });
+    fireEvent.change(editor, { target: { value: cell.opened } });
+    fireEvent.blur(editor);
+    await closed();
+    expect(writes).toEqual([]);
+  });
+});
+
+test("a picked suggestion saves even when it is the Shop the editor opened on", async () => {
+  const { writes, onSubmit } = recordedWrites<string>();
+  const shopCell = (shop: string) => (
+    <InlineTextCell label="Shop" value={shop} suggest={() => SHOPS} onSubmit={onSubmit} />
+  );
+  const { rerender } = render(shopCell("AmiAmi"));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "AmiAmi, edit Shop" }));
+  rerender(shopCell("HLJ"));
+  await user.click(screen.getByLabelText("Shop"));
+  await user.click(await screen.findByRole("option", { name: "AmiAmi" }));
+  expect(writes).toEqual(["AmiAmi"]);
 });

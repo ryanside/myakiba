@@ -4,6 +4,7 @@ import {
   ChartColumnIcon,
   CreditCardIcon,
   DatabaseIcon,
+  Delete02Icon,
   Home01Icon,
   LibraryIcon,
   Folder01Icon,
@@ -22,6 +23,7 @@ export type AppNavigationTarget =
   | "/lists"
   | "/items"
   | "/calendar"
+  | "/trash"
   | "/settings";
 
 export type AppNavigationItem = {
@@ -75,6 +77,12 @@ const APP_PRIMARY_NAVIGATION_ITEMS = [
     to: "/calendar",
     icon: Calendar01Icon,
     keywords: ["releases", "schedule", "dates", "month"],
+  },
+  {
+    title: "Trash",
+    to: "/trash",
+    icon: Delete02Icon,
+    keywords: ["deleted", "restore", "undo", "recover", "recycle bin"],
   },
 ] as const satisfies readonly AppNavigationItem[];
 

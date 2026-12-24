@@ -1,9 +1,17 @@
-import { minorUnitsToMajorString, parseMoneyInputToMinorUnits } from "@myakiba/utils/currency";
+import {
+  currencyFractionDigits,
+  minorUnitsToMajorString,
+  parseMoneyInputToMinorUnits,
+} from "@myakiba/utils/currency";
 import * as z from "zod";
 
 export { parseMoneyInputToMinorUnits } from "@myakiba/utils/currency";
 
-export const MONEY_INPUT_HINT = "Enter an amount like 1,234.50";
+export const MONEY_INPUT_HINT = "Enter an amount like 1,234";
+
+export function zeroPlaceholder(currency: string): string {
+  return (0).toFixed(currencyFractionDigits(currency));
+}
 
 /** Field validator for an amount `parseMoneyInputToMinorUnits` reads. Empty input reads as 0. */
 export const moneyInput = z
@@ -27,7 +35,12 @@ export function isNoPrice(minorUnits: number): boolean {
   return minorUnits === 0;
 }
 
-/** The text a Price field starts from: empty for no price. */
-export function priceDraft(minorUnits: number): string {
-  return isNoPrice(minorUnits) ? "" : minorUnitsToMajorString(minorUnits);
+export function moneyDraft(minorUnits: number, currency: string): string {
+  const text = minorUnitsToMajorString(minorUnits);
+  return currencyFractionDigits(currency) === 0 ? text.replace(/\.00$/, "") : text;
+}
+
+/** The text a Price field opens with: empty for no price. */
+export function priceDraft(minorUnits: number, currency: string): string {
+  return isNoPrice(minorUnits) ? "" : moneyDraft(minorUnits, currency);
 }

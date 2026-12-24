@@ -4,8 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Button } from "@/components/ui/button";
+import { MAX_TAGS } from "@/components/vocabulary-fields";
 import type { Saving } from "@/data/client";
+import type { CollectionItemChange } from "@/queries/collection";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import CollectionItemForm from "./collection-item-form";
 
@@ -39,7 +42,10 @@ const ITEM: CollectionItemFormValues = {
   releaseBarcode: null,
 };
 
-async function submitEdit(callbackFn: () => Saving, price?: string) {
+const setCount = (value: string) =>
+  fireEvent.change(screen.getByLabelText("Count"), { target: { value } });
+
+async function submitEdit(callbackFn: () => Saving, price = "12.50") {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
@@ -52,8 +58,7 @@ async function submitEdit(callbackFn: () => Saving, price?: string) {
   );
   act(() => screen.getByRole("button", { name: "Edit" }).click());
   await screen.findByText("Edit Item");
-  if (price !== undefined)
-    fireEvent.change(screen.getByLabelText("Price"), { target: { value: price } });
+  fireEvent.change(screen.getByLabelText("Price"), { target: { value: price } });
   act(() => screen.getByRole("button", { name: "Update" }).click());
 }
 
@@ -85,14 +90,14 @@ test("a price too large to save shows a field error and saves nothing", async ()
     return Result.ok();
   }, "90071992547409.92");
 
-  expect(await screen.findByText("Enter an amount like 1,234.50")).toBeTruthy();
+  expect(await screen.findByText("Enter an amount like 1,234")).toBeTruthy();
   expect(screen.getByLabelText("Price").getAttribute("aria-invalid")).toBe("true");
   expect(screen.getByText("Edit Item")).toBeTruthy();
   expect(writes).toBe(0);
 });
 
 test("a typed tag saves exactly as typed, and a picked tag saves in its saved spelling", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   const client = new QueryClient();
   client.setQueryData(["vocabulary"], {
     shops: [],
@@ -124,8 +129,35 @@ test("a typed tag saves exactly as typed, and a picked tag saves in its saved sp
   expect(saves[0]?.tags).toEqual(["favorite", "Favorite"]);
 });
 
+test("the sheet takes as many tags, and as long, as the server does for a saved item", async () => {
+  const saves: CollectionItemChange[] = [];
+  const tags = Array.from({ length: MAX_TAGS }, (_, index) => `tag ${index}`);
+  const longTag = "a".repeat(WRITE_LIMITS.tag);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CollectionItemForm
+        renderTrigger={<Button>Edit</Button>}
+        itemData={{ ...ITEM, tags }}
+        callbackFn={async (values) => {
+          saves.push(values);
+          return Result.ok();
+        }}
+        currency="USD"
+      />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await user.click(await screen.findByRole("combobox", { name: "Tags" }));
+  await user.paste(longTag);
+  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(saves).toEqual([{ id: ITEM.id, tags: [...tags, longTag] }]));
+});
+
 test("the sheet has no Paid field, and an update sends no paid", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
@@ -144,18 +176,19 @@ test("the sheet has no Paid field, and an update sends no paid", async () => {
   await screen.findByRole("button", { name: "Payment Date" });
   expect(screen.queryByRole("checkbox", { name: "Paid" }) === null).toBe(true);
 
+  setCount("2");
   await user.click(screen.getByRole("button", { name: "Update" }));
 
   await waitFor(() => expect(saves).toHaveLength(1));
   expect(Object.keys(saves[0] ?? {}).includes("paid")).toBe(false);
 });
 
-async function openEdit(price: number, saves: CollectionItemFormValues[]) {
+async function openEdit(price: number, saves: CollectionItemChange[], score = ITEM.score) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
         renderTrigger={<Button>Edit</Button>}
-        itemData={{ ...ITEM, price }}
+        itemData={{ ...ITEM, price, score }}
         callbackFn={async (values) => {
           saves.push(values);
           return Result.ok();
@@ -171,18 +204,19 @@ async function openEdit(price: number, saves: CollectionItemFormValues[]) {
 }
 
 test("an item with no price opens with an empty Price and saves no price untouched", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   const user = await openEdit(0, saves);
   expect(screen.getByLabelText<HTMLInputElement>("Price").value).toBe("");
 
+  setCount("2");
   await user.click(screen.getByRole("button", { name: "Update" }));
 
   await waitFor(() => expect(saves).toHaveLength(1));
-  expect(saves[0]?.price).toBe(0);
+  expect(saves).toEqual([{ id: ITEM.id, count: 2 }]);
 });
 
 test("clearing a price saves no price", async () => {
-  const saves: CollectionItemFormValues[] = [];
+  const saves: CollectionItemChange[] = [];
   const user = await openEdit(1000, saves);
   expect(screen.getByLabelText<HTMLInputElement>("Price").value).toBe("$10.00");
 
@@ -191,4 +225,15 @@ test("clearing a price saves no price", async () => {
 
   await waitFor(() => expect(saves).toHaveLength(1));
   expect(saves[0]?.price).toBe(0);
+});
+
+test("a click on the star an item already has saves nothing", async () => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, "8.0");
+
+  await user.click(screen.getByRole("button", { name: "8 stars" }));
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual([]);
 });

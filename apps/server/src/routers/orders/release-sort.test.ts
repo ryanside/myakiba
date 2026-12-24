@@ -88,7 +88,7 @@ const idsOf = async (url: string, key: "orderId" | "id") => {
 };
 
 test("Orders sorted by Release Date fall back to when they were made, whatever their precision", async () => {
-  expect(await idsOf("/orders?sort=releaseDate&order=asc", "orderId")).toEqual([
+  expect(await idsOf("/orders/ids?sort=releaseDate&order=asc", "orderId")).toEqual([
     "order-month",
     "order-day",
   ]);

@@ -1,4 +1,4 @@
-import type { Order, OrdersPage } from "@myakiba/contracts/orders/types";
+import type { Order } from "@myakiba/contracts/orders/types";
 
 export const order: Order = {
   orderId: "od-deleted",
@@ -23,12 +23,4 @@ export const order: Order = {
   images: [],
   createdAt: "2026-11-05T00:00:00.000Z",
   updatedAt: "2026-11-05T00:00:00.000Z",
-};
-
-export const ordersPage: OrdersPage = {
-  items: [order],
-  totalCount: 1,
-  totalSpent: 1000,
-  activeOrders: 1,
-  unpaidCosts: 0,
 };

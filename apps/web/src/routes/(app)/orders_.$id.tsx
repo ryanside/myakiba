@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
-import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, useParams } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
+import { InlineNotesCell } from "@/components/cells/inline-notes-cell";
+import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { OrderDetailItems } from "@/components/orders/order-detail-items";
 import { OrderHero } from "@/components/orders/order-hero";
 import { OrderItemsActionBar } from "@/components/orders/order-items-action-bar";
@@ -11,13 +13,17 @@ import { RecordTitle } from "@/components/record-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
-import { orderItemsInput, orders } from "@/data/resources/orders";
+import { orderItemIdsInput, orders, useWaitingEdits } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
+import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { ORDER_LOAD_FAILED } from "@/queries/orders";
 import { formatTimestampForDisplay } from "@/lib/date-display";
+import { cascadeToItems } from "@/lib/order-cascade";
+import type { EditOrderField } from "@/lib/orders";
 import type { Saving } from "@/data/client";
 import { shownMessageOf } from "@/data/api";
 
@@ -25,27 +31,31 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
   loader: ({ context: { queryClient }, cause, params }) =>
     preloadPage(cause, () => [
       preload(queryClient, orders.detail, params.id),
-      preload(queryClient, orders.items, orderItemsInput(params.id)),
+      preload(queryClient, orders.itemIds, orderItemIdsInput(params.id)),
       preload(queryClient, lists.holding, orderListTargets(params.id)),
     ]),
   component: RouteComponent,
+  remountDeps: ({ params }) => params.id,
 });
 
 function RouteComponent(): ReactNode {
   const { currency, locale, dateFormat } = useUserPreferences();
   const { id } = useParams({ from: "/(app)/orders_/$id" });
-  const navigate = useNavigate();
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
 
+  const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
+
   const {
     handleEditOrder,
+    handleSetOrderPaid,
     handleDeleteOrders,
     handleEditItem,
     handleDeleteItem,
     handleDeleteItems,
     handleMoveItem,
+    handleArrangeItems,
     handleSplit,
     handleFillItems,
     isOrderPending,
@@ -55,23 +65,23 @@ function RouteComponent(): ReactNode {
     isMovingItems,
     isSplitting,
     isFillingItems,
-  } = useOrdersMutations();
+  } = useOrdersMutations({ onOrdersDeleted: useLeaveDeleted("/orders") });
 
   const pendingContextValue = useMemo(
     () => ({ isOrderPending, isCollectionItemPending }),
     [isOrderPending, isCollectionItemPending],
   );
 
-  const { data: order, isPending, isError, error: orderError } = useRead(orders.detail, id);
+  const { data: cached, isPending, isError, error: orderError } = useRead(orders.detail, id);
+  const withWaitingEdits = useWaitingEdits();
+  const order = cached && withWaitingEdits(cached);
 
-  const handleDeleteOrder = useCallback(
-    async (orderId: string): Saving => {
-      const deleted = await handleDeleteOrders(new Set([orderId]));
-      if (deleted.isOk()) await navigate({ to: "/orders" });
-      return deleted;
-    },
-    [handleDeleteOrders, navigate],
-  );
+  const handleEditField: EditOrderField = (field, value) =>
+    handleEditOrder(
+      { orderId: id, [field]: value },
+      alsoUpdateItems ? cascadeToItems([field]) : [],
+    );
+
   const deleteItems = useCallback(
     async (collectionIds: ReadonlySet<string>): Saving => {
       const deleted = await handleDeleteItems(collectionIds);
@@ -102,7 +112,7 @@ function RouteComponent(): ReactNode {
     orderIds: new Set(selectedOrderIdByCollectionId.values()),
   };
 
-  if (isError) {
+  if (isError && (!order || ApiNotFound.is(orderError))) {
     return (
       <div className="flex flex-col gap-3">
         <RecordTitle kind="Order" />
@@ -127,9 +137,15 @@ function RouteComponent(): ReactNode {
         isLoading={isPending}
         currency={currency}
         dateFormat={dateFormat}
+        onEditField={handleEditField}
         onEditOrder={handleEditOrder}
-        onDeleteOrder={handleDeleteOrder}
+        isDeleting={isDeletingOrders}
+        onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
+
+      {order && order.itemCount > 0 ? (
+        <AlsoUpdateItems checked={alsoUpdateItems} onCheckedChange={setAlsoUpdateItems} />
+      ) : null}
 
       <OrderSummary
         order={order}
@@ -137,60 +153,62 @@ function RouteComponent(): ReactNode {
         currency={currency}
         locale={locale}
         dateFormat={dateFormat}
+        onEditField={handleEditField}
+        onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
       />
+
+      {order ? (
+        <div className="animate-data-in flex flex-col gap-4">
+          <section className="flex max-w-prose flex-col gap-1.5">
+            <h2 className="text-base font-medium text-foreground">Notes</h2>
+            <InlineNotesCell
+              value={order.notes}
+              onSubmit={(notes) => handleEditField("notes", notes)}
+            />
+          </section>
+          <InLists targets={orderListTargets(id)} />
+        </div>
+      ) : null}
 
       <OrderPendingContext value={pendingContextValue}>
         <OrderDetailItems
           orderId={id}
           order={order}
-          isLoading={isPending}
           selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
           setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
           onEditItem={handleEditItem}
+          onArrangeItems={handleArrangeItems}
           onDeleteItem={deleteItem}
         />
       </OrderPendingContext>
 
-      <div className="flex flex-col gap-4 pb-2">
-        {order?.notes ? (
-          <section className="animate-data-in flex flex-col gap-1.5">
-            <h2 className="text-base font-medium text-foreground">Notes</h2>
-            <p className="max-w-prose text-sm leading-relaxed text-pretty wrap-break-word whitespace-pre-wrap text-muted-foreground">
-              {order.notes}
-            </p>
-          </section>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-xs text-muted-foreground">
+        {isPending ? (
+          <>
+            <span className="flex items-center gap-1">
+              Created <Skeleton className="h-3 w-24" />
+            </span>
+            <span className="flex items-center gap-1">
+              Updated <Skeleton className="h-3 w-24" />
+            </span>
+          </>
         ) : null}
-
-        {order ? <InLists targets={orderListTargets(id)} /> : null}
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {isPending ? (
-            <>
-              <span className="flex items-center gap-1">
-                Created <Skeleton className="h-3 w-24" />
+        {!isPending && order ? (
+          <>
+            <span>
+              Created{" "}
+              <span className="animate-data-in inline-block">
+                {formatTimestampForDisplay(order.createdAt, dateFormat)}
               </span>
-              <span className="flex items-center gap-1">
-                Updated <Skeleton className="h-3 w-24" />
+            </span>
+            <span>
+              Updated{" "}
+              <span className="animate-data-in inline-block">
+                {formatTimestampForDisplay(order.updatedAt, dateFormat)}
               </span>
-            </>
-          ) : null}
-          {!isPending && order ? (
-            <>
-              <span>
-                Created{" "}
-                <span className="animate-data-in inline-block">
-                  {formatTimestampForDisplay(order.createdAt, dateFormat)}
-                </span>
-              </span>
-              <span>
-                Updated{" "}
-                <span className="animate-data-in inline-block">
-                  {formatTimestampForDisplay(order.updatedAt, dateFormat)}
-                </span>
-              </span>
-            </>
-          ) : null}
-        </div>
+            </span>
+          </>
+        ) : null}
       </div>
 
       <OrderItemsActionBar

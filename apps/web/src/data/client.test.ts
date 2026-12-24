@@ -53,6 +53,7 @@ test("a rooted read keeps its family's hand-built key", () => {
   expect([...orders.items.options({ orderId: "od-1", query: ITEMS_QUERY }).queryKey]).toEqual([
     "orderItems",
     "od-1",
+    "page",
     ITEMS_QUERY,
   ]);
 
@@ -300,4 +301,44 @@ test("a failure refetch that throws still settles the write", async () => {
   quiet.mockRestore();
 
   expect({ failed: saved.isErr(), settled }).toEqual({ failed: true, settled: ["c1"] });
+});
+
+test("a write's refetch drops the answer of a load still running, unless its screen alone starts it", async () => {
+  const queryClient = new QueryClient();
+  const loads: { readonly month: string; readonly answer: (text: string) => void }[] = [];
+  const read = rootedRead("dashboard", {
+    key: (month: string) => ["dashboard", month] as const,
+    load: (month: string) =>
+      new Promise<Result<string, never>>((resolve) => {
+        loads.push({ month, answer: (text) => resolve(Result.ok(text)) });
+      }),
+  });
+  const observe = (month: string, enabled: boolean) => {
+    const observer = new QueryObserver(queryClient, { ...read.options(month), enabled });
+    return { observer, stop: observer.subscribe(() => {}) };
+  };
+  const shown = observe("2026-10", true);
+  const startedByScreen = observe("2026-11", false);
+  void startedByScreen.observer.refetch();
+  const left = observe("2026-12", true);
+  left.stop();
+  expect(loads.map(({ month }) => month)).toEqual(["2026-10", "2026-11", "2026-12"]);
+
+  const write = defineCommand({ invalidates: ["dashboard"], refetchBy: "unawaited", persist });
+  const { result } = renderHook(() => useResourceMutation(write), {
+    wrapper: ({ children }: { readonly children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children),
+  });
+  await act(() => result.current.run("item"));
+  expect(loads.map(({ month }) => month)).toEqual(["2026-10", "2026-11", "2026-12", "2026-10"]);
+
+  for (const { answer } of loads.slice(0, 3)) answer("read before the write");
+  loads[3]?.answer("read after it");
+  await Bun.sleep(0);
+  const cached = (month: string) => queryClient.getQueryData<string>(read.key(month));
+  expect(cached("2026-10")).toBe("read after it");
+  expect(cached("2026-11")).toBe("read before the write");
+  expect(cached("2026-12")).toBeUndefined();
+  shown.stop();
+  startedByScreen.stop();
 });

@@ -24,7 +24,7 @@ import type { OrderItemRelease } from "@/queries/orders";
 import { addMonths, format, parseISO, startOfMonth } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { usePendingValue } from "@/hooks/use-pending-value";
+import { editLabel } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
@@ -33,6 +33,7 @@ import { useToday } from "@/hooks/use-today";
 
 interface PopoverReleaseDateCellProps {
   readonly id?: string;
+  readonly label?: string;
   readonly value: ReleaseDate | null;
   readonly dateFormat?: DateFormat;
   readonly onSubmit: (newValue: ReleaseDate | null) => Saving;
@@ -197,6 +198,7 @@ function MonthSelect({
 
 export function PopoverReleaseDateCell({
   id,
+  label,
   value,
   dateFormat = "MM/DD/YYYY",
   onSubmit,
@@ -210,22 +212,24 @@ export function PopoverReleaseDateCell({
 }: PopoverReleaseDateCellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const valueId = useId();
-  const [displayValue, submit] = usePendingValue(value, onSubmit);
-  const dateValue = displayValue ? parseDateOnly(displayValue.start) : undefined;
+  const dateValue = value ? parseDateOnly(value.start) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
+    // The popup still takes a press while it fades out, and a second one on a day clears it.
+    if (!isOpen) return;
     setIsOpen(false);
-    await submit(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
+    await onSubmit(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
   };
 
   const handleReleaseSelect = async (picked: ReleaseDate | null): Promise<void> => {
+    if (!isOpen) return;
     setIsOpen(false);
-    await submit(picked);
+    await onSubmit(picked);
   };
 
   const getDisplayValue = (): string | null => {
-    if (!(displayValue && dateValue)) return null;
-    return formatReleaseDate(displayValue, triggerVariant === "outline" ? "long" : dateFormat);
+    if (!(value && dateValue)) return null;
+    return formatReleaseDate(value, triggerVariant === "outline" ? "medium" : dateFormat);
   };
   const formattedDisplay = getDisplayValue();
 
@@ -238,43 +242,48 @@ export function PopoverReleaseDateCell({
         "w-full justify-start",
         triggerVariant === "ghost" && [CELL_TRIGGER_CLASS_NAME, "text-foreground"],
         triggerVariant === "outline" &&
-          "data-[empty=true]:text-muted-foreground text-left font-normal",
+          "data-[empty=true]:text-muted-foreground min-w-0 overflow-hidden text-left font-normal",
         triggerClassName,
       )}
       disabled={disabled}
+      aria-label={label && editLabel(formattedDisplay ?? placeholder ?? "Empty", label)}
       aria-describedby={id ? valueId : undefined}
     >
       {triggerVariant === "outline" && (
         <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" />
       )}
-      <span id={valueId}>{formattedDisplay ?? (placeholder || <EmptyValue />)}</span>
+      <span
+        id={valueId}
+        className={triggerVariant === "outline" ? "min-w-0 flex-1 truncate" : undefined}
+        title={triggerVariant === "outline" && value ? formatReleaseDate(value, "long") : undefined}
+      >
+        {formattedDisplay ?? <EmptyValue placeholder={placeholder} />}
+      </span>
     </Button>
   );
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
-      {isOpen && (
-        <PopoverContent className="w-auto p-0" align="start">
-          {orderId && (
-            <ReleaseSelect
-              orderId={orderId}
-              value={displayValue}
-              dateFormat={dateFormat}
-              onSelect={handleReleaseSelect}
-            />
-          )}
-          {offerMonths && <MonthSelect value={displayValue} onSelect={handleReleaseSelect} />}
-          <Calendar
-            mode="single"
-            selected={displayValue?.precision === "day" ? dateValue : undefined}
-            onSelect={handleSelect}
-            defaultMonth={dateValue ?? new Date()}
-            captionLayout="dropdown"
-            autoFocus={!orderId}
+      <PopoverContent className="w-auto p-0" align="start">
+        {orderId && (
+          <ReleaseSelect
+            orderId={orderId}
+            value={value}
+            dateFormat={dateFormat}
+            onSelect={handleReleaseSelect}
           />
-        </PopoverContent>
-      )}
+        )}
+        {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
+        <Calendar
+          mode="single"
+          selected={value?.precision === "day" ? dateValue : undefined}
+          onSelect={handleSelect}
+          defaultMonth={dateValue ?? new Date()}
+          captionLayout="dropdown"
+          autoFocus={!orderId}
+        />
+      </PopoverContent>
     </Popover>
   );
 }

@@ -22,15 +22,16 @@ import {
   ActionBarSelection,
   ActionBarSeparator,
 } from "@/components/ui/action-bar";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
-
-const OWNED_ITEMS_DELETE_HINT =
-  'Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.';
+import { MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+import { capPassed, countOf, filteredOutText } from "@/lib/list-text";
+import { cn } from "@/lib/utils";
 
 export function OrdersActionBar({
   selectedOrderIds,
+  filteredOutOrderCount,
   selectedItems,
   onClearOrderSelection,
   onClearSelection,
@@ -50,6 +51,7 @@ export function OrdersActionBar({
   isFillingItems,
 }: {
   readonly selectedOrderIds: ReadonlySet<string>;
+  readonly filteredOutOrderCount: number;
   readonly selectedItems: {
     readonly collectionIds: ReadonlySet<string>;
     readonly orderIds: ReadonlySet<string>;
@@ -80,13 +82,13 @@ export function OrdersActionBar({
   const selectedItemCount = selectedItems.collectionIds.size;
   const selectionParts: string[] = [];
   if (selectedOrderIds.size > 0) {
-    selectionParts.push(
-      `${selectedOrderIds.size} ${selectedOrderIds.size === 1 ? "order" : "orders"}`,
-    );
+    selectionParts.push(countOf(selectedOrderIds.size, "order"));
   }
   if (selectedItemCount > 0) {
-    selectionParts.push(`${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}`);
+    selectionParts.push(countOf(selectedItemCount, "item"));
   }
+  const writeCap = capPassed(selectedOrderIds.size, WRITE_LIMITS.ids);
+  const listCap = capPassed(selectedOrderIds.size, MAX_LIST_BATCH_SIZE);
   const listTargets = Array.from(selectedOrderIds, (id) => ({ type: "order" as const, id }));
 
   return (
@@ -98,18 +100,21 @@ export function OrdersActionBar({
     >
       <ActionBarSelection className="border-none">
         {selectionParts.join(", ")} selected
+        {filteredOutText(filteredOutOrderCount, selectedItemCount > 0 ? "orders " : "")}
       </ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>
         <OrderForm
           renderTrigger={
             <ActionBarItem
-              disabled={selectedOrderIds.size < 2 || isMerging}
+              disabled={selectedOrderIds.size < 2 || writeCap !== "" || isMerging}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={GitMergeIcon} />
-              <span className="hidden md:block">{isMerging ? "Merging..." : "Merge"}</span>
+              <span className={cn(writeCap === "" && "hidden md:block")}>
+                {isMerging ? "Merging..." : `Merge${writeCap}`}
+              </span>
             </ActionBarItem>
           }
           orderIds={selectedOrderIds}
@@ -159,51 +164,45 @@ export function OrdersActionBar({
           targetTitle={
             selectedOrderIds.size === 1
               ? "the selected order"
-              : `the ${selectedOrderIds.size} selected orders`
+              : `the ${selectedOrderIds.size.toLocaleString("en-US")} selected orders`
           }
           onSuccess={onClearOrderSelection}
           renderTrigger={
             <ActionBarItem
-              aria-label="Add selected orders to List"
-              disabled={selectedOrderIds.size === 0}
+              aria-label={`Add selected orders to List${listCap}`}
+              disabled={selectedOrderIds.size === 0 || listCap !== ""}
               onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
-              <span className="hidden md:block">Add Orders to List</span>
+              <span className={cn(listCap === "" && "hidden md:block")}>
+                Add Orders to List{listCap}
+              </span>
             </ActionBarItem>
           }
         />
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={selectedOrderIds.size === 0 || isDeletingOrders}
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingOrders ? "Deleting Orders" : "Delete Orders"}</span>
-            </ActionBarItem>
-          }
-          title={`Delete ${selectedOrderIds.size} ${selectedOrderIds.size === 1 ? "order" : "orders"}?`}
-          description={OWNED_ITEMS_DELETE_HINT}
-          onConfirm={() => onDeleteOrders(selectedOrderIds)}
-        />
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={selectedItemCount === 0 || isDeletingItems}
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingItems ? "Deleting Items" : "Delete Items"}</span>
-            </ActionBarItem>
-          }
-          title={`Delete ${selectedItemCount} ${selectedItemCount === 1 ? "item" : "items"}?`}
-          description={OWNED_ITEMS_DELETE_HINT}
-          onConfirm={() => onDeleteItems(selectedItems.collectionIds)}
-        />
+        <ActionBarItem
+          disabled={selectedOrderIds.size === 0 || writeCap !== "" || isDeletingOrders}
+          onSelect={(event) => {
+            event.preventDefault();
+            return onDeleteOrders(selectedOrderIds);
+          }}
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete01Icon} />
+          <span>{isDeletingOrders ? "Deleting Orders" : `Delete Orders${writeCap}`}</span>
+        </ActionBarItem>
+        <ActionBarItem
+          disabled={selectedItemCount === 0 || isDeletingItems || isDeletingOrders}
+          onSelect={(event) => {
+            event.preventDefault();
+            return onDeleteItems(selectedItems.collectionIds);
+          }}
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete01Icon} />
+          <span>{isDeletingItems ? "Removing Items" : "Remove Items"}</span>
+        </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">

@@ -60,11 +60,11 @@ const paidState = async (sql: SQL) => ({
 
 const columnsBothMigrationsKeep = async (sql: SQL) => ({
   orders: [
-    ...(await sql`SELECT to_jsonb(o) - '{status,paid,release_date_precision}'::text[] AS row FROM "order" o ORDER BY id`),
+    ...(await sql`SELECT to_jsonb(o) - '{status,paid,release_date_precision,manual_rank,board_place,board_date_place}'::text[] AS row FROM "order" o ORDER BY id`),
   ],
   collection: [
     ...(await sql`
-      SELECT to_jsonb(c) - '{status,paid,item_id,release_id}'::text[] AS row
+      SELECT to_jsonb(c) - '{status,paid,item_id,release_id,manual_rank,order_rank}'::text[] AS row
       FROM collection c ORDER BY id
     `),
   ],

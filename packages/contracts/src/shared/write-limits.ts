@@ -15,7 +15,7 @@ export const WRITE_LIMITS = {
   tags: 100,
   label: 200,
   id: 64,
-  ids: 1000,
+  ids: 5000,
   name: 100,
   imageUrl: 2048,
 } as const;

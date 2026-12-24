@@ -5,7 +5,8 @@ import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/sc
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { toast } from "@/components/ui/toast";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { ordersPage } from "../../../test/order";
+import { order } from "../../../test/order";
+import { answerOrders } from "../../../test/orders-list";
 
 afterEach(cleanup);
 
@@ -58,7 +59,9 @@ async function saveAndReadToasts(
   url: string,
   respondToEdit: () => Promise<Response>,
 ) {
-  stubFetch((request) => (request.method === "PUT" ? respondToEdit() : Response.json(ordersPage)));
+  stubFetch((request) =>
+    request.method === "PUT" ? respondToEdit() : answerOrders(new URL(request.url), [order]),
+  );
   const added = spyOn(toast, "add");
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -127,7 +130,7 @@ describe.each(Object.entries(lists))("the edit order sheet on the %s list", (_na
           requested = true;
           return response.promise;
         }
-        return Response.json(ordersPage);
+        return answerOrders(new URL(request.url), [order]);
       });
       const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -140,23 +143,9 @@ describe.each(Object.entries(lists))("the edit order sheet on the %s list", (_na
         });
         fireEvent.click(screen.getByRole("button", { name: "Update" }));
         await waitFor(() => expect(requested).toBe(true));
-        if (url === lists.filtered) {
-          expect(
-            screen
-              .getByRole("button", { name: "Edit order", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(true);
-        }
         await act(async () => {
           response.resolve(new Response("Order could not be saved", { status }));
         });
-        await waitFor(() =>
-          expect(
-            screen
-              .getByRole("button", { name: "Edit order", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(false),
-        );
         expect(screen.getByRole("dialog", { name: "Edit Order" })).toBeTruthy();
         expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe(
           "My unsaved order title",

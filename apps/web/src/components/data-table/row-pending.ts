@@ -24,19 +24,23 @@ export function withRowPending<TRow, TKey>(
     };
 }
 
-export interface CellEdit<TValue> {
+interface CellEdit<TValue> {
   readonly disabled: boolean;
   readonly onSubmit: (value: TValue) => Saving;
 }
 
+type SaveField<TRow> = (row: TRow, field: keyof TRow, value: TRow[keyof TRow]) => Saving;
+
+type FieldCell<TRow> = <TField extends keyof TRow>(
+  field: TField,
+  render: (row: TRow, edit: CellEdit<TRow[TField]>) => ReactNode,
+) => (context: CellContext<TRow, unknown>) => ReactNode;
+
 export function editableCell<TRow>(
   withPending: WithPending<TRow>,
-  save: (row: TRow, field: keyof TRow, value: TRow[keyof TRow]) => Saving,
-) {
-  return <TField extends keyof TRow>(
-    field: TField,
-    render: (row: TRow, edit: CellEdit<TRow[TField]>) => ReactNode,
-  ) =>
+  save: SaveField<TRow>,
+): FieldCell<TRow> {
+  return (field, render) =>
     withPending(({ row }, isPending) =>
       render(row.original, {
         disabled: isPending,

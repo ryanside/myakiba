@@ -28,6 +28,11 @@ interface SortComboboxProps {
   } | null;
   onSortChange: (columnId: string | null, direction: "asc" | "desc" | null) => void;
   trigger?: ReactElement;
+  size?: "sm";
+  unsorted?: {
+    readonly label: string;
+    readonly note: string | null;
+  };
 }
 
 export function SortCombobox({
@@ -35,6 +40,8 @@ export function SortCombobox({
   currentSort,
   onSortChange,
   trigger,
+  size,
+  unsorted,
 }: SortComboboxProps): React.ReactElement {
   const listboxId = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -79,21 +86,26 @@ export function SortCombobox({
     ? columns.find((col) => col.id === currentSort.columnId)?.label || currentSort.columnId
     : null;
 
+  const unsortedTooltip = unsorted ? `Sorted by ${unsorted.label}` : "Sort";
   const sortTooltip =
     currentSort && currentColumnName
       ? `Sorted by ${currentColumnName}, ${currentSort.direction === "asc" ? "ascending" : "descending"}`
-      : "Sort";
+      : unsortedTooltip;
 
   const defaultTrigger = (
     <Button
       variant="outline"
+      size={size}
       role="combobox"
+      aria-label={sortTooltip}
       aria-controls={listboxId}
       aria-expanded={isOpen}
       className="justify-between"
     >
       {getSortButtonIcon()}
-      <ControlLabel className={TOOLBAR_LABEL_CLASS}>{currentColumnName || "Sort"}</ControlLabel>
+      <ControlLabel className={TOOLBAR_LABEL_CLASS}>
+        {currentColumnName || unsorted?.label || "Sort"}
+      </ControlLabel>
     </Button>
   );
 
@@ -109,9 +121,23 @@ export function SortCombobox({
       <PopoverContent className="w-[200px] p-0" align="start">
         <Command>
           <CommandInput placeholder="Search columns..." />
+          {unsorted?.note ? (
+            <p className="border-b px-3 py-2 text-xs text-pretty text-muted-foreground">
+              {unsorted.note}
+            </p>
+          ) : null}
           <CommandList id={listboxId}>
             <CommandEmpty>No column found.</CommandEmpty>
             <CommandGroup>
+              {unsorted ? (
+                <CommandItem
+                  value={unsorted.label}
+                  data-checked={currentSort === null || currentSort === undefined}
+                  onSelect={() => handleSort(null)}
+                >
+                  {unsorted.label}
+                </CommandItem>
+              ) : null}
               {columns.map((column) => {
                 return (
                   <CommandItem

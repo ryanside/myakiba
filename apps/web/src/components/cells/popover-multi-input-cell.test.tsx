@@ -79,7 +79,37 @@ test("a fee too large to save keeps the popover open, marked invalid", async () 
   });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-  expect(await screen.findByText("Enter an amount like 1,234.50")).toBeTruthy();
+  expect(await screen.findByText("Enter an amount like 1,234")).toBeTruthy();
   expect(screen.getByLabelText("Shipping").getAttribute("aria-invalid")).toBe("true");
   expect(writes).toEqual([]);
+});
+
+test("sends only the fees changed since it opened, and its total follows a later fee edit", async () => {
+  const writes: Record<string, number>[] = [];
+  const cell = (shippingFee: number, taxes: number) => (
+    <PopoverMultiInputCell
+      inputs={[
+        { title: "Shipping", type: "currency", value: shippingFee, name: "shippingFee" },
+        { title: "Taxes", type: "currency", value: taxes, name: "taxes" },
+      ]}
+      totalAmount={5000 + shippingFee + taxes}
+      currency="USD"
+      locale="en-US"
+      onSubmit={async (values) => {
+        writes.push(values);
+        rerender(cell(2000, 300));
+        return Result.ok();
+      }}
+    />
+  );
+  const { rerender } = render(cell(1000, 0));
+  fireEvent.click(screen.getByRole("button", { name: "$60.00" }));
+  fireEvent.change(await screen.findByLabelText("Shipping"), { target: { value: "20.00" } });
+  rerender(cell(1000, 300));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(writes).toEqual([{ shippingFee: 2000 }]));
+  expect(await screen.findByRole("button", { name: "$73.00" })).toBeTruthy();
+  rerender(cell(2000, 500));
+  expect(screen.getByRole("button", { name: "$75.00" })).toBeTruthy();
 });

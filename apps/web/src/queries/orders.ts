@@ -8,26 +8,30 @@ import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { cascadeToItems } from "@/lib/order-cascade";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import type {
+  BoardMove,
   CascadeOptions,
   EditedOrder,
   OrderDraft,
   NewOrder,
+  OrderEdit,
   OrderFilters,
+  OrderItemIdsQuery,
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
-import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/types";
+import type { Order, OrderedOrders, OrderItem } from "@myakiba/contracts/orders/types";
+import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
+
+export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 
 export type OrdersListInput = OrderFilters & { readonly today?: string };
 
-export function getOrders(filters: OrdersListInput): Promise<Result<OrdersPage, ApiFailure>> {
+export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
   const queryParams = {
-    limit: filters.limit ?? DEFAULT_LIMIT,
-    offset: filters.offset ?? 0,
-    sort: filters.sort ?? "createdAt",
+    sort: filters.sort ?? "manual",
     order: filters.order ?? "desc",
     search: filters.search,
     shop: filters.shop,
@@ -47,6 +51,7 @@ export function getOrders(filters: OrdersListInput): Promise<Result<OrdersPage, 
     status: filters.status,
     paid: filters.paid,
     overdue: filters.overdue,
+    undated: filters.undated,
     today: filters.today,
     totalMin: filters.totalMin,
     totalMax: filters.totalMax,
@@ -55,7 +60,16 @@ export function getOrders(filters: OrdersListInput): Promise<Result<OrdersPage, 
     shippingFeeMax: filters.shippingFeeMax,
   };
 
-  return call(app.api.orders.get({ query: queryParams }), {
+  return call(app.api.orders.ids.get({ query: queryParams }), {
+    fallback: "Failed to get orders",
+    empty: "Failed to get orders",
+  });
+}
+
+export function getOrderRows(
+  ids: readonly string[],
+): Promise<Result<readonly Order[], ApiFailure>> {
+  return call(app.api.orders.rows.get({ query: { ids: [...ids] } }), {
     fallback: "Failed to get orders",
     empty: "Failed to get orders",
   });
@@ -75,14 +89,33 @@ export function getOrderItemReleases(
   });
 }
 
+const ITEMS_LOAD_FAILED = {
+  fallback: "Failed to get order items",
+  empty: "Failed to get order items",
+} as const;
+
 export function getOrderItems(
   orderId: string,
   query: OrderItemsQuery,
 ): Promise<Result<Page<OrderItem>, ApiFailure>> {
-  return call(app.api.orders({ orderId }).items.get({ query }), {
-    fallback: "Failed to get order items",
-    empty: "Failed to get order items",
-  });
+  return call(app.api.orders({ orderId }).items.get({ query }), ITEMS_LOAD_FAILED);
+}
+
+export function getOrderItemIds(
+  orderId: string,
+  query: OrderItemIdsQuery,
+): Promise<Result<OrderedList<OrderItem>, ApiFailure>> {
+  return call(app.api.orders({ orderId }).items.ids.get({ query }), ITEMS_LOAD_FAILED);
+}
+
+export function getOrderItemRows(
+  orderId: string,
+  ids: readonly string[],
+): Promise<Result<readonly OrderItem[], ApiFailure>> {
+  return call(
+    app.api.orders({ orderId }).items.rows.get({ query: { ids: [...ids] } }),
+    ITEMS_LOAD_FAILED,
+  );
 }
 
 export function getMergeDraft(
@@ -115,9 +148,22 @@ export function splitOrders(values: NewOrder, collectionIds: ReadonlySet<string>
   });
 }
 
-export function editOrder({ orderId, ...edited }: EditedOrder, cascadeOptions: CascadeOptions) {
+export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: CascadeOptions) {
   return call(app.api.orders({ orderId }).put({ order: edited, cascadeOptions }, onToday()), {
     fallback: "Failed to edit order",
+  });
+}
+
+export function moveOrders(move: PositionOrderInput) {
+  return call(app.api.orders.order.put(move), { fallback: "Failed to move orders" });
+}
+
+export function arrangeOrderItems({
+  orderId,
+  ...move
+}: PositionOrderInput & { readonly orderId: string }) {
+  return call(app.api.orders({ orderId }).items.order.put(move), {
+    fallback: "Failed to move items",
   });
 }
 
@@ -189,6 +235,12 @@ export function updateOrderStatus(orderId: string, status: OrderStatus) {
       .put({ order: { status }, cascadeOptions: cascadeToItems(["status"]) }, onToday()),
     { fallback: "Failed to update order status. Please try again." },
   );
+}
+
+export function moveOrderOnBoard(orderId: string, move: BoardMove) {
+  return call(app.api.orders({ orderId })["board-move"].put(move, onToday()), {
+    fallback: "Failed to move order. Please try again.",
+  });
 }
 
 export function fillOrderPaid(orderId: string, paid: boolean) {

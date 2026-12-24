@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
+import { Link } from "@tanstack/react-router";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
+import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 import { CostBreakdown } from "@/components/dashboard/cost-breakdown";
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { ReleaseCalendar } from "@/components/dashboard/release-calendar";
@@ -11,7 +13,6 @@ import type { MonthlyData } from "@/queries/dashboard";
 
 interface MonthlyTabProps {
   readonly data: MonthlyData | undefined;
-  readonly dataUpdatedAt: number;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
@@ -24,7 +25,6 @@ interface MonthlyTabProps {
 
 export function MonthlyTab({
   data,
-  dataUpdatedAt,
   isLoading,
   isError,
   error,
@@ -47,6 +47,7 @@ export function MonthlyTab({
     shopBreakdown,
     costBreakdown,
     orders,
+    columnTotals,
   } = data ?? {
     itemCount: 0,
     orderCount: 0,
@@ -56,7 +57,10 @@ export function MonthlyTab({
     shopBreakdown: [],
     costBreakdown: { items: 0, shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
     orders: [],
+    columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
   };
+  const { start, end } = getDateOnlyMonthBounds(year, month);
+  const releasing = { releaseDateStart: start, releaseDateEnd: end };
 
   return (
     <>
@@ -65,19 +69,28 @@ export function MonthlyTab({
         <KPICard
           title="Total Orders"
           value={orderCount}
-          subvalueTitle="unpaid"
-          subvalue={unpaidOrderCount}
           isLoading={isLoading}
+          opens={{ page: "Orders", link: <Link to="/orders" search={releasing} /> }}
         />
         <KPICard
           title="Paid Costs"
           value={formatCurrencyFromMinorUnits(paidAmount, currency, locale)}
           isLoading={isLoading}
+          opens={{
+            page: "Orders",
+            link: <Link to="/orders" search={{ paid: true, ...releasing }} />,
+          }}
         />
         <KPICard
           title="Unpaid Costs"
           value={formatCurrencyFromMinorUnits(unpaidAmount, currency, locale)}
+          subvalueTitle={unpaidOrderCount === 1 ? "order" : "orders"}
+          subvalue={unpaidOrderCount}
           isLoading={isLoading}
+          opens={{
+            page: "Orders",
+            link: <Link to="/orders" search={{ paid: false, ...releasing }} />,
+          }}
         />
       </KPIGroup>
       <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-3">
@@ -97,13 +110,20 @@ export function MonthlyTab({
         />
         <ReleaseCalendar currency={currency} month={month} year={year} hideControls />
       </div>
-      <OrderKanban
-        orders={orders}
-        ordersUpdatedAt={dataUpdatedAt}
-        isLoading={isLoading}
-        currency={currency}
-        dateFormat={dateFormat}
-      />
+      <section className="flex flex-col gap-3">
+        <OrderKanban
+          orders={orders}
+          columnTotals={columnTotals}
+          ordersPages={{
+            Ordered: { status: ["Ordered"], ...releasing },
+            Shipped: { status: ["Shipped"], ...releasing },
+            Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
+          }}
+          isLoading={isLoading}
+          currency={currency}
+          dateFormat={dateFormat}
+        />
+      </section>
     </>
   );
 }

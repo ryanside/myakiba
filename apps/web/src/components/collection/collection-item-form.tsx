@@ -1,4 +1,6 @@
+import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { Result } from "better-result";
 import {
   Sheet,
   SheetContent,
@@ -17,7 +19,7 @@ import {
   useButtonStatus,
 } from "../ui/status-button";
 import { Input } from "@/components/ui/input";
-import { ShopInput, TagsInput } from "@/components/vocabulary-fields";
+import { SAVED_TAG_LIMITS, ShopInput, TagsInput } from "@/components/vocabulary-fields";
 import { useForm } from "@tanstack/react-form";
 import { useRead } from "@/data/client";
 import { items } from "@/data/resources/item";
@@ -50,25 +52,29 @@ import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { formatReleasePrice } from "@/lib/locale";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Saving } from "@/data/client";
+import { changedFields } from "@/lib/changed-fields";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { shownMessageOf } from "@/data/api";
+import type { CollectionItemChange } from "@/queries/collection";
 
 type CollectionItemFormProps = {
   renderTrigger: ReactElement;
   itemData: CollectionItemFormValues;
-  callbackFn: (itemData: CollectionItemFormValues) => Saving;
+  callbackFn: (change: CollectionItemChange) => Saving;
   currency: Currency;
   dateFormat?: DateFormat;
 };
 
 export default function CollectionItemForm(props: CollectionItemFormProps) {
-  const { renderTrigger } = props;
-  const [open, setOpen] = useState(false);
+  const { renderTrigger, itemData } = props;
+  const [opening, setOpening] = useState<CollectionItemFormValues | null>(null);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={opening !== null} onOpenChange={(open) => setOpening(open ? itemData : null)}>
       <SheetTrigger render={renderTrigger} />
-      {open ? <CollectionItemFormContent {...props} close={() => setOpen(false)} /> : null}
+      {opening ? (
+        <CollectionItemFormContent {...props} itemData={opening} close={() => setOpening(null)} />
+      ) : null}
     </Sheet>
   );
 }
@@ -88,18 +94,20 @@ function CollectionItemFormContent({
   const form = useForm({
     defaultValues: {
       ...itemData,
-      price: priceDraft(itemData.price),
+      price: priceDraft(itemData.price, currency),
     },
-    onSubmit: async ({ value }) => {
-      const transformedValue: CollectionItemFormValues = {
-        ...value,
-        price: acceptedMoneyToMinorUnits(value.price),
-      };
-      const saved = await run(() => callbackFn(transformedValue), closesOnSuccess);
-      // A failed edit already rolled back and said why, so the form stays open to retry.
-      if (saved.isErr()) return;
-      close();
-    },
+    onSubmit: ({ value }) =>
+      run(async (): Saving => {
+        const edited = { ...value, price: acceptedMoneyToMinorUnits(value.price) };
+        const changed = changedFields<Required<CollectionItemEdit>>(itemData, edited);
+        if (Object.keys(changed).length > 0) {
+          const saved = await callbackFn({ id: itemData.id, ...changed });
+          // A failed edit already rolled back and said why, so the form stays open to retry.
+          if (saved.isErr()) return saved;
+        }
+        close();
+        return Result.ok();
+      }, closesOnSuccess),
   });
 
   const {
@@ -110,7 +118,7 @@ function CollectionItemFormContent({
   } = useRead(items.releases, itemData.itemId, { enabled: false });
 
   return (
-    <SheetContent side="right" className="w-full sm:max-w-lg! h-full">
+    <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
       <form onSubmit={formSubmitHandler(form)}>
         <SheetHeader>
           <SheetTitle>Edit Item</SheetTitle>
@@ -120,13 +128,7 @@ function CollectionItemFormContent({
           <div className="flex flex-col gap-3 p-2">
             <FormSection title="Basics">
               <div className="grid grid-cols-2 gap-3">
-                <MoneyField
-                  form={form}
-                  name="price"
-                  currency={currency}
-                  placeholder="0.00"
-                  label="Price"
-                />
+                <MoneyField form={form} name="price" currency={currency} label="Price" />
 
                 <form.Field
                   name="count"
@@ -268,7 +270,7 @@ function CollectionItemFormContent({
                       <Rating
                         size="md"
                         rating={Number(field.state.value) || 0}
-                        onRatingChange={(value) => field.handleChange(value.toString())}
+                        onRatingChange={(value) => field.handleChange(value.toFixed(1))}
                         editable={true}
                         showValue={true}
                         maxRating={10}
@@ -522,6 +524,7 @@ function CollectionItemFormContent({
                   <Label htmlFor="tags-input">Tags</Label>
                   <TagsInput
                     id="tags-input"
+                    limits={SAVED_TAG_LIMITS}
                     values={field.state.value ?? []}
                     onValuesChange={field.handleChange}
                     placeholder="Type a tag and press Enter"

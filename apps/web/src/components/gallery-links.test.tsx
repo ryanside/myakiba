@@ -24,6 +24,9 @@ import { OrderPendingContext } from "./orders/order-pending-context";
 import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import { analytics } from "@/data/resources/analytics";
 import { expenses } from "@/data/resources/expenses";
+import { collection } from "@/data/resources/collection";
+import { orders as orderReads } from "@/data/resources/orders";
+import { RowHeights } from "@/hooks/use-window-rows";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
 import { collectionItem } from "../../test/collection-item";
 
@@ -84,10 +87,11 @@ const orders = [
 
 const noop = async () => Result.ok();
 const collectionProps = {
-  items: collectionItems,
+  ids: collectionItems.map(({ id }) => id),
+  heights: new RowHeights(),
   tileSize: 180,
   rowSelection: {},
-  onRowSelectionChange: () => {},
+  onToggleSelection: () => {},
   onEditCollectionItem: noop,
   onDeleteCollectionItems: noop,
   onAddCollectionItemsToOrder: noop,
@@ -97,10 +101,11 @@ const collectionProps = {
   isLoading: false,
 } as const;
 const ordersProps = {
-  orders,
+  ids: orders.map((order) => order.orderId),
+  heights: new RowHeights(),
   tileSize: 180,
   rowSelection: {},
-  onRowSelectionChange: () => {},
+  onToggleSelection: () => {},
   onEditOrder: noop,
   onDeleteOrders: noop,
   currency: "JPY",
@@ -147,6 +152,8 @@ const members = ITEMS.map((item, index) => ({
 
 async function renderGallery(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  for (const item of collectionItems) client.setQueryData(collection.row.key(item.id), item);
+  for (const order of orders) client.setQueryData(orderReads.row.key(order.orderId), order);
   client.setQueryData(
     analytics.sectionItems.key({
       sectionName: "shops",

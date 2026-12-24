@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { ShopTerm, TagTerm } from "@myakiba/contracts/vocabulary/schema";
 import {
   describeUses,
+  findShops,
   normalizeTerm,
   rankTerms,
   shopVariantGroups,
@@ -144,5 +145,27 @@ describe("describeUses", () => {
     [{ collectionItems: 0, orders: 0 }, "No Collection Items or Orders"],
   ])("words %o as %s", (uses, words) => {
     expect(describeUses(uses)).toBe(words);
+  });
+});
+
+describe("findShops", () => {
+  test("opens Orders on every spelling an Order has, and counts those Orders", () => {
+    const terms = [term("AmiAmi", 40, 1, 5), term("Ami Ami", 0, 2, 1), term("amiami", 3, 3)];
+
+    expect(findShops(terms, "amia", 3)).toEqual([
+      { name: "AmiAmi", page: "orders", spellings: ["AmiAmi", "Ami Ami"], count: 6 },
+    ]);
+  });
+
+  test("opens Collection when no Order has the Shop", () => {
+    expect(findShops([term("Mandarake", 2, 1)], "manda", 3)).toEqual([
+      { name: "Mandarake", page: "collection", spellings: ["Mandarake"], count: 2 },
+    ]);
+  });
+
+  test("leaves out a Shop no page lists", () => {
+    const onlyOnUnarrivedItem = { ...term("Surugaya", 1, 1), ownedUses: 0 };
+
+    expect(findShops([onlyOnUnarrivedItem, term("Good Smile, Inc.", 0, 1, 4)], "s", 3)).toEqual([]);
   });
 });

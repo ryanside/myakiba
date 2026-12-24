@@ -8,7 +8,6 @@ import {
   ActionBarSelection,
   ActionBarSeparator,
 } from "@/components/ui/action-bar";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
 
 export function ListsActionBar({
@@ -23,6 +22,10 @@ export function ListsActionBar({
   readonly onDeleteLists: (listIds: ReadonlySet<string>) => Saving;
 }): React.JSX.Element {
   const selectedCount = selectedListIds.size;
+  const deleteSelected = async () => {
+    const deleted = await onDeleteLists(selectedListIds);
+    if (deleted.isOk()) onClearSelection();
+  };
 
   return (
     <ActionBar
@@ -36,25 +39,17 @@ export function ListsActionBar({
       </ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={selectedCount === 0 || isDeleting}
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete02Icon} />
-              <span>{isDeleting ? "Deleting..." : "Delete"}</span>
-            </ActionBarItem>
-          }
-          title={`Delete ${selectedCount} ${selectedCount === 1 ? "List" : "Lists"}?`}
-          description="This removes the selected Lists. Their Items, Collection Items, and Orders will not be deleted."
-          onConfirm={async () => {
-            const saved = await onDeleteLists(selectedListIds);
-            if (saved.isOk()) onClearSelection();
-            return saved;
+        <ActionBarItem
+          disabled={selectedCount === 0 || isDeleting}
+          onSelect={(event) => {
+            event.preventDefault();
+            return deleteSelected();
           }}
-        />
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete02Icon} />
+          <span>{isDeleting ? "Deleting..." : "Delete"}</span>
+        </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">

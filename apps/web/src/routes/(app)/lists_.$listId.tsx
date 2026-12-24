@@ -1,6 +1,6 @@
 import { Delete02Icon, Edit03Icon, FolderOpenIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
 import { ListFormDialog } from "@/components/lists/list-form-dialog";
@@ -12,7 +12,6 @@ import { LIST_HEADING_CLASS_NAME, ListHeading } from "@/components/lists/list-he
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ControlTooltip } from "@/components/ui/control-tooltip";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { Folder } from "@/components/ui/folder";
 import {
   Empty,
@@ -31,6 +30,7 @@ import {
   useMoveListMembersMutation,
   useRemoveListMembersMutation,
 } from "@/hooks/use-lists";
+import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useSelection } from "@/hooks/use-selection";
 import { useCallback, useMemo } from "react";
@@ -50,7 +50,6 @@ export const Route = createFileRoute("/(app)/lists_/$listId")({
 
 function RouteComponent(): React.JSX.Element {
   const { listId } = Route.useParams();
-  const navigate = useNavigate();
   const listQuery = useListQuery(listId);
   const membersQuery = useListMembersQuery(listId);
   const data = listQuery.data;
@@ -67,7 +66,9 @@ function RouteComponent(): React.JSX.Element {
   const loadError = listQuery.error ?? membersQuery.error;
   const hasInitialError =
     (listQuery.isError && !listQuery.data) || (membersQuery.isError && !membersQuery.data);
-  const { updateList, deleteList } = useListMutations();
+  const { updateList, deleteList, isDeleting } = useListMutations({
+    onListsDeleted: useLeaveDeleted("/lists"),
+  });
   const removeMembersMutation = useRemoveListMembersMutation(listId);
   const moveMutation = useMoveListMembersMutation(listId);
   const handleLoadMore = membersQuery.fetchNextPage;
@@ -160,22 +161,17 @@ function RouteComponent(): React.JSX.Element {
                     submitLabel="Save"
                     onSubmit={(input) => updateList({ listId, ...input })}
                   />
-                  <WriteConfirmDialog
-                    renderTrigger={
-                      <ControlTooltip label="Delete List">
-                        <Button variant="outline" size="icon" aria-label="Delete List">
-                          <HugeiconsIcon icon={Delete02Icon} />
-                        </Button>
-                      </ControlTooltip>
-                    }
-                    title="Delete List?"
-                    description="This removes the List. Its Items, Collection Items, and Orders will not be deleted."
-                    onConfirm={async () => {
-                      const deleted = await deleteList(listId);
-                      if (deleted.isOk()) await navigate({ to: "/lists" });
-                      return deleted;
-                    }}
-                  />
+                  <ControlTooltip label="Delete List">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label="Delete List"
+                      disabled={isDeleting}
+                      onClick={() => deleteList(listId)}
+                    >
+                      <HugeiconsIcon icon={Delete02Icon} />
+                    </Button>
+                  </ControlTooltip>
                 </>
               ) : null}
             </div>

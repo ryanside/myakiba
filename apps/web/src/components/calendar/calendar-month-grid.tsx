@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { useMemo } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { StarIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
-import type { CalendarResponse } from "@/queries/calendar";
-import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
+import { calendarReleases, NO_WISHLIST_RELEASES } from "./calendar-releases";
+import type { CalendarRelease } from "./calendar-releases";
+import type { CalendarResponse, WishlistRelease } from "@/queries/calendar";
 
 const MAX_THUMBS = 3;
 const THUMB_STACK_SIZE = "size-9";
@@ -16,6 +19,7 @@ interface CalendarDayBucket {
     readonly key: string;
     readonly images: readonly string[];
     readonly title: string;
+    readonly wishlisted: boolean;
   }[];
 }
 
@@ -23,6 +27,7 @@ interface CalendarMonthGridProps {
   readonly month: number;
   readonly year: number;
   readonly data: CalendarResponse | undefined;
+  readonly wishlist?: readonly WishlistRelease[];
   readonly isLoading?: boolean;
   readonly selectedDays?: ReadonlySet<number>;
   readonly onToggleDay?: (day: number) => void;
@@ -39,27 +44,15 @@ export function CalendarMonthGrid({
   month,
   year,
   data,
+  wishlist = NO_WISHLIST_RELEASES,
   isLoading = false,
   selectedDays,
   onToggleDay,
 }: CalendarMonthGridProps): ReactNode {
-  const buckets = useMemo<readonly CalendarDayBucket[]>(() => {
-    if (!data) return [];
-    if (data.view === "items") {
-      return buildBuckets(data.items, (item) => ({
-        date: item.releaseDate,
-        thumb: {
-          key: item.releaseId,
-          images: item.image ? [item.image] : [],
-          title: item.title,
-        },
-      }));
-    }
-    return buildBuckets(data.orders, (order) => ({
-      date: order.releaseDate,
-      thumb: { key: order.orderId, images: order.images, title: order.title },
-    }));
-  }, [data]);
+  const buckets = useMemo(
+    () => (data ? buildBuckets(calendarReleases(data, wishlist)) : []),
+    [data, wishlist],
+  );
   const today = useMemo(() => {
     const date = new Date();
     const y = String(date.getFullYear()).padStart(4, "0");
@@ -128,6 +121,8 @@ export function CalendarMonthGrid({
 
           if (isClickable) {
             const releaseLabel = releaseCount === 1 ? "release" : "releases";
+            const wishlistCount = bucket?.thumbs.filter((thumb) => thumb.wishlisted).length ?? 0;
+            const wishlistLabel = wishlistCount > 0 ? `, ${wishlistCount} on your Wishlist` : "";
             const stateLabel = isSelected ? "selected" : "filter";
             return (
               <button
@@ -138,7 +133,7 @@ export function CalendarMonthGrid({
                 data-selected={isSelected}
                 aria-pressed={isSelected}
                 onClick={() => onToggleDay(dayNumber)}
-                aria-label={`${stateLabel} ${date} (${releaseCount} ${releaseLabel})`}
+                aria-label={`${stateLabel} ${date} (${releaseCount} ${releaseLabel}${wishlistLabel})`}
                 className={cellClassName}
               >
                 <CalendarDayCellContent
@@ -230,18 +225,28 @@ function CalendarDayThumbStack({
     <div className={cn("flex min-w-0 max-w-full items-center overflow-hidden", className)}>
       <div className="flex min-w-0 items-center">
         {visible.map((thumb, index) => (
-          <ImageThumbnail
+          <div
             key={thumb.key}
-            images={thumb.images}
-            title={thumb.title}
-            fallbackIcon={null}
-            className={cn(
-              "relative shrink-0 rounded-md shadow-sm border border-border",
-              THUMB_STACK_SIZE,
-              index > 0 && THUMB_STACK_OVERLAP,
+            className={cn("relative shrink-0", index > 0 && THUMB_STACK_OVERLAP)}
+          >
+            <ImageThumbnail
+              images={thumb.images}
+              title={thumb.title}
+              fallbackIcon={null}
+              className={cn("rounded-md shadow-sm border border-border", THUMB_STACK_SIZE)}
+              showRemainingCount
+            />
+            {thumb.wishlisted && (
+              <span className="absolute bottom-0.5 left-0.5 rounded-full bg-background p-px">
+                <HugeiconsIcon
+                  icon={StarIcon}
+                  fill="currentColor"
+                  className="size-2.5 text-yellow-400"
+                  aria-hidden="true"
+                />
+              </span>
             )}
-            showRemainingCount
-          />
+          </div>
         ))}
         {hasOverflow && (
           <span
@@ -259,22 +264,24 @@ function CalendarDayThumbStack({
   );
 }
 
-function buildBuckets<TItem>(
-  items: readonly TItem[],
-  project: (item: TItem) => {
-    readonly date: ReleaseDate | null;
-    readonly thumb: CalendarDayBucket["thumbs"][number];
-  },
-): readonly CalendarDayBucket[] {
+function thumbOf(release: CalendarRelease): CalendarDayBucket["thumbs"][number] {
+  const { key, wishlisted } = release;
+  if (release.kind === "order") {
+    return { key, images: release.order.images, title: release.order.title, wishlisted };
+  }
+  const { image, title } = release.item;
+  return { key, images: image ? [image] : [], title, wishlisted };
+}
+
+function buildBuckets(releases: readonly CalendarRelease[]): readonly CalendarDayBucket[] {
   const map = new Map<string, CalendarDayBucket["thumbs"][number][]>();
-  for (const item of items) {
-    const { date, thumb } = project(item);
-    if (date?.precision !== "day") continue;
-    const existing = map.get(date.start);
+  for (const release of releases) {
+    if (release.date.precision !== "day") continue;
+    const existing = map.get(release.date.start);
     if (existing) {
-      existing.push(thumb);
+      existing.push(thumbOf(release));
     } else {
-      map.set(date.start, [thumb]);
+      map.set(release.date.start, [thumbOf(release)]);
     }
   }
   return [...map.entries()].map(([date, thumbs]) => ({ date, thumbs }));

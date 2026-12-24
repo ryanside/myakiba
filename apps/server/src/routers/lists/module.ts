@@ -7,7 +7,7 @@ import {
   addListMembers,
   canTarget,
   lockListMembers,
-  lockOwnedLists,
+  lockListOrder,
   splitTargets,
 } from "@/lib/list-members";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
@@ -18,12 +18,10 @@ import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-foun
 import { ListNotFound } from "./errors/list-not-found";
 import { SelectionNotFound } from "./errors/selection-not-found";
 import { itemImageSql } from "@/lib/item-image-url";
+import { listColumns } from "@/lib/trash/snapshot";
+import { moveToTrash } from "@/lib/trash/trash";
 
 export const listOrder = [asc(list.position), asc(list.createdAt), asc(list.id)];
-
-function lockLists(tx: Tx, userId: string) {
-  return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`lists:${userId}`}, 0))`);
-}
 
 function memberTargetFilter({ itemIds, collectionIds, orderIds }: ReturnType<typeof splitTargets>) {
   const [first, ...rest] = [
@@ -37,7 +35,7 @@ function memberTargetFilter({ itemIds, collectionIds, orderIds }: ReturnType<typ
 
 async function ownedListForUpdate(tx: Tx, userId: string, listId: string) {
   const [owned] = await tx
-    .select({ id: list.id })
+    .select({ title: list.title })
     .from(list)
     .where(and(eq(list.id, listId), eq(list.userId, userId)))
     .limit(1)
@@ -140,7 +138,7 @@ export const Lists = {
     { action: "lists.create", failure: "Failed to create list" },
     async (scope, input: ListInput) => {
       const userId = scope.viewer.userId;
-      await lockLists(scope.tx, userId);
+      await lockListOrder(scope.tx, userId);
 
       const positions = await scope.tx
         .select({ position: sql<number>`COALESCE(MAX(${list.position}), -1)::integer` })
@@ -174,7 +172,7 @@ export const Lists = {
     async (scope, { movedIds, anchorId, placement }: PositionOrderInput) => {
       const userId = scope.viewer.userId;
       scope.log.set({ listCount: movedIds.length });
-      await lockLists(scope.tx, userId);
+      await lockListOrder(scope.tx, userId);
       // Rows lock in id order, as every route that locks several Lists does.
       await scope.tx
         .select({ id: list.id })
@@ -344,19 +342,36 @@ export const Lists = {
     async (scope, input: { readonly listIds: readonly string[] }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ listCount: input.listIds.length });
-      await lockLists(scope.tx, userId);
-      await lockOwnedLists(scope.tx, userId, input.listIds);
-      await lockListMembers(
-        scope.tx,
-        and(eq(listMember.userId, userId), inArray(listMember.listId, input.listIds)),
+      const [, lists, members] = await Promise.all([
+        lockListOrder(scope.tx, userId),
+        scope.tx
+          .select(listColumns)
+          .from(list)
+          .where(and(eq(list.userId, userId), inArray(list.id, input.listIds)))
+          .orderBy(asc(list.id))
+          .for("update"),
+        lockListMembers(
+          scope.tx,
+          and(eq(listMember.userId, userId), inArray(listMember.listId, input.listIds)),
+        ),
+      ]);
+      if (lists.length !== input.listIds.length) return Result.err(new ListNotFound());
+      const places = Map.groupBy(members, ({ listId }) => listId);
+      return Result.ok(
+        await moveToTrash(scope.tx, userId, {
+          records: lists.map((row) => ({
+            kind: "list",
+            title: row.title,
+            orderId: null,
+            snapshot: { list: row, members: places.get(row.id) ?? [] },
+          })),
+          deletes: [
+            scope.tx
+              .delete(list)
+              .where(and(eq(list.userId, userId), inArray(list.id, input.listIds))),
+          ],
+        }),
       );
-      const deleted = await scope.tx
-        .delete(list)
-        .where(and(eq(list.userId, userId), inArray(list.id, input.listIds)))
-        .returning({ id: list.id });
-      if (deleted.length !== input.listIds.length) return Result.err(new ListNotFound());
-
-      return Result.ok({ deletedCount: input.listIds.length });
     },
   ),
 
@@ -365,22 +380,30 @@ export const Lists = {
     async (scope, input: { readonly listId: string; readonly memberIds: readonly string[] }) => {
       const { listId, memberIds } = input;
       scope.log.set({ list: { id: listId }, memberCount: memberIds.length });
-      if (!(await ownedListForUpdate(scope.tx, scope.viewer.userId, listId))) {
+      const { userId } = scope.viewer;
+      const selected = and(
+        eq(listMember.userId, userId),
+        eq(listMember.listId, listId),
+        inArray(listMember.id, memberIds),
+      );
+      const [owned, members] = await Promise.all([
+        ownedListForUpdate(scope.tx, userId, listId),
+        lockListMembers(scope.tx, selected),
+      ]);
+      if (!owned || members.length !== memberIds.length) {
         return Result.err(new SelectionNotFound());
       }
 
-      const members = and(eq(listMember.listId, listId), inArray(listMember.id, memberIds));
-      await lockListMembers(scope.tx, members);
-      const deletedMembers = await scope.tx
-        .delete(listMember)
-        .where(members)
-        .returning({ id: listMember.id });
-      if (deletedMembers.length !== memberIds.length) {
-        return Result.err(new SelectionNotFound());
-      }
-
-      scope.log.set({ removedCount: deletedMembers.length });
-      return Result.ok({ removedCount: deletedMembers.length });
+      scope.log.set({ removedCount: members.length });
+      return Result.ok(
+        await moveToTrash(scope.tx, userId, {
+          records: [
+            { kind: "listMembers", title: owned.title, orderId: null, snapshot: { members } },
+          ],
+          deletes: [scope.tx.delete(listMember).where(selected)],
+          count: members.length,
+        }),
+      );
     },
   ),
 

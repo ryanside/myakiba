@@ -10,7 +10,9 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { MoveToEndItems } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import { EmptyValue } from "@/components/cells/empty-value";
@@ -23,7 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { cn } from "@/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -37,7 +38,8 @@ import { PopoverRatingCell } from "../cells/popover-rating-cell";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { InlineCountCell } from "../cells/inline-count-cell";
 import { InlineReleaseCell } from "../cells/inline-release-cell";
-import type { CollectionItem, CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { CategoryLabel } from "@/components/media-tile";
@@ -48,8 +50,10 @@ import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { RecordLink } from "@/components/record-link";
 
+const DRAG_COLUMN = dragColumn(({ itemTitle }: CollectionItem) => itemTitle);
+
 interface CollectionColumnsParams {
-  onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  onEditCollectionItem: (change: CollectionItemChange) => Saving;
   onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   onAddCollectionItemsToOrder: (
     targetOrderId: string,
@@ -83,7 +87,6 @@ function CollectionActionsCell({
   readonly item: CollectionItem;
   readonly isPending: boolean;
 }): React.JSX.Element {
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [assignOrderOpen, setAssignOrderOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -157,13 +160,14 @@ function CollectionActionsCell({
                   Assign order
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              <MoveToEndItems id={item.id} />
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteCollectionItems(new Set([item.id]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -189,13 +193,6 @@ function CollectionActionsCell({
         targets={[{ type: "collectionItem", id: item.id }]}
         targetTitle={item.itemTitle}
       />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete item?"
-        description="This will permanently remove this item from your collection."
-        onConfirm={() => onDeleteCollectionItems(new Set([item.id]))}
-      />
     </>
   );
 }
@@ -210,37 +207,12 @@ export function createCollectionColumns({
   dateFormat,
 }: CollectionColumnsParams): ColumnDef<CollectionItem>[] {
   const editItem = editableCell(withCollectionPending, (item, field, value) =>
-    onEditCollectionItem({ ...item, [field]: value }),
+    onEditCollectionItem({ id: item.id, [field]: value }),
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
+    DRAG_COLUMN,
     {
       accessorKey: "itemTitle",
       id: "itemTitle",
@@ -326,7 +298,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 168,
+      size: 144,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
@@ -471,7 +443,7 @@ export function createCollectionColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 108,
+      size: 104,
       meta: {
         headerTitle: "Collected",
         skeleton: <Skeleton className="h-6" />,

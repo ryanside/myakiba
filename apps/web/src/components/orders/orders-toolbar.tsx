@@ -11,7 +11,7 @@ import { TOOLBAR_LABEL_CLASS, TOOLBAR_SEARCH_CLASS } from "@/components/ui/data-
 import { SortCombobox } from "@/components/ui/sort-combobox";
 import type { SortableColumn } from "@/components/ui/sort-combobox";
 import { useOrdersFilters } from "@/hooks/use-orders";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
+import { hasActiveFiltersOrSorting, isManual } from "@/lib/filters";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 
 const SORTABLE_COLUMNS: SortableColumn[] = [
@@ -35,23 +35,24 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
   { id: "createdAt", label: "Created At" },
 ];
 
-export function OrdersToolbar(): React.JSX.Element {
+export function OrdersToolbar({
+  dragBlocked = null,
+}: {
+  readonly dragBlocked?: string | null;
+}): React.JSX.Element {
   const { filters, setFilters, resetFilters } = useOrdersFilters();
   const { inputRef, searchResetKey, hasSearchDraft, onSearchTextChange, resetSearch } =
     useToolbarSearch(resetFilters);
   const { currency } = useUserPreferences();
-  const currentSort =
-    filters.sort && filters.order
-      ? { columnId: filters.sort, direction: filters.order as "asc" | "desc" }
-      : null;
+  const currentSort = isManual(filters.sort)
+    ? null
+    : { columnId: filters.sort, direction: filters.order ?? "desc" };
 
   const handleSortChange = (columnId: string | null, direction: "asc" | "desc" | null): void => {
-    if (columnId === null || direction === null) {
-      setFilters({ sort: "createdAt", order: "desc", offset: 0 });
-      return;
-    }
-
-    setFilters({ sort: columnId as OrderFilters["sort"], order: direction, offset: 0 });
+    setFilters({
+      sort: (columnId ?? undefined) as OrderFilters["sort"],
+      order: direction ?? undefined,
+    });
   };
 
   return (
@@ -69,20 +70,21 @@ export function OrdersToolbar(): React.JSX.Element {
       <OrdersFiltersForm
         renderTrigger={
           <ControlTooltip label="Filters">
-            <Button variant="outline">
+            <Button variant="outline" data-filters-trigger="">
               <HugeiconsIcon icon={FilterIcon} data-icon="inline-start" />
               <ControlLabel className={TOOLBAR_LABEL_CLASS}>Filters</ControlLabel>
             </Button>
           </ControlTooltip>
         }
         currentFilters={{ ...filters }}
-        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters, offset: 0 })}
+        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters })}
         currency={currency}
       />
       <SortCombobox
         columns={SORTABLE_COLUMNS}
         currentSort={currentSort}
         onSortChange={handleSortChange}
+        unsorted={{ label: "Manual", note: dragBlocked }}
       />
       {hasActiveFiltersOrSorting(filters) || hasSearchDraft ? (
         <ToolbarSearchResetButton onReset={resetSearch} />

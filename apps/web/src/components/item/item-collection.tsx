@@ -4,7 +4,7 @@ import { LoadError } from "@/components/page-states";
 import { CollectionItemCard } from "@/components/item/collection-item-card";
 import { cn } from "@/lib/utils";
 import type { ItemCollectionEntry, ItemDetail, ItemRelatedOrder } from "@/components/item/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
@@ -22,6 +22,7 @@ export function ItemCollection({
   onMoveToExistingOrder,
   onMoveToNewOrder,
   isCollectionOrderPending,
+  isDeletingCollectionItems,
 }: {
   readonly item: ItemDetail | undefined;
   readonly externalId: number;
@@ -30,7 +31,7 @@ export function ItemCollection({
   readonly isPending: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
-  readonly onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onMoveToExistingOrder: (
     targetOrderId: string,
@@ -39,6 +40,7 @@ export function ItemCollection({
   ) => Saving;
   readonly onMoveToNewOrder: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
   readonly isCollectionOrderPending: (collectionId: string) => boolean;
+  readonly isDeletingCollectionItems: boolean;
 }): ReactNode {
   const { currency, locale, dateFormat } = useUserPreferences();
 
@@ -46,7 +48,20 @@ export function ItemCollection({
 
   return (
     <div className="lg:col-span-2 lg:pl-8 pt-8 pb-8" aria-busy={isPending}>
-      <h2 className="text-xs font-medium text-muted-foreground">Your Collection</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xs font-medium text-muted-foreground">Your Collection</h2>
+        {item && !isPending && !isError && collectionItems.length > 0 ? (
+          <AddLink
+            search={{ item: item.id }}
+            variant="ghost"
+            size="sm"
+            className="-my-1.5 -mr-2 text-muted-foreground"
+            hint="A separate Collection Item, with its own price and dates"
+          >
+            Add another copy
+          </AddLink>
+        ) : null}
+      </div>
 
       <div className="mt-4">
         {isError && <LoadError title="Couldn't load your Collection" error={error} />}
@@ -72,6 +87,11 @@ export function ItemCollection({
             {collectionRows.map((collectionItem, index) => (
               <CollectionItemCard
                 key={collectionItem?.id ?? "loading-collection-item"}
+                label={
+                  collectionItem
+                    ? `Collection item ${index + 1} of ${collectionItems.length}`
+                    : undefined
+                }
                 collectionItem={collectionItem}
                 item={item}
                 externalId={externalId}
@@ -90,6 +110,7 @@ export function ItemCollection({
                 isOrderActionPending={
                   collectionItem ? isCollectionOrderPending(collectionItem.id) : false
                 }
+                isDeletingCollectionItems={isDeletingCollectionItems}
                 className={cn(index > 0 && "border-t border-border/40 pt-8")}
               />
             ))}

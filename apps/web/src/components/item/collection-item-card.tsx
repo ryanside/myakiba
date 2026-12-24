@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Delete01Icon,
@@ -8,76 +7,31 @@ import {
   Loading03Icon,
   MoveIcon,
 } from "@hugeicons/core-free-icons";
+import { COLLECTION_STATUSES } from "@myakiba/contracts/shared/constants";
+import { SelectCell } from "@/components/cells/select-cell";
+import {
+  CollectionItemFields,
+  EditedField,
+  LoadingCollectionItemFields,
+} from "@/components/item/collection-item-fields";
 import { RecordLink } from "@/components/record-link";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
 import { Badge, ThemedBadge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Timeline,
-  TimelineItem,
-  TimelineHeader,
-  TimelineDate,
-  TimelineTitle,
-  TimelineIndicator,
-  TimelineSeparator,
-} from "@/components/reui/timeline";
-import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
-import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
 import { NavigateIcon } from "@/lib/icons";
-import { isNoPrice } from "@/lib/money-input";
-import { getStatusVariant } from "@/lib/orders";
-import { PaymentLine } from "@/components/orders/payment";
+import { getStatusVariant, ORDER_STATUS_COLORS } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 import type { ItemCollectionEntry, ItemDetail, ItemRelatedOrder } from "@/components/item/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
 
-function DetailRow({
-  label,
-  children,
-  animateValue = false,
-  animateRow = false,
-}: {
-  readonly label: string;
-  readonly children: React.ReactNode;
-  readonly animateValue?: boolean;
-  readonly animateRow?: boolean;
-}): ReactNode {
-  return (
-    <div
-      className={cn("flex items-center justify-between text-sm", animateRow && "animate-data-in")}
-    >
-      <span className="text-muted-foreground">{label}</span>
-      <div className={cn("tabular-nums", animateValue && !animateRow && "animate-data-in")}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function PriceValue({
-  price,
-  currency,
-  locale,
-}: {
-  readonly price: number;
-  readonly currency: Currency;
-  readonly locale: string;
-}): ReactNode {
-  return isNoPrice(price) ? (
-    <span className="text-muted-foreground">No price</span>
-  ) : (
-    formatCurrencyFromMinorUnits(price, currency, locale)
-  );
-}
-
 export function CollectionItemCard({
+  label,
   collectionItem,
   item,
   externalId,
@@ -90,8 +44,10 @@ export function CollectionItemCard({
   onMoveToExisting,
   onMoveToNew,
   isOrderActionPending,
+  isDeletingCollectionItems,
   className,
 }: {
+  readonly label?: string;
   readonly collectionItem: ItemCollectionEntry | null;
   readonly item: ItemDetail | undefined;
   readonly externalId: number;
@@ -99,7 +55,7 @@ export function CollectionItemCard({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
-  readonly onEdit: (values: CollectionItemFormValues) => Saving;
+  readonly onEdit: (change: CollectionItemChange) => Saving;
   readonly onDelete: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onMoveToExisting: (
     targetOrderId: string,
@@ -108,22 +64,10 @@ export function CollectionItemCard({
   ) => Saving;
   readonly onMoveToNew: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
   readonly isOrderActionPending: boolean;
+  readonly isDeletingCollectionItems: boolean;
   readonly className?: string;
 }): ReactNode {
   const release = item?.releases.find((r) => r.id === collectionItem?.releaseId);
-  const timelineSteps = [
-    { step: 1, title: "Ordered", date: collectionItem?.orderDate },
-    { step: 2, title: "Shipped", date: collectionItem?.shippingDate },
-    { step: 3, title: "Owned", date: collectionItem?.collectionDate },
-  ] as const;
-  const activeStep = timelineSteps.findLast(({ date }) => date)?.step ?? 0;
-  const hasScore =
-    collectionItem &&
-    Boolean(collectionItem.score) &&
-    Number.parseFloat(collectionItem.score) !== 0;
-  const hasExtras =
-    !collectionItem || hasScore || collectionItem.tags.length > 0 || Boolean(collectionItem.notes);
-  const isOnCollectionPage = collectionItem?.status === "Owned";
 
   const editTrigger = (
     <Button
@@ -169,60 +113,58 @@ export function CollectionItemCard({
     </Button>
   );
 
-  const deleteTrigger = (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className="text-muted-foreground"
-      disabled={!collectionItem || !item}
-    >
-      <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
-      <span className="sr-only">Delete collection item</span>
-    </Button>
-  );
-
   return (
-    <div className={cn("flex flex-col gap-5", className)} aria-busy={!collectionItem}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn("flex flex-col gap-5", className)}
+      aria-busy={!collectionItem}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           {collectionItem ? (
-            <ThemedBadge
-              variant={getStatusVariant(collectionItem.status)}
-              className={cn("my-1 animate-data-in", relatedOrder && "group/order min-w-0 shrink")}
-              render={
-                relatedOrder ? (
-                  <RecordLink
-                    record={{ kind: "order", id: relatedOrder.id }}
-                    title={relatedOrder.title}
-                  />
-                ) : undefined
-              }
-            >
-              {collectionItem.status}
+            <>
+              {collectionItem.orderId ? (
+                <EditedField collectionItem={collectionItem} onEdit={onEdit} field="status">
+                  {(edit) => (
+                    <SelectCell
+                      label="Status"
+                      options={COLLECTION_STATUSES}
+                      colorMap={ORDER_STATUS_COLORS}
+                      fitContent
+                      {...edit}
+                    />
+                  )}
+                </EditedField>
+              ) : (
+                <ThemedBadge
+                  variant={getStatusVariant(collectionItem.status)}
+                  className="my-1 animate-data-in"
+                >
+                  {collectionItem.status}
+                </ThemedBadge>
+              )}
               {relatedOrder ? (
-                <>
-                  <span aria-hidden className="h-3 w-px shrink-0 bg-current opacity-30" />
+                <Badge
+                  variant="secondary"
+                  className="group/order my-1 min-w-0 shrink animate-data-in"
+                  render={
+                    <RecordLink
+                      record={{ kind: "order", id: relatedOrder.id }}
+                      title={relatedOrder.title}
+                    />
+                  }
+                >
                   <span className="truncate font-normal group-hover/order:underline">
                     {relatedOrder.title}
                   </span>
                   <HugeiconsIcon icon={NavigateIcon} strokeWidth={2} />
-                </>
+                </Badge>
               ) : null}
-            </ThemedBadge>
+            </>
           ) : (
             <Skeleton className="my-1 h-5 w-16 rounded-sm" />
           )}
-          {!collectionItem || release ? (
-            <div className="shrink-0 text-xs text-muted-foreground/60 tabular-nums">
-              {release ? (
-                <span className="animate-data-in">
-                  {formatReleaseDate(release.date, dateFormat)}
-                </span>
-              ) : (
-                <Skeleton className="h-4 w-20" />
-              )}
-            </div>
-          ) : null}
         </div>
         <div className="flex items-center -mr-2">
           {collectionItem && item ? (
@@ -276,111 +218,30 @@ export function CollectionItemCard({
             moveTrigger
           )}
 
-          {collectionItem && item ? (
-            <WriteConfirmDialog
-              renderTrigger={deleteTrigger}
-              title="Delete item?"
-              description="This will permanently remove this item from your collection."
-              onConfirm={() => onDelete(new Set([collectionItem.id]))}
-            />
-          ) : (
-            deleteTrigger
-          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            disabled={!collectionItem || !item || isDeletingCollectionItems}
+            onClick={() => collectionItem && onDelete(new Set([collectionItem.id]))}
+          >
+            <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
+            <span className="sr-only">Delete collection item</span>
+          </Button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
-        <DetailRow label="Count" animateValue>
-          {collectionItem ? collectionItem.count : <Skeleton className="h-5 w-6" />}
-        </DetailRow>
-        <DetailRow label="Price" animateValue>
-          {collectionItem ? (
-            <PriceValue price={collectionItem.price} currency={currency} locale={locale} />
-          ) : (
-            <Skeleton className="h-5 w-16" />
-          )}
-        </DetailRow>
-        <DetailRow label="Condition" animateValue>
-          {collectionItem ? collectionItem.condition : <Skeleton className="h-5 w-14" />}
-        </DetailRow>
-        {(!collectionItem || collectionItem.shop) && (
-          <DetailRow label="Shop" animateRow>
-            {collectionItem ? collectionItem.shop : <Skeleton className="h-5 w-24" />}
-          </DetailRow>
-        )}
-        <DetailRow label="Shipping" animateValue>
-          {collectionItem ? collectionItem.shippingMethod : <Skeleton className="h-5 w-20" />}
-        </DetailRow>
-      </div>
-
-      {(!collectionItem || activeStep > 0) && (
-        <Timeline orientation="horizontal" value={activeStep} className="animate-data-in">
-          {timelineSteps.map(({ step, title, date }) => (
-            <TimelineItem key={step} step={step}>
-              <TimelineIndicator />
-              <TimelineSeparator />
-              <TimelineHeader>
-                <TimelineTitle>{title}</TimelineTitle>
-                {collectionItem ? (
-                  <TimelineDate>{formatDateOnlyForDisplay(date, dateFormat)}</TimelineDate>
-                ) : (
-                  <Skeleton className="mb-1 h-4 w-16" />
-                )}
-              </TimelineHeader>
-            </TimelineItem>
-          ))}
-        </Timeline>
-      )}
-
-      {collectionItem ? null : <Skeleton className="h-5 w-32" />}
-      {collectionItem?.paymentDate ? (
-        <div className="animate-data-in">
-          <PaymentLine paymentDate={collectionItem.paymentDate} dateFormat={dateFormat} />
-        </div>
-      ) : null}
-
-      {hasExtras && (
-        <div className="flex flex-col gap-3">
-          {(!collectionItem || hasScore) && (
-            <DetailRow label="Score" animateRow>
-              {collectionItem ? collectionItem.score : <Skeleton className="h-5 w-8" />}
-            </DetailRow>
-          )}
-          {(!collectionItem || collectionItem.tags.length > 0) && (
-            <div className="animate-data-in flex items-start justify-between gap-4 text-sm">
-              <span className="text-muted-foreground shrink-0">Tags</span>
-              <div className="flex flex-wrap justify-end gap-1.5">
-                {collectionItem ? (
-                  collectionItem.tags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="secondary"
-                      size="sm"
-                      className={isOnCollectionPage ? "hover:underline" : undefined}
-                      render={
-                        isOnCollectionPage ? (
-                          <Link to="/collection" search={{ tags: [tag] }} />
-                        ) : undefined
-                      }
-                    >
-                      {tag}
-                    </Badge>
-                  ))
-                ) : (
-                  <Skeleton className="h-4.5 w-20 rounded-sm" />
-                )}
-              </div>
-            </div>
-          )}
-          {(!collectionItem || collectionItem.notes) && (
-            <div className="animate-data-in flex flex-col gap-1.5">
-              <span className="text-sm text-muted-foreground">Notes</span>
-              <div className="text-sm leading-relaxed text-foreground/75 whitespace-pre-wrap">
-                {collectionItem ? collectionItem.notes : <Skeleton className="h-10 w-full" />}
-              </div>
-            </div>
-          )}
-        </div>
+      {collectionItem && item ? (
+        <CollectionItemFields
+          collectionItem={collectionItem}
+          onEdit={onEdit}
+          item={item}
+          currency={currency}
+          locale={locale}
+          dateFormat={dateFormat}
+        />
+      ) : (
+        <LoadingCollectionItemFields />
       )}
     </div>
   );

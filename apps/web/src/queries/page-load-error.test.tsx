@@ -4,11 +4,11 @@ import { QueryClient } from "@tanstack/react-query";
 import type { Result } from "better-result";
 import { LoadError } from "@/components/page-states";
 import { wishlist } from "@/data/resources/wishlist";
-import { getCollection } from "./collection";
+import { getCollectionIds, getCollectionRows } from "./collection";
 import { getDashboard, getMonthlyDashboard } from "./dashboard";
 import { getExpensesCollection, getExpensesOrders, getExpensesShipping } from "./expenses";
 import { getList, getListMembers, getLists } from "./lists";
-import { getOrders } from "./orders";
+import { getOrderIds, getOrderItemIds, getOrderItemRows, getOrderRows } from "./orders";
 import { getItemDatabaseItems } from "./search";
 
 const realFetch = globalThis.fetch;
@@ -50,16 +50,22 @@ function expectShownMessage(error: Error, status: number) {
   ).toBeTruthy();
 }
 
+const NEWEST = { sort: "createdAt", order: "desc" } as const;
+
 const reads = [
-  ["Collection", () => getCollection({}), "Failed to get collection"],
-  ["Orders", () => getOrders({}), "Failed to get orders"],
+  ["Collection", () => getCollectionIds({}), "Failed to get collection"],
+  ["Collection rows", () => getCollectionRows(["item-1"]), "Failed to get collection"],
+  ["Orders", () => getOrderIds({}), "Failed to get orders"],
+  ["Order rows", () => getOrderRows(["order-1"]), "Failed to get orders"],
+  ["Order Item ids", () => getOrderItemIds("order-1", NEWEST), "Failed to get order items"],
+  ["Order Item rows", () => getOrderItemRows("order-1", ["item-1"]), "Failed to get order items"],
   ["Collection expenses", () => getExpensesCollection(), "Failed to get collection expenses"],
   ["Order expenses", () => getExpensesOrders(), "Failed to get order expenses"],
   ["Shipping expenses", () => getExpensesShipping(), "Failed to get shipping expenses"],
   ["Lists", () => getLists(25, 0), "Failed to get lists"],
   ["List detail", () => getList("list-1"), "Failed to get list"],
   ["List members", () => getListMembers("list-1", 25, 0), "Failed to load List"],
-  ["Dashboard overview", getDashboard, "Failed to get dashboard"],
+  ["Dashboard overview", () => getDashboard(), "Failed to get dashboard"],
   ["Dashboard monthly", () => getMonthlyDashboard(11, 2026), "Failed to get monthly dashboard"],
   [
     "Item Database",

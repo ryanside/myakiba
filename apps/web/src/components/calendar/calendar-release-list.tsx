@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { releaseCalendarOrder, releaseGroupCaption } from "@/lib/date-display";
 import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import type { CalendarResponse } from "@/queries/calendar";
+import { calendarReleases, NO_WISHLIST_RELEASES } from "./calendar-releases";
+import type { CalendarRelease } from "./calendar-releases";
+import type { CalendarResponse, WishlistRelease } from "@/queries/calendar";
 
 function onSelectedDay(date: ReleaseDate, selectedDays: ReadonlySet<number>): boolean {
   return date.precision === "day" && selectedDays.has(Number(date.start.slice(8, 10)));
@@ -97,8 +99,21 @@ function CalendarReleaseList<TItem>({
   );
 }
 
+const releaseDateOf = (release: CalendarRelease) => release.date;
+const releaseKeyOf = (release: CalendarRelease) => release.key;
+
+function emptyMonthText(view: CalendarView, paid: boolean | undefined): string {
+  let filter = "";
+  if (paid !== undefined) filter = paid ? "paid " : "unpaid ";
+  return view === "items"
+    ? `Nothing ${filter}releasing this month`
+    : `No ${filter}orders releasing this month`;
+}
+
 interface CalendarReleasePanelProps {
   readonly data: CalendarResponse | undefined;
+  readonly wishlist?: readonly WishlistRelease[];
+  readonly paid?: boolean | undefined;
   readonly isPending: boolean;
   readonly view: CalendarView;
   readonly selectedDays: ReadonlySet<number>;
@@ -108,13 +123,17 @@ interface CalendarReleasePanelProps {
 
 export function CalendarReleasePanel({
   data,
+  wishlist = NO_WISHLIST_RELEASES,
+  paid,
   isPending,
   view,
   selectedDays,
   currency,
   locale,
 }: CalendarReleasePanelProps): ReactNode {
-  if (isPending || !data) {
+  const rows = useMemo(() => (data ? calendarReleases(data, wishlist) : []), [data, wishlist]);
+
+  if (!data || (isPending && rows.length === 0)) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" aria-busy="true">
         <div className="min-h-0 flex-1 overflow-y-auto pb-6 scroll-fade-b">
@@ -124,29 +143,27 @@ export function CalendarReleasePanel({
     );
   }
 
-  if (data.view === "items") {
-    return (
-      <FilteredReleaseList
-        rows={data.items}
-        selectedDays={selectedDays}
-        getDate={(item) => item.releaseDate}
-        getKey={(item) => item.releaseId}
-        renderRow={(item) => <CalendarItemRow item={item} currency={currency} />}
-        emptyMonthLabel="Nothing releasing this month"
-        emptyFilteredLabel="No releases on the selected days"
-      />
-    );
-  }
-
   return (
     <FilteredReleaseList
-      rows={data.orders}
+      rows={rows}
       selectedDays={selectedDays}
-      getDate={(order) => order.releaseDate}
-      getKey={(order) => order.orderId}
-      renderRow={(order) => <CalendarOrderRow order={order} currency={currency} locale={locale} />}
-      emptyMonthLabel="No orders releasing this month"
-      emptyFilteredLabel="No orders on the selected days"
+      getDate={releaseDateOf}
+      getKey={releaseKeyOf}
+      renderRow={(release) =>
+        release.kind === "order" ? (
+          <CalendarOrderRow order={release.order} currency={currency} locale={locale} />
+        ) : (
+          <CalendarItemRow
+            item={release.item}
+            wishlisted={release.wishlisted}
+            currency={currency}
+          />
+        )
+      }
+      emptyMonthLabel={emptyMonthText(view, paid)}
+      emptyFilteredLabel={
+        view === "items" ? "No releases on the selected days" : "No orders on the selected days"
+      }
     />
   );
 }

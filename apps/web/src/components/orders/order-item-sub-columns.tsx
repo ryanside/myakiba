@@ -8,7 +8,9 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { MoveToEndItems } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,12 +20,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { cn } from "@/lib/utils";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
 import CollectionItemForm from "../collection/collection-item-form";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
@@ -42,9 +43,12 @@ import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import type { Saving } from "@/data/client";
 import { RecordLink } from "@/components/record-link";
 
+const DRAG_COLUMN = dragColumn(({ itemTitle }: OrderItem) => itemTitle);
+
 interface OrderItemSubColumnsParams {
   orderId: string;
-  onEditItem: (values: CollectionItemFormValues) => Saving;
+  isArranged?: boolean;
+  onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   currency: Currency;
   locale: string;
@@ -67,82 +71,73 @@ function OrderItemActionsCell({
   readonly isPending: boolean;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
-    <>
-      <div className="flex items-center justify-end gap-0.5">
-        <CollectionItemForm
-          renderTrigger={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={isPending}
-              className="text-muted-foreground"
-            >
-              <HugeiconsIcon icon={Edit03Icon} />
-              <span className="sr-only">Edit item</span>
+    <div className="flex items-center justify-end gap-0.5">
+      <CollectionItemForm
+        renderTrigger={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={isPending}
+            className="text-muted-foreground"
+          >
+            <HugeiconsIcon icon={Edit03Icon} />
+            <span className="sr-only">Edit item</span>
+          </Button>
+        }
+        itemData={item}
+        callbackFn={(change) => onEditItem(orderId, change)}
+        currency={currency}
+        dateFormat={dateFormat}
+      />
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger
+          render={
+            <Button variant="ghost" size="icon-sm" disabled={isPending}>
+              <span className="sr-only">Open menu</span>
+              <HugeiconsIcon
+                icon={isPending ? Loading03Icon : MoreHorizontalIcon}
+                className={cn(isPending && "animate-spin")}
+              />
             </Button>
           }
-          itemData={item}
-          callbackFn={onEditItem}
-          currency={currency}
-          dateFormat={dateFormat}
         />
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <Button variant="ghost" size="icon-sm" disabled={isPending}>
-                <span className="sr-only">Open menu</span>
-                <HugeiconsIcon
-                  icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-                  className={cn(isPending && "animate-spin")}
+        {menuOpen ? (
+          <DropdownMenuContent align="end">
+            <DropdownMenuLinkItem
+              render={
+                <RecordLink
+                  record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
                 />
-              </Button>
-            }
-          />
-          {menuOpen ? (
-            <DropdownMenuContent align="end">
-              <DropdownMenuLinkItem
-                render={
-                  <RecordLink
-                    record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
-                  />
-                }
-              >
-                <HugeiconsIcon icon={ViewIcon} />
-                View details
-              </DropdownMenuLinkItem>
-              <OpenOnMfcMenuItem externalId={item.itemExternalId} />
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setDeleteOpen(true);
-                }}
-              >
-                <HugeiconsIcon icon={Delete02Icon} />
-                Remove item
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          ) : null}
-        </DropdownMenu>
-      </div>
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Remove item?"
-        description="This will remove this item from the order."
-        confirmLabel="Remove"
-        onConfirm={() => onDeleteItem(orderId, item.id)}
-      />
-    </>
+              }
+            >
+              <HugeiconsIcon icon={ViewIcon} />
+              View details
+            </DropdownMenuLinkItem>
+            <OpenOnMfcMenuItem externalId={item.itemExternalId} />
+            <MoveToEndItems id={item.id} />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => {
+                setMenuOpen(false);
+                return onDeleteItem(orderId, item.id);
+              }}
+            >
+              <HugeiconsIcon icon={Delete02Icon} />
+              Remove item
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        ) : null}
+      </DropdownMenu>
+    </div>
   );
 }
 
 export function createOrderItemSubColumns({
   orderId,
+  isArranged = false,
   onEditItem,
   onDeleteItem,
   currency,
@@ -150,39 +145,12 @@ export function createOrderItemSubColumns({
   dateFormat,
 }: OrderItemSubColumnsParams): ColumnDef<OrderItem>[] {
   const editItem = editableCell(withOrderItemPending, (item, field, value) =>
-    onEditItem({ ...item, [field]: value }),
+    onEditItem(orderId, { id: item.id, [field]: value }),
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          stopRowClick
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            stopRowClick
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
+    ...(isArranged ? [DRAG_COLUMN] : []),
     {
       accessorKey: "title",
       accessorFn: (row) => row.itemTitle,
@@ -203,7 +171,7 @@ export function createOrderItemSubColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 300,
+      size: isArranged ? 316 : 300,
       meta: {
         headerTitle: "Item",
         skeleton: (

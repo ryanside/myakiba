@@ -1,5 +1,5 @@
 import { Result } from "better-result";
-import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
+import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { ShopInput } from "@/components/vocabulary-fields";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -44,21 +43,23 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
-import type { EditedOrder, NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
+import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { useRead } from "@/data/client";
-import { orders } from "@/data/resources/orders";
+import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "../ui/textarea";
-import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { useId, useMemo, useState } from "react";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { PaidField } from "@/components/orders/payment";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { changedFields } from "@/lib/changed-fields";
 import { cascadeToItems } from "@/lib/order-cascade";
 
 type MergeOrderFormProps = {
@@ -73,7 +74,7 @@ type MergeOrderFormProps = {
 type EditOrderFormProps = {
   renderTrigger: React.ReactElement;
   type: "edit-order";
-  callbackFn: (value: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  callbackFn: (value: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   orderData: Order;
   currency: Currency;
 };
@@ -83,22 +84,41 @@ type DeferredMergeOrderFormProps = Omit<MergeOrderFormProps, "renderTrigger">;
 type DeferredEditOrderFormProps = Omit<EditOrderFormProps, "renderTrigger">;
 
 export function OrderForm(props: OrderFormProps) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+  return props.type === "edit-order" ? (
+    <EditOrderSheet {...props} />
+  ) : (
+    <MergeOrderDialog {...props} />
+  );
+}
 
-  if (props.type === "edit-order") {
-    return (
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={props.renderTrigger} />
-        {open ? <OrderFormContent {...props} initial={props.orderData} close={close} /> : null}
-      </Sheet>
-    );
-  }
+function EditOrderSheet({ renderTrigger, ...props }: EditOrderFormProps) {
+  const [opening, setOpening] = useState<Order | null>(null);
+
+  return (
+    <Sheet
+      open={opening !== null}
+      onOpenChange={(open) => setOpening(open ? props.orderData : null)}
+    >
+      <SheetTrigger render={renderTrigger} />
+      {opening ? (
+        <OrderFormContent
+          {...props}
+          orderData={opening}
+          initial={opening}
+          close={() => setOpening(null)}
+        />
+      ) : null}
+    </Sheet>
+  );
+}
+
+function MergeOrderDialog({ renderTrigger, ...props }: MergeOrderFormProps) {
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={props.renderTrigger} />
-      {open ? <MergeOrderFormContent {...props} close={close} /> : null}
+      <DialogTrigger render={renderTrigger} />
+      {open ? <MergeOrderFormContent {...props} close={() => setOpen(false)} /> : null}
     </Dialog>
   );
 }
@@ -114,7 +134,11 @@ function MergeOrderFormContent(
 ) {
   const dialogOpening = useMemo(() => crypto.randomUUID(), []);
   const orderIds = [...props.orderIds].toSorted();
-  const draft = useRead(orders.mergeDraft, { dialogOpening, orderIds });
+  const draft = useRead(
+    orders.mergeDraft,
+    { dialogOpening, orderIds },
+    { enabled: !useOrderEditsUnsaved() },
+  );
   if (draft.isSuccess) {
     return (
       <OrderFormContent
@@ -148,17 +172,16 @@ function OrderFormContent(
 
   const { status: buttonStatus, run } = useButtonStatus();
   const notesReasonId = useId();
-  const alsoUpdateItemsId = useId();
   const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
   const form = useForm({
     validators: type === "merge" ? { onSubmit: mergedNotesFit } : {},
     defaultValues: {
       ...initial,
-      shippingFee: minorUnitsToMajorString(initial.shippingFee),
-      taxes: minorUnitsToMajorString(initial.taxes),
-      duties: minorUnitsToMajorString(initial.duties),
-      tariffs: minorUnitsToMajorString(initial.tariffs),
-      miscFees: minorUnitsToMajorString(initial.miscFees),
+      shippingFee: moneyDraft(initial.shippingFee, currency),
+      taxes: moneyDraft(initial.taxes, currency),
+      duties: moneyDraft(initial.duties, currency),
+      tariffs: moneyDraft(initial.tariffs, currency),
+      miscFees: moneyDraft(initial.miscFees, currency),
     },
     onSubmit: ({ value }) =>
       run(async (): Saving => {
@@ -183,13 +206,15 @@ function OrderFormContent(
 
         if (type === "edit-order") {
           const { callbackFn, orderData: editOrderData } = props as DeferredEditOrderFormProps;
-          const transformedValue: EditedOrder = { orderId: editOrderData.orderId, ...base };
-          const changed = Object.entries(base)
-            .filter(([field, edited]) => editOrderData[field as keyof NewOrder] !== edited)
-            .map(([field]) => field);
+          const changed = changedFields(initial, base);
+          const fields = Object.keys(changed);
+          if (fields.length === 0) {
+            close();
+            return Result.ok();
+          }
           const saved = await callbackFn(
-            transformedValue,
-            alsoUpdateItems ? cascadeToItems(changed) : [],
+            { orderId: editOrderData.orderId, ...changed },
+            alsoUpdateItems ? cascadeToItems(fields) : [],
           );
           // A failed write already rolled back and said why, so the form stays open to retry.
           if (saved.isErr()) return saved;
@@ -430,48 +455,18 @@ function OrderFormContent(
 
       <FormSection title="Fees & Charges">
         <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            form={form}
-            name="shippingFee"
-            currency={currency}
-            placeholder="0.00"
-            label="Shipping"
-          />
+          <MoneyField form={form} name="shippingFee" currency={currency} label="Shipping" />
 
-          <MoneyField
-            form={form}
-            name="taxes"
-            currency={currency}
-            placeholder="0.00"
-            label="Taxes"
-          />
+          <MoneyField form={form} name="taxes" currency={currency} label="Taxes" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            form={form}
-            name="duties"
-            currency={currency}
-            placeholder="0.00"
-            label="Duties"
-          />
+          <MoneyField form={form} name="duties" currency={currency} label="Duties" />
 
-          <MoneyField
-            form={form}
-            name="tariffs"
-            currency={currency}
-            placeholder="0.00"
-            label="Tariffs"
-          />
+          <MoneyField form={form} name="tariffs" currency={currency} label="Tariffs" />
         </div>
 
-        <MoneyField
-          form={form}
-          name="miscFees"
-          currency={currency}
-          placeholder="0.00"
-          label="Miscellaneous"
-        />
+        <MoneyField form={form} name="miscFees" currency={currency} label="Miscellaneous" />
       </FormSection>
 
       <FormSection title="Notes" defaultOpen={initial.notes.length > WRITE_LIMITS.notes}>
@@ -498,7 +493,7 @@ function OrderFormContent(
 
   if (type === "edit-order") {
     return (
-      <SheetContent side="right" className="w-full sm:max-w-lg! h-full">
+      <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
         <form className="flex max-h-full flex-col" onSubmit={formSubmitHandler(form)}>
           <SheetHeader>
             <SheetTitle>Edit Order</SheetTitle>
@@ -510,16 +505,11 @@ function OrderFormContent(
             {formFields}
           </div>
           {orderData && orderData.itemCount > 0 ? (
-            <div className="flex items-center gap-2 px-4 pt-4">
-              <Checkbox
-                id={alsoUpdateItemsId}
-                checked={alsoUpdateItems}
-                onCheckedChange={(checked) => setAlsoUpdateItems(checked === true)}
-              />
-              <Label htmlFor={alsoUpdateItemsId} className="cursor-pointer text-balance">
-                Also update matching items in this order
-              </Label>
-            </div>
+            <AlsoUpdateItems
+              checked={alsoUpdateItems}
+              onCheckedChange={setAlsoUpdateItems}
+              className="px-4 pt-4"
+            />
           ) : null}
           <SheetFooter className="flex flex-row w-full">
             <form.Subscribe

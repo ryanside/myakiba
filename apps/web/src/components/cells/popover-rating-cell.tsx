@@ -3,25 +3,34 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Rating } from "../ui/rating";
 import { useState } from "react";
-import { usePendingValue } from "@/hooks/use-pending-value";
+import { editLabel } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
 import { cn } from "@/lib/utils";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 
 interface PopoverRatingCellProps {
+  label?: string;
   value: string;
   onSubmit: (newValue: string) => Saving;
   disabled?: boolean;
+  placeholder?: string;
 }
 
-export function PopoverRatingCell({ value, onSubmit, disabled = false }: PopoverRatingCellProps) {
+export function PopoverRatingCell({
+  label,
+  value,
+  onSubmit,
+  disabled = false,
+  placeholder,
+}: PopoverRatingCellProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [displayValue, submit] = usePendingValue(value, onSubmit);
+  const shownText = Number(value) === 0 ? "" : value;
 
   const handleSubmit = async (newValue: string) => {
-    if (Number(newValue) === Number(displayValue)) return;
-    await submit(newValue);
+    // The popup still takes a press while it fades out.
+    if (!isOpen || Number(newValue) === Number(value)) return;
+    await onSubmit(newValue);
   };
 
   return (
@@ -30,32 +39,31 @@ export function PopoverRatingCell({ value, onSubmit, disabled = false }: Popover
         render={
           <Button
             variant="ghost"
+            aria-label={label && editLabel(shownText || placeholder || "Empty", label)}
             className={cn(CELL_TRIGGER_CLASS_NAME, "justify-start text-foreground")}
             disabled={disabled}
           >
-            {Number(displayValue) === 0 ? <EmptyValue /> : displayValue}
+            {shownText || <EmptyValue placeholder={placeholder} />}
           </Button>
         }
       />
-      {isOpen && (
-        <PopoverContent>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="score">Score</Label>
-              <div>
-                <Rating
-                  size="md"
-                  rating={Number(displayValue) || 0}
-                  onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
-                  editable={true}
-                  showValue={true}
-                  maxRating={10}
-                />
-              </div>
+      <PopoverContent>
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="score">Score</Label>
+            <div>
+              <Rating
+                size="md"
+                rating={Number(value) || 0}
+                onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
+                editable={true}
+                showValue={true}
+                maxRating={10}
+              />
             </div>
           </div>
-        </PopoverContent>
-      )}
+        </div>
+      </PopoverContent>
     </Popover>
   );
 }

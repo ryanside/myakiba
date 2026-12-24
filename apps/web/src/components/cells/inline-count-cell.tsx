@@ -20,7 +20,7 @@ export function InlineCountCell({
   onSubmit,
   disabled = false,
 }: InlineCountCellProps) {
-  const edit = useInlineEdit({
+  const { triggerRef, ...edit } = useInlineEdit({
     label,
     value,
     onSubmit,
@@ -53,6 +53,7 @@ export function InlineCountCell({
 
   return (
     <Button
+      ref={triggerRef}
       onClick={edit.handleOpen}
       className={cn(CELL_TRIGGER_CLASS_NAME, "h-8 justify-start text-foreground")}
       variant="ghost"

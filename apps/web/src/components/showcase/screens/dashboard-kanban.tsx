@@ -39,7 +39,8 @@ type KanbanOrder = {
 type KanbanColumn = {
   readonly title: string;
   readonly color: string;
-  readonly count: number;
+  readonly scope: string;
+  readonly count: string | null;
   readonly orders: readonly KanbanOrder[];
 };
 
@@ -67,7 +68,8 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
     {
       title: "Ordered",
       color: "bg-info",
-      count: 18,
+      scope: `Overdue or releasing by the end of ${format(addMonths(now, 2), "LLLL")}`,
+      count: "9 of 27",
       orders: [
         {
           title: "Miku preorders",
@@ -90,7 +92,8 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
     {
       title: "Shipped",
       color: "bg-violet-500",
-      count: 1,
+      scope: "On its way",
+      count: null,
       orders: [
         {
           title: "Kurisu, Madoka + Saya",
@@ -111,7 +114,8 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
     {
       title: "Owned",
       color: "bg-success",
-      count: 14,
+      scope: "Collected in the last 30 days",
+      count: null,
       orders: [
         {
           title: "Soejima art book + Teto",
@@ -123,8 +127,8 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
             release: on(-4, 20),
             ordered: on(-3, 27),
             payment: on(-3, 27),
-            shipped: on(-2, 1),
-            collected: on(-2, 9),
+            shipped: subDays(now, 24),
+            collected: subDays(now, 12),
           },
         },
         {
@@ -215,19 +219,24 @@ function OrderCard({ order }: { readonly order: KanbanOrder }) {
 export function OrderKanban({ now }: { readonly now: Date }) {
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-baseline gap-2.5">
-        <h2 className="text-[1.0625rem] font-medium tracking-tight">In progress</h2>
-        <p className="text-sm text-muted-foreground">Recent and upcoming</p>
-      </div>
+      <h2 className="text-[1.0625rem] font-medium tracking-tight">In progress</h2>
       <div className="grid grid-cols-3 gap-3">
         {columnsAt(now).map((column) => (
           <div key={column.title} className="flex flex-col">
-            <header className="flex flex-row items-center gap-2 px-0.5 pb-2">
-              <div className={cn("size-2 rounded-full", column.color)} />
-              <h2 className="text-sm font-medium">{column.title}</h2>
-              <span className="relative ml-auto inline-flex h-5 w-fit min-w-5 shrink-0 items-center justify-center gap-1 rounded-sm border border-border bg-transparent px-1.5 py-0.25 text-xs leading-none font-medium whitespace-nowrap tabular-nums dark:bg-input/32">
-                {column.count}
-              </span>
+            <header className="flex flex-col gap-1 px-0.5 pb-2">
+              <div className="flex min-h-5 items-center gap-2">
+                <div className={cn("size-2 rounded-full", column.color)} />
+                <h2 className="text-sm font-medium">{column.title}</h2>
+                {column.count === null ? null : (
+                  <>
+                    <span className="ml-auto text-xs text-muted-foreground">View all</span>
+                    <span className="relative inline-flex h-5 w-fit min-w-5 shrink-0 items-center justify-center gap-1 rounded-sm border border-border bg-transparent px-1.5 py-0.25 text-xs leading-none font-medium whitespace-nowrap tabular-nums dark:bg-input/32">
+                      {column.count}
+                    </span>
+                  </>
+                )}
+              </div>
+              <p className="min-h-4 text-xs text-muted-foreground">{column.scope}</p>
             </header>
             <div className="flex flex-col gap-2 p-0.5">
               {column.orders.map((order) => (

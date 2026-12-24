@@ -271,3 +271,63 @@ test("a shop rename of Order Items alone and a merge of their Orders at once bot
     { id: "c-b", shop: "Amiami JP" },
   ]);
 });
+
+test.each([
+  {
+    row: "an Order",
+    arrange: () =>
+      db.insert(order).values({ id: "order-0", userId, title: "HLJ restock", shop: "HLJ" }),
+    hold: (tx: Tx) =>
+      tx.select({ id: order.id }).from(order).where(eq(order.id, "order-1")).for("no key update"),
+    take: () => send("PUT", "/orders/order-0", `{"order":{"shop":"AmiAmi"},"cascadeOptions":[]}`),
+    path: "/orders/order",
+    movedId: "order-0",
+    shops: () => db.select({ id: order.id, shop: order.shop }).from(order).orderBy(asc(order.id)),
+    left: [
+      { id: "order-0", shop: "AmiAmi" },
+      { id: "order-1", shop: "Amiami JP" },
+      { id: "order-2", shop: "HLJ" },
+    ],
+  },
+  {
+    row: "a Collection Item",
+    arrange: () =>
+      db
+        .insert(collection)
+        .values({ id: "c-box", userId, itemId: "item-1", status: "Owned", shop: "HLJ" }),
+    hold: locking("c-shelf"),
+    take: () => send("PUT", "/collection/c-box", `{"shop":"AmiAmi"}`),
+    path: "/collection/order",
+    movedId: "c-box",
+    shops: () =>
+      db
+        .select({ id: collection.id, shop: collection.shop })
+        .from(collection)
+        .orderBy(asc(collection.id)),
+    left: [
+      { id: "c-box", shop: "AmiAmi" },
+      { id: "c-ordered", shop: "Amiami JP" },
+      { id: "c-shelf", shop: "Amiami JP" },
+    ],
+  },
+])(
+  "$row that takes the old shop while a rename runs keeps it, and a move of it at once finishes",
+  async ({ arrange, hold, take, path, movedId, shops, left }) => {
+    await arrange();
+    const commit = await holding(hold);
+
+    const renamed = renameAmiAmi();
+    await waitForLockWaits(1);
+    expect(await take()).toBe(200);
+    const moved = send(
+      "PUT",
+      path,
+      JSON.stringify({ movedIds: [movedId], anchorId: null, placement: "after" }),
+    );
+    await waitForLockWaits(2);
+    await commit();
+
+    expect({ renamed: await renamed, moved: await moved }).toEqual({ renamed: 200, moved: 200 });
+    expect(await shops()).toEqual([...left]);
+  },
+);

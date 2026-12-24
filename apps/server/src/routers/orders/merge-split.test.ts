@@ -158,6 +158,9 @@ describe("merge and split accept only the fields a user edits", () => {
         ...newOrder,
         releaseDate: "2026-03-01",
         releaseDatePrecision: "month",
+        manualRank: null,
+        boardPlace: null,
+        boardDatePlace: null,
         id: expect.any(String),
         userId,
         createdAt: expect.any(Date),
@@ -345,11 +348,11 @@ describe("a merge starts from its source Orders", () => {
     });
   });
 
-  test("the draft reads 1,000 Orders, as many as a merge takes", async () => {
-    const ids = Array.from({ length: 1000 }, (_, i) => `bulk-order-${i}`);
+  test("the draft reads 5,000 Orders, as many as a merge takes", async () => {
+    const ids = Array.from({ length: 5000 }, (_, i) => `bulk-order-${i}`);
     await db.insert(order).values(ids.map((id) => ({ id, userId, title: id, shippingFee: 1 })));
 
-    expect(await draftOf(ids)).toMatchObject({ status: 200, body: { shippingFee: 1000 } });
+    expect(await draftOf(ids)).toMatchObject({ status: 200, body: { shippingFee: 5000 } });
   });
 
   test("the draft leaves the Shop blank when the sources differ and Paid off when one source is unpaid", async () => {
@@ -538,8 +541,8 @@ describe("a New Order starts from the selected items", () => {
     });
   });
 
-  test("the draft reads 1,000 items, as many as a move takes", async () => {
-    const ids = Array.from({ length: 1000 }, (_, i) => `bulk-item-${i}`);
+  test("the draft reads 5,000 items, as many as a move takes", async () => {
+    const ids = Array.from({ length: 5000 }, (_, i) => `bulk-item-${i}`);
     await db
       .insert(collection)
       .values(ids.map((id) => ({ id, userId, itemId: "item-1", shop: "AmiAmi" })));

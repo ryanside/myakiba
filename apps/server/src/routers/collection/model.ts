@@ -3,9 +3,8 @@ import { CATEGORIES, CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/sha
 import { collectionSearchSortSchema } from "@myakiba/contracts/search/schema";
 import { MAX_ADD_ROWS } from "@myakiba/contracts/add/constants";
 import { itemIdField } from "@myakiba/contracts/add/schema";
-import { COLLECTION_FIELD } from "@myakiba/contracts/collection/fields";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { pageFields } from "@myakiba/contracts/shared/pagination";
+import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import {
   commaSeparatedStringArraySchema,
@@ -17,7 +16,8 @@ const commaSeparatedConditionArray = createCommaSeparatedEnumArraySchema(CONDITI
 const commaSeparatedCategoryArray = createCommaSeparatedEnumArraySchema(CATEGORIES);
 
 export const collectionQuerySchema = collectionSearchSchema.extend({
-  ...pageFields(collectionSearchSortSchema, "createdAt"),
+  sort: collectionSearchSortSchema.default("manual"),
+  order: sortDirectionSchema.default("desc"),
   shop: commaSeparatedStringArraySchema,
   shipMethod: commaSeparatedShipMethodArray,
   relCurrency: commaSeparatedStringArraySchema,
@@ -26,6 +26,7 @@ export const collectionQuerySchema = collectionSearchSchema.extend({
   scale: commaSeparatedStringArraySchema,
   tags: commaSeparatedStringArraySchema,
   condition: commaSeparatedConditionArray,
+  undated: z.stringbool().optional(),
   ids: commaSeparatedStringArraySchema.pipe(z.array(itemIdField).max(MAX_ADD_ROWS).optional()),
 });
 
@@ -34,10 +35,6 @@ export type CollectionQuery = z.infer<typeof collectionQuerySchema>;
 export const collectionParamSchema = z.object({
   id: z.string().max(WRITE_LIMITS.id),
 });
-
-export const collectionUpdateSchema = z.strictObject(COLLECTION_FIELD);
-
-export type CollectionUpdateType = z.infer<typeof collectionUpdateSchema>;
 
 export const collectionDeleteSchema = z.object({
   ids: idListSchema,

@@ -1,4 +1,4 @@
-import type { Page } from "../shared/pagination";
+import type { OrderedList } from "../shared/ordered-list";
 import type { ReleaseDate } from "../shared/release-date";
 import type { Category, CollectionStatus, Condition, ShippingMethod } from "../shared/types";
 
@@ -47,8 +47,7 @@ export type CollectionStats = {
   totalSpentThisMonth: number;
 };
 
-/** A page of Collection Items and the summary of every item the filters match. */
-export type CollectionPage = Page<CollectionItem> & {
+export type OrderedCollection = OrderedList<CollectionItem> & {
   readonly totalValue: number;
   readonly paidItemCount: number;
   readonly totalItemsThisMonth: number;

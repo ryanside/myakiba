@@ -4,11 +4,15 @@ import {
   cascadeOptionsSchema,
   newOrderSchema,
   orderEditSchema,
+  boardMoveSchema,
+  orderItemIdsQuerySchema,
   orderItemsQuerySchema,
 } from "@myakiba/contracts/orders/schema";
+import { positionOrderInputSchema } from "@myakiba/contracts/shared/position-order";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
+import { rowIdsQuerySchema } from "@/lib/ordered-list";
 import { todayQuerySchema } from "@/lib/reached-dates";
 import {
   mergeDraftBodySchema,
@@ -19,7 +23,8 @@ import {
 import { Orders } from "./module";
 
 const ordersRouter = privateApi("/orders")
-  .get("/", (ctx) => serve(ctx, Orders.list, ctx.query), { query: ordersQuerySchema })
+  .get("/ids", (ctx) => serve(ctx, Orders.ids, ctx.query), { query: ordersQuerySchema })
+  .get("/rows", (ctx) => serve(ctx, Orders.rows, ctx.query), { query: rowIdsQuerySchema })
   .post("/merge-draft", (ctx) => serve(ctx, Orders.mergeDraft, ctx.body), {
     body: mergeDraftBodySchema,
   })
@@ -31,6 +36,19 @@ const ordersRouter = privateApi("/orders")
     params: orderIdParamSchema,
     query: orderItemsQuerySchema,
   })
+  .get(
+    "/:orderId/items/ids",
+    (ctx) => serve(ctx, Orders.itemIds, { ...ctx.params, ...ctx.query }),
+    {
+      params: orderIdParamSchema,
+      query: orderItemIdsQuerySchema,
+    },
+  )
+  .get(
+    "/:orderId/items/rows",
+    (ctx) => serve(ctx, Orders.itemRows, { ...ctx.params, ...ctx.query }),
+    { params: orderIdParamSchema, query: rowIdsQuerySchema },
+  )
   .get("/:orderId/item-releases", (ctx) => serve(ctx, Orders.itemReleases, ctx.params), {
     params: orderIdParamSchema,
   })
@@ -53,6 +71,17 @@ const ordersRouter = privateApi("/orders")
       orderIds: idListSchema.optional(),
     }),
   })
+  .put(
+    "/:orderId/board-move",
+    (ctx) => serve(ctx, Orders.moveOnBoard, { ...ctx.params, ...ctx.query, ...ctx.body }),
+    { params: orderIdParamSchema, query: todayQuerySchema, body: boardMoveSchema },
+  )
+  .put("/order", (ctx) => serve(ctx, Orders.move, ctx.body), { body: positionOrderInputSchema })
+  .put(
+    "/:orderId/items/order",
+    (ctx) => serve(ctx, Orders.moveOrderItems, { ...ctx.params, ...ctx.body }),
+    { params: orderIdParamSchema, body: positionOrderInputSchema },
+  )
   .put("/fill", (ctx) => serve(ctx, Orders.fill, { ...ctx.body, ...ctx.query }), {
     body: fillOrdersBodySchema,
     query: todayQuerySchema,

@@ -1,4 +1,4 @@
-import { optionalMinorUnits } from "@/lib/money-input";
+import { moneyDraft, optionalMinorUnits } from "@/lib/money-input";
 import {
   DialogClose,
   DialogDescription,
@@ -25,10 +25,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { RELEASE_MONTHS } from "@myakiba/contracts/orders/schema";
 import type { OrdersPageSearch, ReleaseMonth } from "@myakiba/contracts/orders/schema";
-import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { RELEASE_MONTH_LABELS } from "@/lib/release-month";
 import {
   Select,
   SelectContent,
@@ -45,11 +45,6 @@ const PAID_CHOICE_LABELS = {
   paid: "Paid",
   unpaid: "Unpaid",
 } satisfies Record<PaidChoice, string>;
-
-const RELEASE_MONTH_LABELS = {
-  this: "This month",
-  next: "Next month",
-} satisfies Record<ReleaseMonth, string>;
 
 const isReleaseMonth = (value: string | undefined): value is ReleaseMonth =>
   RELEASE_MONTHS.some((month) => month === value);
@@ -109,21 +104,17 @@ function OrdersFiltersDraft({
       status: currentFilters?.status ?? [],
       paid: paidChoiceOf(currentFilters?.paid),
       totalMin:
-        currentFilters?.totalMin === undefined
-          ? ""
-          : minorUnitsToMajorString(currentFilters.totalMin),
+        currentFilters?.totalMin === undefined ? "" : moneyDraft(currentFilters.totalMin, currency),
       totalMax:
-        currentFilters?.totalMax === undefined
-          ? ""
-          : minorUnitsToMajorString(currentFilters.totalMax),
+        currentFilters?.totalMax === undefined ? "" : moneyDraft(currentFilters.totalMax, currency),
       shippingFeeMin:
         currentFilters?.shippingFeeMin === undefined
           ? ""
-          : minorUnitsToMajorString(currentFilters.shippingFeeMin),
+          : moneyDraft(currentFilters.shippingFeeMin, currency),
       shippingFeeMax:
         currentFilters?.shippingFeeMax === undefined
           ? ""
-          : minorUnitsToMajorString(currentFilters.shippingFeeMax),
+          : moneyDraft(currentFilters.shippingFeeMax, currency),
     },
     onSubmit: async ({ value }) => {
       const filters: OrdersPageSearch = {

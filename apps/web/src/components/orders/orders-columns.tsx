@@ -2,13 +2,16 @@ import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { FixedRows } from "@/components/arranged-rows";
+import { dragColumn } from "@/components/data-table/drag-column";
+import { selectColumn } from "@/components/data-table/select-column";
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { OrderItemSubDataGrid } from "./order-item-sub-data-grid";
+import type { OrderItemsView } from "./order-item-sub-data-grid";
 import { PopoverMultiInputCell } from "../cells/popover-multi-input-cell";
 import { SelectCell } from "../cells/select-cell";
 import { InlineTextCell } from "../cells/inline-text-cell";
@@ -16,10 +19,9 @@ import { InlineShopCell } from "@/components/vocabulary-fields";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
-import { PaidCheckbox } from "./payment";
+import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
 import type {
   Currency,
   ShippingMethod,
@@ -29,10 +31,12 @@ import type {
 import { Skeleton } from "../ui/skeleton";
 import { ImageThumbnail } from "../ui/image-thumbnail";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { OrderActionsCell, OrderItemCountCell } from "./order-row-cells";
 import { withOrderPending } from "./order-pending-context";
+import { PaidCheckbox } from "./payment";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
 import { cascadeToItems } from "@/lib/order-cascade";
@@ -43,24 +47,16 @@ const ORDER_STATUS_OPTIONS = [...ORDER_STATUSES];
 export const OrderItemSelectionContext = createContext<{
   selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
+  itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 
-function editedOrder({
-  createdAt: _createdAt,
-  updatedAt: _updatedAt,
-  total: _total,
-  itemCount: _itemCount,
-  images: _images,
-  ...edited
-}: Order): EditedOrder {
-  return edited;
-}
+const DRAG_COLUMN = dragColumn(({ title }: Order) => title);
 
 interface OrdersColumnsParams {
-  onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   onSetPaid: (orderId: string, paid: boolean) => Saving;
   onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
-  onEditItem: (values: CollectionItemFormValues) => Saving;
+  onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   currency: Currency;
   locale: string;
@@ -78,47 +74,17 @@ export function createOrdersColumns({
   dateFormat,
 }: OrdersColumnsParams): ColumnDef<Order>[] {
   const editOrder = editableCell(withOrderPending, (order, field, value) =>
-    onEditOrder({ ...editedOrder(order), [field]: value }, cascadeToItems([field])),
-  );
-  const setPaid = editableCell(withOrderPending, (order, _field, paid) =>
-    onSetPaid(order.orderId, paid === true),
+    onEditOrder({ orderId: order.orderId, [field]: value }, cascadeToItems([field])),
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          stopRowClick
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            stopRowClick
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 28,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-4 rounded-xs" />,
-      },
-    },
+    selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
+    DRAG_COLUMN,
     {
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 40,
+      size: 32,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
@@ -134,13 +100,18 @@ export function createOrdersColumns({
               }
 
               return (
-                <OrderItemSubDataGrid
-                  orderId={row.orderId}
-                  selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
-                  setSelectedOrderIdByCollectionId={itemSelection.setSelectedOrderIdByCollectionId}
-                  onEditItem={onEditItem}
-                  onDeleteItem={onDeleteItem}
-                />
+                <FixedRows>
+                  <OrderItemSubDataGrid
+                    orderId={row.orderId}
+                    selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
+                    setSelectedOrderIdByCollectionId={
+                      itemSelection.setSelectedOrderIdByCollectionId
+                    }
+                    views={itemSelection.itemsViews}
+                    onEditItem={onEditItem}
+                    onDeleteItem={onDeleteItem}
+                  />
+                </FixedRows>
               );
             }}
           </OrderItemSelectionContext.Consumer>
@@ -152,7 +123,7 @@ export function createOrdersColumns({
       id: "title",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("title", (order, edit) => (
-        <div className="flex items-center gap-3 pe-4">
+        <div className="flex items-center gap-3 pe-1">
           <RecordLink
             record={{ kind: "order", id: order.orderId }}
             aria-label={`View ${order.title}`}
@@ -171,12 +142,7 @@ export function createOrdersColumns({
               label="Order title"
               value={order.title}
               {...edit}
-              validate={(value) => {
-                if (!value || value.trim().length === 0) {
-                  return "Order title cannot be empty";
-                }
-                return true;
-              }}
+              validate={orderTitleGiven}
               previewClassName="text-sm font-medium"
             />
           </div>
@@ -193,7 +159,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: false,
       enableResizing: true,
-      size: 224,
+      size: 212,
       meta: {
         headerTitle: "Order",
         skeleton: <Skeleton className="h-6 my-1" />,
@@ -387,7 +353,7 @@ export function createOrdersColumns({
             disabled={isPending}
             onSubmit={async (newValues) => {
               return onEditOrder(
-                { ...editedOrder(order), ...newValues },
+                { orderId: order.orderId, ...newValues },
                 cascadeToItems(Object.keys(newValues)),
               );
             }}
@@ -541,7 +507,7 @@ export function createOrdersColumns({
       enableSorting: true,
       enableHiding: true,
       enableResizing: true,
-      size: 136,
+      size: 130,
       meta: {
         headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,
@@ -551,18 +517,18 @@ export function createOrdersColumns({
       accessorKey: "paid",
       id: "paid",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: setPaid("paid", (order, { disabled, onSubmit }) => (
+      cell: withOrderPending(({ row: { original: order } }, isPending) => (
         <PaidCheckbox
           label={`${order.title} paid`}
           paid={order.paid}
-          disabled={disabled}
-          onPaidChange={(paid) => onSubmit(paid)}
+          disabled={isPending}
+          onPaidChange={(paid) => onSetPaid(order.orderId, paid)}
         />
       )),
       enableSorting: false,
       enableHiding: true,
       enableResizing: true,
-      size: 56,
+      size: 54,
       meta: {
         headerTitle: "Paid",
         skeleton: <Skeleton className="size-4" />,

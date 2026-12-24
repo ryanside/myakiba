@@ -22,7 +22,9 @@ import {
   rootedInfiniteRead,
   rootedRead,
 } from "../client";
+import { listMembersRemoved, movedToTrash } from "../deleted-words";
 import { positionOrderCommand } from "../position-order";
+import { offersUndo } from "../undo";
 import { items } from "./item";
 
 const overviewKey = ["lists", "overview"] as const;
@@ -43,6 +45,12 @@ export const lists = {
     key: detailKey,
     load: getList,
     staleTime: 30_000,
+  }),
+  chosen: rootedRead("lists", {
+    key: detailKey,
+    load: getList,
+    staleTime: 30_000,
+    retry: false,
   }),
   members: rootedInfiniteRead("lists", {
     key: membersKey,
@@ -164,16 +172,15 @@ export const updateListCommand = defineCommand({
 });
 
 export const deleteListsCommand = defineCommand({
-  invalidates: ["lists", "commandSearch"],
-  refetchKeys: () => [overview, anyTargetOptions, commandSearch],
+  invalidates: ["lists", "commandSearch", "trash"],
+  refetchKeys: () => [overview, anyTargetOptions, commandSearch, { queryKey: ["trash"] }],
   persist: (listIds: readonly string[]) => deleteLists(listIds),
   saved: async (queryClient, listIds) => {
     for (const listId of listIds) {
       queryClient.removeQueries({ queryKey: detailKey(listId) });
     }
   },
-  successTitle: (listIds) =>
-    listIds.length === 1 ? "List deleted" : `${listIds.length.toLocaleString()} Lists deleted`,
+  sentOnce: offersUndo(movedToTrash({ one: "List", many: "Lists" })),
   failureToast: (listIds) => ({
     title: `Failed to delete ${listIds.length === 1 ? "List" : "Lists"}`,
   }),
@@ -225,6 +232,6 @@ export const removeListMembersCommand = defineCommand({
     readonly listId: string;
     readonly memberIds: readonly string[];
   }) => removeListMembers(listId, memberIds),
-  successTitle: ({ memberIds }) => `${memberIds.length} removed from List`,
+  sentOnce: offersUndo(listMembersRemoved),
   failureToast: () => ({ title: "Failed to remove from List" }),
 });

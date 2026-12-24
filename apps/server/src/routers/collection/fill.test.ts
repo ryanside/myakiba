@@ -351,7 +351,7 @@ test.each([
   {
     write: "a delete of them",
     call: () => send("DELETE", "/collection", { ids: ["m-a", "m-b"] }),
-    written: { status: 200, body: "Collection item(s) deleted successfully" },
+    written: { status: 200 },
     filled: { status: 404, body: "Collection item(s) not found" },
   },
   {
@@ -397,6 +397,7 @@ test.each([
     await waitForLockWaits(2);
     await release();
 
-    expect({ written: await write, filled: await filling }).toEqual({ written, filled });
+    expect(await write).toMatchObject(written);
+    expect(await filling).toEqual(filled);
   },
 );

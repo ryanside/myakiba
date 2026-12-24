@@ -6,7 +6,7 @@ import {
 } from "@myakiba/contracts/search/query-params";
 import { searchSchema } from "@myakiba/contracts/orders/schema";
 import { orderSearchSortSchema } from "@myakiba/contracts/search/schema";
-import { pageFields } from "@myakiba/contracts/shared/pagination";
+import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
 const commaSeparatedShipMethodArray = createCommaSeparatedEnumArraySchema(SHIPPING_METHODS);
@@ -14,12 +14,14 @@ const commaSeparatedStatusArray = createCommaSeparatedEnumArraySchema(ORDER_STAT
 
 export const ordersQuerySchema = searchSchema
   .extend({
-    ...pageFields(orderSearchSortSchema, "createdAt"),
+    sort: orderSearchSortSchema.default("manual"),
+    order: sortDirectionSchema.default("desc"),
     shop: commaSeparatedStringArraySchema,
     shipMethod: commaSeparatedShipMethodArray,
     status: commaSeparatedStatusArray,
     paid: z.stringbool().optional(),
     overdue: z.stringbool().optional(),
+    undated: z.stringbool().optional(),
     today: z.iso.date().optional(),
   })
   .refine(({ overdue, today }) => overdue !== true || today !== undefined, {

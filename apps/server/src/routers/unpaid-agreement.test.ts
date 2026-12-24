@@ -24,12 +24,14 @@ await mock.module("@myakiba/auth/server", () => ({
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./dashboard/index");
 const { default: ordersRouter } = await import("./orders/index");
+const { default: calendarRouter } = await import("./calendar/index");
 const { default: expensesRouter } = await import("./expenses/index");
 const { default: collectionRouter } = await import("./collection/index");
 const { default: analyticsRouter } = await import("./analytics/index");
 const app = new Elysia({ prefix: "/api" })
   .use(dashboardRouter)
   .use(ordersRouter)
+  .use(calendarRouter)
   .use(expensesRouter)
   .use(collectionRouter)
   .use(analyticsRouter);
@@ -38,6 +40,7 @@ const mixed = "user-mixed";
 const paidApart = "user-paid-apart";
 const ownedUnpaid = "user-owned-unpaid";
 const detached = "user-detached";
+const byMonth = "user-by-month";
 
 async function seedMixed() {
   await db.insert(item).values([
@@ -245,17 +248,68 @@ async function seedDetached() {
   });
 }
 
+async function seedByMonth() {
+  await db.insert(item).values({ id: "ia", ownerId: byMonth, externalId: 110, title: "IA" });
+  await db.insert(order).values([
+    {
+      id: "first-day",
+      userId: byMonth,
+      title: "First day",
+      releaseDate: "2025-02-01",
+      shippingFee: 10,
+    },
+    {
+      id: "last-day",
+      userId: byMonth,
+      title: "Last day",
+      paid: true,
+      releaseDate: "2025-02-28",
+      taxes: 200,
+    },
+    {
+      id: "month-only",
+      userId: byMonth,
+      title: "Month only",
+      releaseDate: "2025-02-01",
+      releaseDatePrecision: "month",
+      duties: 3000,
+    },
+    {
+      id: "month-before",
+      userId: byMonth,
+      title: "Month before",
+      releaseDate: "2025-01-31",
+      miscFees: 40_000,
+    },
+    {
+      id: "month-after",
+      userId: byMonth,
+      title: "Month after",
+      paid: true,
+      releaseDate: "2025-03-01",
+      miscFees: 500_000,
+    },
+    { id: "undated", userId: byMonth, title: "Undated", miscFees: 6_000_000 },
+  ]);
+  await db.insert(collection).values([
+    { id: "first-day-ia", userId: byMonth, itemId: "ia", orderId: "first-day", price: 1 },
+    { id: "first-day-second-ia", userId: byMonth, itemId: "ia", orderId: "first-day", price: 2 },
+  ]);
+}
+
 beforeAll(async () => {
   await db.insert(authSchema.user).values([
     { id: mixed, name: "Ryan", email: "r@example.com", username: "ryan" },
     { id: paidApart, name: "Mei", email: "m@example.com", username: "mei" },
     { id: ownedUnpaid, name: "Yui", email: "y@example.com", username: "yui" },
     { id: detached, name: "Rei", email: "d@example.com", username: "rei" },
+    { id: byMonth, name: "Moe", email: "o@example.com", username: "moe" },
   ]);
   await seedMixed();
   await seedPaidApartFromStatus();
   await seedOwnedUnpaid();
   await seedDetached();
+  await seedByMonth();
 });
 
 type Dashboard = {
@@ -288,8 +342,13 @@ type AnalyticsSection = {
   };
 };
 type OrdersList = {
-  readonly items: readonly { readonly title: string; readonly total: number }[];
+  readonly head: readonly { readonly title: string; readonly total: number }[];
   readonly totalSpent: number;
+  readonly unpaidCosts: number;
+};
+type CalendarMoney = {
+  readonly orderCount: number;
+  readonly orderTotal: number;
   readonly unpaidCosts: number;
 };
 type ExpensesOrders = {
@@ -324,12 +383,12 @@ const get = async <T>(userId: string, path: string): Promise<T> => {
   return (await response.json()) as T;
 };
 
-const titles = (list: OrdersList) => list.items.map((row) => row.title).toSorted();
+const titles = (list: OrdersList) => list.head.map((row) => row.title).toSorted();
 
 describe("a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own", () => {
   test("the Dashboard, the Orders page and Expenses show the Unpaid Order's whole Order Total as Unpaid Costs", async () => {
     const dashboard = await get<Dashboard>(mixed, "/dashboard");
-    const orders = await get<OrdersList>(mixed, "/orders?limit=10");
+    const orders = await get<OrdersList>(mixed, "/orders/ids");
     const expenses = await get<ExpensesOrders>(mixed, "/expenses/orders");
 
     expect({
@@ -340,8 +399,8 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 
   test("the Paid Order's whole Order Total is Spend, and Spend plus Unpaid Costs is every Order Total", async () => {
-    const orders = await get<OrdersList>(mixed, "/orders?limit=10");
-    const orderTotals = orders.items.reduce((sum, row) => sum + row.total, 0);
+    const orders = await get<OrdersList>(mixed, "/orders/ids");
+    const orderTotals = orders.head.reduce((sum, row) => sum + row.total, 0);
 
     expect({ orderTotals, totalSpent: orders.totalSpent, unpaidCosts: orders.unpaidCosts }).toEqual(
       { orderTotals: 16_000, totalSpent: 12_500, unpaidCosts: 3500 },
@@ -349,7 +408,7 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 
   test("Expenses counts the Paid Order's items and fees as Order Spend, and one Paid Order and one Unpaid Order", async () => {
-    const orders = await get<OrdersList>(mixed, "/orders?limit=10");
+    const orders = await get<OrdersList>(mixed, "/orders/ids");
     const expenses = await get<ExpensesOrders>(mixed, "/expenses/orders");
     const costOf = (keep: (key: string) => boolean) =>
       expenses.breakdown
@@ -409,11 +468,11 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
     const afterUnpaidOrder = "2024-03-16";
     const listsUnpaid = await get<OrdersList>(
       mixed,
-      "/orders?limit=10&releaseDateStart=2024-03-01&releaseDateEnd=2024-03-15",
+      "/orders/ids?releaseDateStart=2024-03-01&releaseDateEnd=2024-03-15",
     );
     const leavesOutUnpaid = await get<OrdersList>(
       mixed,
-      `/orders?limit=10&releaseDateStart=${afterUnpaidOrder}&releaseDateEnd=2024-03-31`,
+      `/orders/ids?releaseDateStart=${afterUnpaidOrder}&releaseDateEnd=2024-03-31`,
     );
     const march = await get<Monthly>(mixed, "/dashboard/monthly?month=3&year=2024");
     const april = await get<Monthly>(mixed, "/dashboard/monthly?month=4&year=2024");
@@ -439,9 +498,9 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 
   test("the Orders page's Paid and Unpaid filters keep the Orders its money totals count", async () => {
-    const unpaid = await get<OrdersList>(mixed, "/orders?limit=10&paid=false");
-    const paid = await get<OrdersList>(mixed, "/orders?limit=10&paid=true");
-    const holdingPaidItems = await get<OrdersList>(mixed, "/orders?limit=10&paidItemsMin=1");
+    const unpaid = await get<OrdersList>(mixed, "/orders/ids?paid=false");
+    const paid = await get<OrdersList>(mixed, "/orders/ids?paid=true");
+    const holdingPaidItems = await get<OrdersList>(mixed, "/orders/ids?paidItemsMin=1");
 
     expect({
       unpaid: [titles(unpaid), unpaid.unpaidCosts],
@@ -455,10 +514,31 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
   });
 });
 
+describe("a Calendar month and the Orders page filtered to the same release month", () => {
+  test.each([
+    ["any Paid", "", { orderCount: 3, orderTotal: 3213, unpaidCosts: 3013 }],
+    ["Paid", "&paid=true", { orderCount: 1, orderTotal: 200, unpaidCosts: 0 }],
+    ["Unpaid", "&paid=false", { orderCount: 2, orderTotal: 3013, unpaidCosts: 3013 }],
+  ])("show the same Order Total and Unpaid Costs for %s", async (_name, paid, expected) => {
+    const month = await get<CalendarMoney>(byMonth, `/calendar/money?month=2&year=2025${paid}`);
+    const orders = await get<OrdersList>(
+      byMonth,
+      `/orders/ids?releaseDateStart=2025-02-01&releaseDateEnd=2025-02-28${paid}`,
+    );
+
+    expect(month).toEqual(expected);
+    expect({
+      orderCount: orders.head.length,
+      orderTotal: orders.totalSpent + orders.unpaidCosts,
+      unpaidCosts: orders.unpaidCosts,
+    }).toEqual(expected);
+  });
+});
+
 describe("Paid is apart from the Acquisition Status", () => {
   test("a Shipped Order that is unpaid counts as Unpaid Costs and not Spend, and an Ordered Order that is paid counts as Spend", async () => {
     const dashboard = await get<Dashboard>(paidApart, "/dashboard");
-    const orders = await get<OrdersList>(paidApart, "/orders?limit=10");
+    const orders = await get<OrdersList>(paidApart, "/orders/ids");
     const expenses = await get<ExpensesOrders>(paidApart, "/expenses/orders");
 
     expect({
@@ -483,7 +563,7 @@ describe("Paid is apart from the Acquisition Status", () => {
 
 describe("an Owned item in an Unpaid Order beside an Owned item outside any Order", () => {
   test("the item in the Unpaid Order counts as Unpaid Costs, and only the item outside any Order is Collection Spend", async () => {
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
     const dashboard = await get<Dashboard>(ownedUnpaid, "/dashboard");
     const expenses = await get<ExpensesCollection>(ownedUnpaid, "/expenses/collection");
     const expenseShops = await get<ExpenseShops>(ownedUnpaid, "/expenses/shops?scope=collection");
@@ -532,10 +612,10 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
   });
 
   test("Order Spend and Unpaid Costs add up to the Order Total", async () => {
-    const orders = await get<OrdersList>(ownedUnpaid, "/orders?limit=10");
+    const orders = await get<OrdersList>(ownedUnpaid, "/orders/ids");
     const collectionExpenses = await get<ExpensesCollection>(ownedUnpaid, "/expenses/collection");
     const orderExpenses = await get<ExpensesOrders>(ownedUnpaid, "/expenses/orders");
-    const orderTotal = orders.items.reduce((total, row) => total + row.total, 0);
+    const orderTotal = orders.head.reduce((total, row) => total + row.total, 0);
 
     expect(orderTotal).toBe(30_500);
     expect(orders.totalSpent + orders.unpaidCosts).toBe(orderTotal);
@@ -544,7 +624,7 @@ describe("an Owned item in an Unpaid Order beside an Owned item outside any Orde
   });
 
   test("averages divide Collection Spend by the paid items it sums", async () => {
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
     const expenses = await get<ExpensesCollection>(ownedUnpaid, "/expenses/collection");
     const expenseShops = await get<ExpenseShops>(ownedUnpaid, "/expenses/shops?scope=collection");
     const sections = await Promise.all(
@@ -578,7 +658,7 @@ describe("an Owned item removed from an Unpaid Order", () => {
     );
     expect(removed.status).toBe(200);
     const after = await get<Dashboard>(detached, "/dashboard");
-    const collectionPage = await get<CollectionList>(detached, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(detached, "/collection/ids");
 
     expect({
       before: [before.unpaidCosts, before.collectionStats.totalSpent],
@@ -613,7 +693,7 @@ describe("a Collection Item edit from a tab opened before Paid left the items", 
         }),
       }),
     );
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection?limit=10");
+    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
 
     expect({ status: edited.status, totalValue: collectionPage.totalValue }).toEqual({
       status: 422,

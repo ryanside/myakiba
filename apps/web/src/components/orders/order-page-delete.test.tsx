@@ -1,10 +1,15 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
 
 const navigations: { readonly to: string }[] = [];
+const router = {
+  history: { canGoBack: () => false, back: () => {} },
+  latestLocation: { href: "/", pathname: "/orders/od-alpha", state: {} },
+  subscribe: () => () => {},
+};
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
@@ -12,7 +17,7 @@ await mock.module("@tanstack/react-router", () => ({
   useNavigate: () => async (to: { readonly to: string }) => {
     navigations.push(to);
   },
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => router,
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -61,7 +66,7 @@ const ORDER = {
   itemCount: 0,
 };
 
-const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
+const IN_TRASH = { batchId: "batch-1", count: 1, trashed: 1, title: "Alpha Order" };
 
 function serveOrderPage(deleteAnswer: () => Response, goneOnceDeleted: boolean) {
   globalThis.fetch = Object.assign(
@@ -78,7 +83,7 @@ function serveOrderPage(deleteAnswer: () => Response, goneOnceDeleted: boolean) 
         return Response.json({ lists: [] });
       }
       if (url.includes("/item-releases")) return Response.json([]);
-      if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      if (url.includes("/items")) return Response.json({ ids: [], head: [], totalCount: 0 });
       if (orderGone) return new Response("Order not found", { status: 404 });
       return Response.json(ORDER);
     },
@@ -86,7 +91,7 @@ function serveOrderPage(deleteAnswer: () => Response, goneOnceDeleted: boolean) 
   );
 }
 
-async function confirmDelete(
+async function deleteFromPage(
   deleteAnswer: () => Response,
   {
     queryClient = new QueryClient({
@@ -104,15 +109,13 @@ async function confirmDelete(
   await screen.findByRole("heading", { name: "Alpha Order" });
   expect(screen.queryByRole("button", { name: "More order actions" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Delete order" }));
-  const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText("Delete order?")).toBeTruthy();
-  expect(deleteRequests).toBe(0);
-  act(() => within(dialog).getByRole("button", { name: "Delete" }).click());
+  await waitFor(() => expect(deleteRequests).toBe(1));
+  expect(screen.queryByRole("dialog")).toBeNull();
 }
 
-test("a delete the server refuses keeps the confirm dialog open for another try", async () => {
+test("a delete the server refuses says so and stays on the Order's page for another try", async () => {
   const added = spyOn(toast, "add");
-  await confirmDelete(() => new Response("Failed to delete orders", { status: 500 }));
+  await deleteFromPage(() => new Response("Failed to delete orders", { status: 500 }));
 
   await waitFor(() =>
     expect(added).toHaveBeenCalledWith({
@@ -122,23 +125,24 @@ test("a delete the server refuses keeps the confirm dialog open for another try"
   );
   added.mockRestore();
   await waitFor(() =>
-    expect(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }),
-    ).toMatchObject({ disabled: false }),
+    expect(screen.getByRole("button", { name: "Delete order" })).toMatchObject({ disabled: false }),
   );
-  expect(within(screen.getByRole("dialog")).getByText("Delete order?")).toBeTruthy();
   expect(navigations).toEqual([]);
 });
 
-test("a delete that saves closes the confirm dialog and leaves the order page", async () => {
-  await confirmDelete(() => new Response(null, { status: 200 }));
+test("one click deletes the Order, leaves its page and says it is in Trash", async () => {
+  const added = spyOn(toast, "add");
+  await deleteFromPage(() => Response.json(IN_TRASH));
 
   await waitFor(() => expect(navigations).toEqual([{ to: "/orders" }]));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(added).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "Moved to Trash", description: "Alpha Order" }),
+  );
+  added.mockRestore();
 });
 
 test("a delete that saves leaves the order page without waiting to retry its gone reads", async () => {
-  await confirmDelete(() => new Response(null, { status: 200 }), {
+  await deleteFromPage(() => Response.json(IN_TRASH), {
     queryClient: createQueryClient(),
     goneOnceDeleted: true,
   });

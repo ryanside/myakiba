@@ -128,7 +128,7 @@ const { default: UserMenu } = await import("@/components/sidebar/user-menu");
 const { Route: loginRoute } = await import("@/routes/(auth)/login");
 const { Route: appRoute } = await import("@/routes/(app)/route");
 const { authClient } = await import("@/lib/auth-client");
-const { Toaster } = await import("@/components/ui/toast");
+const { toast, Toaster } = await import("@/components/ui/toast");
 const { Preferences } = await import("@/components/settings/preferences");
 const { useUserPreferences } = await import("@/hooks/use-user-preferences");
 const { useAddDraft } = await import("@/components/add/add-draft");
@@ -205,7 +205,7 @@ function Dashboard() {
 }
 
 function AddDraft({ itemId }: { readonly itemId: string }) {
-  const { rows } = useAddDraft(itemId);
+  const { rows } = useAddDraft({ item: itemId, to: undefined, arriving: true });
   return <p>{`${rows.length} to add`}</p>;
 }
 
@@ -430,6 +430,24 @@ test.each(["signing out", "deleting an account"])(
     expect(tabStorage()).not.toContain("draft-item");
   },
 );
+
+test.each([
+  ["signing out", "Signed out successfully"],
+  ["deleting an account", "Account deleted successfully"],
+])("%s closes the account's toasts and still says it worked", async (action, notice) => {
+  deletingAccount = action === "deleting an account";
+  await openApp(true);
+  await screen.findByRole("heading", { name: "Dashboard" });
+  act(() => {
+    toast.add({ title: "Order updated", timeout: 0 });
+  });
+  await screen.findByText("Order updated");
+
+  await endCurrentSession();
+  await screen.findByRole("heading", { name: "Login" });
+  await waitFor(() => expect(screen.queryByText("Order updated")).toBeNull());
+  expect(screen.queryByText(notice)).not.toBeNull();
+});
 
 test("saved preferences reach the route context without a page reload", async () => {
   await openApp(false, "/settings");

@@ -79,9 +79,9 @@ test("a selection past the server's id limit cannot be filled, and says to selec
   const user = userEvent.setup();
   await choose(user, "Shop");
 
-  const fill = screen.getByRole<HTMLButtonElement>("button", { name: "Fill 1001 selected" });
+  const fill = screen.getByRole<HTMLButtonElement>("button", { name: "Fill 5001 selected" });
   expect(fill.disabled).toBe(true);
-  expect(screen.getByText("Select 1,000 items or fewer to fill.")).toBeDefined();
+  expect(screen.getByText("Select 5,000 items or fewer to fill.")).toBeDefined();
   expect(sent).toEqual([]);
 });
 

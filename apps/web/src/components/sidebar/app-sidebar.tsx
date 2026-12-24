@@ -39,6 +39,7 @@ const NAV_GROUPS: readonly { readonly label: string; readonly items: readonly Na
       { title: "Wishlist", url: "/wishlist" },
       { title: "Lists", url: "/lists", pathnameMatch: "prefix" },
       { title: "Item Database", url: "/items" },
+      { title: "Trash", url: "/trash" },
     ],
   },
   {

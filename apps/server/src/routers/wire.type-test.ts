@@ -1,8 +1,8 @@
 /**
  * The wire of every operation a route serves: each failure's status and literal
  * message, the 500, and each string answer's literal. Written against the kernel
- * before better-result and never edited since, so a change to any of them fails
- * `tsc -b` at that operation. The calls are never run; only their types are read.
+ * before better-result, so a change to any of them fails `tsc -b` at that operation.
+ * The calls are never run; only their types are read.
  */
 
 import type { ElysiaCustomStatusResponse as S } from "elysia";
@@ -20,6 +20,7 @@ import { MfcItems } from "@/routers/mfc-items/module";
 import { Orders } from "@/routers/orders/module";
 import { Search } from "@/routers/search/module";
 import { Settings } from "@/routers/settings/module";
+import { Trash } from "@/routers/trash/module";
 import { Wishlist } from "@/routers/wishlist/module";
 
 type Equal<A, B> =
@@ -96,7 +97,8 @@ void (true satisfies Equal<
 >);
 
 // Collection
-const collectionList = () => serve(caller, Collection.list, inputOf(Collection.list));
+const collectionIds = () => serve(caller, Collection.ids, inputOf(Collection.ids));
+const collectionRows = () => serve(caller, Collection.rows, inputOf(Collection.rows));
 const collectionGet = () => serve(caller, Collection.get, inputOf(Collection.get));
 const collectionUpdate = () => serve(caller, Collection.update, inputOf(Collection.update));
 const collectionRemove = () => serve(caller, Collection.remove, inputOf(Collection.remove));
@@ -104,14 +106,16 @@ const collectionRemoveMany = () =>
   serve(caller, Collection.removeMany, inputOf(Collection.removeMany));
 void (true satisfies Equal<
   {
-    list: Failures<typeof collectionList>;
+    ids: Failures<typeof collectionIds>;
+    rows: Failures<typeof collectionRows>;
     get: Failures<typeof collectionGet>;
     update: Failures<typeof collectionUpdate>;
     remove: Failures<typeof collectionRemove>;
     removeMany: Failures<typeof collectionRemoveMany>;
   },
   {
-    list: S<500, "Failed to get collection table">;
+    ids: S<500, "Failed to get collection table">;
+    rows: S<500, "Failed to get collection table">;
     get: S<404, "Collection item not found"> | S<500, "Failed to get collection item">;
     update:
       | S<404, "A chosen release is not a release of its item">
@@ -122,14 +126,6 @@ void (true satisfies Equal<
     removeMany:
       | S<404, "Collection item(s) not found">
       | S<500, "Failed to delete collection item(s)">;
-  }
->);
-void (true satisfies Equal<
-  {
-    removeMany: Strings<typeof collectionRemoveMany>;
-  },
-  {
-    removeMany: "Collection item(s) deleted successfully";
   }
 >);
 
@@ -299,35 +295,46 @@ void (true satisfies Equal<
 >);
 
 // Orders
-const ordersList = () => serve(caller, Orders.list, inputOf(Orders.list));
+const ordersIds = () => serve(caller, Orders.ids, inputOf(Orders.ids));
+const ordersRows = () => serve(caller, Orders.rows, inputOf(Orders.rows));
 const ordersGet = () => serve(caller, Orders.get, inputOf(Orders.get));
 const ordersItems = () => serve(caller, Orders.items, inputOf(Orders.items));
+const ordersItemIds = () => serve(caller, Orders.itemIds, inputOf(Orders.itemIds));
+const ordersItemRows = () => serve(caller, Orders.itemRows, inputOf(Orders.itemRows));
 const ordersItemReleases = () => serve(caller, Orders.itemReleases, inputOf(Orders.itemReleases));
 const ordersMerge = () => serve(caller, Orders.merge, inputOf(Orders.merge));
 const ordersSplit = () => serve(caller, Orders.split, inputOf(Orders.split));
 const ordersMoveItems = () => serve(caller, Orders.moveItems, inputOf(Orders.moveItems));
+const ordersMoveOnBoard = () => serve(caller, Orders.moveOnBoard, inputOf(Orders.moveOnBoard));
 const ordersUpdate = () => serve(caller, Orders.update, inputOf(Orders.update));
 const ordersRemove = () => serve(caller, Orders.remove, inputOf(Orders.remove));
 const ordersRemoveItems = () => serve(caller, Orders.removeItems, inputOf(Orders.removeItems));
 const ordersRemoveItem = () => serve(caller, Orders.removeItem, inputOf(Orders.removeItem));
 void (true satisfies Equal<
   {
-    list: Failures<typeof ordersList>;
+    ids: Failures<typeof ordersIds>;
+    rows: Failures<typeof ordersRows>;
     get: Failures<typeof ordersGet>;
     items: Failures<typeof ordersItems>;
+    itemIds: Failures<typeof ordersItemIds>;
+    itemRows: Failures<typeof ordersItemRows>;
     itemReleases: Failures<typeof ordersItemReleases>;
     merge: Failures<typeof ordersMerge>;
     split: Failures<typeof ordersSplit>;
     moveItems: Failures<typeof ordersMoveItems>;
+    moveOnBoard: Failures<typeof ordersMoveOnBoard>;
     update: Failures<typeof ordersUpdate>;
     remove: Failures<typeof ordersRemove>;
     removeItems: Failures<typeof ordersRemoveItems>;
     removeItem: Failures<typeof ordersRemoveItem>;
   },
   {
-    list: S<500, "Failed to get orders">;
+    ids: S<500, "Failed to get orders">;
+    rows: S<500, "Failed to get orders">;
     get: S<404, "Order not found"> | S<500, "Failed to get order">;
     items: S<500, "Failed to get order items">;
+    itemIds: S<500, "Failed to get order items">;
+    itemRows: S<500, "Failed to get order items">;
     itemReleases: S<500, "Failed to get order item releases">;
     merge:
       | S<404, "One or more orders not found">
@@ -338,6 +345,10 @@ void (true satisfies Equal<
       | S<404, "Order items not found">
       | S<404, "Order not found">
       | S<500, "Failed to move items">;
+    moveOnBoard:
+      | S<404, "One or more orders not found">
+      | S<404, "Order not found">
+      | S<500, "Failed to move order">;
     update: S<404, "Order not found"> | S<500, "Failed to update order">;
     remove: S<404, "One or more orders not found"> | S<500, "Failed to delete orders">;
     removeItems:
@@ -352,18 +363,12 @@ void (true satisfies Equal<
     split: Strings<typeof ordersSplit>;
     moveItems: Strings<typeof ordersMoveItems>;
     update: Strings<typeof ordersUpdate>;
-    remove: Strings<typeof ordersRemove>;
-    removeItems: Strings<typeof ordersRemoveItems>;
-    removeItem: Strings<typeof ordersRemoveItem>;
   },
   {
     merge: "Orders merged successfully";
     split: "Items split successfully";
     moveItems: "Items moved successfully";
     update: "Order updated successfully";
-    remove: "Orders deleted successfully";
-    removeItems: "Order items deleted successfully";
-    removeItem: "Order item deleted successfully";
   }
 >);
 
@@ -396,6 +401,32 @@ void (true satisfies Equal<
   },
   {
     accountType: S<500, "Failed to check account type">;
+  }
+>);
+
+const trashList = () => serve(caller, Trash.list, inputOf(Trash.list));
+const trashRestore = () => serve(caller, Trash.restore, inputOf(Trash.restore));
+const trashPurge = () => serve(caller, Trash.purge, inputOf(Trash.purge));
+void (true satisfies Equal<
+  {
+    list: Failures<typeof trashList>;
+    restore: Failures<typeof trashRestore>;
+    purge: Failures<typeof trashPurge>;
+  },
+  {
+    list: S<500, "Failed to load Trash">;
+    restore:
+      | S<404, "This is no longer in Trash">
+      | S<
+          409,
+          | "Its order is gone. Restore the order first."
+          | "Its item is no longer in your item database."
+          | "Its list is gone. Restore the list first."
+          | "What you removed was deleted too. Restore that first."
+          | "This can't be restored."
+        >
+      | S<500, "Failed to restore">;
+    purge: S<404, "This is no longer in Trash"> | S<500, "Failed to delete from Trash">;
   }
 >);
 

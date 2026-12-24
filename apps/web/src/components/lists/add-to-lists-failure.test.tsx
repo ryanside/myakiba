@@ -3,13 +3,15 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { answerOrderItems } from "../../../test/orders-list";
+import { stillRouter } from "../../../test/still-router";
 
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useParams: () => ({ id: "od-alpha" }),
   useNavigate: () => async () => {},
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => stillRouter,
   useLocation: () => "/orders/od-alpha",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -53,7 +55,6 @@ const ORDER = {
   itemCount: 0,
 };
 
-const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
 const OPTIONS = { lists: [{ id: "l1", title: "Grails", memberCount: 0 }] };
 
 type Write = { readonly url: string; readonly method: string };
@@ -66,7 +67,7 @@ function serve(answerWrite: (write: Write) => Response) {
       if (url.includes("/lists/targets/options")) return Response.json(OPTIONS);
       if (method !== "GET") return answerWrite({ url, method });
       if (url.includes("/item-releases")) return Response.json([]);
-      if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      if (url.includes("/items")) return answerOrderItems(new URL(url));
       return Response.json(ORDER);
     },
     { preconnect: realFetch.preconnect },
@@ -149,7 +150,7 @@ test("a removal whose refresh fails once keeps the dialog and its unsaved choice
         });
       }
       if (url.includes("/item-releases")) return Response.json([]);
-      if (url.includes("/items")) return Response.json(EMPTY_PAGE);
+      if (url.includes("/items")) return answerOrderItems(new URL(url));
       return Response.json(ORDER);
     },
     { preconnect: realFetch.preconnect },

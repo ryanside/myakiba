@@ -1,31 +1,63 @@
-import { and, asc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
-import type { Tx } from "@myakiba/db/tx";
+import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type {
+  BoardMove,
   CascadeOptions,
   NewOrder,
   OrderEdit,
+  OrderItemIdsQuery,
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
 import type { FillOrdersBody } from "@myakiba/contracts/orders/fill";
-import type { Order } from "@myakiba/contracts/orders/types";
+import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
+import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
+import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import type { Deleted } from "@myakiba/contracts/trash/schema";
+import { findBoardGap, placeOnBoard } from "@/lib/board-order";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
 import { lockListMembers } from "@/lib/list-members";
+import { directionOf, lockInManualOrder, planRankMove, writeRanks } from "@/lib/manual-rank";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { reachedDates } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
+import type { Viewer } from "@/domain/viewer";
 import { OrderItemNotFound } from "./errors/order-item-not-found";
 import { OrderItemsNotFound } from "./errors/order-items-not-found";
 import { OrderNotFound } from "./errors/order-not-found";
 import { SomeOrderItemsNotFound } from "./errors/some-order-items-not-found";
 import { SomeOrdersNotFound } from "./errors/some-orders-not-found";
 import type { OrdersQuery } from "./model";
+import { isAnyOf } from "@/lib/is-any-of";
 import { itemImageSql } from "@/lib/item-image-url";
+import {
+  asOrderedList,
+  EVERY_MATCH,
+  HEAD,
+  inIdOrder,
+  jsonRow,
+  rowsOf,
+  utcInstant,
+} from "@/lib/ordered-list";
 import { orderDraft } from "./order-draft";
 import {
   itemIsPaid,
@@ -35,15 +67,24 @@ import {
   orderTotal,
   orderUnpaidCosts,
 } from "@/lib/order-money";
+import { realizedOrderDate } from "@/lib/realized-date";
 import {
   optionalReleaseDateOf,
   overdueFromOf,
   releaseDateOf,
   withOrderReleaseColumns,
 } from "@/lib/release-date";
+import { collectionColumns, orderColumns } from "@/lib/trash/snapshot";
+import type { TrashRecord } from "@/lib/trash/snapshot";
+import {
+  deletedItems,
+  lockItemsForTrash,
+  lockTrashOfOrders,
+  moveToTrash,
+  repointTrash,
+} from "@/lib/trash/trash";
 
 const itemCount = sql<number>`COUNT(${collection.id})`.mapWith(Number);
-const realizedOrderDate = sql`COALESCE(${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
 
 function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   return and(
@@ -59,6 +100,7 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
     filters.payDateEnd ? lte(order.paymentDate, filters.payDateEnd) : undefined,
     filters.expenseDateStart ? gte(realizedOrderDate, filters.expenseDateStart) : undefined,
     filters.expenseDateEnd ? lte(realizedOrderDate, filters.expenseDateEnd) : undefined,
+    filters.undated ? isNull(realizedOrderDate) : undefined,
     filters.shipDateStart ? gte(order.shippingDate, filters.shipDateStart) : undefined,
     filters.shipDateEnd ? lte(order.shippingDate, filters.shipDateEnd) : undefined,
     filters.colDateStart ? gte(order.collectionDate, filters.colDateStart) : undefined,
@@ -80,6 +122,97 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   );
 }
 
+const orderRow = jsonRow(order.id, {
+  orderId: order.id,
+  title: order.title,
+  shop: order.shop,
+  releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
+  shippingMethod: order.shippingMethod,
+  orderDate: order.orderDate,
+  paymentDate: order.paymentDate,
+  shippingDate: order.shippingDate,
+  collectionDate: order.collectionDate,
+  status: order.status,
+  paid: order.paid,
+  total: orderTotal,
+  shippingFee: order.shippingFee,
+  taxes: order.taxes,
+  duties: order.duties,
+  tariffs: order.tariffs,
+  miscFees: order.miscFees,
+  notes: order.notes,
+  itemCount,
+  images: sql<string[]>`(${orderPreviewImagesSql})[1:4]`,
+  createdAt: utcInstant(order.createdAt),
+  updatedAt: utcInstant(order.updatedAt),
+});
+
+const orderItemRow = jsonRow(collection.id, {
+  id: collection.id,
+  orderId: collection.orderId,
+  itemId: item.id,
+  itemExternalId: item.externalId,
+  releaseId: collection.releaseId,
+  status: collection.status,
+  itemTitle: item.title,
+  itemImage: itemImageSql(),
+  itemCategory: item.category,
+  price: collection.price,
+  count: collection.count,
+  shop: collection.shop,
+  score: sql<string>`${collection.score}::text`,
+  orderDate: collection.orderDate,
+  paymentDate: collection.paymentDate,
+  shippingDate: collection.shippingDate,
+  collectionDate: collection.collectionDate,
+  shippingMethod: collection.shippingMethod,
+  releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
+  releaseType: item_release.type,
+  releasePrice: item_release.price,
+  releaseCurrency: item_release.priceCurrency,
+  releaseBarcode: item_release.barcode,
+  condition: collection.condition,
+  tags: collection.tags,
+  notes: collection.notes,
+});
+
+const orderItemSortBy = {
+  title: item.title,
+  orderDate: collection.orderDate,
+  releaseDate: item_release.date,
+  count: collection.count,
+  price: collection.price,
+  status: collection.status,
+  createdAt: collection.createdAt,
+  manual: collection.orderRank,
+};
+const orderItemTiebreak = [collection.createdAt, collection.id] as const;
+
+async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  const found = await tx
+    .select(orderRow)
+    .from(order)
+    .leftJoin(collection, eq(order.id, collection.orderId))
+    .where(and(eq(order.userId, userId), inArray(order.id, ids)))
+    .groupBy(order.id);
+  return inIdOrder(ids, found);
+}
+
+const orderItemRows = (
+  { tx, viewer }: { readonly tx: ReadTx; readonly viewer: Viewer },
+  orderId: string,
+  fields: typeof orderItemRow,
+  among?: SQL,
+) =>
+  tx
+    .select(fields)
+    .from(collection)
+    .innerJoin(item, eq(collection.itemId, item.id))
+    .leftJoin(item_release, eq(collection.releaseId, item_release.id))
+    .where(and(eq(collection.userId, viewer.userId), eq(collection.orderId, orderId), among))
+    .$dynamic();
+
 const statusLast = (a: string, b: string) => Number(a === "status") - Number(b === "status");
 
 async function cascadeToItems(
@@ -100,11 +233,11 @@ async function cascadeToItems(
  * null, so an item that joined it after its items were read would stay Ordered or Shipped outside
  * any Order.
  */
-async function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly string[]) {
-  await tx
-    .select({ id: order.id })
+function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly string[]) {
+  return tx
+    .select(orderColumns)
     .from(order)
-    .where(and(eq(order.userId, userId), inArray(order.id, orderIds)))
+    .where(and(eq(order.userId, userId), isAnyOf(order.id, orderIds)))
     .orderBy(asc(order.id))
     .for("update");
 }
@@ -122,94 +255,120 @@ function membersOfDoomedItems(tx: Tx, userId: string, selected: SQL | undefined)
   );
 }
 
-/** Detaches the Owned items and deletes the rest. Returns how many rows it touched. */
+/**
+ * Detaches the Owned items and deletes the rest, or answers undefined and touches none when one is
+ * missing or in no Order.
+ */
 async function removeItems(
   tx: Tx,
   userId: string,
-  collectionIds: string[],
+  collectionIds: readonly string[],
   orderId?: string,
-): Promise<number> {
+): Promise<Deleted | undefined> {
   const selected = and(
     eq(collection.userId, userId),
-    inArray(collection.id, collectionIds),
-    orderId === undefined ? undefined : eq(collection.orderId, orderId),
+    isAnyOf(collection.id, collectionIds),
+    orderId === undefined ? isNotNull(collection.orderId) : eq(collection.orderId, orderId),
   );
 
+  const [items, members] = await Promise.all([
+    lockItemsForTrash(tx, selected),
+    lockListMembers(tx, membersOfDoomedItems(tx, userId, selected)),
+  ]);
+  if (!foundAll(collectionIds, items.length)) return undefined;
+  const detached = items.flatMap(({ row, title }): TrashRecord[] =>
+    row.status === "Owned" && row.orderId !== null
+      ? [
+          {
+            kind: "detachedItem",
+            title,
+            orderId: row.orderId,
+            snapshot: { id: row.id, orderId: row.orderId, orderRank: row.orderRank },
+          },
+        ]
+      : [],
+  );
+  const deleted = items.filter(({ row }) => row.status !== "Owned");
+  return moveToTrash(tx, userId, {
+    records: [...detached, ...deletedItems(deleted, members)],
+    deletes: [
+      tx.delete(collection).where(and(selected, ne(collection.status, "Owned"))),
+      tx
+        .update(collection)
+        .set({ orderId: null })
+        .where(and(selected, eq(collection.status, "Owned"))),
+    ],
+  });
+}
+
+type OrderEditInput = {
+  readonly orderId: string;
+  readonly order: OrderEdit;
+  readonly cascadeOptions: CascadeOptions;
+  readonly today: string;
+};
+
+async function cascadeToMatchingItems(
+  tx: Tx,
+  userId: string,
+  { orderId, order: edit, today }: OrderEditInput,
+  before: Pick<typeof order.$inferSelect, CascadeOptions[number]>,
+  fields: CascadeOptions,
+): Promise<void> {
+  const items = and(eq(collection.userId, userId), eq(collection.orderId, orderId));
   await tx
     .select({ id: collection.id })
     .from(collection)
-    .where(selected)
+    .where(items)
     .orderBy(asc(collection.id))
-    .for("update");
-  await lockListMembers(tx, membersOfDoomedItems(tx, userId, selected));
-  const detached = await tx
-    .update(collection)
-    .set({ orderId: null })
-    .where(and(selected, eq(collection.status, "Owned")))
-    .returning({ id: collection.id });
-  const deleted = await tx
-    .delete(collection)
-    .where(and(selected, ne(collection.status, "Owned")))
-    .returning({ id: collection.id });
+    .for("no key update");
+  for (const field of fields) {
+    const old = before[field];
+    const copied = Object.fromEntries([[field, edit[field]]]);
+    await tx
+      .update(collection)
+      .set({ ...copied, ...reachedDates(collection, copied, today) })
+      .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
+  }
+}
 
-  return detached.length + deleted.length;
+async function editOrder(
+  tx: Tx,
+  userId: string,
+  input: OrderEditInput,
+): Promise<Result<void, OrderNotFound>> {
+  const selected = and(eq(order.userId, userId), eq(order.id, input.orderId));
+  const [before] = await tx.select().from(order).where(selected).for("no key update");
+  if (!before) return Result.err(new OrderNotFound());
+
+  await tx
+    .update(order)
+    .set({
+      ...withOrderReleaseColumns(input.order),
+      ...reachedDates(order, input.order, input.today),
+      updatedAt: new Date(),
+    })
+    .where(selected);
+
+  const changed = [...new Set(input.cascadeOptions)]
+    .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
+    .toSorted(statusLast);
+  if (changed.length > 0) await cascadeToMatchingItems(tx, userId, input, before, changed);
+  return Result.ok();
 }
 
 export const Orders = {
-  list: query(
-    { action: "orders.list", failure: "Failed to get orders" },
+  ids: query(
+    { action: "orders.ids", failure: "Failed to get orders" },
     async (scope, input: OrdersQuery) => {
-      const select = {
-        orderId: order.id,
-        title: order.title,
-        shop: order.shop,
-        releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-        shippingMethod: order.shippingMethod,
-        orderDate: order.orderDate,
-        paymentDate: order.paymentDate,
-        shippingDate: order.shippingDate,
-        collectionDate: order.collectionDate,
-        status: order.status,
-        paid: order.paid,
-        total: orderTotal,
-        shippingFee: order.shippingFee,
-        taxes: order.taxes,
-        duties: order.duties,
-        tariffs: order.tariffs,
-        miscFees: order.miscFees,
-        notes: order.notes,
-        itemCount,
-        images: orderPreviewImagesSql,
-        createdAt: order.createdAt,
-        updatedAt: order.updatedAt,
-      };
-      const rows = (fields: typeof select) =>
+      const userId = scope.viewer.userId;
+      const rows = (fields: typeof orderRow) =>
         scope.tx
           .select(fields)
           .from(order)
           .leftJoin(collection, eq(order.id, collection.orderId))
-          .where(listFilters(scope.viewer.userId, input))
-          .groupBy(
-            order.id,
-            order.title,
-            order.shop,
-            order.releaseDate,
-            order.shippingMethod,
-            order.orderDate,
-            order.paymentDate,
-            order.shippingDate,
-            order.collectionDate,
-            order.status,
-            order.paid,
-            order.shippingFee,
-            order.taxes,
-            order.duties,
-            order.tariffs,
-            order.miscFees,
-            order.notes,
-            order.createdAt,
-            order.updatedAt,
-          )
+          .where(listFilters(userId, input))
+          .groupBy(order.id)
           .having(
             and(
               input.totalMin === undefined ? undefined : sql`${orderTotal} >= ${input.totalMin}`,
@@ -221,93 +380,61 @@ export const Orders = {
           )
           .$dynamic();
 
-      const page = await paginate(scope, input, {
-        select,
-        rows,
-        sortBy: {
-          title: order.title,
-          shop: sql`LOWER(${order.shop})`,
-          orderDate: order.orderDate,
-          paymentDate: order.paymentDate,
-          shippingDate: order.shippingDate,
-          collectionDate: order.collectionDate,
-          releaseDate: order.releaseDate,
-          shippingMethod: order.shippingMethod,
-          total: orderTotal,
-          shippingFee: order.shippingFee,
-          taxes: order.taxes,
-          duties: order.duties,
-          tariffs: order.tariffs,
-          miscFees: order.miscFees,
-          status: order.status,
-          paid: order.paid,
-          itemCount,
-          createdAt: order.createdAt,
+      const page = await paginate(
+        scope,
+        { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
+        {
+          select: orderRow,
+          first: HEAD,
+          rows,
+          sortBy: {
+            manual: order.manualRank,
+            title: order.title,
+            shop: sql`LOWER(${order.shop})`,
+            orderDate: order.orderDate,
+            paymentDate: order.paymentDate,
+            shippingDate: order.shippingDate,
+            collectionDate: order.collectionDate,
+            releaseDate: order.releaseDate,
+            shippingMethod: order.shippingMethod,
+            total: orderTotal,
+            shippingFee: order.shippingFee,
+            taxes: order.taxes,
+            duties: order.duties,
+            tariffs: order.tariffs,
+            miscFees: order.miscFees,
+            status: order.status,
+            paid: order.paid,
+            itemCount,
+            createdAt: order.createdAt,
+          },
+          tiebreak: [order.createdAt, order.id],
+          totals: {
+            totalSpent: { sum: orderSpend },
+            activeOrders: { count: ne(order.status, "Owned") },
+            unpaidCosts: { sum: orderUnpaidCosts },
+          },
         },
-        tiebreak: [order.createdAt, order.id],
-        totals: {
-          totalSpent: { sum: orderSpend },
-          activeOrders: { count: ne(order.status, "Owned") },
-          unpaidCosts: { sum: orderUnpaidCosts },
-        },
-      });
+      );
 
-      const orders = {
-        ...page,
-        items: page.items.map((row): Order => ({
-          ...row,
-          images: row.images.slice(0, 4),
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        })),
-      };
-      scope.log.set({ orders: { resultCount: orders.items.length } });
-      return Result.ok(orders);
+      const ordered: OrderedOrders = asOrderedList(page);
+      scope.log.set({ orders: { resultCount: ordered.ids.length } });
+      return Result.ok(ordered);
     },
+  ),
+
+  rows: query(
+    { action: "orders.rows", failure: "Failed to get orders" },
+    async (scope, { ids }: { readonly ids: readonly string[] }) =>
+      Result.ok(await ordersById(scope.tx, scope.viewer.userId, ids)),
   ),
 
   get: query(
     { action: "orders.get", failure: "Failed to get order" },
     async (scope, input: { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const [found] = await scope.tx
-        .select({
-          orderId: order.id,
-          title: order.title,
-          shop: order.shop,
-          orderDate: order.orderDate,
-          releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-          paymentDate: order.paymentDate,
-          shippingDate: order.shippingDate,
-          collectionDate: order.collectionDate,
-          shippingMethod: order.shippingMethod,
-          status: order.status,
-          paid: order.paid,
-          total: orderTotal,
-          shippingFee: order.shippingFee,
-          taxes: order.taxes,
-          duties: order.duties,
-          tariffs: order.tariffs,
-          miscFees: order.miscFees,
-          notes: order.notes,
-          images: orderPreviewImagesSql,
-          createdAt: order.createdAt,
-          updatedAt: order.updatedAt,
-          itemCount,
-        })
-        .from(order)
-        .leftJoin(collection, eq(order.id, collection.orderId))
-        .where(and(eq(order.userId, scope.viewer.userId), eq(order.id, input.orderId)))
-        .groupBy(order.id);
-      if (!found) return Result.err(new OrderNotFound());
-
-      const result: Order = {
-        ...found,
-        images: found.images.slice(0, 4),
-        createdAt: found.createdAt.toISOString(),
-        updatedAt: found.updatedAt.toISOString(),
-      };
-      return Result.ok(result);
+      const [found] = await ordersById(scope.tx, scope.viewer.userId, [input.orderId]);
+      return found ? Result.ok(found) : Result.err(new OrderNotFound());
     },
   ),
 
@@ -315,61 +442,54 @@ export const Orders = {
     { action: "orders.items", failure: "Failed to get order items" },
     async (scope, input: OrderItemsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const select = {
-        id: collection.id,
-        orderId: collection.orderId,
-        itemId: item.id,
-        itemExternalId: item.externalId,
-        releaseId: collection.releaseId,
-        status: collection.status,
-        itemTitle: item.title,
-        itemImage: itemImageSql().as("item_image"),
-        itemCategory: item.category,
-        price: collection.price,
-        count: collection.count,
-        shop: collection.shop,
-        score: sql<string>`${collection.score}::text`,
-        orderDate: collection.orderDate,
-        paymentDate: collection.paymentDate,
-        shippingDate: collection.shippingDate,
-        collectionDate: collection.collectionDate,
-        shippingMethod: collection.shippingMethod,
-        releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
-        releaseType: item_release.type,
-        releasePrice: item_release.price,
-        releaseCurrency: item_release.priceCurrency,
-        releaseBarcode: item_release.barcode,
-        condition: collection.condition,
-        tags: collection.tags,
-        notes: collection.notes,
-      };
-      const rows = (fields: typeof select) =>
-        scope.tx
-          .select(fields)
-          .from(collection)
-          .innerJoin(item, eq(collection.itemId, item.id))
-          .leftJoin(item_release, eq(collection.releaseId, item_release.id))
-          .where(
-            and(eq(collection.userId, scope.viewer.userId), eq(collection.orderId, input.orderId)),
-          )
-          .$dynamic();
-
-      const items = await paginate(scope, input, {
-        select,
-        rows,
-        sortBy: {
-          title: item.title,
-          orderDate: collection.orderDate,
-          releaseDate: item_release.date,
-          count: collection.count,
-          price: collection.price,
-          status: collection.status,
-          createdAt: collection.createdAt,
+      const { items, totalCount } = await paginate(
+        scope,
+        { ...input, order: directionOf(input) },
+        {
+          select: orderItemRow,
+          rows: (fields) => orderItemRows(scope, input.orderId, fields),
+          sortBy: orderItemSortBy,
+          tiebreak: orderItemTiebreak,
         },
-        tiebreak: [collection.createdAt, collection.id],
-      });
-      scope.log.set({ orders: { itemCount: items.items.length } });
-      return Result.ok(items);
+      );
+      scope.log.set({ orders: { itemCount: items.length } });
+      const page: Page<OrderItem> = { items: rowsOf(items), totalCount };
+      return Result.ok(page);
+    },
+  ),
+
+  itemIds: query(
+    { action: "orders.item_ids", failure: "Failed to get order items" },
+    async (scope, { orderId, ...sorting }: OrderItemIdsQuery & { readonly orderId: string }) => {
+      scope.log.set({ order: { id: orderId } });
+      const page = await paginate(
+        scope,
+        { sort: sorting.sort, order: directionOf(sorting), ...EVERY_MATCH },
+        {
+          select: orderItemRow,
+          first: HEAD,
+          rows: (fields) => orderItemRows(scope, orderId, fields),
+          sortBy: orderItemSortBy,
+          tiebreak: orderItemTiebreak,
+        },
+      );
+      const ordered: OrderedList<OrderItem> = asOrderedList(page);
+      scope.log.set({ orders: { itemCount: ordered.ids.length } });
+      return Result.ok(ordered);
+    },
+  ),
+
+  itemRows: query(
+    { action: "orders.item_rows", failure: "Failed to get order items" },
+    async (scope, input: { readonly orderId: string; readonly ids: readonly string[] }) => {
+      scope.log.set({ order: { id: input.orderId } });
+      const found = await orderItemRows(
+        scope,
+        input.orderId,
+        orderItemRow,
+        inArray(collection.id, input.ids),
+      );
+      return Result.ok(inIdOrder(input.ids, found));
     },
   ),
 
@@ -466,14 +586,19 @@ export const Orders = {
     ) => {
       const userId = scope.viewer.userId;
       scope.log.set({ merge: { orderCount: input.orderIds.length } });
-      await lockOrdersToDelete(scope.tx, userId, input.orderIds);
       const items = and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds));
-      await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(items)
-        .orderBy(asc(collection.id))
-        .for("no key update");
+      const locked = await lockTrashOfOrders(scope.tx, userId, input.orderIds, async () => {
+        const orders = await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+        if (!foundAll(input.orderIds, orders.length)) return false;
+        await scope.tx
+          .select({ id: collection.id })
+          .from(collection)
+          .where(items)
+          .orderBy(asc(collection.id))
+          .for("no key update");
+        return true;
+      });
+      if (!locked) return Result.err(new SomeOrdersNotFound());
       await lockListMembers(
         scope.tx,
         and(eq(listMember.userId, userId), inArray(listMember.orderId, input.orderIds)),
@@ -489,24 +614,20 @@ export const Orders = {
 
       const moved = await scope.tx
         .update(collection)
-        .set({ orderId: inserted.id })
+        .set({ orderId: inserted.id, orderRank: null })
         .where(items)
         .returning({ id: collection.id });
       if (moved.length === 0) return Result.err(new OrderItemsNotFound());
+      await repointTrash(scope.tx, userId, input.orderIds, inserted.id);
 
       await advanceOrderReleaseDatesForCollectionItems(
         scope.tx,
         moved.map(({ id }) => id),
       );
 
-      const deleted = await scope.tx
+      await scope.tx
         .delete(order)
-        .where(and(eq(order.userId, userId), inArray(order.id, input.orderIds)))
-        .returning({ id: order.id });
-      if (!foundAll(input.orderIds, deleted.length)) {
-        return Result.err(new SomeOrdersNotFound());
-      }
-
+        .where(and(eq(order.userId, userId), inArray(order.id, input.orderIds)));
       return Result.ok("Orders merged successfully" as const);
     },
   ),
@@ -523,12 +644,15 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ split: { itemCount: input.collectionIds.length } });
       const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
-      await scope.tx
+      const locked = await scope.tx
         .select({ id: collection.id })
         .from(collection)
         .where(items)
         .orderBy(asc(collection.id))
         .for("no key update");
+      if (!foundAll(input.collectionIds, locked.length)) {
+        return Result.err(new OrderItemsNotFound());
+      }
       const [inserted] = await scope.tx
         .insert(order)
         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
@@ -538,19 +662,8 @@ export const Orders = {
           "Inserting the split order returned no row, so orders.split has no order to move items into",
         );
 
-      const moved = await scope.tx
-        .update(collection)
-        .set({ orderId: inserted.id })
-        .where(items)
-        .returning({ id: collection.id });
-      if (!foundAll(input.collectionIds, moved.length)) {
-        return Result.err(new OrderItemsNotFound());
-      }
-
-      await advanceOrderReleaseDatesForCollectionItems(
-        scope.tx,
-        moved.map(({ id }) => id),
-      );
+      await scope.tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
+      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
 
       return Result.ok("Items split successfully" as const);
     },
@@ -588,81 +701,114 @@ export const Orders = {
           ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
           : undefined,
       );
-      await scope.tx
+      const locked = await scope.tx
         .select({ id: collection.id })
         .from(collection)
         .where(movable)
         .orderBy(asc(collection.id))
         .for("no key update");
-      const moved = await scope.tx
-        .update(collection)
-        .set({ orderId: input.targetOrderId })
-        .where(movable)
-        .returning({ id: collection.id });
-      if (!foundAll(input.collectionIds, moved.length)) {
+      if (!foundAll(input.collectionIds, locked.length)) {
         return Result.err(new OrderItemsNotFound());
       }
-
-      await advanceOrderReleaseDatesForCollectionItems(
-        scope.tx,
-        moved.map(({ id }) => id),
-      );
+      await scope.tx
+        .update(collection)
+        .set({
+          orderId: input.targetOrderId,
+          orderRank: sql`CASE WHEN ${collection.orderId} = ${input.targetOrderId} THEN ${collection.orderRank} END`,
+        })
+        .where(movable);
+      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
       return Result.ok("Items moved successfully" as const);
     },
   ),
 
-  /**
-   * Updates the Order, then copies each listed field the edit changed to the items that still
-   * held the Order's old value, so a value set on one item stays. It locks the Order, then its
-   * items in id order, as Orders.fill does.
-   */
+  move: command(
+    { action: "orders.move", failure: "Failed to move orders" },
+    async (scope, input: PositionOrderInput) => {
+      scope.log.set({ orders: { movedCount: input.movedIds.length } });
+      const rows = await lockInManualOrder(scope.tx, {
+        id: order.id,
+        rank: order.manualRank,
+        createdAt: order.createdAt,
+        where: eq(order.userId, scope.viewer.userId),
+      });
+      const plan = planRankMove(rows, input);
+      if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
+
+      await writeRanks(scope.tx, order.manualRank, plan.updates);
+      return Result.ok("Orders moved" as const);
+    },
+  ),
+
+  moveOrderItems: command(
+    { action: "orders.move_order_items", failure: "Failed to move order items" },
+    async (scope, { orderId, ...move }: PositionOrderInput & { readonly orderId: string }) => {
+      const userId = scope.viewer.userId;
+      scope.log.set({ order: { id: orderId }, orders: { movedCount: move.movedIds.length } });
+      const [found] = await scope.tx
+        .select({ id: order.id })
+        .from(order)
+        .where(and(eq(order.userId, userId), eq(order.id, orderId)))
+        .for("no key update");
+      if (!found) return Result.err(new OrderNotFound());
+
+      const rows = await lockInManualOrder(scope.tx, {
+        id: collection.id,
+        rank: collection.orderRank,
+        createdAt: collection.createdAt,
+        where: and(eq(collection.userId, userId), eq(collection.orderId, orderId)),
+      });
+      const plan = planRankMove(rows, move);
+      if (plan.kind === "not_found") return Result.err(new OrderItemsNotFound());
+
+      await writeRanks(scope.tx, collection.orderRank, plan.updates);
+      return Result.ok("Order items moved" as const);
+    },
+  ),
+
   update: command(
     { action: "orders.update", failure: "Failed to update order" },
+    async (scope, input: OrderEditInput) => {
+      scope.log.set({ order: { id: input.orderId } });
+      const edited = await editOrder(scope.tx, scope.viewer.userId, input);
+      return edited.map(() => "Order updated successfully" as const);
+    },
+  ),
+
+  moveOnBoard: command(
+    { action: "orders.move_on_board", failure: "Failed to move order" },
     async (
       scope,
-      input: {
-        readonly orderId: string;
-        readonly order: OrderEdit;
-        readonly cascadeOptions: CascadeOptions;
-        readonly today: string;
-      },
+      {
+        orderId,
+        status: droppedIn,
+        today,
+        ...beside
+      }: BoardMove & { readonly orderId: string; readonly today: string },
     ) => {
       const userId = scope.viewer.userId;
-      scope.log.set({ order: { id: input.orderId } });
-      const selected = and(eq(order.userId, userId), eq(order.id, input.orderId));
-      const [before] = await scope.tx.select().from(order).where(selected).for("no key update");
-      if (!before) return Result.err(new OrderNotFound());
-
-      await scope.tx
-        .update(order)
-        .set({
-          ...withOrderReleaseColumns(input.order),
-          ...reachedDates(order, input.order, input.today),
-          updatedAt: new Date(),
-        })
-        .where(selected);
-
-      const changed = [...new Set(input.cascadeOptions)]
-        .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
-        .toSorted(statusLast);
-      if (changed.length === 0) return Result.ok("Order updated successfully" as const);
-
-      const items = and(eq(collection.userId, userId), eq(collection.orderId, input.orderId));
-      await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(items)
-        .orderBy(asc(collection.id))
+      scope.log.set({ order: { id: orderId } });
+      const [card] = await scope.tx
+        .select({ status: order.status })
+        .from(order)
+        .where(and(eq(order.id, orderId), eq(order.userId, userId)))
         .for("no key update");
-      for (const field of changed) {
-        const old = before[field];
-        const copied = Object.fromEntries([[field, input.order[field]]]);
-        await scope.tx
-          .update(collection)
-          .set({ ...copied, ...reachedDates(collection, copied, input.today) })
-          .where(and(items, old === null ? isNull(collection[field]) : eq(collection[field], old)));
+      if (!card) return Result.err(new OrderNotFound());
+      const status = droppedIn ?? card.status;
+      const gap = await findBoardGap(scope.tx, userId, { orderId, status, ...beside });
+      if (!gap) return Result.err(new SomeOrdersNotFound());
+
+      if (status !== card.status) {
+        const edited = await editOrder(scope.tx, userId, {
+          orderId,
+          order: { status },
+          cascadeOptions: ["status"],
+          today,
+        });
+        if (edited.isErr()) return edited;
       }
-      return Result.ok("Order updated successfully" as const);
+      await placeOnBoard(scope.tx, orderId, gap);
+      return Result.ok("Order moved" as const);
     },
   ),
 
@@ -722,31 +868,61 @@ export const Orders = {
     async (scope, input: { readonly orderIds: string[] }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ delete: { orderCount: input.orderIds.length } });
-      await lockOrdersToDelete(scope.tx, userId, input.orderIds);
-      const items = and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds));
-      await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(items)
-        .orderBy(asc(collection.id))
-        .for("update");
-      await lockListMembers(
-        scope.tx,
-        or(
-          membersOfDoomedItems(scope.tx, userId, items),
-          and(eq(listMember.userId, userId), inArray(listMember.orderId, input.orderIds)),
-        ),
+      const inOrders = and(
+        eq(collection.userId, userId),
+        isAnyOf(collection.orderId, input.orderIds),
       );
-      await scope.tx.delete(collection).where(and(items, ne(collection.status, "Owned")));
-      const deleted = await scope.tx
-        .delete(order)
-        .where(and(eq(order.userId, userId), inArray(order.id, input.orderIds)))
-        .returning({ id: order.id });
-      if (!foundAll(input.orderIds, deleted.length)) {
-        return Result.err(new SomeOrdersNotFound());
-      }
-
-      return Result.ok("Orders deleted successfully" as const);
+      const [orders, items, members] = await Promise.all([
+        lockOrdersToDelete(scope.tx, userId, input.orderIds),
+        scope.tx
+          .select(collectionColumns)
+          .from(collection)
+          .where(inOrders)
+          .orderBy(asc(collection.id))
+          .for("update"),
+        lockListMembers(
+          scope.tx,
+          or(
+            membersOfDoomedItems(scope.tx, userId, inOrders),
+            and(eq(listMember.userId, userId), isAnyOf(listMember.orderId, input.orderIds)),
+          ),
+        ),
+      ]);
+      if (!foundAll(input.orderIds, orders.length)) return Result.err(new SomeOrdersNotFound());
+      const itemsOf = Map.groupBy(items, (row) => row.orderId);
+      const placesOf = Map.groupBy(members, (member) => member.orderId ?? member.collectionId);
+      return Result.ok(
+        await moveToTrash(scope.tx, userId, {
+          records: orders.map((row) => {
+            const { deleted = [], detached = [] } = Object.groupBy(
+              itemsOf.get(row.id) ?? [],
+              ({ status }) => (status === "Owned" ? "detached" : "deleted"),
+            );
+            return {
+              kind: "order",
+              title: row.title,
+              orderId: null,
+              snapshot: {
+                order: row,
+                items: deleted,
+                detached: detached.map(({ id, orderRank }) => ({ id, orderRank })),
+                members: [row, ...deleted].flatMap(({ id }) => placesOf.get(id) ?? []),
+              },
+            };
+          }),
+          deletes: [
+            scope.tx.delete(collection).where(and(inOrders, ne(collection.status, "Owned"))),
+            // The foreign key would detach these too, but with one update for each Order.
+            scope.tx
+              .update(collection)
+              .set({ orderId: null })
+              .where(and(inOrders, eq(collection.status, "Owned"))),
+            scope.tx
+              .delete(order)
+              .where(and(eq(order.userId, userId), isAnyOf(order.id, input.orderIds))),
+          ],
+        }),
+      );
     },
   ),
 
@@ -755,11 +931,7 @@ export const Orders = {
     async (scope, input: { readonly collectionIds: string[] }) => {
       scope.log.set({ delete: { itemCount: input.collectionIds.length } });
       const removed = await removeItems(scope.tx, scope.viewer.userId, input.collectionIds);
-      if (!foundAll(input.collectionIds, removed)) {
-        return Result.err(new SomeOrderItemsNotFound());
-      }
-
-      return Result.ok("Order items deleted successfully" as const);
+      return removed ? Result.ok(removed) : Result.err(new SomeOrderItemsNotFound());
     },
   ),
 
@@ -773,9 +945,7 @@ export const Orders = {
         [input.collectionId],
         input.orderId,
       );
-      if (removed === 0) return Result.err(new OrderItemNotFound());
-
-      return Result.ok("Order item deleted successfully" as const);
+      return removed ? Result.ok(removed) : Result.err(new OrderItemNotFound());
     },
   ),
 };

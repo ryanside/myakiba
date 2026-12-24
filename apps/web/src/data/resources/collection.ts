@@ -1,125 +1,92 @@
-import { keepPreviousData } from "@tanstack/react-query";
 import type { Query } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type {
-  CollectionItem,
-  CollectionItemFormValues,
-  CollectionPage,
-} from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import { Result } from "better-result";
 import { FILL_FIELD } from "@/lib/fill-fields";
-import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import {
   deleteCollectionItems,
   fillCollectionItems,
-  getCollection,
+  getCollectionIds,
+  getCollectionRows,
+  moveCollectionItems,
   updateCollectionItem,
 } from "@/queries/collection";
 import { moveItem, splitOrders } from "@/queries/orders";
+import { shownMessageOf } from "../api";
+import type { ApiFailure } from "../api";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { movedToTrash } from "../deleted-words";
+import { confirmItemEdit, ITEM_EDITS } from "../item-edits";
+import type { ItemEdit } from "../item-edits";
+import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
+import { offersUndo } from "../undo";
+import { manualOrderCommand } from "../manual-order";
+import { isManual } from "@/lib/filters";
 
-// Shape of the cache backing the item detail route at `["item", externalId, "itemRelatedCollection"]`.
-// The route returns a subset of CollectionItem fields under `collection`.
-type ItemRelatedCollectionRow = Pick<
-  CollectionItem,
-  | "id"
-  | "orderId"
-  | "status"
-  | "count"
-  | "releaseId"
-  | "score"
-  | "price"
-  | "shop"
-  | "orderDate"
-  | "paymentDate"
-  | "shippingDate"
-  | "collectionDate"
-  | "shippingMethod"
-  | "tags"
-  | "condition"
-  | "notes"
->;
-type ItemRelatedCollectionData = { readonly collection: readonly ItemRelatedCollectionRow[] };
+type ItemRelatedCollectionData = { readonly collection: readonly { readonly id: string }[] };
 
 const isItemRelatedCollection = (query: Query) =>
   query.queryKey[0] === "item" && query.queryKey[2] === "itemRelatedCollection";
 
+export const COLLECTION_IDS_KEY = ["collection", "ids"] as const;
+const rowKey = (id: string) => ["collection", "row", id] as const;
+
+export function collectionListInput({
+  sort,
+  order,
+  ...filters
+}: CollectionFilters): CollectionFilters {
+  return isManual(sort) ? filters : { ...filters, sort, order };
+}
+
+export const COLLECTION_ROW_FAILED = "Couldn't load this item.";
+
 export const collection = {
-  list: rootedRead("collection", {
-    key: (filters: CollectionFilters) => ["collection", filters] as const,
-    load: getCollection,
-    placeholderData: keepPreviousData,
+  ids: rootedRead("collection", {
+    key: (filters: CollectionFilters) => [...COLLECTION_IDS_KEY, filters] as const,
+    load: (filters, context) =>
+      loadOrdered(getCollectionIds(filters), context, ({ id }: CollectionItem) => rowKey(id)),
+    keepPrevious: () => true,
     staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
+  }),
+  row: rootedRead<"collection", string, CollectionItem, ApiFailure>("collection", {
+    key: rowKey,
+    ...rowsById(getCollectionRows, ({ id }) => id, "Collection item not found"),
   }),
 };
 
-/** The collection list the page shows. Optimistic patches touch it only when no filter or sort is on. */
-type OnList = { readonly list: CollectionFilters };
-
 export const updateCollectionItemCommand = defineCommand({
+  name: ITEM_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ values }: { readonly values: CollectionItemFormValues } & OnList) =>
-    updateCollectionItem(values),
-  optimistic: async (queryClient, { values, list }) => {
-    // Always patch the item detail cache. It is keyed by item externalId, so this update
-    // is safe regardless of any list-page filter state.
-    await queryClient.cancelQueries({ predicate: isItemRelatedCollection });
-    const previousItemRelated = queryClient.getQueriesData<ItemRelatedCollectionData>({
-      predicate: isItemRelatedCollection,
-    });
-    queryClient.setQueriesData<ItemRelatedCollectionData>(
-      { predicate: isItemRelatedCollection },
-      (old) =>
-        old
-          ? {
-              ...old,
-              collection: old.collection.map((item) =>
-                item.id === values.id ? { ...item, ...values } : item,
-              ),
-            }
-          : old,
-    );
-
-    const listKey = collection.list.key(list);
-    let previousList: CollectionPage | undefined;
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousList = queryClient.getQueryData<CollectionPage>(listKey);
-      queryClient.setQueryData<CollectionPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((item) =>
-                item.id === values.id ? { ...item, ...values } : item,
-              ),
-            }
-          : old,
-      );
-    }
-
-    return Result.ok(() => {
-      if (previousList) {
-        queryClient.setQueryData<CollectionPage>(listKey, previousList);
-      }
-      for (const [queryKey, data] of previousItemRelated) {
-        queryClient.setQueryData(queryKey, data);
-      }
-    });
-  },
+  refetchBy: "unawaited",
+  persist: ({ change }: ItemEdit) => updateCollectionItem(change),
+  saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
   successTitle: () => "Collection updated",
-  failureToast: () => ({ title: "Failed to update collection item. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to update collection item. Please try again."),
+  }),
+});
+
+export const COLLECTION_MOVES = "collection-moves";
+
+export const moveCollectionItemsCommand = manualOrderCommand({
+  queue: COLLECTION_MOVES,
+  families: ["collection"],
+  lists: () => [COLLECTION_IDS_KEY],
+  arranged: () => collection.ids.key({}),
+  persist: moveCollectionItems,
+  failureTitle: "Failed to move items",
 });
 
 export const deleteCollectionItemsCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ ids }: { readonly ids: readonly string[] } & OnList) =>
-    deleteCollectionItems([...ids]),
-  optimistic: async (queryClient, { ids, list }) => {
+  persist: ({ ids }: { readonly ids: readonly string[] }) => deleteCollectionItems([...ids]),
+  optimistic: async (queryClient, { ids }) => {
     const idSet = new Set(ids);
 
     await queryClient.cancelQueries({ predicate: isItemRelatedCollection });
@@ -131,34 +98,16 @@ export const deleteCollectionItemsCommand = defineCommand({
       (old) =>
         old ? { ...old, collection: old.collection.filter((item) => !idSet.has(item.id)) } : old,
     );
-
-    const listKey = collection.list.key(list);
-    let previousList: CollectionPage | undefined;
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousList = queryClient.getQueryData<CollectionPage>(listKey);
-
-      queryClient.setQueryData<CollectionPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.filter((item) => !idSet.has(item.id)),
-              totalCount: old.totalCount - ids.length,
-            }
-          : old,
-      );
-    }
+    const showIds = await dropIds(queryClient, COLLECTION_IDS_KEY, idSet);
 
     return Result.ok(() => {
-      if (previousList) {
-        queryClient.setQueryData<CollectionPage>(listKey, previousList);
-      }
+      showIds();
       for (const [queryKey, data] of previousItemRelated) {
         queryClient.setQueryData(queryKey, data);
       }
     });
   },
-  successTitle: () => "Collection item(s) deleted",
+  sentOnce: offersUndo(movedToTrash({ one: "item", many: "items" })),
   failureToast: () => ({ title: "Failed to delete collection item(s). Please try again." }),
 });
 

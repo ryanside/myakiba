@@ -1,5 +1,5 @@
 import { DndContext, DragOverlay } from "@dnd-kit/core";
-import { snapCenterToCursor } from "@dnd-kit/modifiers";
+import { restrictToWindowEdges, snapCenterToCursor } from "@dnd-kit/modifiers";
 import {
   SortableContext,
   rectSortingStrategy,
@@ -28,22 +28,33 @@ export function SortableMediaCollection({
       >
         {children}
       </SortableContext>
-      <DragOverlay
-        className="pointer-events-none flex items-center justify-center"
-        dropAnimation={null}
-        modifiers={[snapCenterToCursor]}
-        zIndex={50}
-      >
-        {sortable.overlayLabel === null ? null : (
+      <DragLabel label={sortable.overlayLabel} />
+    </DndContext>
+  );
+}
+
+const LABEL_PLACE = [snapCenterToCursor, restrictToWindowEdges];
+
+export function DragLabel({ label }: { readonly label: string | null }): React.JSX.Element {
+  return (
+    <DragOverlay
+      className="pointer-events-none flex items-center justify-center"
+      dropAnimation={null}
+      modifiers={LABEL_PLACE}
+      zIndex={50}
+    >
+      {label === null ? null : (
+        // dnd-kit measures this box, so its padding is the label's gap from the window's edge.
+        <div className="shrink-0 p-2">
           <div
             aria-hidden="true"
-            className="rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
+            className="w-max max-w-64 truncate rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
           >
-            {sortable.overlayLabel}
+            {label}
           </div>
-        )}
-      </DragOverlay>
-    </DndContext>
+        </div>
+      )}
+    </DragOverlay>
   );
 }
 

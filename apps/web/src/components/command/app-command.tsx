@@ -5,14 +5,20 @@ import {
   Loading03Icon,
   PackageIcon,
   SearchIcon,
+  Store01Icon,
+  UserIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { useRead } from "@/data/client";
 import { searches } from "@/data/resources/search";
+import { vocabulary } from "@/data/resources/vocabulary";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { ItemBadges } from "@/components/add/item-badges";
+import { PaymentBadge } from "@/components/orders/payment";
+import { ThemedBadge } from "@/components/reui/badge";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,11 +31,11 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
-import type { AppNavigationItem, AppNavigationTarget } from "@/lib/app-navigation";
-import type { CommandSearchResults } from "@/queries/search";
+import type { AppNavigationTarget } from "@/lib/app-navigation";
+import { ITEM_SEARCH_MAX_LENGTH } from "@myakiba/contracts/search/schema";
+import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import { recordDestination } from "@/components/record-link";
 import {
   SETTINGS,
@@ -40,24 +46,49 @@ import {
 import type { SettingId } from "@/components/settings/settings-registry";
 import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
+import { isTypingTarget } from "@/lib/keyboard";
+import { getStatusVariant } from "@/lib/orders";
+import { findShops } from "@/lib/vocabulary-suggestions";
+import type { ShopMatch } from "@/lib/vocabulary-suggestions";
 
-const TOKEN_SEPARATOR = /[^a-z0-9]+/i;
+const TOKEN_SEPARATOR = /[^\p{L}\p{M}\p{N}]+/u;
 const SEARCH_DEBOUNCE_MS = 200;
-const ADD_ITEMS_KEYWORDS = [
-  "add",
-  "pick",
-  "picks",
-  "collection",
-  "order",
-  "wishlist",
-  "item",
-  "mfc",
-  "myfigurecollection",
-] as const;
-const EMPTY_RESULTS: CommandSearchResults = {
-  orderMatches: [],
-  itemMatches: [],
-  listMatches: [],
+
+type CommandPage = {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly to: AppNavigationTarget | "/add";
+  readonly icon: IconSvgElement;
+  readonly keywords: readonly string[];
+};
+
+const NAVIGATION_PAGES: readonly CommandPage[] = APP_COMMAND_NAVIGATION_ITEMS.map((item) => ({
+  ...item,
+  subtitle: `Open ${item.title}`,
+}));
+const ADD_PAGE: CommandPage = {
+  title: "Add items",
+  subtitle: "Open the Add page to review your picks or search myakiba",
+  to: "/add",
+  icon: Add01Icon,
+  keywords: [
+    "add",
+    "pick",
+    "picks",
+    "collection",
+    "order",
+    "wishlist",
+    "item",
+    "mfc",
+    "myfigurecollection",
+  ],
+};
+const SHOP_RESULT_LIMIT = 3;
+const NO_RESULTS: SearchCommandData = {
+  itemResults: [],
+  characterResults: [],
+  orderResults: [],
+  listResults: [],
 };
 
 function getTerms(value: string): readonly string[] {
@@ -67,32 +98,17 @@ function getTerms(value: string): readonly string[] {
     .filter((term) => term.length > 0);
 }
 
-function matchesQuery(label: string, keywords: readonly string[], query: string): boolean {
-  if (query.length === 0) {
-    return true;
-  }
-
-  const queryTerms = getTerms(query);
-  const haystackTerms = [label, ...keywords].flatMap(getTerms);
-
-  return queryTerms.every((queryTerm) =>
-    haystackTerms.some((haystackTerm) => haystackTerm.startsWith(queryTerm)),
-  );
+function isNamed({ title }: CommandPage, query: string): boolean {
+  return title.toLowerCase().startsWith(query.toLowerCase());
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  if (target.isContentEditable) {
-    return true;
-  }
+function hasWords({ title, keywords }: CommandPage, query: string): boolean {
+  const queryTerms = getTerms(query);
+  const pageTerms = [title, ...keywords].flatMap(getTerms);
 
   return (
-    target.closest(
-      "input, textarea, select, [contenteditable='true'], [role='textbox'], [role='combobox']",
-    ) !== null
+    queryTerms.length > 0 &&
+    queryTerms.every((queryTerm) => pageTerms.some((pageTerm) => pageTerm.startsWith(queryTerm)))
   );
 }
 
@@ -113,7 +129,7 @@ function ActionCommandItem({
 }: {
   readonly value: string;
   readonly title: string;
-  readonly subtitle?: string;
+  readonly subtitle?: React.ReactNode;
   readonly leading: React.ReactNode;
   readonly onSelect: () => void;
 }): React.JSX.Element {
@@ -122,7 +138,11 @@ function ActionCommandItem({
       {leading}
       <div className="min-w-0 flex-1">
         <div className="whitespace-normal break-words font-medium">{title}</div>
-        {subtitle ? <div className="truncate text-xs text-muted-foreground">{subtitle}</div> : null}
+        {subtitle ? (
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+            {subtitle}
+          </div>
+        ) : null}
       </div>
     </CommandItem>
   );
@@ -165,20 +185,28 @@ export function AppCommand(): React.JSX.Element {
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const isSearchPending = query.length > 0 && query !== debouncedQuery;
 
-  const visibleNavigationItems = useMemo<readonly AppNavigationItem[]>(() => {
-    return APP_COMMAND_NAVIGATION_ITEMS.filter((item) =>
-      matchesQuery(item.title, item.keywords, query),
-    );
-  }, [query]);
+  const search = useRead(searches.command, debouncedQuery, { enabled: debouncedQuery.length > 0 });
+  const shops = useRead(vocabulary, undefined, { enabled: open });
+  const isSearching =
+    isSearchPending || (query.length > 0 && (search.isLoading || shops.isLoading));
+  const searchError = query.length > 0 ? (search.error ?? shops.error) : null;
+  // Offline, react-query pauses a read, which is then neither loading nor failed.
+  const isOffline = [search, shops].some((read) => read.isPending && read.isPaused);
+  const couldNotSearch = query.length > 0 && !isSearching && (searchError !== null || isOffline);
+  const hasResults = query.length > 0 && !isSearching;
+  const { itemResults, characterResults, orderResults, listResults } =
+    (hasResults && search.data) || NO_RESULTS;
+  const shopResults = hasResults
+    ? findShops(shops.data?.shops ?? [], query, SHOP_RESULT_LIMIT)
+    : [];
 
-  const showAddItems = matchesQuery("Add items", ADD_ITEMS_KEYWORDS, query);
-  const settingMatches = searchSettings(query).flatMap((group) => group.settings);
-
-  const {
-    data: { orderMatches, itemMatches, listMatches } = EMPTY_RESULTS,
-    isLoading: isSearchLoading,
-    error: searchError,
-  } = useRead(searches.command, debouncedQuery, { enabled: debouncedQuery.length > 0 });
+  const namedPages = NAVIGATION_PAGES.filter((page) => isNamed(page, query));
+  const settingMatches = hasResults ? searchSettings(query).flatMap((group) => group.settings) : [];
+  const morePages = hasResults
+    ? [...NAVIGATION_PAGES, ADD_PAGE].filter(
+        (page) => !isNamed(page, query) && hasWords(page, query),
+      )
+    : [];
 
   const closeCommand = (): void => {
     setOpen(false);
@@ -193,7 +221,7 @@ export function AppCommand(): React.JSX.Element {
     }
   };
 
-  const handleNavigate = (to: AppNavigationTarget | "/add"): void => {
+  const handleNavigate = (to: CommandPage["to"]): void => {
     closeCommand();
     void navigate({ to });
   };
@@ -218,14 +246,28 @@ export function AppCommand(): React.JSX.Element {
     void navigate(recordDestination({ kind: "order", id: orderId }));
   };
 
-  const handleItemOpen = (item: {
-    readonly itemId: string;
-    readonly itemExternalId: number | null;
-  }): void => {
+  const handleItemOpen = (item: SearchCommandData["itemResults"][number]): void => {
     closeCommand();
     void navigate(
-      recordDestination({ kind: "item", id: item.itemId, externalId: item.itemExternalId }),
+      recordDestination({ kind: "item", id: item.itemId, externalId: item.externalId }),
     );
+  };
+
+  const handleCharacterOpen = (character: SearchCommandData["characterResults"][number]): void => {
+    closeCommand();
+    void navigate(
+      character.ownedCount > 0
+        ? { to: "/collection", search: { entries: [character.entryId] } }
+        : { to: "/items", search: { query: character.name.slice(0, ITEM_SEARCH_MAX_LENGTH) } },
+    );
+  };
+
+  const handleShopOpen = ({ page, spellings }: ShopMatch): void => {
+    closeCommand();
+    void navigate({
+      to: page === "orders" ? "/orders" : "/collection",
+      search: { shop: spellings },
+    });
   };
 
   const handleViewAllOrders = (): void => {
@@ -234,7 +276,6 @@ export function AppCommand(): React.JSX.Element {
       to: "/orders",
       search: {
         search: query,
-        offset: 0,
       },
     });
   };
@@ -242,11 +283,8 @@ export function AppCommand(): React.JSX.Element {
   const handleViewAllItems = (): void => {
     closeCommand();
     void navigate({
-      to: "/collection",
-      search: {
-        search: query,
-        offset: 0,
-      },
+      to: "/items",
+      search: { query },
     });
   };
 
@@ -270,11 +308,16 @@ export function AppCommand(): React.JSX.Element {
     };
   }, [open]);
 
-  const showNavigationGroup = visibleNavigationItems.length > 0;
-  const showSettingsGroup = settingMatches.length > 0;
-  const showListsGroup = !isSearchPending && listMatches.length > 0;
-  const showSearchGroups = query.length > 0;
-  const hasVisibleResults = showNavigationGroup || showAddItems || showSearchGroups;
+  const pageRow = (page: CommandPage): React.JSX.Element => (
+    <ActionCommandItem
+      key={page.to}
+      value={`navigate-${page.to}`}
+      title={page.title}
+      subtitle={page.subtitle}
+      leading={<CommandLeadIcon icon={page.icon} />}
+      onSelect={() => handleNavigate(page.to)}
+    />
+  );
 
   return (
     <>
@@ -293,46 +336,151 @@ export function AppCommand(): React.JSX.Element {
         open={open}
         onOpenChange={handleDialogChange}
         title="Global Command Palette"
-        description="Navigate pages, add items, and search orders or items."
+        description="Open pages, add items, and search your lists, orders, items, characters, and shops."
         className="sm:max-w-2xl"
       >
         <Command shouldFilter={false} className="**:data-[selected=true]:bg-muted">
           <CommandInput
             value={inputValue}
             onValueChange={setInputValue}
-            placeholder="Search pages, actions, orders, or items…"
+            maxLength={ITEM_SEARCH_MAX_LENGTH}
+            placeholder="Search items, orders, characters, shops, or pages…"
           />
           <CommandList className="max-h-104 mx-2">
-            {hasVisibleResults ? null : <CommandEmpty>No results found.</CommandEmpty>}
+            <CommandEmpty>No results found.</CommandEmpty>
 
-            {showNavigationGroup ? (
-              <CommandGroup heading="Navigate">
-                {visibleNavigationItems.map((item) => (
+            {namedPages.length > 0 ? (
+              <CommandGroup heading="Navigate">{namedPages.map(pageRow)}</CommandGroup>
+            ) : null}
+
+            {isNamed(ADD_PAGE, query) ? (
+              <CommandGroup heading="Actions">{pageRow(ADD_PAGE)}</CommandGroup>
+            ) : null}
+
+            {isSearching ? <LoadingCommandItem label="Searching…" /> : null}
+            {couldNotSearch ? (
+              <StatusCommandItem title="Could not search" subtitle={shownMessageOf(searchError)} />
+            ) : null}
+
+            {listResults.length > 0 ? (
+              <CommandGroup heading="Lists">
+                {listResults.map((list) => (
                   <ActionCommandItem
-                    key={item.to}
-                    value={`navigate-${item.to}`}
-                    title={item.title}
-                    subtitle={`Open ${item.title}`}
-                    leading={<CommandLeadIcon icon={item.icon} />}
-                    onSelect={() => handleNavigate(item.to)}
+                    key={list.listId}
+                    value={`list-${list.listId}`}
+                    title={list.listTitle}
+                    leading={<CommandLeadIcon icon={Folder01Icon} />}
+                    onSelect={() => handleListOpen(list.listId)}
                   />
                 ))}
               </CommandGroup>
             ) : null}
 
-            {showAddItems ? (
-              <CommandGroup heading="Actions">
+            {orderResults.length > 0 ? (
+              <CommandGroup heading="Orders">
+                {orderResults.map((order) => (
+                  <ActionCommandItem
+                    key={order.orderId}
+                    value={`order-${order.orderId}`}
+                    title={order.orderTitle}
+                    subtitle={
+                      <>
+                        {order.shop ? <span className="min-w-0 truncate">{order.shop}</span> : null}
+                        <ThemedBadge variant={getStatusVariant(order.status)} size="sm">
+                          {order.status}
+                        </ThemedBadge>
+                        <PaymentBadge paid={order.paid} size="sm" />
+                      </>
+                    }
+                    leading={
+                      <ImageThumbnail
+                        images={order.itemImages}
+                        title={order.orderTitle}
+                        fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4" />}
+                        className="size-8 shrink-0 rounded-md"
+                        showRemainingCount
+                      />
+                    }
+                    onSelect={() => handleOrderOpen(order.orderId)}
+                  />
+                ))}
                 <ActionCommandItem
-                  value="add-items"
-                  title="Add items"
-                  subtitle="Open the Add page to review your picks or search myakiba"
-                  leading={<CommandLeadIcon icon={Add01Icon} />}
-                  onSelect={() => handleNavigate("/add")}
+                  value="orders-all"
+                  title={`View all orders for “${query}”`}
+                  leading={<CommandLeadIcon icon={NavigateIcon} />}
+                  onSelect={handleViewAllOrders}
                 />
               </CommandGroup>
             ) : null}
 
-            {showSettingsGroup ? (
+            {itemResults.length > 0 ? (
+              <CommandGroup heading="Items">
+                {itemResults.map((item) => (
+                  <ActionCommandItem
+                    key={item.itemId}
+                    value={`item-${item.itemId}`}
+                    title={item.title}
+                    subtitle={
+                      <>
+                        {item.category}
+                        <ItemBadges item={item} />
+                      </>
+                    }
+                    leading={
+                      <ImageThumbnail
+                        images={item.image ? [item.image] : []}
+                        title={item.title}
+                        fallbackIcon={<HugeiconsIcon icon={LibraryIcon} className="size-4" />}
+                        className="size-8 shrink-0 rounded-md"
+                      />
+                    }
+                    onSelect={() => handleItemOpen(item)}
+                  />
+                ))}
+                <ActionCommandItem
+                  value="items-all"
+                  title={`View all items for “${query}”`}
+                  leading={<CommandLeadIcon icon={NavigateIcon} />}
+                  onSelect={handleViewAllItems}
+                />
+              </CommandGroup>
+            ) : null}
+
+            {characterResults.length > 0 ? (
+              <CommandGroup heading="Characters">
+                {characterResults.map((character) => (
+                  <ActionCommandItem
+                    key={character.entryId}
+                    value={`character-${character.entryId}`}
+                    title={character.name}
+                    subtitle={
+                      character.ownedCount > 0
+                        ? `${character.ownedCount} in Collection`
+                        : "In Item Database"
+                    }
+                    leading={<CommandLeadIcon icon={UserIcon} />}
+                    onSelect={() => handleCharacterOpen(character)}
+                  />
+                ))}
+              </CommandGroup>
+            ) : null}
+
+            {shopResults.length > 0 ? (
+              <CommandGroup heading="Shops">
+                {shopResults.map((shop) => (
+                  <ActionCommandItem
+                    key={shop.name}
+                    value={`shop-${shop.name}`}
+                    title={shop.name}
+                    subtitle={`${shop.count} in ${shop.page === "orders" ? "Orders" : "Collection"}`}
+                    leading={<CommandLeadIcon icon={Store01Icon} />}
+                    onSelect={() => handleShopOpen(shop)}
+                  />
+                ))}
+              </CommandGroup>
+            ) : null}
+
+            {settingMatches.length > 0 ? (
               <CommandGroup heading="Settings">
                 {settingMatches.map((setting) => {
                   const section = SETTINGS_SECTIONS[SETTINGS[setting].section];
@@ -350,115 +498,8 @@ export function AppCommand(): React.JSX.Element {
               </CommandGroup>
             ) : null}
 
-            {showListsGroup ? (
-              <CommandGroup heading="Lists">
-                {listMatches.map((list) => (
-                  <ActionCommandItem
-                    key={list.id}
-                    value={`list-${list.id}`}
-                    title={list.title}
-                    leading={<CommandLeadIcon icon={Folder01Icon} />}
-                    onSelect={() => handleListOpen(list.id)}
-                  />
-                ))}
-              </CommandGroup>
-            ) : null}
-
-            {showAddItems && showSearchGroups ? <CommandSeparator /> : null}
-
-            {showSearchGroups ? (
-              <CommandGroup heading="Orders">
-                {isSearchPending || isSearchLoading ? (
-                  <LoadingCommandItem label="Searching orders..." />
-                ) : null}
-                {!isSearchPending && searchError ? (
-                  <StatusCommandItem
-                    title="Could not search orders"
-                    subtitle={shownMessageOf(searchError)}
-                  />
-                ) : null}
-                {!isSearchPending &&
-                !isSearchLoading &&
-                !searchError &&
-                orderMatches.length === 0 ? (
-                  <StatusCommandItem title={`No orders matched “${query}”`} />
-                ) : null}
-                {isSearchPending
-                  ? null
-                  : orderMatches.map((order) => (
-                      <ActionCommandItem
-                        key={order.id}
-                        value={`order-${order.id}`}
-                        title={order.title}
-                        subtitle={`Open order ${order.id}`}
-                        leading={
-                          <ImageThumbnail
-                            images={order.itemImages}
-                            title={order.title}
-                            fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4" />}
-                            className="size-8 shrink-0 rounded-md"
-                            showRemainingCount
-                          />
-                        }
-                        onSelect={() => handleOrderOpen(order.id)}
-                      />
-                    ))}
-                <ActionCommandItem
-                  value={`orders-all-${query}`}
-                  title={`View all orders for "${query}"`}
-                  subtitle="Open the full orders page with this query"
-                  leading={<CommandLeadIcon icon={NavigateIcon} />}
-                  onSelect={handleViewAllOrders}
-                />
-              </CommandGroup>
-            ) : null}
-
-            {showSearchGroups ? <CommandSeparator /> : null}
-
-            {showSearchGroups ? (
-              <CommandGroup heading="Items">
-                {isSearchPending || isSearchLoading ? (
-                  <LoadingCommandItem label="Searching items..." />
-                ) : null}
-                {!isSearchPending && searchError ? (
-                  <StatusCommandItem
-                    title="Could not search items"
-                    subtitle={shownMessageOf(searchError)}
-                  />
-                ) : null}
-                {!isSearchPending &&
-                !isSearchLoading &&
-                !searchError &&
-                itemMatches.length === 0 ? (
-                  <StatusCommandItem title={`No items matched “${query}”`} />
-                ) : null}
-                {isSearchPending
-                  ? null
-                  : itemMatches.map((item) => (
-                      <ActionCommandItem
-                        key={item.itemId}
-                        value={`item-${item.itemId}`}
-                        title={item.itemTitle}
-                        subtitle={item.itemCategory ?? "Open item details"}
-                        leading={
-                          <ImageThumbnail
-                            images={item.itemImage ? [item.itemImage] : []}
-                            title={item.itemTitle}
-                            fallbackIcon={<HugeiconsIcon icon={LibraryIcon} className="size-4" />}
-                            className="size-8 shrink-0 rounded-md"
-                          />
-                        }
-                        onSelect={() => handleItemOpen(item)}
-                      />
-                    ))}
-                <ActionCommandItem
-                  value={`items-all-${query}`}
-                  title={`View all items for "${query}"`}
-                  subtitle="Open the collection page with this query"
-                  leading={<CommandLeadIcon icon={NavigateIcon} />}
-                  onSelect={handleViewAllItems}
-                />
-              </CommandGroup>
+            {morePages.length > 0 ? (
+              <CommandGroup heading="More pages">{morePages.map(pageRow)}</CommandGroup>
             ) : null}
           </CommandList>
           <CommandFooter>

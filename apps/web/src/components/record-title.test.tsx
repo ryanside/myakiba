@@ -17,6 +17,7 @@ import { routerOptions } from "@/router-options";
 import type { RouterAppContext } from "@/routes/__root";
 import { order as orderFixture } from "../../test/order";
 import { signedInSession } from "../../test/session";
+import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 
 Object.defineProperty(document, "fonts", {
   configurable: true,
@@ -141,8 +142,6 @@ async function expectTitle(title: string) {
   await waitFor(() => expect(tab()).toEqual(showing(title)));
 }
 
-const EMPTY_PAGE = { items: [], totalCount: 0, limit: 24, offset: 0 };
-
 function orderNamed(orderId: string, title: string): Order {
   return { ...orderFixture, orderId, title };
 }
@@ -151,7 +150,7 @@ function answerOrders(served: Record<string, () => Response | Promise<Response>>
   answer = (request) => {
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/item-releases")) return Response.json([]);
-    if (pathname.endsWith("/items")) return Response.json(EMPTY_PAGE);
+    if (readsOrderItems(new URL(request.url))) return answerOrderItems(new URL(request.url));
     const orderId = pathname.split("/").at(-1) ?? "";
     return served[orderId]?.() ?? new Response("Order not found", { status: 404 });
   };
@@ -217,7 +216,7 @@ test("an Order's tab follows a rename made on its page", async () => {
   answer = async (request) => {
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/item-releases")) return Response.json([]);
-    if (pathname.endsWith("/items")) return Response.json(EMPTY_PAGE);
+    if (readsOrderItems(new URL(request.url))) return answerOrderItems(new URL(request.url));
     if (request.method === "PUT") {
       served = { ...served, title: "Renamed Order" };
       return Response.json(served);
@@ -262,7 +261,7 @@ test("an Order rename whose write fails returns the tab to the Order's title", a
   answer = async (request) => {
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/item-releases")) return Response.json([]);
-    if (pathname.endsWith("/items")) return Response.json(EMPTY_PAGE);
+    if (readsOrderItems(new URL(request.url))) return answerOrderItems(new URL(request.url));
     if (request.method === "PUT") return write.response;
     return Response.json(orderNamed("od-alpha", "Alpha Order"));
   };

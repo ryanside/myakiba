@@ -20,3 +20,10 @@ export const COLLECTION_FIELD = {
   releaseId: z.string().max(WRITE_LIMITS.id).nullable(),
   condition: z.enum(CONDITIONS),
 };
+
+export const collectionItemEditSchema = z
+  .strictObject(COLLECTION_FIELD)
+  .partial()
+  .refine((edit) => Object.keys(edit).length > 0, "An edit names at least one field");
+
+export type CollectionItemEdit = z.infer<typeof collectionItemEditSchema>;

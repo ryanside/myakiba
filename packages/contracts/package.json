@@ -16,6 +16,7 @@
     "./lists/*": "./src/lists/*.ts",
     "./wishlist/*": "./src/wishlist/*.ts",
     "./add/*": "./src/add/*.ts",
+    "./trash/*": "./src/trash/*.ts",
     "./vocabulary/*": "./src/vocabulary/*.ts"
   },
   "scripts": {
