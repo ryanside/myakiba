@@ -1,10 +1,26 @@
 import type { Flat } from "./outline";
 
-/** Cuts an outline with holes into triangles, one corner at a time, after earcut (ISC, © Mapbox). The
-    outlines here never cross themselves, so what earcut has for those is left out. */
+/*! @license
+ * Adapted from earcut, https://github.com/mapbox/earcut
+ *
+ * ISC License
+ *
+ * Copyright (c) 2026, Mapbox
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any purpose
+ * with or without fee is hereby granted, provided that the above copyright notice
+ * and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+ * REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+ * INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+ * OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+ * TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+ * THIS SOFTWARE.
+ */
 
-/** A corner still to be cut, linked to its neighbours round the outline and to the corners just left
-    and right of it. */
+// The outlines here never cross themselves, so what earcut has for those is left out.
 class Corner {
   readonly i: number;
   readonly x: number;
@@ -20,7 +36,6 @@ class Corner {
     this.y = y;
   }
 
-  /** Puts this corner between `prev` and the one after it. */
   follow(prev: Corner): this {
     this.next = prev.next;
     this.prev = prev;
@@ -37,7 +52,6 @@ class Corner {
   }
 }
 
-/** Twice the area between three corners, below zero where the outline turns outwards. */
 const area = (p: Corner, q: Corner, r: Corner): number =>
   (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
 
@@ -59,7 +73,6 @@ function* round(start: Corner): Generator<Corner> {
   } while (p !== start);
 }
 
-/** Links points into a ring that runs the way asked for. */
 function ring(points: readonly Flat[], first: number, clockwise: boolean): Corner | undefined {
   let sum = 0;
   let [bx, by] = points.at(-1) ?? [0, 0];
@@ -79,7 +92,6 @@ function ring(points: readonly Flat[], first: number, clockwise: boolean): Corne
   return last;
 }
 
-/** Drops corners on a straight line, from `start` until it comes past `end`. */
 function straighten(start: Corner, stop = start): Corner {
   let p = start;
   let end = stop;
@@ -99,7 +111,6 @@ function straighten(start: Corner, stop = start): Corner {
   return end;
 }
 
-/** The corner of the outline that a line from the hole's leftmost corner can go to. */
 function bridgeTo(hole: Corner, outline: Corner): Corner | undefined {
   const { x: hx, y: hy } = hole;
   let qx = -Infinity;
@@ -136,7 +147,6 @@ function bridgeTo(hole: Corner, outline: Corner): Corner | undefined {
   return found;
 }
 
-/** Joins a hole to the outline with a line there and back. */
 function join(outline: Corner, hole: Corner): Corner {
   const a = bridgeTo(hole, outline);
   if (!a) return outline;
@@ -156,7 +166,6 @@ function join(outline: Corner, hole: Corner): Corner {
   return straighten(a, a.next);
 }
 
-/** Whether a corner can be cut off: it points outwards and no other corner is in the way. */
 function isEar(ear: Corner): boolean {
   const { prev: a, next: c } = ear;
   if (area(a, ear, c) >= 0) return false;
@@ -176,8 +185,6 @@ function isEar(ear: Corner): boolean {
   return true;
 }
 
-/** Three numbers for each triangle: where its corners are among the points. The first so many points go
-    round the outline, the next round its first hole, and so on. */
 export function triangles(points: readonly Flat[], lengths: readonly number[]): number[] {
   const cut: number[] = [];
   let first = 0;
@@ -208,7 +215,6 @@ export function triangles(points: readonly Flat[], lengths: readonly number[]): 
     if (isEar(ear)) {
       cut.push(prev.i, ear.i, next.i);
       ear.remove();
-      // Leaves out the next corner, which makes fewer slivers.
       ear = next.next;
       stop = ear;
       continue;
