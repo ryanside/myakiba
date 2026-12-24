@@ -318,12 +318,12 @@
       mask-image: linear-gradient(to bottom, #000 300px, transparent 356px);
     }
 
-    /* A square of the window shows: off the right, ending as it fades */
+    /* Off the right and off the bottom */
     & .mk-collection-layouts-window {
       top: 16px;
       left: 16px;
       width: 380px;
-      height: 342px;
+      height: 400px;
     }
 
     /* The content keeps its right inset inside the stage */

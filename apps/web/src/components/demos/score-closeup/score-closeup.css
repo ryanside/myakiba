@@ -344,13 +344,18 @@
   /* The phone column: the same close-up at 1.07x, off the right and fading at
      its foot, the row cut to Item and Score */
   & .ss-stage[data-layout="compact"] {
+    & .mk-score-closeup-zoom {
+      top: 16px;
+      left: 16px;
+    }
+
     & .mk-score-closeup-mask {
       mask-image: linear-gradient(to bottom, #000 284px, transparent 340px);
     }
 
     & .mk-score-closeup-window {
       width: 360px;
-      height: 300px;
+      height: 380px;
     }
 
     & .mk-score-closeup-body {
@@ -368,9 +373,9 @@
       display: none;
     }
 
-    /* The app's full width, flush with the window's left edge */
+    /* The app's full width, a gutter in from the window's left edge */
     & .mk-score-closeup-popover {
-      left: 0;
+      left: 8px;
     }
 
     & .mk-score-closeup-rest {

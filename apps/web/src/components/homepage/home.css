@@ -251,47 +251,6 @@
   mask-image: none !important;
 }
 
-/* The two smaller tiles of the Collection hold their words too, one beside its window, one above it. */
-@media (width >= 1280px) {
-  .home-tile {
-    position: relative;
-
-    & figcaption {
-      position: absolute;
-      inset: 2rem auto auto 2rem;
-      margin: 0;
-      padding: 0;
-      color: oklch(0.16 0 0);
-    }
-
-    & h3 {
-      font-size: 1.625rem;
-      line-height: 1.15;
-      letter-spacing: -0.024em;
-    }
-
-    & p {
-      margin-top: 0.75rem;
-      color: inherit;
-    }
-  }
-
-  .home-tile-beside {
-    & [data-ss-fill] {
-      width: calc(100% - 12rem);
-      margin: 0.75rem 0 0 auto;
-    }
-
-    & figcaption {
-      width: 9.75rem;
-    }
-  }
-
-  .home-tile-above [data-ss-fill] {
-    margin-top: 4rem;
-  }
-}
-
 /* The opened artist's pictures are there as the row opens, not after a beat of empty squares. */
 .home-booth .mk-analytics-expand-thumb img {
   opacity: 1 !important;
