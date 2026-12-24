@@ -54,6 +54,8 @@ function answer(url: URL): Response {
       Shipped: countOf("Shipped"),
       Owned: countOf("Owned"),
     },
+    ordered: { lastMonth: 2, withNoReleaseDate: 0 },
+    ownedSince: "2026-11-24",
     ordersSummary: {
       totalActiveOrderCount: 0,
       totalShippingAllTime: 0,

@@ -155,7 +155,7 @@ test("a card held at the side brings in one column at a time, and drops in the o
 test("the Overdue badge stays inside a card with a long title and a long Shop", async () => {
   const { page, close } = await openOnPhone(6);
   const fits = await page
-    .getByText("Overdue")
+    .getByText("Overdue", { exact: true })
     .first()
     .evaluate((badge) => {
       const card = badge.closest('[data-slot="kanban-item"]')?.getBoundingClientRect();

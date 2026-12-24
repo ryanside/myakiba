@@ -35,6 +35,8 @@ const dashboard = {
   orders: [],
   sort: "date",
   columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
+  ordered: { lastMonth: 1, withNoReleaseDate: 0 },
+  ownedSince: "2026-10-16",
   ordersSummary: {
     totalActiveOrderCount: 1,
     totalShippingAllTime: 300,

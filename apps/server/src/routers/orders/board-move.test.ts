@@ -30,6 +30,7 @@ const added = (id: string, status: OrderStatus, index: number) => ({
   userId,
   title: id,
   status,
+  releaseDate: "2026-01-31",
   createdAt: new Date(Date.UTC(2026, 0, 28 - index)),
 });
 

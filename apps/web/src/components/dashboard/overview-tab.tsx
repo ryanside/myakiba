@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { CollectionBreakdown } from "@/components/dashboard/collection-breakdown";
 import { BoardSortToggle } from "@/components/dashboard/board-sort-toggle";
@@ -37,6 +38,8 @@ export function OverviewTab({
     sort,
     orders,
     columnTotals,
+    ordered,
+    ownedSince,
     ordersSummary,
     unpaidOrderCount,
     unpaidCosts,
@@ -47,6 +50,8 @@ export function OverviewTab({
     sort: "date" as const,
     orders: [],
     columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
+    ordered: undefined,
+    ownedSince: null,
     ordersSummary: {
       totalShippingAllTime: 0,
       totalTaxesAllTime: 0,
@@ -103,7 +108,7 @@ export function OverviewTab({
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <SectionHeading title="In progress" scope="Active and recently owned" />
+          <h2 className="text-[1.0625rem] font-medium tracking-tight">In progress</h2>
           <BoardSortToggle />
         </div>
         <OrderKanban
@@ -113,22 +118,21 @@ export function OverviewTab({
           ordersPages={{
             Ordered: { status: ["Ordered"] },
             Shipped: { status: ["Shipped"] },
-            Owned: { status: ["Owned"] },
+            Owned: { status: ["Owned"], colDateStart: ownedSince ?? undefined },
           }}
+          scopes={{
+            Ordered: ordered
+              ? `Overdue or releasing by the end of ${format(new Date(2000, ordered.lastMonth - 1), "LLLL")}`
+              : "",
+            Shipped: "On its way",
+            Owned: "Collected in the last 30 days",
+          }}
+          orderedWithNoReleaseDate={ordered?.withNoReleaseDate}
           isLoading={isLoading}
           currency={currency}
           dateFormat={dateFormat}
         />
       </section>
     </>
-  );
-}
-
-function SectionHeading({ title, scope }: { readonly title: string; readonly scope: string }) {
-  return (
-    <div className="flex items-baseline gap-2.5">
-      <h2 className="text-[1.0625rem] font-medium tracking-tight">{title}</h2>
-      <p className="text-sm text-muted-foreground">{scope}</p>
-    </div>
   );
 }

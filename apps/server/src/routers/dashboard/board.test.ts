@@ -28,8 +28,13 @@ const app = new Elysia({ prefix: "/api" }).use(dashboardRouter).use(ordersRouter
 
 type Row = typeof order.$inferInsert;
 type Board = {
-  readonly orders: readonly { readonly orderId: string; readonly status: OrderStatus }[];
+  readonly orders: readonly {
+    readonly orderId: string;
+    readonly status: OrderStatus;
+  }[];
   readonly columnTotals: Readonly<Record<OrderStatus, number>>;
+  readonly ordered: { readonly lastMonth: number; readonly withNoReleaseDate: number };
+  readonly ownedSince: string;
 };
 
 async function get<T>(userId: string, path: string): Promise<T> {
@@ -78,58 +83,90 @@ afterAll(() => {
 });
 
 describe("the Overview board", () => {
-  test("shows an active Order with no dates or with dates outside the window, and an Owned Order only inside it", async () => {
-    await collector("small", [
-      { id: "released-2027", status: "Ordered", releaseDate: "2027-12-01" },
-      { id: "undated-second", status: "Ordered", createdAt: new Date("2026-02-01") },
-      { id: "undated-first", status: "Ordered", createdAt: new Date("2026-01-01") },
-      { id: "undated-tied-b", status: "Ordered", createdAt: new Date("2026-01-15") },
-      { id: "undated-tied-a", status: "Ordered", createdAt: new Date("2026-01-15") },
+  test("shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days", async () => {
+    const month = { releaseDatePrecision: "month" } as const;
+    const year = { releaseDatePrecision: "year" } as const;
+    await collector("relevant", [
       { id: "overdue-2024", status: "Ordered", releaseDate: "2024-05-01" },
+      { id: "last-day", status: "Ordered", releaseDate: "2027-01-31" },
+      {
+        id: "last-month",
+        status: "Ordered",
+        releaseDate: "2027-01-01",
+        ...month,
+      },
+      { id: "a-day-later", status: "Ordered", releaseDate: "2027-02-01" },
+      {
+        id: "a-month-later",
+        status: "Ordered",
+        releaseDate: "2027-02-01",
+        ...month,
+      },
+      {
+        id: "sometime-2026",
+        status: "Ordered",
+        releaseDate: "2026-01-01",
+        ...year,
+      },
+      {
+        id: "sometime-2027",
+        status: "Ordered",
+        releaseDate: "2027-01-01",
+        ...year,
+      },
+      { id: "no-release-date", status: "Ordered" },
+      { id: "added-now", status: "Ordered", releaseDate: "2028-01-01", orderDate: "2026-11-15" },
       { id: "shipped-undated", status: "Shipped" },
       { id: "shipped-2025", status: "Shipped", shippingDate: "2025-01-10" },
       { id: "shipped-now", status: "Shipped", shippingDate: "2026-11-10" },
-      { id: "owned-undated", status: "Owned" },
-      { id: "owned-2024", status: "Owned", collectionDate: "2024-03-01" },
-      { id: "owned-october", status: "Owned", collectionDate: "2026-10-01" },
-      { id: "owned-november", status: "Owned", collectionDate: "2026-11-01" },
-      { id: "owned-released-now", status: "Owned", releaseDate: "2026-11-02" },
+      { id: "owned-undated", status: "Owned", releaseDate: "2026-11-02" },
+      { id: "owned-31-days-ago", status: "Owned", collectionDate: "2026-10-15" },
+      { id: "owned-30-days-ago", status: "Owned", collectionDate: "2026-10-16" },
+      { id: "owned-now", status: "Owned", collectionDate: "2026-11-15" },
     ]);
 
-    const board = await get<Board>("small", "/dashboard");
+    const board = await get<Board>("relevant", "/dashboard");
 
     expect({
       Ordered: columnOf(board, "Ordered"),
       Shipped: columnOf(board, "Shipped"),
       Owned: columnOf(board, "Owned"),
     }).toEqual({
-      Ordered: [
-        "overdue-2024",
-        "released-2027",
-        "undated-first",
-        "undated-tied-a",
-        "undated-tied-b",
-        "undated-second",
-      ],
+      Ordered: ["overdue-2024", "sometime-2026", "last-month", "last-day"],
       Shipped: ["shipped-now", "shipped-2025", "shipped-undated"],
-      Owned: ["owned-november", "owned-october", "owned-released-now"],
+      Owned: ["owned-now", "owned-30-days-ago"],
     });
+    expect(board.columnTotals).toEqual({ Ordered: 9, Shipped: 3, Owned: 2 });
+    expect(await ordersPageCount("relevant", { status: "Ordered" })).toBe(9);
+    expect(board.ordered).toEqual({ lastMonth: 1, withNoReleaseDate: 1 });
+    expect(
+      await ordersPageCount("relevant", { status: "Owned", colDateStart: board.ownedSince }),
+    ).toBe(board.columnTotals.Owned);
+  });
+
+  test("counts the Ordered Orders it leaves out when it shows none", async () => {
+    await collector("far-off", [
+      { id: "far", status: "Ordered", releaseDate: "2028-01-01", orderDate: "2026-01-01" },
+    ]);
+
+    const board = await get<Board>("far-off", "/dashboard");
+
+    expect(board.orders).toEqual([]);
+    expect(board.columnTotals).toEqual({ Ordered: 1, Shipped: 0, Owned: 0 });
   });
 
   test("keeps every active Order when the Owned ones overflow their column", async () => {
     await collector("full", [
       ...many("owned", 80, (index) => ({
         status: "Owned",
-        orderDate: "2026-09-01",
-        collectionDate: daysAfter("2026-09-01", index % 60),
+        collectionDate: daysAfter("2026-10-17", index % 30),
       })),
       ...many("owned-before", 20, () => ({ status: "Owned", collectionDate: "2025-01-01" })),
-      ...many("ordered", 60, (index) => ({
+      ...many("ordered", 20, (index) => ({
         status: "Ordered",
-        orderDate: "2026-11-01",
         releaseDate: daysAfter("2026-12-01", index),
       })),
-      ...many("shipped", 40, () => ({ status: "Shipped", shippingDate: "2026-11-14" })),
+      ...many("shipped", 15, () => ({ status: "Shipped", shippingDate: "2026-11-14" })),
     ]);
 
     const board = await get<Board>("full", "/dashboard");
@@ -138,8 +175,8 @@ describe("the Overview board", () => {
       Ordered: columnOf(board, "Ordered").length,
       Shipped: columnOf(board, "Shipped").length,
       Owned: columnOf(board, "Owned").length,
-    }).toEqual({ Ordered: 60, Shipped: 40, Owned: 75 });
-    expect(board.columnTotals).toEqual({ Ordered: 60, Shipped: 40, Owned: 80 });
+    }).toEqual({ Ordered: 20, Shipped: 15, Owned: 25 });
+    expect(board.columnTotals).toEqual({ Ordered: 20, Shipped: 15, Owned: 80 });
   });
 
   test("cuts the latest releases from a full Ordered column and counts them as the Orders page does", async () => {
@@ -154,7 +191,7 @@ describe("the Overview board", () => {
     const board = await get<Board>("preorders", "/dashboard");
     const cards = columnOf(board, "Ordered");
 
-    expect([cards.length, cards[0], cards.at(-1)]).toEqual([75, "preorder-089", "preorder-015"]);
+    expect([cards.length, cards[0], cards.at(-1)]).toEqual([25, "preorder-089", "preorder-065"]);
     expect(board.columnTotals.Ordered).toBe(91);
     expect(await ordersPageCount("preorders", { status: "Ordered" })).toBe(91);
   });
@@ -180,10 +217,10 @@ test.each([
     const cards = columnOf(board, "Ordered");
 
     expect([cards.length, cards[0], cards[1], cards.at(-1)]).toEqual([
-      75,
+      25,
       `${tab}-new`,
       `${tab}-placed-079`,
-      `${tab}-placed-006`,
+      `${tab}-placed-056`,
     ]);
     expect(board.columnTotals.Ordered).toBe(81);
   },
@@ -191,12 +228,43 @@ test.each([
 
 test("in Manual, Orders never placed stand on the board as they do on the Orders page", async () => {
   await collector("unplaced", [
-    { id: "placed", status: "Ordered", createdAt: new Date("2026-03-01"), manualRank: 1 },
-    { id: "oldest", status: "Ordered", createdAt: new Date("2026-01-01") },
-    { id: "tied-a", status: "Ordered", createdAt: new Date("2026-02-01") },
-    { id: "tied-c", status: "Ordered", createdAt: new Date("2026-02-01") },
-    { id: "tied-b", status: "Ordered", createdAt: new Date("2026-02-01") },
-    { id: "newest", status: "Ordered", createdAt: new Date("2026-02-02") },
+    {
+      id: "placed",
+      status: "Ordered",
+      releaseDate: "2026-11-01",
+      createdAt: new Date("2026-03-01"),
+      manualRank: 1,
+    },
+    {
+      id: "oldest",
+      status: "Ordered",
+      releaseDate: "2026-11-01",
+      createdAt: new Date("2026-01-01"),
+    },
+    {
+      id: "tied-a",
+      status: "Ordered",
+      releaseDate: "2026-11-01",
+      createdAt: new Date("2026-02-01"),
+    },
+    {
+      id: "tied-c",
+      status: "Ordered",
+      releaseDate: "2026-11-01",
+      createdAt: new Date("2026-02-01"),
+    },
+    {
+      id: "tied-b",
+      status: "Ordered",
+      releaseDate: "2026-11-01",
+      createdAt: new Date("2026-02-01"),
+    },
+    {
+      id: "newest",
+      status: "Ordered",
+      releaseDate: "2026-11-01",
+      createdAt: new Date("2026-02-02"),
+    },
   ]);
   const newestFirst = ["newest", "tied-c", "tied-b", "tied-a", "oldest", "placed"];
 
@@ -211,7 +279,7 @@ test("in Manual, Orders never placed stand on the board as they do on the Orders
 });
 
 test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
-  await collector("pictures", [{ id: "pictured", status: "Ordered" }]);
+  await collector("pictures", [{ id: "pictured", status: "Shipped" }]);
   await db.insert(item).values(
     ["b", "a", "c", "e", "d", null, "e"].map((image, index) => ({
       id: `item-${index}`,
@@ -263,7 +331,7 @@ test("the Monthly board keeps its month, and a cut column counts what the Orders
 
   const board = await get<Board>("monthly", "/dashboard/monthly?month=12&year=2026");
 
-  expect(board.orders).toHaveLength(75 + 1 + 75);
+  expect(board.orders).toHaveLength(25 + 1 + 25);
   expect(board.columnTotals).toEqual({ Ordered: 80, Shipped: 1, Owned: 78 });
   expect(board.columnTotals).toEqual({
     Ordered: await ordersPageCount("monthly", { status: "Ordered", ...active }),

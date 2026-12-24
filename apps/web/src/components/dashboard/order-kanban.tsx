@@ -46,7 +46,6 @@ import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaidCheckbox } from "@/components/orders/payment";
 import { getCurrencyLocale } from "@/lib/locale";
-import { Skeleton } from "../ui/skeleton";
 import Loader from "../loader";
 
 interface OrdersKanbanProps {
@@ -54,6 +53,8 @@ interface OrdersKanbanProps {
   orders: readonly DashboardKanbanOrder[];
   columnTotals: Readonly<Record<OrderStatus, number>>;
   ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
+  scopes?: Readonly<Record<OrderStatus, string>>;
+  orderedWithNoReleaseDate?: number;
   isLoading: boolean;
   currency: Currency;
   dateFormat: DateFormat;
@@ -279,6 +280,8 @@ interface OrderColumnProps {
   readonly orders: readonly DashboardKanbanOrder[];
   readonly cutCount: number;
   readonly ordersPage: OrderFilters;
+  readonly scope?: string;
+  readonly withNoReleaseDate: number;
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
@@ -289,6 +292,7 @@ interface OrderColumnProps {
 
 function ColumnBody({
   orders,
+  cutCount,
   isLoading,
   currency,
   dateFormat,
@@ -297,7 +301,7 @@ function ColumnBody({
   onPaidChange,
 }: Pick<
   OrderColumnProps,
-  "orders" | "isLoading" | "currency" | "dateFormat" | "onDateChange" | "onPaidChange"
+  "orders" | "cutCount" | "isLoading" | "currency" | "dateFormat" | "onDateChange" | "onPaidChange"
 > & {
   readonly asHandle: boolean;
 }) {
@@ -305,7 +309,7 @@ function ColumnBody({
   if (orders.length === 0) {
     return (
       <p className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/10 px-3 text-center text-xs text-muted-foreground">
-        No orders
+        {cutCount > 0 ? "Nothing due yet" : "No orders"}
       </p>
     );
   }
@@ -327,6 +331,8 @@ function OrderColumn({
   orders,
   cutCount,
   ordersPage,
+  scope,
+  withNoReleaseDate,
   isLoading,
   currency,
   dateFormat,
@@ -339,28 +345,34 @@ function OrderColumn({
   return (
     <KanbanColumn value={columnId} className="snap-start">
       <Frame variant="ghost" spacing="sm" className="h-full min-h-0">
-        <FrameHeader className="flex flex-row items-center gap-2 px-0.5 pt-0">
-          <div className={cn("size-2 rounded-full", col.color)} />
-          <FrameTitle>{col.title}</FrameTitle>
-          <Badge variant="outline" size="sm" className="ml-auto tabular-nums">
-            {isLoading ? (
-              <Skeleton className="size-2" />
-            ) : (
-              <span className="animate-data-in">{orders.length + cutCount}</span>
-            )}
-          </Badge>
-        </FrameHeader>
-        {cutCount > 0 ? (
-          <div className="flex flex-wrap justify-between gap-x-3 px-0.5 pb-2 text-xs text-muted-foreground tabular-nums">
-            <span>{cutCount} more not shown</span>
-            <Link to="/orders" search={ordersPage} className="text-foreground hover:underline">
-              View {col.title} orders
-            </Link>
+        <FrameHeader className="flex flex-col gap-1 px-0.5 pt-0">
+          <div className="flex min-h-5 items-center gap-2">
+            <div className={cn("size-2 rounded-full", col.color)} />
+            <FrameTitle>{col.title}</FrameTitle>
+            {cutCount > 0 ? (
+              <>
+                <Link
+                  to="/orders"
+                  search={ordersPage}
+                  aria-label={`View all ${col.title} orders`}
+                  className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  View all
+                </Link>
+                <Badge variant="outline" size="sm" className="animate-data-in tabular-nums">
+                  {orders.length} of {orders.length + cutCount}
+                </Badge>
+              </>
+            ) : null}
           </div>
-        ) : null}
+          {scope === undefined ? null : (
+            <p className="min-h-4 text-xs text-muted-foreground sm:max-xl:min-h-8">{scope}</p>
+          )}
+        </FrameHeader>
         <KanbanColumnContent value={columnId} className="flex flex-1 flex-col gap-2 p-0.5">
           <ColumnBody
             orders={orders}
+            cutCount={cutCount}
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
@@ -369,6 +381,11 @@ function OrderColumn({
             onPaidChange={onPaidChange}
           />
         </KanbanColumnContent>
+        {withNoReleaseDate > 0 ? (
+          <p className="px-0.5 pt-2 text-center text-xs text-muted-foreground tabular-nums">
+            {withNoReleaseDate} {withNoReleaseDate === 1 ? "has" : "have"} no release date
+          </p>
+        ) : null}
       </Frame>
     </KanbanColumn>
   );
@@ -387,6 +404,8 @@ export default function OrderKanban({
   orders,
   columnTotals,
   ordersPages,
+  scopes,
+  orderedWithNoReleaseDate = 0,
   isLoading,
   currency,
   dateFormat,
@@ -449,6 +468,8 @@ export default function OrderKanban({
             orders={columns[columnId]}
             cutCount={cutCounts[columnId]}
             ordersPage={ordersPages[columnId]}
+            scope={scopes?.[columnId]}
+            withNoReleaseDate={columnId === "Ordered" ? orderedWithNoReleaseDate : 0}
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
