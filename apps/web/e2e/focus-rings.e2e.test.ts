@@ -151,3 +151,41 @@ test("neither a container nor the window cuts off the focus ring of a field, cel
   expect(cuts).toEqual([]);
   await page.close();
 });
+
+test.each([
+  ["Edit Order", ["orderDate", "releaseDate", "paymentDate", "shippingDate", "collectionDate"]],
+  ["Edit Item", ["orderDate", "paymentDate", "shippingDate", "collectionDate"]],
+] as const)("at 360 px, %s shows each date whole, inside its own column", async (sheet, dates) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  await page.goto(server.url.href);
+  await page.getByRole("button", { name: sheet, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: sheet });
+  await dialog.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const id of dates) {
+    const measured = await dialog.locator(`#${id}`).evaluate((button) => {
+      const text = button.querySelector("[title]");
+      const column = button.parentElement;
+      if (!text || !column) throw new Error("the date button has no text or no column");
+      const past = button.getBoundingClientRect().right - column.getBoundingClientRect().right;
+      return {
+        shown: text.textContent,
+        cut: text.scrollWidth - text.clientWidth,
+        past: Math.max(0, Math.round(past)),
+      };
+    });
+    expect({ id, ...measured }).toEqual({ id, shown: "May 30, 2026", cut: 0, past: 0 });
+  }
+  const overflow = await dialog.evaluate((element) => {
+    const sheetBox = element.getBoundingClientRect();
+    return {
+      pastWindow: Math.max(0, sheetBox.width - window.innerWidth),
+      pastSheet: [...element.querySelectorAll("button, input, label")]
+        .filter((control) => control.getBoundingClientRect().right > sheetBox.right + 0.5)
+        .map((control) => control.id || control.textContent),
+    };
+  });
+  expect(overflow).toEqual({ pastWindow: 0, pastSheet: [] });
+  await page.close();
+});

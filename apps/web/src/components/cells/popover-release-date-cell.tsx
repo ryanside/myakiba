@@ -229,7 +229,7 @@ export function PopoverReleaseDateCell({
 
   const getDisplayValue = (): string | null => {
     if (!(value && dateValue)) return null;
-    return formatReleaseDate(value, triggerVariant === "outline" ? "long" : dateFormat);
+    return formatReleaseDate(value, triggerVariant === "outline" ? "medium" : dateFormat);
   };
   const formattedDisplay = getDisplayValue();
 
@@ -242,7 +242,7 @@ export function PopoverReleaseDateCell({
         "w-full justify-start",
         triggerVariant === "ghost" && [CELL_TRIGGER_CLASS_NAME, "text-foreground"],
         triggerVariant === "outline" &&
-          "data-[empty=true]:text-muted-foreground text-left font-normal",
+          "data-[empty=true]:text-muted-foreground min-w-0 overflow-hidden text-left font-normal",
         triggerClassName,
       )}
       disabled={disabled}
@@ -252,7 +252,13 @@ export function PopoverReleaseDateCell({
       {triggerVariant === "outline" && (
         <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" />
       )}
-      <span id={valueId}>{formattedDisplay ?? <EmptyValue placeholder={placeholder} />}</span>
+      <span
+        id={valueId}
+        className={triggerVariant === "outline" ? "min-w-0 flex-1 truncate" : undefined}
+        title={triggerVariant === "outline" && value ? formatReleaseDate(value, "long") : undefined}
+      >
+        {formattedDisplay ?? <EmptyValue placeholder={placeholder} />}
+      </span>
     </Button>
   );
 

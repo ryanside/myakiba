@@ -5,8 +5,8 @@ import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { VIEW_OPTIONS } from "@/components/ui/view-toggle";
 import type { ViewMode } from "@/components/ui/view-toggle";
-import { removeLocalStorage, useHasLocalStorage, useLocalStorage } from "@/hooks/use-local-storage";
-import { TABLE_LAYOUTS, VIEW_PREFERENCES } from "@/lib/layout-preferences";
+import { removeLocalStorage, useHasLocalStorage } from "@/hooks/use-local-storage";
+import { TABLE_LAYOUTS, VIEW_PREFERENCES, useNextView } from "@/lib/layout-preferences";
 import { SettingsGroup } from "./settings-group";
 import { SETTINGS } from "./settings-registry";
 import type { SettingId } from "./settings-registry";
@@ -47,8 +47,9 @@ export function Layout() {
 }
 
 function ViewRow({ setting, page }: (typeof VIEW_ROWS)[number]) {
-  const { key, modes, fallback, schema } = VIEW_PREFERENCES[page];
-  const [view, setView] = useLocalStorage<ViewMode>(key, fallback, schema);
+  const preference = VIEW_PREFERENCES[page];
+  const { modes } = preference;
+  const [view, setView] = useNextView<ViewMode>(preference);
 
   return (
     <SettingsRow setting={setting}>

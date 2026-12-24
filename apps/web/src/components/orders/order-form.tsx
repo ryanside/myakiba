@@ -493,7 +493,7 @@ function OrderFormContent(
 
   if (type === "edit-order") {
     return (
-      <SheetContent side="right" className="w-full sm:max-w-lg! h-full">
+      <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
         <form className="flex max-h-full flex-col" onSubmit={formSubmitHandler(form)}>
           <SheetHeader>
             <SheetTitle>Edit Order</SheetTitle>

@@ -62,7 +62,7 @@ const WEEKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-type ReleaseDayStyle = DateFormat | "long" | "weekday";
+type ReleaseDayStyle = DateFormat | "medium" | "long" | "weekday";
 
 export function formatReleaseDate(
   value: ReleaseDate | null | undefined,
@@ -75,6 +75,8 @@ export function formatReleaseDate(
     return formatDateFns(date, RELEASE_PATTERN_BY_PRECISION[value.precision]);
   }
   switch (dayStyle) {
+    case "medium":
+      return formatDateFns(date, "PP");
     case "long":
       return formatDateFns(date, "PPP");
     case "weekday":

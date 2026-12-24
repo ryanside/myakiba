@@ -118,7 +118,7 @@ function CollectionItemFormContent({
   } = useRead(items.releases, itemData.itemId, { enabled: false });
 
   return (
-    <SheetContent side="right" className="w-full sm:max-w-lg! h-full">
+    <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
       <form onSubmit={formSubmitHandler(form)}>
         <SheetHeader>
           <SheetTitle>Edit Item</SheetTitle>
