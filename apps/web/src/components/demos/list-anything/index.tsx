@@ -16,10 +16,22 @@ import {
   MoveIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { Bar, Stage, Window } from "@/components/stageshow/kit";
+import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { ExpandIcon, ExternalIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import {
+  KURISU,
+  MADOKA,
+  MIKU_BIRTHDAY,
+  MIKU_MANEKI,
+  MIKU_RACING,
+  MIKU_SHAOHUA,
+  MIKU_V3,
+  MIKU_WEDDING,
+  SAYA,
+  TETO,
+} from "../items";
 import "./list-anything.css";
 
 // One order added to a List that already holds an Item and a Collection
@@ -79,59 +91,57 @@ type Member = {
 
 const LIST = "Wonfes 2027";
 
-const img = (n: number) => `/example-item${n}.webp`;
-
 // The order the story adds. Its three item photos are the card's mosaic.
 const ADDED: Order = {
-  title: "Event exclusives",
+  title: "Miku figures",
   items: 3,
-  total: "$286.40",
+  total: "$659.50",
   status: "Ordered",
   paid: true,
-  images: [img(2), img(4), img(6)],
+  images: [MIKU_BIRTHDAY.src, MIKU_MANEKI.src, MIKU_WEDDING.src],
 };
 
 const ORDERS: readonly Order[] = [
   {
     title: "Spring preorders",
-    items: 2,
-    total: "$323.50",
+    items: 3,
+    total: "$551.99",
     status: "Ordered",
     paid: false,
-    images: [img(5), img(7)],
+    images: [MIKU_V3.src, TETO.src, MIKU_SHAOHUA.src],
   },
   ADDED,
   {
-    title: "Plush restock",
+    title: "Kasane Teto plushie",
     items: 1,
     total: "$34.50",
     status: "Owned",
     paid: true,
-    images: [img(3)],
+    images: [TETO.src],
   },
   {
-    title: "Summer prize figures",
+    title: "Summer figures",
     items: 3,
-    total: "$141.30",
+    total: "$699.36",
     status: "Shipped",
     paid: false,
-    images: [img(4), img(3), img(7)],
+    images: [KURISU.src, MADOKA.src, SAYA.src],
   },
   {
-    title: "Autumn scale preorders",
+    title: "Autumn preorders",
     items: 2,
-    total: "$318.00",
+    total: "$447.15",
     status: "Ordered",
     paid: false,
-    images: [img(6), img(5)],
+    images: [MADOKA.src, MIKU_SHAOHUA.src],
   },
   {
-    title: "Garage kit lot",
-    items: 2,
-    total: "$212.00",
+    title: "Racing Miku",
+    items: 1,
+    total: "$74.00",
     status: "Owned",
     paid: true,
-    images: [img(2), img(6)],
+    images: [MIKU_RACING.src],
   },
 ];
 
@@ -139,21 +149,21 @@ const ORDER_MEMBER: Member = { title: ADDED.title, kind: "Order", images: ADDED.
 
 // What the List held before: figures added from their own pages
 const MEMBERS_WIDE: readonly Member[] = [
-  { title: "Akari 1/7 Scale", kind: "Item", images: [img(5)] },
-  { title: "Momo Plush", kind: "Collection Item", images: [img(3)] },
-  { title: "Sylphine 1/7 Scale", kind: "Item", images: [img(7)] },
+  { title: KURISU.title, kind: "Item", images: [KURISU.src] },
+  { title: TETO.title, kind: "Collection Item", images: [TETO.src] },
+  { title: SAYA.title, kind: "Item", images: [SAYA.src] },
   ORDER_MEMBER,
 ];
 
 // The phone column has room for three rows under the title
 const MEMBERS_COMPACT: readonly Member[] = [
-  { title: "Akari 1/7 Scale", kind: "Item", images: [img(5)] },
-  { title: "Momo Plush", kind: "Collection Item", images: [img(3)] },
+  { title: KURISU.title, kind: "Item", images: [KURISU.src] },
+  { title: TETO.title, kind: "Collection Item", images: [TETO.src] },
   ORDER_MEMBER,
 ];
 
 // The folder shows the first four photos of the List's members, as the page does
-const FOLDER = [img(5), img(3), img(7), img(2)];
+const FOLDER = [KURISU.src, TETO.src, SAYA.src, MIKU_BIRTHDAY.src];
 
 const initial: S = {
   page: "orders",
@@ -476,26 +486,20 @@ function ListOption({
   title,
   ticked,
   target,
-  bar,
 }: {
-  readonly title?: string;
+  readonly title: string;
   readonly ticked?: boolean;
   readonly target?: string;
-  readonly bar?: number;
 }) {
   return (
     <div className={cls("option")}>
       <Check on={ticked} target={target} />
-      {title ? (
-        <span className={cls("option-title")}>
-          {title}
-          <span className={cls("option-open")}>
-            <HugeiconsIcon icon={ExternalIcon} size={12} strokeWidth={1.75} />
-          </span>
+      <span className={cls("option-title")}>
+        {title}
+        <span className={cls("option-open")}>
+          <HugeiconsIcon icon={ExternalIcon} size={12} strokeWidth={1.75} />
         </span>
-      ) : (
-        <Bar w={bar ?? 96} h={6} tone={3} />
-      )}
+      </span>
     </div>
   );
 }
@@ -510,7 +514,7 @@ function AddDialog({ s, compact }: { readonly s: S; readonly compact: boolean })
         <div className={cls("dialog-title")}>Add to List</div>
         {compact ? null : (
           <div className={cls("dialog-desc")}>
-            <Bar w={252} h={6} tone={2} />
+            Choose the Lists that should contain {ADDED.title}.
           </div>
         )}
       </div>
@@ -523,9 +527,9 @@ function AddDialog({ s, compact }: { readonly s: S; readonly compact: boolean })
           </span>
         </div>
         <div className={cls("options")}>
-          {compact ? null : <ListOption bar={86} />}
+          {compact ? null : <ListOption title="Shelf two" />}
           <ListOption title={LIST} ticked={s.ticked} target="list-check" />
-          <ListOption bar={compact ? 104 : 118} />
+          <ListOption title="Birthday gifts" />
         </div>
         <div className={cls("dialog-foot")}>
           <span className={cls("button")} data-tone="outline">

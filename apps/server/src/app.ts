@@ -59,7 +59,8 @@ const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gu;
 
 /**
  * Images allow any `https:` source because a custom Item's picture may be any URL. The charts,
- * Base UI and index.html add `<style>` elements, so styles need `'unsafe-inline'`.
+ * Base UI and index.html add `<style>` elements, so styles need `'unsafe-inline'`. The homepage's
+ * file carries the letters of its first paint, so fonts allow `data:`.
  */
 function contentSecurityPolicy(html: string): string {
   const hashes = [...html.matchAll(INLINE_SCRIPT)].map(
@@ -70,7 +71,7 @@ function contentSecurityPolicy(html: string): string {
     `script-src 'self' ${TURNSTILE_ORIGIN} ${hashes.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: https:${env.AWS_BUCKET_URL ? ` ${new URL(env.AWS_BUCKET_URL).origin}` : ""}`,
-    "font-src 'self'",
+    "font-src 'self' data:",
     `connect-src 'self' ${new URL(env.BETTER_AUTH_URL).origin}`,
     `frame-src ${TURNSTILE_ORIGIN}`,
     "frame-ancestors 'none'",
@@ -80,13 +81,15 @@ function contentSecurityPolicy(html: string): string {
   ].join("; ");
 }
 
-const serveIndexHtml = async (distDir: string): Promise<Response> => {
-  const indexHtmlPath: string = path.resolve(distDir, "index.html");
-  const indexHtml: string = await readFile(indexHtmlPath, "utf-8");
-  return new Response(indexHtml, {
+const serveIndexHtml = async (
+  distDir: string,
+  file: "index.html" | "home.html" = "index.html",
+): Promise<Response> => {
+  const html: string = await readFile(path.resolve(distDir, file), "utf-8");
+  return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": contentSecurityPolicy(indexHtml),
+      "content-security-policy": contentSecurityPolicy(html),
       "x-frame-options": "DENY",
     },
   });
@@ -109,6 +112,9 @@ function acceptsHtml(accept: string | null): boolean {
 /** The whole server: the API, the auth handler and the web app's files. `index.ts` starts it. */
 export function createApp({ drain, authDocs }: AppOptions) {
   const serverDistPath = resolveServerDistPath();
+  const homeFile = existsSync(path.resolve(serverDistPath, "home.html"))
+    ? "home.html"
+    : "index.html";
   return (
     new Elysia({ serve: { maxRequestBodySize: MAX_REQUEST_BODY_BYTES } })
       .use(
@@ -147,7 +153,7 @@ export function createApp({ drain, authDocs }: AppOptions) {
       )
       .use(routes)
       // Every HTML response comes from serveIndexHtml, which sets the CSP and X-Frame-Options.
-      .get("/", () => serveIndexHtml(serverDistPath))
+      .get("/", () => serveIndexHtml(serverDistPath, homeFile))
       .get("/index.html", () => serveIndexHtml(serverDistPath))
       .use(
         staticPlugin({

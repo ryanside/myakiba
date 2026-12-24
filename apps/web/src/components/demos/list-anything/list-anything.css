@@ -481,9 +481,9 @@
   }
 
   & .mk-list-anything-dialog-desc {
-    display: flex;
-    align-items: center;
-    height: 20px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    line-height: 20px;
   }
 
   /* The form under the header: the new List, the Lists, the footer */

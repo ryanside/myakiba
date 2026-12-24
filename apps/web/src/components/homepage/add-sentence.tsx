@@ -1,38 +1,51 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { colorOf } from "@/components/homepage/chapters";
+import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import "./add-sentence.css";
 
 const SENTENCE =
-  "flex flex-col items-start gap-y-[0.18em] text-3xl leading-[1.2] font-medium tracking-tight sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-[0.28em] md:text-4xl xl:text-5xl";
+  "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:text-[2.75rem] lg:text-[clamp(2.5rem,4.1vw,4.5rem)]";
 
 const LINE = "flex flex-wrap items-center gap-x-[0.28em] gap-y-[0.18em] sm:flex-nowrap";
-
-const FIGURE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full py-[0.125em] pr-[0.5em] pl-[0.125em] ring-1 ring-foreground/10";
-
-const PLACE_PILL =
-  "inline-flex h-[1.3em] items-center rounded-full bg-primary px-[0.5em] text-primary-foreground";
 
 type Pick = {
   readonly figures: readonly string[];
   readonly label: string;
   readonly destination: string;
+  readonly cube: CubeName;
 };
 
 const PICKS: readonly Pick[] = [
-  { figures: ["/example-item1.webp"], label: "an artbook", destination: "your collection" },
   {
-    figures: ["/example-item2.webp", "/example-item4.webp", "/example-item5.webp"],
+    figures: ["/example-item1-small.webp"],
+    label: "an artbook",
+    destination: "your collection",
+    cube: "Collection",
+  },
+  {
+    figures: [
+      "/example-item2-small.webp",
+      "/example-item4-small.webp",
+      "/example-item5-small.webp",
+    ],
     label: "3 figures",
     destination: "one order",
+    cube: "Orders",
   },
-  { figures: ["/example-item3.webp"], label: "a plushie", destination: "your wishlist" },
   {
-    figures: ["/example-item6.webp", "/example-item7.webp"],
+    figures: ["/example-item3-small.webp"],
+    label: "a plushie",
+    destination: "your wishlist",
+    cube: "Wishlist",
+  },
+  {
+    figures: ["/example-item6-small.webp", "/example-item7-small.webp"],
     label: "2 scales",
     destination: "a List",
+    cube: "Lists",
   },
 ];
 
@@ -40,7 +53,8 @@ type Flyer = {
   readonly src: string;
   readonly left: number;
   readonly top: number;
-  readonly size: number;
+  readonly width: number;
+  readonly height: number;
   readonly dx: number;
   readonly dy: number;
   readonly peak: number;
@@ -94,9 +108,10 @@ function measureFlyers(root: HTMLElement): readonly Flyer[] {
     const dy = y - (rect.top + rect.height / 2);
     return {
       src: image.getAttribute("src") ?? "",
-      left: rect.left - host.left,
-      top: rect.top - host.top,
-      size: rect.width,
+      left: rect.left + (rect.width - image.offsetWidth) / 2 - host.left,
+      top: rect.top + (rect.height - image.offsetHeight) / 2 - host.top,
+      width: image.offsetWidth,
+      height: image.offsetHeight,
       dx: x - (rect.left + rect.width / 2),
       dy,
       peak: Math.min(0, dy) - 1.3 * fontSize,
@@ -118,7 +133,13 @@ type Motion = {
   readonly dimmed: boolean;
 };
 
-export function AddSentence({ className }: { readonly className?: string }) {
+export function AddSentence({
+  className,
+  onAdd,
+}: {
+  readonly className?: string;
+  readonly onAdd?: (cube: CubeName) => void;
+}) {
   const { reduce } = useMotionPreference();
   const [beat, setBeat] = useState<Beat>(START);
   const beatRef = useRef<Beat>(START);
@@ -145,10 +166,15 @@ export function AddSentence({ className }: { readonly className?: string }) {
         const next = advance(beatRef.current, () => measureFlyers(root));
         beatRef.current = next;
         setBeat(next);
+        if (next.phase === "caught") {
+          const landed = PICKS[next.turn % PICKS.length];
+          if (landed) onAdd?.(landed.cube);
+        }
         schedule();
       }, holdOf(beatRef.current));
     };
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
       onScreen = entry?.isIntersecting ?? false;
       schedule();
     });
@@ -159,7 +185,7 @@ export function AddSentence({ className }: { readonly className?: string }) {
       observer.disconnect();
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [reduce]);
+  }, [reduce, onAdd]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -186,13 +212,16 @@ export function AddSentence({ className }: { readonly className?: string }) {
     };
     void afterFonts();
     const observer = new ResizeObserver(measure);
-    if (copiesRef.current) observer.observe(copiesRef.current);
+    for (const part of copiesRef.current?.querySelectorAll("[data-figure], [data-place]") ?? []) {
+      observer.observe(part);
+    }
     return () => observer.disconnect();
   }, []);
 
   const shown = reduce ? START : beat;
   const index = shown.turn % PICKS.length;
   const glides = shown.turn > 0;
+  const tint = PICKS.map((pick) => colorOf(pick.cube))[index];
   const swapping = glides && shown.phase === "shown";
   const caught = shown.phase === "caught";
   const previous = (index + PICKS.length - 1) % PICKS.length;
@@ -222,6 +251,7 @@ export function AddSentence({ className }: { readonly className?: string }) {
   const cell = (i: number) =>
     cn(
       "col-start-1 row-start-1 w-max justify-self-start",
+      measured === null && i !== index && "absolute",
       i !== index && (swapping && i === previous ? "mk-add-sentence-leave" : "opacity-0"),
     );
 
@@ -230,7 +260,7 @@ export function AddSentence({ className }: { readonly className?: string }) {
       ref={rootRef}
       aria-hidden
       data-phase={shown.phase}
-      className={cn(SENTENCE, "relative", className)}
+      className={cn(SENTENCE, "relative w-full", className)}
       style={style}
     >
       <Words
@@ -245,18 +275,22 @@ export function AddSentence({ className }: { readonly className?: string }) {
           <span
             data-destination=""
             data-caught={caught ? "" : undefined}
-            className={cn(
-              PLACE_PILL,
-              "mk-add-sentence-place relative transition-colors ease-out",
-              caught ? "bg-emerald-600 duration-[160ms] dark:bg-emerald-400" : "duration-[220ms]",
-            )}
+            className="mk-add-tile"
+            style={{ "--tint": tint } as CSSProperties}
           >
-            <span className="mk-add-sentence-ring pointer-events-none absolute inset-0 rounded-[inherit]" />
-            <Check open={caught} />
+            {PICKS.map((pick, i) => (
+              <span
+                key={pick.cube}
+                data-painted={caught && i === index ? "" : undefined}
+                className="mk-add-tile-paint"
+                style={{ background: colorOf(pick.cube) }}
+              />
+            ))}
             <span className={box} style={glide("place")}>
               {PICKS.map((pick, i) => (
                 <PickPlace
                   key={pick.destination}
+                  painted={caught && i === index}
                   pick={pick}
                   className={cell(i)}
                   entering={swapping && i === index}
@@ -276,8 +310,7 @@ export function AddSentence({ className }: { readonly className?: string }) {
             <Words
               figure={<PickFigure pick={pick} className="w-max" />}
               place={
-                <span className={PLACE_PILL}>
-                  <Check open />
+                <span className="mk-add-tile">
                   <PickPlace pick={pick} className="w-max" />
                 </span>
               }
@@ -289,32 +322,12 @@ export function AddSentence({ className }: { readonly className?: string }) {
   );
 }
 
-function Check({ open }: { readonly open: boolean }) {
-  return (
-    <span
-      data-open={open ? "" : undefined}
-      className="mk-add-sentence-check relative inline-flex items-center overflow-hidden"
-    >
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          pathLength="1"
-          d="M5 12.6l4.6 4.6L19.2 7.6"
-          stroke="currentColor"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  );
-}
-
 function Words({ figure, place }: { readonly figure: ReactNode; readonly place: ReactNode }) {
   return (
     <>
       <span className={LINE}>
         <span>Add</span>
-        <span className={FIGURE_PILL}>{figure}</span>
+        <span className="inline-flex">{figure}</span>
       </span>
       <span className={LINE}>
         <span>to</span>
@@ -328,24 +341,34 @@ function PickPlace({
   pick,
   className,
   entering = false,
+  painted = false,
 }: {
   readonly pick: Pick;
   readonly className: string;
   readonly entering?: boolean;
+  readonly painted?: boolean;
 }) {
   return (
     <span
       data-place
-      className={cn(className, "whitespace-nowrap", entering && "mk-add-sentence-rise")}
-      style={entering ? { animationDelay: "90ms" } : undefined}
+      data-painted={painted ? "" : undefined}
+      className={cn(
+        className,
+        "relative whitespace-nowrap",
+        entering && "mk-add-sentence-rise",
+        "mk-add-tile-name",
+      )}
+      style={
+        {
+          animationDelay: entering ? "90ms" : undefined,
+          "--ink": pick.cube === "Wishlist" ? "#fff" : "#16181d",
+        } as CSSProperties
+      }
     >
       {pick.destination}
     </span>
   );
 }
-
-const AVATAR =
-  "shrink-0 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10 select-none dark:outline-white/10";
 
 const STILL: Motion = { current: false, entering: false, dimmed: false };
 
@@ -358,6 +381,10 @@ function PickFigure({
   readonly className: string;
   readonly motion?: Motion;
 }) {
+  const stagger = (i: number): CSSProperties => ({
+    animationDelay: `${POP_STAGGER[i] ?? 0}ms`,
+    transitionDelay: `${THROW_STAGGER[i] ?? 0}ms`,
+  });
   return (
     <span
       data-figure=""
@@ -371,20 +398,12 @@ function PickFigure({
             src={src}
             alt=""
             width={64}
-            height={64}
+            height={82}
             decoding="async"
             draggable={false}
-            className={cn(
-              AVATAR,
-              "size-[1.05em] transition-opacity duration-[120ms] ease-out",
-              i > 0 && "-ml-[0.42em] ring-[0.06em] ring-background",
-              motion.entering && "mk-add-sentence-pop",
-              motion.dimmed && "opacity-20",
-            )}
-            style={{
-              animationDelay: `${POP_STAGGER[i] ?? 0}ms`,
-              transitionDelay: `${THROW_STAGGER[i] ?? 0}ms`,
-            }}
+            data-gone={motion.dimmed ? "" : undefined}
+            className={cn("mk-add-photo", motion.entering && "mk-add-sentence-pop")}
+            style={stagger(i)}
           />
         ))}
       </span>
@@ -402,8 +421,8 @@ function ThrownFigure({ flyer }: { readonly flyer: Flyer }) {
   const style = {
     left: flyer.left,
     top: flyer.top,
-    width: flyer.size,
-    height: flyer.size,
+    width: flyer.width,
+    height: flyer.height,
     "--dx": `${flyer.dx}px`,
     "--dy": `${flyer.dy}px`,
     "--peak": `${flyer.peak}px`,
@@ -412,12 +431,7 @@ function ThrownFigure({ flyer }: { readonly flyer: Flyer }) {
   return (
     <span data-flyer="" className="mk-add-sentence-flyer" style={style}>
       <span className="mk-add-sentence-fly">
-        <img
-          src={flyer.src}
-          alt=""
-          draggable={false}
-          className={cn(AVATAR, "size-full ring-[0.06em] ring-background")}
-        />
+        <img src={flyer.src} alt="" draggable={false} className="mk-add-photo mk-add-flown" />
       </span>
     </span>
   );

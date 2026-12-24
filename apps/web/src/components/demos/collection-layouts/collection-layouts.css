@@ -194,7 +194,7 @@
     border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   }
 
-  & .mk-collection-layouts-row > .ss-bar:not(.mk-collection-layouts-end) {
+  & .mk-collection-layouts-cell {
     margin-left: 8px;
   }
 
@@ -217,30 +217,36 @@
   }
 
   /* The thumbnail's slot is kept empty: the figure layer draws it. The title
-     sits over the MFC number and the category, 1px apart */
+     sits over the category, 1px apart */
   & .mk-collection-layouts-item {
     display: flex;
     flex-direction: column;
     gap: 1px;
+    justify-self: stretch;
     min-width: 0;
     padding-left: 52px;
   }
 
   & .mk-collection-layouts-item-title {
-    display: flex;
-    align-items: center;
-    height: 20px;
     overflow: hidden;
     font-weight: 500;
+    line-height: 20px;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   & .mk-collection-layouts-item-sub {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 16px;
+    color: var(--category-prepainted);
+    font-size: 12px;
+    line-height: 16px;
+
+    &[data-category="Plushes"] {
+      color: var(--category-plushes, var(--muted-foreground));
+    }
+
+    &[data-category="Books"] {
+      color: var(--category-books, var(--muted-foreground));
+    }
   }
 
   /* Price is numeric: right-aligned, clear of the next column */
@@ -301,10 +307,6 @@
       object-fit: cover;
       object-position: top;
     }
-
-    & img[data-crop="low"] {
-      object-position: 50% 85%;
-    }
   }
 
   & .mk-collection-layouts-figure[data-tile] {
@@ -318,12 +320,11 @@
       mask-image: linear-gradient(to bottom, #000 300px, transparent 356px);
     }
 
-    /* A square of the window shows: off the right, ending as it fades */
     & .mk-collection-layouts-window {
       top: 16px;
       left: 16px;
       width: 380px;
-      height: 342px;
+      height: 400px;
     }
 
     /* The content keeps its right inset inside the stage */
