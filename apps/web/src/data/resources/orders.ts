@@ -341,7 +341,6 @@ export const editOrderItemCommand = defineCommand({
         .getQueriesData<Page<OrderItem>>(itemPages)
         .flatMap(([, page]) => page?.items ?? [])
         .find(({ id }) => id === change.id)?.price ?? 0;
-    /** Moves the Order's total by what `edit` does to the item's price. */
     const movingTotal = <Value>(edit: () => Value): Value => {
       const oldPrice = shownPrice();
       const edited = edit();

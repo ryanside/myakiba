@@ -1,10 +1,6 @@
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import { withoutEdit } from "@/lib/changed-fields";
 
-/**
- * Shows an unsaved edit of one row in every cached query that matches, and returns what takes it
- * back. That leaves alone each field a read or another save has written since.
- */
 export function editCachedRow<Data, Row extends { readonly id: string }>(
   queryClient: QueryClient,
   filters: QueryFilters,

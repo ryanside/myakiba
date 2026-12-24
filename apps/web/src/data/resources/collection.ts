@@ -62,7 +62,6 @@ export const updateCollectionItemCommand = defineCommand({
   persist: ({ change }: { readonly change: CollectionItemChange } & OnList) =>
     updateCollectionItem(change),
   optimistic: async (queryClient, { change, list }) => {
-    // Every cached Item page is keyed by its Item, so a filter on the list never makes one wrong.
     const itemPages = { predicate: isItemRelatedCollection };
     await queryClient.cancelQueries(itemPages);
     const undoItemPages = editCachedRow<ItemRelatedCollectionData, ItemRelatedCollectionRow>(
