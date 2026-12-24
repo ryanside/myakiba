@@ -98,7 +98,7 @@ export function OrdersGalleryGrid({
 
 function OrderGalleryTile({
   order,
-  animated = true,
+  animated,
   tileSize,
   galleryLayout,
   selected,
@@ -108,7 +108,7 @@ function OrderGalleryTile({
   currency,
 }: OrderTileHandlers & {
   readonly order: Order;
-  readonly animated?: boolean;
+  readonly animated: boolean;
   readonly tileSize: number;
   readonly galleryLayout: GalleryLayout;
   readonly selected: boolean;

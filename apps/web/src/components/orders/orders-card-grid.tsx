@@ -103,7 +103,7 @@ export function OrdersCardGrid({
 
 function OrderCard({
   order,
-  animated = true,
+  animated,
   cardWidth,
   selected,
   onToggleSelection,
@@ -113,7 +113,7 @@ function OrderCard({
   locale,
 }: OrderTileHandlers & {
   readonly order: Order;
-  readonly animated?: boolean;
+  readonly animated: boolean;
   readonly cardWidth: number;
   readonly selected: boolean;
   readonly locale: string;

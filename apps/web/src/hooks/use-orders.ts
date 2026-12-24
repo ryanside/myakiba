@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
-import { idsAsRead } from "@/data/ordered-list";
+import { idsAsRead, NO_IDS } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import {
   deleteOrderItemCommand,
@@ -31,8 +31,6 @@ import type { OrderFill } from "@myakiba/contracts/orders/fill";
 export function useOrdersFilters() {
   return useFilters("/(app)/orders");
 }
-
-const NO_IDS: readonly string[] = [];
 
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
