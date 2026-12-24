@@ -130,10 +130,10 @@ function Kpis({ scope, wide }: { readonly scope: S["scope"]; readonly wide: bool
   const totals = KPIS[scope];
   const shown = wide ? totals : totals.filter((_, i) => i === 0 || i > totals.length - 3);
   return (
-    <div className={cn("flex", wide ? "gap-10" : "gap-4")}>
+    <div className={cn("flex", wide ? "gap-10" : "justify-between gap-4")}>
       {shown.map(([title, value]) => (
-        <div key={title} className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="text-xs text-muted-foreground">{title}</div>
+        <div key={title} className={cn("flex min-w-0 flex-col gap-0.5", wide && "flex-1")}>
+          <div className="text-xs whitespace-nowrap text-muted-foreground">{title}</div>
           <div className="animate-data-in text-base font-medium tabular-nums">{value}</div>
         </div>
       ))}
