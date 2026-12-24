@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
-import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import { getDashboard, getMonthlyDashboard } from "@/queries/dashboard";
@@ -8,7 +7,6 @@ import type { DashboardKanbanOrder, MonthlyData } from "@/queries/dashboard";
 import {
   fillOrderPaid,
   moveOrderOnBoard,
-  moveOrders,
   updateOrderDate,
   updateOrderStatus,
 } from "@/queries/orders";
@@ -18,29 +16,24 @@ import { defineCommand, rootedRead } from "../client";
 import { patchCached } from "../row-edit";
 import { ORDER_EDITS } from "./orders";
 
-type BoardInput = { readonly sort: BoardSort };
 type Month = { readonly month: number; readonly year: number };
 
 export const dashboard = {
   overview: rootedRead("dashboard", {
-    key: ({ sort }: BoardInput) => ["dashboard", "overview", sort] as const,
-    load: ({ sort }) => getDashboard(sort),
-    keepPrevious: () => true,
+    key: () => ["dashboard"] as const,
+    load: getDashboard,
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),
   monthly: rootedRead("dashboard", {
-    key: ({ month, year, sort }: Month & BoardInput) =>
-      ["dashboard", "monthly", month, year, sort] as const,
-    load: ({ month, year, sort }) => getMonthlyDashboard(month, year, sort),
-    keepPrevious: (_previousData, { month, year }, previousKey) =>
-      previousKey[2] === month && previousKey[3] === year,
+    key: ({ month, year }: Month) => ["dashboard", "monthly", month, year] as const,
+    load: ({ month, year }) => getMonthlyDashboard(month, year),
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),
 };
 
-export type Board = Pick<MonthlyData, "orders" | "columnTotals" | "sort">;
+export type Board = Pick<MonthlyData, "orders" | "columnTotals">;
 
 export type Beside = Omit<BoardMove, "status">;
 type Drop = {
@@ -67,7 +60,6 @@ export function withCardWrite(board: Board, write: CardWrite): Board {
     const edited = editCard(card, write);
     return { ...board, orders: board.orders.map((order) => (order === card ? edited : order)) };
   }
-  if (!("status" in write) && board.sort === "date") return board;
   const status = "status" in write ? write.status : card.status;
   const above = new Set(write.above);
   const others = board.orders.filter((order) => order !== card);
@@ -107,8 +99,8 @@ export const updateKanbanOrderStatusCommand = defineCommand({
 
 export const moveKanbanOrderCommand = defineCommand({
   ...cardWrite,
-  invalidates: ["orders", "dashboard"],
-  persist: ({ orderId, beside }: PlaceWrite) => moveOrders({ movedIds: [orderId], ...beside }),
+  invalidates: ["dashboard"],
+  persist: ({ orderId, beside }: PlaceWrite) => moveOrderOnBoard(orderId, beside),
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to move order. Please try again."),
   }),

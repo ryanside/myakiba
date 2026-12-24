@@ -15,6 +15,7 @@ import type { trash } from "@myakiba/db/schema/figure";
 export const TRASH_VERSION = 1;
 
 const rank = z.number().nullable().default(null);
+const boardPlace = z.string().nullable().default(null);
 
 const orderRow = z.object({
   id: z.string(),
@@ -37,6 +38,8 @@ const orderRow = z.object({
   miscFees: z.number(),
   notes: z.string(),
   manualRank: rank,
+  boardPlace,
+  boardDatePlace: boardPlace,
   createdAt: z.string(),
   updatedAt: z.string(),
 });

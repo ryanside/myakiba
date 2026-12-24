@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
+import { boardOrder } from "@/lib/board-order";
 import { createTestDatabase } from "../../../test/database";
 
 initLogger({ enabled: false });
@@ -304,7 +305,19 @@ async function holding(table: "order" | "collection", id: string) {
 
 const today = "?today=2026-06-15";
 const dropOnBoard = ([orderId]: readonly [string], ...[anchorId, placement]: Place) =>
-  send("PUT", `/orders/${orderId}/board-move${today}`, { status: "Shipped", anchorId, placement });
+  send("PUT", `/orders/${orderId}/board-move${today}`, { anchorId, placement });
+const shipOnBoard = async (orderId: string, anchorId: string) => {
+  await db.update(order).set({ status: "Shipped" }).where(eq(order.id, anchorId));
+  return send("PUT", `/orders/${orderId}/board-move${today}`, {
+    status: "Shipped",
+    anchorId,
+    placement: "after",
+  });
+};
+const onBoard = async () => {
+  const cards = await db.select({ id: order.id }).from(order).orderBy(boardOrder);
+  return cards.map(({ id }) => id);
+};
 const fillOrders = () =>
   send("PUT", `/orders/fill${today}`, {
     orderIds: ["order-3", "order-2", "order-1"],
@@ -345,7 +358,7 @@ test.each([
     "a dropped Order's items in id order",
     ["collection", "b"],
     fillItems,
-    () => dropOnBoard(["order-1"], "order-4", "after"),
+    () => shipOnBoard("order-1", "order-4"),
   ],
 ] as const)(
   "a move locks %s, so it and a fill at once both finish",
@@ -394,19 +407,43 @@ test("a move of an Order's items waits for an item that is leaving, and gives it
   expect(await itemsOf("order-2")).toEqual(["c", "e"]);
 });
 
+const lockWaitsOf = (start: typeof move | typeof dropOnBoard) => (start === move ? 1 : 0);
+
 test.each([
-  ["two moves on Orders", move, move],
-  ["two drops on the board", dropOnBoard, dropOnBoard],
-  ["a drop on the board and then a move on Orders", dropOnBoard, move],
-  ["a move on Orders and then a drop on the board", move, dropOnBoard],
-] as const)("%s made at once both stay", async (_, startFirst, startSecond) => {
+  ["two moves on Orders", move, move, [4, 1, 3, 2], [4, 3, 2, 1]],
+  ["two drops on the board", dropOnBoard, dropOnBoard, [1, 2, 3, 4], [2, 4, 1, 3]],
+  ["a drop on the board and then a move on Orders", dropOnBoard, move, [1, 3, 2, 4], [3, 2, 4, 1]],
+  ["a move on Orders and then a drop on the board", move, dropOnBoard, [4, 1, 2, 3], [4, 2, 1, 3]],
+] as const)("%s made at once both stay", async (_, startFirst, startSecond, page, board) => {
   const release = await holding("order", "order-2");
   const first = startFirst(["order-4"], "order-1", "before");
-  await waitForLockWaits(1);
+  await waitForLockWaits(lockWaitsOf(startFirst));
   const second = startSecond(["order-3"], "order-1", "after");
-  await waitForLockWaits(2);
+  await waitForLockWaits(lockWaitsOf(startFirst) + lockWaitsOf(startSecond));
   await release();
 
   expect(await Promise.all([first, second])).toMatchObject([{ status: 200 }, { status: 200 }]);
-  expect(await listed()).toEqual(["order-4", "order-1", "order-3", "order-2"]);
+  expect(await listed()).toEqual(page.map((number) => `order-${number}`));
+  expect(await onBoard()).toEqual(board.map((number) => `order-${number}`));
+});
+
+test("two cards dropped in one gap at once leave room between them for a third", async () => {
+  const locked = Promise.withResolvers<null>();
+  const release = Promise.withResolvers<null>();
+  const held = db.transaction(async (tx) => {
+    await tx.execute(sql`LOCK TABLE "order" IN SHARE MODE`);
+    locked.resolve(null);
+    await release.promise;
+  });
+  await locked.promise;
+  const drops = ["order-2", "order-3"].map((id) => dropOnBoard([id], "order-4", "before"));
+  await waitForLockWaits(2);
+  release.resolve(null);
+  await held;
+  expect(await Promise.all(drops)).toMatchObject([{ status: 200 }, { status: 200 }]);
+  const [upper = "", lower = ""] = await onBoard();
+
+  await dropOnBoard(["order-1"], lower, "before");
+
+  expect(await onBoard()).toEqual([upper, "order-1", lower, "order-4"]);
 });

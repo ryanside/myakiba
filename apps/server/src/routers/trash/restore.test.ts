@@ -494,11 +494,11 @@ describe("a restored row is where it was in Manual", () => {
   };
   const orders = () => idsAt("/orders/ids");
   const itemsOf = (orderId: string) => idsAt(`/orders/${orderId}/items/ids`);
-  const orderedCards = async () => {
-    const { body } = await send("GET", "/dashboard?sort=manual");
+  const shippedCards = async () => {
+    const { body } = await send("GET", "/dashboard");
     const cards = z.array(z.object({ orderId: z.string(), status: z.string() }));
     const board = z.object({ orders: cards }).parse(body);
-    return board.orders.flatMap((card) => (card.status === "Ordered" ? [card.orderId] : []));
+    return board.orders.flatMap((card) => (card.status === "Shipped" ? [card.orderId] : []));
   };
   const place = (path: string, movedIds: string[], anchorId: string | null, placement: string) =>
     send("PUT", path, { movedIds, anchorId, placement });
@@ -528,6 +528,29 @@ describe("a restored row is where it was in Manual", () => {
     await restoreFromPage("AmiAmi preorder");
     await restoreFromPage("Saber", "Asuka");
     expect(await lists()).toEqual(before);
+  });
+
+  test("a card dropped by hand on the Dashboard board is where it was dropped", async () => {
+    await db.insert(order).values(
+      ["2026-01-05", "2026-01-04", "2026-01-03"].map((shippingDate, index) => ({
+        id: `shipped-${index}`,
+        userId: ALICE,
+        title: `Shipped ${index}`,
+        status: "Shipped" as const,
+        shippingDate,
+      })),
+    );
+    expect(await shippedCards()).toEqual(["shipped-0", "shipped-1", "shipped-2", "order-1"]);
+    const beside = { anchorId: "shipped-0", placement: "after" };
+    expect(await send("PUT", "/orders/order-1/board-move?today=2026-02-01", beside)).toMatchObject({
+      status: 200,
+    });
+    const dropped = ["shipped-0", "order-1", "shipped-1", "shipped-2"];
+    expect(await shippedCards()).toEqual(dropped);
+
+    expect(await undo(await remove("/orders", { orderIds: ["order-1"] }))).toEqual(allBack(1));
+
+    expect(await shippedCards()).toEqual(dropped);
   });
 
   test("an item that goes back into another Order than it left is on top there", async () => {
@@ -565,9 +588,9 @@ describe("a restored row is where it was in Manual", () => {
       await remove("/collection/c-loose"),
     ];
     await db.update(trash).set({
-      snapshot: sql`regexp_replace(${trash.snapshot}::text, '(, )?"(manualRank|orderRank)": (null|-?[0-9]+)', '', 'g')::jsonb`,
+      snapshot: sql`regexp_replace(${trash.snapshot}::text, '(, )?"(manualRank|orderRank|boardPlace|boardDatePlace)": (null|-?[0-9]+)', '', 'g')::jsonb`,
     });
-    expect(JSON.stringify(await db.select().from(trash))).not.toContain("Rank");
+    expect(JSON.stringify(await db.select().from(trash))).not.toMatch(/Rank|board/);
 
     for (const batch of batches) expect(await undo(batch)).toEqual(allBack(1));
 
@@ -595,7 +618,6 @@ describe("a restored row is where it was in Manual", () => {
       // An update moves the row to another spot in the table, where a read without a full order finds it.
       await db.update(order).set({ notes: "" }).where(eq(order.id, id));
       expect(await orders()).toEqual(shared);
-      expect(await orderedCards()).toEqual(["order-4", "order-3", "order-2"]);
     }
 
     expect(await place("/orders/order", ["order-2"], "order-3", "after")).toMatchObject({

@@ -30,6 +30,7 @@ import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
+import { findBoardGap, placeOnBoard } from "@/lib/board-order";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
@@ -298,24 +299,6 @@ async function removeItems(
         .where(and(selected, eq(collection.status, "Owned"))),
     ],
   });
-}
-
-async function lockAndPlaceOrders(
-  tx: Tx,
-  userId: string,
-  move: PositionOrderInput,
-): Promise<Result<void, SomeOrdersNotFound>> {
-  const rows = await lockInManualOrder(tx, {
-    id: order.id,
-    rank: order.manualRank,
-    createdAt: order.createdAt,
-    where: eq(order.userId, userId),
-  });
-  const plan = planRankMove(rows, move);
-  if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
-
-  await writeRanks(tx, order.manualRank, plan.updates);
-  return Result.ok();
 }
 
 type OrderEditInput = {
@@ -743,8 +726,17 @@ export const Orders = {
     { action: "orders.move", failure: "Failed to move orders" },
     async (scope, input: PositionOrderInput) => {
       scope.log.set({ orders: { movedCount: input.movedIds.length } });
-      const placed = await lockAndPlaceOrders(scope.tx, scope.viewer.userId, input);
-      return placed.map(() => "Orders moved" as const);
+      const rows = await lockInManualOrder(scope.tx, {
+        id: order.id,
+        rank: order.manualRank,
+        createdAt: order.createdAt,
+        where: eq(order.userId, scope.viewer.userId),
+      });
+      const plan = planRankMove(rows, input);
+      if (plan.kind === "not_found") return Result.err(new SomeOrdersNotFound());
+
+      await writeRanks(scope.tx, order.manualRank, plan.updates);
+      return Result.ok("Orders moved" as const);
     },
   ),
 
@@ -789,27 +781,34 @@ export const Orders = {
       scope,
       {
         orderId,
-        status,
+        status: droppedIn,
         today,
         ...beside
       }: BoardMove & { readonly orderId: string; readonly today: string },
     ) => {
       const userId = scope.viewer.userId;
       scope.log.set({ order: { id: orderId } });
-      return Result.gen(async function* () {
-        yield* Result.await(
-          lockAndPlaceOrders(scope.tx, userId, { movedIds: [orderId], ...beside }),
-        );
-        yield* Result.await(
-          editOrder(scope.tx, userId, {
-            orderId,
-            order: { status },
-            cascadeOptions: ["status"],
-            today,
-          }),
-        );
-        return Result.ok("Order moved" as const);
-      });
+      const [card] = await scope.tx
+        .select({ status: order.status })
+        .from(order)
+        .where(and(eq(order.id, orderId), eq(order.userId, userId)))
+        .for("no key update");
+      if (!card) return Result.err(new OrderNotFound());
+      const status = droppedIn ?? card.status;
+      const gap = await findBoardGap(scope.tx, userId, { orderId, status, ...beside });
+      if (!gap) return Result.err(new SomeOrdersNotFound());
+
+      if (status !== card.status) {
+        const edited = await editOrder(scope.tx, userId, {
+          orderId,
+          order: { status },
+          cascadeOptions: ["status"],
+          today,
+        });
+        if (edited.isErr()) return edited;
+      }
+      await placeOnBoard(scope.tx, orderId, gap);
+      return Result.ok("Order moved" as const);
     },
   ),
 

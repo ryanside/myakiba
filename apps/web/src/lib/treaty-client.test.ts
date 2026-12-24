@@ -46,8 +46,8 @@ test("a burst of API 401s checks the session once and signs a revoked session ou
   const check = Promise.withResolvers<null>();
   held = check.promise;
   const answers = Promise.all([
-    app.api.dashboard.get({ query: { sort: "date" } }),
-    app.api.dashboard.get({ query: { sort: "date" } }),
+    app.api.dashboard.get(),
+    app.api.dashboard.get(),
     app.api.settings["account-type"].get(),
   ]);
   await waitFor(() => expect(apiRequests).toBe(3));
@@ -70,7 +70,7 @@ test("API 401s after a confirmed sign-out send no session checks", async () => {
   expect(authState.result.current).toMatchObject({ data: null, isPending: false });
 
   sessionRequests = 0;
-  for (const _call of [1, 2, 3]) await app.api.dashboard.get({ query: { sort: "date" } });
+  for (const _call of [1, 2, 3]) await app.api.dashboard.get();
   expect(sessionRequests).toBe(0);
 });
 
@@ -88,7 +88,7 @@ test("an API 401 rechecks a session whose initial check was unavailable", async 
 
   sessionStatus = 200;
   sessionRequests = 0;
-  await act(() => app.api.dashboard.get({ query: { sort: "date" } }));
+  await act(() => app.api.dashboard.get());
   expect(sessionRequests).toBe(1);
   expect(authState.result.current.data?.user.name).toBe("Collector");
 });
@@ -98,7 +98,7 @@ const createDraft = () => app.api.orders["new-order-draft"].post({ collectionIds
 test("only a read or an edit has a time limit, since a create that seems to fail is sent again", async () => {
   apiSignals = [];
   const orderId = "od-alpha";
-  await app.api.dashboard.get({ query: { sort: "date" } });
+  await app.api.dashboard.get();
   await app.api
     .orders({ orderId })
     .put({ order: { title: "Beta" }, cascadeOptions: [] }, { query: { today: "2026-03-10" } });

@@ -1,8 +1,7 @@
-import { afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
-import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import { toast } from "@/components/ui/toast";
 import { createQueryClient, useRead, useResourceMutation } from "@/data/client";
 import { dashboard } from "@/data/resources/dashboard";
@@ -49,7 +48,7 @@ const START = { Ordered: ["miku", "rin", "len"], Shipped: ["kaito", "meiko"] };
 
 type Write = { readonly path: string; readonly answer: () => Promise<void> };
 
-async function openBoard(sort: BoardSort) {
+async function openBoard() {
   let rows = [
     card("miku", "Ordered"),
     card("rin", "Ordered"),
@@ -82,10 +81,8 @@ async function openBoard(sort: BoardSort) {
         },
       });
     }
-    const body = (await request.json()) as Partial<BoardMove> & {
-      readonly movedIds?: readonly string[];
-    };
-    const id = body.movedIds?.[0] ?? path.split("/").at(-2);
+    const body = (await request.json()) as BoardMove;
+    const id = path.split("/").at(-2);
     const moved = rows.flatMap((row) =>
       row.orderId === id ? [{ ...row, status: body.status ?? row.status }] : [],
     );
@@ -99,7 +96,6 @@ async function openBoard(sort: BoardSort) {
     const { pathname } = new URL(request.url);
     if (request.method === "GET")
       return Response.json({
-        sort,
         orders: live(),
         columnTotals: countByStatus(live()),
       });
@@ -116,7 +112,7 @@ async function openBoard(sort: BoardSort) {
   });
 
   function Page() {
-    const { data } = useRead(dashboard.overview, { sort });
+    const { data } = useRead(dashboard.overview);
     const remove = useResourceMutation(deleteOrdersCommand);
     if (!data) return null;
     return (
@@ -126,7 +122,6 @@ async function openBoard(sort: BoardSort) {
         </button>
         <OrderKanban
           {...uncutColumns(data.orders)}
-          sort={sort}
           orders={data.orders}
           columnTotals={data.columnTotals}
           isLoading={false}
@@ -186,40 +181,38 @@ const deleteRin = async () => {
   await frame();
 };
 
-test.each(["date", "manual"] as const)(
-  "By %s, an Order that comes back from Trash is in its place on the open board",
-  async (sort) => {
-    const { nextWrite, expectAsServer } = await openBoard(sort);
-    await deleteRin();
-    await nextWrite("/orders");
-    await expectAsServer({ ...START, Ordered: ["miku", "len"] });
-    await undo();
-    await nextWrite("/restore");
-    await expectAsServer(START);
-  },
-);
+test("an Order that comes back from Trash is in its place on the open board", async () => {
+  const { nextWrite, expectAsServer } = await openBoard();
+  await deleteRin();
+  await nextWrite("/orders");
+  await expectAsServer({ ...START, Ordered: ["miku", "len"] });
+  await undo();
+  await nextWrite("/restore");
+  await expectAsServer(START);
+});
 
-describe("in Manual, a drop that still saves", () => {
-  test("goes out before the delete of the card it is beside, and both hold after an Undo", async () => {
-    const { writes, board, nextWrite, expectAsServer } = await openBoard("manual");
-    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 100, y: 170 });
-    await deleteRin();
-    expect(writes.map(({ path }) => path)).toEqual(["/api/orders/order"]);
-    expect(board().Ordered).toEqual(["rin", "miku", "len"]);
+test("a drop that still saves goes out before the delete of the card it is beside, and both hold after an Undo", async () => {
+  const { writes, board, nextWrite, expectAsServer } = await openBoard();
+  await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 100, y: 170 });
+  await deleteRin();
+  expect(writes.map(({ path }) => path)).toEqual(["/api/orders/miku/board-move"]);
+  expect(board().Ordered).toEqual(["rin", "miku", "len"]);
 
-    await nextWrite("/order");
-    await nextWrite("/orders");
-    await expectAsServer({ ...START, Ordered: ["miku", "len"] });
-    await undo();
-    await nextWrite("/restore");
-    await expectAsServer({ ...START, Ordered: ["rin", "miku", "len"] });
-  });
+  await nextWrite("/board-move");
+  await nextWrite("/orders");
+  await expectAsServer({ ...START, Ordered: ["miku", "len"] });
+  await undo();
+  await nextWrite("/restore");
+  await expectAsServer({ ...START, Ordered: ["rin", "miku", "len"] });
+});
 
-  test.each([
-    ["/board-move", "/restore"],
-    ["/restore", "/board-move"],
-  ])("holds beside an Undo, with %s answered before %s", async (first, second) => {
-    const { nextWrite, expectAsServer } = await openBoard("manual");
+test.each([
+  ["/board-move", "/restore"],
+  ["/restore", "/board-move"],
+])(
+  "a drop that still saves holds beside an Undo, with %s answered before %s",
+  async (first, second) => {
+    const { nextWrite, expectAsServer } = await openBoard();
     await deleteRin();
     await nextWrite("/orders");
     await waitFor(() => expect(cardsIn("Ordered")).toEqual(["miku", "len"]));
@@ -228,5 +221,5 @@ describe("in Manual, a drop that still saves", () => {
     await nextWrite(first);
     await nextWrite(second);
     await expectAsServer({ Ordered: ["miku", "rin"], Shipped: ["kaito", "len", "meiko"] });
-  });
-});
+  },
+);

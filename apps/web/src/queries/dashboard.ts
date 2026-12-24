@@ -1,4 +1,3 @@
-import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import type { Result } from "better-result";
 import { call } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
@@ -18,8 +17,8 @@ export type ReleaseCalendarData = NonNullable<
 >;
 export type ReleaseItem = ReleaseCalendarData["releaseCalendar"]["releases"][number];
 
-export function getDashboard(sort: BoardSort): Promise<Result<DashboardResponse, ApiFailure>> {
-  return call(app.api.dashboard.get({ query: { sort } }), {
+export function getDashboard(): Promise<Result<DashboardResponse, ApiFailure>> {
+  return call(app.api.dashboard.get(), {
     fallback: "Failed to get dashboard",
     empty: "Failed to get dashboard",
   });
@@ -28,11 +27,10 @@ export function getDashboard(sort: BoardSort): Promise<Result<DashboardResponse,
 export function getMonthlyDashboard(
   month: number,
   year: number,
-  sort: BoardSort,
 ): Promise<Result<MonthlyData, ApiFailure>> {
   return call(
     app.api.dashboard["monthly"].get({
-      query: { month, year, sort },
+      query: { month, year },
     }),
     { fallback: "Failed to get monthly dashboard", empty: "Failed to get monthly dashboard" },
   );

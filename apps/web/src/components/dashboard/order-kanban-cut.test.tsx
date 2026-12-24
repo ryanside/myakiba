@@ -22,7 +22,7 @@ const answers: ((saved: boolean) => void)[] = [];
 const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
   ...realOrders,
-  updateOrderStatus: () =>
+  moveOrderOnBoard: () =>
     new Promise((resolve) => {
       answers.push((saved) =>
         resolve(
@@ -63,11 +63,12 @@ const cards = (status: OrderStatus, ids: readonly string[]): DashboardKanbanOrde
     paid: false,
   }));
 
-type Board = Pick<DashboardResponse, "orders" | "columnTotals">;
-const sort = "date";
+type Board = Pick<DashboardResponse, "orders" | "columnTotals"> &
+  Partial<Pick<DashboardResponse, "ordered">>;
 
 const overviewOf = (board: Board): DashboardResponse => ({
-  sort,
+  ordered: { lastMonth: 2, withNoReleaseDate: 0 },
+  ownedSince: "2026-11-24",
   ...board,
   collectionStats: { totalItems: 0, totalSpent: 0 },
   categoriesOwned: [],
@@ -85,7 +86,6 @@ const overviewOf = (board: Board): DashboardResponse => ({
 });
 
 const monthOf = (board: Board): MonthlyData => ({
-  sort,
   ...board,
   itemCount: 0,
   orderCount: 0,
@@ -178,12 +178,12 @@ const answer = async (saved: boolean) => {
   await frame();
 };
 
-test("a column that shows every Order says nothing more", async () => {
+test("a column that shows every Order shows no count and no link", async () => {
   const orders = [...cards("Ordered", ["miku"]), ...cards("Shipped", ["rin"])];
   await renderTab("overview", { orders, columnTotals: countByStatus(orders) });
 
-  expect(badgeOf("Ordered")).toBe("1");
-  expect(screen.queryByText(/not shown/)).toBeNull();
+  expect(badgeOf("Ordered")).toBeUndefined();
+  expect(screen.queryByText(/no release date/)).toBeNull();
   expect(screen.queryByRole("link", { name: /^View / })).toBeNull();
 });
 
@@ -197,16 +197,25 @@ test("a cut Overview column counts every Order and links to the Orders page that
     columnTotals: { Ordered: 13, Shipped: 1, Owned: 6 },
   });
 
-  expect(badgeOf("Ordered")).toBe("13");
-  expect(column("Ordered").queryByText("12 more not shown")).not.toBeNull();
-  expect(linkIn("Ordered")?.textContent).toBe("View Ordered orders");
+  expect(badgeOf("Ordered")).toBe("1 of 13");
+  expect(linkIn("Ordered")?.getAttribute("aria-label")).toBe("View all Ordered orders");
   expect(linkIn("Shipped")).toBeNull();
-  expect(column("Owned").queryByText("5 more not shown")).not.toBeNull();
-  expect(linkIn("Owned")?.textContent).toBe("View Owned orders");
+  expect(badgeOf("Owned")).toBe("1 of 6");
+  expect(linkIn("Owned")?.getAttribute("aria-label")).toBe("View all Owned orders");
 
   await act(async () => linkIn("Ordered")?.click());
   expect(router.state.location.pathname).toBe("/orders");
   expect(router.state.location.search).toEqual({ status: ["Ordered"] });
+});
+
+test("a cut Owned column on the Overview board links to the Orders its count is of", async () => {
+  const { router } = await renderTab("overview", {
+    orders: cards("Owned", ["luka"]),
+    columnTotals: { Ordered: 0, Shipped: 0, Owned: 6 },
+  });
+
+  await act(async () => linkIn("Owned")?.click());
+  expect(router.state.location.search).toEqual({ status: ["Owned"], colDateStart: "2026-11-24" });
 });
 
 test.each([
@@ -221,8 +230,7 @@ test.each([
       columnTotals: { Ordered: 0, Shipped: 0, Owned: 0, [status]: 4 },
     });
 
-    expect(column(status).queryByText("3 more not shown")).not.toBeNull();
-    expect(linkIn(status)?.textContent).toBe(`View ${status} orders`);
+    expect(badgeOf(status)).toBe("1 of 4");
     await act(async () => linkIn(status)?.click());
     expect(router.state.location.search).toEqual({ status: [status], ...dates });
   },
@@ -238,14 +246,13 @@ test("a card dropped into a cut column keeps its place, and every count follows 
   const dropped = [cardsIn("Shipped"), badgeOf("Ordered"), badgeOf("Shipped")];
   await answer(true);
   await refetchLands({
-    orders: [...cards("Ordered", ["luka", "kaito"]), ...cards("Shipped", ["miku", "rin"])],
+    orders: [...cards("Ordered", ["luka", "kaito"]), ...cards("Shipped", ["rin", "miku"])],
     columnTotals: { Ordered: 4, Shipped: 8, Owned: 0 },
   });
 
-  expect(dropped).toEqual([["rin", "miku", "len"], "4", "8"]);
-  expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["luka", "kaito"], "4"]);
-  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin", "miku"], "8"]);
-  expect(column("Shipped").queryByText("6 more not shown")).not.toBeNull();
+  expect(dropped).toEqual([["rin", "miku", "len"], "1 of 4", "3 of 8"]);
+  expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["luka", "kaito"], "2 of 4"]);
+  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin", "miku"], "2 of 8"]);
 });
 
 test("a failed drop into a cut column puts the card and every count back", async () => {
@@ -257,8 +264,8 @@ test("a failed drop into a cut column puts the card and every count back", async
   await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
   await answer(false);
 
-  expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["miku", "luka"], "5"]);
-  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "7"]);
+  expect([cardsIn("Ordered"), badgeOf("Ordered")]).toEqual([["miku", "luka"], "2 of 5"]);
+  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "1 of 7"]);
 });
 
 test("a card dropped where its month does not list it leaves the link true and goes with the refetch", async () => {
@@ -270,10 +277,24 @@ test("a card dropped where its month does not list it leaves the link true and g
 
   await drag(handleOf("miku"), { x: 700, y: 10 }, { x: 400, y: 150 });
   await answer(true);
-  const saved = [cardsIn("Shipped"), linkIn("Shipped")?.textContent];
+  const saved = [cardsIn("Shipped"), badgeOf("Shipped"), linkIn("Shipped") !== null];
   await refetchLands({ orders: shipped, columnTotals: { Ordered: 0, Shipped: 2, Owned: 0 } });
 
-  expect(saved).toEqual([["rin", "miku"], "View Shipped orders"]);
-  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "2"]);
-  expect(column("Shipped").queryByText("1 more not shown")).not.toBeNull();
+  expect(saved).toEqual([["rin", "miku"], "2 of 3", true]);
+  expect([cardsIn("Shipped"), badgeOf("Shipped")]).toEqual([["rin"], "1 of 2"]);
+});
+
+test("the Ordered column says which month it runs to and how many Orders have no release date", async () => {
+  await renderTab("overview", {
+    orders: [],
+    columnTotals: { Ordered: 9, Shipped: 0, Owned: 0 },
+    ordered: { lastMonth: 2, withNoReleaseDate: 7 },
+  });
+
+  const ordered = column("Ordered");
+  expect(ordered.queryByText("Overdue or releasing by the end of February")).not.toBeNull();
+  expect(ordered.queryByText("Nothing due yet")).not.toBeNull();
+  expect(ordered.queryByText("7 have no release date")).not.toBeNull();
+  expect(badgeOf("Ordered")).toBe("0 of 9");
+  expect(column("Shipped").queryByText("No orders")).not.toBeNull();
 });

@@ -280,6 +280,8 @@ export const order = pgTable(
     miscFees: bigint("misc_fees", { mode: "number" }).default(0).notNull(),
     notes: text("notes").default("").notNull(),
     manualRank: integer("manual_rank"),
+    boardPlace: decimal("board_place"),
+    boardDatePlace: decimal("board_date_place"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

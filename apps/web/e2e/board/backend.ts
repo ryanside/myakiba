@@ -47,13 +47,14 @@ function answer(url: URL): Response {
   return Response.json({
     collectionStats: { totalItems: 0, totalSpent: 0 },
     categoriesOwned: [],
-    sort: url.searchParams.get("sort"),
     orders: board,
     columnTotals: {
       Ordered: countOf("Ordered"),
       Shipped: countOf("Shipped"),
       Owned: countOf("Owned"),
     },
+    ordered: { lastMonth: 2, withNoReleaseDate: 0 },
+    ownedSince: "2026-11-24",
     ordersSummary: {
       totalActiveOrderCount: 0,
       totalShippingAllTime: 0,
@@ -87,7 +88,7 @@ export function serveBoard(): void {
       const [, orderId = ""] = /^\/api\/orders\/([^/]+)/u.exec(url.pathname) ?? [];
       const change = body.order ?? (body.status && { status: body.status });
       board = board.map((order) => (order.orderId === orderId ? { ...order, ...change } : order));
-      if (body.anchorId) place(body.movedIds?.[0] ?? orderId, body.anchorId, body.placement);
+      if (body.anchorId) place(orderId, body.anchorId, body.placement);
       return Response.json("Order updated successfully");
     },
     { preconnect: () => {} },

@@ -1,3 +1,4 @@
+import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { afterEach, beforeAll, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -54,6 +55,7 @@ const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
   ...realOrders,
   updateOrderStatus: (orderId: string, status: string) => sendWrite(orderId, { status }),
+  moveOrderOnBoard: (orderId: string, move: BoardMove) => sendWrite(orderId, move),
   updateOrderDate: (
     orderId: string,
     change: { field: string; date: string | ReleaseDate | null },
@@ -121,7 +123,7 @@ function Dashboard() {
     queryFn: async () => {
       await heldFetches;
       const orders = structuredClone(server);
-      return { sort: "date" as const, orders, columnTotals: countByStatus(orders) };
+      return { orders, columnTotals: countByStatus(orders) };
     },
   });
   return (
@@ -223,7 +225,7 @@ describe("a failed dashboard kanban write rolls back only its own change", () =>
 
     expect({ sent: sentWrites(), afterFailure, afterRefetch: board() }).toEqual({
       sent: [
-        { orderId: "miku", change: { status: "Shipped" } },
+        { orderId: "miku", change: { status: "Shipped", anchorId: "rin", placement: "after" } },
         { orderId: "luka", change: { status: "Owned" } },
       ],
       afterFailure: { Ordered: ["miku"], Shipped: ["rin"], Owned: ["luka"] },

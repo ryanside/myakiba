@@ -156,7 +156,7 @@ const arrangeCollection: Request = place("/collection/order", ["c-loose"]);
 const arrangeOrderItems: Request = place("/orders/order-1/items/order", ["c-shipped"]);
 const dropOnBoard: Request = () =>
   send("PUT", `/orders/order-2/board-move?${today}`, {
-    status: "Owned",
+    status: "Shipped",
     anchorId: "order-1",
     placement: "before",
   });

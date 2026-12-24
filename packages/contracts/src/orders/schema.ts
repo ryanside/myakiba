@@ -86,9 +86,9 @@ export const editedOrderSchema = newOrderSchema.extend({
 });
 
 export const cascadeOptionSchema = z.enum(ORDER_CASCADE_OPTIONS);
-/** A drop in another column of the Dashboard board: the new status, and the card it lands beside. */
+/** A drop on the Dashboard board: the card it lands beside, and the status when its column changes. */
 export const boardMoveSchema = positionOrderInputSchema.omit({ movedIds: true }).extend({
-  status: z.enum(ORDER_STATUSES),
+  status: z.enum(ORDER_STATUSES).optional(),
   anchorId: z.string().trim().min(1).max(WRITE_LIMITS.id),
 });
 export type BoardMove = z.infer<typeof boardMoveSchema>;

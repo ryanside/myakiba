@@ -19,7 +19,6 @@ import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-ce
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay, formatReleaseDate } from "@/lib/date-display";
-import type { BoardSort } from "@myakiba/contracts/shared/board-sort";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
@@ -46,14 +45,14 @@ import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaidCheckbox } from "@/components/orders/payment";
 import { getCurrencyLocale } from "@/lib/locale";
-import { Skeleton } from "../ui/skeleton";
 import Loader from "../loader";
 
 interface OrdersKanbanProps {
-  sort: BoardSort;
   orders: readonly DashboardKanbanOrder[];
   columnTotals: Readonly<Record<OrderStatus, number>>;
   ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
+  scopes?: Readonly<Record<OrderStatus, string>>;
+  orderedWithNoReleaseDate?: number;
   isLoading: boolean;
   currency: Currency;
   dateFormat: DateFormat;
@@ -99,31 +98,6 @@ function viewOf({ orders, columnTotals }: Board): BoardView {
       Owned: columnTotals.Owned - columns.Owned.length,
     },
   };
-}
-
-function inShownOrder(
-  shown: readonly DashboardKanbanOrder[],
-  read: readonly DashboardKanbanOrder[],
-): DashboardKanbanOrder[] {
-  return ORDER_STATUSES.flatMap((status) => {
-    const column = inStatus(read, status);
-    const byId = new Map(column.map((order) => [order.orderId, order]));
-    const kept = inStatus(shown, status).flatMap(({ orderId }) => byId.get(orderId) ?? []);
-    const hasNoNewCard = kept.length === column.length;
-    return hasNoNewCard ? kept : column;
-  });
-}
-
-function useShownOrder(
-  read: readonly DashboardKanbanOrder[],
-  sort: BoardSort,
-): readonly DashboardKanbanOrder[] {
-  const [last, setLast] = React.useState({ read, sort, orders: read });
-  if (last.read === read) return last.orders;
-  const keepsPlaces = sort === "date" && last.sort === "date";
-  const orders = keepsPlaces ? inShownOrder(last.orders, read) : read;
-  setLast({ read, sort, orders });
-  return orders;
 }
 
 function besideOf(column: readonly DashboardKanbanOrder[], index: number): Beside | null {
@@ -279,6 +253,8 @@ interface OrderColumnProps {
   readonly orders: readonly DashboardKanbanOrder[];
   readonly cutCount: number;
   readonly ordersPage: OrderFilters;
+  readonly scope?: string;
+  readonly withNoReleaseDate: number;
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
@@ -289,6 +265,7 @@ interface OrderColumnProps {
 
 function ColumnBody({
   orders,
+  cutCount,
   isLoading,
   currency,
   dateFormat,
@@ -297,7 +274,7 @@ function ColumnBody({
   onPaidChange,
 }: Pick<
   OrderColumnProps,
-  "orders" | "isLoading" | "currency" | "dateFormat" | "onDateChange" | "onPaidChange"
+  "orders" | "cutCount" | "isLoading" | "currency" | "dateFormat" | "onDateChange" | "onPaidChange"
 > & {
   readonly asHandle: boolean;
 }) {
@@ -305,7 +282,7 @@ function ColumnBody({
   if (orders.length === 0) {
     return (
       <p className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/10 px-3 text-center text-xs text-muted-foreground">
-        No orders
+        {cutCount > 0 ? "Nothing due yet" : "No orders"}
       </p>
     );
   }
@@ -327,6 +304,8 @@ function OrderColumn({
   orders,
   cutCount,
   ordersPage,
+  scope,
+  withNoReleaseDate,
   isLoading,
   currency,
   dateFormat,
@@ -339,28 +318,34 @@ function OrderColumn({
   return (
     <KanbanColumn value={columnId} className="snap-start">
       <Frame variant="ghost" spacing="sm" className="h-full min-h-0">
-        <FrameHeader className="flex flex-row items-center gap-2 px-0.5 pt-0">
-          <div className={cn("size-2 rounded-full", col.color)} />
-          <FrameTitle>{col.title}</FrameTitle>
-          <Badge variant="outline" size="sm" className="ml-auto tabular-nums">
-            {isLoading ? (
-              <Skeleton className="size-2" />
-            ) : (
-              <span className="animate-data-in">{orders.length + cutCount}</span>
-            )}
-          </Badge>
-        </FrameHeader>
-        {cutCount > 0 ? (
-          <div className="flex flex-wrap justify-between gap-x-3 px-0.5 pb-2 text-xs text-muted-foreground tabular-nums">
-            <span>{cutCount} more not shown</span>
-            <Link to="/orders" search={ordersPage} className="text-foreground hover:underline">
-              View {col.title} orders
-            </Link>
+        <FrameHeader className="flex flex-col gap-1 px-0.5 pt-0">
+          <div className="flex min-h-5 items-center gap-2">
+            <div className={cn("size-2 rounded-full", col.color)} />
+            <FrameTitle>{col.title}</FrameTitle>
+            {cutCount > 0 ? (
+              <>
+                <Link
+                  to="/orders"
+                  search={ordersPage}
+                  aria-label={`View all ${col.title} orders`}
+                  className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  View all
+                </Link>
+                <Badge variant="outline" size="sm" className="animate-data-in tabular-nums">
+                  {orders.length} of {orders.length + cutCount}
+                </Badge>
+              </>
+            ) : null}
           </div>
-        ) : null}
+          {scope === undefined ? null : (
+            <p className="min-h-4 text-xs text-muted-foreground sm:max-xl:min-h-8">{scope}</p>
+          )}
+        </FrameHeader>
         <KanbanColumnContent value={columnId} className="flex flex-1 flex-col gap-2 p-0.5">
           <ColumnBody
             orders={orders}
+            cutCount={cutCount}
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
@@ -369,6 +354,11 @@ function OrderColumn({
             onPaidChange={onPaidChange}
           />
         </KanbanColumnContent>
+        {withNoReleaseDate > 0 ? (
+          <p className="px-0.5 pt-2 text-center text-xs text-muted-foreground tabular-nums">
+            {withNoReleaseDate} {withNoReleaseDate === 1 ? "has" : "have"} no release date
+          </p>
+        ) : null}
       </Frame>
     </KanbanColumn>
   );
@@ -383,24 +373,24 @@ function HoldTracker({ onHoldChange }: { readonly onHoldChange: (held: boolean) 
 }
 
 export default function OrderKanban({
-  sort,
   orders,
   columnTotals,
   ordersPages,
+  scopes,
+  orderedWithNoReleaseDate = 0,
   isLoading,
   currency,
   dateFormat,
 }: OrdersKanbanProps) {
-  const confirmed = useShownOrder(orders, sort);
   const waiting = useInputsSinceOldestWaiting<CardWrite | object>(ORDER_EDITS);
   const board = React.useMemo(
     () =>
       viewOf(
         waiting
           .filter((input): input is CardWrite => "orderId" in input)
-          .reduce<Board>(withCardWrite, { sort, orders: [...confirmed], columnTotals }),
+          .reduce<Board>(withCardWrite, { orders: [...orders], columnTotals }),
       ),
-    [waiting, sort, confirmed, columnTotals],
+    [waiting, orders, columnTotals],
   );
   const [held, setHeld] = React.useState<BoardView | null>(null);
   const { columns, cutCounts } = held ?? board;
@@ -423,7 +413,7 @@ export default function OrderKanban({
       orderId: String(event.active.id),
       above: column.slice(0, overIndex).map(({ orderId }) => orderId),
     };
-    const beside = sort === "manual" ? besideOf(column, overIndex) : null;
+    const beside = besideOf(column, overIndex);
     if (activeContainer !== overContainer) {
       await statusWrite.run({ ...drop, status: overContainer, beside });
     } else if (beside && activeIndex !== overIndex) {
@@ -449,6 +439,8 @@ export default function OrderKanban({
             orders={columns[columnId]}
             cutCount={cutCounts[columnId]}
             ordersPage={ordersPages[columnId]}
+            scope={scopes?.[columnId]}
+            withNoReleaseDate={columnId === "Ordered" ? orderedWithNoReleaseDate : 0}
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}

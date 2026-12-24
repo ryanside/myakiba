@@ -5,8 +5,8 @@ A user reads their totals on the dashboard, upcoming releases on the calendar, s
 ## Sub-features
 
 - `dashboard-cards` shows total items, total spent, active orders and unpaid costs. Each card opens the page that shows the same number.
-- `dashboard-board` shows every active Order and the recently Owned ones as cards in `Ordered`, `Shipped` and `Owned` columns. A column with more than 75 says how many it leaves out and links to them. `orders.md` drives its Paid checkbox.
 - `calendar-releases` shows release dates of Items by month, the month's Order Total and Unpaid Costs, a Paid filter and Wishlist releases.
+- `dashboard-board` shows the Orders that need attention now as cards in `Ordered`, `Shipped` and `Owned` columns: overdue or releasing by the end of the month after next, every Shipped one, and those collected in the last 30 days. A column runs by date, and a dropped card keeps its place while the others follow their dates. A column that leaves Orders out says how many it shows and links to all of them. `orders.md` drives its Paid checkbox.
 - `expenses` shows spend by collection, orders and shipping, with a shops table.
 - `analytics` shows counts and spend by artist, character, origin, company and more.
 - `item-database` lists every Item in the user's Item Database.

@@ -33,6 +33,8 @@ export const MANUAL_ORDER = [
   `ALTER TABLE "collection" ADD COLUMN "manual_rank" integer`,
   `ALTER TABLE "collection" ADD COLUMN "order_rank" integer`,
   `ALTER TABLE "order" ADD COLUMN "manual_rank" integer`,
+  `ALTER TABLE "order" ADD COLUMN "board_place" numeric`,
+  `ALTER TABLE "order" ADD COLUMN "board_date_place" numeric`,
 ];
 
 /** Pushes the app schema as push-schema.ts does: no TTY, so any prompt fails. */
