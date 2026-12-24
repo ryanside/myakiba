@@ -28,6 +28,7 @@ import type { OrdersPageSearch, ReleaseMonth } from "@myakiba/contracts/orders/s
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { RELEASE_MONTH_LABELS } from "@/lib/release-month";
 import {
   Select,
   SelectContent,
@@ -44,11 +45,6 @@ const PAID_CHOICE_LABELS = {
   paid: "Paid",
   unpaid: "Unpaid",
 } satisfies Record<PaidChoice, string>;
-
-const RELEASE_MONTH_LABELS = {
-  this: "This month",
-  next: "Next month",
-} satisfies Record<ReleaseMonth, string>;
 
 const isReleaseMonth = (value: string | undefined): value is ReleaseMonth =>
   RELEASE_MONTHS.some((month) => month === value);

@@ -19,7 +19,7 @@ const catalog = {
   collection: { kind: "persisted", roots: ["collection"], collectionWrites: true },
   commandSearch: { kind: "persisted", roots: ["app-command"], collectionWrites: true },
   dashboard: { kind: "persisted", roots: ["dashboard"], collectionWrites: true },
-  entries: { kind: "persisted", roots: ["entries"], collectionWrites: false },
+  entries: { kind: "persisted", roots: ["entries", "entry-names"], collectionWrites: false },
   entryUses: { kind: "persisted", roots: ["entry-uses"], collectionWrites: true },
   expenses: { kind: "persisted", roots: ["expenses"], collectionWrites: true },
   item: { kind: "persisted", roots: ["item"], collectionWrites: true },

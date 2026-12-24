@@ -7,6 +7,7 @@ A user sees the Items they own in table, grid and gallery views with running tot
 - `collection-add` adds Items from the toolbar's `Add` link, which opens the Add page with the Collection preset.
 - `collection-views` switches between compact table, table, grid and gallery views.
 - `collection-search` filters the list from the search box.
+- `collection-filters` shows each active filter as a chip that removes it.
 - `collection-edit` edits a row's fields in the `Edit Item` sheet.
 - `collection-fill` writes one field to every selected row.
 - `collection-delete` deletes a row after confirmation.
@@ -27,6 +28,7 @@ Preconditions:
 - **Add an Item.** Follow **Preset destination** in `add.md`. Back on `/collection`, the row reads `Verify Figure Alpha`, `MFC #900001`, `Prepainted`, and `total items` shows `1`.
 - **Switch views.** Click `role=button[name='Grid view']`, then `Gallery view`, then `Table view`. Each view lists the same title, the clicked button has `aria-pressed="true"`, and `localStorage` key `collection:viewMode` holds `"grid"`, `"gallery"`, then `"table"`.
 - **Search.** Type `Plush` into `role=textbox[name='Search Collection']`, then `preview_wait_for` with `urlIncludes: "search=Plush"`. Only titles containing `Plush` remain, or `No data available`. Navigate back to `<url>/collection` to clear it.
+- **Filter chips.** `preview_navigate` to `<url>/collection?shop=["AmiAmi"]&paidMin=1000&paidMax=2000`. `role=group[name='Active filters']` holds `Shop: AmiAmi` and `Price: $10.00 – $20.00`. Click `role=button[name='Remove filter Shop: AmiAmi']`. The chip goes, the URL loses `shop`, and focus moves to the Price chip. Click `role=button[name='Reset Filters']`: the row is gone and the URL has no filters.
 - **Edit.** Click `role=button[name='Edit item'] >> nth=0`. The sheet `Edit Item` opens. Click `role=dialog >> role=button[name='8 stars']`, then `role=dialog >> role=button[name='Update']`. The toast reads `Collection updated`, the row's Score reads `8.0`, `$H logs <run>` has `PUT /api/collection/<id>`, and `$H psql <run> "select score from collection"` returns `8.0`.
 - **Select a row.** Click `role=main >> role=checkbox[name='Select row'] >> nth=0`. The page reads `1 of 1 row(s) selected`, and a toolbar shows `Assign Order`, `Fill`, `Add selected items to List`, `Delete` and `Clear selection`.
 - **Fill.** Click `role=toolbar >> role=button[name='Fill']`. The dialog `Fill all` lists `Price`, `Count`, `Condition`, `Shop`, four dates, `Shipping Method`, `Score`, `Tags` and `Notes`. Click `Shop`, type `Verify Shop` into `role=dialog[name='Fill all'] >> role=combobox[name='Shop']`, and click `role=button[name='Fill 1 selected']`. The toast reads `Filled Shop on 1 item`, the selection stays, `$H logs <run>` has `PUT /api/collection/fill`, and `$H psql <run> "select shop from collection"` returns `Verify Shop`.

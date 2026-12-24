@@ -1,6 +1,14 @@
 {
   "test": [
     {
+      "fix": "b08c43f89e5059961bc90c5bec7625a19b6d53b2",
+      "bug": "The Collection Filters dialog kept the names of picked Item Entries in component state, so after a reload or from an Analytics link it showed their raw ids.",
+      "test": "apps/web/src/components/collection-entry-filter.test.tsx",
+      "fixed": [
+        "after a reload the Filters dialog names the entries it filters by, never their ids"
+      ]
+    },
+    {
       "fix": "07989b0755ed16dc064ec455b8e64a567e562aff",
       "bug": "The Add page's status region put the failed-picks count and the waiting-Items text side by side with nothing between them, so a screen reader ran them together.",
       "test": "apps/web/src/components/add/add-flow.test.tsx",

@@ -10,18 +10,21 @@ export const TOOLBAR_SEARCH_CLASS =
 /**
  * The Collection and Orders toolbar. It keeps one row as long as it can: from 58rem its buttons
  * carry text, from 37.5rem they show icons only, and below that the query controls take the first
- * row and the view controls the second. The view toggle and Add always move together.
+ * row and the view controls the second. The view toggle and Add always move together. The chips
+ * take a row of their own below.
  */
 export function DataToolbar({
   query,
   columns,
   view,
   add,
+  chips,
 }: {
   readonly query: ReactNode;
   readonly columns: ReactNode;
   readonly view: ReactNode;
   readonly add: ReactNode;
+  readonly chips: ReactNode;
 }): React.JSX.Element {
   return (
     <div className="@container/toolbar flex w-full flex-wrap items-center gap-2">
@@ -35,6 +38,7 @@ export function DataToolbar({
         {view}
         {add}
       </div>
+      {chips}
     </div>
   );
 }
