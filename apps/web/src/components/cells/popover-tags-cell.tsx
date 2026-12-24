@@ -23,10 +23,16 @@ interface PopoverTagsCellProps {
   readonly children: ReactNode;
 }
 
-type Session = {
-  readonly count: number;
+type SentTags = {
   readonly opening: readonly string[];
   readonly tags: readonly string[];
+};
+
+type Session = {
+  readonly count: number;
+  readonly stage: "open" | "closed" | "closedAfterFailedSave";
+  readonly draft: SentTags & { readonly typed: string };
+  readonly newestSent: SentTags | null;
 };
 
 export function PopoverTagsCell({
@@ -35,47 +41,61 @@ export function PopoverTagsCell({
   placeholder,
   children,
 }: PopoverTagsCellProps): React.JSX.Element {
-  const [isOpen, setIsOpen] = useState(false);
-  const [session, setSession] = useState<Session>({ count: 0, opening: value, tags: value });
+  const [session, setSession] = useState<Session>({
+    count: 0,
+    stage: "closed",
+    draft: { opening: value, tags: value, typed: "" },
+    newestSent: null,
+  });
+  const liveSession = useRef(session);
+  const changeSession = (change: Partial<Session>) => {
+    liveSession.current = { ...liveSession.current, ...change };
+    setSession(liveSession.current);
+  };
+  const changeDraft = (change: Partial<Session["draft"]>) =>
+    changeSession({ draft: { ...liveSession.current.draft, ...change } });
   const [popup, setPopup] = useState<HTMLDivElement | null>(null);
-  const typed = useRef<string | null>(null);
-  const sent = useRef<readonly string[] | null>(null);
-  const failed = useRef<Pick<Session, "opening" | "tags"> | null>(null);
   const isBlank = value.length === 0;
 
   const open = () => {
-    typed.current = "";
-    const kept = failed.current;
-    const tags = kept && sameValue(kept.opening, value) ? kept.tags : value;
-    setSession(({ count }) => ({ count: count + 1, opening: value, tags }));
-    setIsOpen(true);
+    const { count, stage, newestSent } = liveSession.current;
+    const failed = stage === "closedAfterFailedSave" ? newestSent : null;
+    const tags = failed && sameValue(failed.opening, value) ? failed.tags : value;
+    changeSession({
+      count: count + 1,
+      stage: "open",
+      draft: { opening: value, tags, typed: "" },
+    });
   };
-  const close = () => {
-    typed.current = null;
-    failed.current = null;
-    setIsOpen(false);
+  const takeOpenDraft = () => {
+    const { stage, draft } = liveSession.current;
+    if (stage !== "open") return null;
+    changeSession({ stage: "closed" });
+    return draft;
   };
+  const rebaseReopenedDraft = (opening: readonly string[]) => changeDraft({ opening });
   const save = async () => {
-    if (typed.current === null) return;
-    const tags = withChip(session.tags, typed.current, SAVED_TAG_LIMITS.maxValues);
-    close();
-    if (sameValue(session.opening, tags)) return;
-    sent.current = tags;
+    const draft = takeOpenDraft();
+    if (draft === null) return;
+    const { opening } = draft;
+    const tags = withChip(draft.tags, draft.typed, SAVED_TAG_LIMITS.maxValues);
+    if (sameValue(opening, tags)) return;
+    const sent = { opening, tags };
+    changeSession({ newestSent: sent });
     const saved = await onSubmit([...tags]);
-    if (saved.isOk() || sent.current !== tags) return;
-    const { opening } = session;
-    failed.current = { opening, tags };
-    setSession((current) => ({ ...current, opening }));
+    if (saved.isOk() || liveSession.current.newestSent !== sent) return;
+    if (liveSession.current.stage === "open") rebaseReopenedDraft(opening);
+    else changeSession({ stage: "closedAfterFailedSave" });
   };
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", !isBlank && "py-1")}>
       {children}
       <Popover
-        open={isOpen}
+        open={session.stage === "open"}
         onOpenChange={(next, { reason }) => {
           if (next) open();
-          else if (reason === "escape-key") close();
+          else if (reason === "escape-key") takeOpenDraft();
           else return save();
         }}
       >
@@ -114,11 +134,9 @@ export function PopoverTagsCell({
               key={session.count}
               aria-label="Tags"
               limits={SAVED_TAG_LIMITS}
-              values={session.tags}
-              onValuesChange={(tags) => setSession((current) => ({ ...current, tags }))}
-              onTextChange={(text) => {
-                if (typed.current !== null) typed.current = text;
-              }}
+              values={session.draft.tags}
+              onValuesChange={(tags) => changeDraft({ tags })}
+              onTextChange={(typed) => changeDraft({ typed })}
               placeholder="Type a tag and press Enter"
             />
           </SuggestionsHost>
