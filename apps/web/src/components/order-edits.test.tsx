@@ -36,7 +36,6 @@ const PAGES = [
 const settle = () => act(() => Bun.sleep(10));
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-/** One Order that costs $60.00, $10.00 of it shipping. A read answers with what it holds when asked. */
 function fakeServer() {
   const saved: Order = {
     ...baseOrder,
@@ -83,7 +82,6 @@ function fakeServer() {
   return { saved, saves, reads };
 }
 
-/** One screen of the tab: the Order's page or the Orders table. */
 async function open(url: string, feeLabel: string) {
   const { container, goTo } = await renderAppRoute(url, PAGES, queryClient);
   const feeTrigger = () =>
@@ -100,7 +98,6 @@ async function open(url: string, feeLabel: string) {
     characterData: true,
     subtree: true,
   });
-  /** Opens the fee's editor. */
   const openFee = () => {
     const trigger = feeTrigger();
     if (!trigger) throw new Error(`${url} shows no ${feeLabel}`);
@@ -111,13 +108,11 @@ async function open(url: string, feeLabel: string) {
     container,
     goTo: (next: string) => act(async () => goTo(next)),
     fee: () => feeTrigger()?.textContent,
-    /** Each amount the page has shown, in order. */
     shown,
     loaded: async () => {
       await waitFor(() => expect(feeTrigger()).toBeTruthy());
       record();
     },
-    /** Saves a fee, which the closed cell must show at once, before the browser can paint. */
     setFee: (cents: number) => {
       const editor = openFee();
       fireEvent.change(editor, { target: { value: `${cents / 100}` } });
@@ -162,7 +157,6 @@ const CASES = (["whole", "filtered"] as const).flatMap((list) =>
     OUTCOMES.flatMap((first) =>
       ([...OUTCOMES, "is not made"] as const).flatMap((second) =>
         OUTCOMES.flatMap((refetch): Case[] =>
-          // A place whose first read and refetch both fail has no Order to show.
           OTHER_PLACES[other].late && refetch === "fails"
             ? []
             : [{ list, other, first, second, refetch }],
@@ -201,7 +195,6 @@ test.each(CASES)(
       }
     };
 
-    // Each amount the pages should show, in order.
     const chosen = [1000, 2000];
     table.setFee(2000);
     await settle();
@@ -239,7 +232,6 @@ test.each(CASES)(
     expect(saved.shippingFee).toBe(last);
     expectShown(last);
     const changes = chosen.filter((cents, index) => cents !== chosen[index - 1]).map(dollars);
-    // A place opened late starts partway through, but never goes back.
     for (const { shown } of places) expect(shown).toEqual(changes.slice(-shown.length));
   },
 );

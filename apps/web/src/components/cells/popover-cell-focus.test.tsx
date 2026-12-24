@@ -23,7 +23,6 @@ const releaseCell = (
   />
 );
 
-/** Renders a cell between two buttons, and counts the reads it makes. */
 function renderBetween(cell: ReactNode) {
   const reads: string[] = [];
   stubFetch((request) => {

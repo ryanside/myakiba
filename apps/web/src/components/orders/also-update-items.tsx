@@ -3,7 +3,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-/** Whether an Order edit cascades to its items. */
 export function AlsoUpdateItems({
   checked,
   onCheckedChange,

@@ -203,7 +203,6 @@ describe("Enter and Escape that belong to an input method", () => {
   test.each([
     ["Enter", { isComposing: true }],
     ["Escape", { isComposing: true }],
-    // Safari sends the confirming Enter after composing has ended.
     ["Enter", { keyCode: 229 }],
   ])("%s with %o leaves the text cell open and saves nothing", async (key, marker) => {
     const { writes, onSubmit } = recordedWrites<string>();
@@ -249,7 +248,6 @@ describe("an inline count cell", () => {
 
 type LiveCell = {
   readonly name: string;
-  /** The cell on the value it opens on, or on another that a save put there since. */
   readonly cell: (changed: boolean, onSubmit: (value: string | number) => Saving) => ReactElement;
   readonly trigger: string;
   readonly typed: string;

@@ -56,13 +56,11 @@ const ORDERS = "/orders";
 const ORDER = "/orders_/od-alpha";
 const ITEM = "/item_/1006";
 
-/** An item's fields, or an Order edit. */
 type Body = Partial<CollectionItem> & {
   readonly order?: Partial<Order>;
   readonly cascadeOptions?: readonly string[];
 };
 
-/** One Order that holds one item. A write waits for its answer, and is saved when that is 200. */
 function fakeServer() {
   const item: CollectionItem = collectionItem({
     id: "co-miku",

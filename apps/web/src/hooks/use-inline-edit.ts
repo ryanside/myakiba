@@ -18,12 +18,7 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   /** Runs only on a changed value. A string is the error to show instead of saving. */
   validate?: (value: Value) => true | string;
   disabled?: boolean;
-  /** What a blank cell shows, such as "Add shop". */
   placeholder?: string;
-  /**
-   * Opens the editor again on the last draft saved when its save failed, so long text is not lost.
-   * It stays open until it is typed in, saved with Enter or dropped with Escape.
-   */
   keepFailedDraft?: boolean;
 }
 
@@ -36,12 +31,16 @@ interface InlineEdit<Draft> {
   handleOpen: () => void;
   /** Saves `draft` at once, as a picked suggestion does. */
   commit: (draft: Draft) => Promise<void>;
-  /** Enter or leaving the editor saves what was typed since it opened. Escape closes it without saving. */
   editorHandlers: {
     onBlur: () => Promise<void>;
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => Promise<void>;
   };
 }
+
+type OpenEditor<Draft> =
+  | { readonly kind: "opened"; readonly on: Draft; readonly draft: Draft }
+  | { readonly kind: "failed"; readonly draft: Draft }
+  | { readonly kind: "retyped"; readonly draft: Draft };
 
 function editLabel(shownText: string, label: string): string {
   return `${shownText}, edit ${label}`;
@@ -59,22 +58,18 @@ function useInlineEdit<Value, Draft extends string | number>({
   placeholder = "Empty",
   keepFailedDraft = false,
 }: InlineEditOptions<Value, Draft>): InlineEdit<Draft> {
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const liveDraft = useRef<Draft | null>(null);
-  const changeDraft = (next: Draft | null) => {
-    liveDraft.current = next;
-    setDraft(next);
+  const [editor, setEditor] = useState<OpenEditor<Draft> | null>(null);
+  const liveEditor = useRef<OpenEditor<Draft> | null>(null);
+  const changeEditor = (next: OpenEditor<Draft> | null) => {
+    liveEditor.current = next;
+    setEditor(next);
   };
-  /** What the editor opened on, or null for a failed draft. The live value can change while it is open. */
-  const opening = useRef<Draft | null>(null);
-  /** The editor holds a failed draft nobody has typed in since, so leaving it saves nothing. */
-  const holdsFailedDraft = useRef(false);
   const submissions = useRef(0);
   const shownText = format(value);
 
   const save = async (current: Draft): Promise<void> => {
-    if (liveDraft.current === null) return;
-    changeDraft(null);
+    if (liveEditor.current === null) return;
+    changeEditor(null);
     const next = parse(current);
     if (next === null || Object.is(next, value)) return;
     const validation = validate?.(next) ?? true;
@@ -87,46 +82,44 @@ function useInlineEdit<Value, Draft extends string | number>({
     const saved = await onSubmit(next);
     if (keepFailedDraft && saved.isErr() && submission === submissions.current) {
       const failed = toDraft(next);
-      if (liveDraft.current === null) changeDraft(failed);
-      holdsFailedDraft.current = liveDraft.current === failed;
-      opening.current = null;
+      const draft = liveEditor.current?.draft ?? failed;
+      changeEditor({ kind: draft === failed ? "failed" : "retyped", draft });
     }
   };
 
   const saveTyped = async (): Promise<void> => {
-    const current = liveDraft.current;
+    const current = liveEditor.current;
     if (current === null) return;
-    if (opening.current !== null && Object.is(parse(current), parse(opening.current))) {
-      changeDraft(null);
+    if (current.kind === "opened" && Object.is(parse(current.draft), parse(current.on))) {
+      changeEditor(null);
       return;
     }
-    await save(current);
+    await save(current.draft);
   };
 
   return {
     shownText,
     triggerLabel: editLabel(shownText || placeholder, label),
-    draft,
-    setDraft: (typed) => {
-      holdsFailedDraft.current = false;
-      changeDraft(typed);
+    draft: editor?.draft ?? null,
+    setDraft: (draft) => {
+      const current = liveEditor.current;
+      changeEditor(current?.kind === "opened" ? { ...current, draft } : { kind: "retyped", draft });
     },
     handleOpen: () => {
-      holdsFailedDraft.current = false;
-      opening.current = toDraft(value);
-      changeDraft(opening.current);
+      const on = toDraft(value);
+      changeEditor({ kind: "opened", on, draft: on });
     },
     commit: (current) => runSubmit(() => save(current)),
     editorHandlers: {
       onBlur: async () => {
-        if (!disabled && !holdsFailedDraft.current) await runSubmit(saveTyped);
+        if (!disabled && liveEditor.current?.kind !== "failed") await runSubmit(saveTyped);
       },
       onKeyDown: async (event) => {
         if (isComposingKey(event)) return;
         if (event.key === "Enter") {
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
-          changeDraft(null);
+          changeEditor(null);
         }
       },
     },

@@ -28,9 +28,7 @@ interface SelectCellProps<Value extends string> {
   onSubmit: (value: Value) => Saving;
   disabled?: boolean;
   colorMap?: Readonly<Record<string, string>>;
-  /** As wide as its value, not its column. */
   fitContent?: boolean;
-  /** The option that means no value, and what the cell shows in its place. */
   blank?: { readonly value: Value; readonly placeholder: string };
 }
 
