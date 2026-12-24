@@ -239,7 +239,6 @@ type ToastExtras = {
   /** Shown in place of the type's icon, beside the title. */
   readonly media?: React.ReactNode;
   readonly secondaryAction?: { readonly label: string; readonly onClick: () => void };
-  /** A link in place of the action button. */
   readonly link?: React.ReactNode;
 };
 

@@ -9,7 +9,6 @@ interface KPICardProps {
   readonly subvalueTitle?: string;
   readonly subvalue?: string | number | undefined;
   readonly isLoading?: boolean;
-  /** The page that lists what the value counts. */
   readonly opens?: { readonly page: string; readonly link: ReactElement };
 }
 

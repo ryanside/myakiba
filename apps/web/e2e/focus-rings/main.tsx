@@ -229,7 +229,6 @@ function Page() {
       </div>
       <Grid dense={false} />
       <Grid dense={true} />
-      {/* Like a Dashboard tab: taller than the window, so focus scrolls its cards to the top edge. */}
       <div role="tabpanel" aria-label="Overview" tabIndex={0} className="min-h-[150vh]">
         <KPIGroup>
           <KPICard

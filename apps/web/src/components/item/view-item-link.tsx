@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { focusMain } from "@/components/add/commit-toast";
 import { buttonVariants } from "@/components/ui/button";
 
-/** A toast's link to an Item, hidden while that Item's page shows. */
 export function ViewItemLink({ externalId }: { readonly externalId: number }): ReactNode {
   const navigate = useNavigate();
   const isShown = useLocation({ select: ({ pathname }) => pathname === `/item/${externalId}` });
