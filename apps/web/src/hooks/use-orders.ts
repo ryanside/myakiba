@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
-import { NO_IDS, useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import {
   deleteOrderItemCommand,
@@ -36,7 +36,7 @@ export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
   const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
   const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
-  const everyOrderId = useEveryId(
+  const everyOrderId = useLatestCompleteIds(
     ORDER_IDS_KEY,
     list,
     hasActiveFiltersOrSorting({ ...filters, sort: undefined, order: undefined }),

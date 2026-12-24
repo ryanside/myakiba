@@ -2,7 +2,7 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { CollectionItemChange } from "@/queries/collection";
 import { patchCached } from "./row-edit";
-import { savedInputs, useWaitingInputs } from "./waiting-inputs";
+import { savedInputs, useInputsSinceOldestWaiting } from "./waiting-inputs";
 
 export const ITEM_EDITS = "item-edits";
 
@@ -16,7 +16,7 @@ export function withItemEdits<Item extends Row>(item: Item, edits: readonly Item
 }
 
 export function useWaitingItemEdits(): <Item extends Row>(confirmed: Item) => Item {
-  const edits = useWaitingInputs<ItemEdit>(ITEM_EDITS);
+  const edits = useInputsSinceOldestWaiting<ItemEdit>(ITEM_EDITS);
   return useCallback((confirmed) => withItemEdits(confirmed, edits), [edits]);
 }
 

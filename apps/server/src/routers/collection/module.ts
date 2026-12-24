@@ -94,7 +94,7 @@ const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where?
     .where(where)
     .$dynamic();
 
-const firstRowsLookedUp = (tx: ReadTx): typeof collectionItemRow => ({
+const rowLookedUpAfterSort = (tx: ReadTx): typeof collectionItemRow => ({
   id: collectionItemRow.id,
   head: sql<(typeof collectionItemRow)["head"]["_"]["type"]>`(
     SELECT found.head
@@ -148,7 +148,7 @@ export const Collection = {
         scope,
         { sort: input.sort, order: input.order, ...EVERY_MATCH },
         {
-          select: firstRowsLookedUp(scope.tx),
+          select: rowLookedUpAfterSort(scope.tx),
           first: HEAD,
           rows: (fields) => collectionItemRows(scope.tx, fields, filters),
           sortBy: {

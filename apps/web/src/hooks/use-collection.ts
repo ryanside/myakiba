@@ -11,7 +11,7 @@ import {
   updateCollectionItemCommand,
   COLLECTION_IDS_KEY,
 } from "@/data/resources/collection";
-import { NO_IDS, useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import { useFilters } from "@/hooks/use-filters";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
@@ -27,7 +27,7 @@ export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
   const list = useRead(collectionResource.ids, filters);
   const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
-  const everyItemId = useEveryId(
+  const everyItemId = useLatestCompleteIds(
     COLLECTION_IDS_KEY,
     list,
     hasActiveFiltersOrSorting({ ...filters, sort: undefined, order: undefined }),

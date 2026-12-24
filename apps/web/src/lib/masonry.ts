@@ -320,21 +320,25 @@ export class Masonry {
     const lowest = Math.max(...this.#tops);
     if (this.#first === 0) {
       const middle = Math.round((highest + lowest) / 2);
-      if (this.#window.top > Math.max(0, lowest)) {
-        if (middle !== 0 && (this.#start || this.#isScrolling)) this.#moveAll(-middle);
-        return;
-      }
-      if (highest === 0 && lowest === 0) return;
-      const isAboveShown = this.#window.top <= 0;
-      this.#move(
-        this.#tops.map((top) => -top),
-        isAboveShown ? 0 : -middle,
-      );
+      if (this.#window.top > Math.max(0, lowest)) this.#meetTopOutOfSight(middle);
+      else if (highest !== 0 || lowest !== 0) this.#meetTopInView(middle);
       return;
     }
     const room = (this.#first / this.#columns) * this.#step;
     if (highest >= room / 2) return;
     this.#moveAll(Math.round(room - highest));
+  }
+
+  #meetTopOutOfSight(middle: number): void {
+    if (middle !== 0 && (this.#start || this.#isScrolling)) this.#moveAll(-middle);
+  }
+
+  #meetTopInView(middle: number): void {
+    const isAboveShown = this.#window.top <= 0;
+    this.#move(
+      this.#tops.map((top) => -top),
+      isAboveShown ? 0 : -middle,
+    );
   }
 
   #moveAll(shift: number): void {

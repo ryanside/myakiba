@@ -37,7 +37,7 @@ import {
 } from "@/queries/orders";
 import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
@@ -46,7 +46,7 @@ import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
 import { layEdit, patchCached, patchUntilRead } from "../row-edit";
-import { useWaitingInputs, waitingInputs } from "../waiting-inputs";
+import { useInputsSinceOldestWaiting, inputsSinceOldestWaiting } from "../waiting-inputs";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
 export const ORDER_IDS_KEY = ["orders", "ids"] as const;
@@ -163,7 +163,7 @@ export const orders = {
 
 export const ORDER_ITEM_ROW_FAILED = "Couldn't load this item.";
 
-export const orderItemRowRead = (orderId: string) =>
+const orderItemRowRead = (orderId: string) =>
   rootedRead<"orders", string, OrderItem, ApiFailure>("orders", {
     key: (id) => itemRowKey(orderId, id),
     ...rowsById(
@@ -172,6 +172,9 @@ export const orderItemRowRead = (orderId: string) =>
       "Order item not found",
     ),
   });
+
+export const useOrderItemRowRead = (orderId: string) =>
+  useMemo(() => orderItemRowRead(orderId), [orderId]);
 
 type MergeDraftRead = { readonly dialogOpening: string; readonly orderIds: readonly string[] };
 type NewOrderDraftRead = {
@@ -204,11 +207,23 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) 
     ),
   );
 
+function editsCountedInTotal(
+  queryClient: QueryClient,
+  orderId: string,
+  before: ItemEdit | undefined,
+): readonly ItemEdit[] {
+  const edits = inputsSinceOldestWaiting<ItemEdit & { readonly orderId?: string }>(
+    queryClient,
+    ITEM_EDITS,
+  );
+  return edits.slice(0, before && edits.indexOf(before)).filter((edit) => edit.orderId === orderId);
+}
+
 function countedPrice(
   queryClient: QueryClient,
   orderId: string,
   id: string,
-  until?: ItemEdit,
+  before?: ItemEdit,
 ): number | undefined {
   const isListed = queryClient
     .getQueriesData<{ readonly ids: readonly string[] }>({ queryKey: itemIdsKey(orderId) })
@@ -227,11 +242,8 @@ function countedPrice(
       item ? [{ item, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }] : [],
     )
     .toSorted((a, b) => b.readAt - a.readAt);
-  const waiting = waitingInputs<ItemEdit & { readonly orderId?: string }>(queryClient, ITEM_EDITS);
-  const counted = waiting
-    .slice(0, until && waiting.indexOf(until))
-    .filter((edit) => edit.orderId === orderId);
-  return read[0] && withItemEdits(read[0].item, counted).price;
+  const edits = editsCountedInTotal(queryClient, orderId, before);
+  return read[0] && withItemEdits(read[0].item, edits).price;
 }
 
 const adding =
@@ -262,7 +274,7 @@ function shownChange(input: WaitingInput): OrderChange | null {
 }
 
 export function useWaitingEdits(): (confirmed: Order) => Order {
-  const inputs = useWaitingInputs<WaitingInput>(ORDER_EDITS);
+  const inputs = useInputsSinceOldestWaiting<WaitingInput>(ORDER_EDITS);
   return useCallback(
     (confirmed) =>
       inputs.reduce<Order>((order, input) => {

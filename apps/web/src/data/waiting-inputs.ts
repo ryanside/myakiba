@@ -23,7 +23,10 @@ function writesFrom(
 const inputsOf = <Input>(writes: readonly Mutation[]): readonly Input[] =>
   writes.map(({ state }) => state.variables as Input);
 
-export function waitingInputs<Input>(queryClient: QueryClient, writes: string): readonly Input[] {
+export function inputsSinceOldestWaiting<Input>(
+  queryClient: QueryClient,
+  writes: string,
+): readonly Input[] {
   return inputsOf(writesFrom(queryClient, writes, isWaiting));
 }
 
@@ -39,10 +42,10 @@ export function savedInputs<Input>(
 }
 
 /**
- * `waitingInputs` for a screen. It reads the writes themselves: `useMutationState` reports a write
- * a moment late, and the screen would show the old value in between.
+ * `inputsSinceOldestWaiting` for a screen. It reads the writes themselves: `useMutationState`
+ * reports a write a moment late, and the screen would show the old value in between.
  */
-export function useWaitingInputs<Input>(writes: string): readonly Input[] {
+export function useInputsSinceOldestWaiting<Input>(writes: string): readonly Input[] {
   const queryClient = useQueryClient();
   const waiting = useRef<readonly Input[]>([]);
   return useSyncExternalStore(
@@ -50,7 +53,7 @@ export function useWaitingInputs<Input>(writes: string): readonly Input[] {
     () => {
       waiting.current = replaceEqualDeep(
         waiting.current,
-        waitingInputs<Input>(queryClient, writes),
+        inputsSinceOldestWaiting<Input>(queryClient, writes),
       );
       return waiting.current;
     },

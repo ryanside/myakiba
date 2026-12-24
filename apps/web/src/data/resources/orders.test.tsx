@@ -197,13 +197,11 @@ const { useRow } = await import("@/data/ordered-list");
 const { useWaitingItemEdits } = await import("@/data/item-edits");
 const {
   orderItemIdsInput,
-  orderItemRowRead,
   orderItemsInput,
   orders: orderReads,
+  useOrderItemRowRead,
   useWaitingEdits,
 } = await import("@/data/resources/orders");
-
-const ALPHA_ITEM_READ = orderItemRowRead(ALPHA.orderId);
 
 const toastAdd = spyOn(toast, "add");
 const toastClose = spyOn(toast, "close");
@@ -228,7 +226,7 @@ type Actions = ReturnType<typeof useOrdersMutations>;
 type ItemsShownIn = "row" | "page";
 
 function AlphaItem({ id, isLast }: { readonly id: string; readonly isLast: boolean }) {
-  const { row: item } = useRow(ALPHA_ITEM_READ, id, useWaitingItemEdits());
+  const { row: item } = useRow(useOrderItemRowRead(ALPHA.orderId), id, useWaitingItemEdits());
   return `${item?.itemTitle} ${item?.price}${isLast ? "" : ", "}`;
 }
 

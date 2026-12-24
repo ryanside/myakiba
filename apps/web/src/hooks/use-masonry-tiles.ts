@@ -156,9 +156,9 @@ export function useMasonryTiles({
 
     const before = measuredElements.current;
     const mounted = new Map(
-      tiles.flatMap(({ id }, at) => {
-        const element = grid.children[at];
-        return element instanceof HTMLElement ? [[id, element] as const] : [];
+      [...grid.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((element) => {
+        const id = element.dataset["tile"];
+        return id === undefined ? [] : [[id, element] as const];
       }),
     );
     measuredElements.current = mounted;

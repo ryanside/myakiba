@@ -90,7 +90,7 @@ export const rowsById = <Row>(
 
 const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
 
-export function useEveryId(
+export function useLatestCompleteIds(
   queryKey: QueryKey,
   {
     data,

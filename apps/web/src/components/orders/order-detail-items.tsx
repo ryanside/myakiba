@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { SortingState } from "@tanstack/react-table";
 import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
@@ -8,14 +8,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shownMessageOf } from "@/data/api";
 import { useRead } from "@/data/client";
-import { NO_IDS, useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import { useWaitingItemEdits } from "@/data/item-edits";
 import {
   itemIdsKey,
   ORDER_ITEM_ROW_FAILED,
   orderItemIdsInput,
-  orderItemRowRead,
   orders,
+  useOrderItemRowRead,
 } from "@/data/resources/orders";
 import { useKeptView } from "@/hooks/use-kept-view";
 import { withoutOrderItems } from "@/hooks/use-selection";
@@ -53,7 +53,7 @@ export function OrderDetailItems({
 
   const list = useRead(orders.itemIds, orderItemIdsInput(orderId, sorting[0]));
   const { data, isPending, isLoadingError, error } = list;
-  const everyItemId = useEveryId(itemIdsKey(orderId), list, false);
+  const everyItemId = useLatestCompleteIds(itemIdsKey(orderId), list, false);
   useEffect(() => {
     if (!everyItemId) return;
     const left = new Set(everyItemId);
@@ -71,7 +71,7 @@ export function OrderDetailItems({
     state: { sorting },
     onSortingChange: setSorting,
   });
-  const read = useMemo(() => orderItemRowRead(orderId), [orderId]);
+  const read = useOrderItemRowRead(orderId);
   const withWaitingEdits = useWaitingItemEdits();
 
   return (
