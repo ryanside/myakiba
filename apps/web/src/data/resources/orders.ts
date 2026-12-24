@@ -11,6 +11,7 @@ import type {
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { releaseMonthRange } from "@/lib/release-month";
@@ -32,7 +33,7 @@ import {
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
-import type { OrderChange, OrdersListInput } from "@/queries/orders";
+import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
@@ -150,11 +151,18 @@ const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS
 
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
 
-type WaitingInput = {
-  readonly values?: OrderChange;
-  readonly orderId?: string;
-  readonly paid?: boolean;
-};
+type WaitingInput =
+  | { readonly values: OrderChange }
+  | { readonly orderId: string; readonly paid: boolean }
+  | { readonly orderId: string; readonly status: OrderStatus }
+  | { readonly orderId: string; readonly change: OrderDateChange }
+  | { readonly orderIds: readonly string[]; readonly fill: OrderFill };
+
+function shownChange(input: WaitingInput): OrderChange | null {
+  if ("values" in input) return input.values;
+  if ("paid" in input) return { orderId: input.orderId, paid: input.paid };
+  return null;
+}
 
 export function useWaitingEdits(): (confirmed: Order) => Order {
   const queue = useQueryClient().getMutationCache();
@@ -172,8 +180,8 @@ export function useWaitingEdits(): (confirmed: Order) => Order {
   );
   return useCallback(
     (confirmed) =>
-      inputs.reduce((order, { values, orderId = "", paid }) => {
-        const change = paid === undefined ? values : { orderId, paid };
+      inputs.reduce<Order>((order, input) => {
+        const change = shownChange(input);
         return change?.orderId === order.orderId ? withChange(order, change) : order;
       }, confirmed),
     [inputs],
