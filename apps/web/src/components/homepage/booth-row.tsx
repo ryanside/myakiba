@@ -19,13 +19,14 @@ function watch(row: HTMLElement, onChange: (inView: ReadonlySet<Element>) => voi
   return () => observer.disconnect();
 }
 
-/** Three cubes across. Where they do not fit they sit in one row that swipes: the next cube shows at
-    the edge, only the cubes in full view have their words, and the dots below say how many there are. */
+/** Two or three cubes across. Where they do not fit they sit in one row that swipes: the next cube
+    shows at the edge, only the cubes in full view have their words, and the dots below say how many there are. */
 export function BoothRow({
   items,
 }: {
-  readonly items: readonly [BoothItem, BoothItem, BoothItem];
+  readonly items: readonly [BoothItem, BoothItem] | readonly [BoothItem, BoothItem, BoothItem];
 }) {
+  const pair = items.length === 2;
   const rowRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<readonly boolean[]>([true]);
 
@@ -46,19 +47,25 @@ export function BoothRow({
     <>
       <div
         ref={rowRef}
-        className="home-swipe flex snap-x snap-mandatory gap-3 overflow-x-auto xl:grid xl:grid-cols-3 xl:gap-5"
+        className={cn(
+          "home-swipe flex snap-x snap-mandatory gap-3 overflow-x-auto",
+          pair ? "md:grid md:grid-cols-2 md:gap-5" : "xl:grid xl:grid-cols-3 xl:gap-5",
+        )}
       >
         {items.map((item, index) => (
           <BoothFigure
             key={item.title}
             item={item}
             inView={shown[index] === true}
-            className="w-[18.5rem] shrink-0 snap-start xl:w-auto xl:min-w-0"
-            boothClassName="aspect-[358/360]"
+            className={cn(
+              "w-[18.5rem] shrink-0 snap-start",
+              pair ? "md:w-auto md:min-w-0" : "xl:w-auto xl:min-w-0",
+            )}
+            boothClassName={cn("aspect-[358/360]", pair && "md:aspect-[480/450]")}
           />
         ))}
       </div>
-      <div className="mt-3 -ml-2 flex xl:hidden">
+      <div className={cn("mt-3 -ml-2 flex", pair ? "md:hidden" : "xl:hidden")}>
         {items.map(({ title }, index) => (
           <button
             key={title}

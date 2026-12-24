@@ -243,12 +243,10 @@ function Expand() {
 
 function OrderRow({
   row,
-  quiet,
-  width,
+  quiet = false,
 }: {
   readonly row: (typeof ROWS)[number];
-  readonly quiet: boolean;
-  readonly width: number;
+  readonly quiet?: boolean;
 }) {
   return (
     <div className={`${cls("row")} ${cls("other")}`}>
@@ -257,7 +255,7 @@ function OrderRow({
         <span className={cls("order")}>
           <Thumbs images={row.images} />
           {quiet ? (
-            <Bar w={width} h={7} tone={2} />
+            <Bar w={92} h={7} tone={2} />
           ) : (
             <span className={cls("order-title")}>{row.title}</span>
           )}
@@ -267,13 +265,13 @@ function OrderRow({
         {quiet ? <Bar w={8} h={7} tone={2} /> : row.items}
       </span>
       <span className={`${cls("cell")} ${cls("num")}`}>
-        {quiet ? <Bar w={width * 0.55} h={7} tone={2} /> : money(row.total)}
+        {quiet ? <Bar w={51} h={7} tone={2} /> : money(row.total)}
       </span>
       <span className={`${cls("cell")} ${cls("col-status")}`}>
         {quiet ? (
           <span className={cls("status")}>
             <span className={cls("dot")} data-status={row.status} />
-            <Bar w={width * 0.5} h={7} tone={2} />
+            <Bar w={46} h={7} tone={2} />
           </span>
         ) : (
           <StatusValue status={row.status} />
@@ -402,14 +400,12 @@ function SpendCard({ s }: { readonly s: S }) {
   );
 }
 
-const QUIET_WIDTHS = [96, 72, 84] as const;
-
 export function CustomsFeesDemo({ theme }: DemoProps) {
   return (
     <Stage<S>
       width={960}
       height={440}
-      compact={{ below: 560, width: 358, height: 400 }}
+      compact={{ below: 760, width: 358, height: 400 }}
       initial={initial}
       poster={poster}
       script={script}
@@ -462,13 +458,8 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                     <span className={`${cls("cell")} ${cls("col-status")}`}>Status</span>
                     <span className={`${cls("cell")} ${cls("col-paid")}`}>Paid</span>
                   </div>
-                  {ROWS.map((row, i) => (
-                    <OrderRow
-                      key={row.title}
-                      row={row}
-                      quiet={compact}
-                      width={QUIET_WIDTHS[i] ?? 80}
-                    />
+                  {ROWS.map((row) => (
+                    <OrderRow key={row.title} row={row} />
                   ))}
                   <div className={`${cls("row")} ${cls("subject")}`}>
                     <Expand />
@@ -498,7 +489,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                   </div>
                   {compact
                     ? null
-                    : BELOW.map((row) => <OrderRow key={row.title} row={row} quiet width={92} />)}
+                    : BELOW.map((row) => <OrderRow key={row.title} row={row} quiet />)}
                 </div>
               </div>
             </Window>

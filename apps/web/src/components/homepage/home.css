@@ -251,37 +251,44 @@
   mask-image: none !important;
 }
 
-/* One demo seen close: its words stand in the tile, and the window beside them keeps the compact layout,
-   which a stage under 560px wide draws. */
+/* The two smaller tiles of the Collection hold their words too, one beside its window, one above it. */
 @media (width >= 1280px) {
-  .home-closeup {
+  .home-tile {
     position: relative;
-
-    & [data-ss-fill] {
-      width: 34.5rem;
-      margin-left: auto;
-    }
 
     & figcaption {
       position: absolute;
-      inset: 2.25rem auto auto 2.25rem;
-      width: calc(100% - 41rem);
+      inset: 2rem auto auto 2rem;
       margin: 0;
       padding: 0;
       color: oklch(0.16 0 0);
     }
 
     & h3 {
-      max-width: 12ch;
-      font-size: 2.5rem;
-      line-height: 1.1;
-      letter-spacing: -0.028em;
+      font-size: 1.625rem;
+      line-height: 1.15;
+      letter-spacing: -0.024em;
     }
 
     & p {
-      margin-top: 1rem;
+      margin-top: 0.75rem;
       color: inherit;
     }
+  }
+
+  .home-tile-beside {
+    & [data-ss-fill] {
+      width: calc(100% - 12rem);
+      margin: 0.75rem 0 0 auto;
+    }
+
+    & figcaption {
+      width: 9.75rem;
+    }
+  }
+
+  .home-tile-above [data-ss-fill] {
+    margin-top: 4rem;
   }
 }
 
@@ -376,34 +383,6 @@
     & [class*="minmax(0,1.25fr)"] {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
-}
-
-/* Only the dashboard shows the app's sidebar. The other screens start at their page, and the app lays
-   itself out in a narrower window than the dashboard's, so its text is large enough to read and
-   nothing is cut off at the right. A screen draws at a 1440th of its box's width per pixel. */
-.home-window-page {
-  --sidebar: 224;
-  --page: 1056;
-  /* The window stops under its table's fifth row. */
-  --tall: 597;
-
-  box-sizing: content-box;
-  container-type: inline-size;
-  aspect-ratio: 1056 / var(--tall);
-  width: calc(100% - 14px);
-  max-height: calc(var(--tall) * 1px);
-
-  & > * {
-    width: min(1440px, 100cqw * 1440 / var(--page));
-    height: 100%;
-    margin-left: max(var(--sidebar) * -1px, -100cqw * var(--sidebar) / var(--page));
-    aspect-ratio: auto !important;
-  }
-
-  & > [role="img"] > div {
-    width: max((var(--sidebar) + var(--page)) * 1px, var(--sidebar) * 1px + 100cqw) !important;
-    height: 714px !important;
   }
 }
 

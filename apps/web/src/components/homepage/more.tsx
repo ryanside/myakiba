@@ -3,26 +3,26 @@ import { Section } from "@/components/homepage/kit";
 
 export function More() {
   return (
-    <Section id="more" title="Also in myakiba." line="A wishlist, private lists and ⌘K search.">
+    <Section id="more" title="Also in myakiba.">
       <BoothRow
         items={[
           {
             cube: "Wishlist",
             demo: "wishlist",
-            title: "A wishlist you arrange yourself",
-            caption: "Drag items into place, or filter by Upcoming and Released.",
+            title: "Wishlist",
+            caption: "See release dates and list prices for the items you want.",
           },
           {
             cube: "Lists",
             demo: "lists",
-            title: "Lists for more than items",
-            caption: "Add items, orders and what you own to several lists, and reorder by hand.",
+            title: "Lists",
+            caption: "Organize items and orders into lists.",
           },
           {
             cube: "Search",
             demo: "search",
-            title: "Search with ⌘K",
-            caption: "Jump to any page, order or item you own.",
+            title: "Search",
+            caption: "Jump to a page, list, order or item from anywhere in the app.",
           },
         ]}
       />

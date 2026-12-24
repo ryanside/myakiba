@@ -1,45 +1,88 @@
-.mk-expenses-presets .ss-stage {
-  overflow: hidden;
-  background: transparent;
-}
+/* The Expenses page in its window: its blocks in the page's own order, the
+   page scrolling under the window's bar. */
+.mk-expenses-presets {
+  --mk-cost-1: var(--chart-1);
 
-.mk-expenses-presets .mk-expenses-presets-win {
-  position: absolute;
-  top: 40px;
-  left: 40px;
-  width: 880px;
-  box-shadow: var(--ss-shadow-hero);
-}
+  & .ss-stage {
+    overflow: hidden;
+    background: transparent;
+  }
 
-.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-win {
-  top: 32px;
-  left: 24px;
-  width: 310px;
-}
+  & .mk-expenses-presets-win {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    width: 912px;
+    height: 640px;
+    box-shadow: var(--ss-shadow-hero);
+  }
 
-.mk-expenses-presets .mk-expenses-presets-body {
-  min-height: 480px;
-  padding: 20px 28px;
-  font-family: var(--font-sans);
-}
+  & .mk-expenses-presets-view {
+    height: 100%;
+    overflow: hidden;
+    background: var(--background);
+  }
 
-.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-body {
-  min-height: 420px;
-  padding: 18px;
-}
+  & .mk-expenses-presets-body {
+    gap: 16px;
+    padding: 18px 28px;
+    font-family: var(--font-sans);
+    transition: transform 0.9s cubic-bezier(0.45, 0, 0.1, 1);
+  }
 
-.mk-expenses-presets .mk-expenses-presets-chart {
-  height: 200px;
-}
+  & .mk-expenses-presets-body > :nth-child(2) {
+    margin-top: 0;
+  }
 
-.mk-expenses-presets .ss-stage[data-layout="compact"] .mk-expenses-presets-chart {
-  height: 180px;
-}
+  & .mk-expenses-presets-chart {
+    height: 204px;
+  }
 
-.mk-expenses-presets [data-bar] {
-  transform-origin: bottom;
-  animation: mk-expenses-presets-grow 500ms cubic-bezier(0, 0.7, 0.5, 1) backwards;
-  animation-delay: calc(var(--i) * 50ms);
+  & .mk-expenses-presets-tip {
+    position: absolute;
+    z-index: 20;
+    display: grid;
+    gap: 6px;
+    min-width: 96px;
+    padding: 6px 10px;
+    border: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
+    border-radius: 10px;
+    background: var(--popover);
+    box-shadow: 0 10px 20px -6px rgb(0 0 0 / 0.35);
+    color: var(--popover-foreground);
+    font-size: 12px;
+    line-height: 16px;
+    opacity: 0;
+    translate: calc(-100% - 14px) 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+
+  & .mk-expenses-presets-tip[data-show] {
+    opacity: 1;
+  }
+
+  & .ss-stage[data-layout="compact"] {
+    & .mk-expenses-presets-win {
+      width: 380px;
+      height: 440px;
+    }
+
+    & .mk-expenses-presets-body {
+      width: 334px;
+      padding: 18px;
+    }
+
+    & .mk-expenses-presets-chart {
+      height: 190px;
+    }
+  }
+
+  & [data-bar] {
+    transform-origin: bottom;
+    animation: mk-expenses-presets-grow 500ms cubic-bezier(0, 0.7, 0.5, 1) backwards;
+    animation-delay: calc(var(--i) * 50ms);
+  }
 }
 
 @keyframes mk-expenses-presets-grow {

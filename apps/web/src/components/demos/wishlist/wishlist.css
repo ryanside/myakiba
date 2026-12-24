@@ -1,0 +1,24 @@
+/* A gutter in from the top and left, off the right and the foot. */
+.mk-wishlist {
+  & .ss-stage {
+    overflow: hidden;
+    background: transparent;
+  }
+
+  & .mk-wishlist-panel {
+    position: absolute;
+    top: 26px;
+    left: 28px;
+    width: 440px;
+    height: 480px;
+    overflow: hidden;
+    background: var(--ss-surface);
+    box-shadow: var(--ss-shadow-hero);
+  }
+
+  & .mk-wishlist-page {
+    width: 388px;
+    padding: 12px 24px 0;
+    font-family: var(--font-sans);
+  }
+}

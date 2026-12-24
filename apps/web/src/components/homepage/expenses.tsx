@@ -6,7 +6,7 @@ export function Expenses() {
     <Section
       id="expenses"
       title="What you’ve spent, and what’s still unpaid."
-      line="Break down spend by month, shop, category and shipping method. Unpaid orders keep their own total."
+      line="Break down spend by month, shop, category and shipping method."
     >
       <Booth cube="Expenses">
         <DemoStage demo="expenses" className="home-crop" />

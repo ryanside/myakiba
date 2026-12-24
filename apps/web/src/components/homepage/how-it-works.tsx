@@ -64,7 +64,7 @@ export function HowItWorks() {
     <Section
       id="how-it-works"
       title="How it works."
-      line="Item details come from MyFigureCollection (MFC), so you never type them in."
+      line="Item details come from MyFigureCollection (MFC)."
     >
       <Booth cube="How it works" className="md:px-6 md:pt-6 md:pb-8">
         <DemoStage demo="pick" className="home-pick" />

@@ -47,19 +47,25 @@ export const CATEGORIES: readonly CategoryRow[] = [
 /** The rows the legend shows above the window's bottom edge; the rest are scrolled out of view. */
 const LEGEND_ROWS = CATEGORIES.slice(0, 8);
 
-const COLUMNS = [
-  { label: "", size: 40, numeric: false },
-  { label: "#", size: 40, numeric: false },
+type Column = { readonly label: string; readonly size: number; readonly numeric: boolean };
+
+const COLUMNS: readonly Column[] = [
   { label: "Shop", size: 150, numeric: false },
   { label: "Spend", size: 96, numeric: true },
   { label: "Share", size: 72, numeric: true },
   { label: "Items", size: 64, numeric: true },
   { label: "Average Item Cost", size: 120, numeric: true },
-] as const;
+];
 
-const TOTAL_SIZE = COLUMNS.reduce((sum, column) => sum + column.size, 0);
-
-function ShopsPanel() {
+/** The shops of one tab: the page's search, then a row to open for each shop. */
+export function ShopsTable({
+  columns,
+  rows,
+}: {
+  readonly columns: readonly Column[];
+  readonly rows: readonly (readonly [shop: string, ...values: string[]])[];
+}) {
+  const template = `40px 40px ${columns.map(({ size }) => `minmax(${size}px, ${size}fr)`).join(" ")}`;
   return (
     <Panel
       title="Shops"
@@ -76,48 +82,59 @@ function ShopsPanel() {
         </div>
       }
     >
-      <div className="overflow-hidden">
-        <table className="w-full min-w-150 table-fixed border-collapse text-xs">
-          <thead>
-            <tr>
-              {COLUMNS.map((column) => (
-                <th
-                  key={column.label}
-                  className={cn(
-                    "border-b border-border/70 p-1.5 text-left font-medium text-muted-foreground",
-                    column.numeric && "text-right",
-                  )}
-                  style={{ width: `${(column.size / TOTAL_SIZE) * 100}%` }}
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {SHOPS.map((row, index) => (
-              <tr key={row.shop} className={DATA_LAYER}>
-                <td className="p-1.5">
-                  <span className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
-                    <HugeiconsIcon icon={ExpandIcon} className="text-muted-foreground" />
-                  </span>
-                </td>
-                <td className="p-1.5 text-muted-foreground">{index + 1}</td>
-                <td className="p-1.5">{row.shop}</td>
-                <td className="p-1.5 text-right tabular-nums">{usd(row.spend)}</td>
-                <td className="p-1.5 text-right tabular-nums">{`${row.share.toFixed(1)}%`}</td>
-                <td className="p-1.5 text-right tabular-nums">{row.items}</td>
-                <td className="p-1.5 text-right tabular-nums">{usd(row.average)}</td>
-              </tr>
+      <div className="overflow-hidden text-xs tabular-nums">
+        <div
+          className="grid border-b border-border/70 font-medium text-muted-foreground"
+          style={{ gridTemplateColumns: template }}
+        >
+          <div />
+          <div className="p-1.5">#</div>
+          {columns.map(({ label, numeric }) => (
+            <div key={label} className={cn("p-1.5 whitespace-nowrap", numeric && "text-right")}>
+              {label}
+            </div>
+          ))}
+        </div>
+        {rows.map((row, index) => (
+          <div
+            key={row[0]}
+            className={cn("grid items-center", DATA_LAYER)}
+            style={{ gridTemplateColumns: template }}
+          >
+            <div className="p-1.5">
+              <span className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+                <HugeiconsIcon icon={ExpandIcon} className="text-muted-foreground" />
+              </span>
+            </div>
+            <div className="p-1.5 text-muted-foreground">{index + 1}</div>
+            {columns.map(({ label, numeric }, i) => (
+              <div key={label} className={cn("truncate p-1.5", numeric && "text-right")}>
+                {row[i]}
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+        ))}
       </div>
     </Panel>
   );
 }
 
-function CategoryPanel() {
+export function ShopsPanel() {
+  return (
+    <ShopsTable
+      columns={COLUMNS}
+      rows={SHOPS.map((row) => [
+        row.shop,
+        usd(row.spend),
+        `${row.share.toFixed(1)}%`,
+        String(row.items),
+        usd(row.average),
+      ])}
+    />
+  );
+}
+
+export function CategoryPanel() {
   return (
     <Panel title="Spend by category" className="min-h-80" panelClassName="flex flex-col gap-3">
       <div className="flex flex-1 flex-col gap-3">
@@ -154,17 +171,5 @@ function CategoryPanel() {
         </div>
       </div>
     </Panel>
-  );
-}
-
-/** The shop table and the category breakdown under the KPI strip. */
-export function ShopsAndCategories() {
-  return (
-    <div className="grid grid-cols-3 items-start gap-x-10 gap-y-6">
-      <div className="col-span-2 min-w-0">
-        <ShopsPanel />
-      </div>
-      <CategoryPanel />
-    </div>
   );
 }

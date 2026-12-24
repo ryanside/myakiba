@@ -27,6 +27,7 @@ const OTHER_ORDERS = [
     title: "Winter scale figures",
     shop: "Lantern Figures",
     items: 2,
+    fee: "$24.00",
     total: "$318.00",
     status: "Ordered",
     paid: false,
@@ -36,6 +37,7 @@ const OTHER_ORDERS = [
     title: "Art book bundle",
     shop: "Tsuki Books",
     items: 2,
+    fee: "$8.50",
     total: "$72.40",
     status: "Owned",
     paid: true,
@@ -47,7 +49,8 @@ const OPEN_ORDER = {
   title: "Spring preorders",
   shop: "Kumo Hobby",
   items: 3,
-  total: "$486.20",
+  fee: "$38.50",
+  total: "$524.70",
   images: ITEMS.map((item) => item.image),
 };
 
@@ -211,6 +214,9 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                   <span className={`${cls("cell")} ${cls("head-order")}`}>Order</span>
                   <span className={`${cls("cell")} ${cls("col-shop")}`}>Shop</span>
                   <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>Items</span>
+                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                    Shipping Fee
+                  </span>
                   <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>Total</span>
                   <span className={cls("cell")}>Status</span>
                   <span className={`${cls("cell")} ${cls("col-paid")} ${cls("head-over-actions")}`}>
@@ -229,6 +235,9 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                   <span className={`${cls("cell")} ${cls("col-shop")}`}>{OPEN_ORDER.shop}</span>
                   <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
                     {OPEN_ORDER.items}
+                  </span>
+                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                    {OPEN_ORDER.fee}
                   </span>
                   <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>
                     {OPEN_ORDER.total}
@@ -297,6 +306,9 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                     <span className={`${cls("cell")} ${cls("col-shop")}`}>{order.shop}</span>
                     <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
                       {order.items}
+                    </span>
+                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                      {order.fee}
                     </span>
                     <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>
                       {order.total}

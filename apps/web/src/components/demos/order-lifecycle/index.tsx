@@ -50,14 +50,24 @@ const DATE_FILL_ORDER: readonly DateField[] = ["order", "payment", "shipping", "
 
 const statusOf = (step: number): Status => STATUSES.at(step - 1) ?? "Ordered";
 
-const ORDER = { title: "Hoshino Aria 1/7 Scale", shop: "Kumo Hobby", image: "/example-item6.webp" };
-const ITEM_CENTS = 18_900;
-const SHIPPING_CENTS = 1450;
-const ORDER_CENTS = ITEM_CENTS + SHIPPING_CENTS;
+const ORDER = { title: "Summer figures", shop: "Lantern Figures" };
+const ITEMS = [
+  { title: "Akari Labcoat 1/7", image: "/example-item5.webp", cents: 24_900 },
+  { title: "Hoshino Aria 1/7", image: "/example-item6.webp", cents: 18_900 },
+  { title: "Kaze Fairy 1/7", image: "/example-item7.webp", cents: 14_280 },
+] as const;
+const COSTS = [
+  { label: "Items", cents: ITEMS.reduce((sum, item) => sum + item.cents, 0) },
+  { label: "Shipping", cents: 3850 },
+  { label: "Taxes", cents: 2966 },
+  { label: "Duties", cents: 1840 },
+  { label: "Tariffs", cents: 3200 },
+] as const;
+const ORDER_CENTS = COSTS.reduce((sum, cost) => sum + cost.cents, 0);
 
 // The dashboard before this order moves. Unpaid Costs counts this order's
-// $203.50 among three unpaid orders.
-const BEFORE = { items: 96, spent: 621_480, active: 9, unpaid: 3, unpaidCosts: 51_240 };
+// $699.36 among three unpaid orders.
+const BEFORE = { items: 96, spent: 621_480, active: 9, unpaid: 3, unpaidCosts: 101_240 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const cents = (n: number) => usd.format(n / 100);
@@ -214,7 +224,11 @@ function Check({ checked, target }: { readonly checked: boolean; readonly target
 function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   return (
     <div className="mk-order-lifecycle-hero">
-      <img className="mk-order-lifecycle-hero-thumb" src={ORDER.image} alt="" draggable={false} />
+      <span className="mk-order-lifecycle-hero-thumb">
+        {ITEMS.map((item) => (
+          <img key={item.image} src={item.image} alt="" draggable={false} />
+        ))}
+      </span>
       <div className="mk-order-lifecycle-hero-text">
         <div className="mk-order-lifecycle-hero-title">
           <span className="mk-order-lifecycle-title">{ORDER.title}</span>
@@ -230,8 +244,7 @@ function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           ) : (
             <span>{ORDER.shop}</span>
           )}
-          {compact ? null : <Bar w={38} h={6} tone={2} />}
-          {compact ? null : <Bar w={64} h={6} tone={2} />}
+          {compact ? null : <span>{ITEMS.length} items</span>}
         </div>
       </div>
       <div className="mk-order-lifecycle-actions">
@@ -293,14 +306,12 @@ function Costs() {
     <section className="mk-order-lifecycle-costs">
       <div className="mk-order-lifecycle-heading">Cost breakdown</div>
       <div className="mk-order-lifecycle-lines">
-        <div className="mk-order-lifecycle-line">
-          <span>Items</span>
-          <span>{cents(ITEM_CENTS)}</span>
-        </div>
-        <div className="mk-order-lifecycle-line">
-          <span>Shipping</span>
-          <span>{cents(SHIPPING_CENTS)}</span>
-        </div>
+        {COSTS.map((cost) => (
+          <div key={cost.label} className="mk-order-lifecycle-line">
+            <span>{cost.label}</span>
+            <span>{cents(cost.cents)}</span>
+          </div>
+        ))}
       </div>
       <div className="mk-order-lifecycle-total">
         <span>Total</span>
@@ -313,19 +324,25 @@ function Costs() {
 function Items({ s }: { readonly s: S }) {
   return (
     <section className="mk-order-lifecycle-items">
-      <div className="mk-order-lifecycle-heading">Items (1)</div>
-      <div className="mk-order-lifecycle-item">
-        <img className="mk-order-lifecycle-item-thumb" src={ORDER.image} alt="" draggable={false} />
-        <span className="mk-order-lifecycle-item-text">
-          <Bar w={96} h={7} tone={3} />
-          <span className="mk-order-lifecycle-item-meta">
-            <Bar w={12} h={6} tone={2} />
-            <span className="mk-order-lifecycle-category">Prepainted</span>
-          </span>
-        </span>
-        <span className="mk-order-lifecycle-item-status">
-          <StatusText status={statusOf(s.step)} className="mk-order-lifecycle-status--item" />
-        </span>
+      <div className="mk-order-lifecycle-heading">Items ({ITEMS.length})</div>
+      <div className="mk-order-lifecycle-item-list">
+        {ITEMS.map((item) => (
+          <div key={item.title} className="mk-order-lifecycle-item">
+            <img
+              className="mk-order-lifecycle-item-thumb"
+              src={item.image}
+              alt=""
+              draggable={false}
+            />
+            <span className="mk-order-lifecycle-item-text">
+              <span className="mk-order-lifecycle-item-title">{item.title}</span>
+              <span className="mk-order-lifecycle-category">Prepainted</span>
+            </span>
+            <span className="mk-order-lifecycle-item-status">
+              <StatusText status={statusOf(s.step)} className="mk-order-lifecycle-status--item" />
+            </span>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -354,23 +371,17 @@ function Field({
   head,
   target,
   children,
-  filler,
 }: {
   readonly label?: string;
   readonly head?: ReactNode;
   readonly target?: string;
-  readonly children?: ReactNode;
-  readonly filler?: readonly [number, number];
+  readonly children: ReactNode;
 }) {
   return (
     <div className="mk-order-lifecycle-field">
-      {head ?? (
-        <span className="mk-order-lifecycle-label">
-          {label ?? <Bar w={filler?.[0] ?? 48} h={6} tone={3} />}
-        </span>
-      )}
+      {head ?? <span className="mk-order-lifecycle-label">{label}</span>}
       <span className="mk-order-lifecycle-input" data-target={target}>
-        {children ?? <Bar w={filler?.[1] ?? 60} h={6} tone={2} />}
+        {children}
       </span>
     </div>
   );
@@ -427,7 +438,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
               <HugeiconsIcon icon={DisclosureIcon} size={16} strokeWidth={2} />
             </span>
           </Field>
-          <Field filler={[30, 64]} />
+          <Field label="Shop">{ORDER.shop}</Field>
         </div>
         {compact ? null : <Section title="Timeline" />}
         {compact ? null : (
@@ -435,7 +446,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
             <Field label="Order Date">
               <DateValue s={s} field="order" />
             </Field>
-            <Field filler={[44, 58]} />
+            <Field label="Release Date">Aug 2026</Field>
           </div>
         )}
         <div className="mk-order-lifecycle-pair">
@@ -450,7 +461,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           <Field label="Collection Date" target="f-owned">
             <DateValue s={s} field="collection" />
           </Field>
-          <Field filler={[70, 40]} />
+          <Field label="Shipping Method">EMS</Field>
         </div>
         {compact ? null : (
           <div className="mk-order-lifecycle-fade">
@@ -588,7 +599,7 @@ function Totals({ counted }: { readonly counted: S["counted"] }) {
       <Kpi label="Total Items">
         <Count
           className="mk-order-lifecycle-kpi-value"
-          value={BEFORE.items + (owned ? 1 : 0)}
+          value={BEFORE.items + (owned ? ITEMS.length : 0)}
           duration={900}
         />
       </Kpi>
@@ -627,7 +638,7 @@ export function OrderLifecycleDemo({ theme }: DemoProps) {
     <Stage<S>
       width={960}
       height={500}
-      compact={{ below: 560, width: 358, height: 440 }}
+      compact={{ below: 760, width: 358, height: 400 }}
       initial={initial}
       poster={poster}
       script={script}
@@ -672,9 +683,11 @@ export function OrderLifecycleDemo({ theme }: DemoProps) {
             <StatusMenu s={s} trigger={rect("f-status")} />
             {compact ? null : <Calendar s={s} field={rect("f-payment")} />}
 
-            <div className="mk-order-lifecycle-satellite">
-              <Totals counted={s.counted} />
-            </div>
+            {compact ? null : (
+              <div className="mk-order-lifecycle-satellite">
+                <Totals counted={s.counted} />
+              </div>
+            )}
 
             <span
               data-target="rest"
