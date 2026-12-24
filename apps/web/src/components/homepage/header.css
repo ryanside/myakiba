@@ -8,6 +8,9 @@
   --over: 0rem;
   --frame: min(100cqw - 2 * var(--home-gutter), 1560px);
   --column: var(--frame);
+  --black: oklch(0.12 0 0);
+  --slide: 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  --fade: 160ms ease-out;
 
   position: sticky;
   z-index: 40;
@@ -28,8 +31,25 @@
   align-items: center;
   justify-content: space-between;
   padding-inline: var(--lead) var(--inset);
-  border-radius: calc(var(--tall) / 2);
+  isolation: isolate;
   color: var(--foreground);
+  transition: color var(--fade);
+}
+
+/* The black behind it, which comes and goes while the groups slide. */
+.home-nav-bar::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: calc(var(--tall) / 2);
+  background: var(--black);
+  content: "";
+  opacity: 0;
+  transition: opacity var(--fade);
+}
+
+.home-nav[data-bar] .home-nav-bar::before {
+  opacity: 1;
 }
 
 .home-nav-start,
@@ -38,6 +58,7 @@
   display: flex;
   align-items: center;
   pointer-events: auto;
+  transition: transform var(--slide);
 }
 
 .home-nav-start {
@@ -49,6 +70,9 @@
 .home-nav-start > a svg {
   fill: var(--foreground);
   stroke: var(--foreground);
+  transition:
+    fill var(--fade),
+    stroke var(--fade);
 }
 
 .home-nav-end {
@@ -63,32 +87,30 @@
 
 /* The bar is black in both themes. What stands on it reads the same names for its colours. */
 .home-nav[data-bar] .home-nav-bar {
-  --background: oklch(0.12 0 0);
+  --background: var(--black);
   --foreground: oklch(0.99 0 0);
   --primary: oklch(0.99 0 0);
-  --primary-foreground: oklch(0.12 0 0);
+  --primary-foreground: var(--black);
   --muted: oklch(0.23 0 0);
   --ring: oklch(0.6 0 0);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
 
-  background: var(--background);
   pointer-events: auto;
 }
 
 /* On a dark page the black bar has a thin white rim that turns to the footer sticker's foil around
    its two ends. It lies outside the bar's own height, so the space around the buttons stays the same. */
-.dark .home-nav[data-bar] .home-nav-bar {
+.dark .home-nav-bar::before {
   --rim: 1.5px;
   --foil: 45%;
   --end: min(12rem, 34%);
 
-  top: calc(0.5rem - var(--rim));
-  height: calc(var(--tall) + 2 * var(--rim));
+  inset: calc(-1 * var(--rim));
   border: var(--rim) solid transparent;
   border-radius: calc(var(--tall) / 2 + var(--rim));
   background:
-    linear-gradient(var(--background), var(--background)) padding-box,
+    linear-gradient(var(--black), var(--black)) padding-box,
     linear-gradient(
         100deg,
         color-mix(in oklab, #ff3f8e var(--foil), #fff) 0,
@@ -104,11 +126,6 @@
 
 .home-nav[data-bar] :is(.home-nav-start, .home-nav-end) {
   transform: none;
-}
-
-/* Back at the top the groups return to where they rest. */
-.home-nav:not([data-bar]) :is(.home-nav-start, .home-nav-end) {
-  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (width < 640px) {
@@ -142,15 +159,24 @@
 }
 
 /* Beside the shelf there is not always room for everything. What does not fit waits for the bar. */
+.home-nav-icons,
+.home-nav-links {
+  transition:
+    opacity var(--fade),
+    visibility var(--fade);
+}
+
 .home-nav:not([data-bar]) {
   & .home-nav-icons {
     @media (1024px <= width < 1536px) {
+      opacity: 0;
       visibility: hidden;
     }
   }
 
   & .home-nav-links {
     @media (1024px <= width < 1360px) {
+      opacity: 0;
       visibility: hidden;
     }
   }
