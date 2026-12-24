@@ -44,7 +44,7 @@ const REGEX_CACHE = {
   licensePlate: /^[A-Z0-9]{6}$/,
   macAddress: /^[A-F0-9]{12}$/,
   currencyValidation: /^\d+(\.\d{1,2})?$/,
-  unmaskedCurrency: /^\d*\.?\d{0,2}$/,
+  storedAmountText: /^\d*\.?\d{0,2}$/,
   ipv4Segment: /^\d{1,3}$/,
 } as const;
 
@@ -606,6 +606,10 @@ function applyPercentageMask(value: string): string {
   return `${result}%`;
 }
 
+function isStoredAmountText(value: string): boolean {
+  return REGEX_CACHE.storedAmountText.test(value);
+}
+
 function getUnmaskedValue(opts: {
   value: string;
   currency?: string;
@@ -830,14 +834,14 @@ function MaskInput(props: MaskInputProps) {
 
   const displayValue = React.useMemo(() => {
     if (withoutMask || !maskPattern || !value) return value ?? "";
-    const isUnmasked = mask === "currency" && REGEX_CACHE.unmaskedCurrency.test(value);
-    const unmasked = isUnmasked
-      ? value
-      : getUnmaskedValue({
-          value,
-          transform: maskPattern.transform,
-          ...transformOpts,
-        });
+    const unmasked =
+      mask === "currency" && isStoredAmountText(value)
+        ? value
+        : getUnmaskedValue({
+            value,
+            transform: maskPattern.transform,
+            ...transformOpts,
+          });
     return applyMask({
       value: unmasked,
       pattern: maskPattern.pattern,
