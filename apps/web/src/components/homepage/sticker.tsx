@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
+import { useMotionPreference } from "@/hooks/use-appearance";
 
 /** The foil's colours in the order they repeat, the first one closing the loop. */
 const FOIL = ["#ff3f8e", "#ff9a3d", "#ffe04a", "#4fe08a", "#22c4ff", "#8a5bff", "#ff3f8e"];
@@ -63,14 +64,14 @@ export function NameSticker() {
   const stickerRef = useRef<HTMLSpanElement>(null);
   const foilRef = useRef<SVGLinearGradientElement>(null);
   const glareRef = useRef<SVGLinearGradientElement>(null);
+  const { reduce } = useMotionPreference();
 
   useEffect(() => {
     const sticker = stickerRef.current;
     const foil = foilRef.current;
     const glare = glareRef.current;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return sticker && foil && glare && !still ? follow(sticker, foil, glare) : undefined;
-  }, []);
+    return sticker && foil && glare && !reduce ? follow(sticker, foil, glare) : undefined;
+  }, [reduce]);
 
   return (
     <span ref={stickerRef} className="home-sticker">
