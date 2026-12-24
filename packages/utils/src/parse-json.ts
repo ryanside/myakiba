@@ -3,14 +3,27 @@ import type { z } from "zod";
 import { InvalidJson } from "./errors/invalid-json";
 import { JsonSchemaMismatch } from "./errors/json-schema-mismatch";
 
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
+
+/** Decodes JSON whose shape the caller checks itself. `parseJson` checks it with a schema. */
+export function decodeJson(text: string): Result<JsonValue, InvalidJson> {
+  return Result.try({
+    try: () => JSON.parse(text),
+    catch: () => new InvalidJson(),
+  });
+}
+
 export function parseJson<T>(
   schema: z.ZodType<T>,
   text: string,
 ): Result<T, InvalidJson | JsonSchemaMismatch> {
-  const decoded = Result.try({
-    try: () => JSON.parse(text),
-    catch: () => new InvalidJson(),
-  });
+  const decoded = decodeJson(text);
   if (decoded.isErr()) return decoded;
   const parsed = schema.safeParse(decoded.value);
   return parsed.success

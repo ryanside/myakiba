@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ import { AppCommand } from "@/components/command/app-command";
 import { ExtensionRequiredDialog } from "@/components/extension/extension-required-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import type { Session } from "@/lib/session";
@@ -70,8 +72,14 @@ function AppRouteError(props: ErrorComponentProps) {
 }
 
 function RouteComponent() {
-  const { session } = Route.useRouteContext();
-  return <AppLayout key={session.user.id} session={session} />;
+  const { queryClient, session } = Route.useRouteContext();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AppLayout key={session.user.id} session={session} />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
 }
 
 function AppLayout({ session }: { readonly session: NonNullable<Session> }) {

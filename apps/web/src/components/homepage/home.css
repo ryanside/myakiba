@@ -1,0 +1,360 @@
+/* The dashboard's greeting ends in ˶˃ ᵕ ˂˶. Alone, these letters save the page the 130 KB file that has them.
+   Inter has no ᵕ, so that one comes from the system's font, as it did. */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("../../prerender/inter-marks.woff2") format("woff2");
+  unicode-range: U+02C2-02C3, U+02F6;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  src: local("Helvetica"), local("Segoe UI"), local("Roboto");
+  unicode-range: U+1D55;
+}
+
+.home-page {
+  --home-gutter: 20px;
+  --home-frame: min(100% - 2 * var(--home-gutter), 1560px);
+  --home-cabinet: #fff;
+  --home-cabinet-side: #e6e9f4;
+  --home-cabinet-inside: #d9d9d9;
+  --home-cabinet-wall: #cdcdcd;
+  --home-cabinet-floor: #dfdfdf;
+  --home-hair: oklch(0.8 0.004 286);
+  --home-sticker-line: oklch(0.55 0.004 286);
+  --home-shelf: url("../../assets/homepage/shelf-light.webp");
+  --home-strip: url("../../assets/homepage/strip-light.webp");
+}
+
+.dark .home-page {
+  --home-cabinet: #26262a;
+  --home-cabinet-side: #1b1b1e;
+  --home-cabinet-inside: #5a5a5a;
+  --home-cabinet-wall: #4f4f4f;
+  --home-cabinet-floor: #626264;
+  --home-hair: oklch(0.38 0.004 286);
+  --home-sticker-line: transparent;
+  --home-shelf: url("../../assets/homepage/shelf-dark.webp");
+  --home-strip: url("../../assets/homepage/strip-dark.webp");
+  --category-prepainted: oklch(0.7 0.16 148);
+}
+
+@media (width >= 1024px) {
+  .home-page {
+    --home-gutter: clamp(40px, 5.2vw, 96px);
+  }
+}
+
+.home-frame {
+  position: relative;
+  width: var(--home-frame);
+  margin-inline: auto;
+}
+
+.home-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: -3.25rem;
+}
+
+.home-hero-words {
+  padding-top: 6rem;
+}
+
+.home-hero-wall {
+  order: 1;
+  margin-top: 1.25rem;
+}
+
+.home-hero-app {
+  order: 2;
+  margin-top: 0.25rem;
+}
+
+.home-shelf {
+  background: var(--home-shelf) center / 100% 100% no-repeat;
+}
+
+.home-strip > div {
+  background: var(--home-strip) center / 100% 100% no-repeat;
+}
+
+.home-shelf:has(> [data-drawn]),
+.home-strip > :has(> [data-drawn]) {
+  background: none;
+}
+
+.home-strip {
+  --tall: 20rem;
+
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  & > div {
+    width: calc(var(--tall) * 8.28 / 2.56);
+    height: var(--tall);
+    margin-left: calc(var(--home-gutter) - var(--tall) * 0.15 / 2.56);
+  }
+}
+
+@media (width >= 1024px) {
+  .home-hero-words {
+    padding-top: clamp(6.25rem, 14vh, 10rem);
+
+    & > * {
+      max-width: min(43%, 42rem);
+    }
+  }
+
+  .home-hero-app {
+    margin-top: clamp(2.25rem, 6vh, 4.5rem);
+  }
+
+  .home-hero-app > .home-window {
+    width: min(100%, max(70%, (100dvh - 2.5rem) * 1.6));
+  }
+
+  .home-hero-wall {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 0 44%;
+    margin: 0;
+    pointer-events: none;
+
+    & > div {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      overflow: clip;
+    }
+  }
+}
+
+@media (width >= 1280px) {
+  .home-hero-words > * {
+    max-width: min(46%, 42rem);
+  }
+}
+
+.home-section {
+  padding-top: 5rem;
+  scroll-margin-top: 0;
+}
+
+@media (width >= 1024px) {
+  .home-section {
+    padding-top: 8.5rem;
+  }
+
+  .home-work {
+    display: grid;
+    --rail: clamp(13rem, 18vw, 19rem);
+
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    gap: clamp(1.5rem, 3vw, 4rem);
+  }
+}
+
+.home-rail {
+  --tall: calc((var(--rail) + 0.6 * var(--home-gutter)) * 1.2 + 15.5rem);
+
+  position: sticky;
+  top: max(3.25rem, 50dvh + 1.625rem - var(--tall) / 2);
+  align-self: start;
+  height: min(var(--tall), 100dvh - 3.25rem);
+  margin-right: calc(-0.6 * var(--home-gutter));
+}
+
+@media (width < 1024px) {
+  .home-rail {
+    display: none;
+  }
+}
+
+.home-read {
+  transform: scaleX(var(--read, 0));
+}
+
+.home-booth {
+  --side: clamp(18px, 4.4%, 44px);
+  --floor: clamp(26px, 9%, 60px);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 7px solid var(--home-cabinet);
+  border-radius: 22px;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 11%,
+      oklch(1 0 0 / 0.16) 11% 21%,
+      transparent 21% 23%,
+      oklch(1 0 0 / 0.16) 23% 25%,
+      transparent 25%
+    ),
+    var(--booth);
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1.25px var(--home-hair);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  &::before {
+    background: color-mix(in oklab, var(--booth) 84%, black);
+    clip-path: polygon(
+      calc(100% - var(--side)) 0,
+      100% 0,
+      100% 100%,
+      calc(100% - var(--side)) calc(100% - var(--floor))
+    );
+  }
+
+  &::after {
+    background: color-mix(in oklab, var(--booth) 76%, white);
+    clip-path: polygon(
+      0 calc(100% - var(--floor)),
+      calc(100% - var(--side)) calc(100% - var(--floor)),
+      100% 100%,
+      0 100%
+    );
+  }
+}
+
+.home-room {
+  container-type: inline-size;
+}
+
+.home-booth [class$="-mask"] {
+  mask-image: none !important;
+}
+
+.home-booth .mk-analytics-expand-thumb img {
+  opacity: 1 !important;
+}
+
+.dark .home-booth .mk-expenses-presets {
+  & [data-bar] {
+    --chart-1: var(--color-blue-400);
+  }
+
+  & :has(> * > [data-bar]) {
+    mask-image: linear-gradient(to bottom, #000 20%, transparent 160%);
+  }
+}
+
+.home-pick .ss-stage[data-layout="compact"] .mk-pick-to-add-panel {
+  width: 334px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.home-swipe {
+  margin-inline: calc(-1 * var(--home-gutter));
+  padding: 2px var(--home-gutter);
+  scroll-padding-inline: var(--home-gutter);
+}
+
+@media (width >= 1280px) {
+  .home-swipe {
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+.home-page .ss-window__dot {
+  background: var(--border);
+  box-shadow: none;
+}
+
+.home-window {
+  overflow: hidden;
+  border: 7px solid var(--home-cabinet);
+  border-radius: 22px;
+  background: var(--background);
+  box-shadow: 0 0 0 1.25px var(--home-hair);
+}
+
+@media (width < 768px) {
+  .home-hero-app > .home-window {
+    container-type: inline-size;
+    aspect-ratio: 390 / 560;
+
+    & > * {
+      width: calc(100cqw * 1440 / 390);
+      height: 100%;
+      margin-left: calc(-100cqw * 224 / 390);
+      aspect-ratio: auto !important;
+    }
+
+    & > [role="img"] > div {
+      width: 614px !important;
+      height: 560px !important;
+    }
+
+    & .px-8 {
+      padding-inline: 1rem;
+    }
+
+    & .grid-cols-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & [class*="minmax(0,1.25fr)"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.home-sticker {
+  display: grid;
+  rotate: -5deg;
+  transform: skew(var(--turn, 0deg), var(--nod, 0deg));
+
+  & > span {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+
+  & svg {
+    overflow: visible;
+    fill: none;
+    stroke-linejoin: round;
+  }
+}
+
+.home-sticker-paper svg {
+  stroke: #fff;
+  stroke-width: 15px;
+  filter: drop-shadow(0 0 0.5px var(--home-sticker-line))
+    drop-shadow(0 0 0.5px var(--home-sticker-line));
+}
+
+.home-sticker-foil svg {
+  fill: url("#home-foil");
+  stroke: url("#home-foil");
+  stroke-width: 10px;
+}
+
+.home-sticker-glare svg {
+  fill: url("#home-glare");
+  stroke: url("#home-glare");
+  stroke-width: 10px;
+}
+
+.home-sticker-ink svg {
+  fill: #16181d;
+  stroke: none;
+}

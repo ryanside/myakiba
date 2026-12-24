@@ -96,6 +96,10 @@
     background: color-mix(in oklab, var(--muted) 55%, var(--background));
   }
 
+  & .mk-pick-to-add-site-name {
+    font-weight: 700;
+  }
+
   & .mk-pick-to-add-site-nav {
     display: flex;
     align-items: center;
@@ -105,6 +109,8 @@
   & .mk-pick-to-add-site-search {
     display: flex;
     align-items: center;
+    box-sizing: border-box;
+    width: 132px;
     height: 26px;
     margin-left: auto;
     padding: 0 10px;
@@ -145,11 +151,15 @@
     min-width: 0;
   }
 
+  & .mk-pick-to-add-crumbs,
+  & .mk-pick-to-add-site-search,
+  & .mk-pick-to-add-spec-label {
+    color: var(--muted-foreground);
+  }
+
   & .mk-pick-to-add-crumbs {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 16px;
+    font-size: 12px;
+    line-height: 16px;
   }
 
   & .mk-pick-to-add-item-title {
@@ -157,13 +167,6 @@
     font-size: 20px;
     font-weight: 700;
     line-height: 28px;
-  }
-
-  & .mk-pick-to-add-maker {
-    display: flex;
-    align-items: center;
-    height: 18px;
-    margin-top: 4px;
   }
 
   /* The site's action bar. The toggle copies its neighbors' metrics, as the
@@ -262,10 +265,15 @@
     object-position: top;
   }
 
+  & .mk-pick-to-add-related-head {
+    font-weight: 700;
+  }
+
   & .mk-pick-to-add-related-text {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   & .mk-pick-to-add-specs {
@@ -276,9 +284,10 @@
 
   & .mk-pick-to-add-spec {
     display: grid;
-    grid-template-columns: 96px auto;
+    grid-template-columns: 84px auto;
     align-items: center;
     height: 26px;
+    white-space: nowrap;
   }
 
   /* The extension's note: its own dark surface, fixed to the page's corner */
@@ -982,6 +991,7 @@
     align-items: center;
     height: 28px;
     padding: 0 10px;
+    color: var(--muted-foreground);
   }
 
   /* ---- Words that change in place ---- */
@@ -1031,6 +1041,10 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     color: var(--muted-foreground);
+  }
+
+  & .mk-pick-to-add-tool-name {
+    color: var(--foreground);
   }
 
   & .mk-pick-to-add-tool[data-field] {
@@ -1211,6 +1225,20 @@
       margin: 14px 12px 0;
     }
 
+    & .mk-pick-to-add-specs {
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    & .mk-pick-to-add-spec {
+      grid-template-columns: 64px auto;
+      height: 21px;
+    }
+
+    & .mk-pick-to-add-site-search {
+      width: 88px;
+    }
+
     & .mk-pick-to-add-app-head {
       height: 44px;
       padding: 0 12px;
@@ -1240,6 +1268,10 @@
 
     & .mk-pick-to-add-body[data-empty] {
       height: 116px;
+    }
+
+    & .mk-pick-to-add-tool-name {
+      color: var(--foreground);
     }
 
     & .mk-pick-to-add-tool[data-field] {

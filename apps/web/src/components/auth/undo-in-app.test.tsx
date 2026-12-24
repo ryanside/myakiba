@@ -15,6 +15,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  RouterProvider,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { RouterAppContext } from "@/routes/__root";
@@ -32,7 +33,7 @@ await mock.module("@/lib/page-background", () => ({
 
 const { Route: appRoute } = await import("@/routes/(app)/route");
 const { authClient } = await import("@/lib/auth-client");
-const { AuthRouterProvider } = await import("./auth-router-provider");
+const { SessionWatch } = await import("./session-watch");
 const { Dialog, DialogContent, DialogTitle } = await import("@/components/ui/dialog");
 const { toast, Toaster } = await import("@/components/ui/toast");
 const { useResourceMutation } = await import("@/data/client");
@@ -131,7 +132,8 @@ async function openApp() {
   render(
     <QueryClientProvider client={queryClient}>
       <Toaster>
-        <AuthRouterProvider router={router} sessions={sessions} />
+        <RouterProvider router={router} />
+        <SessionWatch router={router} sessions={sessions} />
       </Toaster>
     </QueryClientProvider>,
   );

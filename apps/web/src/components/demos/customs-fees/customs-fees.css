@@ -121,7 +121,8 @@
 }
 
 .mk-customs-fees .mk-customs-fees-filter {
-  border-style: dashed;
+  color: var(--foreground);
+  font-weight: 500;
 }
 
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-search {

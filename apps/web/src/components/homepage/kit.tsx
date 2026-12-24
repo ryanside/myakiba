@@ -1,98 +1,159 @@
-import type { ComponentType, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { PuzzleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
-import { useDemoTheme } from "@/components/demos/demo-props";
-import type { DemoProps } from "@/components/demos/demo-props";
+import { colorOf } from "@/components/homepage/chapters";
+import { DemoStage } from "@/components/homepage/demos";
+import type { DemoName } from "@/components/homepage/demos";
+import { HeadingItem } from "@/components/homepage/heading-item";
+import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { Button } from "@/components/ui/button";
 import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability } from "@/lib/extension-availability";
 import { cn } from "@/lib/utils";
 
-export type HomeDemo = {
-  readonly Demo: ComponentType<DemoProps>;
+export const LEAD =
+  "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2.125rem] lg:text-[2.5rem]";
+
+type SectionProps = {
+  readonly id: string;
   readonly title: string;
-  readonly caption?: string;
+  readonly line?: string;
+  readonly children: ReactNode;
 };
 
-export const CONTAINER = "mx-auto max-w-7xl px-6";
-
-export const CARD = "rounded-xl bg-background shadow-sm ring-1 ring-foreground/6.5";
-
-export const CELL_CARD = cn(CARD, "flex min-w-0 flex-col overflow-hidden shadow-black/6.5");
-
-export function HomeSection({
+export function SplitSection({
   id,
-  labelledBy,
-  className,
+  title,
+  line,
+  words,
   children,
-}: {
-  readonly id?: string;
-  readonly labelledBy: string;
-  readonly className: string;
-  readonly children: ReactNode;
-}) {
+}: SectionProps & { readonly words: "left" | "right" }) {
   return (
     <section
       id={id}
-      aria-labelledby={labelledBy}
-      className={cn(id !== undefined && "scroll-mt-8", className)}
+      aria-labelledby={`${id}-title`}
+      className={cn(
+        "home-section xl:grid xl:items-start xl:gap-10",
+        words === "left"
+          ? "xl:grid-cols-[minmax(0,1fr)_min(40rem,100%-22rem)]"
+          : "xl:grid-cols-[min(40rem,100%-22rem)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
+      )}
     >
-      <div className={CONTAINER}>{children}</div>
+      <Lead id={`${id}-title`} title={title} line={line}>
+        <HeadingItem chapter={id} />
+      </Lead>
+      {children}
     </section>
   );
 }
 
-export function Bezel({
+export function Section({ id, title, line, children }: SectionProps) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="home-section">
+      <Lead id={`${id}-title`} title={title} line={line}>
+        <HeadingItem chapter={id} />
+      </Lead>
+      {children}
+    </section>
+  );
+}
+
+function Lead({
+  id,
+  title,
+  line,
+  children,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly line?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="mb-8 flex justify-between gap-4 md:mb-11">
+      <div className="min-w-0">
+        <h2 id={id} className={cn(LEAD, "max-w-[50rem] text-balance")}>
+          {title}
+        </h2>
+        {line === undefined ? null : (
+          <p className="mt-3 max-w-[44rem] text-[1.0625rem] leading-[1.45] tracking-[-0.012em] text-balance text-foreground/65 md:text-[1.1875rem]">
+            {line}
+          </p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function Booth({
+  cube,
   className,
   children,
 }: {
-  readonly className: string;
+  readonly cube: CubeName;
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
     <div
-      className={cn(
-        "relative rounded-[1.55rem] bg-background p-2 ring ring-foreground/6.5 before:pointer-events-none before:absolute before:-inset-px before:z-10 before:size-56 before:rounded-tl-[1.55rem] before:border-t before:border-l before:border-foreground/10 before:mask-radial-[100%_60%] before:mask-radial-from-65% before:mask-radial-at-top-left",
-        className,
-      )}
+      className={cn("home-booth", className)}
+      style={{ "--booth": colorOf(cube) } as CSSProperties}
     >
       {children}
     </div>
   );
 }
 
-export function DemoLead({ demo }: { readonly demo: HomeDemo }) {
+function Caption({ title, children }: { readonly title: string; readonly children?: string }) {
   return (
     <>
-      <span className="text-foreground">{demo.title}.</span>
-      {demo.caption ? ` ${demo.caption}` : null}
+      <h3 className="text-base font-medium tracking-[-0.01em] text-balance">{title}</h3>
+      {children === undefined ? null : (
+        <p className="mt-0.5 text-base tracking-[-0.01em] text-pretty text-foreground/65">
+          {children}
+        </p>
+      )}
     </>
   );
 }
 
-export function DemoStage({
-  demo: { Demo },
-  layout,
+export type BoothItem = {
+  readonly cube: CubeName;
+  readonly demo: DemoName;
+  readonly title: string;
+  readonly caption?: string;
+};
+
+export function BoothFigure({
+  item: { cube, demo, title, caption },
+  className,
+  boothClassName,
+  captionClassName,
 }: {
-  readonly demo: HomeDemo;
-  readonly layout: "compact" | "wide";
+  readonly item: BoothItem;
+  readonly className?: string;
+  readonly boothClassName?: string;
+  readonly captionClassName?: string;
 }) {
-  const theme = useDemoTheme();
-  return layout === "compact" ? (
-    <div data-ss-fill className="mx-auto w-full max-w-[26rem]">
-      <Demo theme={theme} />
-    </div>
-  ) : (
-    <div className="mx-auto w-full max-w-[60rem]">
-      <Demo theme={theme} />
-    </div>
+  return (
+    <figure className={className}>
+      <Booth cube={cube} className={boothClassName}>
+        <DemoStage demo={demo} />
+      </Booth>
+      <figcaption
+        className={cn("mt-4 pr-4 transition-opacity duration-200 ease-out", captionClassName)}
+      >
+        <Caption title={title}>{caption}</Caption>
+      </figcaption>
+    </figure>
   );
 }
 
 export function StartActions({ className }: { readonly className?: string }) {
   return (
-    <div className={cn("flex shrink-0 items-center gap-2", className)}>
+    <div className={cn("flex shrink-0 flex-wrap items-center gap-2", className)}>
       <Button size="lg" render={<Link to="/signup" />} nativeButton={false}>
         Get started
       </Button>
@@ -130,7 +191,6 @@ export function InstallAction() {
         )
       }
       nativeButton={false}
-      className="lg:-mr-4"
     >
       {listing === null ? (
         "How it works"

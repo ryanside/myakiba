@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
+import { Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Point } from "@/components/stageshow/kit";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO } from "../items";
+import type { DemoItem } from "../items";
 import "./score-closeup.css";
 
 // A close-up of the collection table: the collector opens one figure's Score
@@ -20,11 +22,8 @@ import "./score-closeup.css";
 // can't be cleared from here (a click always sets 1 to 10), so the demo plays
 // once and ends on the result.
 //
-// The Item cell is ItemTitleCell: the title over the MFC number and the
-// category. The number is a quiet bar.
-//
-// Real strings: Item and Score over the columns, the figure's title and
-// category, the popover's Score label, its value and the cell's value.
+// The Item cell is ItemTitleCell: the title over the category, without the
+// MFC number.
 
 type S = {
   readonly open: boolean;
@@ -41,18 +40,42 @@ const PICK = 9;
 
 const cls = (name: string) => `mk-score-closeup-${name}`;
 
-/** The rows around the scored one: a thumbnail and quiet bars. */
-interface Filler {
-  readonly src: string;
-  /** Title, MFC number, category, scale, count, score and shop bar widths */
-  readonly bars: readonly [number, number, number, number, number, number, number];
+interface Row extends DemoItem {
+  readonly scale: string;
+  readonly count: number;
+  readonly score: string;
+  readonly shop: string;
 }
 
-const ABOVE: Filler = { src: "/example-item5.webp", bars: [148, 56, 48, 24, 8, 22, 76] };
-const BELOW: readonly Filler[] = [
-  { src: "/example-item6.webp", bars: [168, 52, 40, 26, 8, 22, 64] },
-  { src: "/example-item3.webp", bars: [104, 56, 36, 0, 8, 0, 64] },
-  { src: "/example-item4.webp", bars: [136, 52, 44, 24, 8, 22, 84] },
+const ABOVE: Row = {
+  ...KURISU,
+  scale: "1/7",
+  count: 1,
+  score: "8.0",
+  shop: "Solaris Japan",
+};
+const BELOW: readonly Row[] = [
+  {
+    ...MADOKA,
+    scale: "1/8",
+    count: 1,
+    score: "10.0",
+    shop: "Solaris Japan",
+  },
+  {
+    ...TETO,
+    scale: "",
+    count: 2,
+    score: "",
+    shop: "AmiAmi",
+  },
+  {
+    ...MIKU_SHAOHUA,
+    scale: "1/7",
+    count: 1,
+    score: "9.0",
+    shop: "AmiAmi",
+  },
 ];
 
 /** A star's hit area reaches this far past it on every side (after:-inset-0.5). */
@@ -129,35 +152,25 @@ function Check(): ReactNode {
   );
 }
 
-function FillerRow({ row }: { readonly row: Filler }): ReactNode {
-  const [title, mfc, category, scale, count, score, shop] = row.bars;
+function QuietRow({ row }: { readonly row: Row }): ReactNode {
   return (
     <div className={cls("row")}>
       <Check />
       <span className={`${cls("cell")} ${cls("item")}`}>
         <Thumb src={row.src} />
-        <span className={cls("lines")} data-filler>
-          <span className={cls("title")}>
-            <Bar w={title} h={7} r={3.5} tone={3} />
-          </span>
-          <span className={cls("sub")}>
-            <Bar w={mfc} h={5} r={2.5} tone={2} />
-            <Bar w={category} h={5} r={2.5} tone={2} />
+        <span className={cls("lines")}>
+          <span className={cls("title")}>{row.title}</span>
+          <span className={cls("category")} data-category={row.category}>
+            {row.category}
           </span>
         </span>
       </span>
-      <span className={`${cls("cell")} ${cls("col-scale")}`}>
-        {scale ? <Bar w={scale} h={6} r={3} tone={2} /> : null}
-      </span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
-        <Bar w={count} h={6} r={3} tone={2} />
-      </span>
+      <span className={`${cls("cell")} ${cls("col-scale")}`}>{row.scale}</span>
+      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>{row.count}</span>
       <span className={`${cls("cell")} ${cls("num")}`}>
-        {score ? <Bar w={score} h={6} r={3} tone={2} /> : null}
+        {row.score || <span className={cls("dash")}>—</span>}
       </span>
-      <span className={`${cls("cell")} ${cls("col-shop")}`}>
-        <Bar w={shop} h={6} r={3} tone={2} />
-      </span>
+      <span className={`${cls("cell")} ${cls("col-shop")}`}>{row.shop}</span>
     </div>
   );
 }
@@ -193,7 +206,7 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
     <Stage<S>
       width={960}
       height={440}
-      compact={{ below: 560, width: 358, height: 400 }}
+      compact={{ below: 760, width: 358, height: 400 }}
       initial={initial}
       poster={poster}
       script={script}
@@ -213,38 +226,27 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                     <div className={`${cls("row")} ${cls("head")}`}>
                       <Check />
                       <span className={cls("cell")}>Item</span>
-                      <span className={`${cls("cell")} ${cls("col-scale")}`}>
-                        <Bar w={30} h={6} r={3} tone={2} />
-                      </span>
+                      <span className={`${cls("cell")} ${cls("col-scale")}`}>Scale</span>
                       <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
-                        <Bar w={34} h={6} r={3} tone={2} />
+                        Count
                       </span>
                       <span className={`${cls("cell")} ${cls("num")}`}>Score</span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>
-                        <Bar w={30} h={6} r={3} tone={2} />
-                      </span>
+                      <span className={`${cls("cell")} ${cls("col-shop")}`}>Shop</span>
                     </div>
 
-                    <FillerRow row={ABOVE} />
+                    <QuietRow row={ABOVE} />
 
                     <div className={cls("row")} data-target="row">
                       <Check />
                       <span className={`${cls("cell")} ${cls("item")}`}>
-                        <Thumb src="/example-item2.webp" />
+                        <Thumb src={MIKU_V3.src} />
                         <span className={cls("lines")}>
-                          <span className={cls("title")}>Sora 1/4 Scale</span>
-                          <span className={cls("sub")}>
-                            <Bar w={56} h={5} r={2.5} tone={2} />
-                            <span className={cls("category")}>Prepainted</span>
-                          </span>
+                          <span className={cls("title")}>{MIKU_V3.title}</span>
+                          <span className={cls("category")}>Prepainted</span>
                         </span>
                       </span>
-                      <span className={`${cls("cell")} ${cls("col-scale")}`}>
-                        <Bar w={26} h={6} r={3} tone={2} />
-                      </span>
-                      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
-                        <Bar w={8} h={6} r={3} tone={2} />
-                      </span>
+                      <span className={`${cls("cell")} ${cls("col-scale")}`}>1/4</span>
+                      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>1</span>
                       <span className={`${cls("cell")} ${cls("num")}`}>
                         <span
                           className={cls("trigger")}
@@ -254,13 +256,11 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                           <CellValue score={s.score} />
                         </span>
                       </span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>
-                        <Bar w={88} h={6} r={3} tone={2} />
-                      </span>
+                      <span className={`${cls("cell")} ${cls("col-shop")}`}>AmiAmi</span>
                     </div>
 
                     {BELOW.map((row) => (
-                      <FillerRow key={row.src} row={row} />
+                      <QuietRow key={row.src} row={row} />
                     ))}
                   </div>
                 </Window>

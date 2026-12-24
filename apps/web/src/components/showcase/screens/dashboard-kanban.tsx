@@ -1,6 +1,22 @@
 import { addMonths, format, max, setDate, startOfMonth, subDays } from "date-fns";
-import { PackageIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  KURISU,
+  MADOKA,
+  MIKU_BIRTHDAY,
+  MIKU_BLUE_ARCHIVE,
+  MIKU_ORANGE,
+  MIKU_RACING,
+  MIKU_SHAOHUA,
+  MIKU_V3,
+  MIKU_WEDDING,
+  SAYA,
+  SOEJIMA,
+  TETO,
+} from "@/components/demos/items";
+import type { DemoItem } from "@/components/demos/items";
+import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { cn } from "@/lib/utils";
 
 type OrderDates = {
@@ -14,8 +30,8 @@ type OrderDates = {
 type KanbanOrder = {
   readonly title: string;
   readonly shop: string;
-  readonly total: number;
-  readonly image: string | null;
+  readonly items: readonly DemoItem[];
+  readonly fees: number;
   readonly paid: boolean;
   readonly dates: OrderDates | null;
 };
@@ -37,6 +53,9 @@ const DATE_LABELS = [
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
+const totalOf = ({ items, fees }: KanbanOrder): number =>
+  items.reduce((sum, item) => sum + item.cents, fees);
+
 function columnsAt(now: Date): readonly KanbanColumn[] {
   /** A day in the month `offset` months from now. */
   const on = (offset: number, day: number) => setDate(addMonths(startOfMonth(now), offset), day);
@@ -51,18 +70,18 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
       count: 18,
       orders: [
         {
-          title: "Miku V3 1/4 B-style",
+          title: "Miku preorders",
           shop: "AmiAmi",
-          total: 180,
-          image: "/example-item2.webp",
+          items: [MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_BLUE_ARCHIVE, MIKU_V3],
+          fees: 0,
           paid: false,
           dates: { ...none, release: on(0, 26), ordered: on(-9, 14) },
         },
         {
-          title: "Hatsune Miku - 1/7 - Shaohua Ver. (Myethos)",
-          shop: "BigInJapan",
-          total: 189.99,
-          image: "/example-item4.webp",
+          title: "Racing Miku",
+          shop: "Good Smile Online Shop",
+          items: [MIKU_RACING],
+          fees: 0,
           paid: false,
           dates: null,
         },
@@ -74,12 +93,18 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
       count: 1,
       orders: [
         {
-          title: "Prize figure lot",
-          shop: "Buyee",
-          total: 81.21,
-          image: null,
+          title: "Kurisu, Madoka + Saya",
+          shop: "Solaris Japan",
+          items: [KURISU, MADOKA, SAYA],
+          fees: 3840,
           paid: true,
-          dates: { ...none, ordered: on(-1, 8), payment: on(-1, 9), shipped: recent(2) },
+          dates: {
+            ...none,
+            release: on(0, 1),
+            ordered: on(-1, 8),
+            payment: on(-1, 9),
+            shipped: recent(2),
+          },
         },
       ],
     },
@@ -89,13 +114,13 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
       count: 14,
       orders: [
         {
-          title: "Soejima art book (used)",
+          title: "Soejima art book + Teto",
           shop: "Mandarake",
-          total: 51.88,
-          image: "/example-item1.webp",
+          items: [SOEJIMA, TETO],
+          fees: 850,
           paid: true,
           dates: {
-            release: new Date(2010, 7, 1),
+            release: on(-4, 20),
             ordered: on(-3, 27),
             payment: on(-3, 27),
             shipped: on(-2, 1),
@@ -103,36 +128,16 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
           },
         },
         {
-          title: "Yae Miko - 1/7 - Great Guuji of the Grand Narukami Shrine (APEX)",
-          shop: "Solaris Japan",
-          total: 223.64,
-          image: null,
+          title: "Wedding + Orange Blossom Miku",
+          shop: "HobbyLink Japan",
+          items: [MIKU_WEDDING, MIKU_ORANGE],
+          fees: 2700,
           paid: true,
           dates: null,
         },
       ],
     },
   ];
-}
-
-function Thumbnail({ order }: { readonly order: KanbanOrder }) {
-  const className = "size-12 shrink-0 overflow-hidden rounded-inner";
-  if (order.image === null) {
-    return (
-      <div className={cn(className, "flex items-center justify-center bg-muted")}>
-        <HugeiconsIcon icon={PackageIcon} className="size-4 text-muted-foreground" />
-      </div>
-    );
-  }
-  return (
-    <div className={className}>
-      <img
-        alt={order.title}
-        src={order.image}
-        className="h-full w-full object-cover object-top outline outline-black/10 dark:outline-white/10"
-      />
-    </div>
-  );
 }
 
 /** The card's Paid checkbox, as PaidCheckbox draws it. */
@@ -185,13 +190,18 @@ function OrderCard({ order }: { readonly order: KanbanOrder }) {
     <div className="relative rounded-(--radius-outer) border border-(--tile-edge) bg-card p-3 shadow-[0_1px_1px_oklch(0_0_0/0.03)] [--inset:calc(--spacing(3)+1px)] [--radius-outer:var(--radius-xl)] dark:shadow-none">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <Thumbnail order={order} />
+          <ImageThumbnail
+            images={order.items.map((item) => item.small)}
+            title={order.title}
+            fallbackIcon={null}
+            className="size-12 shrink-0 rounded-inner [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="line-clamp-1 text-sm leading-tight font-medium">{order.title}</span>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span className="truncate">{order.shop}</span>
               <span className="ml-auto shrink-0 font-medium text-foreground tabular-nums">
-                {usd.format(order.total)}
+                {usd.format(totalOf(order) / 100)}
               </span>
             </div>
           </div>

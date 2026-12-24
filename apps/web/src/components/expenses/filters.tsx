@@ -1,9 +1,9 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
-import { endOfYear, format, startOfYear, subYears } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FilterResetIcon } from "@hugeicons/core-free-icons";
-import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
+import { EXPENSE_RANGES } from "@/components/expenses/range";
+import type { ExpenseRange, ExpensesView } from "@/components/expenses/range";
 import { Button } from "@/components/ui/button";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import {
@@ -17,43 +17,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-const EXPENSE_RANGES = ["this-year", "last-year", "all-time"] as const;
-export type ExpenseRange = (typeof EXPENSE_RANGES)[number];
-
 const RANGE_LABELS = {
   "this-year": "This year",
   "last-year": "Last year",
   "all-time": "All time",
 } satisfies Record<ExpenseRange, string>;
-
-export function rangeDates(
-  range: ExpenseRange | number,
-  today: Date = new Date(),
-): Pick<ExpenseFilters, "dateStart" | "dateEnd"> {
-  if (range === "all-time") return {};
-  const year = yearOf(range, today);
-  return {
-    dateStart: format(startOfYear(year), "yyyy-MM-dd"),
-    dateEnd: format(endOfYear(year), "yyyy-MM-dd"),
-  };
-}
-
-function yearOf(range: Exclude<ExpenseRange, "all-time"> | number, today: Date): Date {
-  if (range === "this-year") return today;
-  if (range === "last-year") return subYears(today, 1);
-  return new Date(range, 0, 1);
-}
-
-export interface ExpensesView {
-  readonly range?: Exclude<ExpenseRange, "this-year"> | number;
-  readonly shop?: string[];
-}
-
-export function rangeOfYear(year: number, today: Date = new Date()): ExpensesView["range"] {
-  if (year === today.getFullYear()) return undefined;
-  if (year === today.getFullYear() - 1) return "last-year";
-  return year;
-}
 
 interface ExpensesFiltersProps {
   readonly filters: ExpensesView;
