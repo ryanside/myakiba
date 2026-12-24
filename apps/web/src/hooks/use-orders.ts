@@ -22,7 +22,10 @@ import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { useToday } from "@/hooks/use-today";
-import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
+import {
+  holdRowsPending,
+  holdRowsPendingThroughFill,
+} from "@/hooks/hold-rows-pending-through-fill";
 import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -56,11 +59,13 @@ export function useOrdersQuery() {
   } as const;
 }
 
-export function useOrdersMutations() {
+export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => Promise<void> }) {
+  const [deletingOrderIdList, setDeletingOrderIdList] = useState<readonly string[]>([]);
   const [pendingCollectionItemIdList, setPendingCollectionItemIdList] = useState<readonly string[]>(
     [],
   );
   const [fillingOrderIdList, setFillingOrderIdList] = useState<readonly string[]>([]);
+  const deletingOrderIds = useMemo(() => new Set(deletingOrderIdList), [deletingOrderIdList]);
   const fillingOrderIds = useMemo(() => new Set(fillingOrderIdList), [fillingOrderIdList]);
   const pendingCollectionItemIds = useMemo(
     () => new Set(pendingCollectionItemIdList),
@@ -69,7 +74,9 @@ export function useOrdersMutations() {
 
   const editOrderMutation = useResourceMutation(editOrderCommand);
   const setOrderPaidMutation = useResourceMutation(setOrderPaidCommand);
-  const deleteOrdersMutation = useResourceMutation(deleteOrdersCommand);
+  const deleteOrdersMutation = useResourceMutation(deleteOrdersCommand, {
+    ...(options?.onOrdersDeleted && { onSaved: options.onOrdersDeleted }),
+  });
   const mergeOrdersMutation = useResourceMutation(mergeOrdersCommand);
   const splitOrdersMutation = useResourceMutation(splitOrdersCommand);
   const editItemMutation = useResourceMutation(editOrderItemCommand);
@@ -105,8 +112,8 @@ export function useOrdersMutations() {
   ]);
 
   const isOrderPending = useCallback(
-    (orderId: string): boolean => fillingOrderIds.has(orderId),
-    [fillingOrderIds],
+    (orderId: string): boolean => fillingOrderIds.has(orderId) || deletingOrderIds.has(orderId),
+    [fillingOrderIds, deletingOrderIds],
   );
   const isCollectionItemPending = useCallback(
     (collectionId: string, orderId: string | null): boolean =>
@@ -141,7 +148,9 @@ export function useOrdersMutations() {
 
   const handleDeleteOrders = useCallback(
     (orderIds: ReadonlySet<string>): Saving =>
-      deleteOrdersMutationRef.current.run({ orderIds: new Set(orderIds) }),
+      holdRowsPending(orderIds, setDeletingOrderIdList, () =>
+        deleteOrdersMutationRef.current.run({ orderIds: new Set(orderIds) }),
+      ),
     [],
   );
 
@@ -159,7 +168,9 @@ export function useOrdersMutations() {
 
   const handleDeleteItems = useCallback(
     (collectionIds: ReadonlySet<string>): Saving =>
-      deleteItemsMutation.run({ collectionIds: new Set(collectionIds) }),
+      holdRowsPending(collectionIds, setPendingCollectionItemIdList, () =>
+        deleteItemsMutation.run({ collectionIds: new Set(collectionIds) }),
+      ),
     [deleteItemsMutation],
   );
 
@@ -212,7 +223,7 @@ export function useOrdersMutations() {
     isCollectionItemPending,
     isMerging: mergeOrdersMutation.isPending,
     isSplitting: splitOrdersMutation.isPending,
-    isDeletingOrders: deleteOrdersMutation.isPending,
+    isDeletingOrders: deletingOrderIds.size > 0,
     isDeletingItems: deleteItemsMutation.isPending,
     isMovingItems: moveItemMutation.isPending,
     isFillingOrders: fillOrdersMutation.isPending,

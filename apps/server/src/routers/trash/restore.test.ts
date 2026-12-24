@@ -8,6 +8,7 @@ import {
   order,
   trash,
 } from "@myakiba/db/schema/figure";
+import * as z from "zod";
 import { ALICE, BOB, NOTHING_SKIPPED, RELEASE, newOrder, trashApp } from "../../../test/trash";
 
 const { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed } =
@@ -87,6 +88,20 @@ describe("undoing a delete puts every row back exactly as it was", () => {
     expect(await undo(deleted)).toEqual(allBack(rows));
     expect(await stored()).toEqual(before);
     expect(await trashCount()).toBe(0);
+  });
+
+  test("an answer names a single record and counts only what the Trash page shows", async () => {
+    const orderItem = await remove("/orders/order-1/items/c-ordered");
+    const ownedItem = await remove("/orders/order-1/items/c-owned");
+    const members = await remove("/lists/list-1/members", { memberIds: ["m-order", "m-item"] });
+    const orders = await remove("/orders", { orderIds: ["order-1", "order-2"] });
+
+    expect([orderItem, ownedItem, members, orders]).toMatchObject([
+      { count: 1, trashed: 1, title: "Miku" },
+      { count: 1, trashed: 0, title: "Rin" },
+      { count: 2, trashed: 0, title: "Favorites" },
+      { count: 2, trashed: 2, title: null },
+    ]);
   });
 
   test("restoring from the Trash page does the same", async () => {
@@ -552,6 +567,30 @@ describe("Trash", () => {
       body: { totalCount: 1, totalValue: 0 },
     });
     expect(await send("GET", "/lists")).toMatchObject({ body: { totalCount: 1 } });
+  });
+
+  test("2,000 Orders and 2,000 Collection Items come back at their places in the lists, with the totals", async () => {
+    await db.execute(sql`INSERT INTO "order" (id, user_id, title, shipping_fee, created_at)
+      SELECT 'bulk-' || n, ${ALICE}, 'Bulk ' || n, n, now() - make_interval(mins => n)
+      FROM generate_series(1, 1998) n`);
+    await db.execute(sql`INSERT INTO collection (id, user_id, item_id, status, tags, price, created_at)
+      SELECT 'bulk-' || n, ${ALICE}, 'item-1', 'Owned', '{}', n, now() - make_interval(mins => n)
+      FROM generate_series(1, 1998) n`);
+    for (const [path, idsOf] of [
+      ["/orders", (orderIds: string[]) => ({ orderIds })],
+      ["/collection", (ids: string[]) => ({ ids })],
+    ] as const) {
+      const before = await send("GET", `${path}/ids`);
+      const { ids } = z.object({ ids: z.array(z.string()) }).parse(before.body);
+      expect(ids).toHaveLength(2000);
+
+      const deleted = await remove(path, idsOf(ids));
+      expect(deleted.count).toBe(2000);
+      expect(await send("GET", `${path}/ids`)).toMatchObject({ body: { ids: [], totalCount: 0 } });
+
+      expect(await undo(deleted)).toEqual(allBack(2000));
+      expect(await send("GET", `${path}/ids`)).toEqual(before);
+    }
   });
 
   test("a loose Collection Item is not an Order Item, so removing it as one answers 404", async () => {

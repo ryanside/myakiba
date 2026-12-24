@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
-import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, useParams } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
 import { InlineNotesCell } from "@/components/cells/inline-notes-cell";
 import { AlsoUpdateItems } from "@/components/orders/also-update-items";
@@ -15,6 +15,7 @@ import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
 import { orderItemIdsInput, orders, useWaitingEdits } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
+import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { useOrdersMutations } from "@/hooks/use-orders";
 import { withoutOrderItems } from "@/hooks/use-selection";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
@@ -40,7 +41,6 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
 function RouteComponent(): ReactNode {
   const { currency, locale, dateFormat } = useUserPreferences();
   const { id } = useParams({ from: "/(app)/orders_/$id" });
-  const navigate = useNavigate();
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
@@ -64,7 +64,7 @@ function RouteComponent(): ReactNode {
     isMovingItems,
     isSplitting,
     isFillingItems,
-  } = useOrdersMutations();
+  } = useOrdersMutations({ onOrdersDeleted: useLeaveDeleted("/orders") });
 
   const pendingContextValue = useMemo(
     () => ({ isOrderPending, isCollectionItemPending }),
@@ -81,14 +81,6 @@ function RouteComponent(): ReactNode {
       alsoUpdateItems ? cascadeToItems([field]) : [],
     );
 
-  const handleDeleteOrder = useCallback(
-    async (orderId: string): Saving => {
-      const deleted = await handleDeleteOrders(new Set([orderId]));
-      if (deleted.isOk()) await navigate({ to: "/orders" });
-      return deleted;
-    },
-    [handleDeleteOrders, navigate],
-  );
   const deleteItems = useCallback(
     async (collectionIds: ReadonlySet<string>): Saving => {
       const deleted = await handleDeleteItems(collectionIds);
@@ -146,7 +138,8 @@ function RouteComponent(): ReactNode {
         dateFormat={dateFormat}
         onEditField={handleEditField}
         onEditOrder={handleEditOrder}
-        onDeleteOrder={handleDeleteOrder}
+        isDeleting={isDeletingOrders}
+        onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
 
       {order && order.itemCount > 0 ? (

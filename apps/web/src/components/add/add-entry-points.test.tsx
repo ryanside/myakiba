@@ -41,6 +41,7 @@ const itemCollection = (collectionItems: readonly ItemCollectionEntry[]) =>
       onMoveToExistingOrder={pending}
       onMoveToNewOrder={pending}
       isCollectionOrderPending={() => false}
+      isDeletingCollectionItems={false}
     />,
   );
 

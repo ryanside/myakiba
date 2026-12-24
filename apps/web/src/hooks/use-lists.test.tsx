@@ -5,6 +5,7 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 import { Result } from "better-result";
 import { useEffect, useRef } from "react";
 import type { Saving } from "@/data/client";
+import { movedToTrash } from "../../test/deleted";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -73,7 +74,10 @@ const listEndpoint = ({ listId }: { listId: string }) => ({
   },
   members: {
     delete: async ({ memberIds }: { memberIds: string[] }) =>
-      written(`remove ${memberIds.join(",")} from ${listId}`, null),
+      written(`remove ${memberIds.join(",")} from ${listId}`, {
+        ...movedToTrash(memberIds.length, "Grails"),
+        trashed: 0,
+      }),
     get: async ({ query }: { query: { limit: number; offset: number } }) => {
       server.fetches.push(listId);
       const items = (server.members[listId] ?? []).map((id) => ({ id }));
@@ -105,7 +109,7 @@ const fakeApp = {
     lists: Object.assign(listEndpoint, {
       post: async (input: { title: string }) => written(`create ${input.title}`, { id: "l9" }),
       delete: async ({ listIds }: { listIds: string[] }) =>
-        written(`delete ${listIds.join(",")}`, null),
+        written(`delete ${listIds.join(",")}`, movedToTrash(listIds.length)),
       targets: {
         options: {
           post: async () => {
@@ -543,7 +547,13 @@ async function writeToLists(write: (actions: ListActions) => Saving): Promise<Wr
     outcome,
     writes: [...server.writes],
     toasts: toastAdd.mock.calls.map(([options]) =>
-      [options.type, options.title, options.actionProps?.children].filter(Boolean).join(": "),
+      [
+        options.type,
+        options.title,
+        options.data?.primaryAction ? "Undo" : options.actionProps?.children,
+      ]
+        .filter(Boolean)
+        .join(": "),
     ),
     refetchedBeforeResolve,
     refetched: [...server.fetches].toSorted(),
@@ -616,7 +626,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["delete l1"],
-      toasts: ["success: List deleted"],
+      toasts: ["trash: Moved to Trash: Undo"],
       refetchedBeforeResolve: ["options", "overview"],
       refetched: ["l1", "l1 detail", "options", "overview"],
     },
@@ -634,7 +644,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["delete l1,l2"],
-      toasts: ["success: 2 Lists deleted"],
+      toasts: ["trash: Moved to Trash: Undo"],
       refetchedBeforeResolve: ["options", "overview"],
       refetched: ["l1", "l1 detail", "options", "overview"],
     },
@@ -688,7 +698,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["remove m1,m2 from l1"],
-      toasts: ["success: 2 removed from List"],
+      toasts: ["success: 2 removed from List: Undo"],
       refetchedBeforeResolve: ["l1", "options", "overview"],
       refetched: ["l1", "options", "overview"],
     },

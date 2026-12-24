@@ -49,7 +49,8 @@ function RouteComponent(): ReactNode {
     enabled: data != null,
   });
 
-  const { handleEditCollectionItem, handleDeleteCollectionItems } = useCollectionMutations();
+  const { handleEditCollectionItem, handleDeleteCollectionItems, isDeletingCollectionItems } =
+    useCollectionMutations();
   const withWaitingEdits = useWaitingItemEdits();
   const {
     handleAddCollectionItemsToOrder,
@@ -121,6 +122,7 @@ function RouteComponent(): ReactNode {
           onMoveToExistingOrder={handleAddCollectionItemsToOrder}
           onMoveToNewOrder={handleAddCollectionItemsToNewOrder}
           isCollectionOrderPending={isCollectionOrderPending}
+          isDeletingCollectionItems={isDeletingCollectionItems}
         />
       </div>
 

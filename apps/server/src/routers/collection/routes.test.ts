@@ -280,7 +280,7 @@ test("an edit to Shipped of an Order Item its Order drops meanwhile answers 409 
 test("a delete answers the batch that restores it", async () => {
   expect(await call("DELETE")).toMatchObject({
     status: 200,
-    body: { batchId: expect.any(String), count: 1 },
+    body: { batchId: expect.any(String), count: 1, trashed: 1, title: expect.any(String) },
   });
 });
 

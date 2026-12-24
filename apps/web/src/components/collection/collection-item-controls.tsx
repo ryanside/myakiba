@@ -16,7 +16,6 @@ import { useState } from "react";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,7 +68,6 @@ export function CollectionItemControls({
   const [menuOpen, setMenuOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [assignOrderOpen, setAssignOrderOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const selectedItems = {
     collectionIds: new Set([item.id]),
     orderIds: item.orderId ? new Set([item.orderId]) : new Set<string>(),
@@ -150,7 +148,7 @@ export function CollectionItemControls({
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteCollectionItems(new Set([item.id]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -175,13 +173,6 @@ export function CollectionItemControls({
         onOpenChange={setAddToListsOpen}
         targets={[{ type: "collectionItem", id: item.id }]}
         targetTitle={item.itemTitle}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete item?"
-        description="This will permanently remove this item from your collection."
-        onConfirm={() => onDeleteCollectionItems(new Set([item.id]))}
       />
     </>
   );

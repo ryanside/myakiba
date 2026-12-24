@@ -20,7 +20,6 @@ import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
 import { Badge, ThemedBadge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NavigateIcon } from "@/lib/icons";
 import { getStatusVariant, ORDER_STATUS_COLORS } from "@/lib/orders";
@@ -45,6 +44,7 @@ export function CollectionItemCard({
   onMoveToExisting,
   onMoveToNew,
   isOrderActionPending,
+  isDeletingCollectionItems,
   className,
 }: {
   readonly label?: string;
@@ -64,6 +64,7 @@ export function CollectionItemCard({
   ) => Saving;
   readonly onMoveToNew: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
   readonly isOrderActionPending: boolean;
+  readonly isDeletingCollectionItems: boolean;
   readonly className?: string;
 }): ReactNode {
   const release = item?.releases.find((r) => r.id === collectionItem?.releaseId);
@@ -109,18 +110,6 @@ export function CollectionItemCard({
         className={cn("size-3.5", isOrderActionPending && "animate-spin")}
       />
       <span className="sr-only">{collectionItem?.orderId ? "Move item" : "Assign order"}</span>
-    </Button>
-  );
-
-  const deleteTrigger = (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className="text-muted-foreground"
-      disabled={!collectionItem || !item}
-    >
-      <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
-      <span className="sr-only">Delete collection item</span>
     </Button>
   );
 
@@ -229,16 +218,16 @@ export function CollectionItemCard({
             moveTrigger
           )}
 
-          {collectionItem && item ? (
-            <WriteConfirmDialog
-              renderTrigger={deleteTrigger}
-              title="Delete item?"
-              description="This will permanently remove this item from your collection."
-              onConfirm={() => onDelete(new Set([collectionItem.id]))}
-            />
-          ) : (
-            deleteTrigger
-          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            disabled={!collectionItem || !item || isDeletingCollectionItems}
+            onClick={() => collectionItem && onDelete(new Set([collectionItem.id]))}
+          >
+            <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
+            <span className="sr-only">Delete collection item</span>
+          </Button>
         </div>
       </div>
 

@@ -85,6 +85,7 @@ function card(collectionItem: ItemCollectionEntry, itemFields: Partial<ItemDetai
         onMoveToExisting={saved}
         onMoveToNew={saved}
         isOrderActionPending={false}
+        isDeletingCollectionItems={false}
       />
     </QueryClientProvider>,
   );

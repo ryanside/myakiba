@@ -13,7 +13,6 @@ import {
   ActionBarSelection,
   ActionBarSeparator,
 } from "@/components/ui/action-bar";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { Saving } from "@/data/client";
 import { capPassed, countOf } from "@/lib/list-text";
 import { cn } from "@/lib/utils";
@@ -101,23 +100,19 @@ export function OrderItemsActionBar({
             </ActionBarItem>
           }
         />
-        <WriteConfirmDialog
-          renderTrigger={
-            <ActionBarItem
-              disabled={
-                selectedItemCount === 0 || writeCap !== "" || isDeletingItems || isDeletingOrders
-              }
-              onSelect={(event) => event.preventDefault()}
-              variant="destructive"
-            >
-              <HugeiconsIcon icon={Delete01Icon} />
-              <span>{isDeletingItems ? "Deleting Items" : `Delete Items${writeCap}`}</span>
-            </ActionBarItem>
+        <ActionBarItem
+          disabled={
+            selectedItemCount === 0 || writeCap !== "" || isDeletingItems || isDeletingOrders
           }
-          title={`Delete ${countOf(selectedItemCount, "item")}?`}
-          description='Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.'
-          onConfirm={() => onDeleteItems(selectedItems.collectionIds)}
-        />
+          onSelect={(event) => {
+            event.preventDefault();
+            return onDeleteItems(selectedItems.collectionIds);
+          }}
+          variant="destructive"
+        >
+          <HugeiconsIcon icon={Delete01Icon} />
+          <span>{isDeletingItems ? "Removing Items" : `Remove Items${writeCap}`}</span>
+        </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">

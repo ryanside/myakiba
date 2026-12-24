@@ -38,7 +38,12 @@ export const NOTHING_SKIPPED = {
   listPlaces: 0,
 };
 
-const deletedSchema = z.strictObject({ batchId: z.uuid(), count: z.number() });
+const deletedSchema = z.strictObject({
+  batchId: z.uuid(),
+  count: z.number(),
+  trashed: z.number(),
+  title: z.string().nullable(),
+});
 const trashPageSchema = z.object({
   items: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string() })),
 });

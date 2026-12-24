@@ -17,9 +17,11 @@ import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { movedToTrash } from "../deleted-words";
 import { confirmItemEdit, ITEM_EDITS } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
+import { offersUndo } from "../undo";
 
 type ItemRelatedCollectionData = { readonly collection: readonly { readonly id: string }[] };
 
@@ -83,7 +85,7 @@ export const deleteCollectionItemsCommand = defineCommand({
       }
     });
   },
-  successTitle: () => "Collection item(s) deleted",
+  sentOnce: offersUndo(movedToTrash({ one: "item", many: "items" })),
   failureToast: () => ({ title: "Failed to delete collection item(s). Please try again." }),
 });
 

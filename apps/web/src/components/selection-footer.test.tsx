@@ -251,13 +251,9 @@ describe("the selection footer keeps counting rows a search hides", () => {
     await screen.findByText("co-00");
     await select(user, "co-00", "co-01");
     await user.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Delete" }));
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
-    );
     await waitFor(() => expect(isShown("co-01")).toBe(false));
-    const bar = screen.getByRole("toolbar", { hidden: true });
-    expect(bar.textContent).toContain("2 items selected");
-    expect(bar.textContent).not.toContain("filtered out");
+    expect(actionBar()).toContain("2 items selected");
+    expect(actionBar()).not.toContain("filtered out");
     deleted.resolve(new Response("Failed", { status: 500 }));
     await waitFor(() => expect(isShown("co-01")).toBe(true));
   });
@@ -304,11 +300,9 @@ describe("the selection footer keeps counting rows a search hides", () => {
     await screen.findByText("od-00");
     await select(user, "od-00", "od-01");
     await user.click(screen.getByRole("button", { name: "Delete Orders" }));
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(isShown("od-01")).toBe(false));
-    const bar = screen.getByRole("toolbar", { hidden: true });
-    expect(bar.textContent).toContain("2 orders selected");
-    expect(bar.textContent).not.toContain("filtered out");
+    expect(actionBar()).toContain("2 orders selected");
+    expect(actionBar()).not.toContain("filtered out");
     deleted.resolve(new Response("Failed", { status: 500 }));
     await waitFor(() => expect(isShown("od-01")).toBe(true));
   });
@@ -410,7 +404,6 @@ describe("the selection on the Orders page holds only Orders the collector chose
     await screen.findByText("od-00");
     await user.click(selectAll());
     await user.click(screen.getByRole("button", { name: "Delete Orders" }));
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(sent).toEqual([{ orderIds: ids("od", 60) }]));
   });
 });

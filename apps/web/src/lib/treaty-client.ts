@@ -3,7 +3,9 @@ import { treaty } from "@elysiajs/eden";
 import type { App } from "@server/index";
 import { recheckSession, REQUEST_LIMIT_MS } from "@/lib/auth-client";
 
-const isSafeToSendAgain = (method: string | undefined) => method === "GET" || method === "PUT";
+const SAFE_TO_SEND_AGAIN: ReadonlySet<string | undefined> = new Set(["GET", "PUT", "DELETE"]);
+
+const isSafeToSendAgain = (method: string | undefined) => SAFE_TO_SEND_AGAIN.has(method);
 
 export const app = treaty<App>(env.VITE_SERVER_URL, {
   parseDate: false,

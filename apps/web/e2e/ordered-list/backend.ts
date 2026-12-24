@@ -1,5 +1,7 @@
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Order } from "@myakiba/contracts/orders/types";
+import { parseJson } from "@myakiba/utils/parse-json";
+import * as z from "zod";
 
 const ORDER_COUNT = 2000;
 const ITEM_COUNT = 2000;
@@ -91,6 +93,35 @@ const orderItems = new Map(
   ]),
 );
 
+const deleted = new Set<string>();
+const BATCH_ID = "00000000-0000-4000-8000-000000000001";
+
+const deleteBodySchema = z.object({
+  orderIds: z.array(z.string()).optional(),
+  collectionIds: z.array(z.string()).optional(),
+  ids: z.array(z.string()).optional(),
+});
+
+async function writeTrash(request: Request, { pathname }: URL): Promise<Response> {
+  if (request.method === "POST") {
+    deleted.clear();
+    const skipped = {
+      itemsInAnotherOrder: 0,
+      itemsGone: 0,
+      ordersGone: 0,
+      releasesGone: 0,
+      listPlaces: 0,
+    };
+    return Response.json({ restored: 1, left: [], missing: 0, skipped });
+  }
+  const named = parseJson(deleteBodySchema, await request.text())
+    .map((body) => body.orderIds ?? body.collectionIds ?? body.ids)
+    .unwrapOr(null);
+  const ids = named ?? [pathname.split("/").at(-1) ?? ""];
+  for (const id of ids) deleted.add(id);
+  return Response.json({ batchId: BATCH_ID, count: ids.length, trashed: ids.length, title: null });
+}
+
 export const requests: string[] = [];
 
 declare global {
@@ -125,9 +156,10 @@ const orderAsListed = ({ orderId, title, total }: Order): Listed => ({
 
 function answerList<Row extends object>(
   url: URL,
-  rows: readonly Row[],
+  stored: readonly Row[],
   listed: (row: Row) => Listed,
 ): Response {
+  const rows = stored.filter((row) => !deleted.has(listed(row).id));
   const search = url.searchParams;
   if (url.pathname.endsWith("/rows")) {
     const byId = new Map(rows.map((row) => [listed(row).id, row]));
@@ -187,7 +219,8 @@ export function serveLists(): void {
       await new Promise((resolve) => {
         setTimeout(resolve, window.latency);
       });
-      return answer(url, change);
+      const isTrash = request.method === "DELETE" || url.pathname.startsWith("/api/trash");
+      return isTrash ? await writeTrash(request, url) : answer(url, change);
     },
     { preconnect: () => {} },
   );

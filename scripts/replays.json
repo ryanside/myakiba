@@ -2161,6 +2161,13 @@
         "choosing Edit in a List's actions menu closes the menu behind its dialog",
         "choosing Delete in a List's actions menu closes the menu behind its dialog",
         "editing a List again after cancelling starts from its saved title"
+      ],
+      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
+      "reason": "Keep the harness that answers the delete's question, because Undo retired that question and the fix is older than it. Edit still opens a dialog over the menu, and Delete now deletes the List and closes the menu.",
+      "atHead": [
+        "choosing Edit in a List's actions menu closes the menu behind its dialog",
+        "choosing Delete in a List's actions menu deletes the List and closes the menu",
+        "editing a List again after cancelling starts from its saved title"
       ]
     },
     {
@@ -7460,7 +7467,17 @@
         "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
       ],
       "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
-      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2. Order deletes now wait in ORDER_EDITS, so at HEAD a merge is the write that takes Orders while a delete fails.",
+      "atHead": [
+        "an Order write on the orders page > two deletes that fail put both Orders back where they were",
+        "an Order write on the orders page > a delete that fails leaves out the Orders a merge took meanwhile",
+        "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a removal of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
+        "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
+        "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
+        "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
+      ]
     },
     {
       "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
@@ -7597,7 +7614,9 @@
       "fixed": [
         "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both saved",
         "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
-      ]
+      ],
+      "testAt": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
+      "reason": "Undo retired the question this test answers before a removal, so the test file and harness stay at the fix."
     },
     {
       "fix": "070124f48b3a50e0f9b775e469caeec8856f2aa3",
@@ -7619,7 +7638,9 @@
         "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a move answers 404 and writes nothing",
         "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > an Add Page commit answers 404 and writes nothing",
         "a write acts only on the rows it locked, also when an Undo brings one back meanwhile > a shop rename leaves an Order that came back after it looked"
-      ]
+      ],
+      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
+      "reason": "A delete answers its record's title since one-click deletes, and this fix is older, so the test file and harness stay at 9a5ae4b3a, the last commit before that."
     },
     {
       "fix": "b8b03d1a50d89ca08fa3a97cf7f2ecfef638cbfe",
@@ -7627,6 +7648,170 @@
       "test": "apps/server/src/routers/trash/locks.test.ts",
       "fixed": [
         "an Undo and another write at once both finish > an Item Refresh that waited for a deleted Order, and a fill of it once an Undo brings it back"
+      ],
+      "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
+      "reason": "A delete answers its record's title since one-click deletes, and this fix is older, so the test file and harness stay at 9a5ae4b3a, the last commit before that."
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "The undo keys did nothing on a Russian, Greek or Hebrew keyboard, where the Z key types another letter, while the toast offered them.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "the Z key undoes on a Russian keyboard, where it types я",
+        "the Z key undoes on a Greek keyboard, where it types ζ",
+        "the Z key undoes on a Hebrew keyboard, where it types ז"
+      ]
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "A second press while a delete ran sent another delete, from the Item page, a List's menu, the List page and an Order Item's row.",
+      "test": "apps/web/src/components/one-click-deletes.test.tsx",
+      "fixed": [
+        "a second press of the Item page's delete never reaches the Collection Item that moved up",
+        "a List's menu cannot delete it twice",
+        "the List page's delete stays off until the page has been left",
+        "an Order Item the action bar is removing cannot be removed from its row too"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+      "bug": "The Orders page removed selected items a second time while their Orders were being deleted.",
+      "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
+      "fixed": [
+        "the Orders page > keeps items from being removed while their Orders are being deleted"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
+      "bug": "Undoing a removal of Ordered and Owned Order Items together said some were in Trash when all were back, a partial Undo named no record and could say an item was back in an Order it never rejoined, two presses with no gap sent two deletes, and the undo keys did nothing on a closed dropdown.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "Delete order items that took {\"count\":3,\"trashed\":2,\"title\":null} says [\"Removed from order\",\"2 in Trash, 1 still in Collection\"], and once undone [\"Back in order\",\"3 items\"]",
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo never says an item is back in its order when it stayed in another",
+        "an Undo that left many rows never says they are in Trash, which hides some",
+        "two presses of Delete Miku with no gap between them send one delete",
+        "two presses of Remove member with no gap between them send one delete",
+        "two presses of Delete order items with no gap between them send one delete",
+        "the keys undo while focus rests on a closed dropdown"
+      ],
+      "testAt": "8efb9da373f9df12a928ae5bfd4ff6116bd9e3d9",
+      "reason": "Keep the words of that fix, because a partial Undo of several records now counts what came back instead of what was deleted."
+    },
+    {
+      "fix": "f86f69c64e758f3584882aa7227ae23ee0ed3d07",
+      "bug": "A double press of Delete Orders with no gap sent two deletes, and the second said it failed.",
+      "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
+      "fixed": ["the Orders page > deletes Orders once for two presses with no gap between them"],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "c97221b6845c55a1e9844025821276dc588a8446",
+      "bug": "The undo keys did nothing while focus was inside an expanded Order row, which kept every key from the rest of the app, and Escape there could not clear the selection.",
+      "test": "apps/web/src/components/expanded-row-keys.test.tsx",
+      "fixed": [
+        "Cmd+Z undoes from a checkbox inside an expanded row",
+        "Cmd+Z undoes from a closed Status dropdown inside an expanded row",
+        "Escape in an open menu inside an expanded row closes it first, and only then the selection"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "Undoing a delete of several records said the delete's own count after one of them was deleted forever or had come back before, and an account change left the next account's Undos waiting behind one that would never answer, with Restoring… on screen.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": [
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo of two Lists counts only what came back once one was deleted forever",
+        "an Undo of three Order Items counts only what came back once one was deleted forever",
+        "a second Undo of what stayed counts only what that one brought back",
+        "an Undo of items that all stayed in other orders never says one came back",
+        "an account change before Restoring… shows keeps it from showing later",
+        "a delete and its Undo still waiting for the network hold up nothing of the next account's"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A write answered after its account went away still showed its toast, ran its screen's callback and put the old account's rows back in the cache, and a delete sent from a List's menu and then from its page went out twice.",
+      "test": "apps/web/src/data/account-change.test.tsx",
+      "fixed": [
+        "a write that saved after its account went away says and changes nothing",
+        "a write that failed after its account went away says and changes nothing",
+        "a delete sent from two places goes out once, and each place then does its own part"
+      ]
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "testAt": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "A dialog stayed open for the next account, and a delete waiting for the network went out as that account.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "a dialog one account opened is gone once another account signs in",
+        "a delete still waiting for the network is dropped once the tab hears of another account"
+      ],
+      "reason": "The head's test renders SessionWatch beside the router, which this revision has inside AuthRouterProvider, so the test stays at 73fa6ec1e, the last revision before that change that holds both names."
+    },
+    {
+      "fix": "669a4eeb415b39501050f0598c290807711259ef",
+      "bug": "A late answer to a delete on an Order's or a List's page pulled the collector back from the page they had opened since.",
+      "test": "apps/web/src/components/late-delete-answer.test.tsx",
+      "fixed": [
+        "a late answer to a delete on its Order's page leaves the collector where they went",
+        "a late answer to a delete on its List's page leaves the collector where they went"
+      ]
+    },
+    {
+      "fix": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "Empty Trash or Delete forever confirmed offline waited for the network with no notice, and went out once it was back.",
+      "test": "apps/web/src/components/trash/trash-page.test.tsx",
+      "fixed": [
+        "Empty Trash fails at once offline, and never goes out later",
+        "Delete Miku forever fails at once offline, and never goes out later"
+      ],
+      "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
+      "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "testAt": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "Empty Trash or Delete forever confirmed offline went out as the account that had signed in elsewhere, because the network was back before the tab read the session.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "Empty Trash confirmed offline never goes out as the account that signed in elsewhere",
+        "Delete forever confirmed offline never goes out as the account that signed in elsewhere"
+      ],
+      "reason": "The head's test renders SessionWatch beside the router, which this revision has inside AuthRouterProvider, so the test stays at the fix."
+    },
+    {
+      "fix": "73fa6ec1e3d5a94e78d292ec43eb74645ddefc46",
+      "bug": "The Not fully restored notice stayed after a retry had brought the rest back.",
+      "test": "apps/web/src/data/undo.test.tsx",
+      "fixed": ["the notice of a partial Undo stays until a retry brings the rest back"]
+    },
+    {
+      "fix": "11de1349c59523d0e7c80ed1cbe3be042aec97bc",
+      "bug": "The Not fully restored notice, and the toast of any other write, stayed on screen for the account that signed in next.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "the notice of an Undo that left a record in Trash is gone once another account signs in",
+        "the notice of an Undo that brought a record back changed is gone once another account signs in",
+        "the notice of a partial Undo is gone once its account signs out elsewhere",
+        "the toast of any other write is gone once another account signs in"
+      ]
+    },
+    {
+      "fix": "11de1349c59523d0e7c80ed1cbe3be042aec97bc",
+      "bug": "An account's toasts stayed on the login page after it signed out or was deleted.",
+      "test": "apps/web/src/components/auth/auth-router-provider.test.tsx",
+      "fixed": [
+        "signing out closes the account's toasts and still says it worked",
+        "deleting an account closes the account's toasts and still says it worked"
       ]
     }
   ],

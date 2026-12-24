@@ -20,7 +20,9 @@ import { ExtensionRequiredDialog } from "@/components/extension/extension-requir
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
+import type { Session } from "@/lib/session";
 import { env } from "@myakiba/env/web";
 
 export const Route = createFileRoute("/(app)")({
@@ -70,19 +72,19 @@ function AppRouteError(props: ErrorComponentProps) {
 }
 
 function RouteComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, session } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <App />
+        <AppLayout key={session.user.id} session={session} />
       </TooltipProvider>
     </QueryClientProvider>
   );
 }
 
-function App() {
+function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
   const hasNotified = useRef(false);
-  const { session } = Route.useRouteContext();
+  useUndoKeys();
 
   const { data: versionData } = useRead(version.current);
 

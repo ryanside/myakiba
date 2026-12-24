@@ -42,10 +42,12 @@ import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { movedToTrash, orderItemsRemoved } from "../deleted-words";
 import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
 import { layEdit, patchCached, patchUntilRead } from "../row-edit";
+import { offersUndo } from "../undo";
 import { useInputsSinceOldestWaiting, inputsSinceOldestWaiting } from "../waiting-inputs";
 
 const orderKey = (orderId: string) => ["order", orderId] as const;
@@ -317,13 +319,13 @@ export const setOrderPaidCommand = defineCommand({
 });
 
 export const deleteOrdersCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
+  refetchBy: "unawaited",
   persist: ({ orderIds }: { readonly orderIds: Set<string> }) => deleteOrders(orderIds),
   optimistic: async (queryClient, { orderIds }) =>
     Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
-  successTitle: ({ orderIds }) =>
-    orderIds.size === 1 ? "Order deleted" : `Successfully deleted ${orderIds.size} orders`,
+  sentOnce: offersUndo(movedToTrash({ one: "order", many: "orders" })),
   failureToast: () => ({ title: "Failed to delete order(s). Please try again." }),
 });
 
@@ -443,8 +445,8 @@ export const deleteOrderItemCommand = defineCommand({
       undoTotal(adding(countedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },
-  successTitle: () => "Item deleted",
-  failureToast: () => ({ title: "Failed to delete item. Please try again." }),
+  sentOnce: offersUndo(orderItemsRemoved),
+  failureToast: () => ({ title: "Failed to remove item. Please try again." }),
 });
 
 export const deleteOrderItemsCommand = defineCommand({
@@ -452,9 +454,8 @@ export const deleteOrderItemsCommand = defineCommand({
   refetchBy: "settled",
   persist: ({ collectionIds }: { readonly collectionIds: Set<string> }) =>
     deleteOrderItems(collectionIds),
-  successTitle: ({ collectionIds }) =>
-    collectionIds.size === 1 ? "Item deleted" : `Successfully deleted ${collectionIds.size} items`,
-  failureToast: () => ({ title: "Failed to delete items. Please try again." }),
+  sentOnce: offersUndo(orderItemsRemoved),
+  failureToast: () => ({ title: "Failed to remove items. Please try again." }),
 });
 
 export const moveOrderItemsCommand = defineCommand({

@@ -46,6 +46,7 @@ import {
 import type { SettingId } from "@/components/settings/settings-registry";
 import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
+import { isTypingTarget } from "@/lib/keyboard";
 import { getStatusVariant } from "@/lib/orders";
 import { findShops } from "@/lib/vocabulary-suggestions";
 import type { ShopMatch } from "@/lib/vocabulary-suggestions";
@@ -108,22 +109,6 @@ function hasWords({ title, keywords }: CommandPage, query: string): boolean {
   return (
     queryTerms.length > 0 &&
     queryTerms.every((queryTerm) => pageTerms.some((pageTerm) => pageTerm.startsWith(queryTerm)))
-  );
-}
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  if (target.isContentEditable) {
-    return true;
-  }
-
-  return (
-    target.closest(
-      "input, textarea, select, [contenteditable='true'], [role='textbox'], [role='combobox']",
-    ) !== null
   );
 }
 

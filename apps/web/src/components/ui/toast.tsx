@@ -10,6 +10,7 @@ import {
   CheckmarkCircle02Icon,
   InformationCircleIcon,
   Alert02Icon,
+  Delete02Icon,
   MultiplicationSignCircleIcon,
   Loading03Icon,
 } from "@hugeicons/core-free-icons";
@@ -36,6 +37,7 @@ const toast: typeof baseToast = {
   },
 };
 const DEFAULT_TOAST_ACTION_RENDER = <Button variant="outline" size="sm" />;
+const PRIMARY_TOAST_ACTION_RENDER = <Button size="sm" />;
 const DEFAULT_TOAST_CLOSE_RENDER = <Button variant="ghost" size="icon-sm" />;
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
@@ -117,7 +119,10 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn(
+        "text-sm [overflow-wrap:anywhere] whitespace-pre-line text-muted-foreground",
+        className,
+      )}
       {...props}
     />
   );
@@ -209,6 +214,10 @@ function ToastIcon({ type }: { type: string | undefined }) {
     );
   }
 
+  if (type === "trash") {
+    icon = <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} aria-hidden="true" />;
+  }
+
   if (type === "loading") {
     icon = (
       <HugeiconsIcon
@@ -238,6 +247,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
 type ToastExtras = {
   /** Shown in place of the type's icon, beside the title. */
   readonly media?: React.ReactNode;
+  readonly primaryAction?: true;
   readonly link?: React.ReactNode;
   readonly secondaryActions?: readonly { readonly label: string; readonly onClick: () => void }[];
 };
@@ -246,7 +256,7 @@ function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager();
 
   return toasts.map((toastItem) => {
-    const { media, secondaryActions = [], link }: ToastExtras = toastItem.data ?? {};
+    const { media, primaryAction, secondaryActions = [], link }: ToastExtras = toastItem.data ?? {};
     return (
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent className={media ? "p-3" : undefined}>
@@ -254,11 +264,7 @@ function ToastList() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <ToastTitle />
             <ToastDescription
-              className={
-                media
-                  ? "line-clamp-3 text-xs [overflow-wrap:anywhere] whitespace-pre-line"
-                  : undefined
-              }
+              className={cn(media && "line-clamp-3 text-xs", primaryAction && "line-clamp-2")}
             />
             {secondaryActions.length > 0 ? (
               <div className="flex flex-wrap gap-x-3">
@@ -276,7 +282,7 @@ function ToastList() {
               </div>
             ) : null}
           </div>
-          {link ?? <ToastAction />}
+          {link ?? <ToastAction render={primaryAction && PRIMARY_TOAST_ACTION_RENDER} />}
           <ToastClose />
         </ToastContent>
       </Toast>

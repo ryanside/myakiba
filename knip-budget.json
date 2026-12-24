@@ -30,7 +30,6 @@
     "apps/web/src/components/ui/avatar.tsx AvatarGroup",
     "apps/web/src/components/ui/avatar.tsx AvatarGroupCount",
     "apps/web/src/components/ui/calendar.tsx CalendarDayButton",
-    "apps/web/src/components/ui/command.tsx CommandKey",
     "apps/web/src/components/ui/command.tsx CommandShortcut",
     "apps/web/src/components/ui/dialog.tsx DialogOverlay",
     "apps/web/src/components/ui/dialog.tsx DialogPortal",

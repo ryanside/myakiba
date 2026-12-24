@@ -3,10 +3,12 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Command } from "../client";
+import { movedToTrash } from "../../../test/deleted";
 
 const saved = async () => ({ data: { id: "list-1" }, error: null });
+const removed = async () => ({ data: movedToTrash(1, "Grails"), error: null });
 await mock.module("@/lib/treaty-client", () => ({
-  app: { api: { lists: Object.assign(() => ({ put: saved }), { post: saved, delete: saved }) } },
+  app: { api: { lists: Object.assign(() => ({ put: saved }), { post: saved, delete: removed }) } },
 }));
 
 const { useResourceMutation } = await import("../client");

@@ -110,6 +110,41 @@ const unanswered = (request: Request) =>
     request.signal.addEventListener("abort", () => reject(request.signal.reason));
   });
 
+test("a delete that never answers holds the next Order edit for 30 seconds, not for good", async () => {
+  const { limits, restore } = heldLimits();
+  const { orderPage, ordersTable } = openPages();
+  const sent: string[] = [];
+  globalThis.fetch = Object.assign(
+    async (input: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(input, init);
+      if (request.method !== "GET") sent.push(request.method);
+      if (request.method === "DELETE") return unanswered(request);
+      return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
+    },
+    { preconnect: realFetch.preconnect },
+  );
+  try {
+    const settling: Saving[] = [];
+    act(() => {
+      settling.push(
+        ordersTable.current.handleDeleteOrders(new Set(["od-alpha"])),
+        orderPage.current.handleEditOrder({ orderId: "od-bravo", title: "Bravo" }, []),
+      );
+    });
+    await act(() => Bun.sleep(20));
+    expect(sent).toEqual(["DELETE"]);
+
+    const limit = limits.at(-1);
+    expect(limit?.ms).toBe(30_000);
+    await act(async () => limit?.runOut());
+    const settled = await act(() => Promise.all(settling));
+    expect<string[]>(settled.map((saved) => saved.status)).toEqual(["error", "ok"]);
+    expect(sent).toEqual(["DELETE", "PUT"]);
+  } finally {
+    restore();
+  }
+});
+
 test.each([
   ["an edit that never answers holds the next Order edit for 30 seconds, not for good", "PUT"],
   ["a read that never answers holds no Order edit", "GET"],

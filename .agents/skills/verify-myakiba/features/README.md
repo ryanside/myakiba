@@ -50,6 +50,7 @@ Every step was driven against a real run of build `4023b6303` on 2026-11-16, exc
 - [Collection](./collection.md). The views, search, editing a row, Fill, deleting a row.
 - [Orders](./orders.md). Creating an Order, status and Paid, Fill, merging, splitting, deleting, the dashboard board.
 - [Lists and wishlist](./lists-and-wishlist.md). Creating, renaming and deleting a List, adding and removing members, the wishlist toggle.
+- [Trash and Undo](./trash.md). The Undo toast and keys, restoring, deleting forever, emptying Trash.
 - [Settings](./settings.md). Display currency and date format, where they show, renaming a shop.
 - [Overview pages](./overview.md). Dashboard, calendar, expenses, analytics, the Item Database, the Item page, the command palette.
 

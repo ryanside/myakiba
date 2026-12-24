@@ -14,7 +14,6 @@ import { RecordLink } from "@/components/record-link";
 import { useState } from "react";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import { OrderForm } from "@/components/orders/order-form";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,7 +51,6 @@ export function OrderControls({
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   let controlsSize: "xs" | "sm" | "md" | "lg" = "lg";
   if (itemSize < 150) controlsSize = "xs";
   else if (itemSize < 180) controlsSize = "sm";
@@ -115,7 +113,7 @@ export function OrderControls({
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteOrders(new Set([order.orderId]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -131,13 +129,6 @@ export function OrderControls({
         onOpenChange={setAddToListsOpen}
         targets={[{ type: "order", id: order.orderId }]}
         targetTitle={order.title}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete order?"
-        description='This will permanently delete this order and all its items. Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.'
-        onConfirm={() => onDeleteOrders(new Set([order.orderId]))}
       />
     </>
   );

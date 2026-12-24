@@ -10,7 +10,9 @@ import {
 } from "@tanstack/react-router";
 import type { AnyRoute } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
+import { Toaster } from "@/components/ui/toast";
 import { createQueryClient } from "@/data/client";
+import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { routerOptions } from "@/router-options";
 import { Route as collectionRoute } from "@/routes/(app)/collection";
 import { Route as ordersRoute } from "@/routes/(app)/orders";
@@ -19,15 +21,22 @@ import { requests, serveLists } from "./backend";
 
 serveLists();
 
+function App() {
+  useUndoKeys();
+  return (
+    <Toaster>
+      <main className="min-h-svh overflow-x-clip px-4 py-10">
+        <Outlet />
+      </main>
+    </Toaster>
+  );
+}
+
 const root = createRootRoute({ component: Outlet });
 const app = createRoute({
   getParentRoute: () => root,
   id: "(app)",
-  component: () => (
-    <main className="min-h-svh overflow-x-clip px-4 py-10">
-      <Outlet />
-    </main>
-  ),
+  component: App,
   beforeLoad: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
 });
 function placeInApp<TRoute extends AnyRoute>(route: TRoute, path: string, id = path): TRoute {

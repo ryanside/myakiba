@@ -822,6 +822,65 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
+  describe.each([
+    ["Orders", "orders", "Order 0000", "Delete order", "Delete Orders", "orders"],
+    ["Collection", "collection", "Item 0000", "Delete item", "Delete", "items"],
+  ])("Undo in %s", (_place, url, first, deleteOne, deleteAll, noun) => {
+    const open = async () => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      page.setDefaultTimeout(10_000);
+      await page.addInitScript((list) => localStorage.setItem(`${list}:viewMode`, '"table"'), url);
+      await page.goto(`${server.url.href}${url}`);
+      await page.getByText(first).first().waitFor();
+      return page;
+    };
+    const counts = (page: Page, count: string) =>
+      page.getByText(`${count} ${noun}`, { exact: true }).and(page.locator("main p")).waitFor();
+    const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
+    test("puts a deleted row back at its place, and the page stands still", async () => {
+      const page = await open();
+      await scrollTo(page, 40_000);
+      const { id, row } = await rowInView(page);
+      const before = await placeOf(row);
+      const top = await scrollY(page);
+      await row.getByRole("button", { name: "Open menu" }).click();
+      // Playwright's own click scrolls the page to the menu first in Firefox and WebKit.
+      await page.getByRole("menuitem", { name: deleteOne }).dispatchEvent("click");
+      await counts(page, "1,999");
+      await page.getByText("Moved to Trash").waitFor();
+      await standStill(page);
+      expect({ rows: await row.count(), scrollY: await scrollY(page) }).toEqual({
+        rows: 0,
+        scrollY: top,
+      });
+
+      await page.keyboard.press("Control+z");
+      await counts(page, "2,000");
+      await standStill(page);
+      const inView = await rowInView(page);
+      expect(inView.id).toBe(id);
+      const after = await placeOf(row);
+      expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+      expect(await scrollY(page)).toBe(top);
+      await page.close();
+    });
+
+    test("brings back all 2,000 rows of Select all, down to the last", async () => {
+      const page = await open();
+      await page.getByRole("checkbox", { name: "Select all" }).click();
+      await page.getByRole("toolbar").getByRole("button", { name: deleteAll }).click();
+      await counts(page, "0");
+      await page.getByText("Moved to Trash").waitFor();
+      await page.keyboard.press("Control+z");
+      await counts(page, "2,000");
+      await page.getByText(first).first().waitFor();
+      await page.keyboard.press("End");
+      await page.getByText(first.replace("0000", "1999")).first().waitFor();
+      await page.close();
+    });
+  });
+
   test("Tab moves through rows that mount as it goes", async () => {
     const page = await openOrders(browser);
     await page.getByRole("checkbox", { name: "Select row" }).first().focus();

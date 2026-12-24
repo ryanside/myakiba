@@ -69,6 +69,7 @@ function SortableList({
   viewMode,
   entranceAnimationActive,
   sortingDisabled,
+  isDeleting,
   selected,
   dropIndicator,
   onToggleSelection,
@@ -80,6 +81,7 @@ function SortableList({
   readonly viewMode: GridListViewMode;
   readonly entranceAnimationActive: boolean;
   readonly sortingDisabled: boolean;
+  readonly isDeleting: boolean;
   readonly selected: boolean;
   readonly dropIndicator?: "before" | "after";
   readonly onToggleSelection: () => void;
@@ -98,6 +100,7 @@ function SortableList({
       viewMode={viewMode}
       selected={selected}
       active={isDragging}
+      isDeleting={isDeleting}
       onToggleSelection={onToggleSelection}
       onUpdate={onUpdate}
       onDelete={onDelete}
@@ -206,7 +209,7 @@ function SortableLists({
   viewMode,
   totalCount,
   isSaving,
-  sortingDisabled,
+  isDeleting,
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
@@ -221,7 +224,7 @@ function SortableLists({
   readonly viewMode: GridListViewMode;
   readonly totalCount: number;
   readonly isSaving: boolean;
-  readonly sortingDisabled: boolean;
+  readonly isDeleting: boolean;
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly onLoadMore: () => Promise<{ readonly isFetchNextPageError: boolean }>;
@@ -260,7 +263,8 @@ function SortableLists({
             list={list}
             viewMode={viewMode}
             entranceAnimationActive={sortable.entranceAnimationActive}
-            sortingDisabled={sortingDisabled || isSaving || lists.length < 2}
+            sortingDisabled={isSaving || isDeleting || lists.length < 2}
+            isDeleting={isDeleting}
             selected={selectedIds.has(list.id)}
             dropIndicator={sortable.dropPlacement(list.id)}
             onToggleSelection={() => onToggleSelection(list.id, !selectedIds.has(list.id))}
@@ -358,7 +362,7 @@ function RouteComponent(): React.JSX.Element {
           viewMode={viewMode}
           totalCount={totalCount}
           isSaving={moveMutation.isPending}
-          sortingDisabled={isDeleting}
+          isDeleting={isDeleting}
           hasNextPage={hasNextPage}
           isFetchingNextPage={isFetchingNextPage}
           onLoadMore={handleLoadMore}

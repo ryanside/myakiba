@@ -8,6 +8,8 @@ import type { EditedOrder, NewOrder, OrderFilters } from "@myakiba/contracts/ord
 import type { Saving } from "@/data/client";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
+import type { Deleted } from "@myakiba/contracts/trash/schema";
+import { movedToTrash } from "../../../test/deleted";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -73,7 +75,7 @@ const listRow = (order: ServerOrder) => ({
 });
 
 const held =
-  (name: string, apply: (...args: never[]) => void) =>
+  (name: string, apply: (...args: never[]) => void, answered: Deleted | null = null) =>
   (...args: never[]) =>
     new Promise((resolve) => {
       server.writes.push({
@@ -81,7 +83,7 @@ const held =
         args,
         finish: () => {
           apply(...args);
-          resolve(Result.ok(null));
+          resolve(Result.ok(answered));
         },
         fail: () =>
           resolve(
@@ -154,7 +156,7 @@ await mock.module("@/queries/orders", () => ({
     throw new Error("no New Order dialog in these tests");
   },
   editOrder: held("edit order", editServerOrder),
-  deleteOrders: held("delete orders", removeOrders),
+  deleteOrders: held("delete orders", removeOrders, movedToTrash(1, "Bravo")),
   mergeOrders: held("merge", (_values: NewOrder, orderIds: ReadonlySet<string>) =>
     removeOrders(orderIds),
   ),
@@ -204,7 +206,6 @@ const {
 } = await import("@/data/resources/orders");
 
 const toastAdd = spyOn(toast, "add");
-const toastClose = spyOn(toast, "close");
 
 afterEach(() => {
   cleanup();
@@ -218,7 +219,6 @@ afterEach(() => {
   server.writes.length = 0;
   url.filters = {};
   toastAdd.mockClear();
-  toastClose.mockClear();
 });
 
 type Actions = ReturnType<typeof useOrdersMutations>;
@@ -366,7 +366,7 @@ describe("an Order write on the orders page", () => {
     await waitFor(() => expect(server.listReads).toBe(readsBeforeWrite + 1));
     expect({ shown: shown(), toasts: toastTitles() }).toEqual({
       shown: { count: "2", orders: ["Alpha 1000", "Charlie 200"] },
-      toasts: ["success: Order deleted"],
+      toasts: ["trash: Moved to Trash"],
     });
   });
 
@@ -456,7 +456,6 @@ describe("an Order write on the orders page", () => {
     const first = orders.act((actions) => actions.handleDeleteOrders(new Set([ALPHA.orderId])));
     await waitFor(() => expect(shown().orders).toEqual(["Bravo 500", "Charlie 200"]));
     const second = orders.act((actions) => actions.handleDeleteOrders(new Set([BRAVO.orderId])));
-    await waitFor(() => expect(shown()).toEqual({ count: "1", orders: ["Charlie 200"] }));
 
     const releaseReads = holdListReads();
     await answer(0, "fail");
@@ -469,24 +468,29 @@ describe("an Order write on the orders page", () => {
     expect([await first, await second]).toEqual(["error", "error"]);
   });
 
-  test("a delete that fails leaves out an Order that another delete removed meanwhile", async () => {
+  test("a delete that fails leaves out the Orders a merge took meanwhile", async () => {
     const orders = renderOrdersPage({});
     await loaded();
     const failing = orders.act((actions) => actions.handleDeleteOrders(new Set([ALPHA.orderId])));
     await waitFor(() => expect(shown().orders).toEqual(["Bravo 500", "Charlie 200"]));
-    const saving = orders.act((actions) => actions.handleDeleteOrders(new Set([BRAVO.orderId])));
-    await waitFor(() => expect(shown().orders).toEqual(["Charlie 200"]));
+    const merging = orders.act((actions) =>
+      actions.handleMerge(
+        { title: "Merged" } as NewOrder,
+        new Set([BRAVO.orderId, CHARLIE.orderId]),
+      ),
+    );
+    await waitFor(() => expect(shown().orders).toEqual([]));
 
     const releaseReads = holdListReads();
     await answer(1, "finish");
     await answer(0, "fail");
     await act(() => Bun.sleep(10));
-    expect(shown()).toEqual({ count: "2", orders: ["Alpha 1000", "Charlie 200"] });
+    expect(shown()).toEqual({ count: "1", orders: ["Alpha 1000"] });
     await releaseReads();
-    expect([await failing, await saving]).toEqual(["error", "ok"]);
+    expect([await failing, await merging]).toEqual(["error", "ok"]);
   });
 
-  test("an edit that fails while a delete of the same Order is saving shows the Order until the delete lands", async () => {
+  test("a delete waits for an edit of the same Order, and is sent even when the edit fails", async () => {
     const orders = renderOrdersPage({});
     await loaded();
 
@@ -499,17 +503,13 @@ describe("an Order write on the orders page", () => {
     );
 
     const deleting = orders.act((actions) => actions.handleDeleteOrders(new Set([ALPHA.orderId])));
-    await waitFor(() =>
-      expect(shown()).toEqual({ count: "2", orders: ["Bravo 500", "Charlie 200"] }),
-    );
+    await act(() => Bun.sleep(10));
+    expect(server.writes.map(({ name }) => name)).toEqual(["edit order"]);
 
     await answer(0, "fail");
     expect(await editing).toBe("error");
     await waitFor(() =>
-      expect(shown()).toEqual({
-        count: "3",
-        orders: ["Alpha 1000", "Bravo 500", "Charlie 200"],
-      }),
+      expect(shown()).toEqual({ count: "2", orders: ["Bravo 500", "Charlie 200"] }),
     );
 
     await answer(1, "finish");
@@ -519,7 +519,7 @@ describe("an Order write on the orders page", () => {
     );
     expect(toastTitles()).toEqual([
       "error: Failed to update order. Please try again.",
-      "success: Order deleted",
+      "trash: Moved to Trash",
     ]);
   });
 });

@@ -120,19 +120,19 @@ test("Escape closes the popover first, and only then the selection", async () =>
   await waitFor(() => expect(selection()).toBe(""));
 });
 
-test("past the write cap, moving and deleting show it and are off, and Fill stays on", () => {
+test("past the write cap, moving and removing show it and are off, and Fill stays on", () => {
   const select = (count: number) =>
     renderBar("ok", new Map(Array.from({ length: count }, (_, index) => [`co-${index}`, "od-1"])));
   const actions = () =>
     screen
       .getAllByRole<HTMLButtonElement>("button")
       .map((button) => `${button.textContent}${button.disabled ? " off" : ""}`)
-      .filter((action) => /Move|Delete|Fill/u.test(action));
+      .filter((action) => /Move|Remove|Fill/u.test(action));
 
   select(5000);
-  expect(actions()).toEqual(["Move Item", "Fill", "Delete Items"]);
+  expect(actions()).toEqual(["Move Item", "Fill", "Remove Items"]);
   cleanup();
 
   select(5001);
-  expect(actions()).toEqual(["Move Item (max 5,000) off", "Fill", "Delete Items (max 5,000) off"]);
+  expect(actions()).toEqual(["Move Item (max 5,000) off", "Fill", "Remove Items (max 5,000) off"]);
 });

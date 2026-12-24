@@ -22,6 +22,7 @@ export function ItemCollection({
   onMoveToExistingOrder,
   onMoveToNewOrder,
   isCollectionOrderPending,
+  isDeletingCollectionItems,
 }: {
   readonly item: ItemDetail | undefined;
   readonly externalId: number;
@@ -39,6 +40,7 @@ export function ItemCollection({
   ) => Saving;
   readonly onMoveToNewOrder: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
   readonly isCollectionOrderPending: (collectionId: string) => boolean;
+  readonly isDeletingCollectionItems: boolean;
 }): ReactNode {
   const { currency, locale, dateFormat } = useUserPreferences();
 
@@ -108,6 +110,7 @@ export function ItemCollection({
                 isOrderActionPending={
                   collectionItem ? isCollectionOrderPending(collectionItem.id) : false
                 }
+                isDeletingCollectionItems={isDeletingCollectionItems}
                 className={cn(index > 0 && "border-t border-border/40 pt-8")}
               />
             ))}

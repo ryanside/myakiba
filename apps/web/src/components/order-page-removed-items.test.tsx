@@ -8,6 +8,7 @@ import { parseJson } from "@myakiba/utils/parse-json";
 import { z } from "zod";
 import { stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
+import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 import { stillRouter } from "../../test/still-router";
@@ -53,11 +54,6 @@ function around(element: Element, selector: string): HTMLElement {
 const row = (title: string) => around(screen.getByText(title), "tr");
 const selection = () => document.querySelector('[role="toolbar"]')?.textContent ?? "";
 
-async function confirm(user: ReturnType<typeof userEvent.setup>, title: string, label: string) {
-  const heading = await screen.findByText(title);
-  await user.click(within(around(heading, '[role="dialog"]')).getByRole("button", { name: label }));
-}
-
 test("an Order Item removed from its row menu leaves the Order page's selection", async () => {
   let items = [orderItem("co-miku"), orderItem("co-rin")];
   const writes: { readonly path: string; readonly collectionIds: readonly string[] }[] = [];
@@ -71,7 +67,7 @@ test("an Order Item removed from its row menu leaves the Order page's selection"
         : [path.split("/").at(-1) ?? ""];
       writes.push({ path, collectionIds });
       items = items.filter((item) => !collectionIds.includes(item.id));
-      return Response.json("ok");
+      return Response.json(movedToTrash());
     }
     if (path.endsWith("/item-releases")) return Response.json([]);
     if (readsOrderItems(url)) return answerOrderItems(url, items);
@@ -99,13 +95,11 @@ test("an Order Item removed from its row menu leaves the Order page's selection"
 
   await user.click(within(row("co-rin")).getByRole("button", { name: "Open menu" }));
   await user.click(await screen.findByText("Remove item"));
-  await confirm(user, "Remove item?", "Remove");
   await waitFor(() => expect(writes).toHaveLength(1));
   await waitFor(() => expect(screen.queryAllByText("co-rin").length).toBe(0));
   expect(selection()).toContain("1 item selected");
 
-  await user.click(within(screen.getByRole("toolbar")).getByText("Delete Items"));
-  await confirm(user, "Delete 1 item?", "Delete");
+  await user.click(within(screen.getByRole("toolbar")).getByText("Remove Items"));
   await waitFor(() => expect(writes).toHaveLength(2));
   expect(writes[1]).toEqual({ path: "/api/orders/items", collectionIds: ["co-miku"] });
   queryClient.clear();

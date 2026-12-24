@@ -23,7 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { cn } from "@/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -84,7 +83,6 @@ function CollectionActionsCell({
   readonly item: CollectionItem;
   readonly isPending: boolean;
 }): React.JSX.Element {
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [assignOrderOpen, setAssignOrderOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -164,7 +162,7 @@ function CollectionActionsCell({
                   variant="destructive"
                   onClick={() => {
                     setMenuOpen(false);
-                    setDeleteOpen(true);
+                    return onDeleteCollectionItems(new Set([item.id]));
                   }}
                 >
                   <HugeiconsIcon icon={Delete02Icon} />
@@ -189,13 +187,6 @@ function CollectionActionsCell({
         onOpenChange={setAddToListsOpen}
         targets={[{ type: "collectionItem", id: item.id }]}
         targetTitle={item.itemTitle}
-      />
-      <WriteConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete item?"
-        description="This will permanently remove this item from your collection."
-        onConfirm={() => onDeleteCollectionItems(new Set([item.id]))}
       />
     </>
   );

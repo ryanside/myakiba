@@ -81,7 +81,12 @@ const call = async (method: string, path: string, body?: string) => {
   return { status: response.status, body: json ? await response.json() : await response.text() };
 };
 
-const oneDeleted = { batchId: expect.any(String), count: 1 };
+const oneDeleted = {
+  batchId: expect.any(String),
+  count: 1,
+  trashed: 1,
+  title: expect.any(String),
+};
 
 const newOrder = {
   status: "Shipped",

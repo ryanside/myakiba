@@ -6,7 +6,6 @@ import { ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/cons
 import type { DateFormat, Currency } from "@myakiba/contracts/shared/types";
 import { Button } from "@/components/ui/button";
 import { ControlTooltip } from "@/components/ui/control-tooltip";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { OrderForm } from "@/components/orders/order-form";
 import { InlineTextCell } from "@/components/cells/inline-text-cell";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
@@ -26,6 +25,7 @@ import type { OrderChange } from "@/queries/orders";
 export function OrderHero({
   order,
   isLoading,
+  isDeleting,
   currency,
   dateFormat,
   onEditField,
@@ -34,6 +34,7 @@ export function OrderHero({
 }: {
   readonly order: Order | undefined;
   readonly isLoading: boolean;
+  readonly isDeleting: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
   readonly onEditField: EditOrderField;
@@ -76,6 +77,7 @@ export function OrderHero({
   return (
     <LoadedOrderHero
       order={order}
+      isDeleting={isDeleting}
       currency={currency}
       dateFormat={dateFormat}
       onEditField={onEditField}
@@ -87,6 +89,7 @@ export function OrderHero({
 
 function LoadedOrderHero({
   order,
+  isDeleting,
   currency,
   dateFormat,
   onEditField,
@@ -94,6 +97,7 @@ function LoadedOrderHero({
   onDeleteOrder,
 }: {
   readonly order: Order;
+  readonly isDeleting: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
   readonly onEditField: EditOrderField;
@@ -197,18 +201,17 @@ function LoadedOrderHero({
             callbackFn={onEditOrder}
             currency={currency}
           />
-          <WriteConfirmDialog
-            renderTrigger={
-              <ControlTooltip label="Delete order">
-                <Button variant="outline" size="icon" aria-label="Delete order">
-                  <HugeiconsIcon icon={Delete02Icon} />
-                </Button>
-              </ControlTooltip>
-            }
-            title="Delete order?"
-            description='This will permanently delete this order and all its items. Items with "Owned" status will not be deleted. You can delete owned items in the collection tab.'
-            onConfirm={() => onDeleteOrder(order.orderId)}
-          />
+          <ControlTooltip label="Delete order">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Delete order"
+              disabled={isDeleting}
+              onClick={() => onDeleteOrder(order.orderId)}
+            >
+              <HugeiconsIcon icon={Delete02Icon} />
+            </Button>
+          </ControlTooltip>
         </div>
       </div>
     </div>

@@ -17,6 +17,8 @@ import type { Saving } from "@/data/client";
 import type { CollectionItemChange } from "@/queries/collection";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
+import type { Deleted } from "@myakiba/contracts/trash/schema";
+import { movedToTrash } from "../../../test/deleted";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -68,7 +70,7 @@ const orderedList = (items: readonly ServerItem[]) => ({
 });
 
 const held =
-  (name: string, apply: (...args: never[]) => void) =>
+  (name: string, apply: (...args: never[]) => void, answered: Deleted | null = null) =>
   (...args: never[]) =>
     new Promise((resolve) => {
       server.writes.push({
@@ -76,7 +78,7 @@ const held =
         args,
         finish: () => {
           apply(...args);
-          resolve(Result.ok(null));
+          resolve(Result.ok(answered));
         },
         fail: () =>
           resolve(
@@ -106,9 +108,13 @@ await mock.module("@/queries/collection", () => ({
     await server.heldReads;
     return Result.ok(read);
   },
-  deleteCollectionItems: held("delete", (ids: string[]) => {
-    server.items = server.items.filter((item) => !ids.includes(item.id));
-  }),
+  deleteCollectionItems: held(
+    "delete",
+    (ids: string[]) => {
+      server.items = server.items.filter((item) => !ids.includes(item.id));
+    },
+    movedToTrash(2),
+  ),
   updateCollectionItem: held("edit", (change: CollectionItemChange) => {
     server.items = server.items.map((item) =>
       item.id === change.id ? { ...item, ...change } : item,
@@ -279,7 +285,7 @@ describe("a Collection Item write on the collection page", () => {
     await waitFor(() => expect(server.listReads).toBe(readsBeforeWrite + 1));
     expect({ shown: shown(), toasts: toastTitles() }).toEqual({
       shown: { totals: "1 items worth 500", items: ["Rin 500"], itemPage: "" },
-      toasts: ["success: Collection item(s) deleted"],
+      toasts: ["trash: Moved to Trash"],
     });
   });
 

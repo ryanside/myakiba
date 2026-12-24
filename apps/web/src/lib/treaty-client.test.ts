@@ -93,6 +93,8 @@ test("an API 401 rechecks a session whose initial check was unavailable", async 
   expect(authState.result.current.data?.user.name).toBe("Collector");
 });
 
+const createDraft = () => app.api.orders["new-order-draft"].post({ collectionIds: ["co-miku"] });
+
 test("only a read or an edit has a time limit, since a create that seems to fail is sent again", async () => {
   apiSignals = [];
   const orderId = "od-alpha";
@@ -100,15 +102,8 @@ test("only a read or an edit has a time limit, since a create that seems to fail
   await app.api
     .orders({ orderId })
     .put({ order: { title: "Beta" }, cascadeOptions: [] }, { query: { today: "2026-03-10" } });
-  await app.api.orders.delete({ orderIds: [orderId] });
-  const page = new File(["<html></html>"], "page.html", { type: "text/html" });
-  await app.api["mfc-items"].post({ mfcItemId: 1, page });
-  expect(apiSignals.map((signal) => signal instanceof AbortSignal)).toEqual([
-    true,
-    true,
-    false,
-    false,
-  ]);
+  await createDraft();
+  expect(apiSignals.map((signal) => signal instanceof AbortSignal)).toEqual([true, true, false]);
 });
 
 test("a session check that never answers holds an API 401 for 30 seconds, and the next one checks again", async () => {
@@ -126,7 +121,7 @@ test("a session check that never answers holds an API 401 for 30 seconds, and th
     held = new Promise(() => {});
     sessionRequests = 0;
     let answered = false;
-    const answer = app.api.orders.delete({ orderIds: ["od-alpha"] }).then(({ error }) => {
+    const answer = createDraft().then(({ error }) => {
       answered = true;
       return error?.status;
     });
@@ -139,7 +134,7 @@ test("a session check that never answers holds an API 401 for 30 seconds, and th
     expect(await answer).toBe(401);
 
     held = null;
-    await act(() => app.api.orders.delete({ orderIds: ["od-alpha"] }));
+    await act(() => createDraft());
     expect(sessionRequests).toBe(2);
   } finally {
     timeout.mockRestore();

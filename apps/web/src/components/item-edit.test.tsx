@@ -609,8 +609,6 @@ describe("a failed item edit puts back its own field alone", () => {
 
       await page.user.click(screen.getByRole("button", { name: "Open menu" }));
       await page.user.click(await screen.findByText("Remove item"));
-      const dialog = within(await screen.findByRole("dialog", { name: "Remove item?" }));
-      await page.user.click(dialog.getByRole("button", { name: "Remove" }));
       const removal = await server.write(1);
       expect(total()).toBe("Total$0.00");
 

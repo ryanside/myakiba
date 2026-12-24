@@ -16,9 +16,22 @@ export const purgeBodySchema = z.union([rowsSchema, z.strictObject({ all: z.lite
 export type RestoreBody = z.infer<typeof restoreBodySchema>;
 export type PurgeBody = z.infer<typeof purgeBodySchema>;
 
-export type Deleted = { readonly batchId: string; readonly count: number };
+export type Deleted = {
+  readonly batchId: string;
+  readonly count: number;
+  readonly trashed: number;
+  readonly title: string | null;
+};
 
 export type TrashReason = "orderGone" | "itemGone" | "listGone" | "recordGone" | "unreadable";
+
+export const TRASH_REASON_TEXT = {
+  orderGone: "Its order is gone. Restore the order first.",
+  itemGone: "Its item is no longer in your item database.",
+  listGone: "Its list is gone. Restore the list first.",
+  recordGone: "What you removed was deleted too. Restore that first.",
+  unreadable: "This can't be restored.",
+} as const satisfies Record<TrashReason, string>;
 
 export type Restored = {
   readonly restored: number;

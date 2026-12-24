@@ -23,7 +23,7 @@ export const Trash = {
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const select = {
         id: trash.id,
-        kind: trash.kind,
+        kind: sql<(typeof SHOWN_TRASH_KINDS)[number]>`${trash.kind}`,
         title: trash.title,
         itemCount,
         deletedAt: trash.deletedAt,
