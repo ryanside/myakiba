@@ -1,17 +1,13 @@
-import { BoothFigure, Section } from "@/components/homepage/kit";
+import { DemoStage } from "@/components/homepage/demos";
+import { Booth, BoothFigure, Section } from "@/components/homepage/kit";
 
 export function Collection() {
   return (
     <Section id="collection" title="Manage what you own and what you paid.">
-      <div className="grid gap-x-5 gap-y-10 xl:grid-cols-[1.42fr_1fr]">
-        <BoothFigure
-          item={{
-            cube: "Collection",
-            demo: "editing",
-            title: "Hide, resize, move and pin columns",
-          }}
-          className="min-w-0 xl:col-span-2"
-        />
+      <div className="grid gap-x-5 gap-y-10 xl:gap-y-5 xl:grid-cols-[1.42fr_1fr]">
+        <Booth cube="Collection" className="min-w-0 xl:col-span-2">
+          <DemoStage demo="editing" />
+        </Booth>
         <BoothFigure
           item={{
             cube: "Collection",
