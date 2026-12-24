@@ -22,7 +22,6 @@ interface InlineTextCellProps {
   disabled?: boolean;
   /** Offers suggestions while editing, and saves a picked one at once. */
   suggest?: (query: string) => readonly string[];
-  /** Hears each typed text before it is saved, and null once the editor closes. */
   onTyping?: (text: string | null) => void;
 }
 

@@ -44,7 +44,6 @@ const FEES = [
   { field: "miscFees", label: "Miscellaneous Fees" },
 ] as const;
 
-/** Null once any amount is, as a sum without it is not what the Order will save. */
 function sumOf(amounts: readonly (number | null)[]): number | null {
   return amounts.reduce(
     (sum, amount) => (sum === null || amount === null ? null : sum + amount),
@@ -55,7 +54,6 @@ function sumOf(amounts: readonly (number | null)[]): number | null {
 const feeTotal = (fields: OrderFields) =>
   sumOf(FEES.map(({ field }) => parseMoneyInputToMinorUnits(fields[field]).unwrapOr(null)));
 
-/** What the selected rows save as prices, or null while one is loading or cannot be read. */
 function priceTotal(c: AddController): number | null {
   if (c.pending) return null;
   return sumOf(

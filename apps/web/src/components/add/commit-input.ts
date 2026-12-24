@@ -28,7 +28,6 @@ const orderFieldsSchema = z
   .object({
     /** Null keeps the title `defaultOrderTitle` writes from the selected rows. */
     title: z.string().nullable(),
-    /** A title being typed, until Enter or leaving the field saves it as `title`. */
     typedTitle: z.string().optional(),
     status: z.enum(ORDER_STATUSES),
     paid: z.boolean(),
@@ -58,7 +57,6 @@ const orderChoiceSchema = z.discriminatedUnion("kind", [
       order: z
         .object({
           id: z.string(),
-          /** A kept Order may be renamed or gone by the reload, so its title is read again. */
           title: z
             .string()
             .nullable()
@@ -94,8 +92,7 @@ export const destinationFormSchema = z
     kind: z.enum(["collection", "order", "none"]).nullable(),
     shared: sharedFieldsSchema,
     order: orderChoiceSchema,
-    /** The other of New and Existing Order, kept while that one is chosen. No commit sends it. */
-    otherOrder: orderChoiceSchema.optional(),
+    unchosenOrder: orderChoiceSchema.optional(),
     wishlist: z.boolean(),
     lists: z.array(chosenListSchema).readonly(),
   })
@@ -186,7 +183,6 @@ export function presetDestination(
   }
 }
 
-/** A reload closes the title's field, so what was being typed there becomes the title. */
 export function keepTypedTitle(form: DestinationForm): DestinationForm {
   if (form.order.kind !== "new") return form;
   const { typedTitle, ...fields } = form.order.fields;
@@ -400,16 +396,16 @@ export function choose(form: DestinationForm, choice: Choice): DestinationForm {
       return {
         ...form,
         kind: "order",
-        order: form.otherOrder ?? { kind: "new", fields: DEFAULT_ORDER_FIELDS },
-        otherOrder: form.order,
+        order: form.unchosenOrder ?? { kind: "new", fields: DEFAULT_ORDER_FIELDS },
+        unchosenOrder: form.order,
       };
     case "order-existing":
       if (form.order.kind === "existing") return { ...form, kind: "order" };
       return {
         ...form,
         kind: "order",
-        order: form.otherOrder ?? { kind: "existing", order: null },
-        otherOrder: form.order,
+        order: form.unchosenOrder ?? { kind: "existing", order: null },
+        unchosenOrder: form.order,
       };
   }
 }

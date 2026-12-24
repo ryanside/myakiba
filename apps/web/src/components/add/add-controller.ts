@@ -25,7 +25,6 @@ const appRouteApi = getRouteApi("/(app)");
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
-    /** The Add page took its link's preset, so a reload or a return keeps the page as it was left. */
     readonly presetTaken?: boolean;
   }
 }
@@ -54,8 +53,7 @@ export function useAddController(search: AddSearchParams) {
   const [searchOpen, setSearchOpen] = useState(Boolean(search.q));
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
-  // Whichever page sent it, so a page the user comes back to is held as the one they left was.
-  const { isPending: sending } = useCommitAdd(session.user.id);
+  const { isPendingOnAnyPage: sending } = useCommitAdd(session.user.id);
   const settling = useRef(false);
   const membership = useResourceMutation(setWishlistMembership);
 
@@ -67,11 +65,10 @@ export function useAddController(search: AddSearchParams) {
     },
   });
 
-  // Until the extension answers, a page that opened empty may still get picks. One the user emptied
-  // threw its form away, unless a pick comes after all.
   const [emptied, setEmptied] = useState(false);
-  const keepForm = rows.length + intake.rows.length > 0 || !(intake.answered || emptied);
-  useKeptForm(session.user.id, ownForm, keepForm);
+  const hasRows = rows.length + intake.rows.length > 0;
+  const mayStillGetPicks = !(intake.answered || emptied);
+  useKeptForm(session.user.id, ownForm, hasRows || mayStillGetPicks);
 
   // The draft holds the row now, so a reload after its commit must not add it again.
   const hasPreset = search.item !== undefined || (search.to !== undefined && !presetTaken);
@@ -119,7 +116,6 @@ export function useAddController(search: AddSearchParams) {
       ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.title } }
       : formState.order;
   };
-  // A List kept through a reload can be gone, and the picker offers no box to untick it.
   const listReads = useReads(
     lists.chosen,
     formState.lists.map(({ id }) => id),

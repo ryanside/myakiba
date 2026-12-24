@@ -49,7 +49,6 @@ const chooseList = async (user: User, title: string) => {
   await user.keyboard("{Escape}");
 };
 
-/** Holds every commit's answer until the returned function runs. */
 function holdAnswer(settle = server.commitAnswer) {
   const held = Promise.withResolvers<null>();
   server.commitAnswer = async (body) => {
@@ -144,7 +143,6 @@ test("a reload after a commit, or after the last row is removed, starts clean", 
   await button("Choose where these go");
 });
 
-/** Types a Shop, reloads, and removes the only row while the extension has yet to answer. */
 async function emptyBeforePicksAnswer(user: User) {
   const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
   await button("Create order with 1");

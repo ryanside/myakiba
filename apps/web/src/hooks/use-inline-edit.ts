@@ -18,7 +18,6 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   /** Runs only on a changed value. A string is the error to show instead of saving. */
   validate?: (value: Value) => true | string;
   disabled?: boolean;
-  /** Hears each typed draft before it is saved, and null once the editor closes. */
   onTyping?: (draft: Draft | null) => void;
 }
 
