@@ -8,7 +8,8 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { CollectionItem, CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { useState } from "react";
@@ -50,7 +51,7 @@ export function CollectionItemControls({
   readonly variant: "card" | "media";
   readonly isPending: boolean;
   readonly isSelected: boolean;
-  readonly onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onAddCollectionItemsToOrder: (
     targetOrderId: string,

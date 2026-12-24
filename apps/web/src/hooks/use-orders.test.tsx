@@ -98,7 +98,7 @@ const HANDLERS: readonly (readonly [string, (h: Handlers) => Saving])[] = [
   ["handleMoveItem", (h) => h.handleMoveItem("target", ids)],
   ["handleDeleteOrders", (h) => h.handleDeleteOrders(ids)],
   ["handleEditOrder", (h) => h.handleEditOrder({ orderId: "a" } as never, cascade)],
-  ["handleEditItem", (h) => h.handleEditItem({ id: "a" } as never)],
+  ["handleEditItem", (h) => h.handleEditItem("order", { id: "a", count: 2 })],
   ["handleDeleteItem", (h) => h.handleDeleteItem("order", "a")],
   ["handleFillOrders", (h) => h.handleFillOrders(ids, { field: "paid", value: true })],
   ["handleFillItems", (h) => h.handleFillItems(ids, { field: "count", value: 2 })],

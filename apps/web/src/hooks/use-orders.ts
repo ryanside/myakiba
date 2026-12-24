@@ -24,7 +24,7 @@ import { useToday } from "@/hooks/use-today";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import type { NewOrder, CascadeOptions, OrderFilters } from "@myakiba/contracts/orders/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 
@@ -229,19 +229,22 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
     return saved;
   }, []);
 
-  const handleEditItem = useCallback(async (values: CollectionItemFormValues): Saving => {
-    const editItemMutationState = editItemMutationRef.current;
-    const editList = listRef.current;
-    if (!hasActiveFiltersOrSorting(editList)) {
-      return editItemMutationState.run({ values, list: editList });
-    }
+  const handleEditItem = useCallback(
+    async (orderId: string, change: CollectionItemChange): Saving => {
+      const editItemMutationState = editItemMutationRef.current;
+      const editList = listRef.current;
+      if (!hasActiveFiltersOrSorting(editList)) {
+        return editItemMutationState.run({ orderId, change, list: editList });
+      }
 
-    setPendingCollectionItemIdList((previous) => addPendingIds(previous, [values.id]));
+      setPendingCollectionItemIdList((previous) => addPendingIds(previous, [change.id]));
 
-    const saved = await editItemMutationState.run({ values, list: editList });
-    setPendingCollectionItemIdList((previous) => removePendingIds(previous, [values.id]));
-    return saved;
-  }, []);
+      const saved = await editItemMutationState.run({ orderId, change, list: editList });
+      setPendingCollectionItemIdList((previous) => removePendingIds(previous, [change.id]));
+      return saved;
+    },
+    [],
+  );
 
   const handleDeleteItem = useCallback(async (orderId: string, itemId: string): Saving => {
     const deleteItemMutationState = deleteItemMutationRef.current;

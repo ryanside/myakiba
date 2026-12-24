@@ -5,8 +5,8 @@ import { eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
+import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import { createTestDatabase } from "../../../test/database";
-import type { CollectionUpdateType } from "./model";
 
 const { collection, item, item_release, order } = figureSchema;
 
@@ -35,7 +35,7 @@ const userId = "user-1";
 const viewer = Viewer.fromSession({ user: { id: userId } });
 const createdAt = new Date("2026-01-05T10:20:30.456Z");
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const edit: CollectionUpdateType = {
+const edit: CollectionItemEdit = {
   status: "Owned",
   count: 1,
   score: "0",
@@ -84,7 +84,7 @@ async function addOtherUser() {
 }
 
 /** An edit body as a client may send it, with release details the edit may refuse. */
-type SentEdit = CollectionUpdateType & {
+type SentEdit = CollectionItemEdit & {
   readonly releaseDate?: string | null;
   readonly releasePrice?: number | null;
   readonly releaseCurrency?: string | null;
@@ -288,7 +288,7 @@ test("the edit and delete operations return strings, so Eden types them as strin
   const caller = { viewer, log: createRequestLogger() };
   const updated = await serve(caller, Collection.update, {
     id: "c-1",
-    update: edit,
+    edit,
     today: "2026-06-15",
   });
   const deleted = await serve(caller, Collection.remove, { id: "c-1" });

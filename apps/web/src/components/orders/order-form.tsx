@@ -43,10 +43,8 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
-import type { NewOrder, OrderEdit, CascadeOptions } from "@myakiba/contracts/orders/schema";
+import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
-import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { useRead } from "@/data/client";
 import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
@@ -61,6 +59,7 @@ import type { Currency } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { changedFields } from "@/lib/changed-fields";
 import { cascadeToItems } from "@/lib/order-cascade";
 
 type MergeOrderFormProps = {
@@ -158,19 +157,6 @@ function MergeOrderFormContent(
         <DialogDescription>{draft.isError ? draft.error.message : <Spinner />}</DialogDescription>
       </DialogHeader>
     </DialogContent>
-  );
-}
-
-const sameReleaseDate = (a: ReleaseDate | null, b: ReleaseDate | null): boolean =>
-  a === null || b === null ? a === b : releaseDateKey(a) === releaseDateKey(b);
-
-function changedFields(opening: NewOrder, edited: NewOrder): OrderEdit {
-  return Object.fromEntries(
-    Object.entries(edited).filter(([field, value]) =>
-      field === "releaseDate"
-        ? !sameReleaseDate(opening.releaseDate, edited.releaseDate)
-        : opening[field as keyof NewOrder] !== value,
-    ),
   );
 }
 

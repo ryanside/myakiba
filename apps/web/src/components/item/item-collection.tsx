@@ -4,7 +4,7 @@ import { LoadError } from "@/components/page-states";
 import { CollectionItemCard } from "@/components/item/collection-item-card";
 import { cn } from "@/lib/utils";
 import type { ItemCollectionEntry, ItemDetail, ItemRelatedOrder } from "@/components/item/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
@@ -30,7 +30,7 @@ export function ItemCollection({
   readonly isPending: boolean;
   readonly isError: boolean;
   readonly error: Error | null;
-  readonly onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onMoveToExistingOrder: (
     targetOrderId: string,

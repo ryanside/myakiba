@@ -1,11 +1,7 @@
 import type { Query } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type {
-  CollectionItem,
-  CollectionItemFormValues,
-  CollectionPage,
-} from "@myakiba/contracts/collection/types";
+import type { CollectionItem, CollectionPage } from "@myakiba/contracts/collection/types";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import { Result } from "better-result";
 import { FILL_FIELD } from "@/lib/fill-fields";
@@ -16,9 +12,11 @@ import {
   getCollection,
   updateCollectionItem,
 } from "@/queries/collection";
+import type { CollectionItemChange } from "@/queries/collection";
 import { moveItem, splitOrders } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
+import { editCachedRow } from "../row-edit";
 
 // Shape of the cache backing the item detail route at `["item", externalId, "itemRelatedCollection"]`.
 // The route returns a subset of CollectionItem fields under `collection`.
@@ -61,52 +59,33 @@ type OnList = { readonly list: CollectionFilters };
 export const updateCollectionItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
-  persist: ({ values }: { readonly values: CollectionItemFormValues } & OnList) =>
-    updateCollectionItem(values),
-  optimistic: async (queryClient, { values, list }) => {
-    // Always patch the item detail cache. It is keyed by item externalId, so this update
-    // is safe regardless of any list-page filter state.
-    await queryClient.cancelQueries({ predicate: isItemRelatedCollection });
-    const previousItemRelated = queryClient.getQueriesData<ItemRelatedCollectionData>({
-      predicate: isItemRelatedCollection,
-    });
-    queryClient.setQueriesData<ItemRelatedCollectionData>(
-      { predicate: isItemRelatedCollection },
-      (old) =>
-        old
-          ? {
-              ...old,
-              collection: old.collection.map((item) =>
-                item.id === values.id ? { ...item, ...values } : item,
-              ),
-            }
-          : old,
+  persist: ({ change }: { readonly change: CollectionItemChange } & OnList) =>
+    updateCollectionItem(change),
+  optimistic: async (queryClient, { change, list }) => {
+    const itemPages = { predicate: isItemRelatedCollection };
+    await queryClient.cancelQueries(itemPages);
+    const undoItemPages = editCachedRow<ItemRelatedCollectionData, ItemRelatedCollectionRow>(
+      queryClient,
+      itemPages,
+      (page, edit) => ({
+        ...page,
+        collection: page.collection.map(edit),
+      }),
+      change,
     );
+    if (hasActiveFiltersOrSorting(list)) return Result.ok(undoItemPages);
 
-    const listKey = collection.list.key(list);
-    let previousList: CollectionPage | undefined;
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousList = queryClient.getQueryData<CollectionPage>(listKey);
-      queryClient.setQueryData<CollectionPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((item) =>
-                item.id === values.id ? { ...item, ...values } : item,
-              ),
-            }
-          : old,
-      );
-    }
-
+    const listPage = { queryKey: collection.list.key(list), exact: true };
+    await queryClient.cancelQueries(listPage);
+    const undoListPage = editCachedRow<CollectionPage, CollectionItem>(
+      queryClient,
+      listPage,
+      (page, edit) => ({ ...page, items: page.items.map(edit) }),
+      change,
+    );
     return Result.ok(() => {
-      if (previousList) {
-        queryClient.setQueryData<CollectionPage>(listKey, previousList);
-      }
-      for (const [queryKey, data] of previousItemRelated) {
-        queryClient.setQueryData(queryKey, data);
-      }
+      undoListPage();
+      undoItemPages();
     });
   },
   successTitle: () => "Collection updated",

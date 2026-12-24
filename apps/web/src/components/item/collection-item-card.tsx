@@ -33,7 +33,7 @@ import { getStatusVariant } from "@/lib/orders";
 import { PaymentLine } from "@/components/orders/payment";
 import { cn } from "@/lib/utils";
 import type { ItemCollectionEntry, ItemDetail, ItemRelatedOrder } from "@/components/item/types";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
@@ -99,7 +99,7 @@ export function CollectionItemCard({
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
-  readonly onEdit: (values: CollectionItemFormValues) => Saving;
+  readonly onEdit: (change: CollectionItemChange) => Saving;
   readonly onDelete: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onMoveToExisting: (
     targetOrderId: string,

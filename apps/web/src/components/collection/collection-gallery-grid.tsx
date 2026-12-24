@@ -5,7 +5,8 @@ import { useCollectionPending } from "@/components/collection/collection-pending
 import { MediaGalleryLink, MediaGallerySkeleton, MediaGalleryTile } from "@/components/media-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import type { CollectionItem, CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItem } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
@@ -20,7 +21,7 @@ interface CollectionGalleryGridProps {
   readonly onRowSelectionChange: (
     updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
   ) => void;
-  readonly onEditCollectionItem: (values: CollectionItemFormValues) => Saving;
+  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onAddCollectionItemsToOrder: (
     targetOrderId: string,

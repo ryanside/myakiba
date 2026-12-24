@@ -16,7 +16,7 @@ import { InlineShopCell } from "@/components/vocabulary-fields";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import type { CollectionItemChange } from "@/queries/collection";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
 import type {
@@ -50,7 +50,7 @@ interface OrdersColumnsParams {
   onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   onSetPaid: (orderId: string, paid: boolean) => Saving;
   onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
-  onEditItem: (values: CollectionItemFormValues) => Saving;
+  onEditItem: (orderId: string, change: CollectionItemChange) => Saving;
   onDeleteItem: (orderId: string, itemId: string) => Saving;
   currency: Currency;
   locale: string;

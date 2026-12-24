@@ -295,7 +295,7 @@ test("Edit Item shows a stored yen fraction and saves it when no edit changes it
       <CollectionItemForm
         renderTrigger={<Button>Edit</Button>}
         itemData={ITEM}
-        callbackFn={async ({ price }) => {
+        callbackFn={async ({ price = ITEM.price }) => {
           prices.push(price);
           return Result.ok();
         }}
@@ -308,6 +308,7 @@ test("Edit Item shows a stored yen fraction and saves it when no edit changes it
   expect(shown(price)).toBe("¥50.25");
   expect(price.placeholder).toBe("0");
   await user.type(price, "x");
+  await user.type(screen.getByLabelText("Count"), "2");
   await user.click(screen.getByRole("button", { name: "Update" }));
   await waitFor(() => expect(prices).toEqual([5025]));
 });
