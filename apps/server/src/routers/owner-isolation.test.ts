@@ -391,8 +391,13 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       () => call(BOB, "GET", "/search/command?search=Alice"),
       {
         status: 200,
-        body: { searchData: { collectionResults: [], orderResults: [], listResults: [] } },
+        body: { searchData: { orderResults: [], listResults: [] } },
       },
+    ],
+    [
+      "the command search for her Item's title and character",
+      () => call(BOB, "GET", "/search/command?search=Yukishiro"),
+      { status: 200, body: { searchData: { itemResults: [], characterResults: [] } } },
     ],
     [
       "a Collection filter by her Item Entry",

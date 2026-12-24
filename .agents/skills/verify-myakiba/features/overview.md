@@ -11,7 +11,7 @@ A user reads their totals on the dashboard, upcoming releases on the calendar, s
 - `analytics` shows counts and spend by artist, character, origin, company and more.
 - `item-database` lists every Item in the user's Item Database.
 - `item-page` shows one Item with its releases and the user's Collection Item, and starts adds, the Wishlist toggle and List adds.
-- `command-palette` searches pages, Orders and Collection Items from the header.
+- `command-palette` searches pages, Lists, Orders, the Item Database, characters and Shops from the header.
 
 ## How to get to it (user POV)
 
@@ -32,12 +32,12 @@ Preconditions:
 - **Item Database.** `preview_navigate` to `<url>/items`. The title is `Item Database - myakiba`, the page reads `3 Items`, and each seeded title links to its Item page. The search box is `Search the Item Database`.
 - **Item page.** `preview_navigate` to `<url>/item/900002`. The title is `Verify Figure Beta - myakiba`. The page shows `Releases` with the seeded date, `Standard` and `¥25,000`, the category and scale, and under `Your Collection` either the Collection Item or the links `Add to collection` and `Add to an order`.
 - **Item Refresh is gated.** Click `role=button[name='Refresh item details']`. The dialog `Install the myakiba extension first` opens with the link `Install from the Chrome Web Store`, and nothing is fetched.
-- **Command palette.** Click `header >> role=button[name='Search']`. The dialog `Global Command Palette` opens. Type the title of an Item in the Collection into `role=dialog[name='Global Command Palette'] >> role=combobox`, wait for its option, and click it. The URL becomes that Item's page.
+- **Command palette.** Click `header >> role=button[name='Search']`. The dialog `Global Command Palette` opens. Type the title of an Item, owned or not, into `role=dialog[name='Global Command Palette'] >> role=combobox`, wait for its option, and click it. The URL becomes that Item's page. An Order's option names its Shop, Acquisition Status and Paid. A Shop's option reads `<n> in Orders` or `<n> in Collection` and opens that page filtered to the Shop. `View all items for “<text>”` opens `/items?query=<text>`.
 - **Proof.** Save a snapshot of each page, the `innerText` that holds the totals, and the SQL that explains them to `evidence/overview/`.
 
 ## Gotchas
 
-- The command palette searches Orders, Collection Items, the user's Lists and Settings rows, not the Item Database. An Item that is only in the Item Database reads `No items matched`, and that option is disabled.
+- The command palette shows only the groups with a match, 3 results each and 5 Lists, and reads `No results found.` when there is none. Seeded Items have no entries, so a character needs its own `entry` and `entry_to_item` rows.
 - An Item page is addressed by the MFC id. The item's own id, such as `verifyitem2`, appears only in Add links and wishlist routes.
 - An Item page for an owned Item replaces the two Add links with `Add another copy`, `Edit collection item`, `Add collection item to List`, `Assign order` and `Delete collection item`.
 - The calendar's month and year live in the URL as `?month=12&year=2026`.

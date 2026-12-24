@@ -1,7 +1,7 @@
 import type {
   ItemDatabaseSearch,
   ItemDatabaseSearchResponse,
-  SearchCommandCollectionResult,
+  SearchCommandData,
   SearchEntriesQuery,
   SearchEntriesResponse,
   SearchOrdersQuery,
@@ -13,38 +13,13 @@ import { call } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { app } from "@/lib/treaty-client";
 
-export type OrderCommandMatch = {
-  readonly id: string;
-  readonly title: string;
-  readonly itemImages: readonly string[];
-};
-
-export type CommandSearchResults = {
-  readonly orderMatches: readonly OrderCommandMatch[];
-  readonly itemMatches: readonly SearchCommandCollectionResult[];
-  readonly listMatches: readonly { readonly id: string; readonly title: string }[];
-};
-
 export function searchCommandResults(
   search: string,
-): Promise<Result<CommandSearchResults, ApiFailure>> {
+): Promise<Result<SearchCommandData, ApiFailure>> {
   return call(app.api.search.command.get({ query: { search } }), {
-    fallback: "Failed to search orders and items",
-    empty: "Failed to search orders and items",
-  }).then(
-    Result.map((data): CommandSearchResults => ({
-      orderMatches: data.searchData.orderResults.map((order) => ({
-        id: order.orderId,
-        title: order.orderTitle,
-        itemImages: order.itemImages,
-      })),
-      itemMatches: data.searchData.collectionResults,
-      listMatches: data.searchData.listResults.map((list) => ({
-        id: list.listId,
-        title: list.listTitle,
-      })),
-    })),
-  );
+    fallback: "Failed to search",
+    empty: "Failed to search",
+  }).then(Result.map(({ searchData }) => searchData));
 }
 
 export function getItemDatabaseItems(

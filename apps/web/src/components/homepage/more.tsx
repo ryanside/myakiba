@@ -22,7 +22,7 @@ export function More() {
             cube: "Search",
             demo: "search",
             title: "Search",
-            caption: "Jump to a page, list, order or item from anywhere in the app.",
+            caption: "Jump to any item, order, character, shop, list or page.",
           },
         ]}
       />

@@ -70,6 +70,34 @@ export function rankTerms(terms: readonly RankedTerm[], query: string, limit = 8
     .map((group) => group.value);
 }
 
+export type ShopMatch = {
+  readonly name: string;
+  readonly page: "orders" | "collection";
+  readonly spellings: string[];
+  readonly count: number;
+};
+
+const SHOP_FILTER_SEPARATOR = ",";
+const canBeFilteredBy = (shop: string) => !shop.includes(SHOP_FILTER_SEPARATOR);
+
+export function findShops(terms: readonly ShopTerm[], query: string, limit: number): ShopMatch[] {
+  const listed = terms.filter(
+    ({ value, orderUses, ownedUses }) => orderUses + ownedUses > 0 && canBeFilteredBy(value),
+  );
+  return rankTerms(listed, query, limit).map((name) => {
+    const shop = listed.filter(({ value }) => normalizeTerm(value) === normalizeTerm(name));
+    const page = shop.some(({ orderUses }) => orderUses > 0) ? "orders" : "collection";
+    const usesOnPage = (term: ShopTerm) => (page === "orders" ? term.orderUses : term.ownedUses);
+    const spellings = shop.filter((term) => usesOnPage(term) > 0);
+    return {
+      name,
+      page,
+      spellings: spellings.map(({ value }) => value),
+      count: spellings.reduce((sum, term) => sum + usesOnPage(term), 0),
+    };
+  });
+}
+
 const byUses = (a: ShopTerm, b: ShopTerm) => b.uses - a.uses;
 
 export function shopVariantGroups(terms: readonly ShopTerm[]): readonly (readonly ShopTerm[])[] {
