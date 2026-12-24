@@ -1,4 +1,4 @@
-import { STICKER, StickerPass } from "./composite";
+import { PASSES, StickerPass, same } from "./composite";
 import { CUBES } from "./cubes";
 import type { CubeName } from "./cubes";
 import { breathe } from "./gl/breathe";
@@ -40,6 +40,8 @@ export class Pedestal {
   private readonly cast: Cast;
   private shown: CubeName | null = null;
   private progress = 0;
+  private eased: readonly number[] = [];
+  onlySways = false;
   still = false;
 
   private constructor(canvas: HTMLCanvasElement, cast: Cast) {
@@ -69,13 +71,27 @@ export class Pedestal {
 
   static async open(canvas: HTMLCanvasElement, cast: Cast, first: CubeName): Promise<Pedestal> {
     const pedestal = new Pedestal(canvas, cast);
-    pedestal.renderer.make([...SHADERS, STICKER]);
+    pedestal.renderer.make([...SHADERS, ...PASSES]);
     await breathe();
     pedestal.add(first);
     await breathe();
-    await pedestal.scene.preload(pedestal.renderer);
-    await pedestal.renderer.ready();
+    await pedestal.ready();
     return pedestal;
+  }
+
+  sleep(): Promise<void> {
+    return this.renderer.sleep();
+  }
+
+  async wake(): Promise<void> {
+    await this.renderer.wake();
+    await this.ready();
+  }
+
+  private async ready(): Promise<void> {
+    this.renderer.make([...SHADERS, ...PASSES]);
+    await this.scene.preload(this.renderer);
+    await this.renderer.ready();
   }
 
   setDark(dark: boolean): void {
@@ -153,10 +169,16 @@ export class Pedestal {
         : ease(piece.coat.paint, here ? this.progress : 0, seconds, 5);
       if (piece.coat.paint > 0.996) piece.coat.paint = 1;
     }
+    const eased = this.pieces.flatMap(({ near, coat }) => [near, coat.paint]);
+    this.onlySways = same(eased, this.eased);
+    this.eased = eased;
     this.table.place();
     const inverse = undo(this.table.world);
     for (const { coat } of this.pieces) coat.inverse = inverse;
-    this.pass.render(this.scene, this.camera);
+    this.pass.renderIfMoved(this.scene, this.camera, [
+      ...eased,
+      ...this.pieces.map(({ turn }) => turn.rotation.y),
+    ]);
   }
 
   dispose(): void {

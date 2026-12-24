@@ -1,4 +1,4 @@
-import { STICKER, StickerPass } from "./composite";
+import { PASSES, StickerPass, same } from "./composite";
 import { CUBES } from "./cubes";
 import type { Arrangement, Cube, CubeName } from "./cubes";
 import { FONT, drawn, roundedRect } from "./geometry";
@@ -41,15 +41,18 @@ function risen(seconds: number): number {
   return 1 - left ** 3 * (1 - 2.2 * (1 - left));
 }
 
+function widthOf(text: string, font: string): number {
+  const pen = document.createElement("canvas").getContext("2d");
+  if (!pen) return 0;
+  pen.font = font;
+  return pen.measureText(text).width;
+}
+
 function nameTag(frame: Painter, name: string) {
   const tall = 0.088;
   const px = 96;
   const font = `600 58px ${FONT}`;
-  let wide = 0;
-  drawn(4, 4, (pen) => {
-    pen.font = font;
-    wide = pen.measureText(name).width + 56;
-  });
+  const wide = widthOf(name, font) + 56;
   const width = (wide / px) * tall;
   const outline = new Outline();
   roundedRect(outline, -width / 2, -tall / 2, width, tall, tall * 0.32);
@@ -82,6 +85,8 @@ export class ShowcaseWall {
   private focus: string | null = null;
   private readonly plan: Arrangement;
   private readonly cast: Cast;
+  private eased: readonly number[] = [];
+  onlySways = false;
   still = false;
 
   private constructor(canvas: HTMLCanvasElement, plan: Arrangement, cast: Cast) {
@@ -98,12 +103,26 @@ export class ShowcaseWall {
     cast: Cast,
   ): Promise<ShowcaseWall> {
     const wall = new ShowcaseWall(canvas, plan, cast);
-    wall.renderer.make([...SHADERS, STICKER]);
+    wall.renderer.make([...SHADERS, ...PASSES]);
     await breathe();
     await wall.build();
-    await wall.scene.preload(wall.renderer);
-    await wall.renderer.ready();
+    await wall.ready();
     return wall;
+  }
+
+  sleep(): Promise<void> {
+    return this.renderer.sleep();
+  }
+
+  async wake(): Promise<void> {
+    await this.renderer.wake();
+    await this.ready();
+  }
+
+  private async ready(): Promise<void> {
+    this.renderer.make([...SHADERS, ...PASSES]);
+    await this.scene.preload(this.renderer);
+    await this.renderer.ready();
   }
 
   setDark(dark: boolean): void {
@@ -323,6 +342,8 @@ export class ShowcaseWall {
       this.rig.position.set(this.home.x + out * 5.6, this.home.y + out * 0.5, 0);
       this.rig.rotation.set(0.26 - this.lean.y * 0.035, 0.42 + this.lean.x * 0.06 + out * 0.5, 0.1);
     }
+    const eased = [this.lean.x, this.lean.y, this.gone];
+    const sway: number[] = [];
     for (const [i, booth] of this.booths.entries()) {
       const lit = this.focus === null || this.focus === booth.cube.name;
       const proto = booth.cube.prototype === true && this.focus !== booth.cube.name;
@@ -348,10 +369,14 @@ export class ShowcaseWall {
       booth.lift = Math.max(0, booth.lift - seconds * 1.7);
       const hop = Math.abs(Math.sin(booth.lift * Math.PI * 2)) * 0.13 * booth.lift;
       booth.item.position.set(0, hop, 0.02 + booth.spin * 0.16);
+      eased.push(size, booth.paint, booth.spin, booth.lift);
+      sway.push(booth.item.rotation.y);
     }
+    this.onlySways = this.focus === null && same(eased, this.eased);
+    this.eased = eased;
     this.rig.place();
     for (const { coat, root } of this.booths) coat.inverse = undo(root.world);
-    this.pass.render(this.scene, this.camera);
+    this.pass.renderIfMoved(this.scene, this.camera, [...eased, ...sway]);
   }
 
   dispose(): void {

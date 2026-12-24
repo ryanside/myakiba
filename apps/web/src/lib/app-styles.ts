@@ -1,4 +1,4 @@
-import { loadFont, loadLetters } from "@/lib/load-font";
+import { loadFont, loadMarks } from "@/lib/load-font";
 
 let loading: Promise<void> | undefined;
 
@@ -23,7 +23,8 @@ const drop = (selector: string) => {
  */
 async function loadFullFonts() {
   await Promise.all([
-    loadLetters('1em "Inter Variable"', "a˃ᵕ"),
+    loadFont('1em "Inter Variable"'),
+    loadMarks(),
     loadFont('1em "Orbitron Variable"'),
   ]);
   document.documentElement.dataset.fullFonts = "";

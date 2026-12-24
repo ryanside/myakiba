@@ -12,9 +12,12 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
+const TILE = 4;
+
 const FRAGMENT = `
 uniform sampler2D uColor;
 uniform sampler2D uId;
+uniform sampler2D uNear;
 uniform vec2 uTexel;
 uniform float uRim;
 uniform float uLine;
@@ -24,12 +27,21 @@ out vec4 oColor;
 
 const int TURNS = 20;
 
+struct Spot {
+  float item;
+  float part;
+  bool filled;
+};
+
+Spot spotAt(vec2 at) {
+  vec2 id = floor(texture(uId, at).rg * 255.0 + 0.5);
+  return Spot(id.x, id.y, id.x > 0.5);
+}
+
 void main() {
   ivec2 size = textureSize(uId, 0);
-  vec4 here = texture(uId, vUv);
+  Spot here = spotAt(vUv);
   vec4 color = texture(uColor, vUv);
-  float item = floor(here.r * 255.0 + 0.5);
-  float part = floor(here.g * 255.0 + 0.5);
 
   float edge = 0.0;
   vec3 darkest = color.rgb;
@@ -38,33 +50,31 @@ void main() {
   for (int i = 0; i < 8; i++) {
     float a = float(i) * 0.7853982;
     vec2 at = vUv + vec2(cos(a), sin(a)) * uTexel * uLine;
-    vec4 there = texture(uId, at);
-    float otherItem = floor(there.r * 255.0 + 0.5);
-    float otherPart = floor(there.g * 255.0 + 0.5);
-    if (otherItem != item || otherPart != part) {
+    Spot there = spotAt(at);
+    if (there.item != here.item || there.part != here.part) {
       edge += 1.0;
       vec3 c = texture(uColor, at).rgb;
       float l = dot(c, vec3(0.33));
-      if (there.a > 0.5 && l < light) { light = l; darkest = c; }
+      if (there.filled && l < light) { light = l; darkest = c; }
     }
-    if ((there.a > 0.5) != (here.a > 0.5)) outside += 1.0;
+    if (there.filled != here.filled) outside += 1.0;
   }
 
   vec3 result = color.rgb;
-  float alpha = here.a;
+  float alpha = here.filled ? 1.0 : 0.0;
   vec3 hair = mix(vec3(0.71, 0.71, 0.73), vec3(0.36, 0.36, 0.38), uDark);
 
-  if (item > 1.5) {
+  if (here.item > 1.5) {
     result = mix(result, darkest * 0.62, min(1.0, edge / 3.5) * 0.9);
-  } else if (here.a > 0.5) {
-    if (part < 2.5) result = mix(result, hair, min(1.0, edge / 3.5));
+  } else if (here.filled) {
+    if (here.part < 2.5) result = mix(result, hair, min(1.0, edge / 3.5));
   }
   if (outside > 0.0) {
     result = mix(result, hair, min(1.0, outside / 3.0));
-    if (here.a < 0.5) alpha = min(1.0, outside / 4.0);
+    if (!here.filled) alpha = min(1.0, outside / 4.0);
   }
 
-  if (item < 1.5) {
+  if (here.item < 1.5 && texelFetch(uNear, ivec2(vUv * vec2(size)) / ${TILE}, 0).r > 0.5) {
     float rim = 0.0;
     float far = 0.0;
     for (int ring = 0; ring < 3; ring++) {
@@ -80,16 +90,55 @@ void main() {
       result = vec3(1.0);
       alpha = 1.0;
     } else if (far > 0.5) {
-      result = here.a > 0.5 ? result * 0.8 : hair;
+      result = here.filled ? result * 0.8 : hair;
       alpha = 1.0;
     }
   }
   oColor = vec4(result * alpha, alpha);
 }`;
 
-export const STICKER: Shader = { vertex: VERTEX, fragment: FRAGMENT };
+const STICKER: Shader = { vertex: VERTEX, fragment: FRAGMENT };
+
+const TILES: Shader = {
+  vertex: VERTEX,
+  fragment: `
+uniform sampler2D uId;
+out vec4 oNear;
+void main() {
+  ivec2 last = textureSize(uId, 0) - 1;
+  ivec2 from = ivec2(gl_FragCoord.xy) * ${TILE};
+  float near = 0.0;
+  for (int i = 0; i < ${TILE * TILE}; i++) {
+    ivec2 at = min(from + ivec2(i % ${TILE}, i / ${TILE}), last);
+    if (texelFetch(uId, at, 0).r * 255.0 > 1.5) near = 1.0;
+  }
+  oNear = vec4(near);
+}`,
+};
+
+const SPREAD: Shader = {
+  vertex: VERTEX,
+  fragment: `
+uniform sampler2D uTiles;
+uniform int uReach;
+out vec4 oNear;
+void main() {
+  ivec2 last = textureSize(uTiles, 0) - 1;
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  float near = 0.0;
+  for (int y = -uReach; y <= uReach; y++)
+    for (int x = -uReach; x <= uReach; x++)
+      near = max(near, texelFetch(uTiles, clamp(here + ivec2(x, y), ivec2(0), last), 0).r);
+  oNear = vec4(near);
+}`,
+};
+
+export const PASSES = [STICKER, TILES, SPREAD] as const;
 
 const PAGE = plane(2, 2);
+
+export const same = (a: readonly number[], b: readonly number[]) =>
+  a.length === b.length && a.every((value, i) => value === b[i]);
 
 export class StickerPass {
   private readonly renderer: Renderer;
@@ -98,6 +147,7 @@ export class StickerPass {
   private height = 4;
   private rim = 8;
   private line = 1.4;
+  private drawnPose: readonly number[] = [];
 
   constructor(renderer: Renderer, dark: { readonly value: number }) {
     this.renderer = renderer;
@@ -109,13 +159,20 @@ export class StickerPass {
     this.height = height;
     this.rim = rim;
     this.line = line;
+    this.drawnPose = [];
   }
 
-  render(scene: Scene, camera: Camera): void {
+  renderIfMoved(scene: Scene, camera: Camera, pose: readonly number[]): void {
     const { renderer, width, height } = this;
     const { gl, canvas } = renderer;
-    if (renderer.lost) return;
-    const target = renderer.sheet(width, height);
+    if (renderer.lost) {
+      this.drawnPose = [];
+      return;
+    }
+    const next = [this.dark.value, ...pose];
+    if (same(next, this.drawnPose)) return;
+    this.drawnPose = next;
+    const target = renderer.sheet(width, height, TILE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
@@ -125,29 +182,48 @@ export class StickerPass {
     gl.activeTexture(gl.TEXTURE0);
     scene.draw(renderer, camera);
 
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(renderer.solid(PAGE));
+    const page = () => gl.drawElements(gl.TRIANGLES, PAGE.corners.length, gl.UNSIGNED_SHORT, 0);
+    const [tiles, near] = target.tiles;
+    gl.viewport(0, 0, target.across, target.down);
+    const marks = renderer.program(TILES);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tiles.frame);
+    gl.useProgram(marks.program);
+    gl.bindTexture(gl.TEXTURE_2D, target.pictures[1]);
+    page();
+    const spread = renderer.program(SPREAD);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, near.frame);
+    gl.useProgram(spread.program);
+    gl.uniform1i(spread.at("uReach"), Math.ceil((this.rim + this.line * 1.6 + 1) / TILE));
+    gl.bindTexture(gl.TEXTURE_2D, tiles.picture);
+    page();
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.CULL_FACE);
     const { program, at } = renderer.program(STICKER);
     gl.useProgram(program);
     gl.uniform1i(at("uColor"), 0);
     gl.uniform1i(at("uId"), 1);
+    gl.uniform1i(at("uNear"), 2);
     gl.uniform2f(at("uTexel"), 1 / width, 1 / height);
     gl.uniform1f(at("uRim"), this.rim);
     gl.uniform1f(at("uLine"), this.line);
     gl.uniform1f(at("uDark"), this.dark.value);
-    for (const [i, picture] of target.pictures.entries()) {
-      gl.activeTexture(i === 0 ? gl.TEXTURE0 : gl.TEXTURE1);
+    const read = [...target.pictures, near.picture];
+    for (const [i, picture] of read.entries()) {
+      gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, picture);
     }
-    gl.bindVertexArray(renderer.solid(PAGE));
-    gl.drawElements(gl.TRIANGLES, PAGE.corners.length, gl.UNSIGNED_SHORT, 0);
+    page();
     gl.bindVertexArray(null);
     // A picture that is still bound cannot be drawn on in the next frame.
-    gl.bindTexture(gl.TEXTURE_2D, null);
+    for (const i of read.keys()) {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, null);
   }
 }

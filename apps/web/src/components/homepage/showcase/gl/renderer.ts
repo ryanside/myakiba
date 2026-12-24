@@ -2,7 +2,8 @@ import { breathe } from "./breathe";
 import type { Solid } from "./solids";
 
 export type Picture = {
-  readonly source: HTMLCanvasElement | ImageBitmap;
+  /** The renderer empties a canvas once it is sent, so each call must make a new one. */
+  readonly source: () => HTMLCanvasElement | ImageBitmap;
   readonly flip: boolean;
 };
 
@@ -13,12 +14,17 @@ type Program = {
   readonly at: (name: string) => WebGLUniformLocation | null;
 };
 
+type Layer = { readonly frame: WebGLFramebuffer; readonly picture: WebGLTexture };
+
 type Target = {
   readonly width: number;
   readonly height: number;
   readonly frame: WebGLFramebuffer;
   readonly pictures: readonly [WebGLTexture, WebGLTexture];
   readonly depth: WebGLRenderbuffer;
+  readonly across: number;
+  readonly down: number;
+  readonly tiles: readonly [Layer, Layer];
 };
 
 const HEAD = `#version 300 es
@@ -36,6 +42,7 @@ export class Renderer {
   private readonly buffers: WebGLBuffer[] = [];
   private readonly pictures = new Map<Picture, WebGLTexture>();
   private target: Target | undefined;
+  private readonly loss: WEBGL_lose_context | null;
 
   constructor(canvas: HTMLCanvasElement, powerPreference: WebGLPowerPreference = "default") {
     const gl = canvas.getContext("webgl2", {
@@ -47,6 +54,8 @@ export class Renderer {
     if (gl === null) throw new Error("This browser has no WebGL 2");
     this.canvas = canvas;
     this.gl = gl;
+    // A lost context does not hand this out.
+    this.loss = gl.getExtension("WEBGL_lose_context");
     canvas.addEventListener("webglcontextlost", this.onLost);
     canvas.addEventListener("webglcontextrestored", this.onRestored);
   }
@@ -60,6 +69,26 @@ export class Renderer {
     this.forget();
     this.lost = false;
   };
+
+  private turned(event: "webglcontextlost" | "webglcontextrestored"): Promise<void> {
+    return new Promise((resolve) => {
+      this.canvas.addEventListener(event, () => resolve(), { once: true });
+    });
+  }
+
+  async sleep(): Promise<void> {
+    if (this.lost || this.loss === null) return;
+    const lost = this.turned("webglcontextlost");
+    this.loss.loseContext();
+    await lost;
+  }
+
+  async wake(): Promise<void> {
+    if (!this.lost || this.loss === null) return;
+    const restored = this.turned("webglcontextrestored");
+    this.loss.restoreContext();
+    await restored;
+  }
 
   private forget(): void {
     this.programs.clear();
@@ -157,7 +186,10 @@ export class Renderer {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, picture.flip);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture.source);
+    const source = picture.source();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    // An empty canvas gives its memory back now, not when the page next clears its waste.
+    if (source instanceof HTMLCanvasElement) source.width = 0;
     gl.generateMipmap(gl.TEXTURE_2D);
     this.sample(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
     const slanted = gl.getExtension("EXT_texture_filter_anisotropic");
@@ -177,27 +209,38 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  sheet(width: number, height: number): Target {
+  sheet(width: number, height: number, tile: number): Target {
     if (this.target?.width === width && this.target.height === height) return this.target;
     this.dropTarget();
     const { gl } = this;
     const frame = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-    const picture = (place: GLenum) => {
+    const picture = (place: GLenum, kind: GLenum = gl.RGBA8, wide = width, tall = height) => {
       const made = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, made);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, kind, wide, tall);
       this.sample(gl.NEAREST, gl.NEAREST);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, place, gl.TEXTURE_2D, made, 0);
       return made;
     };
-    const pictures = [picture(gl.COLOR_ATTACHMENT0), picture(gl.COLOR_ATTACHMENT1)] as const;
+    const pictures = [
+      picture(gl.COLOR_ATTACHMENT0),
+      picture(gl.COLOR_ATTACHMENT1, gl.RG8),
+    ] as const;
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     const depth = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-    this.target = { width, height, frame, pictures, depth };
+    const across = Math.ceil(width / tile);
+    const down = Math.ceil(height / tile);
+    const layer = (): Layer => {
+      const made = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, made);
+      return { frame: made, picture: picture(gl.COLOR_ATTACHMENT0, gl.R8, across, down) };
+    };
+    const tiles = [layer(), layer()] as const;
+    this.target = { width, height, frame, pictures, depth, across, down, tiles };
     return this.target;
   }
 
@@ -207,6 +250,10 @@ export class Renderer {
     gl.deleteFramebuffer(target.frame);
     gl.deleteRenderbuffer(target.depth);
     for (const picture of target.pictures) gl.deleteTexture(picture);
+    for (const { frame, picture } of target.tiles) {
+      gl.deleteFramebuffer(frame);
+      gl.deleteTexture(picture);
+    }
     this.target = undefined;
   }
 

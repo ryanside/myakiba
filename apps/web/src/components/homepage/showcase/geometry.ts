@@ -32,17 +32,26 @@ export function starOutline(points: number, outer: number, inner: number, turn =
   return outline;
 }
 
+/** How large a picture is kept, beside the size it is drawn for. */
+const KEPT = 0.5;
+
 export function drawn(
   width: number,
   height: number,
   draw: (pen: CanvasRenderingContext2D) => void,
 ): Picture {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const pen = canvas.getContext("2d");
-  if (pen) draw(pen);
-  return { source: canvas, flip: true };
+  const source = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(width * KEPT);
+    canvas.height = Math.ceil(height * KEPT);
+    const pen = canvas.getContext("2d");
+    if (pen) {
+      pen.scale(canvas.width / width, canvas.height / height);
+      draw(pen);
+    }
+    return canvas;
+  };
+  return { source, flip: true };
 }
 
 export const FONT = '"Inter Variable", system-ui, sans-serif';
