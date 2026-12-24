@@ -6792,6 +6792,26 @@
       "bug": "The Not fully restored notice stayed after a retry had brought the rest back.",
       "test": "apps/web/src/data/undo.test.tsx",
       "fixed": ["the notice of a partial Undo stays until a retry brings the rest back"]
+    },
+    {
+      "fix": "11de1349c59523d0e7c80ed1cbe3be042aec97bc",
+      "bug": "The Not fully restored notice, and the toast of any other write, stayed on screen for the account that signed in next.",
+      "test": "apps/web/src/components/auth/undo-in-app.test.tsx",
+      "fixed": [
+        "the notice of an Undo that left a record in Trash is gone once another account signs in",
+        "the notice of an Undo that brought a record back changed is gone once another account signs in",
+        "the notice of a partial Undo is gone once its account signs out elsewhere",
+        "the toast of any other write is gone once another account signs in"
+      ]
+    },
+    {
+      "fix": "11de1349c59523d0e7c80ed1cbe3be042aec97bc",
+      "bug": "An account's toasts stayed on the login page after it signed out or was deleted.",
+      "test": "apps/web/src/components/auth/auth-router-provider.test.tsx",
+      "fixed": [
+        "signing out closes the account's toasts and still says it worked",
+        "deleting an account closes the account's toasts and still says it worked"
+      ]
     }
   ],
   "lint": [
