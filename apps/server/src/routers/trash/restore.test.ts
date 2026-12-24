@@ -8,7 +8,7 @@ import {
   order,
   trash,
 } from "@myakiba/db/schema/figure";
-import { ALICE, BOB, NOTHING_SKIPPED, RELEASE, trashApp } from "../../../test/trash";
+import { ALICE, BOB, NOTHING_SKIPPED, RELEASE, newOrder, trashApp } from "../../../test/trash";
 
 const { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed } =
   await trashApp();
@@ -49,25 +49,6 @@ const memberIds = async (listId: string) => {
 };
 const move = (targetOrderId: string, ...collectionIds: string[]) =>
   send("PUT", "/orders/move-items", { targetOrderId, collectionIds });
-
-const newOrder = {
-  status: "Ordered",
-  paid: false,
-  title: "Combined shipment",
-  shop: "HLJ",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-};
 
 const deletes = [
   ["an Order", "/orders", { orderIds: ["order-1"] }, 1, 1],
@@ -208,7 +189,7 @@ describe("what changed since the delete stays, and the answer says what did not 
     await remove("/orders", { orderIds: ["order-1"] });
     await remove("/collection/c-owned");
 
-    expect(await restoreFromPage("AmiAmi preorder", "Rin")).toEqual(without({ listPlaces: 0 }, 2));
+    expect(await restoreFromPage("AmiAmi preorder", "Rin")).toEqual(allBack(2));
     expect(await stored()).toEqual(before);
   });
 

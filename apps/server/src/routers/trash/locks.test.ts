@@ -3,7 +3,7 @@ import path from "node:path";
 import { eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import * as z from "zod";
 import { collection, item, order } from "@myakiba/db/schema/figure";
-import { NOTHING_SKIPPED, RELEASE, trashApp } from "../../../test/trash";
+import { NOTHING_SKIPPED, RELEASE, newOrder, trashApp } from "../../../test/trash";
 
 const { db, send, remove, undo, restoreFromPage, stored, seed } = await trashApp();
 
@@ -132,24 +132,6 @@ const today = "today=2026-06-15";
 const deleteOrders: Request = () => send("DELETE", "/orders", { orderIds: ["order-2", "order-1"] });
 const deleteLists: Request = () => send("DELETE", "/lists", { listIds: ["list-2", "list-1"] });
 const deleteItems: Request = () => send("DELETE", "/collection", { ids: ["c-owned", "c-loose"] });
-const newOrder = {
-  status: "Ordered",
-  paid: false,
-  title: "Combined shipment",
-  shop: "HLJ",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-};
 const merge: Request = () =>
   send("POST", "/orders/merge", { orderIds: ["order-2", "order-1"], newOrder });
 const moveList: Request = () =>

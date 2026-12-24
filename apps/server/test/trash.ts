@@ -9,6 +9,26 @@ import { createTestDatabase } from "./database";
 
 export const ALICE = "user-alice";
 export const BOB = "user-bob";
+export const RELEASE = "a0000000-0000-4000-8000-000000000001";
+
+export const newOrder = {
+  status: "Ordered",
+  paid: false,
+  title: "Combined shipment",
+  shop: "HLJ",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
 
 export const NOTHING_SKIPPED = {
   itemsInAnotherOrder: 0,
@@ -213,5 +233,3 @@ export async function trashApp() {
 
   return { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed };
 }
-
-export const RELEASE = "a0000000-0000-4000-8000-000000000001";
