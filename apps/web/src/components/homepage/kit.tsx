@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { colorOf } from "@/components/homepage/chapters";
 import { DemoStage } from "@/components/homepage/demos";
 import type { DemoName } from "@/components/homepage/demos";
+import { HeadingItem } from "@/components/homepage/heading-item";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 import { Button } from "@/components/ui/button";
 import { extensionAvailability } from "@/lib/extension-availability";
@@ -41,7 +42,9 @@ export function SplitSection({
           : "xl:grid-cols-[min(40rem,100%-22rem)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
       )}
     >
-      <Lead id={`${id}-title`} title={title} line={line} />
+      <Lead id={`${id}-title`} title={title} line={line}>
+        <HeadingItem chapter={id} />
+      </Lead>
       {children}
     </section>
   );
@@ -51,7 +54,9 @@ export function SplitSection({
 export function Section({ id, title, line, children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="home-section">
-      <Lead id={`${id}-title`} title={title} line={line} />
+      <Lead id={`${id}-title`} title={title} line={line}>
+        <HeadingItem chapter={id} />
+      </Lead>
       {children}
     </section>
   );
@@ -61,21 +66,26 @@ function Lead({
   id,
   title,
   line,
+  children,
 }: {
   readonly id: string;
   readonly title: string;
   readonly line?: string | undefined;
+  readonly children: ReactNode;
 }) {
   return (
-    <div className="mb-8 md:mb-11">
-      <h2 id={id} className={cn(LEAD, "max-w-[50rem] text-balance")}>
-        {title}
-      </h2>
-      {line === undefined ? null : (
-        <p className="mt-3 max-w-[44rem] text-[1.0625rem] leading-[1.45] tracking-[-0.012em] text-balance text-foreground/65 md:text-[1.1875rem]">
-          {line}
-        </p>
-      )}
+    <div className="mb-8 flex justify-between gap-4 md:mb-11">
+      <div className="min-w-0">
+        <h2 id={id} className={cn(LEAD, "max-w-[50rem] text-balance")}>
+          {title}
+        </h2>
+        {line === undefined ? null : (
+          <p className="mt-3 max-w-[44rem] text-[1.0625rem] leading-[1.45] tracking-[-0.012em] text-balance text-foreground/65 md:text-[1.1875rem]">
+            {line}
+          </p>
+        )}
+      </div>
+      {children}
     </div>
   );
 }
