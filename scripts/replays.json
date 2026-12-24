@@ -7292,6 +7292,33 @@
         "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
         "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
       ]
+    },
+    {
+      "fix": "b5b77f5056b9c0751b06d76e333d818c830d2cf7",
+      "bug": "Arrow and Page keys in a date picker moved no focus, so a keyboard user could pick only the first focusable day of each month.",
+      "test": "apps/web/src/components/ui/calendar.test.tsx",
+      "fixed": [
+        "a form's date picker picks a day in the next year with the keyboard",
+        "a table's date cell picks a day in the next year with the keyboard",
+        "a release date cell picks a day in the next year with the keyboard"
+      ]
+    },
+    {
+      "fix": "3cbc88b0b9d46844482c860373a414824f6554d1",
+      "bug": "Every date picker's year list ended at the current year, so a day in a later year could not be picked and a later saved date opened on this December.",
+      "test": "apps/web/src/components/ui/calendar.test.tsx",
+      "fixed": [
+        "a form's date picker picks a day in a later year from the year list",
+        "a table's date cell picks a day in a later year from the year list",
+        "a release date cell picks a day in a later year from the year list",
+        "a form's date picker steps from December into the next year",
+        "a table's date cell steps from December into the next year",
+        "a release date cell steps from December into the next year",
+        "a form's date picker opens a saved date outside the list on its own month",
+        "a table's date cell opens a saved date outside the list on its own month",
+        "a release date cell opens a saved date outside the list on its own month",
+        "clearing a saved date past the list leaves its month in view"
+      ]
     }
   ],
   "lint": [

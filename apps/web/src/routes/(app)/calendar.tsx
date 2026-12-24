@@ -15,9 +15,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { PageHeader } from "@/components/page-header";
 import { shownMessageOf } from "@/data/api";
+import { YEARS_AHEAD } from "@/lib/date-display";
 
 const CALENDAR_MIN_YEAR = 2000;
-const YEAR_FORWARD_RANGE = 10;
 const NO_DAYS: ReadonlySet<number> = new Set();
 
 function calendarQueryOf(search: CalendarSearch, now: Date): CalendarQuery {
@@ -128,7 +128,7 @@ function RouteComponent(): ReactNode {
   const yearOptions = useMemo(() => {
     const currentYear = now.getFullYear();
     const start = CALENDAR_MIN_YEAR;
-    const end = currentYear + YEAR_FORWARD_RANGE;
+    const end = currentYear + YEARS_AHEAD;
     const set = new Set<number>();
     for (let y = start; y <= end; y += 1) set.add(y);
     set.add(year);
