@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { WishlistItemGrid } from "@/components/wishlist/wishlist-item-grid";
@@ -173,9 +173,8 @@ test("when every removal fails, only the failure shows", async () => {
   await user.click(await screen.findByRole("button", { name: "Add 2 to collection" }));
   await user.click(await notifications().findByRole("button", { name: "Remove 2 from Wishlist" }));
 
+  await waitFor(() => expect(server.unwished).toHaveLength(2));
   await notifications().findByText("Failed to remove from Wishlist");
-  expect(server.unwished).toHaveLength(2);
-  await act(() => Bun.sleep(100));
   expect(notifications().queryByText(/no longer on your Wishlist/u)).toBeNull();
 });
 
