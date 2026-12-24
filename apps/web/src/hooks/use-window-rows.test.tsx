@@ -22,6 +22,7 @@ const KEYS = Array.from({ length: 1000 }, (_, index) => `row ${index}`);
 const newHeights = () => new RowHeights();
 const loads = new EventTarget();
 let isLoaded = true;
+let isHidden = false;
 let measuredAt: number[] = [];
 let resizeObserver: ReturnType<typeof stubResizeObserver>;
 let scrolls: { mockRestore: () => void }[] = [];
@@ -44,8 +45,9 @@ const scrollWindowTo = (y: number) => {
 
 beforeEach(() => {
   isLoaded = true;
+  isHidden = false;
   measuredAt = [];
-  resizeObserver = stubResizeObserver();
+  resizeObserver = stubResizeObserver({ namesElements: true });
   const report = () =>
     queueMicrotask(() => document.dispatchEvent(new Event("scroll", { bubbles: true })));
   scrolls = [
@@ -77,7 +79,7 @@ function Rows({ heights }: { readonly heights: RowHeights }) {
     heightIn: () => {
       scrollWindowTo(window.scrollY);
       measuredAt.push(window.scrollY);
-      return ROW_HEIGHT;
+      return isHidden ? 0 : ROW_HEIGHT;
     },
   });
   useLayoutEffect(remeasure);
@@ -176,6 +178,20 @@ test("the router's own scroll to the old pixel does not move a list that shows a
   await finishLoading();
   await act(async () => window.scrollTo({ top: 5000 }));
   expect(rowAtTop()).toEqual(before);
+});
+
+test("a list that is hidden for a moment keeps its rows and its height", async () => {
+  await openList();
+  await scrollByHand(5000);
+  const shown = () => ({
+    rows: screen.getAllByTestId("row").map((row) => row.textContent),
+    height: pageHeight(),
+  });
+  const before = shown();
+
+  isHidden = true;
+  await act(async () => resizeObserver.resize());
+  expect(shown()).toEqual(before);
 });
 
 test("Back to a list whose rows load again comes back to the same row", async () => {
