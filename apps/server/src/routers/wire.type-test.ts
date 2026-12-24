@@ -386,7 +386,6 @@ void (true satisfies Equal<
   }
 >);
 
-// Trash
 const trashList = () => serve(caller, Trash.list, inputOf(Trash.list));
 const trashRestore = () => serve(caller, Trash.restore, inputOf(Trash.restore));
 const trashPurge = () => serve(caller, Trash.purge, inputOf(Trash.purge));

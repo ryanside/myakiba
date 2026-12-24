@@ -9,6 +9,26 @@ import { createTestDatabase } from "./database";
 
 export const ALICE = "user-alice";
 export const BOB = "user-bob";
+export const RELEASE = "a0000000-0000-4000-8000-000000000001";
+
+export const newOrder = {
+  status: "Ordered",
+  paid: false,
+  title: "Combined shipment",
+  shop: "HLJ",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
 
 export const NOTHING_SKIPPED = {
   itemsInAnotherOrder: 0,
@@ -33,7 +53,6 @@ type JsonObject = { readonly [key: string]: Json };
 
 const micros = (text: string) => sql`${text}::timestamp`;
 
-/** The routes that delete and restore, on a database of their own, and Alice's rows to do it to. */
 export async function trashApp() {
   initLogger({ enabled: false });
   await mock.module("@myakiba/auth/server", () => ({
@@ -75,7 +94,6 @@ export async function trashApp() {
     );
   }
 
-  /** Sends a delete that must succeed and answers its batch. */
   async function remove(path: string, body?: JsonObject) {
     const { status, body: answered } = await send("DELETE", path, body);
     if (status !== 200) throw new Error(`DELETE ${path} answered ${status}: ${answered}`);
@@ -95,7 +113,6 @@ export async function trashApp() {
   const restoreFromPage = async (...titles: string[]) =>
     send("POST", "/trash/restore", { ids: await Promise.all(titles.map(inTrash)) });
 
-  /** Every row a delete can touch, exactly as Postgres holds it, to the microsecond. */
   async function stored() {
     const [rows] = await db.execute(sql`SELECT
       (SELECT jsonb_agg(to_jsonb(o) ORDER BY o.id) FROM "order" o) AS orders,
@@ -125,8 +142,6 @@ export async function trashApp() {
     await db
       .insert(item_release)
       .values([{ id: RELEASE, itemId: "item-1", date: "2026-05-01", datePrecision: "month" }]);
-    // order-1's Release Date is earlier than its item's, as a collector may set it, and its
-    // Shipped item has no Shipping Date, so a restore that advances or dates anything shows.
     await db.insert(order).values([
       {
         id: "order-1",
@@ -223,5 +238,3 @@ export async function trashApp() {
 
   return { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed };
 }
-
-export const RELEASE = "a0000000-0000-4000-8000-000000000001";

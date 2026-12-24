@@ -14,7 +14,6 @@ const shownTo = (userId: string) =>
 
 const shownKind = sql<(typeof SHOWN_TRASH_KINDS)[number]>`${trash.kind}`;
 
-/** An Order's items include the Owned ones it only let go. */
 const itemCount = sql<number | null>`CASE ${trash.kind}
   WHEN 'order' THEN jsonb_array_length(${trash.snapshot}->'items') + jsonb_array_length(${trash.snapshot}->'detached')
   WHEN 'list' THEN jsonb_array_length(${trash.snapshot}->'members')
@@ -61,7 +60,6 @@ export const Trash = {
     },
   ),
 
-  /** Deletes forever. It locks the rows in id order, as a restore of them does. */
   purge: command(
     { action: "trash.purge", failure: "Failed to delete from Trash" },
     async (scope, input: PurgeBody) => {

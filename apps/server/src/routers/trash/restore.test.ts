@@ -8,7 +8,7 @@ import {
   order,
   trash,
 } from "@myakiba/db/schema/figure";
-import { ALICE, BOB, NOTHING_SKIPPED, RELEASE, trashApp } from "../../../test/trash";
+import { ALICE, BOB, NOTHING_SKIPPED, RELEASE, newOrder, trashApp } from "../../../test/trash";
 
 const { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed } =
   await trashApp();
@@ -49,25 +49,6 @@ const memberIds = async (listId: string) => {
 };
 const move = (targetOrderId: string, ...collectionIds: string[]) =>
   send("PUT", "/orders/move-items", { targetOrderId, collectionIds });
-
-const newOrder = {
-  status: "Ordered",
-  paid: false,
-  title: "Combined shipment",
-  shop: "HLJ",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-};
 
 const deletes = [
   ["an Order", "/orders", { orderIds: ["order-1"] }, 1, 1],
@@ -222,7 +203,7 @@ describe("what changed since the delete stays, and the answer says what did not 
     await remove("/orders", { orderIds: ["order-1"] });
     await remove("/collection/c-owned");
 
-    expect(await restoreFromPage("AmiAmi preorder", "Rin")).toEqual(without({ listPlaces: 0 }, 2));
+    expect(await restoreFromPage("AmiAmi preorder", "Rin")).toEqual(allBack(2));
     expect(await stored()).toEqual(before);
   });
 
@@ -241,7 +222,6 @@ describe("what changed since the delete stays, and the answer says what did not 
     await remove("/orders", { orderIds: ["order-1"] });
     await move("order-2", "c-owned");
     await remove("/orders", { orderIds: ["order-2"] });
-    // The earlier delete also comes first by id, the order the rows are read in.
     await db.execute(sql`UPDATE trash SET
       id = CASE title WHEN 'AmiAmi preorder' THEN ${RELEASE}::uuid ELSE ${LATER_ID}::uuid END,
       deleted_at = date_trunc('milliseconds', now()::timestamp)
@@ -417,7 +397,6 @@ describe("what changed since the delete stays, and the answer says what did not 
     const deleted = await remove("/orders", { orderIds: ["order-1"] });
     await remove("/lists", { listIds: ["list-1"] });
 
-    // m-order and m-ordered were in list-1, m-order-2nd is in list-2.
     expect(await undo(deleted)).toEqual(without({ listPlaces: 2 }));
     expect(await memberIds("list-2")).toEqual(["m-order-2nd", "m-owned", "m-other-order"]);
   });

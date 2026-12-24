@@ -44,7 +44,6 @@ const withTimestampStrings = <T extends { readonly createdAt: Date; readonly upd
 const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
-/** Moves the Collection Items to Trash, or answers undefined and touches none when one is missing. */
 async function deleteItems(
   tx: Tx,
   userId: string,
@@ -248,9 +247,8 @@ export const Collection = {
     ) => {
       scope.log.set({ collection: { id: input.id } });
       const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
-      if ((await lockCollectionItemsAfterTheirOrders(scope.tx, selected)) === 0) {
-        return Result.err(new CollectionItemNotFound());
-      }
+      const lockedCount = await lockCollectionItemsAfterTheirOrders(scope.tx, selected);
+      if (lockedCount === 0) return Result.err(new CollectionItemNotFound());
       const [existing] = await scope.tx
         .select({
           itemId: collection.itemId,

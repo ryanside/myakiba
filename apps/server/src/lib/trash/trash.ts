@@ -11,11 +11,6 @@ const oldest = sql`now() - make_interval(days => ${TRASH_DAYS})`;
 const SHOWN_KINDS: ReadonlySet<TrashRecord["kind"]> = new Set(SHOWN_TRASH_KINDS);
 export const stillInTrash = gt(trash.deletedAt, oldest);
 
-/**
- * Runs `deletes`, writes what they take to Trash and answers the delete, all in one statement. Call
- * it last in the transaction: it also sweeps the user's rows past 30 days, and holds their locks only
- * until the commit. The sweep skips a row another request holds, so it never waits.
- */
 export async function moveToTrash(
   tx: Tx,
   userId: string,
@@ -38,7 +33,6 @@ export async function moveToTrash(
   const steps = [tx.delete(trash).where(inArray(trash.id, expired)), ...deletes].map(
     (statement, index) => sql`${sql.identifier(`step_${index}`)} AS ${statement}`,
   );
-  // One JSON parameter, since binding every column of every row slows a bulk delete.
   await tx.execute(sql`WITH ${sql.join(steps, sql`, `)}
     INSERT INTO ${trash} (user_id, batch_id, kind, title, order_id, version, snapshot)
     SELECT ${userId}, ${batchId}::uuid, kind, title, "orderId", ${TRASH_VERSION}::int, snapshot
@@ -53,7 +47,6 @@ export async function moveToTrash(
   };
 }
 
-/** Locks Collection Items about to be deleted or detached, in id order, with all Trash keeps of them. */
 export function lockItemsForTrash(tx: Tx, selected: SQL | undefined) {
   return tx
     .select({ row: collectionColumns, title: item.title })
@@ -82,12 +75,6 @@ export function deletedItems(
 const goingInto = (userId: string, orderIds: readonly string[]) =>
   and(eq(trash.userId, userId), inArray(trash.orderId, orderIds));
 
-/**
- * Locks the Trash rows that go back into these Orders, then runs `lock`, which takes the Orders and
- * their items. A removal that commits in between adds a row this has not locked, so then it gives
- * back every lock and starts over. Once `lock` holds the items, no more can appear. It answers
- * false as soon as `lock` does, which means an Order is missing.
- */
 export async function lockTrashOfOrders(
   tx: Tx,
   userId: string,
@@ -112,7 +99,6 @@ export async function lockTrashOfOrders(
   }
 }
 
-/** Points the rows that would go back into merged Orders at the Order they became. */
 export async function repointTrash(
   tx: Tx,
   userId: string,

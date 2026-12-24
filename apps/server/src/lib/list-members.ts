@@ -51,7 +51,6 @@ export async function canTarget(
   );
 }
 
-/** Serializes the writes that place one user's Lists, before any of them locks a List. */
 export function lockListOrder(tx: Tx, userId: string) {
   return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`lists:${userId}`}, 0))`);
 }
@@ -103,14 +102,7 @@ async function lockOwnedTargets(
   );
 }
 
-/**
- * Locks List Members in id order, after the Lists or the targets they belong to. Every write that
- * deletes or moves several List Members takes it first, also a delete of a List, Collection Item
- * or Order, whose cascade would otherwise lock them in whatever order its plan visits them. It
- * answers the rows as Trash keeps them. A delete sends it together with the locks that come before
- * it, which saves a wait for each: one connection runs what it is sent in order, and each statement
- * still sees what the one before it waited for.
- */
+/** One connection runs what it is sent in order, also the statements of one `Promise.all`. */
 export function lockListMembers(tx: Tx, members: SQL | undefined) {
   return tx
     .select(listMemberColumns)
