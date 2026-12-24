@@ -3275,7 +3275,10 @@
       "test": "apps/web/src/components/dashboard/overview-tab.test.tsx",
       "fixed": ["the overview board describes its scope without browser date math"],
       "testAt": "c083f8ad",
-      "reason": "Pinned at its fix because the board's scope text changed when it began to show every active Order."
+      "reason": "Pinned at its fix because each column now says what it shows, in place of one line for the board.",
+      "atHead": [
+        "the overview board says what each column shows, before the server has answered too"
+      ]
     },
     {
       "fix": "2c83af1a",
@@ -7238,7 +7241,13 @@
         "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
       ],
       "testAt": "d4314df114ec4b621536e6f3462daceb65115327",
-      "reason": "At this fix the Orders page still read GET /orders in pages; HEAD's copy counts its Orders through GET /orders/ids."
+      "reason": "At this fix the Orders page still read GET /orders in pages; HEAD's copy counts its Orders through GET /orders/ids. Its first test is renamed at HEAD, where the board shows only the Orders that need attention now.",
+      "atHead": [
+        "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
+      ]
     },
     {
       "fix": "308cee2e72f69630ad7f48e22deda61176d3fd33",
@@ -7400,6 +7409,20 @@
         "a masonry gallery > opened again at 700 px, has its columns meet halfway as its top comes back into view",
         "a masonry gallery > opened again at 1000 px, has its columns meet halfway as its top comes back into view",
         "a masonry gallery > opened again at 1500 px, has its columns meet halfway as its top comes back into view"
+      ]
+    },
+    {
+      "fix": "9f995efedf898e6d2fefd96bafbacd1865b6b84c",
+      "bug": "The Dashboard's Overview board showed every Ordered Order, up to 75 a column, so releases a year away crowded out the ones due now.",
+      "test": "apps/server/src/routers/dashboard/board.test.ts",
+      "fixed": [
+        "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
+        "the Overview board > counts the Ordered Orders it leaves out when it shows none",
+        "the Overview board > keeps every active Order when the Owned ones overflow their column",
+        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
+        "in Manual, the Overview board cuts each column by hand order and says how many it leaves out",
+        "in Manual, the Monthly board cuts each column by hand order and says how many it leaves out",
+        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
       ]
     }
   ],
