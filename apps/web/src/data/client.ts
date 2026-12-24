@@ -383,7 +383,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
 > & {
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
-  readonly sent?: (queryClient: QueryClient) => (output: Output | null) => void;
+  readonly sentOnce?: (queryClient: QueryClient) => (output: Output | null) => void;
   readonly networkMode?: "always";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
   readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
@@ -609,7 +609,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   return {
     run: (...args: undefined extends Input ? [input?: Input] : [input: Input]): Saving<Output> => {
       const input = args[0] as Input;
-      if (!spec.sent) return mutation.mutateAsync(input);
+      if (!spec.sentOnce) return mutation.mutateAsync(input);
       const key = JSON.stringify(input, (_key, value) =>
         value instanceof Set ? [...value] : value,
       );
@@ -623,7 +623,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
         return startAs(input, () => same.saving);
       }
       const places: Unanswered<Input, Output>["places"] = new Map([[waiting, options.onSaved]]);
-      const hear = spec.sent(queryClient);
+      const hear = spec.sentOnce(queryClient);
       const answer = (output: Output | null) => {
         writes.delete(key);
         hear(output);

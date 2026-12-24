@@ -75,7 +75,7 @@ function card(collectionItem: ItemCollectionEntry) {
         onMoveToExisting={saved}
         onMoveToNew={saved}
         isOrderActionPending={false}
-        isDeleting={false}
+        isDeletingCollectionItems={false}
       />
     </QueryClientProvider>,
   );

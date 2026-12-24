@@ -12,8 +12,6 @@ import { stillInTrash } from "@/lib/trash/trash";
 const shownTo = (userId: string) =>
   and(eq(trash.userId, userId), inArray(trash.kind, SHOWN_TRASH_KINDS), stillInTrash);
 
-const shownKind = sql<(typeof SHOWN_TRASH_KINDS)[number]>`${trash.kind}`;
-
 const itemCount = sql<number | null>`CASE ${trash.kind}
   WHEN 'order' THEN jsonb_array_length(${trash.snapshot}->'items') + jsonb_array_length(${trash.snapshot}->'detached')
   WHEN 'list' THEN jsonb_array_length(${trash.snapshot}->'members')
@@ -25,7 +23,7 @@ export const Trash = {
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const select = {
         id: trash.id,
-        kind: shownKind,
+        kind: sql<(typeof SHOWN_TRASH_KINDS)[number]>`${trash.kind}`,
         title: trash.title,
         itemCount,
         deletedAt: trash.deletedAt,

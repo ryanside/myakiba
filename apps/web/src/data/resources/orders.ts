@@ -267,7 +267,7 @@ export const deleteOrdersCommand = defineCommand({
       if (previous) queryClient.setQueryData<OrdersPage>(listKey, previous);
     });
   },
-  sent: offersUndo(movedToTrash({ one: "order", many: "orders" })),
+  sentOnce: offersUndo(movedToTrash({ one: "order", many: "orders" })),
   failureToast: () => ({ title: "Failed to delete order(s). Please try again." }),
 });
 
@@ -485,7 +485,7 @@ export const deleteOrderItemCommand = defineCommand({
       }
     });
   },
-  sent: offersUndo(orderItemsRemoved),
+  sentOnce: offersUndo(orderItemsRemoved),
   failureToast: () => ({ title: "Failed to remove item. Please try again." }),
 });
 
@@ -494,7 +494,7 @@ export const deleteOrderItemsCommand = defineCommand({
   refetchBy: "settled",
   persist: ({ collectionIds }: { readonly collectionIds: Set<string> }) =>
     deleteOrderItems(collectionIds),
-  sent: offersUndo(orderItemsRemoved),
+  sentOnce: offersUndo(orderItemsRemoved),
   failureToast: () => ({ title: "Failed to remove items. Please try again." }),
 });
 

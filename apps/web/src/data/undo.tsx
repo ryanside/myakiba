@@ -19,10 +19,12 @@ type Words = {
   readonly undone: Omit<Restore, "body" | "noticeId">;
 };
 
+type Answer = Words & { readonly batchId: string };
+
 type Deletion = {
   readonly id: string;
   readonly queryClient: QueryClient;
-  readonly answer: Promise<(Words & { readonly batchId: string }) | null>;
+  readonly answer: Promise<Answer | null>;
   undoing: boolean;
   noticeId?: string;
 };
@@ -43,7 +45,7 @@ function tryLast(deletion: Deletion) {
 
 export function offersUndo(wordsOf: (deleted: Deleted) => Words) {
   return (queryClient: QueryClient) => {
-    const { promise, resolve } = Promise.withResolvers<Awaited<Deletion["answer"]>>();
+    const { promise, resolve } = Promise.withResolvers<Answer | null>();
     const deletion: Deletion = {
       id: `undo:${crypto.randomUUID()}`,
       queryClient,
@@ -114,10 +116,7 @@ async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
   toast.close(loadingId);
 }
 
-async function restoreBatch(
-  deletion: Deletion,
-  { batchId, undone }: NonNullable<Awaited<Deletion["answer"]>>,
-) {
+async function restoreBatch(deletion: Deletion, { batchId, undone }: Answer) {
   const noticeId = `${deletion.id}:notice:${crypto.randomUUID()}`;
   const saved = await runWrite(
     deletion.queryClient,

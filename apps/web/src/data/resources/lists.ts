@@ -174,7 +174,7 @@ export const deleteListsCommand = defineCommand({
       queryClient.removeQueries({ queryKey: detailKey(listId) });
     }
   },
-  sent: offersUndo(movedToTrash({ one: "List", many: "Lists" })),
+  sentOnce: offersUndo(movedToTrash({ one: "List", many: "Lists" })),
   failureToast: (listIds) => ({
     title: `Failed to delete ${listIds.length === 1 ? "List" : "Lists"}`,
   }),
@@ -226,6 +226,6 @@ export const removeListMembersCommand = defineCommand({
     readonly listId: string;
     readonly memberIds: readonly string[];
   }) => removeListMembers(listId, memberIds),
-  sent: offersUndo(listMembersRemoved),
+  sentOnce: offersUndo(listMembersRemoved),
   failureToast: () => ({ title: "Failed to remove from List" }),
 });

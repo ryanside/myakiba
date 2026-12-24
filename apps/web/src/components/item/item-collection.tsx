@@ -92,7 +92,7 @@ export function ItemCollection({
                 isOrderActionPending={
                   collectionItem ? isCollectionOrderPending(collectionItem.id) : false
                 }
-                isDeleting={isDeletingCollectionItems}
+                isDeletingCollectionItems={isDeletingCollectionItems}
                 className={cn(index > 0 && "border-t border-border/40 pt-8")}
               />
             ))}

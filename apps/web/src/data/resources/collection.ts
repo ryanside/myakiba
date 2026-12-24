@@ -160,7 +160,7 @@ export const deleteCollectionItemsCommand = defineCommand({
       }
     });
   },
-  sent: offersUndo(movedToTrash({ one: "item", many: "items" })),
+  sentOnce: offersUndo(movedToTrash({ one: "item", many: "items" })),
   failureToast: () => ({ title: "Failed to delete collection item(s). Please try again." }),
 });
 

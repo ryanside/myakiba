@@ -6,7 +6,7 @@ import { formatCount } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import type { getTrash } from "@/queries/trash";
 
-type TrashPage = NonNullable<InferOk<Awaited<ReturnType<typeof getTrash>>>>;
+type TrashPage = InferOk<Awaited<ReturnType<typeof getTrash>>>;
 export type TrashRow = TrashPage["items"][number];
 
 const DAY_MS = 86_400_000;
