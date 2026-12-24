@@ -8,7 +8,6 @@
   --over: 0rem;
   --frame: min(100cqw - 2 * var(--home-gutter), 1560px);
   --column: var(--frame);
-  --slide: 220ms cubic-bezier(0.16, 1, 0.3, 1);
 
   position: sticky;
   z-index: 40;
@@ -31,7 +30,6 @@
   padding-inline: var(--lead) var(--inset);
   border-radius: calc(var(--tall) / 2);
   color: var(--foreground);
-  transition: transform var(--slide);
 }
 
 .home-nav-start,
@@ -108,12 +106,8 @@
   transform: none;
 }
 
-.home-nav[data-at="away"] .home-nav-bar {
-  transform: translateY(calc(-100% - 0.75rem));
-}
-
 /* Back at the top the groups return to where they rest. */
-.home-nav[data-at="top"] :is(.home-nav-start, .home-nav-end) {
+.home-nav:not([data-bar]) :is(.home-nav-start, .home-nav-end) {
   transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -163,7 +157,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-nav-bar,
   .home-nav-start,
   .home-nav-end {
     transition: none !important;

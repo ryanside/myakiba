@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Elsewhere,
   GetStarted,
@@ -9,13 +9,12 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import "./header.css";
 
-/** At the top the navigation is part of the page. Reading on it is out of the way, and scrolling back
-    up brings it down as a solid bar. */
+/** At the top the navigation is part of the page. Past it, the navigation is a solid bar that stays. */
 export function HomeHeader() {
-  const { at, bar, show } = usePlace();
+  const bar = useScrolled();
 
   return (
-    <header data-at={at} data-bar={bar ? "" : undefined} onFocus={show} className="home-nav">
+    <header data-bar={bar ? "" : undefined} className="home-nav">
       <div className="home-nav-bar">
         <div className="home-nav-start">
           <LogoLink />
@@ -38,46 +37,17 @@ export function HomeHeader() {
   );
 }
 
-type Place = {
-  readonly at: "top" | "away" | "shown";
-  /** Drawn as the bar. A bar that leaves stays one until it is out of sight. */
-  readonly bar: boolean;
-};
-
-const TOP: Place = { at: "top", bar: false };
 const TOP_ENDS = 8;
-const TURN = 6;
 
-function usePlace(): Place & { readonly show: () => void } {
-  const [place, setPlace] = useState(TOP);
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    let last = 0;
-    const update = () => {
-      const top = window.scrollY;
-      if (top <= TOP_ENDS) {
-        last = top;
-        setPlace(TOP);
-        return;
-      }
-      if (Math.abs(top - last) < TURN) return;
-      const down = top > last;
-      last = top;
-      setPlace((was) => {
-        const at = down ? "away" : "shown";
-        return was.at === at ? was : { at, bar: down ? was.bar : true };
-      });
-    };
+    const update = () => setScrolled(window.scrollY > TOP_ENDS);
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, []);
 
-  /** The keyboard can reach the navigation while it is away. */
-  const show = useCallback(
-    () => setPlace((was) => (was.at === "away" ? { at: "shown", bar: true } : was)),
-    [],
-  );
-
-  return { ...place, show };
+  return scrolled;
 }
