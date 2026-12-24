@@ -95,7 +95,6 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   );
 }
 
-/** An `Order` as the API sends it. */
 const orderRow = jsonRow(order.id, {
   orderId: order.id,
   title: order.title,
@@ -121,7 +120,6 @@ const orderRow = jsonRow(order.id, {
   updatedAt: utcInstant(order.updatedAt),
 });
 
-/** An `OrderItem` as the API sends it. */
 const orderItemRow = jsonRow(collection.id, {
   id: collection.id,
   orderId: collection.orderId,
@@ -163,7 +161,6 @@ const orderItemSortBy = {
 };
 const orderItemTiebreak = [collection.createdAt, collection.id] as const;
 
-/** The user's Orders with these ids, in the ids' order. An id that is not theirs is left out. */
 async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   if (ids.length === 0) return [];
   const found = await tx
@@ -175,7 +172,6 @@ async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   return inIdOrder(ids, found);
 }
 
-/** An Order's items, joined to what an `OrderItem` shows of the Item and its selected release. */
 const orderItemRows = (
   { tx, viewer }: { readonly tx: ReadTx; readonly viewer: Viewer },
   orderId: string,

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 
-/** The selection with these ids added or removed. The rest stay as they were. */
 export function withSelected(
   selection: RowSelectionState,
   ids: readonly string[],
@@ -32,7 +31,6 @@ export function useSelection() {
   } as const;
 }
 
-/** Takes rows deleted elsewhere out of the selection. A write of one would fail for all of them. */
 export function useDeselectGone(
   selectedIds: ReadonlySet<string>,
   everyId: readonly string[] | undefined,
@@ -45,19 +43,15 @@ export function useDeselectGone(
   if (gone?.size) deselect(gone);
 }
 
-/**
- * How many selected rows the page's filters leave out of the list. No filter hides a row past the
- * most a list holds, nor one that a write takes off the list before it saves.
- */
 export function useFilteredOutCount(
   selectedIds: ReadonlySet<string>,
   { ids, totalCount }: { readonly ids: readonly string[]; readonly totalCount: number },
   isTakingRowsOff: boolean,
 ): number {
-  const showsEveryMatch = ids.length === totalCount && !isTakingRowsOff;
+  const canCountFilteredOut = ids.length === totalCount && !isTakingRowsOff;
   return useMemo(
-    () => (showsEveryMatch ? selectedIds.difference(new Set(ids)).size : 0),
-    [showsEveryMatch, selectedIds, ids],
+    () => (canCountFilteredOut ? selectedIds.difference(new Set(ids)).size : 0),
+    [canCountFilteredOut, selectedIds, ids],
   );
 }
 

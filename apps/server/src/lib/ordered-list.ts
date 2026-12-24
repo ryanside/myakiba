@@ -11,20 +11,16 @@ import {
 } from "@myakiba/contracts/shared/ordered-list";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
-/** The ids one request for rows names. */
 export const rowIdsQuerySchema = z.object({
   ids: commaSeparatedStringArraySchema.pipe(
     z.array(z.string().max(WRITE_LIMITS.id)).min(1).max(MAX_ROWS_BY_ID),
   ),
 });
 
-/** The window of an ordered list's one id read, for `paginate`. */
 export const EVERY_MATCH = { limit: MAX_ORDERED_IDS, offset: 0 } as const;
 
-/** Only the first matches carry their whole row, in the field `head`. */
 export const HEAD = { count: ORDERED_HEAD_ROWS, fields: ["head"] } as const;
 
-/** A timestamp as the API sends it. */
 export const utcInstant = (column: AnyPgColumn) =>
   sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
@@ -55,7 +51,6 @@ export function asOrderedList<Row, TPage>({
   return { ids: items.map(({ id }) => id), head: rowsOf(items), ...totals };
 }
 
-/** The rows found for these ids, in the ids' order. An id with no row is left out. */
 export function inIdOrder<Row>(ids: readonly string[], found: readonly JsonRow<Row>[]): Row[] {
   const byId = new Map(found.map(({ id, head }) => [id, head] as const));
   return ids.flatMap((id) => byId.get(id) ?? []);

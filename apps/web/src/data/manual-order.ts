@@ -7,7 +7,7 @@ import type { WritableFamily } from "./catalog";
 import { defineCommand, invalidate, messageAs } from "./client";
 import type { RefetchKey } from "./client";
 import type { OrderedIds } from "./ordered-list";
-import { useWaitingInputs } from "./waiting-inputs";
+import { useInputsSinceOldestWaiting } from "./waiting-inputs";
 
 function withMove(
   ids: readonly string[],
@@ -24,7 +24,7 @@ function withMove(
 }
 
 export function useWaitingMoves(queue: string, ids: readonly string[]): readonly string[] {
-  const moves = useWaitingInputs<PositionOrderInput>(queue);
+  const moves = useInputsSinceOldestWaiting<PositionOrderInput>(queue);
   return useMemo(() => moves.reduce(withMove, ids), [moves, ids]);
 }
 

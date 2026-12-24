@@ -38,7 +38,6 @@ const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 112;
 const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-8/5" />;
 
-/** Every matching Order as a card. Only the cards near the window mount. */
 export function OrdersCardGrid({
   ids,
   heights,
@@ -106,7 +105,7 @@ export function OrdersCardGrid({
 
 function OrderCard({
   order,
-  animated = true,
+  animated,
   cardWidth,
   selected,
   onToggleSelection,
@@ -116,7 +115,7 @@ function OrderCard({
   locale,
 }: OrderTileHandlers & {
   readonly order: Order;
-  readonly animated?: boolean;
+  readonly animated: boolean;
   readonly cardWidth: number;
   readonly selected: boolean;
   readonly locale: string;

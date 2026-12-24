@@ -15,7 +15,7 @@ import {
   updateCollectionItemCommand,
   COLLECTION_IDS_KEY,
 } from "@/data/resources/collection";
-import { useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import { useFilters } from "@/hooks/use-filters";
 import { hasActiveFilters, isManual } from "@/lib/filters";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
@@ -28,14 +28,11 @@ export function useCollectionFilters() {
   return useFilters("/(app)/collection");
 }
 
-const NO_IDS: readonly string[] = [];
-
-/** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
   const list = useRead(collectionResource.ids, collectionListInput(filters));
   const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
-  const everyItemId = useEveryId(COLLECTION_IDS_KEY, list, hasActiveFilters(filters));
+  const everyItemId = useLatestCompleteIds(COLLECTION_IDS_KEY, list, hasActiveFilters(filters));
   const ids = data?.ids ?? NO_IDS;
   const arrangedIds = useWaitingMoves(COLLECTION_MOVES, ids);
   const totalValue = data?.totalValue ?? 0;
@@ -43,9 +40,7 @@ export function useCollectionQuery() {
 
   return {
     ids: isManual(filters.sort) ? arrangedIds : ids,
-    /** While a new filter's ids load, `ids` still holds the old filter's. */
     isOfOldFilter: isPlaceholderData,
-    /** The id of every item there is, when the list was just read whole with no filter on. */
     everyItemId,
     totalCount: data?.totalCount ?? 0,
     totalValue,

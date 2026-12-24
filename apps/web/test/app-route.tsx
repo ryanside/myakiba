@@ -37,7 +37,6 @@ export type AppPage = {
   readonly path: `/${string}`;
   readonly component: RouteComponent;
   readonly validateSearch: AnyValidator;
-  /** What makes the page start afresh, as on its real route. */
   readonly remountDeps?: AnyRoute["options"]["remountDeps"];
 };
 

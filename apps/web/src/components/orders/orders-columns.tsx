@@ -47,7 +47,6 @@ const ORDER_STATUS_OPTIONS = [...ORDER_STATUSES];
 export const OrderItemSelectionContext = createContext<{
   selectedOrderIdByCollectionId: ReadonlyMap<string, string>;
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
-  /** Each expanded Order's page and sort of its items, kept while its row is unmounted. */
   itemsViews?: Map<string, OrderItemsView>;
 } | null>(null);
 

@@ -11,6 +11,7 @@ import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
@@ -37,9 +38,9 @@ import {
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
-import type { OrderChange, OrdersListInput } from "@/queries/orders";
+import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
@@ -48,7 +49,7 @@ import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
 import { layEdit, patchCached, patchUntilRead } from "../row-edit";
-import { useWaitingInputs, waitingInputs } from "../waiting-inputs";
+import { useInputsSinceOldestWaiting, inputsSinceOldestWaiting } from "../waiting-inputs";
 import { manualOrderCommand } from "../manual-order";
 import { isManual } from "@/lib/filters";
 
@@ -102,11 +103,9 @@ export function orderItemIdsInput(orderId: string, sort?: ItemSort) {
   };
 }
 
-/** What an Order's row or tile says when it fails to load. */
 export const ORDER_ROW_FAILED = "Couldn't load this order.";
 
 export const orders = {
-  /** The id of every match in order. The rows that come with it fill the first rows' own reads. */
   ids: rootedRead("orders", {
     key: (filters: OrdersListInput) => [...ORDER_IDS_KEY, filters] as const,
     load: (filters, context) =>
@@ -115,12 +114,10 @@ export const orders = {
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
-  /** One Order of a list. Rows asked for together load in one request. */
   row: rootedRead<"orders", string, Order, ApiFailure>("orders", {
     key: orderKey,
     ...rowsById(getOrderRows, ({ orderId }) => orderId, "Order not found"),
   }),
-  /** The Order its own page shows. It shares the row's cache, so an edit shows on both. */
   detail: rootedRead("orders", {
     key: orderKey,
     load: getOrder,
@@ -128,7 +125,6 @@ export const orders = {
     gcTime: KEPT_FOR_BACK_MS,
     retry: false,
   }),
-  /** One page of an Order's items, for its expanded row on the Orders page. */
   items: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
       [...itemPagesKey(orderId), query] as const,
@@ -137,7 +133,6 @@ export const orders = {
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
-  /** The id of every item of an Order in order, for the Order's own page. */
   itemIds: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemIdsQuery }) =>
       [...itemIdsKey(orderId), query] as const,
@@ -172,11 +167,9 @@ export const orders = {
   }),
 };
 
-/** What an Order Item's row says when it fails to load. */
 export const ORDER_ITEM_ROW_FAILED = "Couldn't load this item.";
 
-/** One item of this Order, by id. Keep the read, because its requests share batches through it. */
-export const orderItemRowRead = (orderId: string) =>
+const orderItemRowRead = (orderId: string) =>
   rootedRead<"orders", string, OrderItem, ApiFailure>("orders", {
     key: (id) => itemRowKey(orderId, id),
     ...rowsById(
@@ -185,6 +178,9 @@ export const orderItemRowRead = (orderId: string) =>
       "Order item not found",
     ),
   });
+
+export const useOrderItemRowRead = (orderId: string) =>
+  useMemo(() => orderItemRowRead(orderId), [orderId]);
 
 type MergeDraftRead = { readonly dialogOpening: string; readonly orderIds: readonly string[] };
 type NewOrderDraftRead = {
@@ -200,19 +196,16 @@ function withChange(order: Order, change: OrderChange): Order {
   return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
 }
 
-/** Puts a saved change on the cached Order, so it still shows if the refetch fails. */
 function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
   patchCached<Order>(queryClient, orderKey(change.orderId), (order) => withChange(order, change));
 }
 
-/** Stops the reads that could put back the Order an Order Item's write is about to change. */
 const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
   Promise.all([
     queryClient.cancelQueries({ queryKey: orderKey(orderId) }),
     queryClient.cancelQueries({ queryKey: ORDER_IDS_KEY }),
   ]);
 
-/** Stops the reads that could put back an Order Item a write is about to change. */
 const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) =>
   Promise.all(
     [itemPagesKey(orderId), itemIdsKey(orderId), itemRowKey(orderId, id)].map((queryKey) =>
@@ -220,16 +213,23 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) 
     ),
   );
 
-/**
- * The price an Order's total counts for an item: the last one read, with the waiting edits made on
- * this Order on it, but not one made on Collection. `until` leaves out that edit and the newer ones.
- * None once it is removed.
- */
+function editsCountedInTotal(
+  queryClient: QueryClient,
+  orderId: string,
+  before: ItemEdit | undefined,
+): readonly ItemEdit[] {
+  const edits = inputsSinceOldestWaiting<ItemEdit & { readonly orderId?: string }>(
+    queryClient,
+    ITEM_EDITS,
+  );
+  return edits.slice(0, before && edits.indexOf(before)).filter((edit) => edit.orderId === orderId);
+}
+
 function countedPrice(
   queryClient: QueryClient,
   orderId: string,
   id: string,
-  until?: ItemEdit,
+  before?: ItemEdit,
 ): number | undefined {
   const isListed = queryClient
     .getQueriesData<{ readonly ids: readonly string[] }>({ queryKey: itemIdsKey(orderId) })
@@ -248,14 +248,10 @@ function countedPrice(
       item ? [{ item, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }] : [],
     )
     .toSorted((a, b) => b.readAt - a.readAt);
-  const waiting = waitingInputs<ItemEdit & { readonly orderId?: string }>(queryClient, ITEM_EDITS);
-  const counted = waiting
-    .slice(0, until && waiting.indexOf(until))
-    .filter((edit) => edit.orderId === orderId);
-  return read[0] && withItemEdits(read[0].item, counted).price;
+  const edits = editsCountedInTotal(queryClient, orderId, before);
+  return read[0] && withItemEdits(read[0].item, edits).price;
 }
 
-/** Adds to an Order's total and item count. */
 const adding =
   (total: number, itemCount = 0) =>
   (order: Order): Order => ({
@@ -264,35 +260,31 @@ const adding =
     itemCount: order.itemCount + itemCount,
   });
 
-/**
- * Every Order edit, Paid change and Order Fill in the tab, so the last one made is the last one
- * saved. A pending edit in it is the only place an unsaved Order edit lives: the cache holds what
- * the server confirmed.
- */
 export const ORDER_EDITS = "order-edits";
 
 const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
 
-/** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
 
-/** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
-type WaitingInput = {
-  readonly values?: OrderChange;
-  readonly orderId?: string;
-  readonly paid?: boolean;
-};
+type WaitingInput =
+  | { readonly values: OrderChange }
+  | { readonly orderId: string; readonly paid: boolean }
+  | { readonly orderId: string; readonly status: OrderStatus }
+  | { readonly orderId: string; readonly change: OrderDateChange }
+  | { readonly orderIds: readonly string[]; readonly fill: OrderFill };
 
-/**
- * Puts the edits an Order still waits to save on the Order the server confirmed, oldest first, so
- * a page shows, and an editor opens on, what the collector last chose.
- */
+function shownChange(input: WaitingInput): OrderChange | null {
+  if ("values" in input) return input.values;
+  if ("paid" in input) return { orderId: input.orderId, paid: input.paid };
+  return null;
+}
+
 export function useWaitingEdits(): (confirmed: Order) => Order {
-  const inputs = useWaitingInputs<WaitingInput>(ORDER_EDITS);
+  const inputs = useInputsSinceOldestWaiting<WaitingInput>(ORDER_EDITS);
   return useCallback(
     (confirmed) =>
-      inputs.reduce((order, { values, orderId = "", paid }) => {
-        const change = paid === undefined ? values : { orderId, paid };
+      inputs.reduce<Order>((order, input) => {
+        const change = shownChange(input);
         return change?.orderId === order.orderId ? withChange(order, change) : order;
       }, confirmed),
     [inputs],
@@ -418,7 +410,6 @@ export const editOrderItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "unawaited",
   persist: ({ change }: ItemEdit & { readonly orderId: string }) => updateCollectionItem(change),
-  // Its row shows the edit while it waits, so only the Order's total is patched here.
   optimistic: async (queryClient, edit) => {
     const { orderId, change } = edit;
     const { id, price } = change;
@@ -428,7 +419,6 @@ export const editOrderItemCommand = defineCommand({
     const oldPrice = countedPrice(queryClient, orderId, id, edit);
     if (oldPrice === undefined) return Result.ok(null);
 
-    // The total can be read when the items are not, so it keeps its own count of the unsaved prices.
     const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
     const undoTotal = patchUntilRead(
       queryClient,
@@ -437,7 +427,6 @@ export const editOrderItemCommand = defineCommand({
     );
     return Result.ok(() => {
       const before = counted.takeOff();
-      // An item removed meanwhile took its price out of the total with it.
       if (before.price === undefined || countedPrice(queryClient, orderId, id) === undefined)
         return;
       undoTotal(adding(before.price - price));
@@ -481,7 +470,6 @@ export const deleteOrderItemCommand = defineCommand({
     return Result.ok(() => {
       showId();
       for (const undoPage of undoPages) undoPage();
-      // An edit of the item that failed meanwhile counts its old price again.
       undoTotal(adding(countedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },

@@ -4,12 +4,9 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 
 const ORDER_COUNT = 2000;
 const ITEM_COUNT = 2000;
-/** An Order of 1,000 items, one of 3, and 2 in every other. */
 const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
-/** Pictures of very different heights. The check's server answers each one late. */
 const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
-/** A check's own server has no window. */
 const { orderCount, titleEnd = "" } = "window" in globalThis ? window : {};
 const orders: Order[] = Array.from({ length: orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
@@ -95,18 +92,14 @@ const orderItems = new Map(
   ]),
 );
 
-/** Every request the page made, as its method and path with its query. */
 export const requests: string[] = [];
 
 declare global {
   interface Window {
     requests: string[];
-    /** How long each answer takes, in milliseconds. */
     latency: number;
-    /** How many Orders there are, when a check sets it before the page loads. */
     orderCount?: number;
     titleEnd?: string;
-    /** Forgets every answer, as a page left for long does. */
     forgetAnswers: () => void;
   }
 }
@@ -149,7 +142,6 @@ function arrange<Row>(
   rows.splice(0, rows.length, ...rest);
 }
 
-/** Answers a list's id read, its rows read or a page of it. */
 function answerList<Row extends object>(
   url: URL,
   rows: readonly Row[],
@@ -191,7 +183,6 @@ function answerMove({ pathname }: URL, move: PositionOrderInput): Response {
   return new Response("Moved");
 }
 
-/** What the server answers a request to `url`, a PUT with `change` as its body. */
 export function answer(url: URL, change?: Change): Response {
   const [, resource, id = "", items] =
     /^\/api\/(orders|collection)\/([^/]+)(\/items)?/u.exec(url.pathname) ?? [];
@@ -217,7 +208,6 @@ export function answer(url: URL, change?: Change): Response {
   return Response.json({ shops: [], tags: [], scales: [], lists: [] });
 }
 
-/** Answers the page's requests from 2,000 Orders and 2,000 Collection Items held in memory. */
 export function serveLists(): void {
   window.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {

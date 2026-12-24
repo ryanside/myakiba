@@ -23,7 +23,6 @@ const TILE_GAP = { x: 8, y: 8 } as const;
 const SQUARE_SKELETON = <MediaGallerySkeleton />;
 const MASONRY_SKELETON = <Skeleton className="size-full rounded-lg" />;
 
-/** Every matching Order as a tile. Only the tiles near the window mount. */
 export function OrdersGalleryGrid({
   ids,
   heights,
@@ -105,7 +104,7 @@ export function OrdersGalleryGrid({
 
 function OrderGalleryTile({
   order,
-  animated = true,
+  animated,
   tileSize,
   galleryLayout,
   selected,
@@ -115,7 +114,7 @@ function OrderGalleryTile({
   currency,
 }: OrderTileHandlers & {
   readonly order: Order;
-  readonly animated?: boolean;
+  readonly animated: boolean;
   readonly tileSize: number;
   readonly galleryLayout: GalleryLayout;
   readonly selected: boolean;
@@ -157,7 +156,6 @@ function OrderGalleryTile({
           className={galleryLayout === "masonry" ? "size-full" : "absolute inset-0"}
           layout={galleryLayout === "masonry" ? "masonry" : "fixed"}
           decorative
-          // A masonry tile mounts just before it is needed, and a late picture moves the tiles below.
           loading={galleryLayout === "masonry" ? "eager" : "lazy"}
         />
       </MediaGalleryLink>

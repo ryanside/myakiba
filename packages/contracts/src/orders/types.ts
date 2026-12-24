@@ -28,7 +28,6 @@ export type Order = {
   updatedAt: string;
 };
 
-/** Every Order the filters match, and their summary. */
 export type OrderedOrders = OrderedList<Order> & {
   readonly totalSpent: number;
   readonly activeOrders: number;

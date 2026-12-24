@@ -23,7 +23,6 @@ import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-lis
 import { manualOrderCommand } from "../manual-order";
 import { isManual } from "@/lib/filters";
 
-/** What an Item's page caches of its Collection Items. */
 type ItemRelatedCollectionData = { readonly collection: readonly { readonly id: string }[] };
 
 const isItemRelatedCollection = (query: Query) =>
@@ -40,11 +39,9 @@ export function collectionListInput({
   return isManual(sort) ? filters : { ...filters, sort, order };
 }
 
-/** What a Collection Item's row or tile says when it fails to load. */
 export const COLLECTION_ROW_FAILED = "Couldn't load this item.";
 
 export const collection = {
-  /** The id of every match in order. The rows that come with it fill the first rows' own reads. */
   ids: rootedRead("collection", {
     key: (filters: CollectionFilters) => [...COLLECTION_IDS_KEY, filters] as const,
     load: (filters, context) =>
@@ -53,7 +50,6 @@ export const collection = {
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
-  /** One Collection Item of the list. Rows asked for together load in one request. */
   row: rootedRead<"collection", string, CollectionItem, ApiFailure>("collection", {
     key: rowKey,
     ...rowsById(getCollectionRows, ({ id }) => id, "Collection item not found"),

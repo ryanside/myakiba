@@ -396,12 +396,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   Output,
   F
 > & {
-  /**
-   * Writes that share a queue run one after another across the tab, each once the one before it
-   * has settled, its awaited refetch included. The optimistic patch waits too.
-   */
   readonly queue?: string;
-  /** Names writes that have no queue, so a screen can find what they still wait to save. */
   readonly name?: string;
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";

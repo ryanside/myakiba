@@ -1,4 +1,3 @@
-/** Part of the page, in pixels from the top of the gallery. */
 export type Span = { readonly top: number; readonly bottom: number };
 
 export type PlacedTile = {
@@ -8,38 +7,24 @@ export type PlacedTile = {
   readonly top: number;
 };
 
-/** Tiles this near the window keep their columns too, as a scroll can bring them back at once. */
 const NEAR = 200;
 
 type Place = { column: number; top: number };
 
-/**
- * Where each tile of a masonry gallery goes. Each next tile goes under the shortest column.
- *
- * Tiles are placed outward from the window, since a tile's height is known only once it is on the
- * page. So a tile above the window grows upward and one below it grows downward, and the tiles on
- * screen keep their column and stay still. Tiles further away have no place yet: an estimate of
- * their heights stands in for them.
- */
 export class Masonry {
   readonly #columns: number;
   readonly #gap: number;
   readonly #estimate: number;
   readonly #heights: Map<string, number>;
   #ids: readonly string[] = [];
-  /** The placed tiles are the ones from index `#first` to `#last`. */
   #first = 0;
   #last = -1;
   #places = new Map<string, Place>();
-  /** Where each column's highest tile starts. */
   #tops: number[] = [];
-  /** Where each column's next tile would start. */
   #bottoms: number[] = [];
   #window: Span = { top: 0, bottom: 0 };
-  /** Whether the window moved since the last look. */
   #isScrolling = false;
   #shift = 0;
-  /** The tile the others are placed outward from until they are measured, and where it ends. */
   #start: { readonly index: number; readonly end: number } | undefined;
 
   constructor({
@@ -50,9 +35,7 @@ export class Masonry {
   }: {
     readonly columns: number;
     readonly gap: number;
-    /** The height a tile is taken to have until it is measured. */
     readonly estimate: number;
-    /** Measured heights by id. */
     readonly heights: Map<string, number>;
   }) {
     this.#columns = columns;
@@ -66,7 +49,6 @@ export class Masonry {
     return this.#last >= this.#first;
   }
 
-  /** The gallery's height. */
   get height(): number {
     if (this.#ids.length === 0) return 0;
     const isEndPlaced = this.#last === this.#ids.length - 1;
@@ -74,7 +56,6 @@ export class Masonry {
     return this.#bottomOf(this.#ids.length - 1) - this.#gap;
   }
 
-  /** The list's ids now. After an edit, the tiles that stay keep their columns. */
   setIds(ids: readonly string[]): void {
     if (ids === this.#ids) return;
     const before = this.#ids;
@@ -87,7 +68,6 @@ export class Masonry {
       return index !== undefined && after !== undefined && ids[index + 1] === after;
     };
     this.#ids = ids;
-    // Another filter or sort puts other tiles next to each other. It is a new gallery.
     const kept = placed.filter((id, at) => isNextInList(id, placed[at + 1])).length;
     if (kept * 2 < placed.length - 1 || placed.length === 0) {
       this.#startAt(0, 0);
@@ -122,23 +102,19 @@ export class Masonry {
     }
   }
 
-  /** Forgets every tile's place, and puts one tile's end, its gap included, at `end`. */
   startAt(index: number, end: number): void {
-    // The list's first tile can only be at the gallery's top.
     const top = index === 0 ? 0 : end - this.#gap - this.#heightOf(this.#ids[index] ?? "");
     this.#startAt(index, top);
     this.#placeBelow();
     this.#start = { index, end };
   }
 
-  /** Where a tile ends, its gap included. */
   endOf(index: number): number {
     const id = this.#ids[index] ?? "";
     const place = this.#places.get(id);
     return place ? place.top + this.#heightOf(id) + this.#gap : this.#topOf(index) + this.#step;
   }
 
-  /** The first column's tile at or below `top`. `startAt` puts a tile in that column too. */
   tileAt(top: number): number | undefined {
     for (let index = this.#first; index <= this.#last; index += 1) {
       const isFirstColumn = this.#places.get(this.#ids[index] ?? "")?.column === 0;
@@ -147,14 +123,11 @@ export class Masonry {
     return undefined;
   }
 
-  /** Where the browser's window is over the gallery. */
   lookAt({ top, bottom }: Span): void {
-    // The page has yet to scroll by the shift.
     this.#isScrolling = Math.abs(top + this.#shift - this.#window.top) > 1;
     this.#window = { top: top + this.#shift, bottom: bottom + this.#shift };
   }
 
-  /** Places every tile that touches the window or lies within `margin` of it. */
   place(margin: number): void {
     if (this.#ids.length === 0) return;
     const { top } = this.#window;
@@ -171,7 +144,6 @@ export class Masonry {
     }
   }
 
-  /** Takes the heights of tiles that are on the page. */
   measure(measured: ReadonlyMap<string, number>): void {
     const changed = new Map<string, { readonly height: number; readonly isFirst: boolean }>();
     for (const [id, height] of measured) {
@@ -187,7 +159,6 @@ export class Masonry {
     if (firstChanged === undefined || lastChanged === undefined) return;
 
     const heightWas = (id: string) => changed.get(id)?.height ?? this.#heightOf(id);
-    // A tile measured for the first time has yet to be painted, so it may still get another column.
     const settled = placed.flatMap((id, at) =>
       this.#heights.has(id) &&
       changed.get(id)?.isFirst !== true &&
@@ -208,7 +179,6 @@ export class Masonry {
     );
   }
 
-  /** The placed tiles within `margin` of the window, in list order, and `held` wherever it is. */
   tilesWithin(margin: number, held: string | null = null): PlacedTile[] {
     const span = { top: this.#window.top - margin, bottom: this.#window.bottom + margin };
     const tiles: PlacedTile[] = [];
@@ -227,7 +197,6 @@ export class Masonry {
     return tiles;
   }
 
-  /** How far the tiles moved down the page as a whole. The page must scroll as far. */
   takeShift(): number {
     const shift = this.#shift;
     this.#shift = 0;
@@ -248,13 +217,11 @@ export class Masonry {
     return top < this.#window.bottom + NEAR && top + height > this.#window.top - NEAR;
   }
 
-  /** Where an unplaced tile is taken to start. */
   #topOf(index: number): number {
     if (index < this.#first) return (Math.min(...this.#tops) * index) / this.#first;
     return this.#bottomOf(index) - this.#step;
   }
 
-  /** Where a tile below the placed ones is taken to end, its gap included. */
   #bottomOf(index: number): number {
     const mean = this.#bottoms.reduce((sum, bottom) => sum + bottom, 0) / this.#columns;
     return mean + Math.ceil((index - this.#last) / this.#columns) * this.#step;
@@ -281,7 +248,6 @@ export class Masonry {
     }
   }
 
-  /** Places the tiles again from where they started, now that their heights are known. */
   #placeAgain(): void {
     if (this.#start) {
       this.startAt(this.#start.index, this.#start.end);
@@ -307,7 +273,6 @@ export class Masonry {
     this.#tops[column] = top;
   }
 
-  /** Keeps the tiles from one index to another in their columns, and forgets the other places. */
   #keep(from: number, to: number, heightWas: (id: string) => number): void {
     const byColumn: string[][] = this.#tops.map(() => []);
     const edges = [...this.#bottoms];
@@ -323,7 +288,6 @@ export class Masonry {
     this.#last = to;
     for (const [column, ids] of byColumn.entries()) {
       const edge = edges[column] ?? 0;
-      // What starts above the window grows upward, out of sight, and the rest grows downward.
       const isAbove = (id: string) => (this.#places.get(id)?.top ?? 0) < this.#window.top;
       const still = Math.max(0, ids.findLastIndex(isAbove));
       const anchor = this.#places.get(ids[still] ?? "");
@@ -351,37 +315,32 @@ export class Masonry {
     }
   }
 
-  /** Moves the tiles so that the first ones start at the gallery's top, and none starts above it. */
   #meetTop(): void {
     const highest = Math.min(...this.#tops);
     const lowest = Math.max(...this.#tops);
     if (this.#first === 0) {
       const middle = Math.round((highest + lowest) / 2);
-      if (this.#window.top > Math.max(0, lowest)) {
-        // The estimates put every column off by about as much. The window moves along with the
-        // tiles while the gallery's top is out of sight, so nobody sees it. A page at rest stays
-        // so, unless the gallery is still on its way to the tile it had.
-        if (middle !== 0 && (this.#start || this.#isScrolling)) this.#moveAll(-middle);
-        return;
-      }
-      if (highest === 0 && lowest === 0) return;
-      // Placed upward, the columns end at different heights. That stays out of sight until the
-      // gallery's top comes into the window. What the window shows above the gallery stays still,
-      // so only the tiles move then.
-      const isAboveShown = this.#window.top <= 0;
-      this.#move(
-        this.#tops.map((top) => -top),
-        isAboveShown ? 0 : -middle,
-      );
+      if (this.#window.top > Math.max(0, lowest)) this.#meetTopOutOfSight(middle);
+      else if (highest !== 0 || lowest !== 0) this.#meetTopInView(middle);
       return;
     }
-    // The estimates left too little room above for the tiles still to come.
     const room = (this.#first / this.#columns) * this.#step;
     if (highest >= room / 2) return;
     this.#moveAll(Math.round(room - highest));
   }
 
-  /** Moves every tile, and the window with them. */
+  #meetTopOutOfSight(middle: number): void {
+    if (middle !== 0 && (this.#start || this.#isScrolling)) this.#moveAll(-middle);
+  }
+
+  #meetTopInView(middle: number): void {
+    const isAboveShown = this.#window.top <= 0;
+    this.#move(
+      this.#tops.map((top) => -top),
+      isAboveShown ? 0 : -middle,
+    );
+  }
+
   #moveAll(shift: number): void {
     this.#move(
       this.#tops.map(() => shift),
@@ -389,7 +348,6 @@ export class Masonry {
     );
   }
 
-  /** Moves each column, and the window with them. */
   #move(by: readonly number[], shift: number): void {
     this.#shift += shift;
     this.#window = { top: this.#window.top + shift, bottom: this.#window.bottom + shift };

@@ -94,7 +94,6 @@ test("a failed save keeps the typed text in the editor and leaves focus where it
   expect(saves).toEqual(["Old and a long paragraph"]);
 });
 
-/** Holds each save until it is answered. The value shows the last save still waiting, as an Order's does. */
 function openHeldNotes(saved: string) {
   const answers: ((saved: Awaited<Saving>) => void)[] = [];
   function Notes() {

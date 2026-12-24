@@ -4,10 +4,6 @@ import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-c
 import { Skeleton } from "@/components/ui/skeleton";
 import { withSelected } from "@/hooks/use-selection";
 
-/**
- * The checkbox column of a table that names its rows in `meta.matchingIds`. The header selects
- * every one of them, loaded or not.
- */
 export function selectColumn<TData>({
   size = 32,
   skeleton = <Skeleton className="size-5 rounded-xs" />,

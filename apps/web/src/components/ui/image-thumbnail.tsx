@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** A picture that sets its own height is 3:4 until it loads, so what is around it does not close in. */
 export const UNLOADED_PICTURE_CLASS_NAME = "aspect-[auto_3/4]";
 
 type ImageThumbnailProps = {

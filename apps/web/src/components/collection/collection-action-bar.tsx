@@ -44,7 +44,6 @@ export function CollectionActionBar({
     readonly collectionIds: ReadonlySet<string>;
     readonly orderIds: ReadonlySet<string>;
   };
-  /** How many of the selected items the page's filters leave out of the list. */
   readonly filteredOutCount: number;
   readonly onClearSelection: () => void;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;

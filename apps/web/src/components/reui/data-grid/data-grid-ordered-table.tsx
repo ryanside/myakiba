@@ -25,22 +25,14 @@ import { cn } from "@/lib/utils";
 const SKELETON_ROWS = 12;
 
 type OrderedTableProps<F extends WritableFamily, TData> = {
-  /** Every row's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<F, TData>;
   readonly showRow?: ShowRow<TData>;
   readonly heights: RowHeights;
-  /** How tall a row is before it mounts and is measured. */
   readonly rowHeight: number;
-  /** What a row that failed to load says. */
   readonly failure: string;
 };
 
-/**
- * A data grid's table over a list that loads as you scroll. It mounts the rows near the window and
- * loads each by its id. The grid's own table holds the columns, sorting, selection and expansion,
- * and no rows.
- */
 export function DataGridOrderedTable<F extends WritableFamily, TData extends object>(
   props: OrderedTableProps<F, TData>,
 ) {
@@ -136,7 +128,6 @@ type OrderedRowProps<F extends WritableFamily, TData> = {
   readonly read: RowRead<F, TData>;
   readonly showRow?: ShowRow<TData>;
   readonly table: Table<TData>;
-  /** Changes when the grid does, not when the page scrolls, so scrolling renders only new rows. */
   readonly tableState: object;
   readonly failure: string;
   readonly measure: (element: HTMLElement | null) => void;
@@ -156,7 +147,6 @@ function Row<F extends WritableFamily, TData extends object>({
   painted,
 }: OrderedRowProps<F, TData>): ReactNode {
   const { row: data, failed, retry } = useRow(read, id, showRow);
-  // Only the rows of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);
   const row = useMemo(
     () => (data === undefined ? undefined : createRow(table, id, data, index, 0)),

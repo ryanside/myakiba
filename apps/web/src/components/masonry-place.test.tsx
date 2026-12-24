@@ -21,11 +21,9 @@ const LIST_TOP = 200;
 const SKELETON_HEIGHT = 1000;
 const TILE_WIDTH = 100;
 const GAP = { x: 8, y: 8 };
-/** Three columns. */
 const GALLERY_WIDTH = 3 * TILE_WIDTH + 2 * GAP.x;
 const ESTIMATED_HEIGHT = 200;
 const IDS = Array.from({ length: 2000 }, (_, index) => `${index}`);
-/** From 100 to 499 px, in no order. */
 const heightOf = (id: string): number => 100 + (((Number(id) * 1597 + 511) % 3989) % 400);
 
 const read = rootedRead("orders", {
@@ -45,7 +43,6 @@ const pageHeight = () =>
   );
 const scrollWindowTo = (y: number) => {
   document.documentElement.scrollTop = Math.max(0, Math.min(y, pageHeight() - window.innerHeight));
-  // As a browser does, a scroll reports itself a moment later.
   queueMicrotask(() => document.dispatchEvent(new Event("scroll", { bubbles: true })));
 };
 
@@ -113,7 +110,6 @@ function Gallery() {
   );
 }
 
-/** Lets rows load, tiles report their heights and frames pass until the page stands still. */
 async function settle(turns = 12): Promise<void> {
   await act(async () => {
     await Bun.sleep(5);
@@ -152,7 +148,6 @@ async function openAt(y: number) {
   return history;
 }
 
-/** Loads the page again on the same history entry, up to its skeleton. */
 async function reload(history: Awaited<ReturnType<typeof openGallery>>) {
   window.dispatchEvent(new Event("pagehide"));
   cleanup();
@@ -169,7 +164,6 @@ async function finishLoading() {
   await settle();
 }
 
-/** The first column's tile at the window's top, and where it starts in the window. */
 const tileAtTop = () => {
   const tiles = [...document.querySelectorAll<HTMLElement>("[data-tile]")].map((tile) => ({
     id: tile.dataset["tile"],
