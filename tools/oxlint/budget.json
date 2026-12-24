@@ -19,7 +19,7 @@
     "apps/web/src/components/collection/collection-quick-filters.tsx": 1,
     "apps/web/src/components/collection/collection-toolbar.tsx": 2,
     "apps/web/src/components/dashboard/orders-bar-chart.tsx": 1,
-    "apps/web/src/components/orders/orders-data-grid.tsx": 2,
+    "apps/web/src/components/orders/orders-data-grid.tsx": 1,
     "apps/web/src/components/orders/orders-quick-filters.tsx": 1,
     "apps/web/src/components/orders/orders-toolbar.tsx": 2,
     "apps/web/src/components/sidebar/user-menu.tsx": 1,

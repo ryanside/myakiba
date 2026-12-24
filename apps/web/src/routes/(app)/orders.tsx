@@ -11,7 +11,6 @@ import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { PageHeader } from "@/components/page-header";
 import { OrdersQuickFilters } from "@/components/orders/orders-quick-filters";
 import { LoadError } from "@/components/page-states";
-import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 
 export const Route = createFileRoute("/(app)/orders")({
   component: RouteComponent,
@@ -19,12 +18,10 @@ export const Route = createFileRoute("/(app)/orders")({
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => [
-      preload(queryClient, orders.list, ordersListInput(deps, readToday())),
+      preload(queryClient, orders.ids, ordersListInput(deps, readToday())),
     ]),
   search: {
-    middlewares: [
-      stripSearchParams({ limit: DEFAULT_LIMIT, offset: 0, sort: "createdAt", order: "desc" }),
-    ],
+    middlewares: [stripSearchParams({ sort: "createdAt", order: "desc" })],
   },
   head: () => ({
     meta: [

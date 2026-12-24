@@ -299,7 +299,8 @@ void (true satisfies Equal<
 >);
 
 // Orders
-const ordersList = () => serve(caller, Orders.list, inputOf(Orders.list));
+const ordersIds = () => serve(caller, Orders.ids, inputOf(Orders.ids));
+const ordersRows = () => serve(caller, Orders.rows, inputOf(Orders.rows));
 const ordersGet = () => serve(caller, Orders.get, inputOf(Orders.get));
 const ordersItems = () => serve(caller, Orders.items, inputOf(Orders.items));
 const ordersItemReleases = () => serve(caller, Orders.itemReleases, inputOf(Orders.itemReleases));
@@ -312,7 +313,8 @@ const ordersRemoveItems = () => serve(caller, Orders.removeItems, inputOf(Orders
 const ordersRemoveItem = () => serve(caller, Orders.removeItem, inputOf(Orders.removeItem));
 void (true satisfies Equal<
   {
-    list: Failures<typeof ordersList>;
+    ids: Failures<typeof ordersIds>;
+    rows: Failures<typeof ordersRows>;
     get: Failures<typeof ordersGet>;
     items: Failures<typeof ordersItems>;
     itemReleases: Failures<typeof ordersItemReleases>;
@@ -325,7 +327,8 @@ void (true satisfies Equal<
     removeItem: Failures<typeof ordersRemoveItem>;
   },
   {
-    list: S<500, "Failed to get orders">;
+    ids: S<500, "Failed to get orders">;
+    rows: S<500, "Failed to get orders">;
     get: S<404, "Order not found"> | S<500, "Failed to get order">;
     items: S<500, "Failed to get order items">;
     itemReleases: S<500, "Failed to get order item releases">;

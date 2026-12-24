@@ -16,7 +16,8 @@ import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
-import { order as baseOrder, ordersPage } from "../../test/order";
+import { order as baseOrder } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -129,7 +130,8 @@ function fakeServer() {
     if (reads.answer === "error") return new Response("Failed", { status: 500 });
     if (path.includes("/lists/targets")) return Response.json({ lists: [] });
     if (path.endsWith("/item-releases")) return Response.json([]);
-    if (path === "/api/orders") return Response.json({ ...ordersPage, items: [order] });
+    if (path === "/api/orders/ids" || path === "/api/orders/rows")
+      return answerOrders(new URL(request.url), [order]);
     if (path === "/api/orders/od-alpha") return Response.json(order);
     if (path === "/api/item/1006") {
       return Response.json({

@@ -62,16 +62,16 @@ const get = async <T>(path: string): Promise<T> => {
   return (await response.json()) as T;
 };
 
-type OrdersList = { readonly items: readonly { readonly title: string }[] };
+type OrdersList = { readonly head: readonly { readonly title: string }[] };
 type ExpensesOrders = { readonly kpis: { readonly orderItemCount: number } };
 
 test("the Orders page lists every Order that holds an item the Expenses Order Items count counts", async () => {
   const expenses = await get<ExpensesOrders>("/expenses/orders");
-  const holding = await get<OrdersList>("/orders?limit=10&paidItemsMin=1");
+  const holding = await get<OrdersList>("/orders/ids?paidItemsMin=1");
 
   expect({
     orderItemCount: expenses.kpis.orderItemCount,
-    holding: holding.items.map((row) => row.title).toSorted(),
+    holding: holding.head.map((row) => row.title).toSorted(),
   }).toEqual({
     orderItemCount: 2,
     holding: ["Paid, two items"],

@@ -187,8 +187,10 @@ describe("the Orders page", () => {
           const items = state.items.filter((item) => item.orderId === orderId);
           return { items, totalCount: items.length };
         }
+        if (path === "/api/orders/rows") return state.orders;
         return {
-          items: state.orders,
+          ids: state.orders.map((o) => o.orderId),
+          head: state.orders,
           totalCount: state.orders.length,
           totalSpent: 0,
           activeOrders: state.orders.length,

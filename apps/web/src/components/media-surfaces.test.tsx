@@ -41,6 +41,8 @@ import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import { analytics } from "@/data/resources/analytics";
 import { calendar } from "@/data/resources/calendar";
 import { expenses } from "@/data/resources/expenses";
+import { orders as orderReads } from "@/data/resources/orders";
+import { RowHeights } from "@/hooks/use-window-rows";
 import { searches } from "@/data/resources/search";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
@@ -286,9 +288,10 @@ const collectionProps = {
 } as const;
 
 const ordersProps = {
-  orders: [order],
+  ids: [order.orderId],
+  heights: new RowHeights(),
   rowSelection: {},
-  onRowSelectionChange: () => {},
+  onToggleSelection: () => {},
   onEditOrder: noop,
   onDeleteOrders: noop,
   currency: "JPY",
@@ -299,6 +302,7 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
   for (const [key, value] of Object.entries(storage))
     localStorage.setItem(key, JSON.stringify(value));
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(orderReads.row.key(order.orderId), order);
   const search = itemDatabaseSearchSchema.parse({});
   client.setQueryData(searches.itemDatabase.key(search), {
     items: [

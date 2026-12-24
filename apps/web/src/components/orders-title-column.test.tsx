@@ -5,7 +5,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { searchSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
-import { ordersPage } from "../../test/order";
+import { order } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -21,7 +22,7 @@ afterEach(() => {
 test("a saved layout that hid the Title column still shows it, with its link, and the Columns picker never offers it", async () => {
   localStorage.setItem("orders:viewMode", JSON.stringify("table"));
   localStorage.setItem("orders:columnVisibility", JSON.stringify({ title: false }));
-  stubFetch(() => Response.json({ ...ordersPage, activeOrders: 1 }));
+  stubFetch((request) => answerOrders(new URL(request.url), [order]));
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await renderAppRoute(
     "/orders",

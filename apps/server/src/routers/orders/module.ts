@@ -1,8 +1,9 @@
 import { and, asc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
-import type { Tx } from "@myakiba/db/tx";
+import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type {
   CascadeOptions,
   NewOrder,
@@ -10,7 +11,8 @@ import type {
   OrderItemsQuery,
 } from "@myakiba/contracts/orders/schema";
 import type { FillOrdersBody } from "@myakiba/contracts/orders/fill";
-import type { Order } from "@myakiba/contracts/orders/types";
+import type { Order, OrderedOrders } from "@myakiba/contracts/orders/types";
+import { MAX_ORDERED_IDS, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
@@ -79,6 +81,51 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
       ? undefined
       : lte(order.shippingFee, filters.shippingFeeMax),
   );
+}
+
+const utcInstant = (column: AnyPgColumn) =>
+  sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+
+const orderFields = {
+  orderId: order.id,
+  title: order.title,
+  shop: order.shop,
+  releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
+  shippingMethod: order.shippingMethod,
+  orderDate: order.orderDate,
+  paymentDate: order.paymentDate,
+  shippingDate: order.shippingDate,
+  collectionDate: order.collectionDate,
+  status: order.status,
+  paid: order.paid,
+  total: orderTotal,
+  shippingFee: order.shippingFee,
+  taxes: order.taxes,
+  duties: order.duties,
+  tariffs: order.tariffs,
+  miscFees: order.miscFees,
+  notes: order.notes,
+  itemCount,
+  images: sql<string[]>`(${orderPreviewImagesSql})[1:4]`,
+  createdAt: utcInstant(order.createdAt),
+  updatedAt: utcInstant(order.updatedAt),
+};
+
+const orderJson = sql<Order | null>`json_build_object(${sql.join(
+  Object.entries(orderFields).map(([name, field]) => sql`${sql.raw(`'${name}'`)}, ${field}`),
+  sql`, `,
+)})`;
+
+async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]): Promise<Order[]> {
+  if (ids.length === 0) return [];
+  const found = await tx
+    .select(orderFields)
+    .from(order)
+    .leftJoin(collection, eq(order.id, collection.orderId))
+    .where(and(eq(order.userId, userId), inArray(order.id, ids)))
+    .groupBy(order.id);
+  const byId = new Map(found.map((row): [string, Order] => [row.orderId, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 const statusLast = (a: string, b: string) => Number(a === "status") - Number(b === "status");
@@ -157,60 +204,18 @@ async function removeItems(
 }
 
 export const Orders = {
-  list: query(
-    { action: "orders.list", failure: "Failed to get orders" },
+  ids: query(
+    { action: "orders.ids", failure: "Failed to get orders" },
     async (scope, input: OrdersQuery) => {
-      const select = {
-        orderId: order.id,
-        title: order.title,
-        shop: order.shop,
-        releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-        shippingMethod: order.shippingMethod,
-        orderDate: order.orderDate,
-        paymentDate: order.paymentDate,
-        shippingDate: order.shippingDate,
-        collectionDate: order.collectionDate,
-        status: order.status,
-        paid: order.paid,
-        total: orderTotal,
-        shippingFee: order.shippingFee,
-        taxes: order.taxes,
-        duties: order.duties,
-        tariffs: order.tariffs,
-        miscFees: order.miscFees,
-        notes: order.notes,
-        itemCount,
-        images: orderPreviewImagesSql,
-        createdAt: order.createdAt,
-        updatedAt: order.updatedAt,
-      };
+      const userId = scope.viewer.userId;
+      const select = { id: order.id, head: orderJson };
       const rows = (fields: typeof select) =>
         scope.tx
           .select(fields)
           .from(order)
           .leftJoin(collection, eq(order.id, collection.orderId))
-          .where(listFilters(scope.viewer.userId, input))
-          .groupBy(
-            order.id,
-            order.title,
-            order.shop,
-            order.releaseDate,
-            order.shippingMethod,
-            order.orderDate,
-            order.paymentDate,
-            order.shippingDate,
-            order.collectionDate,
-            order.status,
-            order.paid,
-            order.shippingFee,
-            order.taxes,
-            order.duties,
-            order.tariffs,
-            order.miscFees,
-            order.notes,
-            order.createdAt,
-            order.updatedAt,
-          )
+          .where(listFilters(userId, input))
+          .groupBy(order.id)
           .having(
             and(
               input.totalMin === undefined ? undefined : sql`${orderTotal} >= ${input.totalMin}`,
@@ -222,93 +227,62 @@ export const Orders = {
           )
           .$dynamic();
 
-      const page = await paginate(scope, input, {
-        select,
-        rows,
-        sortBy: {
-          title: order.title,
-          shop: sql`LOWER(${order.shop})`,
-          orderDate: order.orderDate,
-          paymentDate: order.paymentDate,
-          shippingDate: order.shippingDate,
-          collectionDate: order.collectionDate,
-          releaseDate: order.releaseDate,
-          shippingMethod: order.shippingMethod,
-          total: orderTotal,
-          shippingFee: order.shippingFee,
-          taxes: order.taxes,
-          duties: order.duties,
-          tariffs: order.tariffs,
-          miscFees: order.miscFees,
-          status: order.status,
-          paid: order.paid,
-          itemCount,
-          createdAt: order.createdAt,
+      const { items, ...totals } = await paginate(
+        scope,
+        { sort: input.sort, order: input.order, limit: MAX_ORDERED_IDS, offset: 0 },
+        {
+          select,
+          first: { count: ORDERED_HEAD_ROWS, fields: ["head"] },
+          rows,
+          sortBy: {
+            title: order.title,
+            shop: sql`LOWER(${order.shop})`,
+            orderDate: order.orderDate,
+            paymentDate: order.paymentDate,
+            shippingDate: order.shippingDate,
+            collectionDate: order.collectionDate,
+            releaseDate: order.releaseDate,
+            shippingMethod: order.shippingMethod,
+            total: orderTotal,
+            shippingFee: order.shippingFee,
+            taxes: order.taxes,
+            duties: order.duties,
+            tariffs: order.tariffs,
+            miscFees: order.miscFees,
+            status: order.status,
+            paid: order.paid,
+            itemCount,
+            createdAt: order.createdAt,
+          },
+          tiebreak: [order.createdAt, order.id],
+          totals: {
+            totalSpent: { sum: orderSpend },
+            activeOrders: { count: ne(order.status, "Owned") },
+            unpaidCosts: { sum: orderUnpaidCosts },
+          },
         },
-        tiebreak: [order.createdAt, order.id],
-        totals: {
-          totalSpent: { sum: orderSpend },
-          activeOrders: { count: ne(order.status, "Owned") },
-          unpaidCosts: { sum: orderUnpaidCosts },
-        },
-      });
+      );
 
-      const orders = {
-        ...page,
-        items: page.items.map((row): Order => ({
-          ...row,
-          images: row.images.slice(0, 4),
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        })),
-      };
-      scope.log.set({ orders: { resultCount: orders.items.length } });
-      return Result.ok(orders);
+      const ids = items.map(({ id }) => id);
+      const head = items.flatMap((row) => row.head ?? []);
+      scope.log.set({ orders: { resultCount: ids.length } });
+      const ordered: OrderedOrders = { ids, head, ...totals };
+      return Result.ok(ordered);
     },
+  ),
+
+  rows: query(
+    { action: "orders.rows", failure: "Failed to get orders" },
+    async (scope, { ids }: { readonly ids: readonly string[] }) =>
+      Result.ok(await ordersById(scope.tx, scope.viewer.userId, ids)),
   ),
 
   get: query(
     { action: "orders.get", failure: "Failed to get order" },
     async (scope, input: { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const [found] = await scope.tx
-        .select({
-          orderId: order.id,
-          title: order.title,
-          shop: order.shop,
-          orderDate: order.orderDate,
-          releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-          paymentDate: order.paymentDate,
-          shippingDate: order.shippingDate,
-          collectionDate: order.collectionDate,
-          shippingMethod: order.shippingMethod,
-          status: order.status,
-          paid: order.paid,
-          total: orderTotal,
-          shippingFee: order.shippingFee,
-          taxes: order.taxes,
-          duties: order.duties,
-          tariffs: order.tariffs,
-          miscFees: order.miscFees,
-          notes: order.notes,
-          images: orderPreviewImagesSql,
-          createdAt: order.createdAt,
-          updatedAt: order.updatedAt,
-          itemCount,
-        })
-        .from(order)
-        .leftJoin(collection, eq(order.id, collection.orderId))
-        .where(and(eq(order.userId, scope.viewer.userId), eq(order.id, input.orderId)))
-        .groupBy(order.id);
-      if (!found) return Result.err(new OrderNotFound());
-
-      const result: Order = {
-        ...found,
-        images: found.images.slice(0, 4),
-        createdAt: found.createdAt.toISOString(),
-        updatedAt: found.updatedAt.toISOString(),
-      };
-      return Result.ok(result);
+      const [found] = await ordersById(scope.tx, scope.viewer.userId, [input.orderId]);
+      return found ? Result.ok(found) : Result.err(new OrderNotFound());
     },
   ),
 

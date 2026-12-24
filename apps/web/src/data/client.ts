@@ -9,7 +9,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { InvalidateQueryFilters } from "@tanstack/react-query";
+import type { InvalidateQueryFilters, QueryFunctionContext } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
 import { useCallback } from "react";
 import { toast } from "@/components/ui/toast";
@@ -182,18 +182,22 @@ export function useInfiniteRead<
 
 type ReadCache = {
   readonly staleTime?: number;
-  readonly gcTime?: 0;
+  readonly gcTime?: number;
   readonly retry?: false;
   readonly refetchOnWindowFocus?: true;
   readonly refetchInterval?: number;
   readonly refetchIntervalInBackground?: false;
 };
 
-type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
+type RootedReadSpec<F extends Family, Input, Data, Failure> = Omit<ReadCache, "retry"> & {
+  readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
   /** A hand-built key under one of the family's cataloged roots, so an Item Refresh and the family's writes refresh it. */
   readonly key: (input: Input) => readonly [RootOf<F>, ...unknown[]];
   /** Its failure is what the screen sees as `error`. */
-  readonly load: (input: Input) => Promise<Result<Data, Failure>>;
+  readonly load: (
+    input: Input,
+    context: Pick<QueryFunctionContext, "client" | "signal">,
+  ) => Promise<Result<Data, Failure>>;
   /** Shows the previous input's data while this input loads, when it still applies. */
   readonly keepPrevious?: (previousData: Data, input: Input) => boolean;
 };
@@ -214,7 +218,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
             ? previousData
             : undefined),
       queryKey: key(input),
-      queryFn: () => settle(() => load(input)),
+      queryFn: (context) => settle(() => load(input, context)),
     });
   return {
     family,
@@ -225,7 +229,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
   };
 }
 
-type RootedRead<F extends Family, Input, Data, Failure> = ReturnType<
+export type RootedRead<F extends Family, Input, Data, Failure> = ReturnType<
   typeof rootedRead<F, Input, Data, Failure>
 >;
 
@@ -331,11 +335,14 @@ function invalidate(queryClient: QueryClient, filters: InvalidateQueryFilters): 
 }
 
 /** Refetches every query of these families, the way a write's refetch does. */
-function invalidateFamilies(queryClient: QueryClient, families: readonly Family[]): Promise<void> {
+export function invalidateFamilies(
+  queryClient: QueryClient,
+  families: readonly Family[],
+): Promise<void> {
   return invalidate(queryClient, { predicate: (query) => inFamilies(query.queryKey, families) });
 }
 
-type Rollback = () => void;
+export type Rollback = () => void;
 
 export type FailureToast = {
   /** Toasts with one id show as one: each replaces the one before it. */

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Saving } from "@/data/client";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
@@ -34,14 +33,16 @@ const write =
     });
 
 await mock.module("@/queries/orders", () => ({
-  getOrders: async () =>
+  getOrderIds: async () =>
     Result.ok({
-      items: [],
+      ids: [],
+      head: [],
       totalCount: 0,
       totalSpent: 0,
       activeOrders: 0,
       unpaidCosts: 0,
     }),
+  getOrderRows: async () => Result.ok([]),
   getOrder: async () => {
     throw new Error("no order page in these tests");
   },
@@ -78,12 +79,12 @@ afterEach(() => {
   server.finished.length = 0;
 });
 
-function renderOrdersPage(filters: OrderFilters) {
+function renderOrdersPage() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useOrdersMutations({ filters }), { wrapper }).result;
+  return renderHook(() => useOrdersMutations(), { wrapper }).result;
 }
 
 const newOrder = { title: "Merged", shop: "AmiAmi" } as never;
@@ -104,11 +105,6 @@ const HANDLERS: readonly (readonly [string, (h: Handlers) => Saving])[] = [
   ["handleFillItems", (h) => h.handleFillItems(ids, { field: "count", value: 2 })],
 ];
 
-const LISTS: readonly (readonly [string, OrderFilters])[] = [
-  ["unfiltered list", {}],
-  ["filtered list", { shop: ["AmiAmi"] }],
-];
-
 const settle = (ms: number) =>
   act(
     () =>
@@ -123,37 +119,34 @@ function serverWrite(): Write {
   return pending;
 }
 
-describe.each(LISTS)(
-  "an order action's promise settles after the server write (%s)",
-  (_list, filters) => {
-    test.each(HANDLERS)("%s: the caller's await waits for the write", async (_name, run) => {
-      const handlers = renderOrdersPage(filters);
-      let callerResumed = false;
-      const call = run(handlers.current).then(() => {
-        callerResumed = true;
-      });
-      await waitFor(() => expect(server.inFlight).toHaveLength(1));
-      await settle(100);
-
-      expect({
-        callerResumedBeforeWriteFinished: callerResumed,
-        finished: server.finished,
-      }).toEqual({
-        callerResumedBeforeWriteFinished: false,
-        finished: [],
-      });
-      await act(async () => serverWrite().finish());
-      await call;
-      expect(callerResumed).toBe(true);
+describe("an order action's promise settles after the server write", () => {
+  test.each(HANDLERS)("%s: the caller's await waits for the write", async (_name, run) => {
+    const handlers = renderOrdersPage();
+    let callerResumed = false;
+    const call = run(handlers.current).then(() => {
+      callerResumed = true;
     });
+    await waitFor(() => expect(server.inFlight).toHaveLength(1));
+    await settle(100);
 
-    test.each(HANDLERS)("%s: a rejected write rejects the caller's await", async (_name, run) => {
-      const handlers = renderOrdersPage(filters);
-      const call = run(handlers.current).then((saved) => saved.status);
-      await waitFor(() => expect(server.inFlight).toHaveLength(1));
-      await act(async () => serverWrite().fail());
-
-      expect(await call).toBe("error");
+    expect({
+      callerResumedBeforeWriteFinished: callerResumed,
+      finished: server.finished,
+    }).toEqual({
+      callerResumedBeforeWriteFinished: false,
+      finished: [],
     });
-  },
-);
+    await act(async () => serverWrite().finish());
+    await call;
+    expect(callerResumed).toBe(true);
+  });
+
+  test.each(HANDLERS)("%s: a rejected write rejects the caller's await", async (_name, run) => {
+    const handlers = renderOrdersPage();
+    const call = run(handlers.current).then((saved) => saved.status);
+    await waitFor(() => expect(server.inFlight).toHaveLength(1));
+    await act(async () => serverWrite().fail());
+
+    expect(await call).toBe("error");
+  });
+});

@@ -133,6 +133,40 @@ function usePresence(
   return state;
 }
 
+let coveredHeight = 0;
+
+function fitRoomBelowPage() {
+  const { body } = document;
+  const room = Number.parseFloat(body.style.paddingBottom) || 0;
+  const contentEnd = body.getBoundingClientRect().bottom - room;
+  const roomInSight = Math.min(room, window.scrollY, window.innerHeight - contentEnd);
+  const nextRoom = Math.max(coveredHeight, roomInSight);
+  body.style.paddingBottom = nextRoom === 0 ? "" : `${nextRoom}px`;
+  if (nextRoom === 0) window.removeEventListener("scroll", fitRoomBelowPage);
+}
+
+function useRoomBelowPage(
+  barRef: React.RefObject<HTMLElement | null>,
+  isCovering: boolean,
+  offset: number,
+) {
+  useIsomorphicLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!isCovering || !bar) return;
+    const observer = new ResizeObserver(() => {
+      coveredHeight = bar.offsetHeight + offset;
+      fitRoomBelowPage();
+    });
+    observer.observe(bar);
+    window.addEventListener("scroll", fitRoomBelowPage, { passive: true });
+    return () => {
+      observer.disconnect();
+      coveredHeight = 0;
+      fitRoomBelowPage();
+    };
+  }, [barRef, isCovering, offset]);
+}
+
 interface ActionBarProps extends DivProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -201,6 +235,8 @@ function ActionBar(props: ActionBarProps) {
     ownerDocument.addEventListener("keydown", onKeyDown);
     return () => ownerDocument.removeEventListener("keydown", onKeyDown);
   }, [open, propsRef]);
+
+  useRoomBelowPage(rootRef, open && mounted && side === "bottom", sideOffset);
 
   const contextValue = React.useMemo<ActionBarContextValue>(
     () => ({

@@ -15,11 +15,13 @@ import {
   newOrderDraftBodySchema,
   ordersQuerySchema,
   orderIdParamSchema,
+  orderRowsQuerySchema,
 } from "./model";
 import { Orders } from "./module";
 
 const ordersRouter = privateApi("/orders")
-  .get("/", (ctx) => serve(ctx, Orders.list, ctx.query), { query: ordersQuerySchema })
+  .get("/ids", (ctx) => serve(ctx, Orders.ids, ctx.query), { query: ordersQuerySchema })
+  .get("/rows", (ctx) => serve(ctx, Orders.rows, ctx.query), { query: orderRowsQuerySchema })
   .post("/merge-draft", (ctx) => serve(ctx, Orders.mergeDraft, ctx.body), {
     body: mergeDraftBodySchema,
   })

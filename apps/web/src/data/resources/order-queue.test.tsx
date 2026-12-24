@@ -44,7 +44,7 @@ function openPages() {
     queryClient,
     wrapper,
     orderPage: open(() => useOrdersMutations()),
-    ordersTable: open(() => useOrdersMutations({ filters: {} })),
+    ordersTable: open(() => useOrdersMutations()),
     board: open(() => ({
       status: useResourceMutation(updateKanbanOrderStatusCommand),
       date: useResourceMutation(updateKanbanOrderDateCommand),

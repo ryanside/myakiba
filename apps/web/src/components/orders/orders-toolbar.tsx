@@ -47,11 +47,11 @@ export function OrdersToolbar(): React.JSX.Element {
 
   const handleSortChange = (columnId: string | null, direction: "asc" | "desc" | null): void => {
     if (columnId === null || direction === null) {
-      setFilters({ sort: "createdAt", order: "desc", offset: 0 });
+      setFilters({ sort: "createdAt", order: "desc" });
       return;
     }
 
-    setFilters({ sort: columnId as OrderFilters["sort"], order: direction, offset: 0 });
+    setFilters({ sort: columnId as OrderFilters["sort"], order: direction });
   };
 
   return (
@@ -76,7 +76,7 @@ export function OrdersToolbar(): React.JSX.Element {
           </ControlTooltip>
         }
         currentFilters={{ ...filters }}
-        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters, offset: 0 })}
+        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters })}
         currency={currency}
       />
       <SortCombobox

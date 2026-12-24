@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
+import type { OrderedOrders } from "@myakiba/contracts/orders/types";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase, writeUnguarded } from "../../../test/database";
@@ -223,18 +224,107 @@ describe("each orders route answers as before", () => {
     });
   });
 
-  test("list", async () => {
-    const { status, body } = await call("GET", "/?sort=title&order=asc");
+  test("ids", async () => {
+    const { status, body } = await call("GET", "/ids?sort=title&order=asc");
 
     expect(status).toBe(200);
     expect(body).toMatchObject({
-      items: [
+      ids: ["order-1", "order-2"],
+      head: [
         { orderId: "order-1", itemCount: 2 },
         { orderId: "order-2", itemCount: 1 },
       ],
       totalCount: 2,
       activeOrders: 2,
     });
+  });
+
+  test("rows, in the order asked, without an id that is gone or another user's", async () => {
+    const { status, body } = await call("GET", "/rows?ids=order-2,order-3,order-gone,order-1");
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject([
+      { orderId: "order-2", itemCount: 1 },
+      { orderId: "order-1", itemCount: 2 },
+    ]);
+    expect(body).toHaveLength(2);
+  });
+
+  test.each([
+    ["no ids", "/rows"],
+    ["an empty list of ids", "/rows?ids="],
+    ["more than 100 ids", `/rows?ids=${Array.from({ length: 101 }, (_, i) => `o-${i}`).join(",")}`],
+  ])("rows with %s are refused", async (_, path) => {
+    expect(await call("GET", path)).toMatchObject({ status: 422 });
+  });
+
+  test("ids answers every match in order and the rows of the first 50", async () => {
+    const titles = Array.from({ length: 120 }, (_, i) => `Bulk ${String(i).padStart(3, "0")}`);
+    await db.insert(order).values(titles.map((title, i) => ({ id: `bulk-${i}`, userId, title })));
+
+    const { body } = (await call("GET", "/ids?search=Bulk&sort=title&order=desc")) as {
+      body: OrderedOrders;
+    };
+    const ids = titles.map((_, i) => `bulk-${i}`).toReversed();
+
+    expect(body).toMatchObject({ ids, totalCount: 120 });
+    expect(body.head.map((row) => row.orderId)).toEqual(ids.slice(0, 50));
+  });
+
+  test.each(["shop", "total", "releaseDate"])(
+    "ids sorted by %s sends its first rows exactly as rows does",
+    async (sort) => {
+      await db.insert(order).values(
+        Array.from({ length: 60 }, (_, i) => ({
+          id: `same-${i}`,
+          userId,
+          title: `Same ${i}`,
+          shop: `Shop ${i % 7}`,
+          taxes: i % 5,
+          releaseDate: i % 3 === 0 ? null : `2026-0${1 + (i % 6)}-01`,
+          releaseDatePrecision: "month" as const,
+          createdAt: new Date(1_780_000_000_000 + i),
+        })),
+      );
+      for (const direction of ["asc", "desc"]) {
+        const { body } = (await call("GET", `/ids?sort=${sort}&order=${direction}`)) as {
+          body: OrderedOrders;
+        };
+        const first = body.ids.slice(0, 50);
+        expect(body.head).toHaveLength(50);
+        expect(await call("GET", `/rows?ids=${first.join(",")}`)).toEqual({
+          status: 200,
+          body: body.head,
+        });
+      }
+    },
+  );
+
+  test("ids stops at 20,000 and still counts every match in its totals", async () => {
+    await db.execute(
+      `INSERT INTO "order" (id, user_id, title, shipping_fee)
+       SELECT 'many-' || n, '${userId}', 'Many ' || lpad(n::text, 5, '0'), 1
+       FROM generate_series(1, 20003) AS n`,
+    );
+    const { body } = (await call("GET", "/ids?search=Many&sort=title&order=asc")) as {
+      readonly body: OrderedOrders;
+    };
+    expect(body.ids).toHaveLength(20_000);
+    expect([body.ids[0], body.ids.at(-1)]).toEqual(["many-1", "many-20000"]);
+    expect(body).toMatchObject({ totalCount: 20_003, activeOrders: 20_003, unpaidCosts: 20_003 });
+  });
+
+  test("a fill and a delete each take 5,000 Orders", async () => {
+    const orderIds = Array.from({ length: 5000 }, (_, i) => `many-${i}`);
+    await db.insert(order).values(orderIds.map((id) => ({ id, userId, title: id })));
+
+    const fill = { field: "shop", value: "HLJ" };
+    expect(
+      await call("PUT", "/fill?today=2026-06-15", JSON.stringify({ orderIds, fill })),
+    ).toMatchObject({ status: 200 });
+    expect(await call("GET", "/ids?shop=HLJ")).toMatchObject({ body: { totalCount: 5000 } });
+    expect(await call("DELETE", "/", JSON.stringify({ orderIds }))).toMatchObject({ status: 200 });
+    expect(await call("GET", "/ids?shop=HLJ")).toMatchObject({ body: { totalCount: 0 } });
   });
 
   test("get", async () => {
@@ -560,8 +650,8 @@ describe("Paid on an Order", () => {
   test("the list narrows to Paid or Unpaid Orders", async () => {
     expect(await setPaid("order-2", true, [])).toMatchObject({ status: 200 });
     const ids = async (query: string) => {
-      const { items } = await read<{ items: { orderId: string }[] }>(`?limit=10&${query}`);
-      return items.map((row) => row.orderId);
+      const answered = await read<{ ids: string[] }>(`/ids?${query}`);
+      return answered.ids;
     };
     expect(await ids("paid=true")).toEqual(["order-2"]);
     expect(await ids("paid=false")).toEqual(["order-1"]);

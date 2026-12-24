@@ -9,7 +9,8 @@ import { CollectionDataGrid } from "@/components/collection/collection-data-grid
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { Layout } from "@/components/settings/layout";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
-import { ordersPage } from "../../test/order";
+import { order } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -24,13 +25,12 @@ let queryClient = new QueryClient();
 
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  stubFetch((request) =>
-    Response.json(
-      new URL(request.url).pathname.startsWith("/api/orders")
-        ? ordersPage
-        : { items: [], totalCount: 0 },
-    ),
-  );
+  stubFetch((request) => {
+    const url = new URL(request.url);
+    return url.pathname.startsWith("/api/orders/")
+      ? answerOrders(url, [order])
+      : Response.json({ items: [], totalCount: 0 });
+  });
 });
 
 afterEach(() => {

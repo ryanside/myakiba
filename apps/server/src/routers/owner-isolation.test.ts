@@ -526,6 +526,19 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         }),
       { status: 404, body: "Wishlist Item not found" },
     ],
+    [
+      "the ids of his Orders",
+      () => call(BOB, "GET", "/orders/ids"),
+      {
+        status: 200,
+        body: { ids: [], head: [], totalCount: 0, totalSpent: 0, activeOrders: 0, unpaidCosts: 0 },
+      },
+    ],
+    [
+      "the row of her Order",
+      (held) => call(BOB, "GET", `/orders/rows?ids=${held.orderId}`),
+      { status: 200, body: [] },
+    ],
     ["her Order", (held) => call(BOB, "GET", `/orders/${held.orderId}`), ORDER_NOT_FOUND],
     [
       "her Order's items",

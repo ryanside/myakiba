@@ -24,6 +24,8 @@ import { OrderPendingContext } from "./orders/order-pending-context";
 import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import { analytics } from "@/data/resources/analytics";
 import { expenses } from "@/data/resources/expenses";
+import { orders as orderReads } from "@/data/resources/orders";
+import { RowHeights } from "@/hooks/use-window-rows";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
 import { collectionItem } from "../../test/collection-item";
 
@@ -97,10 +99,11 @@ const collectionProps = {
   isLoading: false,
 } as const;
 const ordersProps = {
-  orders,
+  ids: orders.map((order) => order.orderId),
+  heights: new RowHeights(),
   tileSize: 180,
   rowSelection: {},
-  onRowSelectionChange: () => {},
+  onToggleSelection: () => {},
   onEditOrder: noop,
   onDeleteOrders: noop,
   currency: "JPY",
@@ -147,6 +150,7 @@ const members = ITEMS.map((item, index) => ({
 
 async function renderGallery(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  for (const order of orders) client.setQueryData(orderReads.row.key(order.orderId), order);
   client.setQueryData(
     analytics.sectionItems.key({
       sectionName: "shops",

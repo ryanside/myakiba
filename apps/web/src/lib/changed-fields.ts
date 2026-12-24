@@ -14,9 +14,9 @@ export function changedFields<Values extends object>(
 export function restoreFieldsStillShowing<Row extends object>(
   row: Row,
   edit: Partial<Row>,
-  before: Row,
+  before: Partial<Row>,
 ): Row {
-  const fields = Object.keys(edit) as (keyof Row)[];
+  const fields = Object.keys(before) as (keyof Row)[];
   const shown = fields.filter((field) => sameValue(row[field], edit[field]));
   return { ...row, ...Object.fromEntries(shown.map((field) => [field, before[field]])) };
 }

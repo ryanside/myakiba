@@ -45,7 +45,7 @@ const columnOf = ({ orders }: Board, status: OrderStatus) =>
 
 const ordersPageCount = async (userId: string, filters: Record<string, string>) => {
   const query = new URLSearchParams(filters);
-  const page = await get<{ readonly totalCount: number }>(userId, `/orders?${query}`);
+  const page = await get<{ readonly totalCount: number }>(userId, `/orders/ids?${query}`);
   return page.totalCount;
 };
 
@@ -174,16 +174,14 @@ test("a card shows the pictures its Order shows on the Orders page, each once an
   );
 
   type Pictured = { readonly orders: readonly { readonly itemImages: readonly string[] }[] };
-  type Listed = { readonly items: readonly { readonly images: readonly string[] }[] };
+  type Listed = { readonly head: readonly { readonly images: readonly string[] }[] };
   const board = await get<Pictured>("pictures", "/dashboard");
-  const listed = await get<Listed>("pictures", "/orders");
+  const listed = await get<Listed>("pictures", "/orders/ids");
 
   expect(board.orders.map((card) => card.itemImages)).toEqual([
     ["e", "d", "c", "a"].map((name) => `https://example.com/${name}.jpg`),
   ]);
-  expect(listed.items.map((row) => row.images)).toEqual(
-    board.orders.map((card) => card.itemImages),
-  );
+  expect(listed.head.map((row) => row.images)).toEqual(board.orders.map((card) => card.itemImages));
 });
 
 test("the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month", async () => {

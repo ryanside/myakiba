@@ -1,0 +1,118 @@
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
+import { MAX_ROWS_BY_ID, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
+import { Result } from "better-result";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
+import type { ApiFailure } from "./api";
+import { invalidateFamilies, preload, useRead } from "./client";
+import type { Rollback, RootedRead } from "./client";
+
+type OrderedIds = {
+  readonly ids: readonly string[];
+  readonly totalCount: number;
+  readonly idsRead?: readonly string[];
+};
+
+export type RowRead<Row> = RootedRead<"orders", string, Row, ApiFailure>;
+
+export const KEPT_FOR_BACK_MS = 30 * 60_000;
+
+type Batch<Row, Failure> = {
+  readonly ids: string[];
+  readonly rows: Promise<Result<ReadonlyMap<string, Row>, Failure>>;
+};
+
+export function batchedLoad<Row, Failure>({
+  load,
+  idOf,
+  gone,
+}: {
+  readonly load: (ids: readonly string[]) => Promise<Result<readonly Row[], Failure>>;
+  readonly idOf: (row: Row) => string;
+  readonly gone: () => Failure;
+}): (id: string) => Promise<Result<Row, Failure>> {
+  let open: Batch<Row, Failure> | null = null;
+
+  const openBatch = (): Batch<Row, Failure> => {
+    const ids: string[] = [];
+    const loadAll = async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      if (open === batch) open = null;
+      const loaded = await load(ids);
+      return loaded.map((rows) => new Map(rows.map((row) => [idOf(row), row] as const)));
+    };
+    const batch: Batch<Row, Failure> = { ids, rows: loadAll() };
+    return batch;
+  };
+
+  return async (id) => {
+    if (open === null || open.ids.length === MAX_ROWS_BY_ID) open = openBatch();
+    const batch = open;
+    batch.ids.push(id);
+    const loaded = await batch.rows;
+    return loaded.andThen((rows): Result<Row, Failure> => {
+      const row = rows.get(id);
+      return row === undefined ? Result.err(gone()) : Result.ok(row);
+    });
+  };
+}
+
+export const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
+
+export async function dropIds(
+  queryClient: QueryClient,
+  queryKey: readonly string[],
+  dropped: ReadonlySet<string>,
+): Promise<Rollback> {
+  await queryClient.cancelQueries({ queryKey });
+  const show = (isShown: (id: string, shown: ReadonlySet<string>) => boolean) =>
+    queryClient.setQueriesData<OrderedIds>({ queryKey }, (list) => {
+      if (!list) return list;
+      const { ids: before, idsRead = before } = list;
+      const shown = new Set(before);
+      const ids = idsRead.filter((id) => isShown(id, shown));
+      return { ...list, ids, idsRead, totalCount: list.totalCount + ids.length - before.length };
+    });
+  show((id, shown) => shown.has(id) && !dropped.has(id));
+  return () => {
+    show((id, shown) => shown.has(id) || dropped.has(id));
+  };
+}
+
+export type ShowRow<Row> = (loaded: Row) => Row;
+
+export function useRow<Row>(read: RowRead<Row>, id: string, showRow: ShowRow<Row>) {
+  const queryClient = useQueryClient();
+  const { data, isError } = useRead(read, id);
+  const retry = useCallback(
+    () => invalidateFamilies(queryClient, [read.family]),
+    [queryClient, read],
+  );
+  const row = useMemo(() => (data === undefined ? undefined : showRow(data)), [data, showRow]);
+  return { row, failed: isError && data === undefined, retry } as const;
+}
+
+const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS);
+
+export const NO_IDS: readonly string[] = [];
+
+export function useReadAhead<Row>(
+  read: RowRead<Row>,
+  ids: readonly string[],
+  first: number,
+  last: number,
+): void {
+  const queryClient = useQueryClient();
+  const from = blockOf(first);
+  const to = blockOf(last) + 1;
+  const isLoaded = ids.length > 0;
+  const loadBlocks = useEffectEvent((fromBlock: number, toBlock: number) => {
+    const shown = ids.slice(fromBlock * ORDERED_HEAD_ROWS, (toBlock + 1) * ORDERED_HEAD_ROWS);
+    for (const id of shown) void preload(queryClient, read, id);
+  });
+  useEffect(() => {
+    if (isLoaded) loadBlocks(from, to);
+  }, [isLoaded, from, to]);
+}

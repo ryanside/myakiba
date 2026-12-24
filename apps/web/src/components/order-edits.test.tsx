@@ -8,6 +8,7 @@ import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order as baseOrder } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 setDefaultTimeout(20_000);
 
@@ -76,13 +77,7 @@ function fakeServer() {
     if (held) await held;
     if (status !== 200) return new Response("Failed", { status });
     if (pathname.endsWith("/orders/od-alpha")) return Response.json(order);
-    return Response.json({
-      items: [order],
-      totalCount: 1,
-      totalSpent: 0,
-      activeOrders: 1,
-      unpaidCosts: 0,
-    });
+    return answerOrders(new URL(request.url), [order]);
   });
   return { saved, saves, reads };
 }

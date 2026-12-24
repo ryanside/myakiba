@@ -7,7 +7,8 @@ import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
-import { ordersPage } from "../../test/order";
+import { order } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -28,13 +29,14 @@ const ENTRIES = [
 
 async function open(url: string) {
   stubFetch((request) => {
-    const { pathname, searchParams } = new URL(request.url);
+    const asked = new URL(request.url);
+    const { pathname, searchParams } = asked;
     if (pathname === "/api/search/entries/names") {
       const ids = new Set(searchParams.getAll("ids"));
       return Response.json({ entries: ENTRIES.filter(({ id }) => ids.has(id)) });
     }
-    if (pathname === "/api/collection" || pathname === "/api/orders") listed.push(searchParams);
-    if (pathname === "/api/orders") return Response.json(ordersPage);
+    if (pathname === "/api/collection" || pathname === "/api/orders/ids") listed.push(searchParams);
+    if (pathname.startsWith("/api/orders/")) return answerOrders(asked, [order]);
     return Response.json({
       items: [],
       totalCount: 0,

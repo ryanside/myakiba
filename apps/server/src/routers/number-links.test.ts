@@ -50,7 +50,7 @@ type OrdersPage = {
   readonly totalSpent: number;
   readonly activeOrders: number;
   readonly unpaidCosts: number;
-  readonly items: readonly { readonly orderId: string }[];
+  readonly ids: readonly string[];
 };
 type CollectionPage = {
   readonly totalCount: number;
@@ -64,7 +64,7 @@ type Headline = {
   };
 };
 
-const ordersPage = (query: string) => read<OrdersPage>(`orders?${query}`);
+const ordersPage = (query: string) => read<OrdersPage>(`orders/ids?${query}`);
 const collectionPage = (query: string) => read<CollectionPage>(`collection?${query}`);
 
 beforeAll(async () => {
@@ -259,7 +259,7 @@ test.each([
 
   expect(headline.undatedSpend).toEqual(expected.spend);
   expect({ orders: orders.totalSpent, items: items.totalValue }).toEqual(expected.spend);
-  expect(orders.items.map(({ orderId }) => orderId).toSorted()).toEqual([...expected.orders]);
+  expect(orders.ids.toSorted()).toEqual([...expected.orders]);
   expect(items.items.map(({ id }) => id).toSorted()).toEqual([...expected.items]);
 });
 

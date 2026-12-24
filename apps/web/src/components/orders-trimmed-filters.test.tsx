@@ -5,7 +5,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { searchSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
-import { order, ordersPage } from "../../test/order";
+import { order } from "../../test/order";
+import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);
@@ -28,11 +29,10 @@ afterEach(() => {
 });
 
 async function renderOrders(url: string) {
-  stubFetch(() =>
-    Response.json({
-      ...ordersPage,
-      items: [{ ...order, orderId: "od-ami", title: "AmiAmi preorder", tariffs: 500 }],
-    }),
+  stubFetch((request) =>
+    answerOrders(new URL(request.url), [
+      { ...order, orderId: "od-ami", title: "AmiAmi preorder", tariffs: 500 },
+    ]),
   );
   localStorage.setItem("orders:viewMode", JSON.stringify("table"));
   localStorage.setItem("orders:columnVisibility", JSON.stringify({ tariffs: true }));

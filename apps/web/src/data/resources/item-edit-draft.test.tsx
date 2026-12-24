@@ -7,7 +7,8 @@ import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import type { CollectionPage } from "@myakiba/contracts/collection/types";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { collectionItem } from "../../../test/collection-item";
-import { order, ordersPage } from "../../../test/order";
+import { order } from "../../../test/order";
+import { answerOrders } from "../../../test/orders-list";
 
 const realForm = await import("@tanstack/react-form");
 const { useForm: useRealForm } = realForm;
@@ -69,58 +70,57 @@ async function renderGrid(surface: "orders" | "collection", queryClient: QueryCl
   await screen.findByRole("button", { name: "Edit item" });
 }
 
-describe.each(["orders", "collection"] as const)(
-  "the edit item sheet on filtered %s",
-  (surface) => {
-    test("keeps the typed draft after a failed save and updates pending controls", async () => {
-      const done = Promise.withResolvers<undefined>();
-      bodyDone = done.promise;
-      const response = Promise.withResolvers<Response>();
-      let requested = false;
-      stubFetch((request) => {
-        if (request.method === "PUT") {
-          requested = true;
-          return response.promise;
-        }
-        return Response.json(
-          new URL(request.url).pathname === "/api/orders" ? ordersPage : collectionPage,
-        );
+describe.each([
+  ["orders", false],
+  ["collection", true],
+] as const)("the edit item sheet on filtered %s", (surface, holdsControls) => {
+  test("keeps the typed draft after a failed save and updates pending controls", async () => {
+    const done = Promise.withResolvers<undefined>();
+    bodyDone = done.promise;
+    const response = Promise.withResolvers<Response>();
+    let requested = false;
+    stubFetch((request) => {
+      if (request.method === "PUT") {
+        requested = true;
+        return response.promise;
+      }
+      const url = new URL(request.url);
+      return ["/api/orders/ids", "/api/orders/rows"].includes(url.pathname)
+        ? answerOrders(url, [order])
+        : Response.json(collectionPage);
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    try {
+      await renderGrid(surface, queryClient);
+      fireEvent.click(screen.getByRole("button", { name: "Edit item" }));
+      fireEvent.change(await screen.findByLabelText("Count"), { target: { value: "3" } });
+      fireEvent.click(screen.getByRole("button", { name: "Update" }));
+      await waitFor(() => expect(requested).toBe(true));
+      expect(
+        screen.getByRole("button", { name: "Edit item", hidden: true }).hasAttribute("disabled"),
+      ).toBe(holdsControls);
+      await act(async () => {
+        response.resolve(new Response("Item could not be saved", { status: 503 }));
       });
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-      });
-      try {
-        await renderGrid(surface, queryClient);
-        fireEvent.click(screen.getByRole("button", { name: "Edit item" }));
-        fireEvent.change(await screen.findByLabelText("Count"), { target: { value: "3" } });
-        fireEvent.click(screen.getByRole("button", { name: "Update" }));
-        await waitFor(() => expect(requested).toBe(true));
+      await waitFor(() =>
         expect(
           screen.getByRole("button", { name: "Edit item", hidden: true }).hasAttribute("disabled"),
-        ).toBe(true);
-        await act(async () => {
-          response.resolve(new Response("Item could not be saved", { status: 503 }));
-        });
-        await waitFor(() =>
-          expect(
-            screen
-              .getByRole("button", { name: "Edit item", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(false),
-        );
-        expect(screen.getByRole("dialog", { name: "Edit Item" })).toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>("Count").value).toBe("3");
-        await waitFor(() =>
-          expect(screen.getByRole("button", { name: "Update" }).hasAttribute("aria-busy")).toBe(
-            false,
-          ),
-        );
-      } finally {
-        response.resolve(new Response("Item could not be saved", { status: 503 }));
-        cleanup();
-        queryClient.clear();
-        done.resolve();
-      }
-    });
-  },
-);
+        ).toBe(false),
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Update" }).hasAttribute("aria-busy")).toBe(
+          false,
+        ),
+      );
+      expect(screen.getByRole("dialog", { name: "Edit Item" })).toBeTruthy();
+      expect(screen.getByLabelText<HTMLInputElement>("Count").value).toBe("3");
+    } finally {
+      response.resolve(new Response("Item could not be saved", { status: 503 }));
+      cleanup();
+      queryClient.clear();
+      done.resolve();
+    }
+  });
+});

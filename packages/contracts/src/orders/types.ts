@@ -1,5 +1,4 @@
 import type { CollectionItem } from "../collection/types";
-import type { Page } from "../shared/pagination";
 import type { ReleaseDate } from "../shared/release-date";
 import type { OrderStatus, ShippingMethod } from "../shared/types";
 
@@ -28,8 +27,10 @@ export type Order = {
   updatedAt: string;
 };
 
-/** A page of Orders and the summary of every Order the filters match. */
-export type OrdersPage = Page<Order> & {
+export type OrderedOrders = {
+  readonly ids: readonly string[];
+  readonly head: readonly Order[];
+  readonly totalCount: number;
   readonly totalSpent: number;
   readonly activeOrders: number;
   readonly unpaidCosts: number;
