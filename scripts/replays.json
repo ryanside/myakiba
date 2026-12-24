@@ -7091,6 +7091,15 @@
         "an inline currency cell > gives focus back to the closed cell on Enter",
         "an inline currency cell > gives focus back to the closed cell on Escape"
       ]
+    },
+    {
+      "fix": "fcf7f216eded236c3976dbe4d7e44725fc06d26b",
+      "bug": "On a phone, a tap that opened the tags of an untagged item focused the text field, so the keyboard opened too.",
+      "test": "apps/web/src/components/cells/popover-tags-cell.test.tsx",
+      "fixed": [
+        "a tap that opens the tags of an untagged item focuses the popover, so the phone's keyboard stays closed",
+        "a tap that opens the tags of a tagged item focuses the popover, so the phone's keyboard stays closed"
+      ]
     }
   ],
   "lint": [
