@@ -76,7 +76,7 @@ const ORDER_SHOPS = [
   { shop: "HobbyLink Japan", spend: 96_218, orders: 5, items: 11, fees: 11_892 },
   { shop: "Plaza Japan", spend: 77_135, orders: 3, items: 6, fees: 9995 },
   { shop: "Solaris Japan", spend: 68_890, orders: 3, items: 7, fees: 8675 },
-  { shop: "Good Smile Online", spend: 59_840, orders: 3, items: 6, fees: 7120 },
+  { shop: "Good Smile Online Shop", spend: 59_840, orders: 3, items: 6, fees: 7120 },
   { shop: "Nin-Nin-Game", spend: 45_215, orders: 2, items: 5, fees: 6045 },
 ] as const;
 

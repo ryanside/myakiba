@@ -14,6 +14,8 @@ import {
   UnsortedIcon,
 } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } from "../items";
+import type { DemoItem } from "../items";
 import "./collection-editing.css";
 
 // The Collection table, edited in place: a price is typed into its cell, a
@@ -61,18 +63,14 @@ const poster: S = {
   pinned: true,
 };
 
-const PRICE = "$162.70";
-const SHOP = "Kumo Hobby";
+const PRICE = priceOf(MIKU_SHAOHUA);
+const SHOP = "AmiAmi";
 const SUBJECT = 1;
 
-type Row = {
-  readonly title: string;
-  readonly category: "Prepainted" | "Plushes" | "Books";
-  readonly image: string;
+type Row = DemoItem & {
   readonly count: number;
   readonly shop: string;
   readonly order: string;
-  readonly price: string;
   readonly release: string;
   readonly ordered: string;
   readonly paid: string;
@@ -82,13 +80,10 @@ type Row = {
 
 const ROWS: readonly Row[] = [
   {
-    title: "Akari Labcoat 1/7 Scale",
-    category: "Prepainted",
-    image: "5",
+    ...KURISU,
     count: 1,
-    shop: "Lantern Figures",
+    shop: "Solaris Japan",
     order: "Summer figures",
-    price: "$249.00",
     release: "Aug 2026",
     ordered: "03/02/2026",
     paid: "07/14/2026",
@@ -96,13 +91,10 @@ const ROWS: readonly Row[] = [
     collected: "09/06/2026",
   },
   {
-    title: "Hanami 1/7 Scale",
-    category: "Prepainted",
-    image: "4",
+    ...MIKU_SHAOHUA,
     count: 1,
     shop: "",
     order: "Spring preorders",
-    price: "",
     release: "May 2026",
     ordered: "11/18/2025",
     paid: "11/18/2025",
@@ -110,13 +102,10 @@ const ROWS: readonly Row[] = [
     collected: "06/11/2026",
   },
   {
-    title: "Momo Plush",
-    category: "Plushes",
-    image: "3",
+    ...TETO,
     count: 2,
-    shop: "Kumo Hobby",
+    shop: "AmiAmi",
     order: "Spring preorders",
-    price: "$34.50",
     release: "Apr 2026",
     ordered: "11/18/2025",
     paid: "11/18/2025",
@@ -124,13 +113,10 @@ const ROWS: readonly Row[] = [
     collected: "06/11/2026",
   },
   {
-    title: "Hoshino Aria 1/7 Scale",
-    category: "Prepainted",
-    image: "6",
+    ...MADOKA,
     count: 1,
-    shop: "Lantern Figures",
+    shop: "Solaris Japan",
     order: "Summer figures",
-    price: "$189.00",
     release: "Aug 2026",
     ordered: "03/02/2026",
     paid: "07/14/2026",
@@ -138,13 +124,10 @@ const ROWS: readonly Row[] = [
     collected: "09/06/2026",
   },
   {
-    title: "Sora 1/4 Scale",
-    category: "Prepainted",
-    image: "2",
+    ...MIKU_V3,
     count: 1,
-    shop: "Kumo Hobby",
+    shop: "AmiAmi",
     order: "Spring preorders",
-    price: "$289.00",
     release: "May 2026",
     ordered: "11/18/2025",
     paid: "11/18/2025",
@@ -152,13 +135,10 @@ const ROWS: readonly Row[] = [
     collected: "06/11/2026",
   },
   {
-    title: "Kaze Fairy 1/7 Scale",
-    category: "Prepainted",
-    image: "7",
+    ...SAYA,
     count: 1,
-    shop: "Lantern Figures",
+    shop: "Solaris Japan",
     order: "Summer figures",
-    price: "$142.80",
     release: "Jul 2026",
     ordered: "03/02/2026",
     paid: "07/14/2026",
@@ -166,14 +146,11 @@ const ROWS: readonly Row[] = [
     collected: "09/06/2026",
   },
   {
-    title: "Art Works 2004-2010",
-    category: "Books",
-    image: "1",
+    ...SOEJIMA,
     count: 1,
-    shop: "Tsuki Books",
+    shop: "Mandarake",
     order: "",
-    price: "$28.20",
-    release: "Oct 2010",
+    release: "Aug 2010",
     ordered: "",
     paid: "01/20/2026",
     shipped: "",
@@ -185,6 +162,7 @@ const CATEGORY_COLOR = {
   Prepainted: "var(--category-prepainted)",
   Plushes: "var(--category-plushes, var(--muted-foreground))",
   Books: "var(--category-books, var(--muted-foreground))",
+  "Action/Dolls": "var(--category-action-dolls)",
 } as const;
 
 type Column =
@@ -265,7 +243,7 @@ async function script(a: Act<S>): Promise<void> {
   await a.click();
   a.put({ editing: "price" });
   await a.wait(320);
-  await a.type("price", "162.70", { interval: 95 });
+  await a.type("price", "189.99", { interval: 95 });
   await a.wait(320);
   // Enter saves, and the cell shows it at once
   a.put({ editing: null, savedPrice: true });
@@ -277,7 +255,7 @@ async function script(a: Act<S>): Promise<void> {
   await a.click();
   a.put({ editing: "shop" });
   await a.wait(300);
-  await a.type("shop", "Ku", { interval: 130 });
+  await a.type("shop", "Am", { interval: 130 });
   await a.wait(360);
   await a.moveCursor({ at: "suggestion", x: 0.5, y: 0.6 }, { duration: 380 });
   await a.wait(140);
@@ -386,7 +364,7 @@ function CellValue({
       return (
         <>
           <span className={cls("thumb")}>
-            <img src={`/example-item${row.image}.webp`} alt="" draggable={false} />
+            <img src={row.src} alt="" draggable={false} />
           </span>
           <span className={cls("lines")}>
             <span className={cls("title")}>{row.title}</span>
@@ -400,7 +378,7 @@ function CellValue({
       return subject ? (
         <EditableCell s={s} cell="price" saved={s.savedPrice} value={PRICE} prefix="$" />
       ) : (
-        <span className={cls("strong")}>{row.price}</span>
+        <span className={cls("strong")}>{priceOf(row)}</span>
       );
     case "shop":
       return subject ? (
@@ -560,7 +538,7 @@ export function CollectionEditingDemo({ theme }: DemoProps): ReactNode {
               <Menu
                 className={cls("menu")}
                 targets={["suggestion"]}
-                items={[<span key="kumo">{SHOP}</span>]}
+                items={[<span key="shop">{SHOP}</span>]}
               />
             </Popover>
             <ColumnMenu s={s} head={rect("head-item")} />

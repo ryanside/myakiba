@@ -25,6 +25,7 @@ import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, ExternalIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO, priceOf } from "../items";
 import "./pick-to-add.css";
 
 // One figure from someone else's catalog into the collection, in one browser.
@@ -51,8 +52,8 @@ import "./pick-to-add.css";
 //
 // Real strings: the figure's title, the toggle, the note, the page title and
 // its count, the sentence and its choices, the row, the commit and the toast.
-// The other site's menu, actions and field names are its own; the figure's
-// makers and the related items are made up.
+// The other site's menu, actions and field names are its own; its item
+// number is made up.
 
 type Page = "mfc" | "add" | "collection";
 type Pick = "idle" | "busy" | "picked";
@@ -96,8 +97,9 @@ const poster: S = {
 
 const cls = (name: string) => `mk-pick-to-add-${name}`;
 
-const FIGURE = "/example-item4.webp";
-const TITLE = "Suiren: Plum Moon Ver. 1/7";
+const FIGURE = MIKU_SHAOHUA.src;
+// The page's own title, which the app keeps
+const TITLE = "Vocaloid - Hatsune Miku - 1/7 - Shaohua (Myethos)";
 const MFC_ID = "1784203";
 const MFC_URL = `myfigurecollection.net/item/${MFC_ID}`;
 const ADD_URL = "myakiba.app/add?from=mfc";
@@ -190,10 +192,10 @@ const SITE_NAV = ["Databases", "Pictures", "Community"] as const;
 const NEIGHBORS = ["¥ Buy", "Add to my collection"] as const;
 const SPECS = [
   ["Category", "Prepainted"],
-  ["Character", "Suiren"],
-  ["Company", "Aster Works"],
-  ["Artist", "Kaname Oyu"],
-  ["Releases", "11/2026 as Standard (Japan)"],
+  ["Character", "Hatsune Miku"],
+  ["Company", "Myethos"],
+  ["Artist", "ASK"],
+  ["Releases", "2021 as Standard (Japan)"],
 ] as const;
 
 function PickToggle({ pick }: { readonly pick: Pick }) {
@@ -265,20 +267,16 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
   );
 }
 
-const RELATED = [
-  { n: 6, title: "Hoshino Aria 1/7", category: "Prepainted" },
-  { n: 3, title: "Momo Plush", category: "Plushes" },
-  { n: 7, title: "Kaze Fairy 1/7", category: "Prepainted" },
-] as const;
+const RELATED = [MADOKA, MIKU_V3, TETO] as const;
 
 function Related() {
   return (
     <div className={cls("related")}>
       <span className={cls("related-head")}>Related Items</span>
       {RELATED.map((r) => (
-        <span key={r.n} className={cls("related-row")}>
+        <span key={r.src} className={cls("related-row")}>
           <span className={cls("related-thumb")}>
-            <img src={`/example-item${r.n}.webp`} alt="" draggable={false} />
+            <img src={r.src} alt="" draggable={false} />
           </span>
           <span className={cls("related-text")}>
             <span>{r.title}</span>
@@ -489,7 +487,7 @@ function ItemRow({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       {compact ? null : (
         <>
           <span className={cls("cell")} data-on={saved || undefined}>
-            $214.99
+            {priceOf(MIKU_SHAOHUA)}
           </span>
           <span className={cls("cell")} data-on={saved || undefined}>
             1
@@ -692,7 +690,7 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
                   1
                 </span>
                 <span className={cls("cell")} data-on>
-                  $214.99
+                  {priceOf(MIKU_SHAOHUA)}
                 </span>
               </>
             )}

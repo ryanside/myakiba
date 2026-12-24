@@ -4,6 +4,7 @@ import { Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } from "../items";
 import "./order-cascade.css";
 
 type Status = "Ordered" | "Shipped" | "Owned";
@@ -16,42 +17,38 @@ type S = {
 
 const STATUSES: readonly Status[] = ["Ordered", "Shipped", "Owned"];
 
-const ITEMS = [
-  { title: "Sora 1/4 Scale", price: "$289.00", image: "/example-item2.webp" },
-  { title: "Momo Plush", price: "$34.50", image: "/example-item3.webp" },
-  { title: "Hanami 1/7 Scale", price: "$162.70", image: "/example-item4.webp" },
-] as const;
+const ITEMS = [MIKU_V3, TETO, MIKU_SHAOHUA] as const;
 
 const OTHER_ORDERS = [
   {
     title: "Winter scale figures",
-    shop: "Lantern Figures",
+    shop: "Solaris Japan",
     items: 2,
     fee: "$24.00",
-    total: "$318.00",
+    total: "$415.80",
     status: "Ordered",
     paid: false,
-    images: ["/example-item5.webp", "/example-item6.webp"],
+    images: [KURISU.src, SAYA.src],
   },
   {
-    title: "Art book bundle",
-    shop: "Tsuki Books",
+    title: "Soejima art book + Teto",
+    shop: "Mandarake",
     items: 2,
     fee: "$8.50",
-    total: "$72.40",
+    total: "$71.20",
     status: "Owned",
     paid: true,
-    images: ["/example-item7.webp", "/example-item1.webp"],
+    images: [SOEJIMA.src, TETO.src],
   },
 ] as const;
 
 const OPEN_ORDER = {
   title: "Spring preorders",
-  shop: "Kumo Hobby",
+  shop: "AmiAmi",
   items: 3,
   fee: "$38.50",
-  total: "$524.70",
-  images: ITEMS.map((item) => item.image),
+  total: "$551.99",
+  images: ITEMS.map((item) => item.src),
 };
 
 const initial: S = { open: false, order: "Ordered", items: ["Ordered", "Ordered", "Ordered"] };
@@ -271,7 +268,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                           <span className={cls("item")}>
                             <img
                               className={cls("item-thumb")}
-                              src={item.image}
+                              src={item.src}
                               alt=""
                               draggable={false}
                             />
@@ -279,7 +276,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                           </span>
                         </span>
                         <span className={`${cls("cell")} ${cls("num")} ${cls("col-price")}`}>
-                          {item.price}
+                          {priceOf(item)}
                         </span>
                         <span className={cls("cell")}>
                           <span className={cls("trigger")} data-target={`item-status-${i}`}>

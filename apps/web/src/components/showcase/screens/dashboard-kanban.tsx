@@ -60,7 +60,7 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
         },
         {
           title: "Hatsune Miku - 1/7 - Shaohua Ver. (Myethos)",
-          shop: "BigInJapan",
+          shop: "HobbyLink Japan",
           total: 189.99,
           image: "/example-item4.webp",
           paid: false,

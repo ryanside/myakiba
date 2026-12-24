@@ -4,6 +4,16 @@ import { Stage } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { cn } from "@/lib/utils";
 import type { DemoProps } from "../demo-props";
+import {
+  MIKU_BIRTHDAY,
+  MIKU_BLUE_ARCHIVE,
+  MIKU_MANEKI,
+  MIKU_ORANGE,
+  MIKU_WEDDING,
+  TETO,
+  priceOf,
+} from "../items";
+import type { DemoItem } from "../items";
 import "./wishlist.css";
 
 // The Wishlist as a phone shows it, in its grid view: each item's category,
@@ -15,58 +25,18 @@ type Filter = (typeof FILTERS)[number];
 
 type S = { readonly filter: Filter };
 
-type Item = {
-  readonly image: string;
-  readonly category: "Prepainted" | "Plushes";
-  readonly title: string;
-  readonly price: string;
+type Item = DemoItem & {
   /** Months from now to its release */
   readonly months: number;
 };
 
 const ITEMS: readonly Item[] = [
-  {
-    image: "/example-item2.webp",
-    category: "Prepainted",
-    title: "Aoi Shirase 1/7 Scale",
-    price: "$189.99",
-    months: 3,
-  },
-  {
-    image: "/example-item6.webp",
-    category: "Prepainted",
-    title: "Hikari Seraph 1/7 Scale",
-    price: "$264.00",
-    months: -4,
-  },
-  {
-    image: "/example-item7.webp",
-    category: "Prepainted",
-    title: "Sui Wings 1/8 Scale",
-    price: "$158.00",
-    months: 7,
-  },
-  {
-    image: "/example-item3.webp",
-    category: "Plushes",
-    title: "Kiri Plush",
-    price: "$32.00",
-    months: -2,
-  },
-  {
-    image: "/example-item4.webp",
-    category: "Prepainted",
-    title: "Plum Garden 1/7 Scale",
-    price: "$205.00",
-    months: 9,
-  },
-  {
-    image: "/example-item5.webp",
-    category: "Prepainted",
-    title: "Rei Workshop 1/8 Scale",
-    price: "$176.00",
-    months: -7,
-  },
+  { ...MIKU_BIRTHDAY, months: 3 },
+  { ...MIKU_MANEKI, months: -4 },
+  { ...MIKU_BLUE_ARCHIVE, months: 7 },
+  { ...TETO, months: -2 },
+  { ...MIKU_WEDDING, months: 9 },
+  { ...MIKU_ORANGE, months: -7 },
 ];
 
 const COUNT = { All: 24, Upcoming: 15, Released: 9 } as const satisfies Record<Filter, number>;
@@ -100,7 +70,7 @@ function Card({ item, now }: { readonly item: Item; readonly now: Date }) {
     <div className="flex min-w-0 animate-data-in flex-col">
       <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--image-edge)">
         <img
-          src={item.image}
+          src={item.src}
           alt=""
           draggable={false}
           className="size-full object-cover object-[50%_30%]"
@@ -117,7 +87,7 @@ function Card({ item, now }: { readonly item: Item; readonly now: Date }) {
           {item.title}
         </span>
         <span className="flex min-w-0 flex-col gap-1 pt-2">
-          <span className="text-sm leading-5 font-medium tabular-nums">{item.price}</span>
+          <span className="text-sm leading-5 font-medium tabular-nums">{priceOf(item)}</span>
           <span className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
             {item.months > 0 ? "Releases" : "Released"} {release}
           </span>

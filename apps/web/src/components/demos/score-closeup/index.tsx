@@ -4,6 +4,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Point } from "@/components/stageshow/kit";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO } from "../items";
+import type { DemoItem } from "../items";
 import "./score-closeup.css";
 
 // A close-up of the collection table: the collector opens one figure's Score
@@ -39,10 +41,7 @@ const PICK = 9;
 const cls = (name: string) => `mk-score-closeup-${name}`;
 
 /** The rows around the scored one, named as in the page's other tables. */
-interface Row {
-  readonly src: string;
-  readonly title: string;
-  readonly category: "Prepainted" | "Plushes" | "Books";
+interface Row extends DemoItem {
   readonly scale: string;
   readonly count: number;
   readonly score: string;
@@ -50,41 +49,33 @@ interface Row {
 }
 
 const ABOVE: Row = {
-  src: "/example-item5.webp",
-  title: "Akari Labcoat 1/7 Scale",
-  category: "Prepainted",
+  ...KURISU,
   scale: "1/7",
   count: 1,
   score: "8.0",
-  shop: "Lantern Figures",
+  shop: "Solaris Japan",
 };
 const BELOW: readonly Row[] = [
   {
-    src: "/example-item6.webp",
-    title: "Hoshino Aria 1/7 Scale",
-    category: "Prepainted",
-    scale: "1/7",
+    ...MADOKA,
+    scale: "1/8",
     count: 1,
     score: "10.0",
-    shop: "Lantern Figures",
+    shop: "Solaris Japan",
   },
   {
-    src: "/example-item3.webp",
-    title: "Momo Plush",
-    category: "Plushes",
+    ...TETO,
     scale: "",
     count: 2,
     score: "",
-    shop: "Kumo Hobby",
+    shop: "AmiAmi",
   },
   {
-    src: "/example-item4.webp",
-    title: "Hanami 1/7 Scale",
-    category: "Prepainted",
+    ...MIKU_SHAOHUA,
     scale: "1/7",
     count: 1,
     score: "9.0",
-    shop: "Kumo Hobby",
+    shop: "AmiAmi",
   },
 ];
 
@@ -249,9 +240,9 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                     <div className={cls("row")} data-target="row">
                       <Check />
                       <span className={`${cls("cell")} ${cls("item")}`}>
-                        <Thumb src="/example-item2.webp" />
+                        <Thumb src={MIKU_V3.src} />
                         <span className={cls("lines")}>
-                          <span className={cls("title")}>Sora 1/4 Scale</span>
+                          <span className={cls("title")}>{MIKU_V3.title}</span>
                           <span className={cls("category")}>Prepainted</span>
                         </span>
                       </span>
@@ -266,7 +257,7 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                           <CellValue score={s.score} />
                         </span>
                       </span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>Kumo Hobby</span>
+                      <span className={`${cls("cell")} ${cls("col-shop")}`}>AmiAmi</span>
                     </div>
 
                     {BELOW.map((row) => (

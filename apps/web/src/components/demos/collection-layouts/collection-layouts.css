@@ -248,10 +248,6 @@
     &[data-category="Books"] {
       color: var(--category-books, var(--muted-foreground));
     }
-
-    &[data-category="Accessories"] {
-      color: var(--category-accessories, var(--muted-foreground));
-    }
   }
 
   /* Price is numeric: right-aligned, clear of the next column */
@@ -311,10 +307,6 @@
       height: 100%;
       object-fit: cover;
       object-position: top;
-    }
-
-    & img[data-crop="low"] {
-      object-position: 50% 85%;
     }
   }
 

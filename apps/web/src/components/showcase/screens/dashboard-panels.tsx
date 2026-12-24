@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { addMonths, format, setDate, startOfMonth, subMonths } from "date-fns";
-import { Image01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 
@@ -34,8 +33,8 @@ type Release = {
   readonly title: string;
   readonly category: string;
   readonly color: string;
-  readonly image: string | null;
-  readonly price: string | null;
+  readonly image: string;
+  readonly price: string;
 };
 
 const RELEASES = [
@@ -45,15 +44,15 @@ const RELEASES = [
     category: "Prepainted",
     color: "var(--category-prepainted)",
     image: "/example-item7.webp",
-    price: "¥23,800",
+    price: "¥18,700",
   },
   {
     day: 11,
-    title: "Magical Mirai official album",
-    category: "Music",
-    color: "var(--category-music)",
-    image: null,
-    price: null,
+    title: "Vocaloid - Hatsune Miku - 1/7 - Happy 16th Birthday Ver. (Good Smile Company)",
+    category: "Prepainted",
+    color: "var(--category-prepainted)",
+    image: "/example-item8.webp",
+    price: "¥29,390",
   },
   {
     day: 14,
@@ -61,15 +60,15 @@ const RELEASES = [
     category: "Prepainted",
     color: "var(--category-prepainted)",
     image: "/example-item4.webp",
-    price: "¥29,800",
+    price: "¥19,800",
   },
   {
     day: 18,
-    title: "Kasane Teto single",
-    category: "Music",
-    color: "var(--category-music)",
-    image: null,
-    price: null,
+    title: "Vocaloid - Hatsune Miku - 1/7 - Blue Archive Ver. (Max Factory)",
+    category: "Prepainted",
+    color: "var(--category-prepainted)",
+    image: "/example-item10.webp",
+    price: "¥26,000",
   },
 ] as const satisfies readonly Release[];
 
@@ -265,19 +264,13 @@ function ReleaseRow({ release }: { readonly release: Release }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5 overflow-hidden p-1.5">
       <div className="relative size-9 shrink-0 overflow-hidden rounded-md bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--image-edge)">
-        {release.image === null ? (
-          <div className="flex size-full items-center justify-center bg-muted">
-            <HugeiconsIcon icon={Image01Icon} className="size-4 text-muted-foreground" />
-          </div>
-        ) : (
-          <div className="size-full overflow-hidden">
-            <img
-              alt={release.title}
-              src={release.image}
-              className="h-full w-full object-cover object-top"
-            />
-          </div>
-        )}
+        <div className="size-full overflow-hidden">
+          <img
+            alt={release.title}
+            src={release.image}
+            className="h-full w-full object-cover object-top"
+          />
+        </div>
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm leading-tight font-medium">{release.title}</p>
@@ -288,9 +281,7 @@ function ReleaseRow({ release }: { readonly release: Release }) {
           >
             {release.category}
           </span>
-          {release.price === null ? null : (
-            <span className="shrink-0 tabular-nums">{release.price}</span>
-          )}
+          <span className="shrink-0 tabular-nums">{release.price}</span>
         </div>
       </div>
     </div>

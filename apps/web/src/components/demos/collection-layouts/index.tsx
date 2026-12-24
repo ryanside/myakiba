@@ -15,6 +15,18 @@ import { Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { UnsortedIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import {
+  KURISU,
+  MADOKA,
+  MIKU_BIRTHDAY,
+  MIKU_SHAOHUA,
+  MIKU_V3,
+  SAYA,
+  SOEJIMA,
+  TETO,
+  priceOf,
+} from "../items";
+import type { DemoItem } from "../items";
 import "./collection-layouts.css";
 
 // Collection, the view toggle: Compact to Gallery and back. Each figure keeps
@@ -31,41 +43,26 @@ type State = { gallery: boolean };
 const initial: State = { gallery: false };
 const poster: State = { gallery: true };
 
-interface Figure {
-  readonly src: string;
-  /** Where a square crop sits on a tall photo: the top, or lower down */
-  readonly crop?: "low";
-  readonly title: string;
-  readonly category: "Prepainted" | "Plushes" | "Books" | "Accessories";
-  readonly price: string;
+interface Figure extends DemoItem {
   readonly shop: string;
   readonly collected: string;
 }
 
-const figure = (
-  n: number,
-  title: string,
-  category: Figure["category"],
-  price: string,
-  shop: string,
-  collected: string,
-): Figure => ({ src: `/example-item${n}.webp`, title, category, price, shop, collected });
+const figure = (item: DemoItem, shop: string, collected: string): Figure => ({
+  ...item,
+  shop,
+  collected,
+});
 
-// The same figures carry the same names across the page's demos. The last
-// is a second listing of the first figure, its photo cropped lower, far from
-// it in the gallery's corner.
 const FIGURES: readonly Figure[] = [
-  figure(5, "Akari Labcoat 1/7 Scale", "Prepainted", "$249.00", "Lantern Figures", "09/06/2026"),
-  figure(2, "Sora 1/4 Scale", "Prepainted", "$289.00", "Kumo Hobby", "06/11/2026"),
-  figure(6, "Hoshino Aria 1/7 Scale", "Prepainted", "$189.00", "Lantern Figures", "09/06/2026"),
-  figure(3, "Momo Plush", "Plushes", "$34.50", "Kumo Hobby", "06/11/2026"),
-  figure(4, "Hanami 1/7 Scale", "Prepainted", "$162.70", "Kumo Hobby", "06/11/2026"),
-  figure(7, "Kaze Fairy 1/7 Scale", "Prepainted", "$142.80", "Lantern Figures", "08/02/2026"),
-  figure(1, "Art Works 2004-2010", "Books", "$28.20", "Tsuki Books", "10/21/2025"),
-  {
-    ...figure(5, "Akari Acrylic Stand", "Accessories", "$16.40", "Tsuki Books", "10/21/2025"),
-    crop: "low",
-  },
+  figure(KURISU, "Solaris Japan", "09/06/2026"),
+  figure(MIKU_V3, "AmiAmi", "06/11/2026"),
+  figure(MADOKA, "Solaris Japan", "09/06/2026"),
+  figure(TETO, "AmiAmi", "06/11/2026"),
+  figure(MIKU_SHAOHUA, "AmiAmi", "06/11/2026"),
+  figure(SAYA, "Solaris Japan", "08/02/2026"),
+  figure(SOEJIMA, "Mandarake", "10/21/2025"),
+  figure(MIKU_BIRTHDAY, "Good Smile Online Shop", "10/21/2025"),
 ];
 
 interface Geometry {
@@ -219,7 +216,7 @@ function Rows({ compact }: { readonly compact: boolean }): ReactNode {
               {item.category}
             </span>
           </span>
-          <span className="mk-collection-layouts-end">{item.price}</span>
+          <span className="mk-collection-layouts-end">{priceOf(item)}</span>
           {compact ? null : (
             <>
               <span className="mk-collection-layouts-cell">{item.shop}</span>
@@ -242,7 +239,7 @@ function Figures({ gallery, layout }: { readonly gallery: boolean; readonly layo
   const g = GEOMETRY[layout];
   return (
     <div className="mk-collection-layouts-figures" aria-hidden>
-      {FIGURES.map(({ src, crop, title }, i) => {
+      {FIGURES.map(({ src, title }, i) => {
         const box = gallery ? tileBox(g, i) : thumbBox(g, i);
         return (
           <span
@@ -259,7 +256,7 @@ function Figures({ gallery, layout }: { readonly gallery: boolean; readonly layo
               } as CSSProperties
             }
           >
-            <img src={src} alt="" draggable={false} data-crop={crop} />
+            <img src={src} alt="" draggable={false} />
           </span>
         );
       })}

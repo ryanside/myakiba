@@ -5,6 +5,7 @@ import { Bar, Count, Menu, Popover, Roll, Stage, Window } from "@/components/sta
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, SAYA } from "../items";
 import "./order-lifecycle.css";
 
 type S = {
@@ -50,12 +51,8 @@ const DATE_FILL_ORDER: readonly DateField[] = ["order", "payment", "shipping", "
 
 const statusOf = (step: number): Status => STATUSES.at(step - 1) ?? "Ordered";
 
-const ORDER = { title: "Summer figures", shop: "Lantern Figures" };
-const ITEMS = [
-  { title: "Akari Labcoat 1/7", image: "/example-item5.webp", cents: 24_900 },
-  { title: "Hoshino Aria 1/7", image: "/example-item6.webp", cents: 18_900 },
-  { title: "Kaze Fairy 1/7", image: "/example-item7.webp", cents: 14_280 },
-] as const;
+const ORDER = { title: "Summer figures", shop: "Solaris Japan" };
+const ITEMS = [KURISU, MADOKA, SAYA] as const;
 const COSTS = [
   { label: "Items", cents: ITEMS.reduce((sum, item) => sum + item.cents, 0) },
   { label: "Shipping", cents: 3850 },
@@ -226,7 +223,7 @@ function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
     <div className="mk-order-lifecycle-hero">
       <span className="mk-order-lifecycle-hero-thumb">
         {ITEMS.map((item) => (
-          <img key={item.image} src={item.image} alt="" draggable={false} />
+          <img key={item.src} src={item.src} alt="" draggable={false} />
         ))}
       </span>
       <div className="mk-order-lifecycle-hero-text">
@@ -330,7 +327,7 @@ function Items({ s }: { readonly s: S }) {
           <div key={item.title} className="mk-order-lifecycle-item">
             <img
               className="mk-order-lifecycle-item-thumb"
-              src={item.image}
+              src={item.src}
               alt=""
               draggable={false}
             />

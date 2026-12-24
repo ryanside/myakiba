@@ -7,16 +7,24 @@ import type { Act, Layout } from "@/components/stageshow/kit";
 import { ExpandIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import type { DemoProps } from "../demo-props";
+import {
+  MIKU_BIRTHDAY,
+  MIKU_BLUE_ARCHIVE,
+  MIKU_MANEKI,
+  MIKU_SHAOHUA,
+  MIKU_V3,
+  MIKU_WEDDING,
+} from "../items";
 import { useHalfStage } from "../use-half-stage";
 import "./analytics-expand.css";
 
-// Analytics, Artists: one artist's row opens in place. The rows below are
+// Analytics, Characters: one character's row opens in place. The rows below are
 // carried down by the opening space, the owned figures resolve from their
-// skeleton tiles in a stagger, and the Characters relationships resolve with
+// skeleton tiles in a stagger, and the Artists relationships resolve with
 // them. The pointer closes it again, the cause of the reset.
 //
 // Real strings: the section title, the column headers, the ranked rows (the
-// subject), "Items for", the Characters tab and its character rows. The
+// subject), "Items for", the Artists tab and its artist rows. The
 // other relationship tabs are filler.
 
 type State = { open: boolean; panel: boolean; items: boolean; related: boolean };
@@ -24,48 +32,47 @@ type State = { open: boolean; panel: boolean; items: boolean; related: boolean }
 const initial: State = { open: false, panel: false, items: false, related: false };
 const poster: State = { open: true, panel: true, items: true, related: true };
 
-interface Artist {
+interface Ranked {
   readonly name: string;
   readonly count: number;
   readonly spent: string;
 }
 
-// Analytics Spend counts a figure's full price under every artist on it, so
-// these totals never add up and nothing here sums them.
-const ARTISTS: readonly Artist[] = [
-  { name: "Kaname Oyu", count: 14, spent: "$2,486.00" },
-  { name: "Tsubaki Reno", count: 11, spent: "$1,932.50" },
-  { name: "Haru Mizuchi", count: 9, spent: "$1,610.00" },
-  { name: "Ion Sakuraba", count: 7, spent: "$1,148.00" },
-  { name: "Wren Kotobuki", count: 6, spent: "$972.00" },
-  { name: "Nagi Himeno", count: 5, spent: "$846.50" },
-  { name: "Aki Tsurumi", count: 4, spent: "$618.00" },
-  { name: "Sena Kurosaki", count: 3, spent: "$455.00" },
+const CHARACTERS: readonly Ranked[] = [
+  { name: "Hatsune Miku", count: 14, spent: "$2,486.00" },
+  { name: "Kaname Madoka", count: 11, spent: "$1,932.50" },
+  { name: "Makise Kurisu", count: 9, spent: "$1,610.00" },
+  { name: "Kasane Teto", count: 7, spent: "$1,148.00" },
+  { name: "Yae Miko", count: 6, spent: "$972.00" },
+  { name: "Saya", count: 5, spent: "$846.50" },
+  { name: "Megurine Luka", count: 4, spent: "$618.00" },
+  { name: "Kagamine Rin", count: 3, spent: "$455.00" },
 ];
 
 const FIGURES = [
-  "/example-item5.webp",
-  "/example-item2.webp",
-  "/example-item6.webp",
-  "/example-item4.webp",
-  "/example-item7.webp",
-  "/example-item3.webp",
+  MIKU_V3.src,
+  MIKU_BIRTHDAY.src,
+  MIKU_MANEKI.src,
+  MIKU_BLUE_ARCHIVE.src,
+  MIKU_WEDDING.src,
+  MIKU_SHAOHUA.src,
 ] as const;
 
-interface Character {
+interface Related {
   readonly name: string;
   readonly count: number;
   readonly previews: readonly string[];
 }
 
-const CHARACTERS: readonly Character[] = [
+// Who made those figures: the sculptor of the first three, then two illustrators
+const ARTISTS: readonly Related[] = [
   {
-    name: "Rin Aokaze",
-    count: 6,
-    previews: ["/example-item2.webp", "/example-item4.webp", "/example-item7.webp"],
+    name: "Hiroshi (Sakurazensen)",
+    count: 3,
+    previews: [MIKU_V3.src, MIKU_BLUE_ARCHIVE.src, MIKU_WEDDING.src],
   },
-  { name: "Suzu Hanabishi", count: 4, previews: ["/example-item5.webp", "/example-item6.webp"] },
-  { name: "Mio Tsukishiro", count: 3, previews: ["/example-item3.webp", "/example-item4.webp"] },
+  { name: "Rella", count: 1, previews: [MIKU_BIRTHDAY.src] },
+  { name: "ASK", count: 1, previews: [MIKU_SHAOHUA.src] },
 ];
 
 const PHONE = { width: 358, height: 400 };
@@ -152,13 +159,13 @@ function Thumb({
   );
 }
 
-function CharacterRow({
-  character,
+function ArtistRow({
+  artist,
   index,
   shown,
   label,
 }: {
-  readonly character: Character;
+  readonly artist: Related;
   readonly index: number;
   readonly shown: boolean;
   readonly label: string;
@@ -186,13 +193,13 @@ function CharacterRow({
       <Row
         pad={0}
         className="mk-analytics-expand-rel-row"
-        title={<Text className="mk-analytics-expand-rel-name">{character.name}</Text>}
+        title={<Text className="mk-analytics-expand-rel-name">{artist.name}</Text>}
         subtitle={
-          <Text className="mk-analytics-expand-rel-count">{`${label}${character.count} items`}</Text>
+          <Text className="mk-analytics-expand-rel-count">{`${label}${artist.count} ${artist.count === 1 ? "item" : "items"}`}</Text>
         }
       >
         <span className="mk-analytics-expand-previews">
-          {character.previews.map((src) => (
+          {artist.previews.map((src) => (
             <span key={src} className="mk-analytics-expand-preview">
               <img src={src} alt="" />
             </span>
@@ -212,12 +219,12 @@ function Expanded({
 }): ReactNode {
   const compact = layout === "compact";
   const figures = compact ? FIGURES.slice(0, 5) : FIGURES;
-  const characters = compact ? CHARACTERS.slice(0, 1) : CHARACTERS;
+  const artists = compact ? ARTISTS.slice(0, 1) : ARTISTS;
   return (
     <div className="mk-analytics-expand-panel">
       <div className="mk-analytics-expand-for">
         <span>Items for </span>
-        <b>Kaname Oyu</b>
+        <b>{CHARACTERS[0]?.name}</b>
       </div>
       <div className="mk-analytics-expand-panel-body">
         <div className="mk-analytics-expand-thumbs">
@@ -230,19 +237,19 @@ function Expanded({
             <div className="mk-analytics-expand-tabs">
               <Bar w={72} h={6} tone={2} />
               <Bar w={40} h={6} tone={2} />
-              <span className="mk-analytics-expand-tab">Characters</span>
+              <span className="mk-analytics-expand-tab">Artists</span>
               <Bar w={58} h={6} tone={2} />
               <Bar w={44} h={6} tone={2} />
             </div>
           )}
           <ul className="mk-analytics-expand-rels">
-            {characters.map((character, i) => (
-              <CharacterRow
-                key={character.name}
-                character={character}
+            {artists.map((artist, i) => (
+              <ArtistRow
+                key={artist.name}
+                artist={artist}
                 index={i}
                 shown={state.related}
-                label={compact ? "Character · " : ""}
+                label={compact ? "Artist · " : ""}
               />
             ))}
           </ul>
@@ -266,8 +273,8 @@ function Table({
   return (
     <div className="mk-analytics-expand-table">
       <Header spent={spent} />
-      {ARTISTS.map((artist, i) => (
-        <Fragment key={artist.name}>
+      {CHARACTERS.map((character, i) => (
+        <Fragment key={character.name}>
           <div
             className="mk-analytics-expand-row"
             data-target={i === 0 ? "row" : undefined}
@@ -275,9 +282,9 @@ function Table({
           >
             {i === 0 ? <Chevron open={state.open} /> : <ChevronQuiet />}
             <span className="mk-analytics-expand-rank">{i + 1}</span>
-            <span className="mk-analytics-expand-name">{artist.name}</span>
-            <span className="mk-analytics-expand-num">{artist.count}</span>
-            {spent ? <span className="mk-analytics-expand-num">{artist.spent}</span> : null}
+            <span className="mk-analytics-expand-name">{character.name}</span>
+            <span className="mk-analytics-expand-num">{character.count}</span>
+            {spent ? <span className="mk-analytics-expand-num">{character.spent}</span> : null}
           </div>
           {i === 0 ? (
             <Collapse open={state.open}>
@@ -319,13 +326,13 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
         <div className="mk-analytics-expand-mask">
           <Window
             className="mk-analytics-expand-window"
-            title={layout === "compact" ? "Artists" : undefined}
+            title={layout === "compact" ? "Characters" : undefined}
             body={{ "data-crop": true }}
           >
             <div className="mk-analytics-expand-content">
               {layout === "compact" ? null : (
                 <div className="mk-analytics-expand-title">
-                  <span>All artists</span>
+                  <span>All characters</span>
                   <span className="mk-analytics-expand-search">
                     <HugeiconsIcon icon={Search01Icon} size={14} />
                     Search

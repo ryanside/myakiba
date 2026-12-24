@@ -4,6 +4,7 @@ import { Bar, Count, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";
 import { ExpandIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_RACING, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO } from "../items";
 import "./customs-fees.css";
 
 type Field = "duties" | "tariffs";
@@ -28,8 +29,8 @@ const ADDED = { duties: 1840, tariffs: 3200 } as const;
 const ORDER = {
   title: "Autumn preorders",
   items: 2,
-  images: ["/example-item6.webp", "/example-item4.webp"],
-  itemSpend: 37_080,
+  images: [MADOKA.src, MIKU_SHAOHUA.src],
+  itemSpend: MADOKA.cents + MIKU_SHAOHUA.cents,
   shipping: 3850,
   taxes: 2966,
 };
@@ -64,37 +65,37 @@ const ROWS: readonly {
   {
     title: "Winter scale figures",
     items: 2,
-    total: 31_800,
+    total: 41_580,
     status: "Ordered",
     paid: false,
-    images: ["/example-item5.webp", "/example-item7.webp"],
+    images: [KURISU.src, SAYA.src],
   },
   {
-    title: "Art book bundle",
+    title: "Soejima art book + Teto",
     items: 2,
-    total: 7240,
+    total: 7120,
     status: "Owned",
     paid: true,
-    images: ["/example-item1.webp", "/example-item3.webp"],
+    images: [SOEJIMA.src, TETO.src],
   },
   {
-    title: "Summer plush haul",
+    title: "Summer haul",
     items: 3,
-    total: 9620,
+    total: 61_100,
     status: "Ordered",
     paid: true,
-    images: ["/example-item3.webp", "/example-item2.webp", "/example-item5.webp"],
+    images: [TETO.src, MIKU_V3.src, KURISU.src],
   },
 ];
 
 const BELOW: readonly (typeof ROWS)[number][] = [
   {
-    title: "Desk figure set",
+    title: "Racing Miku",
     items: 1,
-    total: 6400,
+    total: 7400,
     status: "Ordered",
     paid: false,
-    images: ["/example-item2.webp"],
+    images: [MIKU_RACING.src],
   },
 ];
 

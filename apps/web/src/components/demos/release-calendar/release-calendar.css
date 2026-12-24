@@ -389,6 +389,10 @@
     color: var(--category-prepainted);
   }
 
+  & .mk-release-calendar-category[data-category="Action/Dolls"] {
+    color: var(--category-action-dolls);
+  }
+
   & .mk-release-calendar-category[data-category="Plushes"] {
     color: var(--category-plushes);
   }

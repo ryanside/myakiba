@@ -5,6 +5,24 @@ import { Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { DisclosureIcon, NextIcon, PreviousIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import {
+  KURISU,
+  MADOKA,
+  MIKU_BIRTHDAY,
+  MIKU_BLUE_ARCHIVE,
+  MIKU_MAGICAL,
+  MIKU_MANEKI,
+  MIKU_ORANGE,
+  MIKU_RACING,
+  MIKU_SHAOHUA,
+  MIKU_V3,
+  MIKU_WEDDING,
+  SAYA,
+  SOEJIMA,
+  TETO,
+  priceOf,
+} from "../items";
+import type { DemoItem } from "../items";
 import "./release-calendar.css";
 
 // The Calendar page in November 2026. On a desktop the pointer selects one
@@ -18,151 +36,28 @@ type State = { readonly days: readonly number[]; readonly month: Month };
 
 const initial: State = { days: [], month: 11 };
 
-interface Release {
+interface Release extends DemoItem {
   readonly day: number;
-  readonly image: string;
-  readonly title: string;
-  readonly category: "Prepainted" | "Plushes" | "Books";
-  readonly price: string;
 }
 
 const RELEASES: readonly Release[] = [
-  {
-    day: 3,
-    image: "/example-item3.webp",
-    title: "Pon Plush",
-    category: "Plushes",
-    price: "$29.50",
-  },
-  {
-    day: 5,
-    image: "/example-item5.webp",
-    title: "Akari Labcoat 1/7 Scale",
-    category: "Prepainted",
-    price: "$249.00",
-  },
-  {
-    day: 7,
-    image: "/example-item6.webp",
-    title: "Yoru Astra 1/7 Scale",
-    category: "Prepainted",
-    price: "$198.00",
-  },
-  {
-    day: 11,
-    image: "/example-item2.webp",
-    title: "Aoi Shirase 1/7 Scale",
-    category: "Prepainted",
-    price: "$189.99",
-  },
-  {
-    day: 11,
-    image: "/example-item3.webp",
-    title: "Kiri Plush",
-    category: "Plushes",
-    price: "$32.00",
-  },
-  {
-    day: 13,
-    image: "/example-item4.webp",
-    title: "Hanami 1/7 Scale",
-    category: "Prepainted",
-    price: "$162.70",
-  },
-  {
-    day: 17,
-    image: "/example-item7.webp",
-    title: "Kaze Fairy 1/7 Scale",
-    category: "Prepainted",
-    price: "$142.80",
-  },
-  {
-    day: 17,
-    image: "/example-item1.webp",
-    title: "Tsuki Art Works",
-    category: "Books",
-    price: "$28.20",
-  },
-  {
-    day: 19,
-    image: "/example-item2.webp",
-    title: "Nami Stage 1/7 Scale",
-    category: "Prepainted",
-    price: "$179.00",
-  },
-  {
-    day: 20,
-    image: "/example-item6.webp",
-    title: "Lumi Kagari 1/6 Scale",
-    category: "Prepainted",
-    price: "$264.00",
-  },
-  {
-    day: 24,
-    image: "/example-item3.webp",
-    title: "Momo Plush",
-    category: "Plushes",
-    price: "$34.50",
-  },
-  {
-    day: 26,
-    image: "/example-item1.webp",
-    title: "Studio Art Book",
-    category: "Books",
-    price: "$31.00",
-  },
-  {
-    day: 26,
-    image: "/example-item5.webp",
-    title: "Rei Workshop 1/8 Scale",
-    category: "Prepainted",
-    price: "$176.00",
-  },
-  {
-    day: 26,
-    image: "/example-item7.webp",
-    title: "Sui Wings 1/8 Scale",
-    category: "Prepainted",
-    price: "$158.00",
-  },
-  {
-    day: 28,
-    image: "/example-item4.webp",
-    title: "Plum Garden 1/7 Scale",
-    category: "Prepainted",
-    price: "$205.00",
-  },
+  { day: 3, ...MIKU_RACING },
+  { day: 5, ...KURISU },
+  { day: 7, ...MADOKA },
+  { day: 11, ...MIKU_V3 },
+  { day: 11, ...TETO },
+  { day: 13, ...MIKU_SHAOHUA },
+  { day: 17, ...SAYA },
+  { day: 20, ...MIKU_BIRTHDAY },
+  { day: 24, ...MIKU_WEDDING },
+  { day: 26, ...MIKU_BLUE_ARCHIVE },
+  { day: 26, ...SOEJIMA },
 ];
 
 const DECEMBER: readonly Release[] = [
-  {
-    day: 4,
-    image: "/example-item6.webp",
-    title: "Hikari Seraph 1/7 Scale",
-    category: "Prepainted",
-    price: "$264.00",
-  },
-  {
-    day: 10,
-    image: "/example-item7.webp",
-    title: "Hoshi Bloom 1/7 Scale",
-    category: "Prepainted",
-    price: "$172.50",
-  },
-  {
-    day: 10,
-    image: "/example-item5.webp",
-    title: "Yuki Terminal 1/8 Scale",
-    category: "Prepainted",
-    price: "$158.00",
-  },
-  {
-    day: 18,
-    image: "/example-item3.webp",
-    title: "Mina Plush",
-    category: "Plushes",
-    price: "$38.00",
-  },
+  { day: 4, ...MIKU_MANEKI },
+  { day: 10, ...MIKU_ORANGE },
+  { day: 18, ...MIKU_MAGICAL },
 ];
 
 const RELEASES_IN = { 11: RELEASES, 12: DECEMBER } as const satisfies Record<
@@ -280,8 +175,8 @@ function DayCell({
         <span className="mk-release-calendar-stack">
           {releases.slice(0, MAX_THUMBS).map((release) => (
             <Thumb
-              key={release.image}
-              src={release.image}
+              key={release.src}
+              src={release.src}
               className="mk-release-calendar-stack-thumb"
             />
           ))}
@@ -319,14 +214,14 @@ function ReleaseRow({ release }: { readonly release: Release }): ReactNode {
     <Row
       pad={6}
       className="mk-release-calendar-row"
-      lead={<Thumb src={release.image} className="mk-release-calendar-thumb" />}
+      lead={<Thumb src={release.src} className="mk-release-calendar-thumb" />}
       title={<span className="mk-release-calendar-title">{release.title}</span>}
       subtitle={
         <span className="mk-release-calendar-detail">
           <span className="mk-release-calendar-category" data-category={release.category}>
             {release.category}
           </span>
-          <span className="mk-release-calendar-price">{release.price}</span>
+          <span className="mk-release-calendar-price">{priceOf(release)}</span>
         </span>
       }
     />

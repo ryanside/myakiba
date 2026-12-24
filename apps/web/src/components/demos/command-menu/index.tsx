@@ -24,16 +24,17 @@ import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
 import "./command-menu.css";
 
-// From the dashboard, Cmd+K opens the command menu and "spring" is typed.
+// From the dashboard, Cmd+K opens the command menu and "miku" is typed.
 // Navigate narrows on every key and drops away, Orders and Items search while
-// the query settles, then "Spring preorders" lands under Orders and one item
+// the query settles, then "Miku preorders" lands under Orders and one item
 // under Items. As in the app, the highlight stays on "View all orders" when
 // the results arrive, so Up moves it to the order and Enter opens the order's
 // page. The pointer clicks Back, the cause of the reset. On the empty query
 // the Actions group's "Add items" sits under Navigate, below the list's fold;
-// no word of "spring" starts its title or keywords, so it drops on the first
+// no word of "miku" starts its title or keywords, so it drops on the first
 // key and never shows with the results.
 //
 // Real strings: the placeholder, the query, the group headings, the Navigate
@@ -50,7 +51,7 @@ type S = {
 };
 
 const initial: S = { open: false, query: "", searched: false, up: false, view: "dashboard" };
-const poster: S = { open: true, query: "spring", searched: true, up: true, view: "dashboard" };
+const poster: S = { open: true, query: "miku", searched: true, up: true, view: "dashboard" };
 
 const cls = (name: string) => `mk-command-menu-${name}`;
 
@@ -84,7 +85,7 @@ const NAV: readonly NavItem[] = [
 
 // The Actions group's one row (app-command.tsx): it shows while its title or
 // a keyword matches, so it stands under Navigate on the empty query and drops
-// with the first key of "spring".
+// with the first key of "miku".
 const ADD_ITEMS: NavItem = {
   title: "Add items",
   icon: Add01Icon,
@@ -102,19 +103,15 @@ const ADD_ITEMS: NavItem = {
 };
 
 const ORDER = {
-  title: "Spring preorders",
+  title: "Miku preorders",
   id: "m8k2v7qzc3w1h9t4p6b0r5nj",
-  shop: "Kumo Hobby",
+  shop: "AmiAmi",
   shipping: "EMS",
   items: "3 items",
-  images: ["/example-item2.webp", "/example-item3.webp", "/example-item4.webp"],
+  images: [MIKU_V3.src, MIKU_SHAOHUA.src, MIKU_BIRTHDAY.src],
 } as const;
 
-const ITEM = {
-  title: "Hanami Spring Ver. 1/7 Scale",
-  category: "Prepainted",
-  image: "/example-item4.webp",
-} as const;
+const ITEM = MIKU_SHAOHUA;
 
 const TERM_SEPARATOR = /[^a-z0-9]+/i;
 
@@ -161,7 +158,7 @@ async function script(a: Act<S>) {
   await a.set({ open: true });
   await a.wait(800);
   a.mark("type");
-  await a.type("query", "spring", { interval: 100 });
+  await a.type("query", "miku", { interval: 100 });
   // The search waits out its 200ms debounce, then the results come back
   await a.wait(240);
   a.mark("results");
@@ -216,9 +213,9 @@ function AppHeader({ compact }: { readonly compact: boolean }) {
 
 const DAYS = Array.from({ length: 21 }, (_, i) => i);
 const RELEASES = new Map([
-  [4, "/example-item5.webp"],
-  [9, "/example-item6.webp"],
-  [16, "/example-item7.webp"],
+  [4, KURISU.src],
+  [9, MADOKA.src],
+  [16, SAYA.src],
 ]);
 const CHART = [44, 62, 38, 70, 52, 86, 58, 48] as const;
 
@@ -310,9 +307,9 @@ function Thumbs({
 }
 
 const COSTS = [
-  ["Items", "$486.20"],
+  ["Items", "$692.99"],
   ["Shipping", "$38.50"],
-  ["Total", "$524.70"],
+  ["Total", "$731.49"],
 ] as const;
 
 const STEPS = [
@@ -553,7 +550,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
               <CommandRow
                 value="item"
                 selected={selected}
-                lead={<img className={cls("thumb")} src={ITEM.image} alt="" draggable={false} />}
+                lead={<img className={cls("thumb")} src={ITEM.src} alt="" draggable={false} />}
                 title={ITEM.title}
                 subtitle={ITEM.category}
               />
