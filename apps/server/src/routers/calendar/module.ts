@@ -148,7 +148,6 @@ export const Calendar = {
         .from(wishlistItem)
         .innerJoin(item, eq(wishlistItem.itemId, item.id))
         .innerJoin(item_release, eq(item_release.itemId, item.id))
-        // The Wishlist prices only an Item's latest release, so an earlier one shows no price.
         .leftJoinLateral(priced, eq(priced.id, item_release.id))
         .where(and(eq(wishlistItem.userId, scope.viewer.userId), releasesIn(input)))
         .orderBy(asc(item_release.date), asc(item.title), asc(item.id), asc(item_release.id));

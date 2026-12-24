@@ -37,7 +37,6 @@ const wished = (title: string, releaseDate: WishlistRelease["releaseDate"]): Wis
 const wishedDay = wished("Wished Day", { start: "2026-11-18", precision: "day" });
 const wishedMonth = wished("Wished Month", { start: "2026-11-01", precision: "month" });
 
-/** Answers November 2026 with two Orders and two Wishlist releases, and any other month with nothing. */
 function answer(url: URL): CalendarAnswer {
   const inNovember = url.searchParams.get("month") === "11";
   const paid = url.searchParams.get("paid");

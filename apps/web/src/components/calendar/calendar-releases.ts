@@ -6,7 +6,6 @@ import type {
   WishlistRelease,
 } from "@/queries/calendar";
 
-/** One thing the Calendar shows: an Item Release or an Order. */
 export type CalendarRelease =
   | {
       readonly kind: "item";
@@ -33,7 +32,6 @@ function orderRelease(order: CalendarOrder): CalendarRelease {
   return { kind: "order", key: order.orderId, date: order.releaseDate, order, wishlisted: false };
 }
 
-/** The view's rows, then the Wishlist's. A release in both is one row marked as wishlisted. */
 export function calendarReleases(
   data: CalendarResponse,
   wishlist: readonly WishlistRelease[],

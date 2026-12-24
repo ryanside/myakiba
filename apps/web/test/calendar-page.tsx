@@ -21,7 +21,6 @@ afterEach(() => {
   for (const client of queryClients.splice(0)) client.clear();
 });
 
-/** Opens the Calendar through its own route, loader included. `respond` answers each API request. */
 export async function openCalendarPage(
   search: string,
   respond: (url: URL, method: string) => CalendarAnswer,
