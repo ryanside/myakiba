@@ -301,7 +301,6 @@ const focusedCard = () => {
   return id ? `${id} in ${column}` : "nothing";
 };
 
-/** Runs `step` with React rendering as it does in a browser, since `act` joins its renders into one. */
 async function asInBrowser(step: () => void) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   try {
@@ -319,7 +318,6 @@ const pressKey = (target: Node, code: string) =>
     target.dispatchEvent(new KeyboardEvent("keydown", { code, key: code, bubbles: true }));
   });
 
-/** Takes a card in hand with the keyboard and holds it over the next column. */
 async function holdOverNextColumn(orderId: string) {
   const handle = handleOf(orderId);
   if (handle instanceof HTMLElement) handle.focus();

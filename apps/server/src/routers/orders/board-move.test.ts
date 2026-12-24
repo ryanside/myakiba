@@ -33,7 +33,6 @@ const added = (id: string, status: OrderStatus, index: number) => ({
   createdAt: new Date(Date.UTC(2026, 0, 28 - index)),
 });
 
-/** From the newest: miku, rin, len and luka Ordered, kaito and meiko Shipped, and an old Owned one. */
 beforeEach(async () => {
   await db.execute('TRUNCATE "user", item CASCADE');
   await db

@@ -33,7 +33,6 @@ export const dashboard = {
     key: ({ month, year, sort }: Month & BoardInput) =>
       ["dashboard", "monthly", month, year, sort] as const,
     load: ({ month, year, sort }) => getMonthlyDashboard(month, year, sort),
-    // A new card order keeps the month's figures on screen. Another month has none to keep.
     keepPrevious: (_previousData, { month, year }, previousKey) =>
       previousKey[2] === month && previousKey[3] === year,
     staleTime: 1000 * 60 * 5,
@@ -43,20 +42,16 @@ export const dashboard = {
 
 export type Board = Pick<MonthlyData, "orders" | "columnTotals" | "sort">;
 
-/** The card a drop landed beside, which is where Manual Order keeps it. */
 export type Beside = Omit<BoardMove, "status">;
 type Drop = {
   readonly orderId: string;
-  /** The Orders above the card in its column, from the top. The card goes right below the last one still there. */
   readonly above: readonly string[];
 };
-/** By date a drop has no place to keep, and in an empty column there is no card to be beside. */
 type StatusWrite = Drop & { readonly status: OrderStatus; readonly beside: Beside | null };
 type PlaceWrite = Drop & { readonly beside: Beside };
 type DateWrite = { readonly orderId: string; readonly change: OrderDateChange };
 type PaidWrite = { readonly orderId: string; readonly paid: boolean };
 
-/** What one write from the board changes on it. An Order Fill or an Order page's edit has no such shape. */
 export type CardWrite = StatusWrite | PlaceWrite | DateWrite | PaidWrite;
 
 function editCard(card: DashboardKanbanOrder, write: DateWrite | PaidWrite): DashboardKanbanOrder {
@@ -65,7 +60,6 @@ function editCard(card: DashboardKanbanOrder, write: DateWrite | PaidWrite): Das
   return { ...card, [field]: date };
 }
 
-/** The board once a write has saved. A write already on it, or to an Order it does not show, changes nothing. */
 export function withCardWrite(board: Board, write: CardWrite): Board {
   const card = board.orders.find(({ orderId }) => orderId === write.orderId);
   if (!card) return board;
@@ -85,7 +79,6 @@ export function withCardWrite(board: Board, write: CardWrite): Board {
   return { ...board, orders: others.toSpliced(place, 0, { ...card, status }), columnTotals };
 }
 
-/** Puts a saved write on every cached board, so the card stays put until the refetch lands. */
 async function confirmCard(queryClient: QueryClient, write: CardWrite): Promise<void> {
   for (const [queryKey] of queryClient.getQueriesData<Board>({ queryKey: ["dashboard"] })) {
     patchCached<Board>(queryClient, queryKey, (board) => ({
@@ -95,7 +88,6 @@ async function confirmCard(queryClient: QueryClient, write: CardWrite): Promise<
   }
 }
 
-/** A card's changes wait in the app's one queue of Order edits, and the board lays them over what it read. */
 const cardWrite = {
   queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
@@ -113,7 +105,6 @@ export const updateKanbanOrderStatusCommand = defineCommand({
   }),
 });
 
-/** Moves a card within its column, in Manual Order. */
 export const moveKanbanOrderCommand = defineCommand({
   ...cardWrite,
   invalidates: ["orders", "dashboard"],

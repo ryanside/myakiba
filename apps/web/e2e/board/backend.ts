@@ -17,7 +17,6 @@ const cards = (status: OrderStatus, count: number): DashboardKanbanOrder[] =>
     total: 10_000 + index,
   }));
 
-/** `?cards=75` fills every column that far. */
 const perColumn = Number(new URLSearchParams(window.location.search).get("cards") ?? 6);
 const overdue: Partial<DashboardKanbanOrder> = {
   title: "Hatsune Miku 16th Anniversary Kimono Version 1/7 Scale Figure with Bonus",
@@ -34,7 +33,6 @@ let board: DashboardKanbanOrder[] = [
 
 const countOf = (status: OrderStatus) => board.filter((order) => order.status === status).length;
 
-/** Every write the page sent, as its method, path and body. */
 const writes: unknown[] = [];
 
 declare global {
@@ -77,7 +75,6 @@ function place(movedId: string, anchorId: string, placement: "before" | "after")
   board = rest.toSpliced(anchor + (placement === "after" ? 1 : 0), 0, ...moved);
 }
 
-/** Answers the Dashboard's requests from Orders held in memory. */
 export function serveBoard(): void {
   window.writes = writes;
   window.fetch = Object.assign(

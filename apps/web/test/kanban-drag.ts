@@ -8,7 +8,6 @@ type Point = { readonly x: number; readonly y: number };
 export function stubKanbanLayout(cardHeight: (id: string) => number): void {
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect(this: HTMLElement) {
     const column = this.closest<HTMLElement>('[data-slot="kanban-column"]');
-    // The box that shows where the card in hand is lies outside the columns and has its own place.
     if (!column && this.style.position === "fixed") {
       const px = (side: "left" | "top" | "width" | "height") => Number.parseFloat(this.style[side]);
       return DOMRect.fromRect({

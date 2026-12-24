@@ -4,7 +4,6 @@ import { readLocalStorage, useLocalStorage } from "@/hooks/use-local-storage";
 
 const BOARD_SORT_KEY = "myakiba-board-sort";
 
-/** The order of the cards on both Dashboard boards, kept in this browser. */
 export const useBoardSort = () =>
   useLocalStorage<BoardSort>(BOARD_SORT_KEY, "date", boardSortSchema);
 

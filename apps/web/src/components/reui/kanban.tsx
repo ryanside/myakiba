@@ -133,7 +133,6 @@ function getDragY(event: DragMoveEvent): number | null {
   });
 }
 
-/** Leaves a finger to `TouchSensor`, so a swipe that starts on a card scrolls the page. */
 class MousePenSensor extends PointerSensor {
   static override activators: (typeof PointerSensor)["activators"] = [
     {
@@ -145,15 +144,10 @@ class MousePenSensor extends PointerSensor {
   ];
 }
 
-/** How near a side of columns that scroll sideways a held card brings the next column in. */
 const SIDE_PX = 72;
 const FIRST_STEP_MS = 350;
 const NEXT_STEP_MS = 1200;
 
-/**
- * Columns wider than their board scroll one at a time while a card is held at a side. dnd-kit's own
- * scroll runs past a column before the finger can follow it.
- */
 function useColumnSteps() {
   const boardRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useMotionPreference().reduce;
@@ -188,7 +182,6 @@ function useColumnSteps() {
     timer.current = setTimeout(step, FIRST_STEP_MS);
   }, [reducedMotion, stop]);
 
-  /** At a side the pointer is over a sliver of the next column, so the card goes by the column in view. */
   const inView = useCallback((at: Coordinates | null): Coordinates | null => {
     // A drag event's own `delta` counts the board's scroll until the card changes column.
     pointer.current = at;
@@ -212,7 +205,6 @@ export interface KanbanMoveEvent<T, TColumnId extends string = string> {
   activeIndex: number;
   overContainer: TColumnId;
   overIndex: number;
-  /** The columns as they are after the drop. */
   columns: Record<TColumnId, T[]>;
 }
 

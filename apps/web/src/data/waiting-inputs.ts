@@ -46,9 +46,8 @@ export function savedInputs<Input>(
 }
 
 /**
- * `waitingInputs` for a screen. It reads the writes themselves: `useMutationState` reports a write
- * a moment late, and the screen would show the old value in between. For the same reason a write
- * that saved stays until react-query has told the screen of the cache, which it does a task later.
+ * `useMutationState` reports a write a moment late, and react-query tells a screen of a changed
+ * cache a task later.
  */
 export function useWaitingInputs<Input>(writes: string): readonly Input[] {
   const queryClient = useQueryClient();

@@ -266,7 +266,6 @@ async function removeItems(
   return detached.length + deleted.length;
 }
 
-/** Places Orders in Manual Order. It locks every Order of the user, since a move can renumber any. */
 async function placeOrders(
   tx: Tx,
   userId: string,
@@ -292,11 +291,6 @@ type OrderEditInput = {
   readonly today: string;
 };
 
-/**
- * Updates the Order, then copies each listed field the edit changed to the items that still
- * held the Order's old value, so a value set on one item stays. It locks the Order, then its
- * items in id order, as Orders.fill does.
- */
 async function editOrder(
   tx: Tx,
   userId: string,
@@ -761,10 +755,6 @@ export const Orders = {
     },
   ),
 
-  /**
-   * Moves a card to another column of the Dashboard board, beside another Order. The place comes
-   * first, since it locks every Order in id order and the edit locks one.
-   */
   moveOnBoard: command(
     { action: "orders.move_on_board", failure: "Failed to move order" },
     async (

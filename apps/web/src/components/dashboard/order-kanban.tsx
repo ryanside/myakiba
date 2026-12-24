@@ -63,7 +63,6 @@ interface OrdersKanbanProps {
 
 type OrderColumns = Record<OrderStatus, DashboardKanbanOrder[]>;
 
-/** What the columns show. While a card is in hand the board keeps the view it was picked up from. */
 interface BoardView {
   readonly columns: OrderColumns;
   readonly cutCounts: Readonly<Record<OrderStatus, number>>;
@@ -104,7 +103,6 @@ function viewOf({ orders, columnTotals }: Board): BoardView {
   };
 }
 
-/** Keeps each card's place in a column that a read left with the same cards, so editing a date moves nothing. */
 function inShownOrder(
   shown: readonly DashboardKanbanOrder[],
   read: readonly DashboardKanbanOrder[],
@@ -129,7 +127,6 @@ function useShownOrder(
   return orders;
 }
 
-/** The card the dropped one is beside: the one above it, or the one below when it is on top. */
 function besideOf(column: readonly DashboardKanbanOrder[], index: number): Beside | null {
   const above = column[index - 1];
   if (above) return { anchorId: above.orderId, placement: "after" };
@@ -189,7 +186,6 @@ function OrderCard({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <RecordLink
               record={{ kind: "order", id: order.orderId }}
-              // A finger can hold the card by its title, so the browser must not take the link.
               draggable={false}
               className="line-clamp-1 text-sm leading-tight font-medium [-webkit-touch-callout:none] hover:underline"
               onPointerDown={(e) => e.stopPropagation()}
@@ -210,8 +206,6 @@ function OrderCard({
           </div>
         </div>
 
-        {/* A press here is for Paid or a date. The board lifts a card for a mouse on `pointerdown`
-            and for a finger on `touchstart`. */}
         <div
           className="-mx-1.5 flex flex-col"
           onPointerDown={(e) => e.stopPropagation()}

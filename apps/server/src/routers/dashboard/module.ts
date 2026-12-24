@@ -86,10 +86,6 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
 
 type BoardQuery = { readonly sort: BoardSort };
 
-/**
- * The order of the cards in each column. By date, Ordered runs from the soonest release, Shipped
- * and Owned from the latest shipped or collected, and an Order without that date comes last.
- */
 const CARD_ORDER = {
   date: sql`
     CASE WHEN ${order.status} = 'Ordered' THEN ${order.releaseDate} END ASC NULLS LAST,
@@ -99,10 +95,6 @@ const CARD_ORDER = {
   manual: sql`${order.manualRank} DESC, ${order.createdAt} DESC, ${order.id} DESC`,
 } satisfies Record<BoardSort, SQL>;
 
-/**
- * The board's Orders, each column cut on its own, so Owned Orders never push an active one off.
- * Every row carries the uncut count of every column.
- */
 function kanbanOrdersRead(name: string, sort: BoardSort, onBoard: SQL | undefined) {
   return prepared(`${name}_${sort}`, (tx) => {
     const place = sql<number>`ROW_NUMBER() OVER (PARTITION BY ${order.status} ORDER BY ${CARD_ORDER[sort]})`;
@@ -162,7 +154,6 @@ function boardOf<TCard extends { readonly itemImages: readonly string[] }>(
   { sort }: BoardQuery,
 ) {
   return {
-    /** The order these cards are in, so a page that shows them while another loads knows it. */
     sort,
     orders: rows.map(({ card }) => ({ ...card, itemImages: previewOf(card.itemImages) })),
     columnTotals: rows[0]?.columnTotals ?? { Ordered: 0, Shipped: 0, Owned: 0 },

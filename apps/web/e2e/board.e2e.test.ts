@@ -1,5 +1,3 @@
-// The Dashboard board in a real browser at phone width. Unit tests run in a DOM that neither
-// scrolls nor turns a finger into a swipe, so they cannot see a drag fight the page's scroll.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -53,7 +51,6 @@ const scrollToBoard = (page: Page) =>
     window.scrollTo(0, board.getBoundingClientRect().top + window.scrollY - 80);
   });
 
-/** The board on a phone, scrolled to its top, and a finger. */
 async function openOnPhone(cards: number) {
   const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
   const page = await context.newPage();
@@ -86,7 +83,6 @@ const cardsOf = (page: Page, column: string) =>
 const boardLeft = (page: Page) =>
   page.locator('[data-slot="kanban"]').evaluate((board) => Math.round(board.scrollLeft));
 
-/** The column that starts at the page's gutter, or nothing while the board is between two. */
 const columnAtStart = (page: Page) =>
   page.locator('[data-slot="kanban-column"]').evaluateAll((columns) => {
     const column = columns.find((one) => Math.abs(one.getBoundingClientRect().left - 16) < 2);
@@ -139,7 +135,6 @@ test("a card held at the side brings in one column at a time, and drops in the o
     const column = document.querySelector('[data-slot="kanban-column"][data-value="Shipped"]');
     return Math.abs((column?.getBoundingClientRect().left ?? 0) - 16) < 2;
   });
-  // Time for a person to see the column and let go.
   await page.waitForTimeout(600);
   await touch("touchEnd");
   await page.waitForTimeout(600);
@@ -177,7 +172,6 @@ test("the Overdue badge stays inside a card with a long title and a long Shop", 
   await close();
 });
 
-/** The board with a mouse and a keyboard. */
 async function openWithKeys(width: number) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${server.url}dashboard?cards=3`);

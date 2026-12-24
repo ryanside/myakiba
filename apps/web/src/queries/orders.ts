@@ -237,7 +237,6 @@ export function updateOrderStatus(orderId: string, status: OrderStatus) {
   );
 }
 
-/** Moves a card to another column of the Dashboard board, beside another card. */
 export function moveOrderOnBoard(orderId: string, move: BoardMove) {
   return call(app.api.orders({ orderId })["board-move"].put(move, onToday()), {
     fallback: "Failed to move order. Please try again.",

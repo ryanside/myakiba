@@ -5,7 +5,6 @@ import { defineConfig } from "vite";
 
 const dirname = import.meta.dirname;
 
-/** The Dashboard over Orders held in memory, with the stylesheet of the app, for the browser check to drag. */
 export default defineConfig({
   root: dirname,
   plugins: [tailwindcss(), react()],
