@@ -130,17 +130,17 @@ export type BoothItem = {
   readonly caption?: string;
 };
 
-/** A cube with its caption under it. `inView` is false while a row that swipes shows only its edge. */
+/** A cube with its caption under it. */
 export function BoothFigure({
   item: { cube, demo, title, caption },
-  inView = true,
   className,
   boothClassName,
+  captionClassName,
 }: {
   readonly item: BoothItem;
-  readonly inView?: boolean;
   readonly className?: string;
   readonly boothClassName?: string;
+  readonly captionClassName?: string;
 }) {
   return (
     <figure className={className}>
@@ -148,10 +148,7 @@ export function BoothFigure({
         <DemoStage demo={demo} />
       </Booth>
       <figcaption
-        className={cn(
-          "mt-4 pr-4 transition-opacity duration-200 ease-out",
-          !inView && "max-xl:opacity-0",
-        )}
+        className={cn("mt-4 pr-4 transition-opacity duration-200 ease-out", captionClassName)}
       >
         <Caption title={title}>{caption}</Caption>
       </figcaption>

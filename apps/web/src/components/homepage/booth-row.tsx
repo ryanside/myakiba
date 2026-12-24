@@ -56,12 +56,14 @@ export function BoothRow({
           <BoothFigure
             key={item.title}
             item={item}
-            inView={shown[index] === true}
             className={cn(
               "w-[18.5rem] shrink-0 snap-start",
               pair ? "md:w-auto md:min-w-0" : "xl:w-auto xl:min-w-0",
             )}
             boothClassName={cn("aspect-[358/360]", pair && "md:aspect-[480/450]")}
+            captionClassName={cn(
+              shown[index] !== true && (pair ? "max-md:opacity-0" : "max-xl:opacity-0"),
+            )}
           />
         ))}
       </div>
