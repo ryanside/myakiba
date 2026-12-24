@@ -71,7 +71,6 @@ const searchAnswer = (text: string): Answer => {
   return ok({ items, totalCount: items.length });
 };
 
-/** The seeded Items that sit on the Wishlist now. */
 const wishlistAnswer = (): Answer => {
   const items = [...server.items.values()]
     .filter(({ wishlisted }) => wishlisted)
@@ -131,7 +130,6 @@ export const server = {
   listsFailure: null as Answer | null,
   lists: [] as { readonly id: string; readonly title: string }[],
   createdLists: [] as string[],
-  /** The Items taken off the Wishlist, by id. */
   unwished: [] as string[],
   unwishAnswer: (_itemId: string): Answer => ok({ removedCount: 1 }),
 };

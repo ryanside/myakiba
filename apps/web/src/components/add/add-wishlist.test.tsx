@@ -66,7 +66,6 @@ function WishlistPage() {
   );
 }
 
-/** The star as the Item page shows it, from the Item page's own read. */
 function ItemPageStar() {
   const { data } = useRead(items.detail, 1000);
   return data ? (
@@ -176,7 +175,6 @@ test("when every removal fails, only the failure shows", async () => {
 
   await notifications().findByText("Failed to remove from Wishlist");
   expect(server.unwished).toHaveLength(2);
-  // A wrong success toast would follow the last failure, so give it time to show.
   await act(() => Bun.sleep(100));
   expect(notifications().queryByText(/no longer on your Wishlist/u)).toBeNull();
 });

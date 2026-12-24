@@ -19,7 +19,6 @@ export type CommitOutcome = {
   readonly wishlist: boolean;
   readonly lists: readonly ChosenList[];
   readonly answer: CommitAnswer;
-  /** The rows that sat on the Wishlist before the commit. */
   readonly wishlisted: ReadonlySet<string>;
 };
 
@@ -74,10 +73,6 @@ export function commitListView(outcome: CommitOutcome): ViewAction | null {
   return listView(lists, lists.length === 1 ? "View list" : "View lists");
 }
 
-/**
- * Offers to take what was bought or ordered off the Wishlist. A save that chose the Wishlist, or
- * that only filed the Items in Lists, offers nothing.
- */
 export function commitRemoval(
   outcome: CommitOutcome,
 ): { readonly label: string; readonly items: readonly CommittedItem[] } | null {
@@ -132,7 +127,6 @@ export function focusMain() {
 export function showCommitToast(
   outcome: CommitOutcome,
   navigate: Navigate,
-  /** Takes one Item off the Wishlist, and tells the user when that fails. */
   removeFromWishlist: (item: CommittedItem) => Saving,
 ) {
   const view = commitView(outcome);
@@ -148,7 +142,6 @@ export function showCommitToast(
     const removals = await Promise.all(items.map(removeFromWishlist));
     const gone = removals.filter((answer) => answer.isOk()).length;
     if (gone === 0) return;
-    // Another tab may have taken an Item off first, so this says where they are, not what it did.
     toast.add({
       type: "success",
       title: `${gone === 1 ? "1 item is" : `${gone} items are`} no longer on your Wishlist`,

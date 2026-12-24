@@ -29,7 +29,6 @@ export function AddLink({
   readonly size?: "default" | "sm";
   readonly className?: string;
   readonly icon?: boolean;
-  /** A tooltip for a link whose own words leave something out. */
   readonly hint?: string;
   readonly children?: ReactNode;
 }) {
@@ -57,7 +56,6 @@ export function AddLink({
   return tooltip === undefined ? link : <ControlTooltip label={tooltip}>{link}</ControlTooltip>;
 }
 
-/** The same way to the Add page, as an item of a menu. */
 export function AddMenuItem({
   search,
   children,

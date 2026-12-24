@@ -238,7 +238,6 @@ function ToastIcon({ type }: { type: string | undefined }) {
 type ToastExtras = {
   /** Shown in place of the type's icon, beside the title. */
   readonly media?: React.ReactNode;
-  /** Quieter actions under the text, the most useful first. */
   readonly secondaryActions?: readonly { readonly label: string; readonly onClick: () => void }[];
 };
 
