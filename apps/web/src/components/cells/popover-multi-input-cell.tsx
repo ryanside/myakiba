@@ -48,11 +48,11 @@ export function PopoverMultiInputCell({
   description,
 }: PopoverMultiInputCellProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
-  const [opening, setOpening] = useState({ count: 0, inputs });
+  const [opening, setOpening] = useState({ formKey: 0, inputs });
   const formattedTotal = formatCurrencyFromMinorUnits(totalAmount, currency, locale);
 
   const handleOpenChange = (open: boolean) => {
-    if (open) setOpening(({ count }) => ({ count: count + 1, inputs }));
+    if (open) setOpening(({ formKey }) => ({ formKey: formKey + 1, inputs }));
     setIsOpen(open);
   };
 
@@ -71,7 +71,7 @@ export function PopoverMultiInputCell({
       />
       <PopoverContent className="w-72 p-0" align="start">
         <PopoverMultiInputForm
-          key={opening.count}
+          key={opening.formKey}
           inputs={opening.inputs}
           currency={currency}
           locale={locale}
