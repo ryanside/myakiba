@@ -7,17 +7,12 @@
     background: transparent;
   }
 
-  & .mk-release-calendar-mask {
-    position: absolute;
-    inset: 0;
-  }
-
   & .mk-release-calendar-window {
     position: absolute;
     top: 24px;
     left: 24px;
-    width: 912px;
-    height: 480px;
+    width: 1032px;
+    height: 640px;
     box-shadow: var(--ss-shadow-hero);
   }
 
@@ -44,6 +39,14 @@
     line-height: 28px;
     font-weight: 500;
     letter-spacing: -0.02em;
+  }
+
+  & .mk-release-calendar-toolbar {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
 
   & .mk-release-calendar-nav {
@@ -153,10 +156,10 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 12px;
     box-sizing: border-box;
-    height: 76px;
-    padding: 8px;
+    height: 104px;
+    padding: 10px;
     border-right: 1px solid var(--ss-line-faint);
     border-bottom: 1px solid var(--ss-line-faint);
     transition: background-color 150ms ease;
@@ -235,8 +238,8 @@
     position: relative;
     flex: none;
     box-sizing: border-box;
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
     overflow: hidden;
     border: 1px solid var(--ss-line);
     border-radius: 7px;
@@ -244,7 +247,7 @@
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 
     & + & {
-      margin-left: -17px;
+      margin-left: -20px;
     }
 
     & img {
@@ -390,120 +393,37 @@
     color: var(--category-plushes);
   }
 
+  & .mk-release-calendar-category[data-category="Books"] {
+    color: var(--category-books);
+  }
+
   & .mk-release-calendar-price {
     font-variant-numeric: tabular-nums;
     color: var(--ss-text);
   }
 
-  /* Compact: a phone column. The window runs off the right with an even
-     gutter on the other three sides; the month toolbar moves into the
-     window's bar, the cells keep their number and count, and the list's
-     rows are one line each. */
-  & .ss-stage[data-layout="compact"] {
-    /* A phone column is taller than wide, so the window ends square and
-       fades out at its foot, over the list's tail; the content keeps its
-       right inset inside the stage */
-    & .mk-release-calendar-mask {
-      mask-image: linear-gradient(to bottom, #000 318px, transparent 356px);
-    }
-
-    & .mk-release-calendar-window {
-      top: 16px;
-      left: 16px;
-      width: 400px;
-      height: 342px;
-    }
+  /* A phone: the toolbar under the title and the list alone. */
+  & .mk-release-calendar-window[data-view="phone"] {
+    width: 380px;
+    height: 480px;
+    overflow: hidden;
+    background: var(--ss-surface);
 
     & .mk-release-calendar-content {
-      padding: 10px 74px 0 14px;
-    }
-
-    & .mk-release-calendar-nav {
-      gap: 4px;
-      margin-left: 8px;
-    }
-
-    & .mk-release-calendar-iconbtn {
-      width: 24px;
-      height: 24px;
-    }
-
-    & .mk-release-calendar-select {
-      gap: 6px;
-      height: 24px;
-      padding: 0 6px 0 8px;
-      border-radius: 8px;
-      font-size: 12px;
-      line-height: 16px;
-
-      & svg {
-        width: 14px;
-        height: 14px;
-      }
+      width: 334px;
+      box-sizing: border-box;
+      padding: 14px 16px 0;
     }
 
     & .mk-release-calendar-main {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    & .mk-release-calendar-header {
+      flex-direction: column;
+      align-items: stretch;
       gap: 12px;
-    }
-
-    & .mk-release-calendar-grid {
-      border-radius: 10px;
-    }
-
-    & .mk-release-calendar-weekdays > span {
-      padding: 2px 6px;
-      font-size: 11px;
-      line-height: 14px;
-    }
-
-    & .mk-release-calendar-cell {
-      height: 22px;
-      padding: 0 5px;
-      justify-content: center;
-    }
-
-    & .mk-release-calendar-cell-head {
-      height: 14px;
-    }
-
-    & .mk-release-calendar-day {
-      font-size: 11px;
-      line-height: 14px;
-    }
-
-    & .mk-release-calendar-count {
-      padding: 0 4px;
-      font-size: 10px;
-      line-height: 14px;
-    }
-
-    & .mk-release-calendar-group {
-      gap: 3px;
-      padding-bottom: 8px;
-    }
-
-    & .mk-release-calendar-label {
-      height: 16px;
-      font-size: 11px;
-      line-height: 14px;
-    }
-
-    & .mk-release-calendar-row {
-      --ss-row-title: 13px;
-      --ss-row-meta: 12px;
-      --ss-row-line: 16px;
-      border-radius: 8px;
-    }
-
-    & .mk-release-calendar-rows {
-      margin: 0 -4px;
-    }
-
-    & .mk-release-calendar-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
+      height: auto;
     }
   }
 }

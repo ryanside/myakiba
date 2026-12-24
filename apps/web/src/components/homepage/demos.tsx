@@ -69,14 +69,14 @@ const DEMOS = {
       const { ReleaseCalendarDemo } = await import("@/components/demos/release-calendar");
       return ReleaseCalendarDemo;
     },
-    { folds: true },
+    { tall: 551, compactTall: 460, folds: true },
   ),
   expenses: demo(
     async () => {
       const { ExpensesPresetsDemo } = await import("@/components/demos/expenses-presets");
       return ExpensesPresetsDemo;
     },
-    { tall: 560, compactTall: 420 },
+    { tall: 560, compactTall: 350 },
   ),
   analytics: demo(async () => {
     const { AnalyticsExpandDemo } = await import("@/components/demos/analytics-expand");

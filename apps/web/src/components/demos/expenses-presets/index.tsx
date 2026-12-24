@@ -80,7 +80,7 @@ const ORDER_SHOPS = [
 
 const REST = {
   wide: { x: 720, y: 150 },
-  compact: { x: 180, y: 500 },
+  compact: { x: 300, y: 104 },
 } as const satisfies Record<Layout, Point>;
 
 const SCROLL = 296;
@@ -125,10 +125,13 @@ export async function script(a: Act<S>): Promise<void> {
   await a.wait(1200);
 }
 
-function Kpis({ scope }: { readonly scope: S["scope"] }): ReactNode {
+/** A narrow window has room for the first total and the last two. */
+function Kpis({ scope, wide }: { readonly scope: S["scope"]; readonly wide: boolean }): ReactNode {
+  const totals = KPIS[scope];
+  const shown = wide ? totals : totals.filter((_, i) => i === 0 || i > totals.length - 3);
   return (
-    <div className="flex gap-10">
-      {KPIS[scope].map(([title, value]) => (
+    <div className={cn("flex", wide ? "gap-10" : "gap-4")}>
+      {shown.map(([title, value]) => (
         <div key={title} className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="text-xs text-muted-foreground">{title}</div>
           <div className="animate-data-in text-base font-medium tabular-nums">{value}</div>
@@ -197,7 +200,7 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
     <Stage<S>
       width={960}
       height={560}
-      compact={{ below: 560, width: 358, height: 420 }}
+      compact={{ below: 560, width: 358, height: 350 }}
       theme={theme}
       play="loop"
       initial={initial}
@@ -235,10 +238,12 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
                         </span>
                       </div>
                     </>
-                  ) : null}
+                  ) : (
+                    <RangePresets />
+                  )}
                   <SpendHeadline spend={SPEND} className={wide ? "" : "text-3xl"} />
                   <ScopeTabs active={s.scope} />
-                  {wide ? <Kpis key={s.scope} scope={s.scope} /> : null}
+                  <Kpis key={s.scope} scope={s.scope} wide={wide} />
                   <div className="mk-expenses-presets-chart">
                     <MonthlyBars key={s.scope} months={months} maxLabels={wide ? 12 : 6} />
                   </div>

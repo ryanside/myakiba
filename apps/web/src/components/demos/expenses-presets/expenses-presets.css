@@ -68,13 +68,19 @@
       height: 440px;
     }
 
+    /* The page needs the room of the window's bar here. */
+    & .ss-window__bar {
+      display: none;
+    }
+
     & .mk-expenses-presets-body {
+      gap: 10px;
       width: 334px;
-      padding: 18px;
+      padding: 12px 16px;
     }
 
     & .mk-expenses-presets-chart {
-      height: 190px;
+      height: 104px;
     }
   }
 

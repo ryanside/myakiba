@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { ExpensesFilters } from "@/components/expenses/filters";
 import { usd } from "@/components/showcase/screens/expenses-panel";
@@ -13,18 +13,6 @@ Object.defineProperty(document, "fonts", {
   value: { status: "loaded", ready: Promise.resolve() },
 });
 
-// The stage picks its layout by its width, and happy-dom gives every element none. The homepage keeps
-// this demo wide enough for its whole layout.
-const measured = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
-beforeAll(() => {
-  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
-    configurable: true,
-    get: () => 960,
-  });
-});
-afterAll(() => {
-  if (measured) Object.defineProperty(HTMLElement.prototype, "clientWidth", measured);
-});
 afterEach(cleanup);
 
 function pagePresets(): string[] {

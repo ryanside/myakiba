@@ -1,40 +1,53 @@
+import { format } from "date-fns";
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bar, Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
-import type { Act, Layout } from "@/components/stageshow/kit";
+import { Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
+import type { Act } from "@/components/stageshow/kit";
 import { DisclosureIcon, NextIcon, PreviousIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
 import "./release-calendar.css";
 
-// The Calendar page in November 2026: the pointer selects one release day in
-// the month grid and the list beside it narrows to that day, the other dates'
-// groups closing around it while it slides up. A second day joins it and its
-// group opens back in date order. The same two days clicked off again are the
-// reset, and the whole month's list returns.
-//
-// Real strings: the page title, the month and year, the weekday labels, the
-// two selected days' labels, their release titles and prices. The other
-// days' rows are filler under their real thumbnails.
+// The Calendar page in November 2026. On a desktop the pointer selects one
+// release day in the month grid and the list beside it narrows to that day; a
+// second day joins it, and the same two days clicked off again are the reset.
+// On a phone the page has no grid, so the compact layout shows its list, and the
+// pointer steps to the next month and back.
 
-type State = { readonly days: readonly number[] };
+type Month = 11 | 12;
+type State = { readonly days: readonly number[]; readonly month: Month };
 
-const initial: State = { days: [] };
-const poster: State = { days: [11, 20] };
+const initial: State = { days: [], month: 11 };
 
 interface Release {
   readonly day: number;
   readonly image: string;
-  /** Only the selected days carry words; the rest are filler bars. */
-  readonly title?: string;
-  readonly category?: "Prepainted" | "Plushes";
-  readonly price?: string;
-  readonly bars?: readonly [number, number];
-  /** Left out of the phone column, where the list has room for one row a day. */
-  readonly wideOnly?: boolean;
+  readonly title: string;
+  readonly category: "Prepainted" | "Plushes" | "Books";
+  readonly price: string;
 }
 
 const RELEASES: readonly Release[] = [
-  { day: 5, image: "/example-item5.webp", bars: [128, 64] },
+  {
+    day: 3,
+    image: "/example-item3.webp",
+    title: "Pon Plush",
+    category: "Plushes",
+    price: "$29.50",
+  },
+  {
+    day: 5,
+    image: "/example-item5.webp",
+    title: "Akari Labcoat 1/7 Scale",
+    category: "Prepainted",
+    price: "$249.00",
+  },
+  {
+    day: 7,
+    image: "/example-item6.webp",
+    title: "Yoru Astra 1/7 Scale",
+    category: "Prepainted",
+    price: "$198.00",
+  },
   {
     day: 11,
     image: "/example-item2.webp",
@@ -48,11 +61,35 @@ const RELEASES: readonly Release[] = [
     title: "Kiri Plush",
     category: "Plushes",
     price: "$32.00",
-    wideOnly: true,
   },
-  { day: 13, image: "/example-item4.webp", bars: [116, 60] },
-  { day: 17, image: "/example-item7.webp", bars: [104, 72] },
-  { day: 17, image: "/example-item1.webp", bars: [140, 56], wideOnly: true },
+  {
+    day: 13,
+    image: "/example-item4.webp",
+    title: "Hanami 1/7 Scale",
+    category: "Prepainted",
+    price: "$162.70",
+  },
+  {
+    day: 17,
+    image: "/example-item7.webp",
+    title: "Kaze Fairy 1/7 Scale",
+    category: "Prepainted",
+    price: "$142.80",
+  },
+  {
+    day: 17,
+    image: "/example-item1.webp",
+    title: "Tsuki Art Works",
+    category: "Books",
+    price: "$28.20",
+  },
+  {
+    day: 19,
+    image: "/example-item2.webp",
+    title: "Nami Stage 1/7 Scale",
+    category: "Prepainted",
+    price: "$179.00",
+  },
   {
     day: 20,
     image: "/example-item6.webp",
@@ -60,20 +97,80 @@ const RELEASES: readonly Release[] = [
     category: "Prepainted",
     price: "$264.00",
   },
-  { day: 24, image: "/example-item3.webp", bars: [120, 58] },
-  { day: 26, image: "/example-item1.webp", bars: [96, 68] },
-  { day: 26, image: "/example-item5.webp", bars: [132, 52], wideOnly: true },
-  { day: 26, image: "/example-item7.webp", bars: [110, 64], wideOnly: true },
-  { day: 28, image: "/example-item4.webp", bars: [100, 66] },
+  {
+    day: 24,
+    image: "/example-item3.webp",
+    title: "Momo Plush",
+    category: "Plushes",
+    price: "$34.50",
+  },
+  {
+    day: 26,
+    image: "/example-item1.webp",
+    title: "Studio Art Book",
+    category: "Books",
+    price: "$31.00",
+  },
+  {
+    day: 26,
+    image: "/example-item5.webp",
+    title: "Rei Workshop 1/8 Scale",
+    category: "Prepainted",
+    price: "$176.00",
+  },
+  {
+    day: 26,
+    image: "/example-item7.webp",
+    title: "Sui Wings 1/8 Scale",
+    category: "Prepainted",
+    price: "$158.00",
+  },
+  {
+    day: 28,
+    image: "/example-item4.webp",
+    title: "Plum Garden 1/7 Scale",
+    category: "Prepainted",
+    price: "$205.00",
+  },
 ];
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-// The selected days' group labels, as the app formats them; the rest are filler.
-const DAY_LABELS = new Map([
-  [11, "Wed, Nov 11"],
-  [20, "Fri, Nov 20"],
-]);
+const DECEMBER: readonly Release[] = [
+  {
+    day: 4,
+    image: "/example-item6.webp",
+    title: "Hikari Seraph 1/7 Scale",
+    category: "Prepainted",
+    price: "$264.00",
+  },
+  {
+    day: 10,
+    image: "/example-item7.webp",
+    title: "Hoshi Bloom 1/7 Scale",
+    category: "Prepainted",
+    price: "$172.50",
+  },
+  {
+    day: 10,
+    image: "/example-item5.webp",
+    title: "Yuki Terminal 1/8 Scale",
+    category: "Prepainted",
+    price: "$158.00",
+  },
+  {
+    day: 18,
+    image: "/example-item3.webp",
+    title: "Mina Plush",
+    category: "Plushes",
+    price: "$38.00",
+  },
+];
 
+const RELEASES_IN = { 11: RELEASES, 12: DECEMBER } as const satisfies Record<
+  Month,
+  readonly Release[]
+>;
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 // November 2026 starts on a Sunday: five whole weeks, the last ending in December.
 const CELLS: readonly { readonly day: number; readonly inMonth: boolean }[] = Array.from(
   { length: 35 },
@@ -81,9 +178,6 @@ const CELLS: readonly { readonly day: number; readonly inMonth: boolean }[] = Ar
 );
 
 const MAX_THUMBS = 3;
-
-const releasesFor = (layout: Layout): readonly Release[] =>
-  layout === "compact" ? RELEASES.filter((release) => release.wideOnly !== true) : RELEASES;
 
 const groupsOf = (releases: readonly Release[]): readonly (readonly [number, Release[]])[] => {
   const map = new Map<number, Release[]>();
@@ -95,10 +189,13 @@ const groupsOf = (releases: readonly Release[]): readonly (readonly [number, Rel
   return [...map.entries()].toSorted(([a], [b]) => a - b);
 };
 
-// Where the pointer waits: an empty day between the two it will press.
-const REST = { wide: { x: 404, y: 366 }, compact: { x: 232, y: 142 } } as const;
+// Where the pointer waits: an empty day between the two it will press, or beside a phone's toolbar.
+const REST = {
+  wide: { x: 398, y: 446 },
+  compact: { x: 296, y: 66 },
+} as const;
 // Where it reads the result from: the empty Saturday after its second day.
-const READ = { wide: { x: 560, y: 364 }, compact: { x: 322, y: 142 } } as const;
+const READ = { x: 652, y: 426 } as const;
 
 // Aim in the cell's empty lower right, clear of its number and thumbnails.
 const cellAim = (day: number) => ({ at: `day-${day}`, x: 0.8, y: 0.78 });
@@ -108,20 +205,21 @@ async function toggle(a: Act<State>, day: number): Promise<void> {
   await a.wait(160);
   await a.click(cellAim(day));
   a.put((s) => ({
+    ...s,
     days: s.days.includes(day)
       ? s.days.filter((d) => d !== day)
       : [...s.days, day].toSorted((x, y) => x - y),
   }));
 }
 
-async function script(a: Act<State>): Promise<void> {
+async function pickDays(a: Act<State>): Promise<void> {
   await a.wait(900);
   a.mark("first");
   await toggle(a, 11);
   await a.wait(1700);
   a.mark("second");
   await toggle(a, 20);
-  await a.moveCursor(READ[a.layout], { duration: 700 });
+  await a.moveCursor(READ, { duration: 700 });
   a.mark("hold");
   await a.wait(2300);
   a.mark("reset");
@@ -129,8 +227,22 @@ async function script(a: Act<State>): Promise<void> {
   await a.wait(600);
   await toggle(a, 11);
   await a.wait(500);
-  await a.moveCursor(REST[a.layout], { duration: 800 });
+  await a.moveCursor(REST.wide, { duration: 800 });
   await a.wait(400);
+}
+
+async function stepMonths(a: Act<State>): Promise<void> {
+  await a.wait(900);
+  for (const month of [12, 11] as const) {
+    a.mark(month === 12 ? "next" : "back");
+    await a.moveCursor({ at: month === 12 ? "next" : "previous", x: 0.6, y: 0.6 });
+    await a.wait(140);
+    await a.click();
+    a.put({ month });
+    await a.wait(2600);
+  }
+  await a.moveCursor(REST.compact, { duration: 700 });
+  await a.wait(1200);
 }
 
 function Thumb({ src, className }: { readonly src: string; readonly className: string }) {
@@ -146,13 +258,11 @@ function DayCell({
   inMonth,
   releases,
   selected,
-  compact,
 }: {
   readonly day: number;
   readonly inMonth: boolean;
   readonly releases: readonly Release[];
   readonly selected: boolean;
-  readonly compact: boolean;
 }): ReactNode {
   const count = releases.length;
   return (
@@ -160,13 +270,13 @@ function DayCell({
       className="mk-release-calendar-cell"
       data-out={inMonth ? undefined : ""}
       data-selected={selected || undefined}
-      data-target={inMonth && DAY_LABELS.has(day) ? `day-${day}` : undefined}
+      data-target={inMonth && count > 0 ? `day-${day}` : undefined}
     >
       <span className="mk-release-calendar-cell-head">
         <span className="mk-release-calendar-day">{day}</span>
         {count > 0 ? <span className="mk-release-calendar-count">{count}</span> : null}
       </span>
-      {compact || count === 0 ? null : (
+      {count === 0 ? null : (
         <span className="mk-release-calendar-stack">
           {releases.slice(0, MAX_THUMBS).map((release) => (
             <Thumb
@@ -181,8 +291,7 @@ function DayCell({
   );
 }
 
-function MonthGrid({ state, layout }: { readonly state: State; readonly layout: Layout }) {
-  const releases = releasesFor(layout);
+function MonthGrid({ state }: { readonly state: State }) {
   return (
     <div className="mk-release-calendar-grid">
       <div className="mk-release-calendar-weekdays">
@@ -196,9 +305,8 @@ function MonthGrid({ state, layout }: { readonly state: State; readonly layout: 
             key={`${inMonth ? "nov" : "dec"}-${day}`}
             day={day}
             inMonth={inMonth}
-            releases={inMonth ? releases.filter((release) => release.day === day) : []}
+            releases={inMonth ? RELEASES.filter((release) => release.day === day) : []}
             selected={inMonth && state.days.includes(day)}
-            compact={layout === "compact"}
           />
         ))}
       </div>
@@ -206,81 +314,41 @@ function MonthGrid({ state, layout }: { readonly state: State; readonly layout: 
   );
 }
 
-function ReleaseRow({
-  release,
-  compact,
-}: {
-  readonly release: Release;
-  readonly compact: boolean;
-}): ReactNode {
-  const real = release.title !== undefined;
+function ReleaseRow({ release }: { readonly release: Release }): ReactNode {
   return (
     <Row
-      pad={compact ? 4 : 6}
+      pad={6}
       className="mk-release-calendar-row"
       lead={<Thumb src={release.image} className="mk-release-calendar-thumb" />}
-      title={
-        real ? (
-          <span className="mk-release-calendar-title">{release.title}</span>
-        ) : (
-          <Bar w={release.bars?.[0] ?? 120} h={8} r={4} tone={2} />
-        )
+      title={<span className="mk-release-calendar-title">{release.title}</span>}
+      subtitle={
+        <span className="mk-release-calendar-detail">
+          <span className="mk-release-calendar-category" data-category={release.category}>
+            {release.category}
+          </span>
+          <span className="mk-release-calendar-price">{release.price}</span>
+        </span>
       }
-      meta={compact ? <ReleasePrice release={release} /> : undefined}
-      subtitle={compact ? undefined : <ReleaseDetail release={release} />}
     />
   );
 }
 
-// The wide row's second line: the category in its color, then the price.
-function ReleaseDetail({ release }: { readonly release: Release }): ReactNode {
-  if (release.category === undefined) {
-    return (
-      <span className="mk-release-calendar-detail">
-        <Bar w={release.bars?.[1] ?? 60} h={6} r={3} tone={2} />
-        <Bar w={40} h={6} r={3} tone={2} />
-      </span>
-    );
-  }
-  return (
-    <span className="mk-release-calendar-detail">
-      <span className="mk-release-calendar-category" data-category={release.category}>
-        {release.category}
-      </span>
-      <span className="mk-release-calendar-price">{release.price}</span>
-    </span>
-  );
-}
-
-// The phone column's one-line row keeps the price on the title's line.
-function ReleasePrice({ release }: { readonly release: Release }): ReactNode {
-  return release.price === undefined ? (
-    <Bar w={40} h={6} r={3} tone={2} />
-  ) : (
-    <span className="mk-release-calendar-price">{release.price}</span>
-  );
-}
-
-function ReleaseList({ state, layout }: { readonly state: State; readonly layout: Layout }) {
+function ReleaseList({ state }: { readonly state: State }) {
   const filtering = state.days.length > 0;
   return (
-    <div className="mk-release-calendar-list" data-filtering={filtering || undefined}>
-      {groupsOf(releasesFor(layout)).map(([day, releases]) => {
+    <div key={state.month} className="mk-release-calendar-list animate-data-in">
+      {groupsOf(RELEASES_IN[state.month]).map(([day, releases]) => {
         const selected = filtering && state.days.includes(day);
         return (
           <Collapse key={day} open={!filtering || selected}>
             <div className="mk-release-calendar-group">
               <span className="mk-release-calendar-label" data-selected={selected || undefined}>
                 <span className="mk-release-calendar-label-dot" aria-hidden />
-                {DAY_LABELS.get(day) ?? <Bar w={day % 2 === 0 ? 62 : 70} h={6} r={3} tone={2} />}
+                {format(new Date(2026, state.month - 1, day), "EEE, MMM d")}
               </span>
               <div className="mk-release-calendar-rows">
                 {releases.map((release) => (
-                  <ReleaseRow
-                    key={release.image}
-                    release={release}
-                    compact={layout === "compact"}
-                  />
+                  <ReleaseRow key={release.title} release={release} />
                 ))}
               </div>
             </div>
@@ -291,36 +359,44 @@ function ReleaseList({ state, layout }: { readonly state: State; readonly layout
   );
 }
 
-function MonthNav({ compact }: { readonly compact: boolean }): ReactNode {
-  return (
-    <span className="mk-release-calendar-nav" data-compact={compact || undefined}>
-      <span className="mk-release-calendar-iconbtn">
-        <HugeiconsIcon icon={PreviousIcon} size={16} strokeWidth={2} />
-      </span>
-      <span className="mk-release-calendar-select">
-        November
-        <HugeiconsIcon icon={DisclosureIcon} size={16} />
-      </span>
-      <span className="mk-release-calendar-select">
-        2026
-        <HugeiconsIcon icon={DisclosureIcon} size={16} />
-      </span>
-      <span className="mk-release-calendar-iconbtn">
-        <HugeiconsIcon icon={NextIcon} size={16} strokeWidth={2} />
-      </span>
-    </span>
-  );
-}
-
-function Header(): ReactNode {
+function Header({ month }: { readonly month: Month }): ReactNode {
   return (
     <div className="mk-release-calendar-header">
       <span className="mk-release-calendar-page-title">Calendar</span>
-      <MonthNav compact={false} />
-      <span className="mk-release-calendar-tabs" aria-hidden>
-        <span data-active="">Items</span>
-        <span>Orders</span>
+      <span className="mk-release-calendar-toolbar">
+        <span className="mk-release-calendar-nav">
+          <span className="mk-release-calendar-iconbtn" data-target="previous">
+            <HugeiconsIcon icon={PreviousIcon} size={16} strokeWidth={2} />
+          </span>
+          <span className="mk-release-calendar-select">
+            {month === 11 ? "November" : "December"}
+            <HugeiconsIcon icon={DisclosureIcon} size={16} />
+          </span>
+          <span className="mk-release-calendar-select">
+            2026
+            <HugeiconsIcon icon={DisclosureIcon} size={16} />
+          </span>
+          <span className="mk-release-calendar-iconbtn" data-target="next">
+            <HugeiconsIcon icon={NextIcon} size={16} strokeWidth={2} />
+          </span>
+        </span>
+        <span className="mk-release-calendar-tabs">
+          <span data-active="">Items</span>
+          <span>Orders</span>
+        </span>
       </span>
+    </div>
+  );
+}
+
+function Page({ state, days }: { readonly state: State; readonly days: boolean }): ReactNode {
+  return (
+    <div className="mk-release-calendar-content">
+      <Header month={state.month} />
+      <div className="mk-release-calendar-main">
+        {days ? <MonthGrid state={state} /> : null}
+        <ReleaseList state={state} />
+      </div>
     </div>
   );
 }
@@ -328,37 +404,28 @@ function Header(): ReactNode {
 export function ReleaseCalendarDemo({ theme }: DemoProps): ReactNode {
   return (
     <Stage<State>
-      width={960}
-      height={440}
-      compact={{ below: 560, width: 358, height: 400 }}
+      width={1080}
+      height={620}
+      compact={{ below: 560, width: 358, height: 460 }}
       initial={initial}
-      poster={poster}
-      script={script}
+      poster={initial}
+      script={(a) => (a.layout === "wide" ? pickDays(a) : stepMonths(a))}
       play="loop"
       theme={theme}
       cursor={{ at: REST }}
       className="look-myakiba mk-release-calendar"
     >
-      {(state, _rect, layout) => {
-        const compact = layout === "compact";
-        return (
-          <div className="mk-release-calendar-mask">
-            <Window
-              className="mk-release-calendar-window"
-              lead={compact ? <MonthNav compact /> : undefined}
-              body={{ "data-crop": true }}
-            >
-              <div className="mk-release-calendar-content">
-                {compact ? null : <Header />}
-                <div className="mk-release-calendar-main">
-                  <MonthGrid state={state} layout={layout} />
-                  <ReleaseList state={state} layout={layout} />
-                </div>
-              </div>
-            </Window>
+      {(state, _rect, layout) =>
+        layout === "wide" ? (
+          <Window className="mk-release-calendar-window" body={{ "data-crop": true }}>
+            <Page state={state} days />
+          </Window>
+        ) : (
+          <div className="ss-window mk-release-calendar-window" data-view="phone" data-crop>
+            <Page state={state} days={false} />
           </div>
-        );
-      }}
+        )
+      }
     </Stage>
   );
 }

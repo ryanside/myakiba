@@ -309,13 +309,6 @@
   }
 }
 
-/* On a phone this demo keeps the layout it has on a computer, and the tile's right edge cuts it. */
-@media (width < 640px) {
-  .home-crop {
-    width: 40rem;
-  }
-}
-
 /* The last buttons of this story stand at its window's right and foot, so on a phone the window
    stops at the tile's edge instead of running past it. */
 .home-pick .ss-stage[data-layout="compact"] .mk-pick-to-add-panel {
