@@ -1,14 +1,6 @@
 import { OrderKanban } from "./dashboard-kanban";
 import { CollectionBreakdown, OrdersBarChart, ReleaseCalendar } from "./dashboard-panels";
 
-/** Pictures the screen shows. */
-export const images: readonly string[] = [
-  "/example-item1.webp",
-  "/example-item2.webp",
-  "/example-item4.webp",
-  "/example-item7.webp",
-];
-
 const KPIS = [
   { title: "Total Items", value: "237", detail: null },
   { title: "Total Spent", value: "$22,728.27", detail: null },

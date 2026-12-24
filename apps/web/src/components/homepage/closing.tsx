@@ -1,46 +1,50 @@
-import { HomeSection, StartActions } from "@/components/homepage/kit";
+import { useState } from "react";
+import { LEAD, StartActions } from "@/components/homepage/kit";
+import { CABINET, CLOSING_STRIP, SHELF } from "@/components/homepage/showcase/cubes";
+import type { CubeName } from "@/components/homepage/showcase/cubes";
+import { CubeStrip, CubeWall } from "@/components/homepage/showcase/cube-wall";
+import { useNarrow } from "@/components/homepage/showcase/use-narrow";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
-const SHELF: readonly { readonly src: string; readonly fromSm?: true }[] = [
-  { src: "/example-item2.webp" },
-  { src: "/example-item4.webp" },
-  { src: "/example-item5.webp" },
-  { src: "/example-item6.webp" },
-  { src: "/example-item3.webp", fromSm: true },
-];
-
-function ItemShelf() {
+function ClosingShelf() {
+  const [focus, setFocus] = useState<CubeName | null>(null);
+  const phone = useIsMobile();
+  const narrow = useNarrow();
+  if (narrow && !phone) {
+    return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
+  }
+  // In pixels, as the hooks above: a `md:` size moves with the browser's letter size.
   return (
-    <ul aria-hidden className="flex gap-2 max-lg:justify-center">
-      {SHELF.map(({ src, fromSm }) => (
-        <li key={src} className={fromSm ? "max-sm:hidden" : undefined}>
-          <img
-            src={src}
-            alt=""
-            width={56}
-            height={56}
-            loading="lazy"
-            decoding="async"
-            className="size-14 rounded-lg object-cover ring-1 ring-foreground/10"
-          />
-        </li>
-      ))}
-    </ul>
+    <div className="mx-auto aspect-[3/4.75] max-w-md min-[768px]:aspect-auto min-[768px]:h-80 min-[768px]:max-w-none min-[1024px]:h-[clamp(20rem,33vw,42rem)]">
+      <CubeWall
+        key={phone ? "cabinet" : "shelf"}
+        plan={phone ? CABINET : SHELF}
+        focus={focus}
+        onFocus={setFocus}
+      />
+    </div>
   );
 }
 
 export function Closing() {
   return (
-    <HomeSection labelledBy="closing-title" className="py-16 md:py-24">
-      <ItemShelf />
-      <div className="mt-8 flex items-center justify-center gap-6 max-lg:flex-col max-lg:text-center lg:items-end lg:justify-between">
+    <section aria-labelledby="closing-title" className="overflow-hidden pt-20 lg:pt-24">
+      <div className="home-frame flex flex-col items-start gap-7">
         <h2
           id="closing-title"
-          className="max-w-3xl text-3xl font-medium tracking-tight text-balance md:text-4xl"
+          className={cn(
+            LEAD,
+            "max-w-xl md:text-[2.75rem] lg:max-w-none lg:text-[clamp(3.25rem,5vw,6rem)] lg:leading-[1.06]",
+          )}
         >
           Track your next preorder in myakiba.
         </h2>
         <StartActions />
       </div>
-    </HomeSection>
+      <div className="mt-10">
+        <ClosingShelf />
+      </div>
+    </section>
   );
 }

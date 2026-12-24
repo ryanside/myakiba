@@ -1,0 +1,111 @@
+.home-cabinet {
+  display: none;
+}
+
+@media (width >= 1024px) {
+  .home-cabinet {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    display: block;
+    height: 100dvh;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  .home-cabinet-stand {
+    position: absolute;
+    inset: 0 0 0 44%;
+    container-type: size;
+  }
+
+  .home-cabinet-body {
+    --cube: max(100cqh / 4.1, 100cqw / 4.3);
+    --across: max(0.42 * var(--cube) - 50cqw + 1.665 * var(--cube), 50cqw - 1.345 * var(--cube));
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: perspective(334.56cqh) translate3d(var(--across), calc(0.1 * var(--cube)), 0)
+      rotateZ(-0.1rad) rotateX(-0.26rad) rotateY(0.42rad);
+    transform-style: preserve-3d;
+  }
+
+  .home-cabinet-front,
+  .home-cabinet-side {
+    position: absolute;
+    top: calc(-2.83 * var(--cube));
+    left: calc(-1.72 * var(--cube));
+    height: calc(5.66 * var(--cube));
+  }
+
+  .home-cabinet-front {
+    width: calc(3.44 * var(--cube));
+    background: var(--home-cabinet);
+    box-shadow: 0 0 0 1px var(--home-hair);
+    transform: translateZ(calc(0.05 * var(--cube)));
+  }
+
+  .home-cabinet-side {
+    width: calc(0.815 * var(--cube));
+    background: linear-gradient(
+      90deg,
+      var(--home-cabinet) calc(0.1 * var(--cube)),
+      var(--home-hair) 0 calc(0.1 * var(--cube) + 2px),
+      var(--home-cabinet-side) 0
+    );
+    box-shadow: 0 0 0 1px var(--home-hair);
+    transform: translateZ(calc(0.05 * var(--cube))) rotateY(90deg);
+    transform-origin: 0 0;
+  }
+
+  .home-cabinet-cube {
+    position: absolute;
+    top: calc((0.11 + var(--row) * 1.11) * var(--cube));
+    left: calc((0.11 + var(--col) * 1.11) * var(--cube));
+    width: calc((var(--wide) * 1.11 - 0.11) * var(--cube));
+    height: calc((var(--tall) * 1.11 - 0.11) * var(--cube));
+    border-radius: calc(0.07 * var(--cube));
+    background:
+      linear-gradient(270deg, var(--home-cabinet-wall) 34%, transparent 0) right /
+        calc(0.86 * var(--cube)) 100% no-repeat,
+      linear-gradient(0deg, var(--home-cabinet-floor), var(--home-cabinet-floor)) bottom / 100%
+        calc(0.2 * var(--cube)) no-repeat,
+      var(--home-cabinet-inside);
+    box-shadow:
+      inset calc(-0.041 * var(--cube)) calc(-0.026 * var(--cube)) var(--home-cabinet),
+      0 0 0 1px var(--home-hair);
+  }
+
+  .home-cabinet-lines {
+    display: none;
+    position: absolute;
+    overflow: visible;
+    top: calc(-2.83 * var(--cube));
+    left: calc(-1.72 * var(--cube));
+    width: calc(3.44 * var(--cube));
+    height: calc(5.66 * var(--cube));
+    transform: translateZ(calc(0.05 * var(--cube)));
+    fill: none;
+    stroke: var(--foreground);
+    stroke-width: 0.01;
+    stroke-dasharray: 1 1.1;
+  }
+
+  .home-hero-wall canvas {
+    opacity: 0;
+    transition: opacity 260ms linear;
+
+    &[data-drawn] {
+      opacity: 1;
+    }
+  }
+
+  .home-hero:has(> .home-hero-wall canvas:is([data-drawn], [data-failed])) > .home-cabinet {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 160ms linear 260ms,
+      visibility 0s 420ms;
+  }
+}

@@ -75,9 +75,24 @@
     width: 72px;
     height: 72px;
     border-radius: 14px;
-    object-fit: cover;
-    object-position: top;
+    display: grid;
+    grid-template: 1fr 1fr / 1fr 1fr;
+    gap: 1px;
+    overflow: hidden;
+    background: var(--muted);
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+
+    & img {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    & img:first-child {
+      grid-row: span 2;
+    }
   }
 
   .mk-order-lifecycle-hero-text {
@@ -405,9 +420,19 @@
     align-items: center;
     gap: 14px;
     height: 56px;
+    border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  }
+
+  .mk-order-lifecycle-item-list {
     margin-top: 10px;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  }
+
+  .mk-order-lifecycle-item-title {
+    overflow: hidden;
+    font-weight: 500;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mk-order-lifecycle-item-thumb {
@@ -421,12 +446,8 @@
   .mk-order-lifecycle-item-text {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0;
     min-width: 0;
-  }
-
-  .mk-order-lifecycle-item-text .ss-bar {
-    margin-top: 4px;
   }
 
   /* The title's second line, as ItemTitleCell draws it: the MFC number, then the category */
@@ -927,7 +948,7 @@
       top: 24px;
       left: 24px;
       width: 374px;
-      height: 368px;
+      height: 420px;
       box-shadow: var(--ss-shadow-hero);
     }
 
@@ -1019,9 +1040,7 @@
     .mk-order-lifecycle-item {
       grid-template-columns: 36px minmax(0, 1fr) auto;
       gap: 12px;
-      height: 46px;
-      margin-top: 4px;
-      border-bottom: 0;
+      height: 48px;
     }
 
     .mk-order-lifecycle-item-thumb {

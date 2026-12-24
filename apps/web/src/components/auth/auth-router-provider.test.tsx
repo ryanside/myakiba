@@ -16,6 +16,7 @@ import {
   createRouter,
   getRouteApi,
   Outlet,
+  RouterProvider,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -141,7 +142,7 @@ const listenSpy = spyOn(sessionAtom, "listen").mockImplementation((listener) => 
   pageListeners.push(unsubscribe);
   return unsubscribe;
 });
-const { AuthRouterProvider } = await import("./auth-router-provider");
+const { SessionWatch } = await import("./session-watch");
 const { rootedRead, useRead } = await import("@/data/client");
 
 afterEach(() => {
@@ -230,7 +231,13 @@ function Settings() {
 
 function renderApp(router: ReturnType<typeof makeRouter>, sessions: SessionSource) {
   const { queryClient } = router.options.context;
-  render(<AuthRouterProvider router={router} sessions={sessions} />, {
+  const app = (
+    <>
+      <RouterProvider router={router} />
+      <SessionWatch router={router} sessions={sessions} />
+    </>
+  );
+  render(app, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>
         <Toaster>{children}</Toaster>

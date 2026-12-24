@@ -4,6 +4,7 @@ import { Bar, Count, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";
 import { ExpandIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
+import { KURISU, MADOKA, MIKU_RACING, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO } from "../items";
 import "./customs-fees.css";
 
 type Field = "duties" | "tariffs";
@@ -28,8 +29,8 @@ const ADDED = { duties: 1840, tariffs: 3200 } as const;
 const ORDER = {
   title: "Autumn preorders",
   items: 2,
-  images: ["/example-item6.webp", "/example-item4.webp"],
-  itemSpend: 37_080,
+  images: [MADOKA.src, MIKU_SHAOHUA.src],
+  itemSpend: MADOKA.cents + MIKU_SHAOHUA.cents,
   shipping: 3850,
   taxes: 2966,
 };
@@ -64,37 +65,37 @@ const ROWS: readonly {
   {
     title: "Winter scale figures",
     items: 2,
-    total: 31_800,
+    total: 41_580,
     status: "Ordered",
     paid: false,
-    images: ["/example-item5.webp", "/example-item7.webp"],
+    images: [KURISU.src, SAYA.src],
   },
   {
-    title: "Art book bundle",
+    title: "Soejima art book + Teto",
     items: 2,
-    total: 7240,
+    total: 7120,
     status: "Owned",
     paid: true,
-    images: ["/example-item1.webp", "/example-item3.webp"],
+    images: [SOEJIMA.src, TETO.src],
   },
   {
-    title: "Summer plush haul",
+    title: "Summer haul",
     items: 3,
-    total: 9620,
+    total: 61_100,
     status: "Ordered",
     paid: true,
-    images: ["/example-item3.webp", "/example-item2.webp", "/example-item5.webp"],
+    images: [TETO.src, MIKU_V3.src, KURISU.src],
   },
 ];
 
 const BELOW: readonly (typeof ROWS)[number][] = [
   {
-    title: "Desk figure set",
+    title: "Racing Miku",
     items: 1,
-    total: 6400,
+    total: 7400,
     status: "Ordered",
     paid: false,
-    images: ["/example-item2.webp"],
+    images: [MIKU_RACING.src],
   },
 ];
 
@@ -241,43 +242,20 @@ function Expand() {
   );
 }
 
-function OrderRow({
-  row,
-  quiet,
-  width,
-}: {
-  readonly row: (typeof ROWS)[number];
-  readonly quiet: boolean;
-  readonly width: number;
-}) {
+function OrderRow({ row }: { readonly row: (typeof ROWS)[number] }) {
   return (
     <div className={`${cls("row")} ${cls("other")}`}>
       <Expand />
       <span className={cls("cell")}>
         <span className={cls("order")}>
           <Thumbs images={row.images} />
-          {quiet ? (
-            <Bar w={width} h={7} tone={2} />
-          ) : (
-            <span className={cls("order-title")}>{row.title}</span>
-          )}
+          <span className={cls("order-title")}>{row.title}</span>
         </span>
       </span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
-        {quiet ? <Bar w={8} h={7} tone={2} /> : row.items}
-      </span>
-      <span className={`${cls("cell")} ${cls("num")}`}>
-        {quiet ? <Bar w={width * 0.55} h={7} tone={2} /> : money(row.total)}
-      </span>
+      <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>{row.items}</span>
+      <span className={`${cls("cell")} ${cls("num")}`}>{money(row.total)}</span>
       <span className={`${cls("cell")} ${cls("col-status")}`}>
-        {quiet ? (
-          <span className={cls("status")}>
-            <span className={cls("dot")} data-status={row.status} />
-            <Bar w={width * 0.5} h={7} tone={2} />
-          </span>
-        ) : (
-          <StatusValue status={row.status} />
-        )}
+        <StatusValue status={row.status} />
       </span>
       <Paid paid={row.paid} />
     </div>
@@ -402,14 +380,12 @@ function SpendCard({ s }: { readonly s: S }) {
   );
 }
 
-const QUIET_WIDTHS = [96, 72, 84] as const;
-
 export function CustomsFeesDemo({ theme }: DemoProps) {
   return (
     <Stage<S>
       width={960}
       height={440}
-      compact={{ below: 560, width: 358, height: 400 }}
+      compact={{ below: 760, width: 358, height: 400 }}
       initial={initial}
       poster={poster}
       script={script}
@@ -443,14 +419,10 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                   <div className={cls("toolbar")}>
                     <span className={cls("search")}>
                       <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} />
-                      <Bar w={88} h={6} tone={2} />
+                      Search
                     </span>
-                    <span className={cls("filter")}>
-                      <Bar w={44} h={6} tone={2} />
-                    </span>
-                    <span className={`${cls("filter")} ${cls("filter-2")}`}>
-                      <Bar w={36} h={6} tone={2} />
-                    </span>
+                    <span className={cls("filter")}>Filters</span>
+                    <span className={`${cls("filter")} ${cls("filter-2")}`}>Sort</span>
                   </div>
                   <div className={`${cls("row")} ${cls("head")}`}>
                     <span />
@@ -462,13 +434,8 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                     <span className={`${cls("cell")} ${cls("col-status")}`}>Status</span>
                     <span className={`${cls("cell")} ${cls("col-paid")}`}>Paid</span>
                   </div>
-                  {ROWS.map((row, i) => (
-                    <OrderRow
-                      key={row.title}
-                      row={row}
-                      quiet={compact}
-                      width={QUIET_WIDTHS[i] ?? 80}
-                    />
+                  {ROWS.map((row) => (
+                    <OrderRow key={row.title} row={row} />
                   ))}
                   <div className={`${cls("row")} ${cls("subject")}`}>
                     <Expand />
@@ -496,9 +463,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                     </span>
                     <Paid paid />
                   </div>
-                  {compact
-                    ? null
-                    : BELOW.map((row) => <OrderRow key={row.title} row={row} quiet width={92} />)}
+                  {compact ? null : BELOW.map((row) => <OrderRow key={row.title} row={row} />)}
                 </div>
               </div>
             </Window>
