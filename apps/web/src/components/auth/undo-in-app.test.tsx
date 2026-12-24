@@ -18,6 +18,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import type { Restored } from "@myakiba/contracts/trash/schema";
 import type { RouterAppContext } from "@/routes/__root";
 import { createSessionSource } from "@/lib/session";
 import { answerAuth, resetAuthAnswers } from "../../../test/better-auth";
@@ -88,7 +89,14 @@ function Dashboard() {
   );
 }
 
-async function openApp() {
+const ALL_BACK: Restored = {
+  restored: 1,
+  left: [],
+  missing: 0,
+  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
+};
+
+async function openApp(restored = ALL_BACK) {
   let account: ReturnType<typeof signedInSession> | null = signedInSession();
   answerAuth(() => Response.json(account));
   const writes: string[] = [];
@@ -97,7 +105,7 @@ async function openApp() {
     if (request.method === "GET") return Response.json({ items: [], totalCount: 0 });
     const { pathname } = new URL(request.url);
     writes.push(`${request.method} ${pathname}`);
-    return Response.json(movedToTrash(1, "Miku"));
+    return Response.json(pathname === "/api/trash/restore" ? restored : movedToTrash(1, "Miku"));
   });
   const auth = renderHook(() => authClient.useSession());
   await act(() => auth.result.current.refetch());
@@ -145,8 +153,8 @@ async function openApp() {
   return { writes, signInAsAnother: () => signInAs(other), signOut: () => signInAs(null) };
 }
 
-async function openAppAndDelete() {
-  const app = await openApp();
+async function openAppAndDelete(restored?: Restored) {
+  const app = await openApp(restored);
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   await screen.findByText("Moved to Trash");
   expect(app.writes).toEqual(["DELETE /api/lists"]);
@@ -171,6 +179,48 @@ test("a tab that changes account cannot undo the last account's delete", async (
   pressUndo();
   await act(() => Bun.sleep(50));
   expect(writes).toEqual(["DELETE /api/lists"]);
+});
+
+const partialUndos: [string, Restored][] = [
+  [
+    "that left a record in Trash",
+    { ...ALL_BACK, left: [{ id: "t-1", title: "Rin", reason: "orderGone" }] },
+  ],
+  [
+    "that brought a record back changed",
+    { ...ALL_BACK, skipped: { ...ALL_BACK.skipped, listPlaces: 1 } },
+  ],
+];
+
+test.each(partialUndos)(
+  "the notice of an Undo %s is gone once another account signs in",
+  async (_what, restored) => {
+    const { signInAsAnother } = await openAppAndDelete(restored);
+    pressUndo();
+    await screen.findByText("Not fully restored");
+
+    await signInAsAnother();
+    await waitFor(() => expect(screen.queryByText("Not fully restored")).toBeNull());
+  },
+);
+
+test("the notice of a partial Undo is gone once its account signs out elsewhere", async () => {
+  const { signOut } = await openAppAndDelete(partialUndos[0]?.[1]);
+  pressUndo();
+  await screen.findByText("Not fully restored");
+
+  await signOut();
+  await screen.findByRole("heading", { name: "Login" });
+  await waitFor(() => expect(screen.queryByText("Not fully restored")).toBeNull());
+});
+
+test("the toast of any other write is gone once another account signs in", async () => {
+  const { signInAsAnother } = await openApp();
+  fireEvent.click(screen.getByRole("button", { name: "Delete forever" }));
+  await screen.findByText("Deleted forever");
+
+  await signInAsAnother();
+  await waitFor(() => expect(screen.queryByText("Deleted forever")).toBeNull());
 });
 
 async function openEditor() {
