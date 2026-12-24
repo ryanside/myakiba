@@ -57,7 +57,7 @@ function InspiredBy() {
     <p>
       Homepage inspired by{" "}
       <a href="https://www.teki.gg/" target="_blank" rel="noopener noreferrer" className={LINK}>
-        teki
+        @teki
       </a>
     </p>
   );
