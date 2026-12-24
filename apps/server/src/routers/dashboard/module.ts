@@ -83,11 +83,6 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
     .orderBy(desc(count()), asc(item.category)),
 );
 
-/**
- * The board's Orders, each column cut on its own, so Owned Orders never push an active one off.
- * Ordered runs from the soonest release, Shipped and Owned from the latest shipped or collected,
- * and an Order without that date comes last. Every row carries the uncut count of every column.
- */
 function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
   return prepared(name, (tx) => {
     const place = sql<number>`ROW_NUMBER() OVER (

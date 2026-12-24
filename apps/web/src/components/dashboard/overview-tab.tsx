@@ -108,7 +108,6 @@ export function OverviewTab({
           ordersPages={{
             Ordered: { status: ["Ordered"] },
             Shipped: { status: ["Shipped"] },
-            // No Orders filter matches the recent Owned Orders alone, so this page lists them all.
             Owned: { status: ["Owned"] },
           }}
           ordersUpdatedAt={dataUpdatedAt}

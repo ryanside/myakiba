@@ -46,9 +46,7 @@ import Loader from "../loader";
 
 interface OrdersKanbanProps {
   orders: readonly DashboardKanbanOrder[];
-  /** How many Orders belong in each column, with the ones the server cut. */
   columnTotals: Readonly<Record<OrderStatus, number>>;
-  /** The filters of the Orders page each cut column links to. */
   ordersPages: Readonly<Record<OrderStatus, OrderFilters>>;
   ordersUpdatedAt: number;
   isLoading: boolean;

@@ -6,7 +6,6 @@ export const countByStatus = (orders: readonly Pick<DashboardKanbanOrder, "statu
   Owned: orders.filter(({ status }) => status === "Owned").length,
 });
 
-/** The board's props for columns that show every Order they hold. */
 export function uncutColumns(orders: readonly Pick<DashboardKanbanOrder, "status">[]) {
   return {
     columnTotals: countByStatus(orders),
