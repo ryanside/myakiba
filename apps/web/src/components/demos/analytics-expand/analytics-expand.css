@@ -206,6 +206,11 @@
     gap: 28px;
   }
 
+  /* The room of three rows from the start, so the panel keeps its height from tab to tab */
+  & .ss-stage[data-layout="wide"] .mk-analytics-expand-related {
+    min-height: 166px;
+  }
+
   & .ss-stage[data-layout="compact"] .mk-analytics-expand-panel {
     margin: 0 -54px 0 -16px;
     padding: 16px 54px 16px 16px;
