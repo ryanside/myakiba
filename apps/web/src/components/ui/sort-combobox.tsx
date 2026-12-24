@@ -29,10 +29,8 @@ interface SortComboboxProps {
   onSortChange: (columnId: string | null, direction: "asc" | "desc" | null) => void;
   trigger?: ReactElement;
   size?: "sm";
-  /** The order rows have when no column sorts them, for a list that has a name for it. */
   unsorted?: {
     readonly label: string;
-    /** Says what keeps rows from being dragged in it, such as another sort. */
     readonly note: string | null;
   };
 }

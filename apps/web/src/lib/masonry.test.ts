@@ -4,14 +4,11 @@ import { Masonry } from "./masonry";
 const GAP = 8;
 const MARGIN = 800;
 const WINDOW = 800;
-/** From 100 to 499 px, in no order. */
 const heightOf = (id: string): number => 100 + (((Number(id) * 1597 + 511) % 3989) % 400);
 const list = (count: number): string[] => Array.from({ length: count }, (_, index) => `${index}`);
 
-/** A page with a gallery in it: it scrolls, and each tile's picture comes two looks after the tile. */
 class Page {
   readonly gallery: Masonry;
-  /** How many looks a picture takes to come. */
   readonly #wait: number;
   scrollY = 0;
   readonly #seen = new Map<string, number>();
@@ -24,7 +21,6 @@ class Page {
     this.look();
   }
 
-  /** Lets the pictures of the mounted tiles come. */
   settle(): void {
     for (let times = 0; times < 40; times += 1) this.look();
   }
@@ -47,7 +43,6 @@ class Page {
     this.look();
   }
 
-  /** The tiles on screen, each with its place in the window. */
   shown() {
     return this.gallery.tilesWithin(0).map((tile) => ({
       ...tile,
@@ -56,7 +51,6 @@ class Page {
     }));
   }
 
-  /** The space above each tile that has another above it in its column. */
   gaps(): Set<number> {
     const bottoms = new Map<number, number>();
     const gaps = new Set<number>();
@@ -68,7 +62,6 @@ class Page {
     return gaps;
   }
 
-  /** Scrolls in steps, and says how the tiles that stay on screen moved apart. */
   scrollBy(step: number, steps: number) {
     const gaps = new Set<number>();
     const changedColumn = new Set<string>();
@@ -77,7 +70,6 @@ class Page {
       const before = new Map(this.shown().map((tile) => [tile.id, tile]));
       this.scrollTo(this.scrollY + step);
       const now = this.shown();
-      // A picture that comes while its tile is on screen moves the tiles below it.
       const isGrowing = new Set(
         now
           .filter(({ id, height }) => (before.get(id)?.height ?? height) !== height)
@@ -125,7 +117,6 @@ describe("a masonry gallery", () => {
     expect(page.scrollBy(-80, 400)).toEqual(STEADY);
   });
 
-  // At 80 px a look, 12 looks bring a tile from the margin into the window, and 22 past it.
   test.each([8, 10, 12, 14, 16, 18, 20, 22])(
     "holds its columns still when pictures take %i looks to come",
     (wait) => {
@@ -205,7 +196,6 @@ describe("a masonry gallery", () => {
     },
   );
 
-  /** A page reloaded where another one stands: no heights are known, only the first tile. */
   const openAgain = (before: Page): Page => {
     const top = before.scrollY;
     const index = before.gallery.tileAt(top) ?? -1;
@@ -223,11 +213,11 @@ describe("a masonry gallery", () => {
       before.scrollTo(y);
       before.settle();
       const index = before.gallery.tileAt(before.scrollY) ?? -1;
-      const untilNext = before.gallery.endOf(index) - before.scrollY;
+      const pixelsToRowEnd = before.gallery.endOf(index) - before.scrollY;
 
       const page = openAgain(before);
       expect(page.gallery.tileAt(page.scrollY)).toBe(index);
-      expect(page.gallery.endOf(index) - page.scrollY).toBe(untilNext);
+      expect(page.gallery.endOf(index) - page.scrollY).toBe(pixelsToRowEnd);
       expect([...page.gaps()]).toEqual([GAP]);
     },
   );
@@ -244,7 +234,6 @@ describe("a masonry gallery", () => {
         const was = new Map(page.shown().map((tile) => [tile.id, tile.y]));
         const step = Math.min(60, page.scrollY);
         page.scrollTo(page.scrollY - step);
-        // How far each tile moved on screen beside the scroll.
         const moves = page.shown().flatMap(({ id, y: now }) => {
           const then = was.get(id);
           return then === undefined ? [] : [now - then - step];

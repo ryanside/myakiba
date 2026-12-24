@@ -14,24 +14,19 @@ import { Masonry } from "@/lib/masonry";
 import { cn } from "@/lib/utils";
 
 type TilesProps<F extends WritableFamily, Row> = {
-  /** Every tile's id, in order. */
   readonly ids: readonly string[];
   readonly read: RowRead<F, Row>;
   readonly showRow?: ShowRow<Row>;
   readonly heights: RowHeights;
   readonly tileWidth: number;
-  /** Pixels between tiles. */
   readonly gap: { readonly x: number; readonly y: number };
   readonly estimateTileHeight: (width: number) => number;
-  /** `animated` is off for a tile that mounts because the page scrolled to it. */
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
-  /** Where a drop's line sits in the gap. */
   readonly dropLines: DropLines;
   readonly skeleton: ReactNode;
   readonly failure: string;
 };
 
-/** A line's height: from the rule above it, or the top of the tiles, down to its own rule. */
 function heightOfLine(rule: HTMLElement): number {
   let above = rule.previousElementSibling;
   while (above && !above.matches("[data-index]")) above = above.previousElementSibling;
@@ -42,7 +37,6 @@ function heightOfLine(rule: HTMLElement): number {
   return rule.getBoundingClientRect().top - top;
 }
 
-/** The column count, and the width each tile gets. */
 function useColumns(
   gridRef: RefObject<HTMLDivElement | null>,
   {
@@ -62,7 +56,6 @@ function useColumns(
   };
 }
 
-/** False while the first tiles paint. Only those arrive with motion. */
 function usePainted(showsTiles: boolean): RefObject<boolean> {
   const painted = useRef(false);
   useEffect(() => {
@@ -71,11 +64,6 @@ function usePainted(showsTiles: boolean): RefObject<boolean> {
   return painted;
 }
 
-/**
- * Tiles in equal lines, of a list that loads as you scroll. It mounts the lines near the window. The tiles share
- * one parent, with an empty rule across it below each line, so a tile that an edit moves to
- * another line keeps its element, with the focus and any open sheet.
- */
 export function OrderedTiles<F extends WritableFamily, Row>({
   ids,
   read,
@@ -171,7 +159,6 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   );
 }
 
-/** A tile's box, which takes the drop of another. A drag renders it alone, not the tile. */
 function TileFrame({
   id,
   dropLine,
@@ -199,10 +186,6 @@ function TileFrame({
   );
 }
 
-/**
- * Tiles of any height that fill columns, of a list that loads as you scroll. It mounts the tiles
- * near the window, each at a place of its own, in the list's order.
- */
 export function MasonryTiles<F extends WritableFamily, Row>({
   ids,
   read,
@@ -243,7 +226,6 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   );
   return (
     <div style={{ height }}>
-      {/* It has no height of its own, so watching its width tells nothing when a tile is placed. */}
       <div ref={gridRef} className="relative">
         {tiles.map(({ id, index, column, top }) => (
           <div
@@ -272,7 +254,6 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   );
 }
 
-/** The grid's width. The one last seen is kept, so a page opened with Back lays out at once. */
 function useWidth(
   gridRef: RefObject<HTMLDivElement | null>,
   heights: RowHeights,
@@ -308,7 +289,6 @@ function Tile<F extends WritableFamily, Row>({
   painted,
 }: OrderedTileProps<F, Row>): ReactNode {
   const { row, failed, retry } = useRow(read, id, showRow);
-  // Only the tiles of the first paint arrive with motion.
   const animated = useMemo(() => !painted.current, [painted]);
   if (row !== undefined) return renderTile(row, animated);
   return failed ? <RowLoadFailed message={failure} onRetry={retry} /> : skeleton;

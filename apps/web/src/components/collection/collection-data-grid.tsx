@@ -77,12 +77,10 @@ const DEFAULT_COLUMN_ORDER = [
   "actions",
 ];
 
-/** What Back finds again. */
 const newCollectionView = () => ({ heights: new RowHeights() });
 
 const selectionLabel = (count: number): string => countOf(count, "item");
 
-/** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: CollectionItem[] = [];
 
 export const CollectionDataGrid = () => {

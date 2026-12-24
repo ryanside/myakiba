@@ -35,7 +35,6 @@ export function SortableMediaCollection({
 
 const LABEL_PLACE = [snapCenterToCursor, restrictToWindowEdges];
 
-/** What is in hand, under the pointer and whole at the window's edges. */
 export function DragLabel({ label }: { readonly label: string | null }): React.JSX.Element {
   return (
     <DragOverlay

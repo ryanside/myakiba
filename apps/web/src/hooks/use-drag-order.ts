@@ -2,6 +2,7 @@ import { closestCenter } from "@dnd-kit/core";
 import type {
   Active,
   Announcements,
+  ClientRect,
   DragEndEvent,
   DragOverEvent,
   DragStartEvent,
@@ -13,8 +14,21 @@ import type { Saving } from "@/data/client";
 
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 
-// The overlay can be wider than a tile. Compare centers with a 1 px tolerance so
-// Chrome's subpixel centering cannot select the tile already under the label.
+const CENTER_TOLERANCE = 1;
+
+type Point = { readonly x: number; readonly y: number };
+
+const isAhead = (key: string, from: Point, to: Point): boolean =>
+  (key === "ArrowLeft" && to.x < from.x - CENTER_TOLERANCE) ||
+  (key === "ArrowRight" && to.x > from.x + CENTER_TOLERANCE) ||
+  (key === "ArrowUp" && to.y < from.y - CENTER_TOLERANCE) ||
+  (key === "ArrowDown" && to.y > from.y + CENTER_TOLERANCE);
+
+const centerOf = ({ left, top, width, height }: ClientRect): Point => ({
+  x: left + width / 2,
+  y: top + height / 2,
+});
+
 export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   event,
   { context: { collisionRect, droppableRects, droppableContainers, over } },
@@ -23,23 +37,15 @@ export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   event.preventDefault();
   if (!collisionRect) return;
 
-  // A handle can sit away from its row's centre, so the first key counts from the row too.
-  const from = (over && droppableRects.get(over.id)) ?? collisionRect;
-  const fromX = from.left + from.width / 2;
-  const fromY = from.top + from.height / 2;
-  let closest: { readonly x: number; readonly y: number; readonly distance: number } | undefined;
+  const from = centerOf((over && droppableRects.get(over.id)) ?? collisionRect);
+  let closest: (Point & { readonly distance: number }) | undefined;
   for (const container of droppableContainers.getEnabled()) {
     const rect = droppableRects.get(container.id);
     if (!rect) continue;
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    const ahead =
-      (event.code === "ArrowLeft" && x < fromX - 1) ||
-      (event.code === "ArrowRight" && x > fromX + 1) ||
-      (event.code === "ArrowUp" && y < fromY - 1) ||
-      (event.code === "ArrowDown" && y > fromY + 1);
-    const distance = Math.hypot(x - fromX, y - fromY);
-    if (ahead && (!closest || distance < closest.distance)) closest = { x, y, distance };
+    const center = centerOf(rect);
+    if (!isAhead(event.code, from, center)) continue;
+    const distance = Math.hypot(center.x - from.x, center.y - from.y);
+    if (!closest || distance < closest.distance) closest = { ...center, distance };
   }
   if (!closest) return;
   return {
@@ -48,10 +54,6 @@ export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   };
 };
 
-/**
- * Dragging rows of one list into another order. A selected row brings the whole selection. The
- * drop names the row it lands on, so the list may hold rows that are not on the page.
- */
 export function useDragOrder({
   ids,
   totalCount,
@@ -60,13 +62,10 @@ export function useDragOrder({
   instruction,
   onMove,
 }: {
-  /** Every row's id, in order. */
   readonly ids: readonly string[];
   readonly totalCount: number;
   readonly selectedIds: ReadonlySet<string>;
-  /** What is in hand, such as a title or "3 orders". */
   readonly labelOf: (active: Active) => string;
-  /** How to drag with the keyboard, for a screen reader. */
   readonly instruction: string;
   readonly onMove: (move: PositionOrderInput) => Saving | Promise<void>;
 }) {
@@ -82,12 +81,11 @@ export function useDragOrder({
   const isDragging = activeId !== undefined;
   useEffect(() => {
     if (!isDragging) return;
-    // Escape gives up the drag and nothing else, such as the selection in hand.
-    const keepEscape = (event: KeyboardEvent) => {
+    const keepSelectionOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") event.preventDefault();
     };
-    window.addEventListener("keydown", keepEscape, { capture: true });
-    return () => window.removeEventListener("keydown", keepEscape, { capture: true });
+    window.addEventListener("keydown", keepSelectionOnEscape, { capture: true });
+    return () => window.removeEventListener("keydown", keepSelectionOnEscape, { capture: true });
   }, [isDragging]);
 
   const dropIndicator = useMemo(() => {
@@ -139,7 +137,6 @@ export function useDragOrder({
         ? ids.filter((id) => selectedIds.has(id))
         : [draggedId];
       if (movedIds.includes(anchorId)) return;
-      // A failed move restores the saved order and says why itself.
       await onMove({ movedIds, anchorId, placement: from < to ? "after" : "before" });
     },
     [stop, ids, selectedIds, onMove],

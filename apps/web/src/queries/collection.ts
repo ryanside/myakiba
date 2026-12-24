@@ -9,7 +9,6 @@ import type { CollectionItem, OrderedCollection } from "@myakiba/contracts/colle
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Result } from "better-result";
 
-/** A Collection Item and the fields of it to write. A field left out keeps its saved value. */
 export type CollectionItemChange = CollectionItemEdit & { readonly id: string };
 
 const LOAD_FAILED = {

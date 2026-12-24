@@ -25,7 +25,6 @@ export {
   ArrowRight03Icon as PinRightIcon,
   MoveLeftIcon,
   MoveRightIcon,
-  // Moves a row above or below every other row of its list.
   ArrowUpToLineIcon as MoveToTopIcon,
   ArrowDownToLineIcon as MoveToBottomIcon,
   ArrowUp02Icon as SortAscendingIcon,

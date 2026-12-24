@@ -5,13 +5,11 @@ import { useListPlace, useSavedPlace } from "@/hooks/scroll-place";
 import { useScrollsByKey } from "@/hooks/use-window-rows";
 import type { Masonry, PlacedTile } from "@/lib/masonry";
 
-/** Pixels past each edge of the window where tiles mount, so their pictures come in time. */
 const MARGIN = 800;
 
 type ShownTiles = {
   readonly tiles: readonly PlacedTile[];
   readonly height: number;
-  /** The first and last tile on screen, by their place in the list. */
   readonly first: number;
   readonly last: number;
 };
@@ -36,14 +34,6 @@ const isSame = (shown: ShownTiles, other: ShownTiles): boolean =>
     return tile.id === id && tile.index === index && tile.column === column && tile.top === top;
   });
 
-/**
- * Mounts only the masonry tiles near the window, which is the page's one scroller, and places each
- * one. The last tile clicked or focused stays mounted wherever the page scrolls, because it may
- * hold the focus or an open sheet. Each tile's element carries its id in `data-tile`.
- *
- * It first shows no tiles, only their height, so the window can go to its place before a tile is
- * measured. The tiles are then placed outward from the one that was at the window's top.
- */
 export function useMasonryTiles({
   gridRef,
   ids,
@@ -55,18 +45,15 @@ export function useMasonryTiles({
   readonly ids: readonly string[];
   readonly masonry: Masonry;
   readonly layout: string;
-  /** False until the gallery knows its layout. */
   readonly isLaidOut: boolean;
 }) {
   const held = useRef<string | null>(null);
   const scrollsByKey = useScrollsByKey();
   const placeRef = useListPlace();
-  /** Unknown until the window is at its place. */
   const [shown, setShown] = useState<ShownTiles>();
   const showsTiles = shown !== undefined;
   if (!showsTiles) masonry.setIds(ids);
 
-  /** Takes the heights of tiles, and shows the tiles that belong near the window now. */
   const show = useCallback(
     (measured: Iterable<HTMLElement>) => {
       const grid = gridRef.current;
@@ -75,7 +62,6 @@ export function useMasonryTiles({
       for (const element of measured) {
         const { height } = element.getBoundingClientRect();
         const id = element.dataset["tile"];
-        // A tile in a hidden page has no height.
         if (id !== undefined && height > 0) heightById.set(id, height);
       }
       masonry.setIds(ids);
@@ -94,10 +80,9 @@ export function useMasonryTiles({
     const top = topOfWindow();
     const row = showsTiles && top >= 0 ? masonry.tileAt(top) : undefined;
     if (row === undefined) return;
-    return { row, untilNext: masonry.endOf(row) - top };
+    return { row, pixelsToRowEnd: masonry.endOf(row) - top };
   };
   useSavedPlace(layout, tileAtTop);
-  /** The layout whose tiles were last placed outward from the window's place. */
   const startedLayout = useRef<string | null>(null);
   const goToPlace = useEffectEvent(() => {
     const target = placeRef.current?.target;
@@ -105,19 +90,18 @@ export function useMasonryTiles({
     const { top, inRows } = target;
     const listTop = window.scrollY - topOfWindow();
     const start = inRows?.layout === layout ? inRows : undefined;
-    // A list that got shorter ends before the tile, so the window goes to its end.
     const isInList = start !== undefined && start.row < ids.length;
     const isFirstTime = startedLayout.current !== layout;
     startedLayout.current = layout;
     if (isFirstTime) {
       window.scrollTo({ top });
-      if (isInList) masonry.startAt(start.row, Math.max(0, topOfWindow()) + start.untilNext);
+      if (isInList) masonry.startAt(start.row, Math.max(0, topOfWindow()) + start.pixelsToRowEnd);
     }
-    if (isInList) window.scrollTo({ top: listTop + masonry.endOf(start.row) - start.untilNext });
+    if (isInList)
+      window.scrollTo({ top: listTop + masonry.endOf(start.row) - start.pixelsToRowEnd });
     else if (showsTiles) window.scrollTo({ top });
     if (isFirstTime && showsTiles) show([]);
     if (start || !showsTiles) return;
-    // The places known now say which tile that is. Tiles measured later must not move it.
     const atTop = tileAtTop();
     if (atTop) placeRef.current?.setRow({ layout, ...atTop });
   });
@@ -171,11 +155,10 @@ export function useMasonryTiles({
     }
 
     const before = measuredElements.current;
-    // The tiles' elements stand in the grid in the same order.
     const mounted = new Map(
-      tiles.flatMap(({ id }, at) => {
-        const element = grid.children[at];
-        return element instanceof HTMLElement ? [[id, element] as const] : [];
+      [...grid.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((element) => {
+        const id = element.dataset["tile"];
+        return id === undefined ? [] : [[id, element] as const];
       }),
     );
     measuredElements.current = mounted;

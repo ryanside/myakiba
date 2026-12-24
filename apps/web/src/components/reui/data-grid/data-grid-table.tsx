@@ -286,9 +286,7 @@ function DataGridTableBodyRow<TData>({
 }: {
   children: ReactNode;
   row: Row<TData>;
-  /** The row's place in the whole table, for one that mounts only some of its rows. */
   ariaRowIndex?: number;
-  /** Off for a row that mounts because the page scrolled to it. */
   animated?: boolean;
   dndRef?: React.Ref<HTMLTableRowElement>;
   dndStyle?: CSSProperties;

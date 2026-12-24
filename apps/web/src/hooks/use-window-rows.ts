@@ -13,7 +13,6 @@ import type { RefObject } from "react";
 import { useListPlace, useSavedPlace } from "@/hooks/scroll-place";
 import type { Masonry } from "@/lib/masonry";
 
-/** Rows mounted past each edge of the window, so a fast scroll and the Tab key find them there. */
 const OVERSCAN = 8;
 
 const SCROLL_KEYS: ReadonlySet<string> = new Set([
@@ -26,15 +25,12 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
   " ",
 ]);
 
-/** What a list measured, kept so a page opened with Back is as tall as it was. */
 export class RowHeights {
-  /** The list's width, for a layout that depends on it. */
   width: number | undefined;
   #layout = "";
   #byKey = new Map<string, number>();
   #masonry: { readonly heights: Map<string, number>; readonly tiles: Masonry } | undefined;
 
-  /** Row heights by row key. Another layout, such as a density or a column count, starts empty. */
   of(layout: string): Map<string, number> {
     if (layout !== this.#layout) {
       this.#layout = layout;
@@ -43,7 +39,6 @@ export class RowHeights {
     return this.#byKey;
   }
 
-  /** Where a masonry gallery's tiles are, so Back finds each one in its place. */
   masonry(layout: string, create: (heights: Map<string, number>) => Masonry): Masonry {
     const heights = this.of(layout);
     if (this.#masonry?.heights !== heights) this.#masonry = { heights, tiles: create(heights) };
@@ -81,14 +76,6 @@ export function useScrollsByKey(): RefObject<boolean> {
 
 const heightOfElement = (element: HTMLElement): number => element.getBoundingClientRect().height;
 
-/**
- * Mounts only the rows near the window, which is the page's one scroller. Spacers stand in for
- * the rest, so the page keeps its full height. The last row clicked or focused stays mounted
- * wherever the page scrolls, because it may hold an unsaved edit, the focus or an open popover.
- *
- * It first shows no rows, only their height as `spaceAfter`, so the window can go to its place
- * before a row is measured. A row measured while the window stands elsewhere moves the page.
- */
 export function useWindowRows({
   keys,
   layout,
@@ -105,17 +92,12 @@ export function useWindowRows({
   readonly heights: RowHeights;
   readonly estimatedHeight: number;
   readonly overscan?: number;
-  /** The row that shows each item, when a row shows several. `hold` then takes an item. */
   readonly rowOf?: ReadonlyMap<string, number>;
-  /** A row's height, read from the element `measure` was given. */
   readonly heightIn?: (element: HTMLElement) => number;
-  /** Where the first row starts in the window. */
   readonly topOf: () => number | undefined;
-  /** False until the list knows its layout. */
   readonly isLaidOut?: boolean;
 }) {
   const heightByKey = heights.of(layout);
-  /** Where the first row starts in the page. Unknown until the window is at its place. */
   const [listTop, setListTop] = useState<number>();
   const isPlaced = listTop !== undefined;
   const scrollMargin = listTop ?? 0;
@@ -151,13 +133,11 @@ export function useWindowRows({
   );
   const measuredHeight = (element: HTMLElement): number => {
     const key = keys[Number(element.dataset["index"])];
-    // An element without a layout, such as one in a hidden page, keeps the height it had.
     const height = heightIn(element) || heightOf(key);
     if (key !== undefined) heightByKey.set(key, height);
     return height;
   };
   const virtualizer = useWindowVirtualizer<HTMLElement, string>({
-    // It takes its offset from the window when it starts.
     enabled: isPlaced,
     count: keys.length,
     getItemKey: useCallback((index: number) => keys[index] ?? String(index), [keys]),
@@ -176,24 +156,25 @@ export function useWindowRows({
   }, [topOf]);
   const heightOfFirst = (count: number): number =>
     keys.slice(0, count).reduce((height, key) => height + heightOf(key), 0);
+  const rowAtOffset = (offset: number) => {
+    if (offset < 0) return;
+    let end = 0;
+    const row = keys.findIndex((key) => (end += heightOf(key)) > offset);
+    return row === -1 ? undefined : { row, pixelsToRowEnd: end - offset };
+  };
   const goToPlace = useEffectEvent(() => {
     const target = placeRef.current?.target;
     if (!target) return;
     const { top, inRows } = target;
     if (inRows?.layout === layout) {
-      const { row, untilNext } = inRows;
-      // The row can be shorter until it loads.
-      const intoRow = Math.max(0, heightOf(keys[row]) - untilNext);
+      const { row, pixelsToRowEnd } = inRows;
+      const intoRow = Math.max(0, heightOf(keys[row]) - pixelsToRowEnd);
       window.scrollTo({ top: measuredTop.current + heightOfFirst(row) + intoRow });
       return;
     }
     window.scrollTo({ top });
-    // The heights known now say which row that is. Rows measured above it later must not move it.
-    const intoList = window.scrollY - measuredTop.current;
-    let end = 0;
-    const row = keys.findIndex((key) => (end += heightOf(key)) > intoList);
-    if (intoList < 0 || row === -1) return;
-    placeRef.current?.setRow({ layout, row, untilNext: end - intoList });
+    const atTop = rowAtOffset(window.scrollY - measuredTop.current);
+    if (atTop) placeRef.current?.setRow({ layout, ...atTop });
   });
   useLayoutEffect(() => {
     if (!isLaidOut || isPlaced) return;
@@ -203,11 +184,9 @@ export function useWindowRows({
   useSavedPlace(layout, () => {
     if (!isPlaced) return;
     const top = window.scrollY;
-    // Read where the rows show. In WebKit they stand off their layout while a wheel turns.
     const row = virtualizer.getVirtualItems().find(({ end }) => end > top);
-    // Above the list, a pixel is the same place.
     if (!row || top < scrollMargin) return;
-    return { row: row.index, untilNext: row.end - top };
+    return { row: row.index, pixelsToRowEnd: row.end - top };
   });
   useLayoutEffect(() => {
     const observer = new ResizeObserver(measureTop);
@@ -250,7 +229,6 @@ export function useWindowRows({
   const rows = mounted.map((item, position) => ({
     key: String(item.key),
     index: item.index,
-    /** The height of the unmounted rows between this row and the mounted one before it. */
     spaceBefore: spaceBefore(item, mounted[position - 1]),
   }));
   const last = mounted.at(-1);

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
-import { useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import { useWaitingMoves } from "@/data/manual-order";
 import {
@@ -38,23 +38,18 @@ export function useOrdersFilters() {
   return useFilters("/(app)/orders");
 }
 
-const NO_IDS: readonly string[] = [];
-
-/** The id of every Order the filters match, in the order shown, and their summary. */
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
   const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
   const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
-  const everyOrderId = useEveryId(ORDER_IDS_KEY, list, hasActiveFilters(filters));
+  const everyOrderId = useLatestCompleteIds(ORDER_IDS_KEY, list, hasActiveFilters(filters));
 
   const ids = data?.ids ?? NO_IDS;
   const arrangedIds = useWaitingMoves(ORDER_MOVES, ids);
 
   return {
     ids: isManual(filters.sort) ? arrangedIds : ids,
-    /** While a new filter's ids load, `ids` still holds the old filter's. */
     isOfOldFilter: isPlaceholderData,
-    /** The id of every Order there is, when the list was just read whole with no filter on. */
     everyOrderId,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,

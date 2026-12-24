@@ -49,7 +49,6 @@ const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 110;
 const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-4/5" />;
 
-/** Every matching Collection Item as a card. Only the cards near the window mount. */
 export function CollectionCardGrid({
   ids,
   heights,

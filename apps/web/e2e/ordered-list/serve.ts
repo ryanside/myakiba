@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-/** A picture from half as high as it is wide to twice as high, which takes a while to come. */
 async function latePicture(index: number): Promise<Response> {
   await Bun.sleep(120);
   const height = 40 + (((index * 1597 + 511) % 3989) % 120);
@@ -12,7 +11,6 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-/** Builds the pages of long lists and serves them, each at the path the app gives it. */
 export async function serveHarness() {
   const out = mkdtempSync(path.join(tmpdir(), "ordered-list-"));
   const build = Bun.spawnSync(

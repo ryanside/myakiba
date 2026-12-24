@@ -255,7 +255,6 @@ describe("the selection footer keeps counting rows a search hides", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
     );
     await waitFor(() => expect(isShown("co-01")).toBe(false));
-    // The open dialog hides the bar from the accessibility tree, not from sight.
     const bar = screen.getByRole("toolbar", { hidden: true });
     expect(bar.textContent).toContain("2 items selected");
     expect(bar.textContent).not.toContain("filtered out");
@@ -307,7 +306,6 @@ describe("the selection footer keeps counting rows a search hides", () => {
     await user.click(screen.getByRole("button", { name: "Delete Orders" }));
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(isShown("od-01")).toBe(false));
-    // The open dialog hides the bar from the accessibility tree, not from sight.
     const bar = screen.getByRole("toolbar", { hidden: true });
     expect(bar.textContent).toContain("2 orders selected");
     expect(bar.textContent).not.toContain("filtered out");

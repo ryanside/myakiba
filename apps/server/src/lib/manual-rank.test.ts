@@ -5,7 +5,6 @@ import type { RankedRow } from "./manual-rank";
 
 type Row = RankedRow & { readonly createdAt: number };
 
-/** The order the lists read in: rank descending with nulls first, then newest first. */
 const inOrder = (rows: readonly Row[]): Row[] =>
   rows.toSorted(
     (a, b) =>

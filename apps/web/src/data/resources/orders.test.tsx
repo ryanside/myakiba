@@ -200,13 +200,11 @@ const { useRow } = await import("@/data/ordered-list");
 const { useWaitingItemEdits } = await import("@/data/item-edits");
 const {
   orderItemIdsInput,
-  orderItemRowRead,
   orderItemsInput,
   orders: orderReads,
+  useOrderItemRowRead,
   useWaitingEdits,
 } = await import("@/data/resources/orders");
-
-const ALPHA_ITEM_READ = orderItemRowRead(ALPHA.orderId);
 
 const toastAdd = spyOn(toast, "add");
 const toastClose = spyOn(toast, "close");
@@ -228,11 +226,10 @@ afterEach(() => {
 
 type Actions = ReturnType<typeof useOrdersMutations>;
 
-/** Where the collector sees Alpha's items: in its expanded row, a page at a time, or on its own page. */
 type ItemsShownIn = "row" | "page";
 
 function AlphaItem({ id, isLast }: { readonly id: string; readonly isLast: boolean }) {
-  const { row: item } = useRow(ALPHA_ITEM_READ, id, useWaitingItemEdits());
+  const { row: item } = useRow(useOrderItemRowRead(ALPHA.orderId), id, useWaitingItemEdits());
   return `${item?.itemTitle} ${item?.price}${isLast ? "" : ", "}`;
 }
 
@@ -305,7 +302,6 @@ function renderOrdersPage(initialFilters: OrderFilters, itemsShownIn: ItemsShown
   return {
     showItemsIn: (place: ItemsShownIn) => act(async () => showItemsIn(place)),
     rereadItems: () => act(() => queryClient.refetchQueries({ queryKey: ["orderItems"] })),
-    /** Reads what is on screen again, as a return to the browser tab does. */
     returnToTab: () => act(() => queryClient.refetchQueries({ type: "active" })),
     filterTo: async (next: OrderFilters) => {
       await act(async () => {
@@ -777,7 +773,6 @@ describe.each<[string, ItemsShownIn, (actions: Actions) => Saving, string, strin
   const alphaItems = () => screen.getByLabelText("Alpha's items").textContent;
   const UNCHANGED = "2: Miku 300, Luka 700";
 
-  /** Starts the write, and waits until the page shows it. */
   async function start() {
     const orders = renderOrdersPage({}, shownIn);
     await loaded();
@@ -790,7 +785,6 @@ describe.each<[string, ItemsShownIn, (actions: Actions) => Saving, string, strin
     return { orders, writing };
   }
 
-  /** Fails the write, and expects the Order's own total before and after the reads answer. */
   async function failAndExpect(writing: Promise<string>, total: string) {
     const releaseReads = holdListReads();
     const releaseItems = holdItemReads();
@@ -882,7 +876,6 @@ describe.each<[string, ItemsShownIn]>([
     };
   };
 
-  /** Answers a write while every read waits, so the page shows what the write left. */
   async function answerAndExpect(
     index: number,
     outcome: "finish" | "fail",
@@ -998,7 +991,6 @@ test("after a visit to the Order's page, removing an item from its expanded row 
   const items = () => screen.getByLabelText("Alpha's items").textContent;
   await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
   await orders.showItemsIn("row");
-  // The price changes on another device.
   server.items = ALPHA_ITEMS.map((item) =>
     item.id === "co-alpha-1" ? { ...item, price: 500 } : item,
   );

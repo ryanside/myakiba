@@ -120,7 +120,6 @@ function RouteComponent(): ReactNode {
     orderIds: new Set(selectedOrderIdByCollectionId.values()),
   };
 
-  // A failed refetch keeps the Order and any open editor on screen, unless the Order is gone.
   if (isError && (!order || ApiNotFound.is(orderError))) {
     return (
       <div className="flex flex-col gap-3">

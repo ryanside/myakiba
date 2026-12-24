@@ -1,6 +1,3 @@
-// The whole app over long lists in real browsers. While a stylesheet loads, WebKit gives an element
-// that joins the page no box, so rows that load then have no height, and at the end of a list the
-// shorter page moves the window. Only the app's own build splits its stylesheets as production does.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,7 +11,6 @@ setDefaultTimeout(120_000);
 const WEB = path.join(import.meta.dir, "..");
 const out = mkdtempSync(path.join(tmpdir(), "late-stylesheet-"));
 const ANSWER_MS = 100;
-/** Rows come once the sidebar loads the other pages' code, and well before a late stylesheet does. */
 const ROWS_MS = 1000;
 const STYLESHEET_MS = 2500;
 /**
@@ -91,7 +87,6 @@ afterAll(async () => {
 
 const PLACES = ["orders", "collection", "orders/order-1"].flatMap((place) =>
   ["table", "gallery"].flatMap((view) =>
-    // An Order's own page has one view.
     place === "orders/order-1" && view === "gallery"
       ? []
       : [360, 1280].map((width) => ({ place, view, width })),
@@ -116,7 +111,6 @@ async function openAtEnd(browser: Browser, { place, view, width }: Place): Promi
   return page;
 }
 
-/** Whether the window shows the page's end, give or take the pixels a row gets when it loads. */
 const isAtEnd = (page: Page) =>
   page.evaluate(
     () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 60,

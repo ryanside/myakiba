@@ -34,8 +34,6 @@ const PAGE_SCROLL = {
   canScroll: (element: Element) => element === document.scrollingElement,
 };
 
-// An expanded row is much taller than its neighbours, so the row that holds the pointer, or the
-// label a key moved, wins over the one whose centre is nearest.
 const rowUnderDrag: CollisionDetection = (args) => {
   const { left, top, width, height } = args.collisionRect;
   const pointerCoordinates = args.pointerCoordinates ?? {
@@ -55,14 +53,8 @@ type Marks = {
 };
 const MarksContext = createContext<Marks>({ draggedId: undefined, drop: null });
 
-/** Moves rows of the list around it, or null while they cannot move. */
 const MoveContext = createContext<((move: PositionOrderInput) => Saving) | null>(null);
 
-/**
- * Lets the rows inside be dragged by their `RowDragHandle` into another order. Rows that mount
- * while the page scrolls under a drag take the drop too. It stays around a list whose rows cannot
- * be dragged, such as a filtered one, so a filter never mounts the list again.
- */
 export function ArrangedRows({
   ids,
   canMove,
@@ -72,15 +64,12 @@ export function ArrangedRows({
   children,
 }: {
   readonly ids: readonly string[];
-  /** False while the list shows another order than the collector's own. */
   readonly canMove: boolean;
   readonly selectedIds: ReadonlySet<string>;
-  /** What a dragged selection is called, such as "3 orders". */
   readonly selectionLabel: (count: number) => string;
   readonly onMove: (move: PositionOrderInput) => Saving;
   readonly children: ReactNode;
 }): React.JSX.Element {
-  // A finger rests on the handle before it drags, so a swipe that starts there still scrolls.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
@@ -96,7 +85,6 @@ export function ArrangedRows({
         : String(data.current?.["title"]),
     [selectedIds, selectionLabel],
   );
-  // What is in hand names the most that can move, so a drop of more than that does nothing.
   const moveUpToCap = useCallback(
     async (move: PositionOrderInput) => {
       if (move.movedIds.length <= WRITE_LIMITS.ids) await onMove(move);
@@ -132,12 +120,10 @@ export function ArrangedRows({
   );
 }
 
-/** Rows inside an arranged row, such as an expanded Order's items, that cannot move there. */
 export function FixedRows({ children }: { readonly children: ReactNode }): React.JSX.Element {
   return <MoveContext value={null}>{children}</MoveContext>;
 }
 
-/** Makes a row's element take a drop, and says where the drop would put the rows in hand. */
 export function useDropRow(id: string) {
   const { setNodeRef } = useDroppable({ id });
   const { draggedId, drop } = use(MarksContext);
@@ -154,7 +140,6 @@ type RowDragHandleProps = {
   readonly surface: "cell" | "tile";
 };
 
-/** A row's drag handle, for a table cell or for a tile's controls. None shows while rows cannot move. */
 export function RowDragHandle(props: RowDragHandleProps): ReactNode {
   return use(MoveContext) && <DragHandle {...props} />;
 }
@@ -180,7 +165,6 @@ function DragHandle({ id, title, surface }: RowDragHandleProps): React.JSX.Eleme
   );
 }
 
-/** The two moves a long list makes tedious to drag, set off from the menu items above them. */
 export function MoveToEndItems({ id }: { readonly id: string }): ReactNode {
   const move = use(MoveContext);
   if (!move) return null;

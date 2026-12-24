@@ -16,14 +16,14 @@ import { useRead } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { useWaitingItemEdits } from "@/data/item-edits";
 import { useWaitingMoves } from "@/data/manual-order";
-import { NO_IDS, useEveryId } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import {
   itemIdsKey,
   ORDER_ITEM_MOVES,
   ORDER_ITEM_ROW_FAILED,
   orderItemIdsInput,
-  orderItemRowRead,
   orders,
+  useOrderItemRowRead,
 } from "@/data/resources/orders";
 import type { OrderItemsMove } from "@/data/resources/orders";
 import { useKeptView } from "@/hooks/use-kept-view";
@@ -40,7 +40,6 @@ import {
 } from "./order-item-table";
 import type { OrderItemTableProps } from "./order-item-table";
 
-/** What Back finds again. */
 type ItemsView = { sorting: SortingState; readonly heights: RowHeights };
 const newItemsView = (): ItemsView => ({ sorting: [], heights: new RowHeights() });
 
@@ -62,16 +61,13 @@ const selectionLabel = (count: number): string => countOf(count, "item");
 
 const MAX_SKELETON_ROWS = 12;
 
-/** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: OrderItem[] = [];
 
-/** Every item of an Order, on the Order's own page. The page's window scrolls them. */
 export function OrderDetailItems({
   order,
   onArrangeItems,
   ...props
 }: OrderItemTableProps & {
-  /** Undefined while it loads. */
   readonly order: Order | undefined;
   readonly onArrangeItems: (move: OrderItemsMove) => Saving;
 }): ReactNode {
@@ -82,7 +78,7 @@ export function OrderDetailItems({
 
   const list = useRead(orders.itemIds, orderItemIdsInput(orderId, sorting[0]));
   const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
-  const everyItemId = useEveryId(itemIdsKey(orderId), list, false);
+  const everyItemId = useLatestCompleteIds(itemIdsKey(orderId), list, false);
   useEffect(() => {
     if (!everyItemId) return;
     const left = new Set(everyItemId);
@@ -112,7 +108,7 @@ export function OrderDetailItems({
     state: { sorting },
     onSortingChange: setSorting,
   });
-  const read = useMemo(() => orderItemRowRead(orderId), [orderId]);
+  const read = useOrderItemRowRead(orderId);
   const withWaitingEdits = useWaitingItemEdits();
 
   return (
@@ -183,7 +179,6 @@ export function OrderDetailItems({
               </ScrollArea>
             </DataGridContainer>
             {isLoading ? null : (
-              // Empty, it keeps its line, so clearing the selection at the page's end moves nothing.
               <div className="min-h-5 text-sm text-muted-foreground">
                 <OrderItemsSelected
                   orderId={orderId}

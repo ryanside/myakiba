@@ -33,17 +33,12 @@ const ROW_IMAGE_CLASS_NAME = "size-16 rounded-md";
 
 const GALLERY_IMAGE_CLASS_NAME = "aspect-square w-full rounded-lg";
 
-/**
- * Fills its box from outside the layout. As a percentage height inside the app's nested flex boxes,
- * each new line of pictures took WebKit 50 ms to lay out.
- */
 export const TILE_PICTURE_CLASS_NAME = "absolute inset-0 size-full object-cover object-top";
 
 const TILE_FOCUS_CLASS_NAME =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring";
 
 export type DropGeometry = { readonly before: string; readonly after: string };
-/** A drop's line beside a tile, or above or below it when the tiles stack in one column. */
 export type DropLines = { readonly beside: DropGeometry; readonly stacked: DropGeometry };
 
 // A 2 px line centred in the gap, so its offset is half the gap plus 1 px.
