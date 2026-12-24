@@ -502,7 +502,7 @@ export function CollectionEditingDemo({ theme }: DemoProps): ReactNode {
   return (
     <Stage<S>
       width={960}
-      height={440}
+      height={470}
       compact={{ below: 560, width: 358, height: 400 }}
       initial={initial}
       poster={poster}

@@ -10,8 +10,8 @@ import "./analytics-expand.css";
 
 // Analytics, Artists: one artist's row opens in place. The rows below are
 // carried down by the opening space, the owned figures resolve from their
-// skeleton tiles in a stagger, and a beat later the Characters relationships
-// resolve top to bottom. The pointer closes it again, the cause of the reset.
+// skeleton tiles in a stagger, and the Characters relationships resolve with
+// them. The pointer closes it again, the cause of the reset.
 //
 // Real strings: the section title, the column headers, the ranked rows (the
 // subject), "Items for", the Characters tab and its character rows. The
@@ -83,12 +83,9 @@ async function script(a: Act<State>): Promise<void> {
   await a.click({ at: "expand", x: 0.72, y: 0.7 });
   a.mark("open");
   a.put({ open: true, panel: true });
-  await a.wait(520);
+  await a.wait(260);
   a.mark("items");
-  a.put({ items: true });
-  await a.wait(1100);
-  a.mark("related");
-  a.put({ related: true });
+  a.put({ items: true, related: true });
   await a.wait(1100);
   // Off the chevron while the result is read, onto the opened row's blank
   // header line, near where it goes back to close it.

@@ -38,10 +38,13 @@ const DEMOS = {
     const { CollectionLayoutsDemo } = await import("@/components/demos/collection-layouts");
     return CollectionLayoutsDemo;
   }),
-  editing: demo(async () => {
-    const { CollectionEditingDemo } = await import("@/components/demos/collection-editing");
-    return CollectionEditingDemo;
-  }),
+  editing: demo(
+    async () => {
+      const { CollectionEditingDemo } = await import("@/components/demos/collection-editing");
+      return CollectionEditingDemo;
+    },
+    { tall: 470 },
+  ),
   score: demo(async () => {
     const { ScoreCloseupDemo } = await import("@/components/demos/score-closeup");
     return ScoreCloseupDemo;
