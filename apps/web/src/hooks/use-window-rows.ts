@@ -43,7 +43,6 @@ export class RowHeights {
     return this.#byKey;
   }
 
-  /** Where a masonry gallery's tiles are, so Back finds each one in its place. */
   masonry(layout: string, create: (heights: Map<string, number>) => Masonry): Masonry {
     const heights = this.of(layout);
     if (this.#masonry?.heights !== heights) this.#masonry = { heights, tiles: create(heights) };
@@ -203,9 +202,7 @@ export function useWindowRows({
   useSavedPlace(layout, () => {
     if (!isPlaced) return;
     const top = window.scrollY;
-    // Read where the rows show. In WebKit they stand off their layout while a wheel turns.
     const row = virtualizer.getVirtualItems().find(({ end }) => end > top);
-    // Above the list, a pixel is the same place.
     if (!row || top < scrollMargin) return;
     return { row: row.index, untilNext: row.end - top };
   });

@@ -3,12 +3,9 @@ import type { Order } from "@myakiba/contracts/orders/types";
 
 const ORDER_COUNT = 2000;
 const ITEM_COUNT = 2000;
-/** An Order of 1,000 items, one of 3, and 2 in every other. */
 const itemCountOf = (order: number): number => ({ 1: 1000, 2: 3 })[order] ?? 2;
-/** Pictures of very different heights. The check's server answers each one late. */
 const pictureOf = (index: number): string => `/pictures/${index}.svg`;
 
-/** A check's own server has no window. */
 const orderCount = "window" in globalThis ? window.orderCount : undefined;
 const orders: Order[] = Array.from({ length: orderCount ?? ORDER_COUNT }, (_, index) => ({
   orderId: `order-${index}`,
@@ -130,7 +127,6 @@ const orderAsListed = ({ orderId, title, total }: Order): Listed => ({
   price: total,
 });
 
-/** Answers a list's id read, its rows read or a page of it. */
 function answerList<Row extends object>(
   url: URL,
   rows: readonly Row[],
@@ -160,7 +156,6 @@ function answerList<Row extends object>(
 
 type Change = Partial<CollectionItem> & { readonly order?: Partial<Order> };
 
-/** What the server answers a request to `url`, a PUT with `change` as its body. */
 export function answer(url: URL, change?: Change): Response {
   const [, resource, id = "", items] =
     /^\/api\/(orders|collection)\/([^/]+)(\/items)?/u.exec(url.pathname) ?? [];
@@ -186,7 +181,6 @@ export function answer(url: URL, change?: Change): Response {
   return Response.json({ shops: [], tags: [], scales: [], lists: [] });
 }
 
-/** Answers the page's requests from 2,000 Orders and 2,000 Collection Items held in memory. */
 export function serveLists(): void {
   window.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {

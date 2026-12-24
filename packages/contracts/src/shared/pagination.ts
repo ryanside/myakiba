@@ -6,7 +6,6 @@ export const paginationOffsetSchema = z.coerce.number<number>().int().nonnegativ
 export const paginationPageSchema = z.coerce.number().int().positive();
 export const sortDirectionSchema = z.enum(["asc", "desc"]);
 
-/** The page and sort of a parsed list query. */
 export type PageRequest<TSort extends string> = {
   readonly limit: number;
   readonly offset: number;

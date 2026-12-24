@@ -36,7 +36,6 @@ function heightOfLine(rule: HTMLElement): number {
   return rule.getBoundingClientRect().top - top;
 }
 
-/** The column count, and the width each tile gets. */
 function useColumns(
   gridRef: RefObject<HTMLDivElement | null>,
   {
@@ -56,7 +55,6 @@ function useColumns(
   };
 }
 
-/** False while the first tiles paint. Only those arrive with motion. */
 function usePainted(showsTiles: boolean): RefObject<boolean> {
   const painted = useRef(false);
   useEffect(() => {
@@ -65,11 +63,6 @@ function usePainted(showsTiles: boolean): RefObject<boolean> {
   return painted;
 }
 
-/**
- * Tiles in equal lines, of a list that loads as you scroll. It mounts the lines near the window. The tiles share
- * one parent, with an empty rule across it below each line, so a tile that an edit moves to
- * another line keeps its element, with the focus and any open sheet.
- */
 export function OrderedTiles<F extends WritableFamily, Row>({
   ids,
   read,
@@ -165,10 +158,6 @@ export function OrderedTiles<F extends WritableFamily, Row>({
   );
 }
 
-/**
- * Tiles of any height that fill columns, of a list that loads as you scroll. It mounts the tiles
- * near the window, each at a place of its own, in the list's order.
- */
 export function MasonryTiles<F extends WritableFamily, Row>({
   ids,
   read,
@@ -209,7 +198,6 @@ export function MasonryTiles<F extends WritableFamily, Row>({
   );
   return (
     <div style={{ height }}>
-      {/* It has no height of its own, so watching its width tells nothing when a tile is placed. */}
       <div ref={gridRef} className="relative">
         {tiles.map(({ id, index, column, top }) => (
           <div

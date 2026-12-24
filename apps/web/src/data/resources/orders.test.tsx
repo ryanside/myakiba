@@ -225,7 +225,6 @@ afterEach(() => {
 
 type Actions = ReturnType<typeof useOrdersMutations>;
 
-/** Where the collector sees Alpha's items: in its expanded row, a page at a time, or on its own page. */
 type ItemsShownIn = "row" | "page";
 
 function AlphaItem({ id, isLast }: { readonly id: string; readonly isLast: boolean }) {
@@ -302,7 +301,6 @@ function renderOrdersPage(initialFilters: OrderFilters, itemsShownIn: ItemsShown
   return {
     showItemsIn: (place: ItemsShownIn) => act(async () => showItemsIn(place)),
     rereadItems: () => act(() => queryClient.refetchQueries({ queryKey: ["orderItems"] })),
-    /** Reads what is on screen again, as a return to the browser tab does. */
     returnToTab: () => act(() => queryClient.refetchQueries({ type: "active" })),
     filterTo: async (next: OrderFilters) => {
       await act(async () => {
@@ -995,7 +993,6 @@ test("after a visit to the Order's page, removing an item from its expanded row 
   const items = () => screen.getByLabelText("Alpha's items").textContent;
   await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
   await orders.showItemsIn("row");
-  // The price changes on another device.
   server.items = ALPHA_ITEMS.map((item) =>
     item.id === "co-alpha-1" ? { ...item, price: 500 } : item,
   );

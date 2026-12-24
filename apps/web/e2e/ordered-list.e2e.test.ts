@@ -1,5 +1,3 @@
-// The Orders page, the Collection page and an Order's own page over long lists in real browsers. Only a browser lays rows out, scrolls them
-// and restores the scroll on Back, so a DOM without layout cannot show any of this.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +11,6 @@ const WEB = path.join(import.meta.dir, "..");
 const out = mkdtempSync(path.join(tmpdir(), "ordered-list-"));
 let server: ReturnType<typeof Bun.serve>;
 
-/** A picture from half as high as it is wide to twice as high, which takes a while to come. */
 async function latePicture(index: number): Promise<Response> {
   await Bun.sleep(120);
   const height = 40 + (((index * 1597 + 511) % 3989) % 120);
@@ -115,7 +112,6 @@ async function openOrders(
   return page;
 }
 
-/** The first row near the middle of the window, once it has loaded. */
 async function rowInView(page: Page): Promise<{ readonly id: string; readonly row: Locator }> {
   const found = await page.waitForFunction(() => {
     const rows = [...document.querySelectorAll<HTMLElement>("tr[data-row]")];
@@ -129,7 +125,6 @@ async function rowInView(page: Page): Promise<{ readonly id: string; readonly ro
   return { id, row: page.locator(`tr[data-row="${id}"]`) };
 }
 
-/** Scrolls down in steps, then in jumps, and counts the windows that stay blank. */
 const blankWindows = (page: Page): Promise<number> =>
   page.evaluate(async () => {
     let blanks = 0;
@@ -137,10 +132,8 @@ const blankWindows = (page: Page): Promise<number> =>
     for (const y of [...steps, 40_000, document.documentElement.scrollHeight]) {
       window.scrollTo(0, y);
       let filled = false;
-      // A jump fills in one frame. A busy machine can take a few more.
       for (let frame = 0; frame < 5 && !filled; frame += 1) {
         await new Promise(requestAnimationFrame);
-        // One point can fall in the gap between two lines of tiles, or beside a last line that is short.
         filled = [0, 40].some((below) =>
           [100, 600].some((x) =>
             document
@@ -154,7 +147,6 @@ const blankWindows = (page: Page): Promise<number> =>
     return blanks;
   });
 
-/** Turns a mouse wheel down the list, and expects its height to hold and every window to show a tile. */
 async function expectSteadyWheel(page: Page): Promise<void> {
   const look = () =>
     page.evaluate(() => ({
@@ -178,11 +170,9 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   }
   await page.waitForFunction(() => window.scrollY > 9000);
   expect(blanks).toBe(0);
-  // A line that turns out taller than its estimate adds a few pixels.
   expect(largestJump).toBeLessThan(1000);
 }
 
-/** Waits for the pictures on screen. */
 const waitForPictures = async (page: Page): Promise<void> => {
   const late = () =>
     page.evaluate(() => {
@@ -203,7 +193,6 @@ const waitForPictures = async (page: Page): Promise<void> => {
   }
 };
 
-/** Each masonry tile on screen and its place in the window. */
 const placesOfTiles = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((tile) => {
@@ -213,7 +202,6 @@ const placesOfTiles = (page: Page) =>
     }),
   );
 
-/** Scrolls a masonry gallery in steps and says what is wrong between its tiles, and which tiles slid. */
 const scrollMasonry = (page: Page, step: number, steps: number) =>
   page.evaluate(
     async ([by, count]) => {
@@ -234,7 +222,6 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
             resolve(look());
           }).observe(document.body);
         });
-      // A picture that comes late moves the tiles below it.
       const columnsThatGrow = (from: ReturnType<typeof look>, to: ReturnType<typeof look>) =>
         new Set(
           [...to].flatMap(([name, { left, height }]) =>
@@ -298,7 +285,6 @@ type ItemList = {
   readonly allSelected: string;
   readonly idsRead: string;
   readonly rowsRead: string;
-  /** Sorts the list by price, lowest first. */
   readonly sortByPrice: (page: Page) => Promise<void>;
 };
 
@@ -347,7 +333,6 @@ async function openItems(
   return page;
 }
 
-/** The number of the first Order or item down the left edge of the window, and how many share its row. */
 const firstShown = async (page: Page) => {
   const shown = await page.waitForFunction(() => {
     const orderAt = (x: number, y: number) => {
@@ -371,7 +356,6 @@ const firstShown = async (page: Page) => {
   return shown.jsonValue() as Promise<{ number: number; columns: number; top: number }>;
 };
 
-/** Waits until the list stands still. A masonry tile has its height only once its picture has come. */
 async function settle(page: Page, view: string): Promise<void> {
   if (view === "masonry") await waitForPictures(page);
   await standStill(page);
@@ -379,7 +363,6 @@ async function settle(page: Page, view: string): Promise<void> {
 
 const RELOADED_AT = [400, 900, 1200, 2000, 3500, 36_000];
 
-/** Reloads a list at each depth and expects the same row, or the same masonry tile, at the window's top. */
 async function expectSameAfterReload(
   open: () => Promise<Page>,
   count: string,
@@ -409,7 +392,6 @@ async function expectSameAfterReload(
   expect(moved).toEqual([]);
 }
 
-/** Leaves a list far down, comes back once its answers are forgotten, and expects the same row in place. */
 async function expectSameAfterBack(page: Page, count: string, view: string): Promise<void> {
   await scrollTo(page, 20_000);
   await settle(page, view);
@@ -431,7 +413,6 @@ async function expectSameAfterBack(page: Page, count: string, view: string): Pro
   await page.close();
 }
 
-/** Opens the action bar at a list's end, and expects room for the last row above it and nothing to move. */
 async function expectEndAboveActionBar(page: Page): Promise<void> {
   const toEnd = async () => {
     for (let turn = 0; turn < 4; turn += 1) {
@@ -448,7 +429,6 @@ async function expectEndAboveActionBar(page: Page): Promise<void> {
 
   await toEnd();
   expect(await roomBelow()).toBe("0px");
-  // A tile shows its checkbox only under the pointer, so the keyboard checks it.
   await checkboxes.last().focus();
   await toEnd();
   const endBefore = await endOfList();
@@ -523,7 +503,6 @@ describe.each<[string, BrowserType]>([
       const page = await (place === "Orders"
         ? openOrders(browser, "masonry", "", width)
         : openItems(browser, COLLECTION, "masonry", width));
-      // The first tiles arrive with motion.
       await page.waitForTimeout(700);
       return page;
     };
@@ -540,7 +519,6 @@ describe.each<[string, BrowserType]>([
       expect(down).toMatchObject(steady);
       expect(down.mostMounted).toBeLessThanOrEqual(down.columns + 2);
       expect(await scrollMasonry(page, -80, 60)).toMatchObject(steady);
-      // A tile placed late makes the browser report a ResizeObserver loop.
       expect(await page.evaluate(() => document.body.dataset["error"])).toBeUndefined();
       await page.close();
     });
@@ -574,7 +552,6 @@ describe.each<[string, BrowserType]>([
         if (index === undefined) throw new Error(`Tab ${press} left the tiles`);
         if (Number(index) !== reached.at(-1)) reached.push(Number(index));
         await page.keyboard.press("Tab");
-        // As fast as a held key repeats.
         await page.waitForTimeout(30);
       }
       expect(reached).toEqual(Array.from({ length: reached.length }, (_, index) => index));
@@ -999,7 +976,6 @@ describe.each<[string, BrowserType]>([
 
   describe.each<[string, ItemList, readonly string[]]>([
     ["the Collection page", COLLECTION, ["table", "compact", "grid", "gallery", "masonry"]],
-    // It has one view, below the Order's details.
     ["an Order's own page", ORDER_PAGE, ["table"]],
   ])("on %s", (_place, list, views) => {
     test.each(views.flatMap((view) => [360, 1280].map((width) => [view, width] as const)))(

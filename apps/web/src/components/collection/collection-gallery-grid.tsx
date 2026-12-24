@@ -24,7 +24,6 @@ const TILE_GAP = { x: 8, y: 8 } as const;
 const SQUARE_SKELETON = <MediaGallerySkeleton />;
 const MASONRY_SKELETON = <Skeleton className="size-full rounded-lg" />;
 
-/** Every matching Collection Item as a tile. Only the tiles near the window mount. */
 export function CollectionGalleryGrid({
   ids,
   heights,
@@ -156,7 +155,6 @@ function CollectionGalleryTile({
                 ? cn("w-full", UNLOADED_PICTURE_CLASS_NAME)
                 : TILE_PICTURE_CLASS_NAME
             }
-            // A masonry tile mounts just before it is needed, and a late picture moves the tiles below.
             loading={galleryLayout === "masonry" ? "eager" : "lazy"}
           />
         ) : (

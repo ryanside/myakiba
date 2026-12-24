@@ -55,10 +55,6 @@ export type OrderItemTableProps = {
   readonly onDeleteItem: (orderId: string, itemId: string) => Saving;
 };
 
-/**
- * The columns, saved layout and selection of an Order's items. An expanded row of the Orders page
- * shows them in pages, and the Order's own page shows them all.
- */
 export function useOrderItemTable({
   orderId,
   selectedOrderIdByCollectionId,
@@ -73,7 +69,6 @@ export function useOrderItemTable({
     TableOptions<OrderItem>,
     "data" | "onSortingChange" | "onPaginationChange" | "manualPagination" | "pageCount"
   > & {
-    /** The items Select all takes. It is disabled until they are known and on screen. */
     readonly itemIds: readonly string[] | undefined;
     readonly state: Partial<TableState> & { readonly sorting: SortingState };
   }) {
@@ -185,7 +180,6 @@ export function OrderItemsFailed({ message }: { readonly message: string }): Rea
   );
 }
 
-/** How many of an Order's items are selected. */
 export function OrderItemsSelected({
   orderId,
   selectedOrderIdByCollectionId,
@@ -193,7 +187,6 @@ export function OrderItemsSelected({
   listed = total,
 }: Pick<OrderItemTableProps, "orderId" | "selectedOrderIdByCollectionId"> & {
   readonly total: number;
-  /** Under `total` when the list is cut. */
   readonly listed?: number;
 }): React.JSX.Element {
   const selected = useMemo(

@@ -2,16 +2,12 @@ import { expect, test } from "bun:test";
 import path from "node:path";
 import { Glob } from "bun";
 
-// While a stylesheet loads, WebKit gives an element that joins the page no box. The sidebar loads
-// every page's code after the first page shows, so a page's own stylesheet would leave the rows that
-// load then without height, and the window would jump.
 const SRC = import.meta.dir;
 const transpilers = {
   ts: new Bun.Transpiler({ loader: "ts" }),
   tsx: new Bun.Transpiler({ loader: "tsx" }),
 };
 
-/** The file an import names, when it is one of the web app's own. */
 async function fileOf(specifier: string, importer: string): Promise<string | undefined> {
   const isOwn = specifier.startsWith("@/") || specifier.startsWith(".");
   if (!isOwn) return undefined;

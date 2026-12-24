@@ -77,11 +77,9 @@ function useStartingPlace(): () => StartingPlace {
   };
 }
 
-/** Where a list goes when it first shows, and stays while its first rows load. */
 class ListPlace {
   readonly #start: StartingPlace;
   #target: StartingPlace | undefined;
-  /** Where the window stood when the list last put it at its place. */
   #stoodAt: number | undefined;
 
   constructor(start: StartingPlace) {
@@ -89,36 +87,24 @@ class ListPlace {
     this.#target = start;
   }
 
-  /** The place to go to. None once the list has reached it. */
   get target(): StartingPlace | undefined {
     return this.#target;
   }
 
-  /** Says which row is at the place, so rows measured above it later do not move it. */
   setRow(inRows: StartingPlace["inRows"]): void {
     if (this.#target && !isSettled) this.#target = { ...this.#target, inRows };
   }
 
-  /** The list scrolled the window itself, which is not the collector's own scroll. */
   scrolledBy(pixels: number): void {
     if (this.#stoodAt !== undefined) this.#stoodAt += pixels;
   }
 
-  /**
-   * The list has another layout, such as a width, so it goes to its place again. The first one can
-   * be the page before its stylesheet applies, and the saved row belongs to the one after.
-   */
   startAgain(): void {
     if (this.#stoodAt === undefined || !this.#target) return;
     this.#target = isSettled ? undefined : this.#start;
     this.#stoodAt = undefined;
   }
 
-  /**
-   * Keeps the list at its place while its first rows load, since a row's skeleton has another
-   * height. It stops when the collector acts or anything else scrolls the window. Call it in a
-   * layout effect after each render that shows rows.
-   */
   hold(goToPlace: () => void): void {
     if (!this.#target) return;
     // The router can put the window back at the old pixel after the list shows.
@@ -132,10 +118,6 @@ class ListPlace {
   }
 }
 
-/**
- * The place of a list that keeps its rows still itself. It is read before the list replaces its
- * skeleton, which can scroll the window.
- */
 export function useListPlace(): RefObject<ListPlace | null> {
   // The browser's own scroll anchoring would move the rows again, also before the stylesheet
   // applies, and would follow a focused row that an edit moves.
@@ -152,7 +134,6 @@ export function useListPlace(): RefObject<ListPlace | null> {
   return place;
 }
 
-/** Saves the row at the window's top when the page is left. There is none above the list. */
 export function useSavedPlace(
   layout: string,
   rowAtTop: () => Pick<RowPlace, "row" | "untilNext"> | undefined,

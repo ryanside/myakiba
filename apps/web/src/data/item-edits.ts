@@ -4,10 +4,6 @@ import type { CollectionItemChange } from "@/queries/collection";
 import { patchCached } from "./row-edit";
 import { savedInputs, useWaitingInputs } from "./waiting-inputs";
 
-/**
- * Every edit of one Collection Item in the tab. They have no queue, so two of them save side by
- * side. An unsaved one lives only here: the cache holds what the server confirmed.
- */
 export const ITEM_EDITS = "item-edits";
 
 export type ItemEdit = { readonly change: CollectionItemChange };
@@ -19,13 +15,11 @@ export function withItemEdits<Item extends Row>(item: Item, edits: readonly Item
   return changes.length === 0 ? item : Object.assign({}, item, ...changes);
 }
 
-/** Puts the edits a Collection Item still waits to save on the one the server confirmed. */
 export function useWaitingItemEdits(): <Item extends Row>(confirmed: Item) => Item {
   const edits = useWaitingInputs<ItemEdit>(ITEM_EDITS);
   return useCallback((confirmed) => withItemEdits(confirmed, edits), [edits]);
 }
 
-/** A cached row, a page of an Order's items, or the Collection Items of an Item's page. */
 type Copy = Row | { readonly items: readonly Row[] } | { readonly collection: readonly Row[] };
 
 const holdsItems = ({ queryKey: [root, second, third] }: Query) =>
@@ -33,7 +27,6 @@ const holdsItems = ({ queryKey: [root, second, third] }: Query) =>
   (root === "orderItems" && (third === "row" || third === "page")) ||
   (root === "item" && third === "itemRelatedCollection");
 
-/** Puts a saved edit on every cached copy of its item, so it still shows if the refetch fails. */
 export function confirmItemEdit(queryClient: QueryClient, edit: ItemEdit): void {
   const edits = savedInputs(queryClient, ITEM_EDITS, edit);
   const confirm = <Item extends Row>(item: Item) =>

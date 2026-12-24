@@ -26,7 +26,6 @@ export type OrderItemsView = {
 
 const NO_ITEMS: readonly OrderItem[] = [];
 
-/** The items under an expanded Order of the Orders page, one page at a time. */
 export function OrderItemSubDataGrid({
   views,
   ...props

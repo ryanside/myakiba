@@ -33,10 +33,6 @@ const ROW_IMAGE_CLASS_NAME = "size-16 rounded-md";
 
 const GALLERY_IMAGE_CLASS_NAME = "aspect-square w-full rounded-lg";
 
-/**
- * Fills its box from outside the layout. As a percentage height inside the app's nested flex boxes,
- * each new line of pictures took WebKit 50 ms to lay out.
- */
 export const TILE_PICTURE_CLASS_NAME = "absolute inset-0 size-full object-cover object-top";
 
 const TILE_FOCUS_CLASS_NAME =

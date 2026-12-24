@@ -28,7 +28,6 @@ type OrderedTableProps<F extends WritableFamily, TData> = {
   readonly read: RowRead<F, TData>;
   readonly showRow?: ShowRow<TData>;
   readonly heights: RowHeights;
-  /** How tall a row is before it mounts and is measured. */
   readonly rowHeight: number;
   /** What a row that failed to load says. */
   readonly failure: string;

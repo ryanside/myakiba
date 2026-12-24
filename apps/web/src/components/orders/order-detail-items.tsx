@@ -29,7 +29,6 @@ import {
 } from "./order-item-table";
 import type { OrderItemTableProps } from "./order-item-table";
 
-/** What Back finds again. */
 type ItemsView = { sorting: SortingState; readonly heights: RowHeights };
 const newItemsView = (): ItemsView => ({ sorting: [], heights: new RowHeights() });
 
@@ -40,15 +39,12 @@ function keepSorting(view: ItemsView, sorting: SortingState): void {
 const MAX_SKELETON_ROWS = 12;
 const NO_IDS: readonly string[] = [];
 
-/** The table mounts and loads its rows by id, so it holds none. */
 const NO_ROWS: OrderItem[] = [];
 
-/** Every item of an Order, on the Order's own page. The page's window scrolls them. */
 export function OrderDetailItems({
   order,
   ...props
 }: OrderItemTableProps & {
-  /** Undefined while it loads. */
   readonly order: Order | undefined;
 }): ReactNode {
   const { orderId, selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId } = props;
@@ -121,7 +117,6 @@ export function OrderDetailItems({
               </ScrollArea>
             </DataGridContainer>
             {isLoading ? null : (
-              // Empty, it keeps its line, so clearing the selection at the page's end moves nothing.
               <div className="min-h-5 text-sm text-muted-foreground">
                 <OrderItemsSelected
                   orderId={orderId}

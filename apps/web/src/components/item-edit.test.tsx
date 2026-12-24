@@ -179,14 +179,12 @@ async function open(url: string) {
   return user;
 }
 
-/** Waits for the reads that a click or a new URL started, and for the page to show them. */
 async function everyReadLands() {
   await act(() => Bun.sleep(20));
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   await act(() => Bun.sleep(20));
 }
 
-/** One screen of the tab. Two of them share its cache and its saves. */
 async function openScreen(url: string) {
   const { container, goTo } = await renderAppRoute(url, PAGES, queryClient);
   const inScreen = within(container);
@@ -202,7 +200,6 @@ async function openScreen(url: string) {
       await act(async () => goTo(next));
       await everyReadLands();
     },
-    /** The price its row shows, or the price the Edit Item sheet opens on where a tile shows none. */
     price: async () => {
       const cell = inScreen.queryByRole("button", { name: /, edit Price$/ });
       const shown = (cell ?? container).textContent?.match(/\$1[05]\.00|\$12\.50/u)?.[0];

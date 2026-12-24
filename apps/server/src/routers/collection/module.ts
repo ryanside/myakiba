@@ -51,7 +51,6 @@ const withTimestampStrings = <T extends { readonly createdAt: Date; readonly upd
 const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
-/** A `CollectionItem` as the API sends it. */
 const collectionItemRow = jsonRow(collection.id, {
   id: collection.id,
   orderId: collection.orderId,
@@ -85,7 +84,6 @@ const collectionItemRow = jsonRow(collection.id, {
   updatedAt: utcInstant(collection.updatedAt),
 });
 
-/** Collection Items, joined to what a `CollectionItem` shows of the Item, its release and Order. */
 const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where?: SQL) =>
   tx
     .select(fields)
@@ -96,10 +94,6 @@ const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where?
     .where(where)
     .$dynamic();
 
-/**
- * The same row, looked up by id once the sort has picked it. Carrying every match's data through
- * the sort takes 40% longer for 2,000 items.
- */
 const firstRowsLookedUp = (tx: ReadTx): typeof collectionItemRow => ({
   id: collectionItemRow.id,
   head: sql<(typeof collectionItemRow)["head"]["_"]["type"]>`(
@@ -190,7 +184,6 @@ export const Collection = {
     },
   ),
 
-  /** Any of the viewer's items, so a row whose edit takes it off the Collection page still reads. */
   rows: query(
     { action: "collection.rows", failure: "Failed to get collection table" },
     async (scope, { ids }: { readonly ids: readonly string[] }) => {

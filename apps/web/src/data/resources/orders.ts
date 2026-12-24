@@ -122,7 +122,6 @@ export const orders = {
     gcTime: KEPT_FOR_BACK_MS,
     retry: false,
   }),
-  /** One page of an Order's items, for its expanded row on the Orders page. */
   items: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
       [...itemPagesKey(orderId), query] as const,
@@ -131,7 +130,6 @@ export const orders = {
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,
   }),
-  /** The id of every item of an Order in order, for the Order's own page. */
   itemIds: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemIdsQuery }) =>
       [...itemIdsKey(orderId), query] as const,
@@ -166,10 +164,8 @@ export const orders = {
   }),
 };
 
-/** What an Order Item's row says when it fails to load. */
 export const ORDER_ITEM_ROW_FAILED = "Couldn't load this item.";
 
-/** One item of this Order, by id. Keep the read, because its requests share batches through it. */
 export const orderItemRowRead = (orderId: string) =>
   rootedRead<"orders", string, OrderItem, ApiFailure>("orders", {
     key: (id) => itemRowKey(orderId, id),
@@ -206,7 +202,6 @@ const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
     queryClient.cancelQueries({ queryKey: ORDER_IDS_KEY }),
   ]);
 
-/** Stops the reads that could put back an Order Item a write is about to change. */
 const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) =>
   Promise.all(
     [itemPagesKey(orderId), itemIdsKey(orderId), itemRowKey(orderId, id)].map((queryKey) =>
@@ -214,11 +209,6 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string) 
     ),
   );
 
-/**
- * The price an Order's total counts for an item: the last one read, with the waiting edits made on
- * this Order on it, but not one made on Collection. `until` leaves out that edit and the newer ones.
- * None once it is removed.
- */
 function countedPrice(
   queryClient: QueryClient,
   orderId: string,
@@ -277,10 +267,6 @@ type WaitingInput = {
   readonly paid?: boolean;
 };
 
-/**
- * Puts the edits an Order still waits to save on the Order the server confirmed, oldest first, so
- * a page shows, and an editor opens on, what the collector last chose.
- */
 export function useWaitingEdits(): (confirmed: Order) => Order {
   const inputs = useWaitingInputs<WaitingInput>(ORDER_EDITS);
   return useCallback(
@@ -388,7 +374,6 @@ export const editOrderItemCommand = defineCommand({
   invalidates: collectionWriteFamilies,
   refetchBy: "unawaited",
   persist: ({ change }: ItemEdit & { readonly orderId: string }) => updateCollectionItem(change),
-  // Its row shows the edit while it waits, so only the Order's total is patched here.
   optimistic: async (queryClient, edit) => {
     const { orderId, change } = edit;
     const { id, price } = change;
@@ -451,7 +436,6 @@ export const deleteOrderItemCommand = defineCommand({
     return Result.ok(() => {
       showId();
       for (const undoPage of undoPages) undoPage();
-      // An edit of the item that failed meanwhile counts its old price again.
       undoTotal(adding(countedPrice(queryClient, orderId, itemId) ?? removedPrice, 1));
     });
   },

@@ -47,7 +47,6 @@ export type CollectionStats = {
   totalSpentThisMonth: number;
 };
 
-/** Every Collection Item the filters match, and their summary. */
 export type OrderedCollection = OrderedList<CollectionItem> & {
   readonly totalValue: number;
   readonly paidItemCount: number;

@@ -25,7 +25,6 @@ export function useCollectionFilters() {
 
 const NO_IDS: readonly string[] = [];
 
-/** The id of every Collection Item the filters match, in order, and their summary. */
 export function useCollectionQuery() {
   const { filters } = useCollectionFilters();
   const list = useRead(collectionResource.ids, filters);
@@ -40,9 +39,7 @@ export function useCollectionQuery() {
 
   return {
     ids: data?.ids ?? NO_IDS,
-    /** While a new filter's ids load, `ids` still holds the old filter's. */
     isOfOldFilter: isPlaceholderData,
-    /** The id of every item there is, when the list was just read whole with no filter on. */
     everyItemId,
     totalCount: data?.totalCount ?? 0,
     totalValue,

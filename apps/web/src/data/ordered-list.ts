@@ -26,7 +26,6 @@ export type RowRead<F extends Family, Row> = RootedRead<F, string, Row, ApiFailu
 /** How long a list keeps what it showed, so Back finds it as it was. */
 export const KEPT_FOR_BACK_MS = 30 * 60_000;
 
-/** Runs an id read. The rows that come with it fill the first rows' own reads. */
 export async function loadOrdered<Row, List extends { readonly head: readonly Row[] }, Failure>(
   answer: Promise<Result<List, Failure>>,
   { client, signal }: Pick<QueryFunctionContext, "client" | "signal">,
@@ -34,7 +33,6 @@ export async function loadOrdered<Row, List extends { readonly head: readonly Ro
 ): Promise<Result<Omit<List, "head">, Failure>> {
   const answered = await answer;
   return answered.map(({ head, ...ordered }) => {
-    // A write stops the reads that started before it saved, and their rows are older than it.
     if (!signal.aborted) for (const row of head) client.setQueryData(rowKey(row), row);
     return ordered;
   });
@@ -84,11 +82,9 @@ export function batchedLoad<Row, Failure>({
   };
 }
 
-/** How a row read loads: by id, with the rows asked for in the same task, and kept for Back. */
 export const rowsById = <Row>(
   load: (ids: readonly string[]) => Promise<Result<readonly Row[], ApiFailure>>,
   idOf: (row: Row) => string,
-  /** What an id the server left out answers. */
   gone: string,
 ) => ({
   load: batchedLoad({
@@ -104,10 +100,6 @@ export const rowsById = <Row>(
 /** A list's ids as the last read answered them, those that a write hides included. */
 const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
 
-/**
- * The id of every row there is, when `list` was just read whole with no filter on. An id it lacks
- * is gone, unless another list under `queryKey` was read later.
- */
 export function useEveryId(
   queryKey: QueryKey,
   {

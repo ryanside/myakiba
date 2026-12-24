@@ -36,7 +36,6 @@ type FieldCell<TRow> = <TField extends keyof TRow>(
   render: (row: TRow, edit: CellEdit<TRow[TField]>) => ReactNode,
 ) => (context: CellContext<TRow, unknown>) => ReactNode;
 
-/** A cell that shows its row's value. The row holds its unsaved edits, so the cell keeps no copy. */
 export function editableCell<TRow>(
   withPending: WithPending<TRow>,
   save: SaveField<TRow>,

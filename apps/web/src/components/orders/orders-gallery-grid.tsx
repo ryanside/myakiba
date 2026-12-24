@@ -151,7 +151,6 @@ function OrderGalleryTile({
           className={galleryLayout === "masonry" ? "size-full" : "absolute inset-0"}
           layout={galleryLayout === "masonry" ? "masonry" : "fixed"}
           decorative
-          // A masonry tile mounts just before it is needed, and a late picture moves the tiles below.
           loading={galleryLayout === "masonry" ? "eager" : "lazy"}
         />
       </MediaGalleryLink>

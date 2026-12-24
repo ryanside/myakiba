@@ -93,7 +93,6 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   );
 }
 
-/** An `Order` as the API sends it. */
 const orderRow = jsonRow(order.id, {
   orderId: order.id,
   title: order.title,
@@ -119,7 +118,6 @@ const orderRow = jsonRow(order.id, {
   updatedAt: utcInstant(order.updatedAt),
 });
 
-/** An `OrderItem` as the API sends it. */
 const orderItemRow = jsonRow(collection.id, {
   id: collection.id,
   orderId: collection.orderId,
@@ -172,7 +170,6 @@ async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   return inIdOrder(ids, found);
 }
 
-/** An Order's items, joined to what an `OrderItem` shows of the Item and its selected release. */
 const orderItemRows = (
   { tx, viewer }: { readonly tx: ReadTx; readonly viewer: Viewer },
   orderId: string,

@@ -8,7 +8,6 @@ const isWaiting = ({ state }: Mutation) => state.status === "pending";
 const hasFailed = ({ state }: Mutation) =>
   state.status === "error" || (state.data as Result<unknown, Error> | undefined)?.isErr() === true;
 
-/** The writes of a queue, or of a command's `name`, that did not fail, from the first `starts` picks on. */
 function writesFrom(
   queryClient: QueryClient,
   writes: string,
@@ -24,16 +23,10 @@ function writesFrom(
 const inputsOf = <Input>(writes: readonly Mutation[]): readonly Input[] =>
   writes.map(({ state }) => state.variables as Input);
 
-/**
- * What the writes of a queue, or of a command's `name`, were given, for each that is saving or
- * waits its turn, oldest first. A newer write that saved before an older one stays among them, so
- * the older one does not cover it.
- */
 export function waitingInputs<Input>(queryClient: QueryClient, writes: string): readonly Input[] {
   return inputsOf(writesFrom(queryClient, writes, isWaiting));
 }
 
-/** What a write that just saved was given, and each newer one that saved before it. */
 export function savedInputs<Input>(
   queryClient: QueryClient,
   writes: string,
