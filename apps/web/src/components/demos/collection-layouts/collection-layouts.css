@@ -222,16 +222,15 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
+    justify-self: stretch;
     min-width: 0;
     padding-left: 52px;
   }
 
   & .mk-collection-layouts-item-title {
-    display: flex;
-    align-items: center;
-    height: 20px;
     overflow: hidden;
     font-weight: 500;
+    line-height: 20px;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
