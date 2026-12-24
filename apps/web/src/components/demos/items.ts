@@ -5,6 +5,8 @@ type Category = "Prepainted" | "Plushes" | "Books" | "Action/Dolls";
 
 export interface DemoItem {
   readonly src: string;
+  /** The same picture for places up to 80 px wide, made by scripts/small-items.ts. */
+  readonly small: string;
   readonly title: string;
   readonly category: Category;
   readonly cents: number;
@@ -15,7 +17,13 @@ const item = (
   title: string,
   cents: number,
   category: Category = "Prepainted",
-): DemoItem => ({ src: `/example-item${n}.webp`, title, category, cents });
+): DemoItem => ({
+  src: `/example-item${n}.webp`,
+  small: `/example-item${n}-small.webp`,
+  title,
+  category,
+  cents,
+});
 
 export const SOEJIMA = item(1, "Shigenori Soejima Art Works 2004-2010", 2820, "Books");
 export const MIKU_V3 = item(2, "Hatsune Miku V3 1/4", 28_900);

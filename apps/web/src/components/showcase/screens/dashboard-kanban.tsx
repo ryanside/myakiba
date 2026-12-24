@@ -192,7 +192,7 @@ function OrderCard({ order }: { readonly order: KanbanOrder }) {
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
           <ImageThumbnail
-            images={order.items.map((item) => item.src)}
+            images={order.items.map((item) => item.small)}
             title={order.title}
             fallbackIcon={null}
             className="size-12 shrink-0 rounded-inner [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"

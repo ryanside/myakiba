@@ -16,7 +16,8 @@
     "e2e:build:focus-rings": "vite build --config e2e/focus-rings/vite.config.ts",
     "e2e:build:scroll-fade": "vite build --config e2e/scroll-fade/vite.config.ts",
     "store-tiles": "bun scripts/store-tiles.ts",
-    "shelf-pictures": "bun scripts/shelf-pictures.ts"
+    "shelf-pictures": "bun scripts/shelf-pictures.ts",
+    "small-items": "bun scripts/small-items.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

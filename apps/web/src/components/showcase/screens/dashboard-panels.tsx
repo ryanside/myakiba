@@ -43,7 +43,7 @@ const RELEASES = [
     title: "Saya no Uta - Saya - 1/7 (Wing)",
     category: "Prepainted",
     color: "var(--category-prepainted)",
-    image: "/example-item7.webp",
+    image: "/example-item7-small.webp",
     price: "¥18,700",
   },
   {
@@ -51,7 +51,7 @@ const RELEASES = [
     title: "Vocaloid - Hatsune Miku - 1/7 - Happy 16th Birthday Ver. (Good Smile Company)",
     category: "Prepainted",
     color: "var(--category-prepainted)",
-    image: "/example-item8.webp",
+    image: "/example-item8-small.webp",
     price: "¥29,390",
   },
   {
@@ -59,7 +59,7 @@ const RELEASES = [
     title: "Vocaloid - Hatsune Miku - 1/7 - Shaohua (Myethos)",
     category: "Prepainted",
     color: "var(--category-prepainted)",
-    image: "/example-item4.webp",
+    image: "/example-item4-small.webp",
     price: "¥19,800",
   },
   {
@@ -67,7 +67,7 @@ const RELEASES = [
     title: "Vocaloid - Hatsune Miku - 1/7 - Blue Archive Ver. (Max Factory)",
     category: "Prepainted",
     color: "var(--category-prepainted)",
-    image: "/example-item10.webp",
+    image: "/example-item10-small.webp",
     price: "¥26,000",
   },
 ] as const satisfies readonly Release[];

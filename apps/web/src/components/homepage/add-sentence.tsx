@@ -21,25 +21,29 @@ type Pick = {
 
 const PICKS: readonly Pick[] = [
   {
-    figures: ["/example-item1.webp"],
+    figures: ["/example-item1-small.webp"],
     label: "an artbook",
     destination: "your collection",
     cube: "Collection",
   },
   {
-    figures: ["/example-item2.webp", "/example-item4.webp", "/example-item5.webp"],
+    figures: [
+      "/example-item2-small.webp",
+      "/example-item4-small.webp",
+      "/example-item5-small.webp",
+    ],
     label: "3 figures",
     destination: "one order",
     cube: "Orders",
   },
   {
-    figures: ["/example-item3.webp"],
+    figures: ["/example-item3-small.webp"],
     label: "a plushie",
     destination: "your wishlist",
     cube: "Wishlist",
   },
   {
-    figures: ["/example-item6.webp", "/example-item7.webp"],
+    figures: ["/example-item6-small.webp", "/example-item7-small.webp"],
     label: "2 scales",
     destination: "a List",
     cube: "Lists",
