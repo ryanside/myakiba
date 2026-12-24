@@ -49,6 +49,7 @@ const { default: listsRouter } = await import("./lists/index");
 const { default: collectionRouter } = await import("./collection/index");
 const { default: ordersRouter } = await import("./orders/index");
 const { default: analyticsRouter } = await import("./analytics/index");
+const { default: calendarRouter } = await import("./calendar/index");
 const app = new Elysia({ prefix: "/api" })
   .use(itemRouter)
   .use(mfcItemsRouter)
@@ -58,7 +59,8 @@ const app = new Elysia({ prefix: "/api" })
   .use(listsRouter)
   .use(collectionRouter)
   .use(ordersRouter)
-  .use(analyticsRouter);
+  .use(analyticsRouter)
+  .use(calendarRouter);
 
 const ALICE = "user-alice";
 const BOB = "user-bob";
@@ -844,4 +846,22 @@ test("the item database search shows each user only their own Items", async () =
 
   expect(searched).toEqual({ items: [{ itemId }], totalCount: 1 });
   expect(itemId).not.toBe(held.itemId);
+});
+
+test("the Calendar shows each user only their own Orders' money and Wishlist releases", async () => {
+  const held = await aliceHolds();
+  const [release] = await db
+    .select({ date: item_release.date })
+    .from(item_release)
+    .where(eq(item_release.id, held.releaseId));
+  if (!release) throw new Error("Alice's release was not saved");
+  await db.update(order).set({ releaseDate: release.date }).where(eq(order.id, held.orderId));
+  const [year, month] = release.date.split("-").map(Number);
+  const read = (as: string, part: "money" | "wishlist") =>
+    bodyOf(as, "GET", `/calendar/${part}?month=${month}&year=${year}`);
+
+  expect(await read(ALICE, "money")).toMatchObject({ orderCount: 1 });
+  expect(await read(ALICE, "wishlist")).toMatchObject([{ itemId: held.itemId }]);
+  expect(await read(BOB, "money")).toEqual({ orderCount: 0, orderTotal: 0, unpaidCosts: 0 });
+  expect(await read(BOB, "wishlist")).toEqual([]);
 });

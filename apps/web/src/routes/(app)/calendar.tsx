@@ -4,13 +4,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { calendar, monthOf } from "@/data/resources/calendar";
 import { calendarSearchSchema } from "@myakiba/contracts/calendar/schema";
-import type {
-  CalendarQuery,
-  CalendarSearch,
-  CalendarView,
-} from "@myakiba/contracts/calendar/schema";
+import type { CalendarQuery, CalendarSearch } from "@myakiba/contracts/calendar/schema";
+import { CalendarFilters } from "@/components/calendar/calendar-filters";
 import { CalendarMonthGrid } from "@/components/calendar/calendar-month-grid";
+import { CalendarMonthMoney } from "@/components/calendar/calendar-month-money";
 import { CalendarReleasePanel } from "@/components/calendar/calendar-release-list";
+import { NO_WISHLIST_RELEASES } from "@/components/calendar/calendar-releases";
 import { CalendarToolbar } from "@/components/calendar/calendar-toolbar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
@@ -21,22 +20,34 @@ const CALENDAR_MIN_YEAR = 2000;
 const YEAR_FORWARD_RANGE = 10;
 const NO_DAYS: ReadonlySet<number> = new Set();
 
-function calendarViewOf(search: CalendarSearch, now: Date): CalendarQuery {
+function calendarQueryOf(search: CalendarSearch, now: Date): CalendarQuery {
   const current = monthOf(now);
   return {
     view: search.view ?? "items",
     month: search.month ?? current.month,
     year: search.year ?? current.year,
+    paid: search.paid,
   };
 }
 
 export const Route = createFileRoute("/(app)/calendar")({
   validateSearch: calendarSearchSchema,
-  loaderDeps: ({ search: { view, month, year } }) => ({ view, month, year }),
+  loaderDeps: ({ search: { view, month, year, paid, wishlist } }) => ({
+    view,
+    month,
+    year,
+    paid,
+    wishlist,
+  }),
   loader: ({ context: { queryClient }, cause, deps }) =>
-    preloadPage(cause, () => [
-      preload(queryClient, calendar.view, calendarViewOf(deps, new Date())),
-    ]),
+    preloadPage(cause, () => {
+      const query = calendarQueryOf(deps, new Date());
+      return [
+        preload(queryClient, calendar.view, query),
+        preload(queryClient, calendar.money, query),
+        ...(deps.wishlist ? [preload(queryClient, calendar.wishlist, query)] : []),
+      ];
+    }),
   component: RouteComponent,
   head: () => ({
     meta: [
@@ -52,7 +63,9 @@ function RouteComponent(): ReactNode {
   const { currency, locale } = useUserPreferences();
 
   const now = useMemo(() => new Date(), []);
-  const { view, month, year } = calendarViewOf(search, now);
+  const query = calendarQueryOf(search, now);
+  const { view, month, year, paid } = query;
+  const showsWishlist = search.wishlist === true;
   const searchDays = search.days;
   const days = useMemo<readonly number[]>(() => searchDays ?? [], [searchDays]);
 
@@ -60,40 +73,24 @@ function RouteComponent(): ReactNode {
   const showsDayGrid = !useIsMobile();
 
   const updateSearch = useCallback(
-    (patch: {
-      readonly view?: CalendarView;
-      readonly month?: number;
-      readonly year?: number;
-      readonly days?: readonly number[];
-    }): void => {
-      const nextView = patch.view ?? view;
-      const nextMonth = patch.month ?? month;
-      const nextYear = patch.year ?? year;
-      const monthOrYearChanged =
-        (patch.month != null && patch.month !== month) ||
-        (patch.year != null && patch.year !== year);
-
-      let nextDays: readonly number[];
-      if (monthOrYearChanged) {
-        nextDays = [];
-      } else if (patch.days == null) {
-        nextDays = days;
-      } else {
-        nextDays = patch.days;
-      }
+    (patch: CalendarSearch): void => {
+      const next = { view, month, year, days, paid, wishlist: showsWishlist, ...patch };
+      const nextDays = next.month === month && next.year === year ? next.days : [];
 
       navigate({
         search: {
-          view: nextView === "items" ? undefined : nextView,
-          month: nextMonth,
-          year: nextYear,
+          view: next.view === "items" ? undefined : next.view,
+          month: next.month,
+          year: next.year,
           days: nextDays.length > 0 ? [...nextDays] : undefined,
+          paid: next.paid,
+          wishlist: next.wishlist || undefined,
         },
-        replace: nextView === view,
+        replace: next.view === view,
         resetScroll: false,
       });
     },
-    [navigate, view, month, year, days],
+    [navigate, view, month, year, days, paid, showsWishlist],
   );
 
   const setView = useCallback(
@@ -122,7 +119,11 @@ function RouteComponent(): ReactNode {
     [updateSearch, days, selectedDaysSet],
   );
 
-  const { data, isPending, isError, error } = useRead(calendar.view, { view, month, year });
+  const { data, isPending, error: viewError } = useRead(calendar.view, query);
+  const money = useRead(calendar.money, query);
+  const wishlistRead = useRead(calendar.wishlist, query, { enabled: showsWishlist });
+  const wishlist = (showsWishlist && wishlistRead.data) || NO_WISHLIST_RELEASES;
+  const error = viewError ?? money.error ?? (showsWishlist ? wishlistRead.error : null);
 
   const yearOptions = useMemo(() => {
     const currentYear = now.getFullYear();
@@ -152,7 +153,24 @@ function RouteComponent(): ReactNode {
         </div>
       </div>
 
-      {isError && (
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <CalendarMonthMoney
+          money={money.data}
+          isPending={money.isPending}
+          currency={currency}
+          locale={locale}
+        />
+        <div className="sm:ml-auto">
+          <CalendarFilters
+            paid={paid}
+            showsWishlist={showsWishlist}
+            onChangePaid={(nextPaid) => updateSearch({ paid: nextPaid })}
+            onChangeShowsWishlist={(nextShows) => updateSearch({ wishlist: nextShows })}
+          />
+        </div>
+      </div>
+
+      {error !== null && (
         <div className="animate-data-in rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           Failed to load calendar: {shownMessageOf(error)}
         </div>
@@ -163,6 +181,7 @@ function RouteComponent(): ReactNode {
           <div className="flex min-w-0 flex-col gap-3">
             <CalendarMonthGrid
               data={data}
+              wishlist={wishlist}
               isLoading={isPending}
               month={month}
               year={year}
@@ -174,7 +193,9 @@ function RouteComponent(): ReactNode {
         <div className="flex min-w-0 flex-col xl:h-0 xl:min-h-full xl:overflow-hidden">
           <CalendarReleasePanel
             data={data}
-            isPending={isPending}
+            wishlist={wishlist}
+            paid={paid}
+            isPending={isPending || wishlistRead.isLoading}
             view={view}
             selectedDays={showsDayGrid ? selectedDaysSet : NO_DAYS}
             currency={currency}

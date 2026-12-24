@@ -1,23 +1,39 @@
-import type { CalendarQuery } from "@myakiba/contracts/calendar/schema";
-import { getCalendar } from "@/queries/calendar";
+import type {
+  CalendarMoneyQuery,
+  CalendarMonth,
+  CalendarQuery,
+} from "@myakiba/contracts/calendar/schema";
+import { getCalendar, getCalendarMoney, getWishlistReleases } from "@/queries/calendar";
 import { getReleaseCalendar } from "@/queries/dashboard";
 import { rootedRead } from "../client";
 
-type Month = { readonly month: number; readonly year: number };
-
-export function monthOf(date: Date): Month {
+export function monthOf(date: Date): CalendarMonth {
   return { month: date.getMonth() + 1, year: date.getFullYear() };
 }
 
 export const calendar = {
   view: rootedRead("calendar", {
-    key: ({ view, month, year }: CalendarQuery) => ["calendar", view, month, year] as const,
-    load: ({ view, month, year }) => getCalendar({ view, month, year }),
+    key: ({ view, month, year, paid }: CalendarQuery) =>
+      ["calendar", view, month, year, paid] as const,
+    load: ({ view, month, year, paid }) => getCalendar({ view, month, year, paid }),
+    staleTime: 1000 * 60 * 5,
+    retry: false,
+  }),
+  money: rootedRead("calendar", {
+    key: ({ month, year, paid }: CalendarMoneyQuery) =>
+      ["calendar", "money", month, year, paid] as const,
+    load: ({ month, year, paid }) => getCalendarMoney({ month, year, paid }),
+    staleTime: 1000 * 60 * 5,
+    retry: false,
+  }),
+  wishlist: rootedRead("wishlist", {
+    key: ({ month, year }: CalendarMonth) => ["wishlistReleases", month, year] as const,
+    load: ({ month, year }) => getWishlistReleases({ month, year }),
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),
   releases: rootedRead("calendar", {
-    key: ({ month, year }: Month) => ["releaseCalendar", month, year] as const,
+    key: ({ month, year }: CalendarMonth) => ["releaseCalendar", month, year] as const,
     load: ({ month, year }) => getReleaseCalendar(month, year),
     staleTime: 1000 * 60 * 5,
     retry: false,

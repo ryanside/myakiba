@@ -82,7 +82,6 @@
     "apps/web/src/components/ui/toast.tsx ToastProvider",
     "apps/web/src/components/ui/toast.tsx ToastTitle",
     "apps/web/src/components/ui/toast.tsx ToastViewport",
-    "apps/web/src/components/ui/toggle.tsx Toggle",
     "packages/contracts/src/calendar/schema.ts CALENDAR_VIEWS",
     "packages/contracts/src/expenses/schema.ts expenseFilterOptionsSchema",
     "packages/contracts/src/expenses/schema.ts expenseShopRowSchema",

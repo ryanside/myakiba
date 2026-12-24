@@ -54,7 +54,7 @@ See your artists, characters, origins, companies, classifications, events, mater
 myakiba also includes these pages:
 
 - **Expenses.** Break down spend and unpaid costs by date, shop, item prices, order fees, and shipping method.
-- **Calendar.** See upcoming releases and orders by month.
+- **Calendar.** See upcoming releases and orders by month, what each month costs and what is still unpaid. Filter by paid or unpaid, and show the releases on your wishlist.
 - **Wishlist.** Keep a ranked set of items you plan to get.
 - **Lists.** Group items, collection items, and orders into your own lists.
 

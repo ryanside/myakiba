@@ -19,14 +19,25 @@ export const calendarSearchSchema = z.object({
   month: z.coerce.number().int().min(1).max(12).optional(),
   year: z.coerce.number().int().min(1900).max(9999).optional(),
   days: dayNumberArraySchema.optional(),
+  paid: z.boolean().optional(),
+  wishlist: z.boolean().optional(),
 });
 
 export type CalendarSearch = z.infer<typeof calendarSearchSchema>;
 
-export const calendarQuerySchema = z.object({
-  view: z.enum(CALENDAR_VIEWS),
+export const calendarMonthSchema = z.object({
   month: z.coerce.number().int().min(1).max(12),
   year: z.coerce.number().int().min(1900).max(9999),
 });
 
+export const calendarMoneyQuerySchema = calendarMonthSchema.extend({
+  paid: z.stringbool().optional(),
+});
+
+export const calendarQuerySchema = calendarMoneyQuerySchema.extend({
+  view: z.enum(CALENDAR_VIEWS),
+});
+
+export type CalendarMonth = z.infer<typeof calendarMonthSchema>;
+export type CalendarMoneyQuery = z.infer<typeof calendarMoneyQuerySchema>;
 export type CalendarQuery = z.infer<typeof calendarQuerySchema>;
