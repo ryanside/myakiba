@@ -5,7 +5,6 @@ import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { RELEASE_DATE_PRECISIONS } from "@myakiba/contracts/shared/constants";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 
-/** How many years past this one every year list reaches. */
 export const YEARS_AHEAD = 10;
 
 const DATE_PATTERN_BY_FORMAT = {
