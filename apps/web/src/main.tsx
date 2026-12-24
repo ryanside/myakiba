@@ -59,6 +59,16 @@ const loadPages = addPagesLate(router, async () => {
   );
 });
 
+/** Safari lays the first render out shorter for a moment, and would move a reader near the page's end up. */
+function keepHeight() {
+  const { style, scrollHeight } = document.body;
+  style.minHeight = `${scrollHeight}px`;
+  const stop = router.subscribe("onRendered", () => {
+    stop();
+    requestAnimationFrame(() => requestAnimationFrame(() => (style.minHeight = "")));
+  });
+}
+
 /** Once the homepage's shelf stands, or 6 s without it, and its demos have had a start on the network. */
 async function afterFirstScreen() {
   await Promise.race([firstDrawn, pause(6000)]);
@@ -81,6 +91,7 @@ if (router.history.location.pathname === "/") {
   const [visit] = performance.getEntriesByType("navigation");
   const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
   if (isNew || window.scrollY > 0) router._scroll.next = false;
+  keepHeight();
   startTransition(() => render());
   await afterFirstScreen();
   // A click asks again, so a failure here loses nothing.
