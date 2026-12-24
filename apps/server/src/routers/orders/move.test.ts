@@ -407,7 +407,7 @@ test("a move of an Order's items waits for an item that is leaving, and gives it
   expect(await itemsOf("order-2")).toEqual(["c", "e"]);
 });
 
-const locksEveryOrder = (start: typeof move | typeof dropOnBoard) => (start === move ? 1 : 0);
+const lockWaitsOf = (start: typeof move | typeof dropOnBoard) => (start === move ? 1 : 0);
 
 test.each([
   ["two moves on Orders", move, move, [4, 1, 3, 2], [4, 3, 2, 1]],
@@ -417,12 +417,33 @@ test.each([
 ] as const)("%s made at once both stay", async (_, startFirst, startSecond, page, board) => {
   const release = await holding("order", "order-2");
   const first = startFirst(["order-4"], "order-1", "before");
-  await waitForLockWaits(locksEveryOrder(startFirst));
+  await waitForLockWaits(lockWaitsOf(startFirst));
   const second = startSecond(["order-3"], "order-1", "after");
-  await waitForLockWaits(locksEveryOrder(startFirst) + locksEveryOrder(startSecond));
+  await waitForLockWaits(lockWaitsOf(startFirst) + lockWaitsOf(startSecond));
   await release();
 
   expect(await Promise.all([first, second])).toMatchObject([{ status: 200 }, { status: 200 }]);
   expect(await listed()).toEqual(page.map((number) => `order-${number}`));
   expect(await onBoard()).toEqual(board.map((number) => `order-${number}`));
+});
+
+test("two cards dropped in one gap at once leave room between them for a third", async () => {
+  const locked = Promise.withResolvers<null>();
+  const release = Promise.withResolvers<null>();
+  const held = db.transaction(async (tx) => {
+    await tx.execute(sql`LOCK TABLE "order" IN SHARE MODE`);
+    locked.resolve(null);
+    await release.promise;
+  });
+  await locked.promise;
+  const drops = ["order-2", "order-3"].map((id) => dropOnBoard([id], "order-4", "before"));
+  await waitForLockWaits(2);
+  release.resolve(null);
+  await held;
+  expect(await Promise.all(drops)).toMatchObject([{ status: 200 }, { status: 200 }]);
+  const [upper = "", lower = ""] = await onBoard();
+
+  await dropOnBoard(["order-1"], lower, "before");
+
+  expect(await onBoard()).toEqual([upper, "order-1", lower, "order-4"]);
 });

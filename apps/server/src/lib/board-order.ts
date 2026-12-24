@@ -5,33 +5,28 @@ import type { Tx } from "@myakiba/db/tx";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 
-const UNDATED = sql`10000000`;
+const UNDATED_DAYS = sql`10000000`;
+const SHIPPED_START = sql`100000000`;
+const OWNED_START = sql`200000000`;
+const DAYS_PER_SECOND_OF_AGE = sql`1e-10`;
+const DAYS_PER_HASH_OF_ID = sql`1e-26`;
 const daysTo = (day: AnyPgColumn) => sql`(${day} - DATE '2000-01-01')`;
 
-/**
- * Where a card stands by its column's own date: a number of days, whose fraction orders the cards
- * of one day by age and then by id, so no two cards share a place and a card fits between any two.
- * Each status counts from its own base, so a card never has the same date place in two columns.
- */
 const datePlace = sql`(
   CASE ${order.status}
-    WHEN 'Ordered' THEN COALESCE(${daysTo(order.releaseDate)}, ${UNDATED})
-    WHEN 'Shipped' THEN 100000000 + COALESCE(-${daysTo(order.shippingDate)}, ${UNDATED})
-    ELSE 200000000 + COALESCE(-${daysTo(order.collectionDate)}, ${UNDATED})
+    WHEN 'Ordered' THEN COALESCE(${daysTo(order.releaseDate)}, ${UNDATED_DAYS})
+    WHEN 'Shipped' THEN ${SHIPPED_START} + COALESCE(-${daysTo(order.shippingDate)}, ${UNDATED_DAYS})
+    ELSE ${OWNED_START} + COALESCE(-${daysTo(order.collectionDate)}, ${UNDATED_DAYS})
   END
-  + EXTRACT(EPOCH FROM ${order.createdAt}) * 1e-10
-  + hashtext(${order.id}) * 1e-26
+  + EXTRACT(EPOCH FROM ${order.createdAt}) * ${DAYS_PER_SECOND_OF_AGE}
+  + hashtext(${order.id}) * ${DAYS_PER_HASH_OF_ID}
 )`;
 
-/** A card dropped by hand keeps its place until its status or its column's date changes. */
-const cardPlace = sql<string>`CASE
-  WHEN ${order.boardPlace} IS NOT NULL AND ${order.boardDatePlace} = ${datePlace} THEN ${order.boardPlace}
-  ELSE ${datePlace}
-END`;
+const isWhereDropped = sql`${order.boardPlace} IS NOT NULL AND ${order.boardDatePlace} = ${datePlace}`;
+const cardPlace = sql<string>`CASE WHEN ${isWhereDropped} THEN ${order.boardPlace} ELSE ${datePlace} END`;
 
 export const boardOrder = sql`${cardPlace}, ${order.id}`;
 
-/** The gap of a column a card is dropped in, or null when the card beside it is not in that column. */
 export async function findBoardGap(
   tx: Tx,
   userId: string,
@@ -55,20 +50,22 @@ export async function findBoardGap(
 
 type BoardGap = NonNullable<Awaited<ReturnType<typeof findBoardGap>>>;
 
-function middleOf({ above, below }: BoardGap) {
-  if (above === undefined) return sql`${below}::numeric - 1`;
-  if (below === undefined) return sql`${above}::numeric + 1`;
-  return sql`(${above}::numeric + ${below}::numeric) * 0.5`;
+/** Differs by card, so two cards dropped in one gap at once never share a place. */
+const shareOfGap = sql`(0.5 + hashtext(${order.id}) * 1e-10)`;
+
+function placeIn({ above, below }: BoardGap) {
+  if (above === undefined) return sql`${below}::numeric - ${shareOfGap}`;
+  if (below === undefined) return sql`${above}::numeric + ${shareOfGap}`;
+  return sql`${above}::numeric + (${below}::numeric - ${above}::numeric) * ${shareOfGap}`;
 }
 
-/** Places a card in a gap. In the gap its own date gives it, it has no place and follows its date. */
 export async function placeOnBoard(tx: Tx, orderId: string, gap: BoardGap): Promise<void> {
-  const dateFits = sql`${datePlace} > ${gap.above ?? "-Infinity"}::numeric AND ${datePlace} < ${gap.below ?? "Infinity"}::numeric`;
+  const isItsDatePlace = sql`${datePlace} > ${gap.above ?? "-Infinity"}::numeric AND ${datePlace} < ${gap.below ?? "Infinity"}::numeric`;
   await tx
     .update(order)
     .set({
-      boardPlace: sql`CASE WHEN ${dateFits} THEN NULL ELSE ${middleOf(gap)} END`,
-      boardDatePlace: sql`CASE WHEN ${dateFits} THEN NULL ELSE ${datePlace} END`,
+      boardPlace: sql`CASE WHEN ${isItsDatePlace} THEN NULL ELSE ${placeIn(gap)} END`,
+      boardDatePlace: sql`CASE WHEN ${isItsDatePlace} THEN NULL ELSE ${datePlace} END`,
     })
     .where(eq(order.id, orderId));
 }
