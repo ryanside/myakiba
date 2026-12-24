@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3001",
-    "build": "vite build",
+    "build": "vite build --manifest && bun scripts/prerender.ts",
     "serve": "vite preview",
     "start": "vite",
     "check-types": "tsc --noEmit",
@@ -15,7 +15,9 @@
     "e2e:build:fill-menu": "vite build --config e2e/fill-menu/vite.config.ts",
     "e2e:build:focus-rings": "vite build --config e2e/focus-rings/vite.config.ts",
     "e2e:build:scroll-fade": "vite build --config e2e/scroll-fade/vite.config.ts",
-    "store-tiles": "bun scripts/store-tiles.ts"
+    "store-tiles": "bun scripts/store-tiles.ts",
+    "shelf-pictures": "bun scripts/shelf-pictures.ts",
+    "small-items": "bun scripts/small-items.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
