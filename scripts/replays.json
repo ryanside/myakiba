@@ -7460,6 +7460,7 @@
         "a column runs by date, and a drop in it moves that card alone",
         "a new Order and an edited date take their own place around a card moved by hand",
         "a card dragged back where its date has it follows its date again",
+        "a status that is put back puts a moved card back where it was dropped",
         "a card fits between any two, though they share a day and the moment they were added",
         "a card keeps a place at the top, at the end and among undated cards",
         "a drop in another column saves the status, its date, its items' status and the place",
@@ -7468,6 +7469,12 @@
         "a drop beside a card of another column is refused, and neither its status nor its place is saved",
         "a drop in its own column beside a card of another is refused, and neither its status nor its place is saved"
       ]
+    },
+    {
+      "fix": "a77b4810ac3d75e80ebfef33ca552986598ce132",
+      "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
+      "test": "apps/server/src/routers/orders/move.test.ts",
+      "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
     }
   ],
   "lint": [
