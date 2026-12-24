@@ -48,7 +48,6 @@ const PAGES = [
 
 const open = (path: (typeof PAGES)[number]["path"]) => renderAppRoute(path, PAGES, queryClient);
 
-/** The view the page's toolbar marks as shown, checked against what the page lists it in. */
 async function shownView() {
   const pressed = await screen.findByRole("button", { name: /view$/, pressed: true });
   const isTable = screen.queryAllByRole("table").length > 0;

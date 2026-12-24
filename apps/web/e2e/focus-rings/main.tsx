@@ -65,7 +65,6 @@ const NO_RELEASE = {
   releaseBarcode: null,
 };
 
-/** "May 30, 2026" is the widest date of the year in the app's font. */
 const WIDEST_DATE = "2026-05-30";
 const DATES = {
   orderDate: WIDEST_DATE,

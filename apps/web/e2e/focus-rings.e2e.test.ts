@@ -171,7 +171,6 @@ test.each([
     });
     expect({ id, ...measured }).toEqual({ id, shown: "May 30, 2026", cut: 0, past: 0 });
   }
-  // Measured from the sheet, which may still be sliding in from the window's edge.
   const overflow = await dialog.evaluate((element) => {
     const sheetBox = element.getBoundingClientRect();
     return {

@@ -72,7 +72,6 @@ export function useViewPreference<M extends string>(preference: ViewPreference<M
   return useLocalStorage(preference.key, useDefaultView(preference), preference.schema);
 }
 
-/** The view a page would open in now, for Settings. Its default follows the window's width. */
 export function useNextView<M extends string>(preference: ViewPreference<M>) {
   const defaultView = useDefaultView(preference);
   const [saved, setView] = useLocalStorage<M | null>(
