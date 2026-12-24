@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { forgetAccountStorage } from "@/lib/account-storage";
 import { fakePick } from "../../../test/fake-extension";
 import {
   draftItemIds,
@@ -10,6 +11,7 @@ import {
   refused,
   reloadAddPage,
   resetServer,
+  seedDraft,
   seedItems,
   server,
   signInElsewhere,
@@ -306,6 +308,21 @@ test("a commit that answers under another account leaves that account's draft al
   await button("Create order with 1");
   expect(draftItemIds()).toEqual([OTHER_ID]);
   expect(field("Shop").value).toBe("Mandarake");
+});
+
+test("a commit that answers after the user left and signed out brings no row back", async () => {
+  const answer = holdAnswer();
+  const user = userEvent.setup();
+  seedDraft([{ itemId: OTHER_ID, overrides: {}, selected: false }]);
+  const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
+  await leaveDuringCommit(user, router);
+  forgetAccountStorage();
+
+  answer();
+  await screen.findByText("Created order");
+  await router.navigate({ to: "/add" });
+
+  await screen.findByText("No items yet");
 });
 
 test("a page the user returns to during a commit that fails can send it again", async () => {
