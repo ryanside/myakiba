@@ -22,7 +22,7 @@ type SectionProps = {
 };
 
 /** A part of the page that needs one demo only: its words stand beside it, on the side they are given.
-    The tile stays under 560px, so its demo keeps the compact layout and grows with it. */
+    The tile stays under 760px, so its demo keeps the compact layout and grows with it. */
 export function SplitSection({
   id,
   title,
@@ -37,8 +37,8 @@ export function SplitSection({
       className={cn(
         "home-section xl:grid xl:items-start xl:gap-10",
         words === "left"
-          ? "xl:grid-cols-[minmax(0,1fr)_min(34.5rem,60%)]"
-          : "xl:grid-cols-[min(34.5rem,60%)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
+          ? "xl:grid-cols-[minmax(0,1fr)_min(40rem,100%-22rem)]"
+          : "xl:grid-cols-[min(40rem,100%-22rem)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
       )}
     >
       <Lead id={`${id}-title`} title={title} line={line} />

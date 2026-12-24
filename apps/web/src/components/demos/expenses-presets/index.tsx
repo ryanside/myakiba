@@ -23,6 +23,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DisclosureIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import type { DemoProps } from "../demo-props";
+import { useHalfStage } from "../use-half-stage";
 import "./expenses-presets.css";
 
 // The Expenses page. The pointer reads a month off the chart, opens the Orders
@@ -83,6 +84,7 @@ const REST = {
   compact: { x: 300, y: 104 },
 } as const satisfies Record<Layout, Point>;
 
+const PHONE = { width: 358, height: 350 };
 const SCROLL = 296;
 const FIRST = 3;
 const SECOND = 11;
@@ -196,18 +198,19 @@ function CostTypes(): ReactNode {
 }
 
 export function ExpensesPresetsDemo({ theme }: DemoProps) {
+  const { half, compact } = useHalfStage(PHONE);
   return (
     <Stage<S>
       width={960}
       height={560}
-      compact={{ below: 560, width: 358, height: 350 }}
+      compact={compact}
       theme={theme}
       play="loop"
       initial={initial}
       poster={poster}
       script={script}
       cursor={{ at: REST }}
-      className="look-myakiba mk-expenses-presets"
+      className={cn("look-myakiba mk-expenses-presets", half && "mk-expenses-presets-half")}
     >
       {(s, rect, layout) => {
         const wide = layout === "wide";

@@ -5,7 +5,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Bar, Collapse, Row, Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { ExpandIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 import type { DemoProps } from "../demo-props";
+import { useHalfStage } from "../use-half-stage";
 import "./analytics-expand.css";
 
 // Analytics, Artists: one artist's row opens in place. The rows below are
@@ -15,7 +17,7 @@ import "./analytics-expand.css";
 //
 // Real strings: the section title, the column headers, the ranked rows (the
 // subject), "Items for", the Characters tab and its character rows. The
-// other relationship tabs and the rows past the fifth are filler.
+// other relationship tabs are filler.
 
 type State = { open: boolean; panel: boolean; items: boolean; related: boolean };
 
@@ -36,11 +38,9 @@ const ARTISTS: readonly Artist[] = [
   { name: "Haru Mizuchi", count: 9, spent: "$1,610.00" },
   { name: "Ion Sakuraba", count: 7, spent: "$1,148.00" },
   { name: "Wren Kotobuki", count: 6, spent: "$972.00" },
-];
-const FILLER_ROWS: readonly (readonly [number, number, number])[] = [
-  [92, 12, 52],
-  [74, 12, 48],
-  [86, 10, 52],
+  { name: "Nagi Himeno", count: 5, spent: "$846.50" },
+  { name: "Aki Tsurumi", count: 4, spent: "$618.00" },
+  { name: "Sena Kurosaki", count: 3, spent: "$455.00" },
 ];
 
 const FIGURES = [
@@ -67,6 +67,8 @@ const CHARACTERS: readonly Character[] = [
   { name: "Suzu Hanabishi", count: 4, previews: ["/example-item5.webp", "/example-item6.webp"] },
   { name: "Mio Tsukishiro", count: 3, previews: ["/example-item3.webp", "/example-item4.webp"] },
 ];
+
+const PHONE = { width: 358, height: 400 };
 
 // Where the pointer rests between loops: empty row surface, near the chevron.
 const REST = { wide: { x: 260, y: 212 }, compact: { x: 220, y: 160 } } as const;
@@ -275,15 +277,6 @@ function Table({ state, layout }: { readonly state: State; readonly layout: Layo
           ) : null}
         </Fragment>
       ))}
-      {FILLER_ROWS.map(([name, count, spent], i) => (
-        <div key={name} className="mk-analytics-expand-row" aria-hidden>
-          <ChevronQuiet />
-          <span className="mk-analytics-expand-rank">{ARTISTS.length + i + 1}</span>
-          <Bar w={name} h={6} tone={2} />
-          <Bar w={count} h={6} tone={2} />
-          {compact ? null : <Bar w={spent} h={6} tone={2} />}
-        </div>
-      ))}
     </div>
   );
 }
@@ -299,18 +292,19 @@ function ChevronQuiet(): ReactNode {
 }
 
 export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
+  const { half, compact } = useHalfStage(PHONE);
   return (
     <Stage<State>
       width={960}
       height={440}
-      compact={{ below: 560, width: 358, height: 400 }}
+      compact={compact}
       initial={initial}
       poster={poster}
       script={script}
       play="loop"
       theme={theme}
       cursor={{ at: REST }}
-      className="look-myakiba mk-analytics-expand"
+      className={cn("look-myakiba mk-analytics-expand", half && "mk-analytics-expand-half")}
     >
       {(state, _rect, layout) => (
         <div className="mk-analytics-expand-mask">
@@ -325,7 +319,7 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
                   <span>All artists</span>
                   <span className="mk-analytics-expand-search">
                     <HugeiconsIcon icon={Search01Icon} size={14} />
-                    <Bar w={92} h={6} tone={2} />
+                    Search
                   </span>
                 </div>
               )}

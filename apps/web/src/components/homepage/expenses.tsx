@@ -9,7 +9,7 @@ export function Expenses() {
       title="What you’ve spent, and what’s still unpaid."
       line="Break down spend by month, shop, category and shipping method."
     >
-      <Booth cube="Expenses" className="max-[613px]:aspect-[358/350] xl:aspect-[358/350]">
+      <Booth cube="Expenses" className="max-[613px]:aspect-[358/350] xl:aspect-[440/350]">
         <DemoStage demo="expenses" />
       </Booth>
     </SplitSection>

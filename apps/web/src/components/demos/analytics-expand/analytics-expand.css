@@ -76,11 +76,11 @@
     padding: 0 10px;
     border: 1px solid var(--ss-line);
     border-radius: 8px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 400;
+    text-transform: none;
     color: var(--ss-icon);
-  }
-
-  & .ss-stage[data-layout="compact"] .mk-analytics-expand-search {
-    width: 120px;
   }
 
   /* One grid template for every row, so the columns line up through the
@@ -408,4 +408,33 @@
   & .mk-analytics-expand-rel {
     padding: 0;
   }
+}
+
+/* Beside its words the tile is wider and lower, so the opened row packs closer
+   and the next artist still shows whole under it. */
+.mk-analytics-expand-half .ss-stage[data-layout="compact"] {
+  & .mk-analytics-expand-window {
+    top: 12px;
+    width: 462px;
+    height: 400px;
+  }
+
+  & .mk-analytics-expand-panel {
+    padding-block: 12px 10px;
+  }
+
+  & .mk-analytics-expand-for {
+    margin-bottom: 8px;
+  }
+
+  & .mk-analytics-expand-panel-body {
+    gap: 8px;
+  }
+}
+
+/* The closed list ends on its sixth artist, not on a slice of the seventh. */
+.mk-analytics-expand-half
+  .ss-stage[data-layout="compact"]
+  .mk-analytics-expand-row:nth-last-child(-n + 2) {
+  display: none;
 }

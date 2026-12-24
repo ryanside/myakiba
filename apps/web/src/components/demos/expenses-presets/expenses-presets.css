@@ -84,6 +84,16 @@
     }
   }
 
+  &.mk-expenses-presets-half .ss-stage[data-layout="compact"] {
+    & .mk-expenses-presets-win {
+      width: 460px;
+    }
+
+    & .mk-expenses-presets-body {
+      width: 416px;
+    }
+  }
+
   & [data-bar] {
     transform-origin: bottom;
     animation: mk-expenses-presets-grow 500ms cubic-bezier(0, 0.7, 0.5, 1) backwards;
