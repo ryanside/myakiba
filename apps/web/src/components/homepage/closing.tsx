@@ -15,9 +15,10 @@ function ClosingShelf() {
   if (narrow && !phone) {
     return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
   }
-  // The page's markup is the same for every width, so its styles alone keep the room each one needs.
+  // The page's markup is the same for every width, so its styles keep the room each one needs. They change in
+  // pixels, as the hooks do, for a reader whose browser has larger letters.
   return (
-    <div className="mx-auto aspect-[3/4.75] max-w-md md:aspect-auto md:h-80 md:max-w-none lg:h-[clamp(20rem,33vw,42rem)]">
+    <div className="mx-auto aspect-[3/4.75] max-w-md min-[768px]:aspect-auto min-[768px]:h-80 min-[768px]:max-w-none min-[1024px]:h-[clamp(20rem,33vw,42rem)]">
       <CubeWall
         key={phone ? "cabinet" : "shelf"}
         plan={phone ? CABINET : SHELF}
