@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { useLater } from "./later";
 
@@ -10,6 +10,7 @@ class Near extends realIntersectionObserver {
     this.#onChange = onChange;
   }
   override observe(target: Element) {
+    if (target.closest(".far")) return;
     queueMicrotask(() =>
       this.#onChange([{ isIntersecting: true, target } as IntersectionObserverEntry], this),
     );
@@ -50,6 +51,30 @@ test("places that come near together are shown one per frame", async () => {
   expect(shown(container)).toEqual(["one", "two", "three"]);
   const added = steps.map((count, i) => count - (steps[i - 1] ?? 0));
   expect(Math.max(...added)).toBe(1);
+});
+
+test("a place far from the reader loads nothing", async () => {
+  const load = mock(tile("far"));
+  const { container } = render(
+    <div className="far">
+      <Tile load={load} />
+    </div>,
+  );
+  for (let i = 0; i < 6; i += 1) await frame();
+  expect(load).not.toHaveBeenCalled();
+  expect(shown(container)).toEqual([]);
+});
+
+test("a tile clipped by its swiping row loads when the row comes near", async () => {
+  const { container } = render(
+    <div className="home-swipe">
+      <div className="far">
+        <Tile load={tile("clipped")} />
+      </div>
+    </div>,
+  );
+  for (let i = 0; i < 6; i += 1) await frame();
+  expect(shown(container)).toEqual(["clipped"]);
 });
 
 test("content that fails to load leaves its place empty and the next ones still come", async () => {

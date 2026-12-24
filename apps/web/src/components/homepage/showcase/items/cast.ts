@@ -54,7 +54,7 @@ async function fetchSheet(): Promise<Picture> {
       colorSpaceConversion: "none",
     },
   );
-  return { source, flip: false };
+  return { source: () => source, flip: false };
 }
 
 async function retryOnce<T>(ask: () => Promise<T>): Promise<T> {

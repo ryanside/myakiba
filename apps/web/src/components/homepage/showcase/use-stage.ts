@@ -5,10 +5,13 @@ import { reportDefect } from "@/lib/as-panic";
 
 export type Stage = {
   still: boolean;
+  readonly onlySways: boolean;
   readonly setDark: (dark: boolean) => void;
   readonly resize: (width: number, height: number, ratio: number) => void;
   readonly point: (x: number, y: number) => void;
   readonly frame: (seconds: number, moment: number) => void;
+  readonly sleep: () => Promise<void>;
+  readonly wake: () => Promise<void>;
   readonly dispose: () => void;
 };
 
@@ -22,12 +25,12 @@ export async function loadModels() {
   return loadCast();
 }
 
-const drawn = Promise.withResolvers<true>();
-
-export const firstDrawn = drawn.promise;
-
 const AHEAD = "1200px";
 const SETTLE_MS = 2500;
+const SLEEP_MS = 1500;
+const SWAY_FPS = 30;
+const EARLY_FRAME_MS = 4;
+const SWAY_MS = 1000 / SWAY_FPS - EARLY_FRAME_MS;
 
 export function useStage<S extends Stage>(
   open: (canvas: HTMLCanvasElement) => Promise<S>,
@@ -56,39 +59,87 @@ export function useStage<S extends Stage>(
     let last = 0;
     let moment = 0;
     let stage: S | undefined;
+    let near = false;
+    let awake = false;
+    let turning = false;
+    let seen = false;
+    let bedtime = 0;
+    let stirred = false;
 
+    const draw = (seconds: number) => {
+      if (!stage) return;
+      latest.current.before(stage);
+      stage.frame(seconds, latest.current.reduce ? 9 : moment);
+      canvas.dataset.drawn = "";
+    };
     const tick = (now: number) => {
+      handle = requestAnimationFrame(tick);
+      if (!stirred && stage?.onlySways === true && now - last < SWAY_MS) return;
+      stirred = false;
       const seconds = Math.min(0.05, (now - last) / 1000);
       last = now;
       moment += seconds;
-      if (stage) {
-        latest.current.before(stage);
-        stage.frame(seconds, latest.current.reduce ? 9 : moment);
-        canvas.dataset.drawn = "";
-        drawn.resolve(true);
-      }
-      handle = requestAnimationFrame(tick);
+      draw(seconds);
     };
     const stop = () => cancelAnimationFrame(handle);
+    const run = () => {
+      stop();
+      if (!seen || !awake) return;
+      last = performance.now();
+      handle = requestAnimationFrame(tick);
+    };
     const fit = () => {
       const { clientWidth, clientHeight } = canvas;
-      if (!stage || clientWidth === 0 || clientHeight === 0) return;
+      if (!stage || !awake || clientWidth === 0 || clientHeight === 0) return;
       stage.resize(clientWidth, clientHeight, 2);
       // A new size empties the canvas, and this frame's turn to draw has passed.
       if (canvas.dataset.drawn !== undefined) stage.frame(0, latest.current.reduce ? 9 : moment);
     };
-    const point = (event: PointerEvent) =>
+    const stir = () => {
+      stirred = true;
+    };
+    const point = (event: PointerEvent) => {
+      stir();
       stage?.point(
         (event.clientX / window.innerWidth) * 2 - 1,
         1 - (event.clientY / window.innerHeight) * 2,
       );
+    };
     const sizes = new ResizeObserver(fit);
     const sight = new IntersectionObserver((entries) => {
-      stop();
-      if (entries.at(-1)?.isIntersecting !== true) return;
-      last = performance.now();
-      handle = requestAnimationFrame(tick);
+      seen = entries.at(-1)?.isIntersecting === true;
+      run();
     });
+    const turn = async () => {
+      if (!stage || turning) return;
+      turning = true;
+      try {
+        while (near !== awake) {
+          if (near) {
+            await stage.wake();
+            if (!live) {
+              // What it made since the page let it go.
+              stage.dispose();
+              return;
+            }
+            awake = true;
+            fit();
+            draw(0);
+          } else {
+            awake = false;
+            stop();
+            delete canvas.dataset.drawn;
+            await stage.sleep();
+            if (!live) return;
+          }
+        }
+        run();
+      } catch (error) {
+        canvas.dataset.failed = "";
+        reportDefect(error);
+      }
+      turning = false;
+    };
 
     const start = async () => {
       try {
@@ -101,9 +152,11 @@ export function useStage<S extends Stage>(
         stageRef.current = opened;
         opened.setDark(latest.current.dark);
         opened.still = latest.current.reduce;
+        awake = true;
         fit();
         sizes.observe(canvas);
         sight.observe(canvas);
+        await turn();
       } catch (error) {
         canvas.dataset.failed = "";
         reportDefect(error);
@@ -113,26 +166,45 @@ export function useStage<S extends Stage>(
     const begin = () => {
       if (started || canvas.clientWidth === 0) return;
       started = true;
-      nearing.disconnect();
       void start();
     };
     const nearing = new IntersectionObserver(
       (entries) => {
-        if (entries.at(-1)?.isIntersecting === true) begin();
+        window.clearTimeout(bedtime);
+        if (entries.at(-1)?.isIntersecting === true) {
+          near = true;
+          begin();
+          void turn();
+        } else {
+          bedtime = window.setTimeout(() => {
+            near = false;
+            void turn();
+          }, SLEEP_MS);
+        }
       },
       { rootMargin: AHEAD },
     );
     nearing.observe(canvas);
-    const settled = window.setTimeout(begin, SETTLE_MS);
+    const fetchAhead = async () => {
+      try {
+        await loadModels();
+      } catch (error) {
+        reportDefect(error);
+      }
+    };
+    const settled = window.setTimeout(fetchAhead, SETTLE_MS);
     window.addEventListener("pointermove", point, { passive: true });
+    window.addEventListener("scroll", stir, { passive: true });
     return () => {
       live = false;
       stop();
       nearing.disconnect();
       window.clearTimeout(settled);
+      window.clearTimeout(bedtime);
       sizes.disconnect();
       sight.disconnect();
       window.removeEventListener("pointermove", point);
+      window.removeEventListener("scroll", stir);
       stageRef.current = null;
       stage?.dispose();
     };

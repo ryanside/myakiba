@@ -82,6 +82,7 @@ export class Scene {
 
   async preload(renderer: Renderer): Promise<void> {
     for (const { mesh, material } of this.draws) {
+      if (renderer.disposed) return;
       renderer.solid(mesh.solid);
       if (material.picture) renderer.picture(material.picture);
       await breathe();

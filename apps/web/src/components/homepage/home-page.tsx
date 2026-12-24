@@ -10,7 +10,6 @@ import { HomeFooter } from "@/components/homepage/footer";
 import { HomeHeader } from "@/components/homepage/header";
 import { Hero } from "@/components/homepage/hero";
 import { HowItWorks } from "@/components/homepage/how-it-works";
-import { useFillAhead } from "@/components/homepage/later";
 import { More } from "@/components/homepage/more";
 import { Orders } from "@/components/homepage/orders";
 import { Releases } from "@/components/homepage/releases";
@@ -18,7 +17,6 @@ import { Turntable } from "@/components/homepage/showcase/turntable";
 import "@/components/homepage/home.css";
 
 export function HomePage() {
-  useFillAhead();
   return (
     <div className="home-page min-h-screen min-w-0 overflow-x-clip bg-background text-foreground">
       <HomeHeader />

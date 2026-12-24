@@ -6,6 +6,7 @@
   "exports": {
     "./server": "./src/server.ts",
     "./web": "./src/web.ts",
+    "./dev": "./src/dev.ts",
     "./shared": "./src/shared.ts",
     "./pictures": "./src/pictures.ts",
     "./redis": "./src/redis.ts",

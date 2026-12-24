@@ -1,5 +1,4 @@
 import { startTransition, useEffect, useRef, useState } from "react";
-import { firstDrawn } from "@/components/homepage/showcase/use-stage";
 import { reportDefect } from "@/lib/as-panic";
 import { pause } from "@/lib/pause";
 
@@ -10,16 +9,6 @@ type Place = {
   readonly draw: () => Promise<void>;
   readonly show: () => Promise<void>;
 };
-
-const waiting = new Set<Place>();
-
-/** The browser's next free moment. Safari does not tell, so there it is a short pause. */
-const freeMoment = () =>
-  "requestIdleCallback" in window
-    ? new Promise<void>((resolve) => {
-        window.requestIdleCallback(() => resolve(), { timeout: 500 });
-      })
-    : pause(50);
 
 const nextFrame = () =>
   new Promise<void>((resolve) => {
@@ -39,33 +28,9 @@ async function inTurn(place: Place) {
 }
 
 async function fill(place: Place) {
-  if (!waiting.delete(place)) return;
   await place.load();
   await place.draw();
   void inTurn(place);
-}
-
-const SETTLE_MS = 6000;
-
-export function useFillAhead() {
-  useEffect(() => {
-    let live = true;
-    const fillAll = async () => {
-      await Promise.race([firstDrawn, pause(SETTLE_MS)]);
-      if (!live) return;
-      for (const place of waiting) void place.load();
-      for (const place of waiting) {
-        await place.load();
-        await freeMoment();
-        if (!live) return;
-        await fill(place);
-      }
-    };
-    void fillAll();
-    return () => {
-      live = false;
-    };
-  }, []);
 }
 
 const onScreen = (element: Element) => {
@@ -121,7 +86,6 @@ function openPlace<Content>({ element, load, startAside, put, holder }: Tile<Con
       await loaded();
     },
     draw: async () => {
-      observer.disconnect();
       const content = await loaded();
       if (content === null || !startAside || onScreen(element)) return;
       await put(content, "aside");
@@ -141,16 +105,15 @@ function openPlace<Content>({ element, load, startAside, put, holder }: Tile<Con
   };
   const observer = new IntersectionObserver(
     (entries) => {
-      if (entries.at(-1)?.isIntersecting === true) void fill(place);
+      if (entries.at(-1)?.isIntersecting !== true) return;
+      observer.disconnect();
+      void fill(place);
     },
     { rootMargin: AHEAD },
   );
-  observer.observe(element);
-  waiting.add(place);
-  return () => {
-    observer.disconnect();
-    waiting.delete(place);
-  };
+  // A row that swipes clips its later tiles, so they come near with the row.
+  observer.observe(element.closest(".home-swipe") ?? element);
+  return () => observer.disconnect();
 }
 
 export function useLater<Content>(load: () => Promise<Content>, startAside: boolean) {

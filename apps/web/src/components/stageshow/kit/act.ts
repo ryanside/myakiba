@@ -21,6 +21,8 @@ const fingerGone = (el: HTMLElement | null | undefined) => {
 /** A patch to scene state, or a function of the current state that returns one. */
 type Patch<S> = Partial<S> | ((s: S) => Partial<S>);
 
+const CURSOR_READ_MS = 80;
+
 const isUpdater = <S>(patch: Patch<S>): patch is (s: S) => Partial<S> =>
   typeof patch === "function";
 
@@ -253,9 +255,14 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   // marked data-cursor="hand" | "ibeam" | ... sets the kind while the cursor
   // is over it, switching the moment it crosses the edge. Stages that mark
   // nothing keep the kind the script sets.
+  let moving = false;
+  let lastRead = 0;
   const auto = (p: Point) => {
     const root = rootRef.current;
     if (!root) return;
+    const now = performance.now();
+    if (moving && now - lastRead < CURSOR_READ_MS) return;
+    lastRead = now;
     const marked = root.querySelectorAll<HTMLElement>("[data-cursor]");
     // A stage that never marks anything keeps the script's kind. One that
     // did falls back to the pointer once its marked elements are gone, so
@@ -381,6 +388,7 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     const nx = -(end.y - from.y) / dist;
     const ny = (end.x - from.x) / dist;
     const onMove = opts?.onMove;
+    moving = true;
     await tween(ms, (t) => {
       const e = easeInOutCubic(t);
       const lift = Math.sin(Math.PI * e) * bow;
@@ -391,6 +399,7 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
             y: from.y + (end.y - from.y) * e + ny * lift,
           };
       placeAt(p);
+      if (t === 1) moving = false;
       auto(p);
       if (onMove) flushSync(() => onMove(p, from, t));
     });

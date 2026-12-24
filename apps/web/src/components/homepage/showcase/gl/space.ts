@@ -86,5 +86,9 @@ export class Triple {
   }
 }
 
-export const ease = (from: number, to: number, seconds: number, rate: number) =>
-  to + (from - to) * Math.exp(-rate * seconds);
+const ARRIVED = 1e-4;
+
+export function ease(from: number, to: number, seconds: number, rate: number): number {
+  const next = to + (from - to) * Math.exp(-rate * seconds);
+  return Math.abs(to - next) < ARRIVED ? to : next;
+}

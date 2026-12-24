@@ -7,12 +7,9 @@ import { startTransition } from "react";
 import type { ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import { noteEntrance } from "@/components/homepage/entrance";
-import { firstDrawn } from "@/components/homepage/showcase/use-stage";
-import { reportDefect } from "@/lib/as-panic";
 import { appStyles } from "@/lib/app-styles";
 import { addPagesLate } from "@/lib/late-pages";
 import { loadFont } from "@/lib/load-font";
-import { pause } from "@/lib/pause";
 import { startScrollFadeFallback } from "@/lib/scroll-fade";
 import { routerOptions } from "./router-options";
 import { Route as rootRoute } from "./routes/__root";
@@ -69,13 +66,13 @@ function keepPlace() {
   const stop = router.subscribe("onRendered", () => {
     stop();
     if (window.scrollY > 0) document.dispatchEvent(new Event("scroll"));
-    requestAnimationFrame(() => requestAnimationFrame(() => (style.minHeight = "")));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        style.minHeight = "";
+        document.documentElement.dataset.takenOver = "";
+      }),
+    );
   });
-}
-
-async function afterFirstScreen() {
-  await Promise.race([firstDrawn, pause(6000)]);
-  await Promise.allSettled([appStyles(), pause(1500)]);
 }
 
 if (router.history.location.pathname === "/") {
@@ -88,8 +85,6 @@ if (router.history.location.pathname === "/") {
   if (isNew || window.scrollY > 0) router._scroll.next = false;
   keepPlace();
   startTransition(() => render());
-  await afterFirstScreen();
-  await loadPages().catch(reportDefect);
 } else {
   await loadPages();
 }
