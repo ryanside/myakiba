@@ -106,7 +106,7 @@ export function PopoverTagsCell({
           collisionPadding={ROOM_FOR_SUGGESTIONS}
           className="max-h-[max(var(--available-height),11rem)] w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
           initialFocus={(openedBy) =>
-            openedBy === "touch" || (popup?.querySelector("input") ?? true)
+            openedBy === "touch" ? popup : (popup?.querySelector("input") ?? true)
           }
         >
           <SuggestionsHost value={popup}>
