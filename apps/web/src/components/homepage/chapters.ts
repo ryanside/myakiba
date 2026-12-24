@@ -1,7 +1,6 @@
 import { CUBES } from "@/components/homepage/showcase/cubes";
 import type { CubeName } from "@/components/homepage/showcase/cubes";
 
-/** One part of the page. Its cube on the wall, its item on the turntable and its colour agree. */
 export type Chapter = {
   readonly id: string;
   readonly name: string;

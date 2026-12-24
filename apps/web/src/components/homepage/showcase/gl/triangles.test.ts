@@ -4,7 +4,6 @@ import { Outline } from "./outline";
 import type { Flat } from "./outline";
 import { triangles } from "./triangles";
 
-/** Twice the ground a ring or a triangle covers, above zero when it runs against the clock. */
 const covered = (ring: readonly Flat[]) =>
   ring.reduce((sum, [x, y], i) => {
     const [nextX, nextY] = ring[(i + 1) % ring.length] ?? [0, 0];
@@ -27,7 +26,6 @@ function cut(outline: Outline) {
   return { pieces, ground: holes.reduce((left, hole) => left - hole, whole) };
 }
 
-/** The shelf's front: a board with a row of openings, some as wide as two. */
 function front() {
   const board = new Outline();
   roundedRect(board, -2, -1.2, 4, 2.4, 0.16);

@@ -8,15 +8,12 @@ const RANGES = ["This year", "Last year", "All time"] as const;
 
 const SCOPES = ["Collection", "Orders", "Shipping"] as const;
 
-/** What the items of the collection cost, month by month. */
 export const COLLECTION_MONTHS = [
   42_654, 51_229, 38_460, 102_431, 42_705, 55_452, 38_414, 76_869, 51_197, 81_115, 55_540, 111_023,
 ] as const;
 
-/** The year's items and fees together, above the tabs. */
 export const SPEND = 931_642;
 
-/** The page's date ranges, on This year. */
 export function RangePresets() {
   return (
     <div className="flex w-fit flex-row items-center gap-0.5 rounded-full bg-muted p-0.5">
@@ -81,7 +78,6 @@ function ticksUpTo(max: number): number[] {
 
 export const monthName = (index: number): string => format(new Date(2000, index), "MMM");
 
-/** One bar for each month of a year. */
 export function MonthlyBars({
   months,
   maxLabels,

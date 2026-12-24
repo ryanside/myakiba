@@ -1,8 +1,6 @@
 import path from "node:path";
 import { chromium } from "playwright";
 
-// The homepage's first screen fills no larger a place than this with a product photo, on a sharp screen too.
-// Run it again when a photo in public/ changes: `bun run small-items` in apps/web.
 const PLACE = { width: 160, height: 206 };
 
 const PUBLIC = path.join(import.meta.dir, "../public");

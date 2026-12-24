@@ -26,10 +26,6 @@ import type { DemoProps } from "../demo-props";
 import { useHalfStage } from "../use-half-stage";
 import "./expenses-presets.css";
 
-// The Expenses page, open on the Orders tab, where Unpaid Costs stands. The
-// pointer reads a month off the chart, scrolls to the shops and cost types,
-// then looks at the Collection tab and comes back.
-
 type S = {
   readonly scope: Exclude<Scope, "Shipping">;
   readonly bar: number | null;
@@ -38,8 +34,6 @@ type S = {
 
 const COLLECTION_SPEND = COLLECTION_MONTHS.reduce((sum, spend) => sum + spend, 0);
 
-// What the orders' items and fees come to: with the items bought outside an
-// order, they add up to the Spend above the tabs.
 const COSTS = [
   { label: "Order Items", cents: 672_829, color: "var(--mk-cost-1)" },
   { label: "Shipping", cents: 121_240, color: "var(--chart-2)" },
@@ -126,7 +120,6 @@ export async function script(a: Act<S>): Promise<void> {
   await a.wait(1200);
 }
 
-/** A narrow window has room for the first total and the last two. */
 function Kpis({ scope, wide }: { readonly scope: S["scope"]; readonly wide: boolean }): ReactNode {
   const totals = KPIS[scope];
   const shown = wide ? totals : totals.filter((_, i) => i === 0 || i > totals.length - 3);

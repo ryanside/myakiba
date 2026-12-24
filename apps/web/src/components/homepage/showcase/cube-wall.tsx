@@ -10,7 +10,6 @@ import { fontReady, loadModels, useStage } from "./use-stage";
 
 const cubeNamed = (name: string) => CUBES.find((cube) => cube.name === name);
 
-/** The cubes, drawn in 3D. Each one leads to its part of the page. */
 export function CubeWall({
   plan,
   focus,
@@ -22,9 +21,7 @@ export function CubeWall({
   readonly plan: Arrangement;
   readonly focus: CubeName | null;
   readonly onFocus: (name: CubeName | null) => void;
-  /** Items to make hop, taken off the list as they do. */
   readonly hops?: { current: CubeName[] };
-  /** What the wall uncovers: it swings aside as this comes up the window, and is out once it fills it. */
   readonly leavesFor?: RefObject<HTMLElement | null>;
   readonly className?: string;
 }) {
@@ -85,7 +82,6 @@ export function CubeWall({
   );
 }
 
-/** On a small screen the cubes stand in one long strip, which slides sideways under a finger. */
 export function CubeStrip({
   plan,
   focus,

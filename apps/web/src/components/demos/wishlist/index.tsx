@@ -17,17 +17,12 @@ import {
 import type { DemoItem } from "../items";
 import "./wishlist.css";
 
-// The Wishlist as a phone shows it, in its grid view: each item's category,
-// title, price and release date. The pointer goes through the page's three
-// release filters.
-
 const FILTERS = ["All", "Upcoming", "Released"] as const;
 type Filter = (typeof FILTERS)[number];
 
 type S = { readonly filter: Filter };
 
 type Item = DemoItem & {
-  /** Months from now to its release */
   readonly months: number;
 };
 

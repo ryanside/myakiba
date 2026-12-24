@@ -1,9 +1,7 @@
-/** How long one piece of work may hold the page up. */
 const PIECE_MS = 6;
 
 let started = 0;
 
-/** Lets the page answer the reader between two pieces of work, once they have taken long enough. */
 export async function breathe(): Promise<void> {
   if (performance.now() - started < PIECE_MS) return;
   await new Promise<void>((resolve) => {

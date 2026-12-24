@@ -20,14 +20,15 @@ const manifest = parseJson(
   await Bun.file(path.join(MANIFEST, "manifest.json")).text(),
 ).unwrap();
 
-// main.tsx awaits the pages, so a chunk of theirs that imports it would wait for itself and stay blank.
 for (const [name, { imports }] of Object.entries(manifest))
-  if (imports.includes("index.html")) throw new Error(`prerender: ${name} imports the entry`);
+  if (imports.includes("index.html"))
+    throw new Error(
+      `prerender: ${name} imports the entry, which waits for its pages, so both would wait forever`,
+    );
 
 export type Files = {
   readonly scripts: ReadonlySet<string>;
   readonly styles: ReadonlySet<string>;
-  /** What these scripts load later, by its name in the manifest. */
   readonly later: ReadonlySet<string>;
 };
 
@@ -48,7 +49,6 @@ export function filesOf(...keys: readonly string[]): Files {
   return { scripts, styles, later };
 }
 
-/** The same with everything they load later too, except what `known` loads: the entry names every route. */
 export function allFilesOf(key: string, known: Files): Files {
   const keys = new Set([key]);
   for (;;) {
@@ -80,7 +80,6 @@ export const textOf = async (files: Iterable<string>) => {
   return texts.join("\n");
 };
 
-/** Adds a file to the build under a name of its content, so a browser can keep it. */
 export async function addAsset(name: string, content: string | ArrayBuffer): Promise<string> {
   const { name: stem, ext } = path.parse(name);
   const file = `assets/${stem}-${Bun.hash(content).toString(36)}${ext}`;

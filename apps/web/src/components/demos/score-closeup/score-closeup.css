@@ -360,7 +360,6 @@
       display: none;
     }
 
-    /* The app's full width, a gutter in from the window's left edge */
     & .mk-score-closeup-popover {
       left: 8px;
     }

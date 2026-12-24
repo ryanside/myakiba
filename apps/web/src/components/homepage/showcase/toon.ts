@@ -7,14 +7,12 @@ import { unit, unmoved } from "./gl/space";
 import { Mesh } from "./gl/mesh";
 import type { Group } from "./gl/group";
 
-/** Where the light stands, seen from inside a cube: over the left shoulder. */
 const LIGHT = unit([-0.62, 0.74, 0.6]);
 
 export function makeCoat(dark: Coat["dark"], height = 1): Coat {
   return { paint: 1, height, inverse: unmoved(), dark };
 }
 
-/** What every shader here starts with. `uFinish` holds a material's own numbers. */
 const SHARED = `
 uniform mat4 uProjection;
 uniform vec3 uEye;
@@ -57,18 +55,15 @@ void main() {
   vView = normalize(mat3(uInverse) * (uEye - world.xyz));
   vUv = uv;
   gl_Position = uProjection * world;
-  // An item wins over the frame it stands in, so it leans out of its cube.
   vec4 nearer = uProjection * vec4(world.xyz + normalize(uEye - world.xyz) * uNear, 1.0);
   gl_Position.z = nearer.z / nearer.w * gl_Position.w;
 }`;
 
-/** Grey plastic keeps a colour's lightness and drops the colour. */
 const PROTOTYPE = `
 vec3 prototype(vec3 c, float dark) {
   float l = dot(c, vec3(0.3, 0.59, 0.11));
   return mix(vec3(0.74 + 0.22 * l), vec3(0.2 + 0.3 * l), dark);
 }
-/** Paint climbs from the cube's floor with a wavy edge. */
 float painted(vec3 at, float paint, float height) {
   float up = at.y / height;
   float edge = paint * 1.16 - 0.08 + 0.022 * sin(at.x * 13.0 + at.z * 7.0) + 0.014 * sin(at.x * 29.0);
@@ -121,20 +116,17 @@ const PLAIN: Shader = { vertex: VERTEX, fragment: FRAGMENT };
 const MAPPED: Shader = { vertex: VERTEX, fragment: `#define MAPPED\n${FRAGMENT}` };
 const CUT: Shader = { vertex: VERTEX, fragment: `#define MAPPED\n#define CUT\n${FRAGMENT}` };
 
+const NO_GLOSS = 2;
+
 export type Finish = {
-  /** Where the highlight starts, from 0 to 1. 2 leaves it out. */
   readonly gloss?: number;
   readonly map?: Picture;
-  /** Leaves out what is clear in the picture. */
   readonly cut?: boolean;
   readonly shade?: string;
   readonly flat?: boolean;
   readonly bothSides?: boolean;
-  /** The colour it has on a dark page. It is part of the cabinet, so it is never a prototype. */
   readonly night?: string;
-  /** Shifts the streaks of light on the glass behind an item. 0 leaves them out. */
   readonly glare?: number;
-  /** Belongs to a part that is already there, so no line runs round it. */
   readonly like?: Mesh | undefined;
 };
 
@@ -144,7 +136,6 @@ type Row = readonly [number, number, number, number];
 
 const rows = (...four: readonly [Row, Row, Row, Row]) => new Float32Array(four.flat());
 
-/** Paints the parts of one item and counts them, so a line is drawn wherever two meet. */
 export class Painter {
   private part = 0;
   readonly coat: Coat;
@@ -172,7 +163,7 @@ export class Painter {
       picture: finish.map,
       bothSides: finish.bothSides === true,
       values: rows(
-        [...color, finish.gloss ?? 2],
+        [...color, finish.gloss ?? NO_GLOSS],
         [...shade, finish.flat === true ? 1 : 0],
         finish.night === undefined ? [0, 0, 0, 0] : [...ink(finish.night), 1],
         [this.item, part, this.near, finish.glare ?? 0],
@@ -224,7 +215,6 @@ void main() {
 
 const SHADOW: Shader = { vertex: SHADOW_VERTEX, fragment: SHADOW_FRAGMENT };
 
-/** Every shader a stage draws with, to have them made before it does. */
 export const SHADERS = [PLAIN, MAPPED, CUT, SHADOW];
 
 export type ShadowBox = {
@@ -234,11 +224,9 @@ export type ShadowBox = {
   readonly front: number;
   readonly floor: Color;
   readonly wall: Color;
-  /** The floor is a round table this wide, with no wall behind it. */
   readonly radius?: number;
 };
 
-/** Throws the item's flat, hard shadow onto its cube's floor and back wall. */
 export function castShadows(item: Group, coat: Coat, box: ShadowBox): void {
   const make = (wall: number): Material => {
     made += 1;

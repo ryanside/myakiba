@@ -1,27 +1,17 @@
 import { startTransition, useEffect, useRef, useState } from "react";
 import { firstDrawn } from "@/components/homepage/showcase/use-stage";
 import { reportDefect } from "@/lib/as-panic";
+import { pause } from "@/lib/pause";
 
-/** Far enough ahead that a reader who scrolls does not meet an empty tile. */
 const AHEAD = "1400px";
 
-/** One place of the page whose content comes after the first screen. */
 type Place = {
-  /** Gets what the content needs, without drawing anything. */
   readonly load: () => Promise<void>;
-  /** Draws the content out of the layout, where the place allows that. */
   readonly draw: () => Promise<void>;
-  /** Puts the content into the page. */
   readonly show: () => Promise<void>;
 };
 
-/** The places that nothing is drawn for yet, from the top of the page down. */
 const waiting = new Set<Place>();
-
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
 
 /** The browser's next free moment. Safari does not tell, so there it is a short pause. */
 const freeMoment = () =>
@@ -38,7 +28,6 @@ const nextFrame = () =>
 
 let turn: Promise<unknown> = Promise.resolve();
 
-/** Shows one place at a time, each in a frame of its own. Several at once hold the page still. */
 async function inTurn(place: Place) {
   const before = turn;
   const { promise, resolve } = Promise.withResolvers<true>();
@@ -49,7 +38,6 @@ async function inTurn(place: Place) {
   resolve(true);
 }
 
-/** Whoever comes to a place first fills it: the reader, or the page in its free moments. */
 async function fill(place: Place) {
   if (!waiting.delete(place)) return;
   await place.load();
@@ -57,10 +45,8 @@ async function fill(place: Place) {
   void inTurn(place);
 }
 
-/** Longer than this the rest of the page does not wait for the first screen's shelf. */
 const SETTLE_MS = 6000;
 
-/** Fills the page one place at a time once the first screen is there, so a scroll finds all of it. */
 export function useFillAhead() {
   useEffect(() => {
     let live = true;
@@ -87,7 +73,6 @@ const onScreen = (element: Element) => {
   return bottom > 0 && top < window.innerHeight;
 };
 
-/** A demo goes through its first layouts in two frames, once the page's fonts are there. */
 const settled = async () => {
   await document.fonts.ready;
   await nextFrame();
@@ -95,7 +80,6 @@ const settled = async () => {
   await nextFrame();
 };
 
-/** Settles once the element has a height. One that never gets any does not hold up the rest. */
 const tall = (element: Element) =>
   Promise.race([
     new Promise<void>((resolve) => {
@@ -109,7 +93,6 @@ const tall = (element: Element) =>
     pause(1000),
   ]);
 
-/** Content that cannot be loaded leaves its place empty. */
 async function loadOrReport<Content>(load: () => Promise<Content>): Promise<Content | null> {
   try {
     return await load();
@@ -119,23 +102,16 @@ async function loadOrReport<Content>(load: () => Promise<Content>): Promise<Cont
   }
 }
 
-/**
- * How a place holds its content. `aside` is out of the layout. `over` is laid out on top of the empty
- * place, which keeps its height until the content has its own.
- */
 type Standing = "aside" | "over" | "in place";
 
 type Tile<Content> = {
   readonly element: Element;
   readonly load: () => Promise<Content>;
   readonly startAside: boolean;
-  /** Changes what the tile holds. Settles once that is in the page, or the tile is gone. */
   readonly put: (content: Content, standing: Standing) => Promise<void>;
-  /** The element around the content, once there is any. */
   readonly holder: () => Element | null;
 };
 
-/** Watches for the reader and waits for the tile's turn, until the returned function is called. */
 function openPlace<Content>({ element, load, startAside, put, holder }: Tile<Content>): () => void {
   let loading: Promise<Content | null> | null = null;
   let settling: ReturnType<typeof settled> | null = null;
@@ -177,11 +153,6 @@ function openPlace<Content>({ element, load, startAside, put, holder }: Tile<Con
   };
 }
 
-/**
- * Loads content once the page is about to reach the element, or its turn comes, and keeps it. With
- * `startAside` it is drawn out of the layout first: a demo goes through several layouts as it starts, and
- * the browser then works out only the last one.
- */
 export function useLater<Content>(load: () => Promise<Content>, startAside: boolean) {
   const placeRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);

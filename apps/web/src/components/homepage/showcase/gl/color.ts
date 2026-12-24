@@ -1,5 +1,3 @@
-/** Red, green and blue from 0 to 1. Colours go to the screen as they are written: nothing here is lit by
-    a real lamp. */
 export type Color = readonly [red: number, green: number, blue: number];
 
 export function ink(hex: string): Color {
@@ -22,7 +20,6 @@ export const mixed = (a: Color, b: Color, share: number): Color => [
   a[2] + (b[2] - a[2]) * share,
 ];
 
-/** The darker step of a colour: deeper and a little richer, never grey. */
 export function shadeOf(color: Color, depth = 0.74): Color {
   const most = Math.max(...color);
   const least = Math.min(...color);
@@ -33,7 +30,6 @@ export function shadeOf(color: Color, depth = 0.74): Color {
   const rich = Math.min(1, richness * 1.04);
   const top = deep <= 0.5 ? deep * (1 + rich) : deep + rich - deep * rich;
   const bottom = 2 * deep - top;
-  /** Each part keeps its place between the least and the most, which is what keeps the hue. */
   const part = (at: number) =>
     range === 0 ? deep : bottom + ((top - bottom) * (at - least)) / range;
   const shade: Color = [part(color[0]), part(color[1]), part(color[2])];

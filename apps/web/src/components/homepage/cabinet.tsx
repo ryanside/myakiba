@@ -8,7 +8,6 @@ const PLACES = CUBES.map((cube) => {
   return { name: cube.name, col, row, wide: cube.wide, tall: cube.tall };
 });
 
-/** The empty shelf, standing exactly where the 3D one will, so the page can show it from its first paint. */
 export function Cabinet() {
   return (
     <div aria-hidden className="home-cabinet">

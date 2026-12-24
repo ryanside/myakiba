@@ -8,14 +8,12 @@ import { WEB } from "./files";
 
 const BUNDLE = path.join(WEB, "node_modules/.prerender");
 
-/** The second button depends on the browser, so the file holds each browser's and the head picks one. */
 const BROWSERS = {
   Chrome: `Windows Chrome/${EXTENSION_MIN_BROWSER_VERSION}`,
   Firefox: `Windows Firefox/${EXTENSION_MIN_BROWSER_VERSION}`,
   other: "other",
 } as const;
 
-/** The extension link or, where there is no extension, the link that stands in its place. */
 const SECOND_BUTTON =
   /<a(?=[^>]*data-slot="button")(?:(?!<\/a>)[\s\S])*?(?:Install extension|How it works)[\s\S]*?<\/a>/gu;
 
@@ -23,7 +21,6 @@ const PRELOAD = /<link rel="preload" as="image" href="([^"]+)"[^>]*>/gu;
 
 export type FirstPage = {
   readonly html: string;
-  /** The pictures the first screen shows, and those that can wait. */
   readonly first: readonly string[];
   readonly later: readonly string[];
 };
@@ -64,7 +61,6 @@ function withEveryButton(pages: Record<keyof typeof BROWSERS, string>): string {
   });
 }
 
-/** The headline takes turns, so the markup has its later pictures too. They wait with the scripts. */
 function withFirstPictures(html: string): FirstPage {
   const words = html.indexOf("home-hero-words");
   const app = html.indexOf("home-hero-app");
@@ -84,7 +80,6 @@ function withFirstPictures(html: string): FirstPage {
   };
 }
 
-/** Icons and charts are drawn to more digits than a screen can show. */
 const withShortPaths = (html: string) =>
   html.replaceAll(/ d="[^"]*"/gu, (drawn) => drawn.replaceAll(/(\.\d\d)\d+/gu, "$1"));
 

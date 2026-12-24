@@ -1,7 +1,3 @@
-/* The Collection table edited in place. Anatomy from collection-columns.tsx,
-   the reui data grid, cell-trigger.ts, suggest-input.tsx and
-   data-grid-column-header.tsx. Cells stand at their column's place, so a
-   resize or a pin moves whole columns. */
 .mk-collection-editing {
   & .ss-stage {
     overflow: hidden;
@@ -66,7 +62,6 @@
     gap: 12px;
   }
 
-  /* The pinned column: over the others, with a line on its open side */
   & .mk-collection-editing-cell[data-pinned] {
     z-index: 1;
     border-right: 1px solid var(--border);
@@ -204,7 +199,6 @@
     }
   }
 
-  /* The cell's own button, 8px past the cell's text on each side, then its field */
   & .mk-collection-editing-trigger {
     display: flex;
     flex: none;

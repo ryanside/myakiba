@@ -81,7 +81,6 @@ function contentSecurityPolicy(html: string): string {
   ].join("; ");
 }
 
-/** `home.html` is index.html with the homepage's markup in it, which the web app's build adds. */
 const serveIndexHtml = async (
   distDir: string,
   file: "index.html" | "home.html" = "index.html",

@@ -155,12 +155,9 @@
       transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1) 0.06s;
   }
 
-  /* The words end a gutter inside the stage; only the chart runs off the right */
   & .ss-stage[data-layout="compact"] .mk-command-menu-page {
     padding: 16px 62px 0 16px;
   }
-
-  /* ---- Dashboard ---- */
 
   & .mk-command-menu-title-row {
     display: flex;
@@ -317,8 +314,6 @@
     object-fit: cover;
     object-position: top;
   }
-
-  /* ---- The order's page: Back, the hero, then its progress and costs ---- */
 
   & .mk-command-menu-back {
     display: flex;

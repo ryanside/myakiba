@@ -14,9 +14,6 @@ import { firstPage } from "./prerender/markup";
 import { FIRST_SCRIPT, inOrder, START } from "./prerender/scripts";
 import { firstStyles, homeStyles, letterFile, shelfLetters } from "./prerender/styles";
 
-// Runs after `vite build --manifest`. It writes dist/home.html, which the server sends for `/`: the built page
-// with the homepage's markup, the styles and letters its first paint needs, and early requests for the rest.
-
 const [page, home] = await Promise.all([
   Bun.file(path.join(DIST, "index.html")).text(),
   firstPage(),
@@ -48,10 +45,8 @@ const script = (file: string) => `<link rel="modulepreload" crossorigin href="/$
 const sheet = (file: string, more = "") =>
   `<link rel="stylesheet" crossorigin${more} href="/${file}">`;
 
-/** What the page needs to answer the reader. */
 const code = [...new Set([...entry.scripts, ...route.scripts])].map(script);
 
-/** The 3D shelf, and the headline's later pictures. */
 const extras = [
   ...[...shelf.scripts]
     .filter((file) => !entry.scripts.has(file) && !route.scripts.has(file))
@@ -68,14 +63,13 @@ const once = (text: string, from: string | RegExp, to: string): string => {
   return text.replace(from, () => to);
 };
 
-/** What index.html asks for at once, and home.html in its own order. */
 const REQUESTS =
   /\s*<(?:script type="module"|link rel="(?:modulepreload|stylesheet|preload)")[^>]*>(?:<\/script>)?/gu;
 const entryTag = page.match(REQUESTS)?.find((tag) => tag.includes("<script"));
 if (entryTag === undefined) throw new Error("prerender: index.html has no script");
 
 // A browser does not fetch a disabled stylesheet, and a script that needs it finds it here and adds no second
-// one. It stands before those of the page's parts, which add themselves to the head and have the last word.
+// one.
 const appSheets = [...entry.styles].map((file) => sheet(file, " disabled")).join("");
 
 let html = once(page, /<html lang="en">/u, '<html lang="en" data-first-view>');

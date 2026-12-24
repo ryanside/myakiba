@@ -406,7 +406,6 @@
     color: var(--ss-text);
   }
 
-  /* A phone: the toolbar under the title and the list alone. */
   & .mk-release-calendar-window[data-view="phone"] {
     width: 380px;
     height: 480px;

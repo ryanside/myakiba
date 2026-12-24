@@ -206,7 +206,6 @@
     gap: 28px;
   }
 
-  /* The room of three rows from the start, so the panel keeps its height from tab to tab */
   & .ss-stage[data-layout="wide"] .mk-analytics-expand-related {
     min-height: 166px;
   }
@@ -420,8 +419,6 @@
   }
 }
 
-/* Beside its words the tile is wider and lower, so the opened row packs closer
-   and the next artist still shows whole under it. */
 .mk-analytics-expand-half .ss-stage[data-layout="compact"] {
   & .mk-analytics-expand-window {
     top: 12px;
@@ -446,7 +443,6 @@
   }
 }
 
-/* The closed list ends on its sixth artist, not on a slice of the seventh. */
 .mk-analytics-expand-half
   .ss-stage[data-layout="compact"]
   .mk-analytics-expand-row:nth-last-child(-n + 2) {

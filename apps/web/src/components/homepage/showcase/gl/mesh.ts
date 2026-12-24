@@ -7,7 +7,6 @@ import type { Reach, Vector } from "./space";
 export class Mesh extends Group {
   readonly solid: Solid;
   readonly finishes: readonly Material[];
-  /** The finishes of the shadows it throws. */
   readonly shadows: Material[] = [];
 
   constructor(solid: Solid, ...finishes: readonly Material[]) {
@@ -17,8 +16,6 @@ export class Mesh extends Group {
   }
 }
 
-/** How far a group's parts reach, from its lowest corner to its highest. Each part counts as the box
-    it fits in. */
 export function reachOf(group: Group): Reach {
   const corners: Vector[] = [];
   group.place();

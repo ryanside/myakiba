@@ -320,7 +320,6 @@
       mask-image: linear-gradient(to bottom, #000 300px, transparent 356px);
     }
 
-    /* Off the right and off the bottom */
     & .mk-collection-layouts-window {
       top: 16px;
       left: 16px;

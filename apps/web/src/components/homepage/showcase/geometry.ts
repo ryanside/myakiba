@@ -32,7 +32,6 @@ export function starOutline(points: number, outer: number, inner: number, turn =
   return outline;
 }
 
-/** A picture drawn once on a canvas and put on a part. */
 export function drawn(
   width: number,
   height: number,

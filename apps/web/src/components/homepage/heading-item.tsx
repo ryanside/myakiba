@@ -15,7 +15,6 @@ import releasesLight from "@/assets/homepage/item-releases-light.webp";
 
 type Item = { readonly dark: string; readonly light: string; readonly height: number };
 
-/** Each picture is 320 wide. `scripts/shelf-pictures.ts` makes them. */
 const WIDTH = 320;
 const ITEMS: ReadonlyMap<string, Item> = new Map([
   ["how-it-works", { dark: howItWorksDark, light: howItWorksLight, height: 352 }],
@@ -27,8 +26,7 @@ const ITEMS: ReadonlyMap<string, Item> = new Map([
   ["more", { dark: moreDark, light: moreLight, height: 374 }],
 ]);
 
-/** The chapter's item, standing on its first tile, on windows too narrow for the turntable.
-    A browser skips a lazy picture that is not displayed, so each reader loads one theme's or none. */
+/** A browser skips a lazy picture that is not displayed, so each reader loads one theme's or none. */
 export function HeadingItem({ chapter }: { readonly chapter: string }) {
   const item = ITEMS.get(chapter);
   if (!item) return null;

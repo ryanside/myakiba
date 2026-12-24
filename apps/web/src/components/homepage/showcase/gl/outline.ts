@@ -1,11 +1,9 @@
 export type Flat = readonly [x: number, y: number];
 
-/** A stretch of an outline: where it is at `t`, from 0 to 1, and how many steps it takes. */
 type Stretch = { readonly at: (t: number) => Flat; readonly steps: (fine: number) => number };
 
 const same = (a: Flat, b: Flat) => a[0] === b[0] && a[1] === b[1];
 
-/** A flat outline to cut a part from, drawn as on a canvas. */
 export class Outline {
   readonly holes: Outline[] = [];
   private readonly stretches: Stretch[] = [];
@@ -49,7 +47,6 @@ export class Outline {
     });
   }
 
-  /** Part of a circle, against the clock. A line leads up to it. */
   arc(x: number, y: number, r: number, from: number, to: number): void {
     const at = (t: number): Flat => {
       const a = from + t * (to - from);
@@ -65,7 +62,6 @@ export class Outline {
     if (start && !same(start, this.pen)) this.lineTo(...start);
   }
 
-  /** The corners all the way round, with `fine` steps to a curve. */
   points(fine = 12): Flat[] {
     const points: Flat[] = [];
     for (const { at, steps } of this.stretches) {

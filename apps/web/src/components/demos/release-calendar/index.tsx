@@ -25,12 +25,6 @@ import {
 import type { DemoItem } from "../items";
 import "./release-calendar.css";
 
-// The Calendar page in November 2026. On a desktop the pointer selects one
-// release day in the month grid and the list beside it narrows to that day; a
-// second day joins it, and the same two days clicked off again are the reset.
-// On a phone the page has no grid, so the compact layout shows its list, and the
-// pointer steps to the next month and back.
-
 type Month = 11 | 12;
 type State = { readonly days: readonly number[]; readonly month: Month };
 
@@ -84,7 +78,6 @@ const groupsOf = (releases: readonly Release[]): readonly (readonly [number, Rel
   return [...map.entries()].toSorted(([a], [b]) => a - b);
 };
 
-// Where the pointer waits: an empty day between the two it will press, or beside a phone's toolbar.
 const REST = {
   wide: { x: 398, y: 446 },
   compact: { x: 296, y: 66 },

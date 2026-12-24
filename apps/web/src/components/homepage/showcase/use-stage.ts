@@ -3,7 +3,6 @@ import { useTheme } from "next-themes";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { reportDefect } from "@/lib/as-panic";
 
-/** A picture that is drawn on a canvas, frame by frame. */
 export type Stage = {
   still: boolean;
   readonly setDark: (dark: boolean) => void;
@@ -25,14 +24,11 @@ export async function loadModels() {
 
 const drawn = Promise.withResolvers<true>();
 
-/** Settles once the page has its first picture in 3D. */
 export const firstDrawn = drawn.promise;
 
-/** How far ahead of the reader a stage starts, and how long the first screen has to itself. */
 const AHEAD = "1200px";
 const SETTLE_MS = 2500;
 
-/** Runs a stage while its canvas is on screen, and holds it still when motion is reduced. */
 export function useStage<S extends Stage>(
   open: (canvas: HTMLCanvasElement) => Promise<S>,
   before: (stage: S) => void,

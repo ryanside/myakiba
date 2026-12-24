@@ -7,7 +7,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Whether the sticker turns as the pointer passes. */
 async function turns() {
   const { container } = render(<NameSticker />);
   window.dispatchEvent(new PointerEvent("pointermove", { clientX: 300, clientY: 200 }));

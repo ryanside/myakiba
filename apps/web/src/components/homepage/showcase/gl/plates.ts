@@ -6,7 +6,6 @@ import { triangles } from "./triangles";
 /** `Math.hypot` rounds the last digit another way, and that digit picks between equal cuts. */
 const square = (x: number, y: number) => x * x + y * y;
 
-/** Two points this near, for their distance from the middle, are one. */
 const NEAR = 1e-10;
 
 function merged(points: readonly Flat[]): Flat[] {
@@ -24,7 +23,6 @@ function merged(points: readonly Flat[]): Flat[] {
   return kept;
 }
 
-/** The outline runs with the clock seen from the front, and its holes the other way. */
 function rings(outline: Outline, fine: number): Flat[][] {
   return [outline, ...outline.holes].map((part, i) => {
     const points = part.points(fine);
@@ -39,26 +37,22 @@ function rings(outline: Outline, fine: number): Flat[][] {
   });
 }
 
-/** Which way a corner goes, and how far, when both its edges move out by one. */
 function outwards(at: Flat, before: Flat, after: Flat): Flat {
   const [ax, ay] = [at[0] - before[0], at[1] - before[1]];
   const [bx, by] = [after[0] - at[0], after[1] - at[1]];
   const long = Math.sqrt(square(ax, ay));
   const next = Math.sqrt(square(bx, by));
   const turn = ax * by - ay * bx;
-  // The edges run on in one line.
   if (Math.abs(turn) <= Number.EPSILON) return [-ay / long, ax / long];
   const [fromX, fromY] = [before[0] - ay / long, before[1] + ax / long];
   const [toX, toY] = [after[0] - by / next, after[1] + bx / next];
   const along = ((toX - fromX) * by - (toY - fromY) * bx) / turn;
   const x = fromX + ax * along - at[0];
   const y = fromY + ay * along - at[1];
-  // A sharp corner does not run off.
   const less = Math.max(1, Math.sqrt(square(x, y) / 2));
   return [x / less, y / less];
 }
 
-/** The slant of each face, three numbers for every three corners. */
 function waysOf(spots: Float32Array, faces: ArrayLike<number>): Float64Array {
   const ways = new Float64Array(faces.length);
   const side = (corner: number, axis: number) => spots[(faces[corner] ?? 0) * 3 + axis] ?? 0;
@@ -79,7 +73,6 @@ function waysOf(spots: Float32Array, faces: ArrayLike<number>): Float64Array {
   return ways;
 }
 
-/** Makes every arrow one long. */
 function even<Arrows extends Float32Array | Float64Array>(arrows: Arrows): Arrows {
   for (let i = 0; i < arrows.length; i += 3) {
     const x = arrows[i] ?? 0;
@@ -93,7 +86,6 @@ function even<Arrows extends Float32Array | Float64Array>(arrows: Arrows): Arrow
   return arrows;
 }
 
-/** The same shape shaded round: every corner faces between the faces it belongs to. */
 export function smooth(solid: Solid): Solid {
   const { spots, corners } = solid;
   const ways = waysOf(spots, corners);
@@ -104,7 +96,6 @@ export function smooth(solid: Solid): Solid {
   return { ...solid, slants: even(slants) };
 }
 
-/** The same shape shaded flat: no two faces share a corner. */
 export function faceted(solid: Solid): Solid {
   const { corners } = solid;
   const loose = (from: Float32Array, size: number) => {
@@ -126,10 +117,8 @@ export function faceted(solid: Solid): Solid {
   };
 }
 
-/** Round edges are shaded round, corners stay corners: faces that meet at less than `crease` share a slant. */
 function creased(spots: Float32Array, faces: Uint32Array, crease: number): Solid {
   const ways = even(waysOf(spots, faces));
-  // The faces round each spot, one spot's after the other's.
   const starts = new Uint32Array(spots.length / 3 + 1);
   for (const at of faces) starts[at + 1] = (starts[at + 1] ?? 0) + 1;
   for (let i = 1; i < starts.length; i++) starts[i] = (starts[i] ?? 0) + (starts[i - 1] ?? 0);
@@ -145,7 +134,6 @@ function creased(spots: Float32Array, faces: Uint32Array, crease: number): Solid
   const corners = new Uint32Array(faces.length);
   const slants = new Float32Array(faces.length * 3);
   const own = new Uint32Array(faces.length);
-  /** One more than the last corner made at each spot, and for each corner the one made there before it. */
   const latest = new Uint32Array(starts.length);
   const earlier = new Uint32Array(faces.length);
   let made = 0;
@@ -206,7 +194,6 @@ function creased(spots: Float32Array, faces: Uint32Array, crease: number): Solid
 const FINE = 28;
 const EDGE = 4;
 
-/** A plate cut from an outline, `depth` thick and centred, with its edges rounded inwards by `bevel`. */
 export function plate(outline: Outline, depth: number, bevel = 0.02): Solid {
   const parts = rings(outline, FINE).map(merged);
   const points = parts.flat();
@@ -214,7 +201,6 @@ export function plate(outline: Outline, depth: number, bevel = 0.02): Solid {
     ring.map((at, i) => outwards(at, ring.at(i - 1) ?? at, ring[(i + 1) % ring.length] ?? at)),
   );
   const half = depth / 2;
-  /** How far out the outline is at each height. */
   const curve =
     bevel > 0
       ? Array.from({ length: EDGE + 1 }, (_, i) => {
@@ -286,7 +272,6 @@ export function cutout(outline: Outline): Solid {
   };
 }
 
-/** Lays a picture this wide and tall over the front of a flat part, middle on middle. */
 export function pictured(solid: Solid, wide: number, tall: number): Solid {
   const places = solid.places.map((_, i) => {
     const at = solid.spots[Math.floor(i / 2) * 3 + (i % 2)] ?? 0;

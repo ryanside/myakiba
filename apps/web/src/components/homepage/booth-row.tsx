@@ -19,8 +19,6 @@ function watch(row: HTMLElement, onChange: (inView: ReadonlySet<Element>) => voi
   return () => observer.disconnect();
 }
 
-/** Two or three cubes across. Where they do not fit they sit in one row that swipes: the next cube
-    shows at the edge, only the cubes in full view have their words, and the dots below say how many there are. */
 export function BoothRow({
   items,
 }: {

@@ -9,9 +9,6 @@ import { createSessionSource } from "@/lib/session";
 import type { RouterAppContext } from "./routes/__root";
 import { routeTree } from "./routeTree.gen";
 
-// Every page but the homepage, with what they all need and the homepage does not: the session, the data
-// and the toasts. `main.tsx` loads this file before it shows any of them.
-
 declare module "@tanstack/react-router" {
   interface Register {
     router: Router<typeof routeTree>;

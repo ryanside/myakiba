@@ -80,7 +80,6 @@ interface Related {
   readonly previews: readonly string[];
 }
 
-// Who made those figures: the sculptor of the first three, then two illustrators
 const ARTISTS: readonly Related[] = [
   {
     name: "Hiroshi (Sakurazensen)",
@@ -91,7 +90,6 @@ const ARTISTS: readonly Related[] = [
   { name: "ASK", count: 1, previews: [MIKU_SHAOHUA.src] },
 ];
 
-// The tab a character opens on
 const CLASSIFICATIONS: readonly Related[] = [
   { name: "Nendoroid", count: 2, previews: [MIKU_RACING.src, MIKU_MAGICAL.src] },
 ];
@@ -308,7 +306,6 @@ function Table({
   readonly layout: Layout;
   readonly half: boolean;
 }): ReactNode {
-  // A phone has no room for the last column.
   const spent = half || layout === "wide";
   return (
     <div className="mk-analytics-expand-table">

@@ -7,7 +7,6 @@ import { useNarrow } from "@/components/homepage/showcase/use-narrow";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
-/** The whole shelf once more, in the arrangement the screen has room for. */
 function ClosingShelf() {
   const [focus, setFocus] = useState<CubeName | null>(null);
   const phone = useIsMobile();
@@ -15,8 +14,7 @@ function ClosingShelf() {
   if (narrow && !phone) {
     return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
   }
-  // The page's markup is the same for every width, so its styles keep the room each one needs. They change in
-  // pixels, as the hooks do, for a reader whose browser has larger letters.
+  // In pixels, as the hooks above: a `md:` size moves with the browser's letter size.
   return (
     <div className="mx-auto aspect-[3/4.75] max-w-md min-[768px]:aspect-auto min-[768px]:h-80 min-[768px]:max-w-none min-[1024px]:h-[clamp(20rem,33vw,42rem)]">
       <CubeWall

@@ -1,5 +1,3 @@
-/* The page is black and white. The showcase, its items and the app bring the colour. */
-
 /* The dashboard's greeting ends in ˶˃ ᵕ ˂˶. Alone, these letters save the page the 130 KB file that has them.
    Inter has no ᵕ, so that one comes from the system's font, as it did. */
 @font-face {
@@ -57,8 +55,6 @@
   margin-inline: auto;
 }
 
-/* The words and the app keep the page's left edge. The wall stands in front of the app's right half
-   until the page is scrolled. */
 .home-hero {
   position: relative;
   display: flex;
@@ -80,7 +76,6 @@
   margin-top: 0.25rem;
 }
 
-/* A picture of the shelf before its colours, until the 3D one is drawn over it. scripts/shelf-pictures.ts takes it. */
 .home-shelf {
   background: var(--home-shelf) center / 100% 100% no-repeat;
 }
@@ -94,8 +89,6 @@
   background: none;
 }
 
-/* On a tablet a shelf starts at the page's left edge and runs off the right of the screen.
-   The canvas shows 8.28 by 2.56 cubes, with the shelf's own left side 0.15 of a cube in. */
 .home-strip {
   --tall: 20rem;
 
@@ -123,7 +116,6 @@
     margin-top: clamp(2.25rem, 6vh, 4.5rem);
   }
 
-  /* As wide as the page, or as a short screen can show whole. */
   .home-hero-app > .home-window {
     width: min(100%, max(70%, (100dvh - 2.5rem) * 1.6));
   }
@@ -169,7 +161,6 @@
   }
 }
 
-/* As tall as the item and the index under it, and in the middle of the window. */
 .home-rail {
   --tall: calc((var(--rail) + 0.6 * var(--home-gutter)) * 1.2 + 15.5rem);
 
@@ -190,7 +181,6 @@
   transform: scaleX(var(--read, 0));
 }
 
-/* One cube of the showcase seen from the front left: a back wall, the right wall and the floor. */
 .home-booth {
   --side: clamp(18px, 4.4%, 44px);
   --floor: clamp(26px, 9%, 60px);
@@ -246,18 +236,14 @@
   container-type: inline-size;
 }
 
-/* A demo's window runs to the tile's edge and is cut there, so it does not also fade out. */
 .home-booth [class$="-mask"] {
   mask-image: none !important;
 }
 
-/* The opened artist's pictures are there as the row opens, not after a beat of empty squares. */
 .home-booth .mk-analytics-expand-thumb img {
   opacity: 1 !important;
 }
 
-/* The app's dark blue bars nearly vanish on a black page, so here they are a lighter blue and fade less
-   towards the foot. */
 .dark .home-booth .mk-expenses-presets {
   & [data-bar] {
     --chart-1: var(--color-blue-400);
@@ -268,8 +254,6 @@
   }
 }
 
-/* The last buttons of this story stand at its window's right and foot, so on a phone the window
-   stops at the tile's edge instead of running past it. */
 .home-pick .ss-stage[data-layout="compact"] .mk-pick-to-add-panel {
   width: 334px;
   border-top-right-radius: 0;
@@ -290,13 +274,11 @@
   }
 }
 
-/* The window's lights go quiet, so the content is what carries colour */
 .home-page .ss-window__dot {
   background: var(--border);
   box-shadow: none;
 }
 
-/* A page of the app, cut out like everything else here: a rim and one thin line. */
 .home-window {
   overflow: hidden;
   border: 7px solid var(--home-cabinet);
@@ -305,8 +287,6 @@
   box-shadow: 0 0 0 1.25px var(--home-hair);
 }
 
-/* A phone shows the dashboard as the app does there: no sidebar, two totals across and one column.
-   The box is as wide as a 1440 pixel screen would be, and the page in it is 390 of those pixels. */
 @media (width < 768px) {
   .home-hero-app > .home-window {
     container-type: inline-size;
@@ -338,8 +318,6 @@
   }
 }
 
-/* The name as a die-cut sticker: ink on holographic foil, with the white rim and hairline the
-   shelf's items have. */
 .home-sticker {
   display: grid;
   rotate: -5deg;

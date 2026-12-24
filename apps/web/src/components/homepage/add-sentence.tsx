@@ -6,7 +6,6 @@ import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import "./add-sentence.css";
 
-/** Always two lines, so a short pick does not move the words around it. */
 const SENTENCE =
   "flex flex-col items-start gap-y-[0.18em] text-[2.125rem] leading-[1.2] font-medium tracking-[-0.035em] sm:text-[2.75rem] lg:text-[clamp(2.5rem,4.1vw,4.5rem)]";
 
@@ -109,7 +108,6 @@ function measureFlyers(root: HTMLElement): readonly Flyer[] {
     const dy = y - (rect.top + rect.height / 2);
     return {
       src: image.getAttribute("src") ?? "",
-      // Its own size, without the tilt it stands at.
       left: rect.left + (rect.width - image.offsetWidth) / 2 - host.left,
       top: rect.top + (rect.height - image.offsetHeight) / 2 - host.top,
       width: image.offsetWidth,
@@ -140,7 +138,6 @@ export function AddSentence({
   onAdd,
 }: {
   readonly className?: string;
-  /** Hears where each pick has landed. */
   readonly onAdd?: (cube: CubeName) => void;
 }) {
   const { reduce } = useMotionPreference();
@@ -215,7 +212,6 @@ export function AddSentence({
     };
     void afterFonts();
     const observer = new ResizeObserver(measure);
-    // The text can grow while the sentence stays as wide, so the words themselves are watched.
     for (const part of copiesRef.current?.querySelectorAll("[data-figure], [data-place]") ?? []) {
       observer.observe(part);
     }

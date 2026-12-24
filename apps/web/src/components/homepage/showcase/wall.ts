@@ -12,18 +12,16 @@ import { Scene } from "./gl/scene";
 import type { Coat } from "./gl/scene";
 import { plane } from "./gl/solids";
 import type { Solid } from "./gl/solids";
-import { minus, placed, undo } from "./gl/space";
+import { ease, minus, placed, undo } from "./gl/space";
 import { Group } from "./gl/group";
 import type { Cast } from "./items/cast";
 import { MAKERS } from "./items/makers";
 import { Painter, SHADERS, castShadows, makeCoat } from "./toon";
 
-/** How far apart two cubes stand, and how thick the white frame between them is. */
 const BAR = 0.11;
 const DEPTH = 0.72;
 const STEP = 1 + BAR;
 
-/** How much of the scene a strip's canvas is high. home.css sizes the canvas to match. */
 const STRIP_TALL = 2.56;
 
 type Booth = {
@@ -35,20 +33,14 @@ type Booth = {
   goal: number;
   spin: number;
   lift: number;
-  /** When its item lands in a wall, in seconds after the wall is there. */
   readonly lands: number;
 };
 
-/** How far an item is out of its floor, a little past its size before it settles. */
 function risen(seconds: number): number {
   const left = 1 - Math.min(1, Math.max(0, seconds / 0.5));
   return 1 - left ** 3 * (1 - 2.2 * (1 - left));
 }
 
-const ease = (from: number, to: number, seconds: number, rate: number) =>
-  to + (from - to) * Math.exp(-rate * seconds);
-
-/** The little plate under a cube that says what is in it. */
 function nameTag(frame: Painter, name: string) {
   const tall = 0.088;
   const px = 96;
@@ -84,10 +76,8 @@ export class ShowcaseWall {
   private readonly pointer = { x: 0, y: 0 };
   private readonly lean = { x: 0, y: 0 };
   private readonly home = { x: 0, y: 0 };
-  /** How far out the page's scroll asks the wall to be, and how far it has got. */
   private going = 0;
   private gone = 0;
-  /** It has swung all the way out and the canvas is clear. */
   private empty = false;
   private focus: string | null = null;
   private readonly plan: Arrangement;
@@ -99,10 +89,9 @@ export class ShowcaseWall {
     this.plan = plan;
     this.renderer = new Renderer(canvas, "high-performance");
     this.pass = new StickerPass(this.renderer, this.dark);
-    this.rig.leansLast = true;
+    this.rig.turnOrder = "yxz";
   }
 
-  /** Builds a wall piece by piece, so the page keeps answering, and hands it over once it is whole. */
   static async open(
     canvas: HTMLCanvasElement,
     plan: Arrangement,
@@ -175,7 +164,6 @@ export class ShowcaseWall {
       const inside = new Painter(coat, 1);
       const back = ink(cube.back);
       const half = DEPTH / 2;
-      // Runs a little under the frame, so the frame's own edge is what shows.
       const out = w / 2 + 0.014;
 
       const flat = (hexColor: string, solid: Solid, glare = 0) => {
@@ -258,7 +246,6 @@ export class ShowcaseWall {
     const aspect = width / height;
     const { cols, rows, view } = this.plan;
     const shelf = view === "shelf";
-    // The whole shelf fits a wide window. The wall always runs off the top and the bottom.
     const talls = {
       wall: Math.min(4.1, 4.3 / aspect),
       shelf: Math.max(rows * STEP + 0.62, Math.min(3.2, ((cols + 0.62) * STEP) / aspect)),
@@ -285,7 +272,6 @@ export class ShowcaseWall {
     let found: CubeName | null = null;
     let nearest = Infinity;
     for (const { cube, coat } of this.booths) {
-      // The line of sight, as the cube sees it.
       const from = placed(coat.inverse, [0, 0, z]);
       const way = minus(placed(coat.inverse, [x * wide, y * tall, z - 1]), from);
       const half = (cube.wide * STEP - BAR) / 2;
@@ -310,13 +296,11 @@ export class ShowcaseWall {
     this.focus = name;
   }
 
-  /** Swings the wall out to the right, from 0 to 1. */
   leave(part: number): void {
     this.going = Math.min(1, Math.max(0, part));
     this.renderer.canvas.style.pointerEvents = this.going > 0.4 ? "none" : "";
   }
 
-  /** An item hops when something is added to its part of the app. */
   hop(name: CubeName): void {
     const booth = this.booths.find(({ cube }) => cube.name === name);
     if (booth) booth.lift = 1;
@@ -355,7 +339,6 @@ export class ShowcaseWall {
       booth.coat.paint = booth.paint;
       const on = this.focus === booth.cube.name;
       booth.spin = ease(booth.spin, on ? 1 : 0, seconds, 6);
-      // A strip is looked at from its middle and slid by the page, so its items turn to the reader.
       const facing =
         this.plan.view === "strip" ? Math.atan2(-booth.root.position.x, this.camera.z) : 0;
       booth.item.rotation.y =

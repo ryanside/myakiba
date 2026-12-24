@@ -8,7 +8,7 @@ import { Camera } from "./gl/camera";
 import { Scene } from "./gl/scene";
 import type { Coat } from "./gl/scene";
 import { turned } from "./gl/solids";
-import { minus, undo } from "./gl/space";
+import { ease, minus, undo } from "./gl/space";
 import { Group } from "./gl/group";
 import { reachOf } from "./gl/mesh";
 import type { Cast } from "./items/cast";
@@ -22,18 +22,12 @@ type Piece = {
   readonly turn: Group;
   readonly coat: Coat;
   near: number;
-  /** Seconds it has stood here. */
   age: number;
 };
 
-/** It faces the reader, a little to the right, and sways evenly to both sides from there. */
 const FACING = 0.12;
 const SWAY = 0.2;
 
-const ease = (from: number, to: number, seconds: number, rate: number) =>
-  to + (from - to) * Math.exp(-rate * seconds);
-
-/** The turntable beside the page. It shows one item, painted as far as it is told. */
 export class Pedestal {
   private readonly renderer: Renderer;
   private readonly camera = new Camera(16);
@@ -73,7 +67,6 @@ export class Pedestal {
     this.table.position.y = -0.62;
   }
 
-  /** Opens with an item on it, built bit by bit, so the page keeps answering. */
   static async open(canvas: HTMLCanvasElement, cast: Cast, first: CubeName): Promise<Pedestal> {
     const pedestal = new Pedestal(canvas, cast);
     pedestal.renderer.make([...SHADERS, STICKER]);

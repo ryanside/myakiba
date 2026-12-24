@@ -1,4 +1,3 @@
-/* The page's one entrance, played once as it opens: the words rise, and the shelf is drawn, then filled in. */
 @keyframes home-enter-rise {
   from {
     opacity: 0;
@@ -62,7 +61,6 @@
       animation: home-enter-turn 1000ms var(--settle) backwards;
     }
 
-    /* In the page's own colour, so the dashboard is never seen through a shelf that is only lines. */
     & :is(.home-cabinet-front, .home-cabinet-side)::after {
       content: "";
       position: absolute;

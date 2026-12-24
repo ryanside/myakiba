@@ -97,7 +97,6 @@ const poster: S = {
 const cls = (name: string) => `mk-pick-to-add-${name}`;
 
 const FIGURE = MIKU_SHAOHUA.src;
-// The page's own title, which the app keeps
 const TITLE = "Vocaloid - Hatsune Miku - 1/7 - Shaohua (Myethos)";
 const MFC_ID = "998271";
 const MFC_URL = `myfigurecollection.net/item/${MFC_ID}`;

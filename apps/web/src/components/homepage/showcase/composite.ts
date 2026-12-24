@@ -12,8 +12,6 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
-/** Cuts every item out like a sticker: a white rim all the way round and one thin line outside it.
-    Inside, a line of the darker colour runs wherever two parts meet. */
 const FRAGMENT = `
 uniform sampler2D uColor;
 uniform sampler2D uId;
@@ -93,7 +91,6 @@ export const STICKER: Shader = { vertex: VERTEX, fragment: FRAGMENT };
 
 const PAGE = plane(2, 2);
 
-/** Draws a scene twice at once, its colours and its part numbers, then the sticker lines on top. */
 export class StickerPass {
   private readonly renderer: Renderer;
   private readonly dark: { readonly value: number };
@@ -107,7 +104,6 @@ export class StickerPass {
     this.dark = dark;
   }
 
-  /** The rim and the line are given in the canvas's own pixels. */
   resize(width: number, height: number, rim: number, line: number): void {
     this.width = width;
     this.height = height;

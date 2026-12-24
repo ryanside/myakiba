@@ -6,7 +6,6 @@ import type { Painter } from "../toon";
 import { sculpted } from "./cast";
 import type { Cast } from "./cast";
 
-/** The scale figure: twin tails, a coat dress, a wink and a victory sign. */
 export function makeFigure(paint: Painter, { figure, sheet }: Cast): Group {
   const group = new Group();
   const base = paint.mesh(
@@ -45,7 +44,6 @@ export function makePlush(paint: Painter, { plush, sheet }: Cast): Group {
   return group;
 }
 
-/** The next preorder: a robot kit. It stays unpainted until it ships. */
 export function makeMecha(paint: Painter, { mecha, sheet }: Cast): Group {
   const group = new Group();
   const base = paint.mesh(

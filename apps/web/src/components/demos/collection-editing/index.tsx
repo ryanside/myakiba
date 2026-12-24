@@ -19,10 +19,6 @@ import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } f
 import type { DemoItem } from "../items";
 import "./collection-editing.css";
 
-// The Collection table, edited in place: a price is typed into its cell, a
-// shop is picked from its suggestions, the Item column is dragged narrower so
-// more columns fit, then pinned, so the pictures stay as the table scrolls.
-
 type Cell = "price" | "shop";
 
 type S = {
@@ -31,12 +27,10 @@ type S = {
   readonly shop: string;
   readonly savedPrice: boolean;
   readonly savedShop: boolean;
-  /** How wide the Item column has been dragged */
   readonly itemWidth: number;
   readonly resizing: boolean;
   readonly menu: boolean;
   readonly pinned: boolean;
-  /** How far the table has scrolled sideways */
   readonly scroll: number;
 };
 
@@ -240,12 +234,10 @@ async function script(a: Act<S>): Promise<void> {
   await a.wait(320);
   await a.type("price", "189.99", { interval: 95 });
   await a.wait(320);
-  // Enter saves, and the cell shows it at once
   a.put({ editing: null, savedPrice: true });
   await a.wait(620);
 
   if (a.layout === "compact") {
-    // A phone slides the table along to have the Shop column whole
     a.put({ scroll: COMPACT_SCROLL });
     await a.wait(560);
   }
@@ -297,7 +289,6 @@ async function script(a: Act<S>): Promise<void> {
     await a.wait(200);
     a.put({ scroll: SCROLL });
     await a.wait(2600);
-    // It rests where the prices show
     a.put({ scroll: 0 });
     await a.wait(1200);
     return;
@@ -312,7 +303,6 @@ function Empty(): ReactNode {
   return <span className={cls("empty")}>—</span>;
 }
 
-/** A cell the table edits in place: its value, or its field while it is being typed in. */
 function EditableCell({
   s,
   cell,

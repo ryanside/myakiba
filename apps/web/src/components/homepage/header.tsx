@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Elsewhere,
   GetStarted,
@@ -9,8 +9,6 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import "./header.css";
 
-/** At the top the navigation is part of the page. Reading on it is out of the way, and scrolling back
-    up brings it down as a solid bar. */
 export function HomeHeader() {
   const { at, bar, show } = usePlace();
 
@@ -40,7 +38,6 @@ export function HomeHeader() {
 
 type Place = {
   readonly at: "top" | "away" | "shown";
-  /** Drawn as the bar. A bar that leaves stays one until it is out of sight. */
   readonly bar: boolean;
 };
 
@@ -73,11 +70,7 @@ function usePlace(): Place & { readonly show: () => void } {
     return () => window.removeEventListener("scroll", update);
   }, []);
 
-  /** The keyboard can reach the navigation while it is away. */
-  const show = useCallback(
-    () => setPlace((was) => (was.at === "away" ? { at: "shown", bar: true } : was)),
-    [],
-  );
+  const show = () => setPlace((was) => (was.at === "away" ? { at: "shown", bar: true } : was));
 
   return { ...place, show };
 }

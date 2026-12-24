@@ -15,7 +15,6 @@ const DEEP = 0.36;
 const NAVY = "#232c78";
 const PINK = "#ff4fa3";
 const GOLD = "#ffc629";
-/** The window in the front, from the box's own corner. */
 const WINDOW = { x: 0.035, y: 0.15, w: 0.39, h: 0.45 };
 
 function star(pen: CanvasRenderingContext2D, x: number, y: number, size: number): void {
@@ -77,7 +76,6 @@ function sideArt(): Picture {
   });
 }
 
-/** A scale figure's carton: a window on the front, the figure behind it, its portrait on the sides. */
 export function makeFigureBox(paint: Painter, { figure, sheet }: Cast): Group {
   const box = new Group();
   const wall = 0.012;

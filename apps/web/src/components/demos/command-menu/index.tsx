@@ -219,7 +219,6 @@ const RELEASES = new Map([
 ]);
 const CHART = [44, 62, 38, 70, 52, 86, 58, 48] as const;
 
-// The dashboard's own totals and panels, as the app names them.
 const KPIS = [
   ["Total Items", "237"],
   ["Total Spent", "$22,728.27"],

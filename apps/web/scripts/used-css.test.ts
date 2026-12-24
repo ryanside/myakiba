@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { pageFrom, pageOf, usedCss } from "./used-css";
+import { pageOfCode, pageOfMarkup, usedCss } from "./used-css";
 
 const MARKUP = `<html class="dark"><div class="card md:w-[5.75rem] [&amp;&gt;span:last-child]:truncate" data-open="yes" style="color:var(--ink)"><p>hi</p><span></span></div>`;
-const first = (css: string) => usedCss(css, pageOf(MARKUP), { readers: MARKUP, atRest: true });
+const first = (css: string) =>
+  usedCss(css, pageOfMarkup(MARKUP), { readers: MARKUP, atRest: true });
 
 test.each([
   [".card{color:red}", "a class the markup has"],
@@ -59,5 +60,5 @@ test("drops from a list only the selectors that nothing matches", () => {
 test("a page that code draws can have every class the code spells out, in every state", () => {
   const code = 'const box = ["card", open && "md:flex w-full"]; read("--ink")';
   const css = String.raw`.card:hover{color:red}p.md\:flex{display:flex}.card{--ink:red}`;
-  expect(usedCss(`${css}.missing{color:red}`, pageFrom(code), { readers: code })).toBe(css);
+  expect(usedCss(`${css}.missing{color:red}`, pageOfCode(code), { readers: code })).toBe(css);
 });

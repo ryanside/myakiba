@@ -1,4 +1,3 @@
-/** When the page's entrance began on the document's clock. It is `over` once it has played. */
 let began: number | "over" | undefined;
 
 function parts(root: Element | null): readonly CSSAnimation[] {
@@ -8,7 +7,6 @@ function parts(root: Element | null): readonly CSSAnimation[] {
   );
 }
 
-/** The page arrives with its entrance already playing in the markup that React is about to replace. */
 export async function noteEntrance(): Promise<void> {
   const hero = document.querySelector(".home-hero");
   if (!hero) return;
@@ -22,7 +20,6 @@ export async function noteEntrance(): Promise<void> {
   if (ready.status === "fulfilled" && began === undefined) began = Number(first.startTime);
 }
 
-/** Goes on with the entrance where the markup was, or leaves it out when it has played before. */
 export function joinEntrance(): void {
   for (const part of parts(document.querySelector(".home-hero"))) {
     if (began === "over") part.finish();
@@ -31,7 +28,6 @@ export function joinEntrance(): void {
   began = "over";
 }
 
-/** Settles once the empty shelf stands still, ready for its 3D twin. */
 export async function cabinetStands(): Promise<void> {
   const moving = parts(document.querySelector(".home-cabinet"));
   await Promise.allSettled(moving.map(({ finished }) => finished));

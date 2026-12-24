@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/** Below this the page is one column, and the shelf slides under the words instead of beside them. */
 const NARROW = "(width < 1024px)";
 
 function subscribe(onChange: () => void) {

@@ -1,7 +1,6 @@
 import { Triple, unmoved } from "./space";
 import type { Matrix } from "./space";
 
-/** Writes a direction, or a point for the last column, as it stands inside `parent` into one column. */
 function write(
   into: Matrix,
   column: 0 | 4 | 8 | 12,
@@ -16,18 +15,14 @@ function write(
   into[column + 2] = parent[2] * x + parent[6] * y + parent[10] * z + parent[14] * far;
 }
 
-/** Something that stands in the scene, with whatever moves along with it. */
 export class Group {
   name = "";
   visible = true;
-  /** Whether it and all it stands in are visible. */
   shown = true;
-  /** Leaves its shadow out. */
   noShadow = false;
   readonly position = new Triple(0);
-  /** Turns about z first, then y, then x. `leansLast` turns about y, then x, then z. */
   readonly rotation = new Triple(0);
-  leansLast = false;
+  turnOrder: "zyx" | "yxz" = "zyx";
   readonly scale = new Triple(1);
   readonly children: Group[] = [];
   readonly world = unmoved();
@@ -41,7 +36,6 @@ export class Group {
     for (const child of this.children) child.traverse(visit);
   }
 
-  /** Works out where it and everything in it stand. */
   place(parent: Matrix = unmoved(), shown = true): void {
     this.shown = shown && this.visible;
     const { position, rotation, scale, world } = this;
@@ -52,7 +46,7 @@ export class Group {
     const e = Math.cos(rotation.z);
     const f = Math.sin(rotation.z);
     const { x: wide, y: tall, z: deep } = scale;
-    if (this.leansLast) {
+    if (this.turnOrder === "yxz") {
       write(
         world,
         0,

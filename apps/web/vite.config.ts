@@ -40,10 +40,6 @@ const preloadFont = (fileName: string): Plugin => ({
   },
 });
 
-/**
- * `index.html` serves every page but the homepage, which `home.html` replaces. Those pages load `src/pages.tsx`
- * from a script, so its files are named here for the browser to fetch along with that script.
- */
 const preloadPages = (): Plugin => ({
   name: "preload-pages",
   apply: "build",
@@ -111,10 +107,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
-              // What every page starts with is one file. Split by who else imports it, it would be 28.
               name: "start",
               tags: ["$initial"],
-              // `main.tsx` waits for pages, and their files import this one. In here it would wait for itself.
               test: (id) => !/\/(?:index\.html|src\/main\.tsx)$/u.test(id),
               includeDependenciesRecursively: false,
             },

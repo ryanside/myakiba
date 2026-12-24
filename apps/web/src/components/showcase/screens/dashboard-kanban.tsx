@@ -31,7 +31,6 @@ type KanbanOrder = {
   readonly title: string;
   readonly shop: string;
   readonly items: readonly DemoItem[];
-  /** Shipping and other fees so far, in cents. */
   readonly fees: number;
   readonly paid: boolean;
   readonly dates: OrderDates | null;

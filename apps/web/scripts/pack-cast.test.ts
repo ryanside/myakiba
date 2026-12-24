@@ -5,7 +5,6 @@ import { finished, packed } from "./pack-cast";
 
 const CAST = new URL("../src/components/homepage/showcase/items/cast.bin", import.meta.url);
 
-/** Each part's triangles as text, in an order of their own, since the walk picks its own. */
 const trianglesOf = ({ groups, indices, positions, uvs, normals }: Body) =>
   groups.map(({ name, start, count }) => {
     const corners = Array.from(indices.subarray(start, start + count), (corner) =>
@@ -25,7 +24,6 @@ const trianglesOf = ({ groups, indices, positions, uvs, normals }: Body) =>
     return { name, triangles: triangles.toSorted() };
   });
 
-/** A bent sheet with a hole, and a loose triangle that belongs to another part. */
 const SIDE = 7;
 const sheet: Body = (() => {
   const corners = Array.from({ length: SIDE * SIDE }, (_, i) => [i % SIDE, Math.floor(i / SIDE)]);

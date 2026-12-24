@@ -20,7 +20,6 @@ function put(parent: Group, mesh: Mesh, at: Vector = [0, 0, 0], turn: Vector = [
 
 const slab = (w: number, h: number, d: number, r = 0.02) => roundedBox(w, h, d, 5, r);
 
-/** A decal: a picture with no thickness, laid just over a part. */
 function sheet(
   paint: Painter,
   w: number,
@@ -184,7 +183,6 @@ export function makePig(paint: Painter): Group {
   group.add(turn);
   const body = put(turn, paint.mesh(ball(0.27, 64, 48), PINK, { gloss: 0.975 }), [0, 0.31, 0]);
   body.scale.set(0.96, 0.9, 1.1);
-  // The legs run up into the belly and are one part with it, so no line cuts them off.
   const leg = turned(
     [
       [0, 0],
@@ -264,7 +262,6 @@ export function makePig(paint: Painter): Group {
       [0.5, side * 0.35, side * -0.5],
     );
   }
-  // One and a half turns of tail.
   const curl = Array.from({ length: 22 }, (_, i): Vector => {
     const t = i / 21;
     const a = t * Math.PI * 3.2;
@@ -525,7 +522,6 @@ export function makeBooks(paint: Painter): Group {
   return group;
 }
 
-/** One keycap: wide at the foot, with a smaller face let into the top. */
 function keycap(paint: Painter, hex: string, face: string, label: string, ink: string): Group {
   const cap = new Group();
   const foot = 0.42;
@@ -559,7 +555,6 @@ function keycap(paint: Painter, hex: string, face: string, label: string, ink: s
   return cap;
 }
 
-/** Two keycaps on a small sloped stand, facing whoever looks in. */
 export function makeKeycaps(paint: Painter): Group {
   const group = new Group();
   const lean = 0.8;
@@ -586,7 +581,6 @@ export function makeKeycaps(paint: Painter): Group {
   return group;
 }
 
-/** One side of a jigsaw piece, from one corner to the next, with a knob out or in. */
 function jigsawSide(
   outline: Outline,
   from: readonly [number, number],

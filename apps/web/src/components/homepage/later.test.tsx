@@ -3,7 +3,6 @@ import { act, cleanup, render } from "@testing-library/react";
 import { useLater } from "./later";
 
 const realIntersectionObserver = globalThis.IntersectionObserver;
-/** Every place comes near at once, as on a fast scroll. */
 class Near extends realIntersectionObserver {
   readonly #onChange: IntersectionObserverCallback;
   constructor(onChange: IntersectionObserverCallback) {

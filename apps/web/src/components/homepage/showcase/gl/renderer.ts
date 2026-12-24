@@ -3,7 +3,6 @@ import type { Solid } from "./solids";
 
 export type Picture = {
   readonly source: HTMLCanvasElement | ImageBitmap;
-  /** Its places count from the bottom up. */
   readonly flip: boolean;
 };
 
@@ -14,7 +13,6 @@ type Program = {
   readonly at: (name: string) => WebGLUniformLocation | null;
 };
 
-/** What a scene is drawn on before it goes to the canvas: two pictures at once and their depth. */
 type Target = {
   readonly width: number;
   readonly height: number;
@@ -29,11 +27,9 @@ precision highp int;
 precision highp sampler2D;
 `;
 
-/** A canvas's graphics card, and what has been sent to it so far. */
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
   readonly gl: WebGL2RenderingContext;
-  /** The browser took the card away. It gives it back empty, and the next frame fills it again. */
   lost = false;
   private readonly programs = new Map<Shader, Program>();
   private readonly solids = new Map<Solid, WebGLVertexArrayObject>();
@@ -73,7 +69,6 @@ export class Renderer {
     this.target = undefined;
   }
 
-  /** The card's own version of a shader. The browser makes it beside the page's work where it can. */
   program(shader: Shader): Program {
     const known = this.programs.get(shader);
     if (known) return known;
@@ -105,12 +100,10 @@ export class Renderer {
     return made;
   }
 
-  /** Has shaders made ahead of the first picture. */
   make(shaders: readonly Shader[]): void {
     for (const shader of shaders) this.program(shader);
   }
 
-  /** Waits until every shader asked for so far is made, so the first picture does not. */
   async ready(): Promise<void> {
     const { gl } = this;
     const parallel = gl.getExtension("KHR_parallel_shader_compile");
@@ -184,7 +177,6 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  /** Two pictures the size of the canvas that a scene is drawn on. */
   sheet(width: number, height: number): Target {
     if (this.target?.width === width && this.target.height === height) return this.target;
     this.dropTarget();

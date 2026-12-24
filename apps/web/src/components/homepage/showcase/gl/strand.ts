@@ -8,9 +8,7 @@ type Curve = (t: number) => Vector;
 
 const far = (a: Vector, b: Vector) => Math.hypot(...minus(a, b));
 
-/** A line through every point, with rounder turns where the points lie further apart (a centripetal
-    Catmull-Rom curve). */
-function through(points: readonly Vector[]): Curve {
+function centripetalCatmullRom(points: readonly Vector[]): Curve {
   const beyond = (end?: Vector, inner?: Vector): Vector =>
     end && inner
       ? [2 * end[0] - inner[0], 2 * end[1] - inner[1], 2 * end[2] - inner[2]]
@@ -41,7 +39,6 @@ function through(points: readonly Vector[]): Curve {
   };
 }
 
-/** The same curve at an even pace. */
 function paced(curve: Curve): (u: number) => number {
   const parts = 200;
   const lengths = [0];
@@ -75,13 +72,12 @@ function turnedAbout(axis: Vector, angle: number, v: Vector): Vector {
   ];
 }
 
-/** A soft strand along a line of points: a tail, a handle. `width` says how thick it is at `t`. */
 export function strand(
   points: readonly Vector[],
   width: (t: number) => number,
   { sides = 18, steps = 36 } = {},
 ): Solid {
-  const curve = through(points);
+  const curve = centripetalCatmullRom(points);
   const pace = paced(curve);
   let before: Vector | undefined;
   let up: Vector = [0, 0, 0];
@@ -89,7 +85,6 @@ export function strand(
     const t = pace(i / steps);
     const way = unit(minus(curve(Math.min(1, t + 0.0001)), curve(Math.max(0, t - 0.0001))));
     if (before) {
-      // The ring turns with the strand and never twists round it.
       const axis = cross(before, way);
       if (Math.hypot(...axis) > Number.EPSILON)
         up = turnedAbout(unit(axis), Math.acos(Math.min(1, Math.max(-1, dot(before, way)))), up);

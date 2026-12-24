@@ -20,7 +20,6 @@ afterEach(() => {
   mock.restore();
 });
 
-/** The homepage's router. Its files answer when `arrive` or `fail` is called. */
 async function openHomepage() {
   const root = createRootRoute({ component: Outlet });
   const home = createRoute({

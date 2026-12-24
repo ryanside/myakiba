@@ -1,11 +1,9 @@
-/** One rented cube of the showcase: what stands in it and the part of the page it opens. */
 export type Cube = {
   readonly name: string;
   readonly href: string;
   readonly wide: number;
   readonly tall: number;
   readonly back: string;
-  /** Stays unpainted: the one still on its way. */
   readonly prototype?: boolean;
   readonly scale: number;
 };
@@ -83,21 +81,15 @@ export const CUBES = [
 
 export type CubeName = (typeof CUBES)[number]["name"];
 
-/** Where the cubes stand and how the camera looks at them. */
 export type Arrangement = {
-  /** A wall stands at an angle and runs off the canvas. A shelf is seen from the front, and a strip
-      is a shelf that fills its canvas from end to end, so the page can slide it. */
   readonly view: "wall" | "shelf" | "strip";
   readonly cols: number;
   readonly rows: number;
   readonly places: Partial<Record<CubeName, readonly [col: number, row: number]>>;
-  /** Cubes whose name tag hangs on the right, because a neighbour's item covers the left. */
   readonly tagsRight?: readonly CubeName[];
-  /** Name tags grow where the cubes are drawn small. */
   readonly tagSize?: number;
 };
 
-/** The hero's wall: it stands at an angle and runs off the top, the bottom and the right. */
 export const WALL: Arrangement = {
   view: "wall",
   cols: 3,
@@ -137,7 +129,6 @@ export const SHELF: Arrangement = {
   },
 };
 
-/** The hero's cubes on a small screen. The figure and what stands by it come first. */
 export const HERO_STRIP: Arrangement = {
   view: "strip",
   cols: 7,
@@ -158,7 +149,6 @@ export const HERO_STRIP: Arrangement = {
   },
 };
 
-/** The hero's cubes on a phone: the four that show what the app keeps, whole on the screen. */
 export const HERO_SHELF: Arrangement = {
   view: "shelf",
   cols: 3,
@@ -173,7 +163,6 @@ export const HERO_SHELF: Arrangement = {
   },
 };
 
-/** The page's last picture on a phone: every cube in one tall cabinet that fits the screen. */
 export const CABINET: Arrangement = {
   view: "shelf",
   cols: 3,
@@ -195,7 +184,6 @@ export const CABINET: Arrangement = {
   },
 };
 
-/** The page's last picture on a tablet. It starts at the preorder still on its way. */
 export const CLOSING_STRIP: Arrangement = {
   view: "strip",
   cols: 7,

@@ -3,10 +3,6 @@ import type { Bits } from "../src/components/homepage/showcase/items/bits";
 import { PLACES, UNIT, body, flatten } from "../src/components/homepage/showcase/items/unpack";
 import type { Body, Guide } from "../src/components/homepage/showcase/items/unpack";
 
-/* Writes items/cast.bin, the homepage shelf's sculpted items. The page's own reader gives back every item of
-   that file, so change one and pack them all again: figure, plush and mecha, in 4095, 2047 and 4095 steps. */
-
-/** Writes each yes or no by narrowing the same range the page's reader narrows. */
 class Writer implements Bits {
   readonly bytes: number[] = [];
   private readonly odds = oddsOf();
@@ -57,9 +53,7 @@ class Writer implements Bits {
 }
 
 export type Sculpt = Body & {
-  /** The number of steps its longest side is told in. */
   readonly steps: number;
-  /** Flat faces only: their slants follow from the corners. */
   readonly plain: boolean;
 };
 
@@ -94,7 +88,6 @@ function guideOf(sculpt: Sculpt): Guide {
     ]),
   ];
 
-  /** Which triangles have each edge, and which of them the walk has been to. */
   const sides = new Map<number, number[]>();
   const been = new Uint8Array(indices.length / 3);
   for (const [i, corner] of indices.entries()) {
@@ -102,7 +95,6 @@ function guideOf(sculpt: Sculpt): Guide {
     const key = corner * count + next;
     sides.set(key, [...(sides.get(key) ?? []), Math.floor(i / 3)]);
   }
-  /** The walk's numbers for the corners it has met, and back. */
   const numbers = new Int32Array(count).fill(-1);
   const met: number[] = [];
   let meant = 0;
@@ -131,7 +123,6 @@ function guideOf(sculpt: Sculpt): Guide {
     const corners = cornersOf(best.triangle);
     opening = [0, 1, 2].map((k) => at(corners, (best.side + k) % 3));
   };
-  /** The walk's number for a corner. A new one gets the next number, which the walk is about to give it. */
   const numberOf = (corner: number) => {
     const number = at(numbers, corner);
     if (number >= 0) return number;
@@ -159,7 +150,6 @@ function guideOf(sculpt: Sculpt): Guide {
   };
 }
 
-/** The end of work that pauses. */
 export function finished<Result>(work: Generator<undefined, Result>): Result {
   let step = work.next();
   while (step.done !== true) step = work.next();

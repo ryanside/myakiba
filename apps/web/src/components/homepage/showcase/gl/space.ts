@@ -1,4 +1,3 @@
-/** A 4 by 4 matrix, column by column. */
 export type Matrix = [
   ...[number, number, number, number],
   ...[number, number, number, number],
@@ -22,14 +21,12 @@ export function unit(a: Vector): Vector {
 
 export const unmoved = (): Matrix => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
-/** Where a point of a thing stands once the thing is put somewhere. */
 export const placed = (m: Matrix, [x, y, z]: Vector): Vector => [
   m[0] * x + m[4] * y + m[8] * z + m[12],
   m[1] * x + m[5] * y + m[9] * z + m[13],
   m[2] * x + m[6] * y + m[10] * z + m[14],
 ];
 
-/** The way back from where a matrix puts things. It takes the ones that only place, turn and scale. */
 export function undo(m: Matrix): Matrix {
   const a = m[5] * m[10] - m[6] * m[9];
   const b = m[6] * m[8] - m[4] * m[10];
@@ -54,7 +51,6 @@ export function undo(m: Matrix): Matrix {
 
 export type Reach = { readonly low: Vector; readonly high: Vector };
 
-/** The box that a row of points, three numbers each, fits in. */
 export function reach(spots: ArrayLike<number>): Reach {
   const low: [number, number, number] = [Infinity, Infinity, Infinity];
   const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -89,3 +85,6 @@ export class Triple {
     this.set(all, all, all);
   }
 }
+
+export const ease = (from: number, to: number, seconds: number, rate: number) =>
+  to + (from - to) * Math.exp(-rate * seconds);

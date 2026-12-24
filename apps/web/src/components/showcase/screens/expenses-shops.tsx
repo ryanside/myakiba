@@ -57,7 +57,6 @@ const COLUMNS: readonly Column[] = [
   { label: "Average Item Cost", size: 120, numeric: true },
 ];
 
-/** The shops of one tab: the page's search, then a row to open for each shop. */
 export function ShopsTable({
   columns,
   rows,

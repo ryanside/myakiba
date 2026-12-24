@@ -7,7 +7,6 @@ import {
 import { prerender } from "react-dom/static.edge";
 import { HomePage } from "@/components/homepage/home-page";
 
-/** The homepage's markup as `browser` gets it, for the file the server sends before any script has run. */
 export async function renderHome(browser: string): Promise<string> {
   Object.defineProperty(navigator, "userAgent", { value: browser, configurable: true });
   const router = createRouter({

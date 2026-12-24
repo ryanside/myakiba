@@ -7,7 +7,6 @@ import { loadModels, useStage } from "./use-stage";
 
 type Reading = { readonly chapter: Chapter; readonly progress: number };
 
-/** The chapter whose heading has come up to the middle of the window, and how much of it has gone by. */
 function reading(): Reading {
   const line = window.innerHeight * 0.42;
   let found: Reading = { chapter: CHAPTERS[0], progress: 0 };
@@ -24,14 +23,12 @@ const open = async (canvas: HTMLCanvasElement) => {
   return Table.open(canvas, cast, reading().chapter.cube);
 };
 
-/** Stays beside the page: the current chapter's item, painted as the chapter starts, and the way around. */
 export function Turntable({ className }: { readonly className?: string }) {
   const [current, setCurrent] = useState<Chapter>(CHAPTERS[0]);
   const listRef = useRef<HTMLOListElement>(null);
 
   const before = useCallback((pedestal: Pedestal) => {
     const { chapter, progress } = reading();
-    // Whole well before the chapter ends, so it stands in colour for most of it.
     pedestal.show(chapter.cube, Math.min(1, 0.3 + progress * 2.2));
     listRef.current?.style.setProperty("--read", String(progress));
   }, []);

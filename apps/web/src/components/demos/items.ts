@@ -1,11 +1,7 @@
-// The items every demo shows, each a real product under its own name, so one
-// picture always carries one name and one price. The names are the makers'.
-
 type Category = "Prepainted" | "Plushes" | "Books" | "Action/Dolls";
 
 export interface DemoItem {
   readonly src: string;
-  /** The same picture for places up to 80 by 103 px, made by scripts/small-items.ts. */
   readonly small: string;
   readonly title: string;
   readonly category: Category;

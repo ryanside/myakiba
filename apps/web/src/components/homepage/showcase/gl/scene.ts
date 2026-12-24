@@ -6,25 +6,18 @@ import { Mesh } from "./mesh";
 import type { Matrix } from "./space";
 import type { Group } from "./group";
 
-/** What every part of one cube shares: how far it is painted, and where the cube stands. */
 export type Coat = {
-  /** 0 is the unpainted prototype, 1 the painted figure. */
   paint: number;
-  /** How tall the cube is. The paint climbs from its floor. */
   height: number;
-  /** Turns a point of the world into a point of the cube. */
   inverse: Matrix;
   readonly dark: { value: number };
 };
 
-/** How a part is drawn. Those made first are drawn first. */
 export type Material = {
   readonly order: number;
   readonly shader: Shader;
   readonly coat: Coat;
-  /** Four rows of four numbers, which the shader has names for. */
   readonly values: Float32Array;
-  /** The number of the part, which tells the line round it from its neighbours'. */
   readonly part: number;
   readonly picture?: Picture | undefined;
   readonly bothSides: boolean;
@@ -32,7 +25,6 @@ export type Material = {
 
 type Ball = { readonly x: number; readonly y: number; readonly z: number; readonly r: number };
 
-/** The ball that a row of points fits in. */
 function ballOf(spots: Float32Array): Ball {
   const { low, high } = reach(spots);
   const x = (low[0] + high[0]) / 2;
@@ -53,11 +45,9 @@ type Draw = {
   readonly material: Material;
   readonly from: number;
   readonly count: number;
-  /** A shadow falls outside its part, so it is always drawn. */
   readonly ball?: Ball;
 };
 
-/** Everything that stands under one group, as a list of things to draw. */
 export class Scene {
   private draws: Draw[] = [];
   private readonly root: Group;
@@ -66,7 +56,6 @@ export class Scene {
     this.root = root;
   }
 
-  /** Takes in what was added to the group. */
   gather(): void {
     const draws: Draw[] = [];
     this.root.traverse((mesh) => {
@@ -91,7 +80,6 @@ export class Scene {
     this.draws = draws;
   }
 
-  /** Sends everything to the card bit by bit, so the first picture does not have to. */
   async preload(renderer: Renderer): Promise<void> {
     for (const { mesh, material } of this.draws) {
       renderer.solid(mesh.solid);
@@ -121,7 +109,6 @@ export class Scene {
         Math.abs(x) - far * camera.wide <= r * side && Math.abs(y) - far * camera.tall <= r * top
       );
     };
-    // The first made comes first, and the nearest of what has one finish.
     this.draws.sort(
       (a, b) =>
         a.material.order - b.material.order || b.mesh.world[14] - a.mesh.world[14] || a.id - b.id,

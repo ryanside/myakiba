@@ -22,8 +22,6 @@ type SectionProps = {
   readonly children: ReactNode;
 };
 
-/** A part of the page that needs one demo only: its words stand beside it, on the side they are given.
-    The tile stays under 760px, so its demo keeps the compact layout and grows with it. */
 export function SplitSection({
   id,
   title,
@@ -50,7 +48,6 @@ export function SplitSection({
   );
 }
 
-/** One part of the page: its name, one smaller line about it, then what it shows. */
 export function Section({ id, title, line, children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="home-section">
@@ -90,7 +87,6 @@ function Lead({
   );
 }
 
-/** A cube of the showcase with a demo standing in it. */
 export function Booth({
   cube,
   className,
@@ -130,7 +126,6 @@ export type BoothItem = {
   readonly caption?: string;
 };
 
-/** A cube with its caption under it. */
 export function BoothFigure({
   item: { cube, demo, title, caption },
   className,

@@ -2,11 +2,6 @@ import path from "node:path";
 import { chromium } from "playwright";
 import type { Page } from "playwright";
 
-// Run it again when the shelf's items change: `bun run shelf-pictures <url of the homepage>`.
-// It keeps the shelf as it stands before its first item gets its colour, for the time before the 3D code is there,
-// and each chapter's item in full colour, which phones show beside the chapter's heading in place of the turntable.
-// heading-item.tsx names each of those pictures' heights, so change them there too.
-
 const OUT = path.join(import.meta.dir, "../src/assets/homepage");
 const SHELVES = [
   { name: "shelf", width: 390, canvas: ".home-shelf canvas" },
@@ -26,7 +21,6 @@ const CHAPTERS = [
 const [url = "http://localhost:3001/"] = process.argv.slice(2);
 const browser = await chromium.launch();
 
-/** Cuts the empty edges off and writes it as WebP, no taller than asked. */
 async function save(page: Page, png: Buffer, name: string, quality: number, tallest?: number) {
   const webp = await page.evaluate(
     async ([source, most, tall]) => {
@@ -81,7 +75,6 @@ async function keepItems(theme: "dark" | "light") {
   await page.goto(url);
   const rail = page.locator(".home-rail canvas");
   for (const id of CHAPTERS) {
-    // Deep enough into the chapter that its item stands in full colour.
     await page.evaluate((chapter) => {
       const box = document.querySelector(`#${chapter}`)?.getBoundingClientRect();
       if (box) window.scrollBy(0, box.top + box.height * 0.6 - window.innerHeight * 0.42);
@@ -107,7 +100,6 @@ async function keep({ name, width, canvas }: (typeof SHELVES)[number], theme: "d
     ignoreHTTPSErrors: true,
   });
   const page = await context.newPage();
-  // Time stands still, and the calendar has no date on it.
   await page.addInitScript(() => {
     const ask = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (draw) => ask(() => draw(1000));

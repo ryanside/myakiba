@@ -40,7 +40,6 @@ const PICK = 9;
 
 const cls = (name: string) => `mk-score-closeup-${name}`;
 
-/** The rows around the scored one, named as in the page's other tables. */
 interface Row extends DemoItem {
   readonly scale: string;
   readonly count: number;

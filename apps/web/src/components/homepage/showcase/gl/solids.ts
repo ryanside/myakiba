@@ -2,26 +2,19 @@ import type { Flat } from "./outline";
 import { unit } from "./space";
 import type { Vector } from "./space";
 
-/** A solid as the graphics card takes it: triangles between corners. */
 export type Solid = {
-  /** Where each corner is, which way it faces and what part of a picture it shows. */
   readonly spots: Float32Array;
   readonly slants: Float32Array;
   readonly places: Float32Array;
-  /** Three corners for each triangle. */
   readonly corners: Uint16Array | Uint32Array;
-  /** Where each differently painted part starts among the corners, and how many it has. */
   readonly runs?: readonly (readonly [from: number, length: number])[];
 };
 
-/** A corner, and which way the surface faces there. */
 type Point = readonly [spot: Vector, slant: Vector];
 
 export const cornersOf = (count: number, list: ArrayLike<number>) =>
   count > 65_535 ? new Uint32Array(list) : new Uint16Array(list);
 
-/** Sheets of cloth with a corner wherever two threads cross, sewn into one solid. A flipped sheet is
-    folded along the other diagonal of its squares and faces the other way. */
 export function weave(
   sheets: readonly ((right: number, down: number) => Point)[],
   columns: number,
@@ -56,7 +49,6 @@ export function weave(
   };
 }
 
-/** The six sides of a box, each as threads that run right and down as you look at it. */
 function sides(
   w: number,
   h: number,
@@ -87,7 +79,6 @@ export function brick(w: number, h: number, d: number): Solid {
   return sides(w, h, d, 1, (spot, slant) => [spot, slant]);
 }
 
-/** A box with round edges, `fine` steps to half an edge. */
 export function roundedBox(w: number, h: number, d: number, fine: number, radius: number): Solid {
   const parts = fine * 2 + 1;
   const r = Math.min(w / 2, h / 2, d / 2, radius);
@@ -130,7 +121,6 @@ export function ball(radius: number, columns: number, rows: number): Solid {
   );
 }
 
-/** A ring lying in the picture's plane, or part of one. */
 export function hoop(
   radius: number,
   tube: number,
@@ -154,7 +144,6 @@ export function hoop(
   );
 }
 
-/** A round slice standing on its rim's axis, flat above and below. */
 export function disc(radius: number, height: number, columns: number): Solid {
   const spot = (column: number, r: number, y: number): Vector => {
     const a = (column / columns) * Math.PI * 2;
@@ -172,7 +161,6 @@ export function disc(radius: number, height: number, columns: number): Solid {
   );
 }
 
-/** The same solid lying on its back: what was up faces the front. */
 export function tipped(solid: Solid): Solid {
   const tip = (from: Float32Array) => {
     const to = new Float32Array(from.length);
@@ -186,13 +174,11 @@ export function tipped(solid: Solid): Solid {
   return { ...solid, spots: tip(solid.spots), slants: tip(solid.slants) };
 }
 
-/** A profile turned on a lathe. */
 export function turned(profile: readonly Flat[], columns = 48): Solid {
   const ways = profile.slice(1).map(([x, y], i): Flat => {
     const [px, py] = profile[i] ?? [0, 0];
     return [y - py, px - x];
   });
-  // A corner of the profile faces between its two sides.
   const slants = profile.map((_, i) => {
     const before = ways[i - 1] ?? [0, 0];
     const after = ways[i] ?? [0, 0];

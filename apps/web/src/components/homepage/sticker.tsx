@@ -2,19 +2,15 @@ import { useEffect, useRef } from "react";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { useMotionPreference } from "@/hooks/use-appearance";
 
-/** The foil's colours in the order they repeat, the first one closing the loop. */
 const FOIL = ["#ff3f8e", "#ff9a3d", "#ffe04a", "#4fe08a", "#22c4ff", "#8a5bff", "#ff3f8e"];
 
-/** One repeat of the foil and of its glare, in the logo's own units. The logo is 154 wide. */
 const FOIL_SPAN = 120;
 const GLARE_SPAN = 96;
 
-/** The same name four times, bottom to top: the cut paper, the foil, its glare and the ink. */
 const LAYERS = ["paper", "foil", "glare", "ink"] as const;
 
 type Light = { x: number; y: number; roll: number };
 
-/** Where the reader stands: the pointer from the sticker, and how far the page is scrolled. */
 function follow(sticker: HTMLElement, foil: Element, glare: Element): () => void {
   const goal: Light = { x: 0, y: 0, roll: window.scrollY };
   const at: Light = { ...goal };
@@ -59,7 +55,6 @@ function follow(sticker: HTMLElement, foil: Element, glare: Element): () => void
   };
 }
 
-/** The app's name as a die-cut sticker in holographic foil. Its colours slide as the reader moves. */
 export function NameSticker() {
   const stickerRef = useRef<HTMLSpanElement>(null);
   const foilRef = useRef<SVGLinearGradientElement>(null);

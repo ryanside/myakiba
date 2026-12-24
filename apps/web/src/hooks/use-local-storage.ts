@@ -15,7 +15,6 @@ function readStoredValue(key: string): string | null {
   return Result.try(() => globalThis.localStorage.getItem(key)).unwrapOr(null);
 }
 
-/** The part of a Zod schema this file uses, so a page without Zod can check a plain value by hand. */
 export type StoredSchema<T> = {
   readonly safeParse: (
     value: JsonValue,

@@ -6,12 +6,9 @@ import { cn } from "@/lib/utils";
 
 type HomeDemo = {
   readonly load: () => Promise<ComponentType<DemoProps>>;
-  /** How tall its stage is beside a width of 960, and in the compact layout beside 358. */
   readonly tall: number;
   readonly compactTall: number;
-  /** How wide its box is when the compact layout ends. */
   readonly compactBelow: 560 | 760;
-  /** Its folding rows look up their height as they are drawn, so it cannot be drawn out of the layout. */
   readonly folds: boolean;
 };
 
@@ -25,7 +22,6 @@ const demo = (
   }: Partial<Omit<HomeDemo, "load">> = {},
 ): HomeDemo => ({ load, tall, compactTall, compactBelow, folds });
 
-/** Every demo of the page, each in a file of its own that loads as the page comes near it. */
 const DEMOS = {
   pick: demo(
     async () => {
@@ -110,7 +106,6 @@ const DEMOS = {
 
 export type DemoName = keyof typeof DEMOS;
 
-/** Keeps the demo's place until it is there, so nothing under it moves. */
 function Room({
   tall,
   compactTall,
@@ -131,7 +126,6 @@ function Room({
   );
 }
 
-/** A demo that grows with its tile. A narrow box shows the demo's compact layout. */
 export function DemoStage({
   demo: name,
   className,

@@ -121,7 +121,6 @@
     mk-add-sentence-fly-fade 620ms linear var(--delay) both;
 }
 
-/* A photo of a real item, cut out like everything on the shelf: a white rim and one thin line. */
 .mk-add-photo {
   width: 1.18em;
   max-width: none;
@@ -161,8 +160,6 @@ img.mk-add-flown {
   opacity: 1;
 }
 
-/* A cube of the shelf seen from the front: a white rim, one thin line and the glare on its wall.
-   It is pale until the item lands, and then its full colour rises from the floor. */
 .mk-add-tile {
   position: relative;
   display: inline-flex;

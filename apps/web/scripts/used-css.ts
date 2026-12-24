@@ -1,10 +1,7 @@
-/** At-rules whose body is more rules. */
 const GROUP = /^@(?:media|supports|layer|container|starting-style)\b/u;
 
-/** Pseudo-classes whose selectors the element must also match. `:not` asks for nothing. */
 const ALSO = /^:(?:is|where|has)$/u;
 
-/** Parts that only a form field has. A selector can name them alone. */
 const FIELD_PART =
   /^::?-?(?:webkit-(?:date|calendar|search|inner|outer)|file-selector|placeholder|moz-ui)/u;
 
@@ -12,24 +9,18 @@ const STATE = /:(?:hover|active|focus)/u;
 
 type Rule = { readonly head: string; readonly body: string | null };
 
-/** Where a block's body opens, or -1 for a statement, and where it ends. */
 type Block = { readonly open: number; readonly end: number };
 
-/** What one step of a selector asks of an element. `a.card[data-open]` asks for all three. */
 type Wanted = {
   readonly tag: string | undefined;
   readonly classes: readonly string[];
-  /** Names, with the value where the selector asks for exactly that one. */
   readonly attributes: readonly (readonly [string, string | undefined])[];
 };
 
-/** Whether the page can have an element like that. */
 type Page = (wanted: Wanted) => boolean;
 
 type Options = {
-  /** Text outside the stylesheet that reads its variables. A variable nothing reads is left out. */
   readonly readers: string;
-  /** Leaves out what shows only under a pointer, a press or the keyboard's focus, and in print. */
   readonly atRest?: boolean;
 };
 
@@ -66,7 +57,6 @@ function rulesOf(css: string): readonly Rule[] {
   return rules;
 }
 
-/** Splits at a character of `marks` that stands in no brackets and no string. */
 function splitAt(text: string, marks: string): readonly string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -88,11 +78,9 @@ function splitAt(text: string, marks: string): readonly string[] {
   return parts.map((part) => part.trim()).filter((part) => part !== "");
 }
 
-/** Class names are compared with every sign as `_`, so escapes and entities cannot get in the way. */
 const plain = (name: string) => name.replaceAll(/[^\w-]/gu, "_");
 const unescaped = (selector: string) => selector.replaceAll(/\\(?:[\da-f]{1,6}\s?|.)/giu, "_");
 
-/** One step of a selector: itself, and the selectors its `:is()`, `:where()` and `:has()` hold. */
 type Step = { readonly bare: string; readonly also: readonly string[] };
 
 function stepOf(step: string): Step {
@@ -128,7 +116,7 @@ function wantedBy(bare: string): Wanted {
   };
 }
 
-export function pageOf(html: string): Page {
+export function pageOfMarkup(html: string): Page {
   const elements = [...html.matchAll(/<([a-z][\w-]*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>/giu)].map(
     ([, tag = "", written = ""]) => {
       const attributes = new Map(
@@ -159,16 +147,11 @@ export function pageOf(html: string): Page {
     );
 }
 
-/** The page that code will draw. It can have any element, with the classes that the code spells out. */
-export function pageFrom(code: string): Page {
+export function pageOfCode(code: string): Page {
   const words = new Set([...code.matchAll(/[^\s"'`]+/gu)].map(([word]) => plain(word)));
   return ({ classes }) => classes.every((name) => words.has(name));
 }
 
-/**
- * The rules of a built stylesheet that a page can use. A rule stays when the page can have an element for every
- * step of its selector, wherever those elements stand, so it can keep too much and never too little.
- */
 export function usedCss(css: string, page: Page, { readers, atRest = false }: Options): string {
   const known = new Map<string, boolean>();
   const found = (step: string): boolean => {
@@ -206,7 +189,6 @@ export function usedCss(css: string, page: Page, { readers, atRest = false }: Op
   return withoutUnread(kept(rulesOf(css.replaceAll(/\/\*[\s\S]*?\*\//gu, ""))), readers);
 }
 
-/** Leaves out the variables, typed properties and animations that nothing names, until none is left. */
 function withoutUnread(css: string, readers: string): string {
   const read = new Set([...readers.matchAll(/--[\w-]+/gu)].map(([name]) => name));
   for (const [, name = ""] of css.matchAll(/var\(\s*(--[\w-]+)/gu)) read.add(name);

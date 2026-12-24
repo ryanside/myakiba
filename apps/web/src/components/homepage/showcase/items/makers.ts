@@ -14,7 +14,6 @@ import {
   makePuzzle,
 } from "./things";
 
-/** What stands in each cube. Only the stages that draw it load this. */
 export const MAKERS = {
   Search: makeKeycaps,
   Wishlist: makePlush,

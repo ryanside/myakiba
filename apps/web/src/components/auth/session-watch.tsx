@@ -8,7 +8,6 @@ import type { SessionSource } from "@/lib/session";
 import { toast } from "@/components/ui/toast";
 import { SessionReloadFailed } from "@/lib/errors/session-reload-failed";
 
-/** Follows who is signed in. It settles the router's session, and a change clears the last account's data. */
 export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions: SessionSource }) {
   const sessionState = authClient.useSession();
   const { data: session } = sessionState;

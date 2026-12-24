@@ -31,8 +31,6 @@ function HeroShelf({ leavesFor, ...rest }: Omit<ComponentProps<typeof CubeWall>,
   );
 }
 
-/** The wall stands in front of the dashboard. Scrolling swings it aside, so the app is what stays.
-    A small screen has no room beside the words, so there the cubes stand above the dashboard. */
 export function Hero() {
   const [focus, setFocus] = useState<CubeName | null>(null);
   const now = useMemo(() => new Date(), []);

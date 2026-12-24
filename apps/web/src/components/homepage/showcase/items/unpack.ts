@@ -1,8 +1,5 @@
-/** The sculpted items' file. Each item is told as a walk over its triangles: from every edge the walk says
-    what lies beyond, and a new corner is told by how far it stands from where the last triangle, folded
-    over that edge, would put it. scripts/pack-cast.ts writes the file with these same functions, so the two
-    cannot drift apart. Every browser must reach the same numbers, so nothing here may use Math.hypot or
-    another function whose last digits are left to the browser. */
+/** Every browser must reach the same numbers, so nothing here may use Math.hypot or another function whose last
+    digits are left to the browser. */
 import { POWERS, Reader } from "./bits";
 import type { Bits } from "./bits";
 
@@ -11,7 +8,6 @@ export type Body = {
   readonly normals: Float32Array;
   readonly uvs: Float32Array;
   readonly indices: Uint16Array;
-  /** Each part's name and its run of indices. */
   readonly groups: readonly {
     readonly name: string;
     readonly start: number;
@@ -19,23 +15,15 @@ export type Body = {
   }[];
 };
 
-/** What the packer knows and the page does not. Corners go by the number the walk gave them. */
 export type Guide = {
-  /** The next of the values that open an item. */
   readonly value: () => number;
-  /** Picks the triangle to go on from. */
   readonly seed: () => void;
-  /** The seed's corner, or -1 when the walk has not met it. */
   readonly corner: (side: number) => number;
-  /** The corner beyond an edge: -1 when it is new, -2 when nothing is there. */
   readonly beyond: (from: number, to: number) => number;
-  /** A new corner's position and place on the sheet, in steps. */
   readonly spot: (row: number) => number;
-  /** A corner's slant, in steps. */
   readonly slant: (corner: number, side: number) => number;
 };
 
-/** Every kind of number has its own slots: its length, its first two digits for each length, and its sign. */
 const KIND = 128;
 const LONGEST = 24;
 const Kind = {
@@ -74,13 +62,10 @@ function tell(bits: Bits, kind: number, wanted: number): number {
   return bits.bit(slot + KIND - 1, wanted < 0) ? -found : found;
 }
 
-/** What the walk finds beyond an edge. */
 const Step = { fresh: 0, none: 1, right: 2, left: 3, both: 4, far: 5 };
 
-/** How many steps a slant is told in, from the middle to the side. */
 const SLANTS = 63;
 
-/** A slant is a spot on an octahedron laid out flat, so two numbers tell it. */
 export function flatten(x: number, y: number, z: number): readonly [number, number] {
   const size = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1;
   const u = x / size;
@@ -106,29 +91,23 @@ function unfold(u: number, v: number): readonly [number, number, number] {
   return [x / long, y / long, z / long];
 }
 
-/** The sheet's places are told in this many steps across and down. */
 export const PLACES = [2048, 1024] as const;
 
-/** One item's corners, in the order the walk meets them, and its triangles. */
 class Walk {
   readonly spots: Int32Array;
   readonly places: Int32Array;
   readonly indices: Uint16Array;
-  /** The corners each corner was told from. */
   readonly from: Int32Array;
   private readonly bits: Bits;
   private readonly guide: Guide | undefined;
   private corners = 0;
   private filled = 0;
-  // An edge of the last triangles that may lead on: where it starts and ends, the corner behind it,
-  // and its neighbours along the rim.
   private readonly tail: Int32Array;
   private readonly head: Int32Array;
   private readonly behind: Int32Array;
   private readonly before: Int32Array;
   private readonly after: Int32Array;
   private readonly open: Uint8Array;
-  /** The latest edge that starts at each corner. */
   private readonly leaving: Int32Array;
   private readonly waiting: number[] = [];
   private edges = 0;
@@ -149,7 +128,6 @@ class Walk {
     this.open = new Uint8Array(triangles * 3);
   }
 
-  /** A new corner, told from the edge a-b and the corner c behind it, or from a alone. */
   private corner(a: number, b: number, c: number): number {
     const { spots, places, bits, guide } = this;
     const made = this.corners;
@@ -242,7 +220,6 @@ class Walk {
     return right ? Step.right : Step.far;
   }
 
-  /** Walks over one part's triangles. */
   part(triangles: number): void {
     const { bits, guide, waiting, tail, head, before, after, open } = this;
     const end = this.filled + triangles * 3;
@@ -272,7 +249,6 @@ class Walk {
         else if (step === Step.right) c = head[next] ?? 0;
         else c = this.corners - tell(bits, Kind.back, this.corners - beyond);
         this.triangle(b, a, c);
-        // The new triangle's two free edges take this one's place on the rim, unless they close on a neighbour.
         const rim = step === Step.far ? (this.leaving[c] ?? 0) : -1;
         let start = last;
         let finish = next;
@@ -304,7 +280,6 @@ class Walk {
   }
 }
 
-/** Each triangle's own slant, one long, three numbers a triangle. */
 function facing(spots: Int32Array, indices: Uint16Array): Float64Array {
   const slants = new Float64Array(indices.length);
   for (let i = 0; i < indices.length; i += 3) {
@@ -331,7 +306,6 @@ function facing(spots: Int32Array, indices: Uint16Array): Float64Array {
   return slants;
 }
 
-/** Corners shared by several triangles: each slant is told from the middle one of its triangles'. */
 function slantsOf(
   walk: Walk,
   flat: Float64Array,
@@ -348,7 +322,6 @@ function slantsOf(
       sums[corner + k] = (sums[corner + k] ?? 0) + (flat[triangle + k] ?? 0);
   }
   const slants = new Float32Array(corners * 3);
-  /** How far each slant was off, which the next corner over is likely to be too. */
   const off = new Float64Array(corners * 3);
   const middle = new Float64Array(3);
   const lean = new Float64Array(3);
@@ -381,11 +354,8 @@ function slantsOf(
   return slants;
 }
 
-/** Steps to the unit that sizes and low ends are told in. */
 export const UNIT = 65_536;
 
-/** Reads the next item, or writes the one the guide knows. It pauses once, halfway, for a page that has other
-    things to do. */
 export function* body(bits: Bits, guide?: Guide): Generator<undefined, Body> {
   const value = (kind: number = Kind.value) => tell(bits, kind, guide?.value() ?? 0);
   const corners = value();
@@ -403,7 +373,6 @@ export function* body(bits: Bits, guide?: Guide): Generator<undefined, Body> {
   for (const { count } of groups) walk.part(count / 3);
   yield;
 
-  // Flat faces share no corner, and each takes its own triangle's slant.
   const { spots, places } = walk;
   const rows = plain ? start : corners;
   const indices = plain ? new Uint16Array(start) : walk.indices;

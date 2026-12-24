@@ -1,5 +1,5 @@
 import path from "node:path";
-import { pageFrom, pageOf, usedCss } from "../used-css";
+import { pageOfCode, pageOfMarkup, usedCss } from "../used-css";
 import { textOf, WEB } from "./files";
 import type { Files } from "./files";
 
@@ -7,12 +7,10 @@ const LETTERS = path.join(WEB, "src/prerender");
 
 export const letterFile = (name: string) => Bun.file(path.join(LETTERS, name)).arrayBuffer();
 
-/** What the page writes in the system's font, as it does once the full fonts are there. */
-const SYSTEM_LETTERS = "⌘ᵕ˂˃˶";
+const LETTERS_OF_OTHER_FONTS = "⌘ᵕ˂˃˶";
 
-/** The small fonts have the page's own letters, so new words can need a letter that they lack. */
 async function checkLetters(html: string) {
-  const known = (await Bun.file(path.join(LETTERS, "letters.txt")).text()) + SYSTEM_LETTERS;
+  const known = (await Bun.file(path.join(LETTERS, "letters.txt")).text()) + LETTERS_OF_OTHER_FONTS;
   const words = html
     .replaceAll(/<[^>]*>/gu, "")
     .replaceAll("&#x27;", "'")
@@ -34,11 +32,9 @@ async function firstFont(family: string, file: string, weights: string, range = 
 }
 
 /**
- * What only the markup that waits for the scripts needs. The small fonts stay until the full ones, which take
- * over letter for letter. A browser paints a page that is still arriving, so what stands beside or under a
- * part that has not come waits for it. Firefox and Safari would take a reader who has scrolled somewhere else
- * as React replaces the markup, so the page keeps no anchor until then. The headline is as tall as add-sentence.tsx makes it, which is its two
- * lines in whole pixels.
+ * A browser paints a page that is still arriving, so what stands beside or under a part that has not come waits
+ * for it. Firefox and Safari would take a reader who has scrolled somewhere else as React replaces the markup,
+ * so the page keeps no anchor until then.
  */
 const FIRST_VIEW = `
 @font-face{font-family:"Inter First";font-weight:400 600;src:local("Helvetica"),local("Segoe UI"),local("Roboto");unicode-range:U+1D55}
@@ -54,14 +50,10 @@ html[data-first-view] .home-hero-app [role=img]{container-type:inline-size}
 html[data-first-view] .home-hero-app [role=img]>[style*="visibility:hidden"]{visibility:visible!important;transform:scale(tan(atan2(100cqw,1440px)))!important}
 `.replaceAll("\n", "");
 
-/**
- * The 3D shelf writes in Inter before the full one is there. In a browser's eyes this face suits a bold text
- * better than the full one, so src/lib/app-styles.ts takes it out again.
- */
+/** For a bold text the browser picks this face over the full font, so app-styles.ts takes it out again. */
 export const shelfLetters = (file: string) =>
   `<style data-first-letters>@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${file}) format("woff2")}</style>`;
 
-/** The letters and the styles that the markup needs before any file has come. */
 export async function firstStyles(html: string, css: string): Promise<string> {
   await checkLetters(html);
   const fonts = await Promise.all([
@@ -74,17 +66,13 @@ export async function firstStyles(html: string, css: string): Promise<string> {
     ),
     firstFont("Orbitron First", "orbitron-first.woff2", "400 900"),
   ]);
-  const page = pageOf(`<html class="dark light" lang="en"><body>${html}`);
+  const page = pageOfMarkup(`<html class="dark light" lang="en"><body>${html}`);
   const used = usedCss(css, page, { readers: html + FIRST_VIEW, atRest: true });
   return `<style data-first-letters>${fonts.join("")}${used}</style><style>${FIRST_VIEW}</style>`;
 }
 
-/**
- * The part of the app's stylesheet that the app's frame and the homepage can use, for the time until the whole
- * one is there. The page's own stylesheets are not in it.
- */
 export async function homeStyles(entry: Files, home: Files): Promise<string> {
   const code = await textOf(new Set([...entry.scripts, ...home.scripts]));
   const own = await textOf(home.styles);
-  return usedCss(await textOf(entry.styles), pageFrom(code), { readers: code + own });
+  return usedCss(await textOf(entry.styles), pageOfCode(code), { readers: code + own });
 }

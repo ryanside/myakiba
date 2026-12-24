@@ -1,4 +1,3 @@
-/** Loads the files of a font that hold these letters. */
 export async function loadLetters(font: string, letters?: string): Promise<void> {
   try {
     await document.fonts.load(font, letters);
