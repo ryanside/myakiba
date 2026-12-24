@@ -1,5 +1,5 @@
 import { Result } from "better-result";
-import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
+import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,6 @@ import { useRead } from "@/data/client";
 import { orders } from "@/data/resources/orders";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "../ui/textarea";
-import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { useId, useMemo, useState } from "react";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
@@ -154,11 +153,11 @@ function OrderFormContent(
     validators: type === "merge" ? { onSubmit: mergedNotesFit } : {},
     defaultValues: {
       ...initial,
-      shippingFee: minorUnitsToMajorString(initial.shippingFee),
-      taxes: minorUnitsToMajorString(initial.taxes),
-      duties: minorUnitsToMajorString(initial.duties),
-      tariffs: minorUnitsToMajorString(initial.tariffs),
-      miscFees: minorUnitsToMajorString(initial.miscFees),
+      shippingFee: moneyDraft(initial.shippingFee, currency),
+      taxes: moneyDraft(initial.taxes, currency),
+      duties: moneyDraft(initial.duties, currency),
+      tariffs: moneyDraft(initial.tariffs, currency),
+      miscFees: moneyDraft(initial.miscFees, currency),
     },
     onSubmit: ({ value }) =>
       run(async (): Saving => {
@@ -430,48 +429,18 @@ function OrderFormContent(
 
       <FormSection title="Fees & Charges">
         <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            form={form}
-            name="shippingFee"
-            currency={currency}
-            placeholder="0.00"
-            label="Shipping"
-          />
+          <MoneyField form={form} name="shippingFee" currency={currency} label="Shipping" />
 
-          <MoneyField
-            form={form}
-            name="taxes"
-            currency={currency}
-            placeholder="0.00"
-            label="Taxes"
-          />
+          <MoneyField form={form} name="taxes" currency={currency} label="Taxes" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            form={form}
-            name="duties"
-            currency={currency}
-            placeholder="0.00"
-            label="Duties"
-          />
+          <MoneyField form={form} name="duties" currency={currency} label="Duties" />
 
-          <MoneyField
-            form={form}
-            name="tariffs"
-            currency={currency}
-            placeholder="0.00"
-            label="Tariffs"
-          />
+          <MoneyField form={form} name="tariffs" currency={currency} label="Tariffs" />
         </div>
 
-        <MoneyField
-          form={form}
-          name="miscFees"
-          currency={currency}
-          placeholder="0.00"
-          label="Miscellaneous"
-        />
+        <MoneyField form={form} name="miscFees" currency={currency} label="Miscellaneous" />
       </FormSection>
 
       <FormSection title="Notes" defaultOpen={initial.notes.length > WRITE_LIMITS.notes}>

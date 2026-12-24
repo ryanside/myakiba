@@ -21,7 +21,7 @@ import { searches } from "@/data/resources/search";
 import { formatReleaseDate } from "@/lib/date-display";
 import { latestReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { getCurrencyLocale } from "@/lib/locale";
-import { parseMoneyInputToMinorUnits } from "@/lib/money-input";
+import { parseMoneyInputToMinorUnits, zeroPlaceholder } from "@/lib/money-input";
 import { cn } from "@/lib/utils";
 import { PaidField } from "@/components/orders/payment";
 import type { AddController } from "./add-controller";
@@ -266,7 +266,7 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
                 id={fieldId}
                 value={fields[field]}
                 currency={c.currency}
-                placeholder="0.00"
+                placeholder={zeroPlaceholder(c.currency)}
                 invalid={issue !== undefined}
                 onChange={(value) => set({ [field]: value })}
               />

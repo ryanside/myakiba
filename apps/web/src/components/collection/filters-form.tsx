@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { optionalMinorUnits } from "@/lib/money-input";
+import { moneyDraft, optionalMinorUnits } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import { Cancel01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
 import {
@@ -40,7 +40,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { minorUnitsToMajorString } from "@myakiba/utils/currency";
 import {
   SHIPPING_METHODS,
   CONDITIONS,
@@ -102,13 +101,9 @@ function FiltersDraft({
   const form = useForm({
     defaultValues: {
       paidMin:
-        currentFilters?.paidMin === undefined
-          ? ""
-          : minorUnitsToMajorString(currentFilters.paidMin),
+        currentFilters?.paidMin === undefined ? "" : moneyDraft(currentFilters.paidMin, currency),
       paidMax:
-        currentFilters?.paidMax === undefined
-          ? ""
-          : minorUnitsToMajorString(currentFilters.paidMax),
+        currentFilters?.paidMax === undefined ? "" : moneyDraft(currentFilters.paidMax, currency),
       shop: currentFilters?.shop ?? [],
       payDateStart: currentFilters?.payDateStart ?? "",
       payDateEnd: currentFilters?.payDateEnd ?? "",
@@ -122,11 +117,11 @@ function FiltersDraft({
       relPriceMin:
         currentFilters?.relPriceMin === undefined
           ? ""
-          : minorUnitsToMajorString(currentFilters.relPriceMin),
+          : moneyDraft(currentFilters.relPriceMin, currency),
       relPriceMax:
         currentFilters?.relPriceMax === undefined
           ? ""
-          : minorUnitsToMajorString(currentFilters.relPriceMax),
+          : moneyDraft(currentFilters.relPriceMax, currency),
       relCurrency: currentFilters?.relCurrency ?? [],
       category: currentFilters?.category ?? [],
       entries: currentFilters?.entries ?? [],

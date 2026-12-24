@@ -6624,6 +6624,55 @@
         "the Orders table's Columns menus name every column as its header does",
         "an Order's items table's Columns menus name every column as its header does"
       ]
+    },
+    {
+      "fix": "545923a7ca806c2efb8a2164900330b18a5d6a64",
+      "bug": "Every money input opened with two decimals in a currency that has none, so a yen or won amount read 5,000.00, unlike the same amount everywhere else, and Backspace on 1,234 left 1.23.",
+      "test": "apps/web/src/components/whole-amounts.test.tsx",
+      "fixed": [
+        "a JPY cell opens on a whole amount and saves the whole amount typed",
+        "a KRW cell opens on a whole amount and saves the whole amount typed",
+        "a VND cell opens on a whole amount and saves the whole amount typed",
+        "a CLP cell opens on a whole amount and saves the whole amount typed",
+        "deleting the last digit of a JPY amount leaves the rest of its digits",
+        "deleting the last digit of a KRW amount leaves the rest of its digits",
+        "deleting the last digit of a VND amount leaves the rest of its digits",
+        "deleting the last digit of a CLP amount leaves the rest of its digits"
+      ]
+    },
+    {
+      "fix": "6a1fdc43c6f984ed285fbfd9764a1f3e14934d8a",
+      "bug": "A yen field hid the decimals typed or stored in it, so a second separator deleted digits, digits typed before a kept separator were dropped, and the separator outlived an amount set from outside.",
+      "test": "apps/web/src/components/whole-amounts.test.tsx",
+      "fixed": [
+        "a JPY amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a JPY amount",
+        "a decimal separator typed inside a JPY amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a JPY decimal separator",
+        "a JPY cell opens on a stored fraction, and keys it rejects leave it",
+        "a KRW amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a KRW amount",
+        "a decimal separator typed inside a KRW amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a KRW decimal separator",
+        "a KRW cell opens on a stored fraction, and keys it rejects leave it",
+        "a VND amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a VND amount",
+        "a decimal separator typed inside a VND amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a VND decimal separator",
+        "a VND cell opens on a stored fraction, and keys it rejects leave it",
+        "a CLP amount typed with decimals shows and saves them",
+        "a second decimal separator deletes no digit of a CLP amount",
+        "a decimal separator typed inside a CLP amount moves its decimals and keeps every digit",
+        "new digits can replace the ones before a CLP decimal separator",
+        "a CLP cell opens on a stored fraction, and keys it rejects leave it",
+        "an amount set from outside replaces a typed yen separator",
+        "a fraction set to a whole amount from outside shows the whole amount",
+        "a separator typed in an empty yen field leaves nothing behind in another currency",
+        "a yen cell whose button rounds a stored fraction opens on the exact amount",
+        "a won fee left alone keeps its stored fraction when another fee is saved",
+        "Edit Item shows a stored yen fraction and saves it when no edit changes it",
+        "a yen price filter shows a stored fraction and applies it unchanged beside a typed whole amount"
+      ]
     }
   ],
   "lint": [

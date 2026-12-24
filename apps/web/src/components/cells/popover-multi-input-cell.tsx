@@ -11,9 +11,9 @@ import { Separator } from "@/components/ui/separator";
 import { MaskInput } from "@/components/ui/mask-input";
 import { useForm } from "@tanstack/react-form";
 import { useMemo, useRef, useState } from "react";
-import { formatCurrencyFromMinorUnits, minorUnitsToMajorString } from "@myakiba/utils/currency";
+import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { FieldError } from "@/components/ui/field";
-import { acceptedMoneyToMinorUnits, moneyInput } from "@/lib/money-input";
+import { acceptedMoneyToMinorUnits, moneyDraft, moneyInput } from "@/lib/money-input";
 import type { Saving } from "@/data/client";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { cn } from "@/lib/utils";
@@ -125,7 +125,7 @@ function PopoverMultiInputCellContent({
   const firstInputRef = useRef<HTMLInputElement>(null);
   const form = useForm({
     defaultValues: Object.fromEntries(
-      inputs.map((input) => [input.name, minorUnitsToMajorString(input.value)]),
+      inputs.map((input) => [input.name, moneyDraft(input.value, currency)]),
     ),
     onSubmit: async ({ value }) => {
       close();

@@ -43,7 +43,7 @@ test("an amount too large to save keeps the cell editing and marked invalid", as
   const writes = renderCell();
   enter(PAST_SAFE_INTEGER);
 
-  expect(await screen.findByText("Enter an amount like 1,234.50")).toBeTruthy();
+  expect(await screen.findByText("Enter an amount like 1,234")).toBeTruthy();
   expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBe("true");
   expect(writes).toEqual([]);
 });

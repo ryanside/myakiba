@@ -79,7 +79,7 @@ test("a fee too large to save keeps the popover open, marked invalid", async () 
   });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-  expect(await screen.findByText("Enter an amount like 1,234.50")).toBeTruthy();
+  expect(await screen.findByText("Enter an amount like 1,234")).toBeTruthy();
   expect(screen.getByLabelText("Shipping").getAttribute("aria-invalid")).toBe("true");
   expect(writes).toEqual([]);
 });
