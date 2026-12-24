@@ -24,7 +24,8 @@ await mock.module("@myakiba/auth/server", () => ({
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./orders/index");
-const app = new Elysia({ prefix: "/api" }).use(ordersRouter);
+const { default: collectionRouter } = await import("./collection/index");
+const app = new Elysia({ prefix: "/api" }).use(ordersRouter).use(collectionRouter);
 
 const userId = "user-1";
 const pauseLock = 984_149;
@@ -159,3 +160,45 @@ test("a page past the end with no new rows reads its totals in one more statemen
     transactions.mockRestore();
   }
 });
+
+test.each([
+  { path: "/api/orders/order-2/items/ids?sort=releaseDate", ids: ["c-3", "c-2"], deleted: "c-3" },
+  { path: "/api/collection/ids?sort=releaseDate", ids: ["c-2"], deleted: "c-2" },
+])(
+  "$path answers a row deleted while it is read both as an id and as a first row",
+  async ({ path, ids, deleted }) => {
+    const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
+    await controller`select pg_advisory_lock(${pauseLock})`;
+    try {
+      const response = app.handle(
+        new Request(`http://localhost${path}`, { headers: { "x-test-user": userId } }),
+      );
+      let paused = false;
+      for (let attempt = 0; attempt < 100 && !paused; attempt++) {
+        const waiting =
+          await controller`select pid from pg_stat_activity where datname = current_database() and wait_event = 'advisory'`;
+        paused = waiting.length > 0;
+        if (!paused) await Bun.sleep(20);
+      }
+      expect(paused).toBe(true);
+      await controller`delete from collection where id = ${deleted}`;
+      await controller`select pg_advisory_unlock(${pauseLock})`;
+
+      const answered = await response;
+      const body = (await answered.json()) as {
+        ids: string[];
+        head: { id: string }[];
+        totalCount: number;
+      };
+      expect({
+        ids: body.ids,
+        head: body.head.map((row) => row.id),
+        totalCount: body.totalCount,
+      }).toEqual({ ids: [...ids], head: [...ids], totalCount: ids.length });
+    } finally {
+      await controller`select pg_advisory_unlock_all()`;
+      await controller.close();
+    }
+  },
+  15_000,
+);

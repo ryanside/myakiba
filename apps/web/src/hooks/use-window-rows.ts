@@ -1,4 +1,3 @@
-import { useRouter } from "@tanstack/react-router";
 import { defaultRangeExtractor, useWindowVirtualizer, windowScroll } from "@tanstack/react-virtual";
 import type { Range, VirtualItem } from "@tanstack/react-virtual";
 import {
@@ -10,14 +9,9 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  endRestore,
-  entryKeyOf,
-  hasRestoreEnded,
-  saveRowPlace,
-  useStartingPlace,
-} from "@/hooks/scroll-place";
-import type { StartingPlace } from "@/hooks/scroll-place";
+import type { RefObject } from "react";
+import { useListPlace, useSavedPlace } from "@/hooks/scroll-place";
+import type { Masonry } from "@/lib/masonry";
 
 const OVERSCAN = 8;
 
@@ -35,6 +29,7 @@ export class RowHeights {
   width: number | undefined;
   #layout = "";
   #byKey = new Map<string, number>();
+  #masonry: { readonly heights: Map<string, number>; readonly tiles: Masonry } | undefined;
 
   of(layout: string): Map<string, number> {
     if (layout !== this.#layout) {
@@ -44,9 +39,39 @@ export class RowHeights {
     return this.#byKey;
   }
 
+  masonry(layout: string, create: (heights: Map<string, number>) => Masonry): Masonry {
+    const heights = this.of(layout);
+    if (this.#masonry?.heights !== heights) this.#masonry = { heights, tiles: create(heights) };
+    return this.#masonry.tiles;
+  }
+
   rememberWidth(width: number): void {
     this.width = width;
   }
+}
+
+/**
+ * Whether a key made the last scroll. Safari animates such a scroll, and moving the page then stops
+ * it short of where it was going.
+ */
+export function useScrollsByKey(): RefObject<boolean> {
+  const scrollsByKey = useRef(false);
+  useEffect(() => {
+    const listening = new AbortController();
+    const options = { passive: true, capture: true, signal: listening.signal };
+    const byKey = ({ key }: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(key)) scrollsByKey.current = true;
+    };
+    const byHand = () => {
+      scrollsByKey.current = false;
+    };
+    window.addEventListener("keydown", byKey, options);
+    for (const type of ["wheel", "touchstart", "pointerdown"]) {
+      window.addEventListener(type, byHand, options);
+    }
+    return () => listening.abort();
+  }, []);
+  return scrollsByKey;
 }
 
 const heightOfElement = (element: HTMLElement): number => element.getBoundingClientRect().height;
@@ -76,11 +101,7 @@ export function useWindowRows({
   const [listTop, setListTop] = useState<number>();
   const isPlaced = listTop !== undefined;
   const scrollMargin = listTop ?? 0;
-  const router = useRouter();
-  const place = useRef<StartingPlace | "reached" | null>(null);
-  const stoodAt = useRef<number | null>(null);
-  const readPlace = useStartingPlace();
-  place.current ??= readPlace();
+  const placeRef = useListPlace();
   const heldKey = useRef<string | null>(null);
   const indexByKey = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
 
@@ -96,48 +117,26 @@ export function useWindowRows({
     },
     [indexByKey, rowOf],
   );
-  const scrollsByKey = useRef(false);
-  useEffect(() => {
-    const listening = new AbortController();
-    const options = { passive: true, capture: true, signal: listening.signal };
-    const byKey = ({ key }: KeyboardEvent) => {
-      if (SCROLL_KEYS.has(key)) scrollsByKey.current = true;
-    };
-    const byHand = () => {
-      scrollsByKey.current = false;
-    };
-    window.addEventListener("keydown", byKey, options);
-    for (const type of ["wheel", "touchstart", "pointerdown"]) {
-      window.addEventListener(type, byHand, options);
-    }
-    return () => listening.abort();
-  }, []);
+  const scrollsByKey = useScrollsByKey();
 
-  const scrollToFn = useCallback<typeof windowScroll>((offset, options, instance) => {
-    const before = window.scrollY;
-    if (options.adjustments === undefined) windowScroll(offset, options, instance);
-    // A row above the window that turns out taller or shorter moves the page by the difference,
-    // so the rows on screen stay where they are. The library would move it from where the last
-    // scroll event left it, which undoes a jump made since. Safari animates a scroll made with
-    // a key, and moving the page then stops it short of where it was going.
-    else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
-    if (stoodAt.current !== null) stoodAt.current += window.scrollY - before;
-  }, []);
+  const scrollToFn = useCallback<typeof windowScroll>(
+    (offset, options, instance) => {
+      const before = window.scrollY;
+      if (options.adjustments === undefined) windowScroll(offset, options, instance);
+      // A row above the window that turns out taller or shorter moves the page by the difference,
+      // so the rows on screen stay where they are. The library would move it from where the last
+      // scroll event left it, which undoes a jump made since.
+      else if (!scrollsByKey.current) window.scrollBy(0, options.adjustments);
+      placeRef.current?.scrolledBy(window.scrollY - before);
+    },
+    [placeRef, scrollsByKey],
+  );
   const measuredHeight = (element: HTMLElement): number => {
     const key = keys[Number(element.dataset["index"])];
     const height = heightIn(element) || heightOf(key);
     if (key !== undefined) heightByKey.set(key, height);
     return height;
   };
-  // The list keeps its rows in place itself. The browser's own scroll anchoring would move them
-  // again, also before the stylesheet applies, and would follow a focused row that an edit moves.
-  useLayoutEffect(() => {
-    const { style } = document.documentElement;
-    style.setProperty("overflow-anchor", "none");
-    return () => {
-      style.removeProperty("overflow-anchor");
-    };
-  }, []);
   const virtualizer = useWindowVirtualizer<HTMLElement, string>({
     enabled: isPlaced,
     count: keys.length,
@@ -164,8 +163,9 @@ export function useWindowRows({
     return row === -1 ? undefined : { row, pixelsToRowEnd: end - offset };
   };
   const goToPlace = useEffectEvent(() => {
-    if (place.current === null || place.current === "reached") return;
-    const { top, inRows } = place.current;
+    const target = placeRef.current?.target;
+    if (!target) return;
+    const { top, inRows } = target;
     if (inRows?.layout === layout) {
       const { row, pixelsToRowEnd } = inRows;
       const intoRow = Math.max(0, heightOf(keys[row]) - pixelsToRowEnd);
@@ -173,28 +173,21 @@ export function useWindowRows({
       return;
     }
     window.scrollTo({ top });
-    if (hasRestoreEnded()) return;
     const atTop = rowAtOffset(window.scrollY - measuredTop.current);
-    if (atTop) place.current = { top, inRows: { layout, ...atTop } };
+    if (atTop) placeRef.current?.setRow({ layout, ...atTop });
   });
   useLayoutEffect(() => {
     if (!isLaidOut || isPlaced) return;
     measureTop();
     goToPlace();
   }, [isLaidOut, isPlaced, measureTop]);
-  useEffect(() => {
+  useSavedPlace(layout, () => {
     if (!isPlaced) return;
-    const savePlace = () => {
-      const top = window.scrollY;
-      // Read where the rows show. In WebKit they stand off their layout while a wheel turns.
-      const row = virtualizer.getVirtualItems().find(({ end }) => end > top);
-      if (!row || top < scrollMargin) return;
-      const entry = entryKeyOf(router.latestLocation);
-      saveRowPlace({ entry, layout, row: row.index, pixelsToRowEnd: row.end - top });
-    };
-    window.addEventListener("pagehide", savePlace);
-    return () => window.removeEventListener("pagehide", savePlace);
-  }, [isPlaced, virtualizer, router, layout, scrollMargin]);
+    const top = window.scrollY;
+    const row = virtualizer.getVirtualItems().find(({ end }) => end > top);
+    if (!row || top < scrollMargin) return;
+    return { row: row.index, pixelsToRowEnd: row.end - top };
+  });
   useLayoutEffect(() => {
     const observer = new ResizeObserver(measureTop);
     observer.observe(document.body);
@@ -213,22 +206,15 @@ export function useWindowRows({
   useLayoutEffect(() => {
     if (measuredLayout.current === layout) return;
     measuredLayout.current = layout;
-    if (stoodAt.current !== null) place.current = "reached";
+    placeRef.current?.startAgain();
     virtualizer.measure();
     remeasure();
-  }, [virtualizer, remeasure, layout]);
+  }, [virtualizer, remeasure, placeRef, layout]);
 
   const mounted = virtualizer.getVirtualItems();
   const showsRows = mounted.length > 0;
   useLayoutEffect(() => {
-    if (!showsRows || place.current === "reached") return;
-    const own = [stoodAt.current ?? window.scrollY, place.current?.top ?? 0];
-    const isMoved = own.every((y) => Math.abs(window.scrollY - y) > 1);
-    if (!isMoved && (stoodAt.current === null || !hasRestoreEnded())) goToPlace();
-    stoodAt.current = window.scrollY;
-    if (!isMoved && !hasRestoreEnded()) return;
-    endRestore();
-    place.current = "reached";
+    if (showsRows) placeRef.current?.hold(() => goToPlace());
   });
 
   /**

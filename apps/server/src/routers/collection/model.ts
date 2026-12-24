@@ -4,7 +4,7 @@ import { collectionSearchSortSchema } from "@myakiba/contracts/search/schema";
 import { MAX_ADD_ROWS } from "@myakiba/contracts/add/constants";
 import { itemIdField } from "@myakiba/contracts/add/schema";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { pageFields } from "@myakiba/contracts/shared/pagination";
+import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import {
   commaSeparatedStringArraySchema,
@@ -16,7 +16,8 @@ const commaSeparatedConditionArray = createCommaSeparatedEnumArraySchema(CONDITI
 const commaSeparatedCategoryArray = createCommaSeparatedEnumArraySchema(CATEGORIES);
 
 export const collectionQuerySchema = collectionSearchSchema.extend({
-  ...pageFields(collectionSearchSortSchema, "createdAt"),
+  sort: collectionSearchSortSchema.default("createdAt"),
+  order: sortDirectionSchema.default("desc"),
   shop: commaSeparatedStringArraySchema,
   shipMethod: commaSeparatedShipMethodArray,
   relCurrency: commaSeparatedStringArraySchema,

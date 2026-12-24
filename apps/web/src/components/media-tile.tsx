@@ -33,6 +33,8 @@ const ROW_IMAGE_CLASS_NAME = "size-16 rounded-md";
 
 const GALLERY_IMAGE_CLASS_NAME = "aspect-square w-full rounded-lg";
 
+export const TILE_PICTURE_CLASS_NAME = "absolute inset-0 size-full object-cover object-top";
+
 const TILE_FOCUS_CLASS_NAME =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring";
 

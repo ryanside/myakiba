@@ -8,7 +8,7 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,7 +32,7 @@ import { SelectCell } from "../cells/select-cell";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { InlineReleaseCell } from "../cells/inline-release-cell";
 import { withOrderItemPending } from "./order-pending-context";
-import { cellHoldingItsEdit } from "@/components/data-table/row-pending";
+import { editableCell } from "@/components/data-table/row-pending";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
@@ -149,40 +149,12 @@ export function createOrderItemSubColumns({
   locale,
   dateFormat,
 }: OrderItemSubColumnsParams): ColumnDef<OrderItem>[] {
-  const editItem = cellHoldingItsEdit(withOrderItemPending, (item, field, value) =>
+  const editItem = editableCell(withOrderItemPending, (item, field, value) =>
     onEditItem(orderId, { id: item.id, [field]: value }),
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          stopRowClick
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            stopRowClick
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
     {
       accessorKey: "title",
       accessorFn: (row) => row.itemTitle,

@@ -897,7 +897,9 @@
       "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
       "bug": "An Order Item removed from its row menu on an Order's page stayed in the page's selection, so the action bar counted it and the next bulk action sent its id.",
       "test": "apps/web/src/components/order-page-removed-items.test.tsx",
-      "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"]
+      "fixed": ["an Order Item removed from its row menu leaves the Order page's selection"],
+      "testAt": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
+      "reason": "Pinned at its fix because the Order page's items now load by id and Paid moved to the Order, and this fix's code does neither."
     },
     {
       "fix": "52f1b8fa30b31e10ac0a20c8b190e223439e04a1",
@@ -4924,7 +4926,7 @@
       "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
       "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename.",
       "atHead": [
-        "/collection shows a keyed picture by its URL and a legacy picture as stored",
+        "/collection/ids shows a keyed picture by its URL and a legacy picture as stored",
         "/orders/ids shows a keyed picture by its URL and a legacy picture as stored",
         "/orders/order-1/items shows a keyed picture by its URL and a legacy picture as stored",
         "/lists shows a keyed picture by its URL and a legacy picture as stored",
@@ -6776,7 +6778,9 @@
       "test": "apps/web/src/components/order-page-edit.test.tsx",
       "fixed": [
         "the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 loads the Order page's items by id, which this fix's code does not do, so the test file and harness stay at c2f740a97, the last commit before L2."
     },
     {
       "fix": "14a723208745061d5810d47680a0b61775f97d08",
@@ -7399,7 +7403,9 @@
       "fixed": [
         "an Order write on the orders page > a list read that began before an edit saved leaves the saved edit in its row",
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, before the Order is read again"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "c1ba9edbae547c5c4bf05fc59f1e322dcba6b320",
@@ -7418,7 +7424,9 @@
         "a price edit of an Order Item while another write of it saves > both fail in order: the saved price is back",
         "a price edit of an Order Item while another write of it saves > both fail after the list was read between them: the total is the server's",
         "a price edit of an Order Item while another write of it saves > both fail after only the items were read between them: the total follows the price"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "da28ad322694c86ab112579ffdee9638164db3c4",
@@ -7441,7 +7449,9 @@
         "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
         "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
         "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
-      ]
+      ],
+      "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
+      "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2."
     },
     {
       "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
@@ -7482,6 +7492,112 @@
         "a touchstart while the list loads keeps the collector's own place",
         "a pointerdown while the list loads keeps the collector's own place",
         "a keydown while the list loads keeps the collector's own place"
+      ],
+      "testAt": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",
+      "reason": "A later test of a hidden list flips at this fix too: before it, a list learned where it starts only at its first resize, so that test's resize mounts more rows. The test file and harness stay at the fix."
+    },
+    {
+      "fix": "7856bbbcaad351d0750293a30e69d5b9da509acd",
+      "bug": "On an Order's page, Select all took the items while the table still showed skeletons.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "Select all waits for the rows it would take > on an Order's own page, while the Order loads after its items"
+      ]
+    },
+    {
+      "fix": "4899fb8cd64e61331fdd16cd8ab5fe6191a9eaf3",
+      "bug": "On Collection, Select all took the old search's items while a new search's ids loaded, and an item deleted elsewhere stayed selected there and on its Order's page.",
+      "test": "apps/web/src/components/selection-footer.test.tsx",
+      "fixed": [
+        "Select all waits for the rows it would take > on the Collection page, while a search loads",
+        "a selected row that another tab deleted leaves the selection > on the Collection page",
+        "a selected row that another tab deleted leaves the selection > on an Order's own page"
+      ]
+    },
+    {
+      "fix": "3d905fb5703187a1e3b13f701d5ac9500a6d98f6",
+      "bug": "A reload of a masonry gallery showed other tiles, up to thousands of pixels off, because it placed its first tiles while the window stood at the page's top.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "a masonry gallery reloaded at 700 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 1500 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 5000 px shows the same tile at the window's top",
+        "a masonry gallery reloaded at 40000 px shows the same tile at the window's top"
+      ]
+    },
+    {
+      "fix": "5c143512ecc00551717a558c5e146806d1d9c3f0",
+      "bug": "In Safari, a reload whose stylesheet came after the gallery showed another tile, because the gallery gave up its place when its width changed.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "a masonry gallery that shows before its stylesheet applies comes back to the same tile after"
+      ]
+    },
+    {
+      "fix": "0dd7fe21af86713dd958f6154fefe9580a50447a",
+      "bug": "A search, a sort or a page opened while an item edit saved read the old item, and the page showed its old value until the save answered.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a price edit that saves after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that saves after the old price was read again > shows in cards of a search",
+        "a price edit that saves after the old price was read again > shows in the gallery of a search",
+        "a price edit that saves after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that saves after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that saves after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that saves after the old price was read again > shows on the Item's page, opened while it saves",
+        "a price edit that fails after the old price was read again > shows in the Collection table through a search and after it is cleared",
+        "a price edit that fails after the old price was read again > shows in cards of a search",
+        "a price edit that fails after the old price was read again > shows in the gallery of a search",
+        "a price edit that fails after the old price was read again > shows in the masonry gallery of a search",
+        "a price edit that fails after the old price was read again > shows on an Order's page through a new sort, and counts in its total once",
+        "a price edit that fails after the old price was read again > shows in the Order's row on the Orders page through a read of its items",
+        "a price edit that fails after the old price was read again > shows on the Item's page, opened while it saves"
+      ]
+    },
+    {
+      "fix": "5a805a44f7616b41c592714175a4c95d50c16b8e",
+      "bug": "After a reload, a masonry gallery scrolled straight to the page's top moved the page back down by up to 59 px as its columns lined up.",
+      "test": "apps/web/src/components/masonry-place.test.tsx",
+      "fixed": [
+        "after a reload at 500 px, a scroll to the page's top ends there",
+        "after a reload at 650 px, a scroll to the page's top ends there",
+        "after a reload at 800 px, a scroll to the page's top ends there",
+        "after a reload at 900 px, a scroll to the page's top ends there",
+        "after a reload at 1000 px, a scroll to the page's top ends there"
+      ]
+    },
+    {
+      "fix": "a15571307c9f8fe2c55876683172b5b3dee7e57d",
+      "bug": "An Order's total skipped a price that was still saving on the Collection page, so an edit made on the Order after it showed a total too low until the next read.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a failed item edit puts back its own field alone > on an Order's page, a saved price counts in full in a total that never held a price waiting on Collection",
+        "a failed item edit puts back its own field alone > on an Order's page, a failed price counts in full in a total that never held a price waiting on Collection"
+      ]
+    },
+    {
+      "fix": "726a5bc0d517a66a39b352b06da7bd5b7fcbb9c2",
+      "bug": "In WebKit, a row that loaded while the Lists or Settings page's stylesheet did had no height, so a reload at the end of a list showed rows about 22 too high.",
+      "test": "apps/web/src/app-stylesheet.test.ts",
+      "fixed": ["no page of the signed-in app brings a stylesheet of its own"]
+    },
+    {
+      "fix": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
+      "bug": "Removing an Order Item whose price was still saving on the Collection page took the new price out of the Order's total, which only counted the old one, so the total went below zero.",
+      "test": "apps/web/src/components/item-edit.test.tsx",
+      "fixed": [
+        "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both saved",
+        "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
+      ]
+    },
+    {
+      "fix": "070124f48b3a50e0f9b775e469caeec8856f2aa3",
+      "bug": "After a reload, a masonry gallery moved every tile up to 670 px down at once when a wheel brought its top back into view.",
+      "test": "apps/web/src/lib/masonry.test.ts",
+      "fixed": [
+        "a masonry gallery > opened again at 700 px, has its columns meet halfway as its top comes back into view",
+        "a masonry gallery > opened again at 1000 px, has its columns meet halfway as its top comes back into view",
+        "a masonry gallery > opened again at 1500 px, has its columns meet halfway as its top comes back into view"
       ]
     }
   ],

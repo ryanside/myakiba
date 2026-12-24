@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SETTINGS, settingAnchor } from "./settings-registry";
 import type { SettingId } from "./settings-registry";
-import "./settings.css";
 
 const ANCHOR_CLASS_NAME =
   "settings-anchor focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";

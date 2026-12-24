@@ -8,6 +8,7 @@ import {
   MediaCardImage,
   MediaCardSkeleton,
   MediaCardTitle,
+  TILE_PICTURE_CLASS_NAME,
   CARD_GRID_GAP_CLASS_NAME,
 } from "@/components/media-tile";
 import { ThemedBadge } from "@/components/reui/badge";
@@ -83,7 +84,6 @@ export function OrdersCardGrid({
       heights={heights}
       tileWidth={cardWidth}
       gap={CARD_GAP}
-      arrangement="lines"
       estimateTileHeight={(width) => (width * 5) / 8 + CARD_TEXT_HEIGHT}
       renderTile={(order, animated) => (
         <OrderCard
@@ -151,7 +151,7 @@ function OrderCard({
               <img
                 src={displayImages[0]}
                 alt={order.title}
-                className="size-full object-cover object-top"
+                className={TILE_PICTURE_CLASS_NAME}
                 loading="lazy"
               />
             );
@@ -159,7 +159,7 @@ function OrderCard({
           return (
             <div
               className={cn(
-                "grid size-full gap-px",
+                "absolute inset-0 grid gap-px",
                 displayImages.length === 2 && "grid-cols-2",
                 displayImages.length === 3 && "grid-cols-3",
                 displayImages.length >= 4 && "grid-cols-2 grid-rows-2",

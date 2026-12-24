@@ -10,10 +10,13 @@ import {
   renderSidebar,
 } from "../../../test/sidebar-app";
 
+const miku = collectionItem({ itemTitle: "Hatsune Miku", price: 12_000 });
 const page = {
-  items: [collectionItem({ itemTitle: "Hatsune Miku", price: 12_000 })],
+  ids: [miku.id],
+  head: [miku],
   totalCount: 1,
   totalValue: 12_000,
+  paidItemCount: 1,
   totalItemsThisMonth: 0,
 };
 
@@ -26,7 +29,7 @@ function collectionRequests() {
 function answerCollection(answer: () => Response | Promise<Response>) {
   answerFetch((request) => {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/collection") return answer();
+    if (pathname.startsWith("/api/collection/")) return answer();
     if (pathname === "/api/vocabulary") return Response.json({ shops: [] });
     return Response.json({});
   });
@@ -123,7 +126,7 @@ test("a preload with search params loads the same read the page shows", async ()
   await act(() => router.preloadRoute({ to: "/collection", search }));
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   expect(collectionRequests()).toEqual([
-    expect.stringMatching(/^\/api\/collection\?.*search=miku.*sort=price.*order=asc/),
+    expect.stringMatching(/^\/api\/collection\/ids\?.*search=miku.*sort=price.*order=asc/),
   ]);
 
   answerCollection(never);

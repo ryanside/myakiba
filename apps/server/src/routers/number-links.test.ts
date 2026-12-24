@@ -55,7 +55,7 @@ type OrdersPage = {
 type CollectionPage = {
   readonly totalCount: number;
   readonly totalValue: number;
-  readonly items: readonly { readonly id: string }[];
+  readonly ids: readonly string[];
 };
 type Headline = {
   readonly headline: {
@@ -65,7 +65,7 @@ type Headline = {
 };
 
 const ordersPage = (query: string) => read<OrdersPage>(`orders/ids?${query}`);
-const collectionPage = (query: string) => read<CollectionPage>(`collection?${query}`);
+const collectionPage = (query: string) => read<CollectionPage>(`collection/ids?${query}`);
 
 beforeAll(async () => {
   await db.insert(authSchema.user).values(
@@ -260,7 +260,7 @@ test.each([
   expect(headline.undatedSpend).toEqual(expected.spend);
   expect({ orders: orders.totalSpent, items: items.totalValue }).toEqual(expected.spend);
   expect(orders.ids.toSorted()).toEqual([...expected.orders]);
-  expect(items.items.map(({ id }) => id).toSorted()).toEqual([...expected.items]);
+  expect(items.ids.toSorted()).toEqual([...expected.items]);
 });
 
 test("an Item Entry is in the Collection exactly when Collection lists an item filtered by it", async () => {

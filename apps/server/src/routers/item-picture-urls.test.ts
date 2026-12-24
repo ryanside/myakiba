@@ -152,10 +152,12 @@ async function get(url: string) {
 }
 
 const BOTH = [
-  "/collection",
+  "/collection/ids",
+  "/collection/rows?ids=col-keyed,col-legacy",
   "/orders/ids",
   "/orders/rows?ids=order-1",
   "/orders/order-1/items",
+  "/orders/order-1/items/ids",
   "/lists",
   "/lists/list-1/members",
   "/wishlist?today=2026-06-01",

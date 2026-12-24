@@ -10,6 +10,7 @@ import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { Layout } from "@/components/settings/layout";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
+import { answerCollection } from "../../test/collection-list";
 import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -29,7 +30,7 @@ beforeEach(() => {
     const url = new URL(request.url);
     return url.pathname.startsWith("/api/orders/")
       ? answerOrders(url, [order])
-      : Response.json({ items: [], totalCount: 0 });
+      : answerCollection(url, []);
   });
 });
 

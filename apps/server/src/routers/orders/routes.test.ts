@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import type { OrderedOrders } from "@myakiba/contracts/orders/types";
+import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
+import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase, writeUnguarded } from "../../../test/database";
@@ -339,6 +341,56 @@ describe("each orders route answers as before", () => {
 
     expect(status).toBe(200);
     expect(body).toMatchObject({ items: [{ id: "c-ordered" }, { id: "c-owned" }], totalCount: 2 });
+  });
+
+  test("item ids answers every item of the Order in order and the rows of the first 50", async () => {
+    await db.insert(collection).values(
+      Array.from({ length: 120 }, (_, i) => ({
+        id: `bulk-${i}`,
+        userId,
+        itemId: "item-1",
+        orderId: "order-2",
+        status: "Ordered" as const,
+        price: i + 1,
+        tags: i % 2 === 0 ? ["shelf"] : [],
+      })),
+    );
+
+    const { body } = (await call("GET", "/order-2/items/ids?sort=price&order=desc")) as {
+      body: OrderedList<OrderItem>;
+    };
+
+    const bulk = Array.from({ length: 120 }, (_, i) => `bulk-${i}`).toReversed();
+    expect(body).toMatchObject({ ids: [...bulk, "c-2"], totalCount: 121 });
+    expect(body.head).toHaveLength(50);
+    const first = body.ids.slice(0, 50).join(",");
+    expect(await call("GET", `/order-2/items/rows?ids=${first}`)).toEqual({
+      status: 200,
+      body: [...body.head],
+    });
+    const page = await call("GET", "/order-2/items?sort=price&order=desc&limit=50");
+    expect(page.body).toEqual({
+      items: [...body.head],
+      totalCount: 121,
+    });
+  });
+
+  test("an item of an Order answers its score as the text the Collection answers", async () => {
+    await db.update(collection).set({ score: "8.0" }).where(eq(collection.id, "c-ordered"));
+
+    const rows = await call("GET", "/order-1/items/rows?ids=c-ordered");
+    expect(rows.body).toMatchObject([{ id: "c-ordered", score: "8.0" }]);
+  });
+
+  test("item rows, in the order asked, only of the Order's own items", async () => {
+    const { status, body } = await call(
+      "GET",
+      "/order-1/items/rows?ids=c-owned,c-2,c-other,c-gone,c-ordered",
+    );
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject([{ id: "c-owned" }, { id: "c-ordered" }]);
+    expect(body).toHaveLength(2);
   });
 });
 

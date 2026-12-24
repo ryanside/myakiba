@@ -16,8 +16,9 @@ import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
+import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
-import { answerOrders } from "../../test/orders-list";
+import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -98,8 +99,15 @@ function fakeServer() {
   }[] = [];
   const otherItems: CollectionItem[] = [];
   const reads = { answer: "saved" as "saved" | "error" | "never" };
+  const itemSorts: (string | null)[] = [];
 
+  let isRemoved = false;
   const save = (path: string, body: Body) => {
+    if (path === "/api/orders/od-alpha/items/co-miku") {
+      isRemoved = true;
+      order.total = 0;
+      return;
+    }
     if (path === "/api/collection/co-miku") {
       Object.assign(item, body);
       order.total = item.price;
@@ -110,9 +118,10 @@ function fakeServer() {
   };
 
   stubFetch(async (request) => {
-    const path = new URL(request.url).pathname;
-    if (request.method === "PUT") {
-      const body = (await request.json()) as Body;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (request.method === "PUT" || request.method === "DELETE") {
+      const body = request.method === "PUT" ? ((await request.json()) as Body) : {};
       return new Promise<Response>((resolve) => {
         writes.push({
           path,
@@ -131,7 +140,11 @@ function fakeServer() {
     if (path.includes("/lists/targets")) return Response.json({ lists: [] });
     if (path.endsWith("/item-releases")) return Response.json([]);
     if (path === "/api/orders/ids" || path === "/api/orders/rows")
-      return answerOrders(new URL(request.url), [order]);
+      return answerOrders(url, [order]);
+    if (readsOrderItems(url)) {
+      if (path.endsWith("/ids")) itemSorts.push(url.searchParams.get("sort"));
+      return answerOrderItems(url, isRemoved ? [] : [item]);
+    }
     if (path === "/api/orders/od-alpha") return Response.json(order);
     if (path === "/api/item/1006") {
       return Response.json({
@@ -151,8 +164,7 @@ function fakeServer() {
     if (path === "/api/item/1006/orders") return Response.json({ orders: [] });
     if (path === "/api/item/1006/collection")
       return Response.json({ collection: [item, ...otherItems] });
-    const totals = { totalCount: 1, totalValue: 1000, paidItemCount: 1, totalItemsThisMonth: 0 };
-    return Response.json({ items: [item], ...totals });
+    return answerCollection(url, [item]);
   });
 
   const write = async (index: number) => {
@@ -165,24 +177,60 @@ function fakeServer() {
     const sent = await write(index);
     await sent.answer(status);
   };
-  return { item, otherItems, order, writes, write, answer, reads };
+  return { item, otherItems, order, writes, write, answer, reads, itemSorts };
+}
+
+function newTab() {
+  localStorage.setItem("collection:viewMode", JSON.stringify("table"));
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
 }
 
 async function open(url: string) {
-  localStorage.setItem("collection:viewMode", JSON.stringify("table"));
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  await renderAppRoute(url, PAGES, queryClient);
-  const user = userEvent.setup({ delay: null });
-  if (url === ORDERS) await user.click(await screen.findByRole("button", { name: "Expand row" }));
-  await waitFor(() =>
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: /^Edit (collection )?item$/ }).disabled,
-    ).toBe(false),
-  );
+  newTab();
+  const { user } = await openScreen(url);
   return user;
 }
 
-const readAgain = () => act(() => queryClient.invalidateQueries());
+async function everyReadLands() {
+  await act(() => Bun.sleep(20));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  await act(() => Bun.sleep(20));
+}
+
+async function openScreen(url: string) {
+  const { container, goTo } = await renderAppRoute(url, PAGES, queryClient);
+  const inScreen = within(container);
+  const user = userEvent.setup({ delay: null });
+  if (url === ORDERS) await user.click(await inScreen.findByRole("button", { name: "Expand row" }));
+  const editItem = () =>
+    inScreen.getByRole<HTMLButtonElement>("button", { name: /^Edit (collection )?item$/ });
+  await waitFor(() => expect(editItem().disabled).toBe(false));
+  return {
+    user,
+    container,
+    goTo: async (next: string) => {
+      await act(async () => goTo(next));
+      await everyReadLands();
+    },
+    price: async () => {
+      const cell = inScreen.queryByRole("button", { name: /, edit Price$/ });
+      const shown = (cell ?? container).textContent?.match(/\$1[05]\.00|\$12\.50/u)?.[0];
+      await waitFor(() => expect(editItem().disabled).toBe(false));
+      await user.click(editItem());
+      const sheet = within(await screen.findByRole("dialog", { name: "Edit Item" }));
+      const { value } = sheet.getByLabelText<HTMLInputElement>("Price");
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      return { shown: shown ?? value, opensOn: value };
+    },
+  };
+}
+
+const readAgain = (queryKey: readonly string[] = []) =>
+  act(async () => {
+    await queryClient.invalidateQueries({ queryKey });
+    await Bun.sleep(20);
+  });
 
 const press = (user: UserEvent, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
@@ -521,6 +569,60 @@ describe("a failed item edit puts back its own field alone", () => {
     expect(total()).toContain("$12.50");
   });
 
+  test.each([
+    ["saved", 200, "$15.00"],
+    ["failed", 500, "$10.00"],
+  ])(
+    "on an Order's page, a %s price counts in full in a total that never held a price waiting on Collection",
+    async (_, status, settled) => {
+      const server = fakeServer();
+      const user = await open(COLLECTION);
+      await type(user, "$10.00, edit Price", "12.50");
+      const onCollection = await server.write(0);
+      cleanup();
+      const page = await openScreen(ORDER);
+      expect(total()).toContain("$10.00");
+
+      await type(page.user, "$12.50, edit Price", "15.00");
+      const onOrder = await server.write(1);
+      expect(total()).toContain("$15.00");
+      server.reads.answer = "never";
+      await onOrder.answer(status);
+      await onCollection.answer(500);
+      expect(total()).toContain(settled);
+    },
+  );
+
+  test.each([
+    ["saved", 200, "$0.00"],
+    ["refused, and every read after it", 500, "$10.00"],
+  ])(
+    "on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both %s",
+    async (_, status, settled) => {
+      const server = fakeServer();
+      const user = await open(COLLECTION);
+      await type(user, "$10.00, edit Price", "12.50");
+      const onCollection = await server.write(0);
+      cleanup();
+      const page = await openScreen(ORDER);
+      expect(total()).toBe("Total$10.00");
+
+      await page.user.click(screen.getByRole("button", { name: "Open menu" }));
+      await page.user.click(await screen.findByText("Remove item"));
+      const dialog = within(await screen.findByRole("dialog", { name: "Remove item?" }));
+      await page.user.click(dialog.getByRole("button", { name: "Remove" }));
+      const removal = await server.write(1);
+      expect(total()).toBe("Total$0.00");
+
+      server.reads.answer = status === 200 ? "never" : "error";
+      await removal.answer(status);
+      expect(total()).toBe(`Total${settled}`);
+      await onCollection.answer(status);
+      await act(() => Bun.sleep(50));
+      expect(total()).toBe(`Total${settled}`);
+    },
+  );
+
   test("in the Collection table, a price saved meanwhile stays when the refetch fails", async () => {
     const server = fakeServer();
     const user = await open(COLLECTION);
@@ -586,3 +688,125 @@ test.each([
     expect(orderRow()?.textContent).toContain(settled);
   },
 );
+
+describe.each([
+  ["saves", 200, "$12.50"],
+  ["fails", 500, "$10.00"],
+] as const)(
+  "a price edit that %s after the old price was read again",
+  (_outcome, status, settled) => {
+    const both = (price: string) => ({ shown: price, opensOn: price });
+
+    test("shows in the Collection table through a search and after it is cleared", async () => {
+      const server = fakeServer();
+      await open(COLLECTION);
+      cleanup();
+      const table = await openScreen(COLLECTION);
+      await type(table.user, "$10.00, edit Price", "12.50");
+      const price = await server.write(0);
+
+      await table.goTo("/collection?search=Miku");
+      expect(await table.price()).toEqual(both("$12.50"));
+      await table.goTo("/collection?search=Luka");
+      expect(screen.queryByText("Hatsune Miku")).toBeNull();
+      await table.goTo(COLLECTION);
+      expect(await table.price()).toEqual(both("$12.50"));
+      await readAgain();
+      expect(await table.price()).toEqual(both("$12.50"));
+
+      server.reads.answer = "never";
+      await price.answer(status);
+      expect(await table.price()).toEqual(both(settled));
+    });
+
+    test.each([
+      ["cards", "grid", "square"],
+      ["the gallery", "gallery", "square"],
+      ["the masonry gallery", "gallery", "masonry"],
+    ])("shows in %s of a search", async (_name, viewMode, galleryLayout) => {
+      const server = fakeServer();
+      const user = await open(COLLECTION);
+      await type(user, "$10.00, edit Price", "12.50");
+      const price = await server.write(0);
+
+      localStorage.setItem("collection:viewMode", JSON.stringify(viewMode));
+      localStorage.setItem("collection:galleryLayout", JSON.stringify(galleryLayout));
+      const tiles = await openScreen("/collection?search=Miku");
+      expect(await tiles.price()).toEqual(both("$12.50"));
+
+      server.reads.answer = "never";
+      await price.answer(status);
+      expect(await tiles.price()).toEqual(both(settled));
+    });
+
+    test("shows on an Order's page through a new sort, and counts in its total once", async () => {
+      const server = fakeServer();
+      await open(ORDER);
+      cleanup();
+      const page = await openScreen(ORDER);
+      const total = () => screen.getByText("Total").parentElement?.textContent;
+      await type(page.user, "$10.00, edit Price", "12.50");
+      const price = await server.write(0);
+
+      await press(page.user, "Count");
+      await page.user.click(await screen.findByText("Asc"));
+      await everyReadLands();
+      expect(server.itemSorts).toContain("count");
+      expect(await page.price()).toEqual(both("$12.50"));
+      expect(total()).toContain("$12.50");
+      await readAgain(["orderItems"]);
+      expect(await page.price()).toEqual(both("$12.50"));
+      expect(total()).toContain("$12.50");
+
+      server.reads.answer = "never";
+      await price.answer(status);
+      expect(await page.price()).toEqual(both(settled));
+      expect(total()).toContain(settled);
+    });
+
+    test("shows in the Order's row on the Orders page through a read of its items", async () => {
+      const server = fakeServer();
+      newTab();
+      const list = await openScreen(ORDERS);
+      await type(list.user, "$10.00, edit Price", "12.50");
+      const price = await server.write(0);
+
+      await readAgain(["orderItems"]);
+      expect(await list.price()).toEqual(both("$12.50"));
+
+      server.reads.answer = "never";
+      await price.answer(status);
+      expect(await list.price()).toEqual(both(settled));
+    });
+
+    test("shows on the Item's page, opened while it saves", async () => {
+      const server = fakeServer();
+      const user = await open(COLLECTION);
+      await type(user, "$10.00, edit Price", "12.50");
+      const price = await server.write(0);
+
+      const itemPage = await openScreen(ITEM);
+      expect(await itemPage.price()).toEqual(both("$12.50"));
+
+      server.reads.answer = "never";
+      await price.answer(status);
+      expect(await itemPage.price()).toEqual(both(settled));
+    });
+  },
+);
+
+test("of two prices saving at once, the newer shows until both have answered, whichever answers first", async () => {
+  const server = fakeServer();
+  newTab();
+  const table = await openScreen(COLLECTION);
+  await type(table.user, "$10.00, edit Price", "12.50");
+  await type(table.user, "$12.50, edit Price", "15.00");
+  const older = await server.write(0);
+  const newer = await server.write(1);
+
+  await newer.answer();
+  expect(await table.price()).toEqual({ shown: "$15.00", opensOn: "$15.00" });
+  server.reads.answer = "never";
+  await older.answer();
+  expect(await table.price()).toEqual({ shown: "$15.00", opensOn: "$15.00" });
+});

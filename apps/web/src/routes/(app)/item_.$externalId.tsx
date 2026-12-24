@@ -8,6 +8,7 @@ import { ItemNotFound } from "@/components/item/item-not-found";
 import { RecordTitle } from "@/components/record-title";
 import { useCollectionMutations, useCollectionOrderMutations } from "@/hooks/use-collection";
 import { preload, preloadPage, useRead } from "@/data/client";
+import { useWaitingItemEdits } from "@/data/item-edits";
 import { items, useRefreshItem } from "@/data/resources/item";
 import { itemListTargets, preloadItemLists } from "@/data/resources/lists";
 import { InLists } from "@/components/lists/in-lists";
@@ -49,6 +50,7 @@ function RouteComponent(): ReactNode {
   });
 
   const { handleEditCollectionItem, handleDeleteCollectionItems } = useCollectionMutations();
+  const withWaitingEdits = useWaitingItemEdits();
   const {
     handleAddCollectionItemsToOrder,
     handleAddCollectionItemsToNewOrder,
@@ -84,7 +86,9 @@ function RouteComponent(): ReactNode {
   }
 
   const item = data?.item;
-  const collectionItems = itemRelatedCollection?.collection ?? [];
+  const collectionItems = (itemRelatedCollection?.collection ?? []).map((row) =>
+    withWaitingEdits(row),
+  );
   const ordersList = itemRelatedOrders?.orders ?? [];
 
   return (

@@ -1,4 +1,5 @@
 import type { CollectionItem } from "../collection/types";
+import type { OrderedList } from "../shared/ordered-list";
 import type { ReleaseDate } from "../shared/release-date";
 import type { OrderStatus, ShippingMethod } from "../shared/types";
 
@@ -27,10 +28,7 @@ export type Order = {
   updatedAt: string;
 };
 
-export type OrderedOrders = {
-  readonly ids: readonly string[];
-  readonly head: readonly Order[];
-  readonly totalCount: number;
+export type OrderedOrders = OrderedList<Order> & {
   readonly totalSpent: number;
   readonly activeOrders: number;
   readonly unpaidCosts: number;

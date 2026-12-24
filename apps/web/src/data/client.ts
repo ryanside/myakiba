@@ -396,6 +396,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   F
 > & {
   readonly queue?: string;
+  readonly name?: string;
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
@@ -554,6 +555,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const spec = command[commandSpec];
   const queryClient = useQueryClient();
   const mutation = useMutation({
+    ...(spec.name !== undefined && { mutationKey: [spec.name] }),
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
     ...(spec.queue !== undefined && { scope: { id: spec.queue } }),
     mutationFn: async (input: Input): Saving<Output> => {

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
-import { idsAsRead, NO_IDS } from "@/data/ordered-list";
+import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
 import {
   deleteOrderItemCommand,
@@ -15,7 +15,7 @@ import {
   orders as ordersResource,
   ordersListInput,
   splitOrdersCommand,
-  useIsNewestIdRead,
+  ORDER_IDS_KEY,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import type { OrderChange } from "@/queries/orders";
@@ -34,22 +34,18 @@ export function useOrdersFilters() {
 
 export function useOrdersQuery() {
   const { filters } = useOrdersFilters();
-  const { data, dataUpdatedAt, isPending, isPlaceholderData, isLoadingError, error } = useRead(
-    ordersResource.ids,
-    ordersListInput(filters, useToday()),
+  const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
+  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+  const everyOrderId = useLatestCompleteIds(
+    ORDER_IDS_KEY,
+    list,
+    hasActiveFiltersOrSorting({ ...filters, sort: undefined, order: undefined }),
   );
-  const isNewestRead = useIsNewestIdRead(dataUpdatedAt);
-  const isEveryOrder =
-    data !== undefined &&
-    !isPlaceholderData &&
-    isNewestRead &&
-    data.ids.length === data.totalCount &&
-    !hasActiveFiltersOrSorting({ ...filters, sort: undefined, order: undefined });
 
   return {
     ids: data?.ids ?? NO_IDS,
     isOfOldFilter: isPlaceholderData,
-    everyOrderId: isEveryOrder ? idsAsRead(data) : undefined,
+    everyOrderId,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,

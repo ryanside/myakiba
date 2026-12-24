@@ -13,7 +13,13 @@ import type {
 } from "@tanstack/react-table";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import { useSelection, withoutOrderItems, withSelected } from "@/hooks/use-selection";
+import {
+  useFilteredOutCount,
+  useDeselectGone,
+  useSelection,
+  withoutOrderItems,
+  withSelected,
+} from "@/hooks/use-selection";
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { FilterChips } from "@/components/filter-chips";
@@ -33,6 +39,7 @@ import { useOrdersFilters, useOrdersQuery, useOrdersMutations } from "@/hooks/us
 import { useKeptView } from "@/hooks/use-kept-view";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { withNewColumns } from "@/lib/column-order";
+import { listSummary } from "@/lib/list-text";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
@@ -143,16 +150,11 @@ export default function OrdersDataGrid() {
   const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
     new Map<string, string>(),
   );
-  const goneOrderIds = useMemo(
-    () => (everyOrderId ? selectedOrderIds.difference(new Set(everyOrderId)) : undefined),
-    [everyOrderId, selectedOrderIds],
-  );
-  if (goneOrderIds?.size) deselectOrders(goneOrderIds);
-  const canCountFilteredOut =
-    ids.length === totalCount && !(isPending || isDeletingOrders || isMerging);
-  const filteredOutOrderCount = useMemo(
-    () => (canCountFilteredOut ? selectedOrderIds.difference(new Set(ids)).size : 0),
-    [canCountFilteredOut, selectedOrderIds, ids],
+  useDeselectGone(selectedOrderIds, everyOrderId, deselectOrders);
+  const filteredOutOrderCount = useFilteredOutCount(
+    selectedOrderIds,
+    { ids, totalCount },
+    isPending || isDeletingOrders || isMerging,
   );
 
   const deleteOrders = useCallback(
@@ -395,6 +397,7 @@ export default function OrdersDataGrid() {
                             read={orders.row}
                             showRow={withWaitingEdits}
                             heights={view.heights}
+                            rowHeight={viewMode === "compact" ? 45 : 53}
                             failure={ORDER_ROW_FAILED}
                           />
                         </ScrollArea>
@@ -434,7 +437,12 @@ export default function OrdersDataGrid() {
                 })()}
                 {isPending ? null : (
                   <p className="text-sm text-muted-foreground tabular-nums">
-                    {footerText(selectedOrderIds.size, ids.length, totalCount)}
+                    {listSummary({
+                      selected: selectedOrderIds.size,
+                      listed: ids.length,
+                      total: totalCount,
+                      noun: "order",
+                    })}
                   </p>
                 )}
               </div>
@@ -444,12 +452,4 @@ export default function OrdersDataGrid() {
       </div>
     </>
   );
-}
-
-function footerText(selected: number, listed: number, total: number): string {
-  const orderCount =
-    listed < total
-      ? `First ${listed.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} orders`
-      : `${total.toLocaleString("en-US")} ${total === 1 ? "order" : "orders"}`;
-  return selected > 0 ? `${selected.toLocaleString("en-US")} selected · ${orderCount}` : orderCount;
 }

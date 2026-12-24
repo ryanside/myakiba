@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
 import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { EditedOrder, NewOrder, OrderFilters } from "@myakiba/contracts/orders/schema";
@@ -41,6 +41,7 @@ const ALPHA_ITEMS = [
 
 const server = {
   orders: [ALPHA, BRAVO, CHARLIE] as ServerOrder[],
+  items: ALPHA_ITEMS,
   listReads: 0,
   rowReads: [] as string[][],
   draftReads: 0,
@@ -129,7 +130,19 @@ await mock.module("@/queries/orders", () => ({
   },
   getOrderItems: async () => {
     await server.heldItemReads;
-    return Result.ok({ items: ALPHA_ITEMS, totalCount: ALPHA_ITEMS.length });
+    return Result.ok({ items: server.items, totalCount: server.items.length });
+  },
+  getOrderItemIds: async () => {
+    await server.heldItemReads;
+    return Result.ok({
+      ids: server.items.map(({ id }) => id),
+      head: server.items,
+      totalCount: server.items.length,
+    });
+  },
+  getOrderItemRows: async (_orderId: string, ids: readonly string[]) => {
+    await server.heldItemReads;
+    return Result.ok(server.items.filter(({ id }) => ids.includes(id)));
   },
   getOrderItemReleases: async () => Result.ok([]),
   getMergeDraft: async (orderIds: readonly string[]) => {
@@ -157,7 +170,8 @@ await mock.module("@/queries/orders", () => ({
   }),
 }));
 await mock.module("@/queries/collection", () => ({
-  getCollection: async () => Result.ok({ items: [], totalCount: 0 }),
+  getCollectionIds: async () => Result.ok({ ids: [], head: [], totalCount: 0 }),
+  getCollectionRows: async () => Result.ok([]),
   updateCollectionItem: held("edit item", () => {}),
   deleteCollectionItems: held("delete collection items", () => {}),
   fillCollectionItems: held("fill items", () => {}),
@@ -180,9 +194,12 @@ const { toast } = await import("@/components/ui/toast");
 const { useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders");
 const { useRead } = await import("@/data/client");
 const { useRow } = await import("@/data/ordered-list");
+const { useWaitingItemEdits } = await import("@/data/item-edits");
 const {
+  orderItemIdsInput,
   orderItemsInput,
   orders: orderReads,
+  useOrderItemRowRead,
   useWaitingEdits,
 } = await import("@/data/resources/orders");
 
@@ -192,6 +209,7 @@ const toastClose = spyOn(toast, "close");
 afterEach(() => {
   cleanup();
   server.orders = [ALPHA, BRAVO, CHARLIE];
+  server.items = ALPHA_ITEMS;
   server.listReads = 0;
   server.rowReads.length = 0;
   server.draftReads = 0;
@@ -205,12 +223,32 @@ afterEach(() => {
 
 type Actions = ReturnType<typeof useOrdersMutations>;
 
-function AlphaItems() {
-  const { row: order } = useRow(orderReads.row, ALPHA.orderId, useWaitingEdits());
+type ItemsShownIn = "row" | "page";
+
+function AlphaItem({ id, isLast }: { readonly id: string; readonly isLast: boolean }) {
+  const { row: item } = useRow(useOrderItemRowRead(ALPHA.orderId), id, useWaitingItemEdits());
+  return `${item?.itemTitle} ${item?.price}${isLast ? "" : ", "}`;
+}
+
+function AlphaItemsOnItsPage() {
+  const ids = useRead(orderReads.itemIds, orderItemIdsInput(ALPHA.orderId)).data?.ids ?? [];
+  return ids.map((id, index) => <AlphaItem key={id} id={id} isLast={index === ids.length - 1} />);
+}
+
+function AlphaItemsInItsRow() {
   const items = useRead(orderReads.items, orderItemsInput(ALPHA.orderId)).data?.items ?? [];
+  const withWaitingEdits = useWaitingItemEdits();
+  return items
+    .map(withWaitingEdits)
+    .map(({ itemTitle, price }) => `${itemTitle} ${price}`)
+    .join(", ");
+}
+
+function AlphaItems({ shownIn }: { readonly shownIn: ItemsShownIn }) {
+  const { row: order } = useRow(orderReads.row, ALPHA.orderId, useWaitingEdits());
   return (
     <p aria-label="Alpha's items">
-      {`${order?.itemCount}: ${items.map(({ itemTitle, price }) => `${itemTitle} ${price}`).join(", ")}`}
+      {order?.itemCount}: {shownIn === "row" ? <AlphaItemsInItsRow /> : <AlphaItemsOnItsPage />}
     </p>
   );
 }
@@ -223,15 +261,18 @@ function OrderLine({ id, saving }: { readonly id: string; readonly saving: boole
   );
 }
 
-function renderOrdersPage(initialFilters: OrderFilters) {
+function renderOrdersPage(initialFilters: OrderFilters, itemsShownIn: ItemsShownIn = "row") {
   url.filters = initialFilters;
   let actions: Actions | null = null;
+  let showItemsIn: (place: ItemsShownIn) => void = () => {};
   function OrdersPage() {
+    const [shownIn, setShownIn] = useState(itemsShownIn);
     const { ids, totalCount } = useOrdersQuery();
     const mutations = useOrdersMutations();
     useEffect(() => {
       actions = mutations;
-    });
+      showItemsIn = setShownIn;
+    }, [mutations]);
     return (
       <>
         <p aria-label="order count">{totalCount}</p>
@@ -240,7 +281,7 @@ function renderOrdersPage(initialFilters: OrderFilters) {
             <OrderLine key={id} id={id} saving={mutations.isOrderPending(id)} />
           ))}
         </ul>
-        {ids.includes(ALPHA.orderId) && <AlphaItems />}
+        {ids.includes(ALPHA.orderId) && <AlphaItems shownIn={shownIn} />}
         <p aria-label="pending items">
           {LOADED_ITEMS.filter((item) => mutations.isCollectionItemPending(item.id, item.orderId))
             .map((item) => item.title)
@@ -256,7 +297,9 @@ function renderOrdersPage(initialFilters: OrderFilters) {
     </QueryClientProvider>,
   );
   return {
+    showItemsIn: (place: ItemsShownIn) => act(async () => showItemsIn(place)),
     rereadItems: () => act(() => queryClient.refetchQueries({ queryKey: ["orderItems"] })),
+    returnToTab: () => act(() => queryClient.refetchQueries({ type: "active" })),
     filterTo: async (next: OrderFilters) => {
       await act(async () => {
         url.filters = next;
@@ -712,25 +755,23 @@ describe("a failed Order write after the filter changes", () => {
   });
 });
 
-describe.each<[string, (actions: Actions) => Saving, string, string]>([
-  [
-    "a removal",
-    (actions) => actions.handleDeleteItem(ALPHA.orderId, "co-alpha-1"),
-    "Alpha 700",
-    "1: Luka 700",
-  ],
-  [
-    "a price edit",
-    (actions) => actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-1", price: 350 }),
-    "Alpha 1050",
-    "2: Miku 350, Luka 700",
-  ],
-])("%s of an Order Item that fails", (_write, write, alpha, items) => {
+const removeMiku = (actions: Actions) => actions.handleDeleteItem(ALPHA.orderId, "co-alpha-1");
+const priceMiku = (actions: Actions) =>
+  actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-1", price: 350 });
+const REMOVED = ["Alpha 700", "1: Luka 700"] as const;
+const PRICED = ["Alpha 1050", "2: Miku 350, Luka 700"] as const;
+
+describe.each<[string, ItemsShownIn, (actions: Actions) => Saving, string, string]>([
+  ["a removal", "row", removeMiku, ...REMOVED],
+  ["a price edit", "row", priceMiku, ...PRICED],
+  ["on its Order's page, a removal", "page", removeMiku, ...REMOVED],
+  ["on its Order's page, a price edit", "page", priceMiku, ...PRICED],
+])("%s of an Order Item that fails", (_write, shownIn, write, alpha, items) => {
   const alphaItems = () => screen.getByLabelText("Alpha's items").textContent;
   const UNCHANGED = "2: Miku 300, Luka 700";
 
   async function start() {
-    const orders = renderOrdersPage({});
+    const orders = renderOrdersPage({}, shownIn);
     await loaded();
     await waitFor(() => expect(alphaItems()).toBe(UNCHANGED));
     const writing = orders.act(write);
@@ -743,6 +784,7 @@ describe.each<[string, (actions: Actions) => Saving, string, string]>([
 
   async function failAndExpect(writing: Promise<string>, total: string) {
     const releaseReads = holdListReads();
+    const releaseItems = holdItemReads();
     await answer(0, "fail");
     await act(() => Bun.sleep(10));
     expect({ alpha: shown().orders[0], items: alphaItems() }).toEqual({
@@ -750,6 +792,7 @@ describe.each<[string, (actions: Actions) => Saving, string, string]>([
       items: UNCHANGED,
     });
     await releaseReads();
+    await releaseItems();
     expect(await writing).toBe("error");
     expect(shown().orders[0]).toBe(total);
   }
@@ -765,7 +808,8 @@ describe.each<[string, (actions: Actions) => Saving, string, string]>([
     const fee = orders.act((actions) => actions.handleEditOrder(alphaWithShippingFee(300), []));
     await answer(1, "finish");
     expect(await fee).toBe("ok");
-    await waitFor(() => expect(alphaItems()).toContain("Miku 300"));
+    await waitFor(() => expect(alphaItems()).toMatch(/Miku 3[05]0/));
+    await act(() => Bun.sleep(10));
 
     await answer(0, "fail");
     await act(() => Bun.sleep(10));
@@ -794,7 +838,10 @@ describe.each<[string, (actions: Actions) => Saving, string, string]>([
   });
 });
 
-describe("a price edit of an Order Item while another write of it saves", () => {
+describe.each<[string, ItemsShownIn]>([
+  ["a price edit", "row"],
+  ["on its Order's page, a price edit", "page"],
+])("%s of an Order Item while another write of it saves", (_write, shownIn) => {
   const alpha = () => ({
     order: shown().orders[0],
     price: screen.getByLabelText("Alpha's items").textContent?.match(/Miku (\d+)/)?.[1],
@@ -803,7 +850,7 @@ describe("a price edit of an Order Item while another write of it saves", () => 
     waitFor(() => expect(alpha()).toEqual({ order, price }));
 
   async function load() {
-    const orders = renderOrdersPage({});
+    const orders = renderOrdersPage({}, shownIn);
     await loaded();
     await showsAlpha("Alpha 1000", "300");
     const editPrice = async (price: number) => {
@@ -892,7 +939,8 @@ describe("a price edit of an Order Item while another write of it saves", () => 
     void editPrice(350);
     await showsAlpha("Alpha 1050", "350");
     await orders.rereadItems();
-    await showsAlpha("Alpha 1050", "300");
+    await act(() => Bun.sleep(10));
+    await showsAlpha("Alpha 1050", "350");
     void editPrice(400);
     await showsAlpha("Alpha 1100", "400");
 
@@ -932,4 +980,66 @@ describe("a price edit of an Order Item while another write of it saves", () => 
     expect(shown().orders[0]).toBe("Alpha 700");
     await releaseReads();
   });
+});
+
+test("after a visit to the Order's page, removing an item from its expanded row takes off the price shown there", async () => {
+  const orders = renderOrdersPage({}, "page");
+  await loaded();
+  const items = () => screen.getByLabelText("Alpha's items").textContent;
+  await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
+  await orders.showItemsIn("row");
+  server.items = ALPHA_ITEMS.map((item) =>
+    item.id === "co-alpha-1" ? { ...item, price: 500 } : item,
+  );
+  server.orders = [{ ...ALPHA, total: 1200 }, BRAVO, CHARLIE];
+  await orders.returnToTab();
+  await waitFor(() => expect(items()).toBe("2: Miku 500, Luka 700"));
+  expect(shown().orders[0]).toBe("Alpha 1200");
+
+  void orders.act(removeMiku);
+  await waitFor(() => expect(items()).toBe("1: Luka 700"));
+  expect(shown().orders[0]).toBe("Alpha 700");
+});
+
+test("on its Order's page, an item read that began before an edit leaves the edit in its row", async () => {
+  const orders = renderOrdersPage({}, "page");
+  await loaded();
+  const items = () => screen.getByLabelText("Alpha's items").textContent;
+  await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
+  void orders.act(priceMiku);
+  await waitFor(() => expect(server.writes).toHaveLength(1));
+  const answerOldReads = holdItemReads();
+  await answer(0, "finish");
+
+  void orders.act((actions) =>
+    actions.handleEditItem(ALPHA.orderId, { id: "co-alpha-1", price: 400 }),
+  );
+  await waitFor(() => expect(server.writes).toHaveLength(2));
+  await answerOldReads();
+  await act(() => Bun.sleep(10));
+  expect(items()).toBe("2: Miku 400, Luka 700");
+});
+
+test("on its Order's page, an Order Item whose edit and then its removal fail is back at the saved price", async () => {
+  const orders = renderOrdersPage({}, "page");
+  await loaded();
+  const items = () => screen.getByLabelText("Alpha's items").textContent;
+  await waitFor(() => expect(items()).toBe("2: Miku 300, Luka 700"));
+  void orders.act(priceMiku);
+  await waitFor(() => expect(items()).toBe("2: Miku 350, Luka 700"));
+  void orders.act(removeMiku);
+  await waitFor(() => expect(items()).toBe("1: Luka 700"));
+  await waitFor(() => expect(server.writes).toHaveLength(2));
+
+  const releaseLists = holdListReads();
+  const releaseItems = holdItemReads();
+  await answer(0, "fail");
+  await answer(1, "fail");
+  await act(() => Bun.sleep(10));
+  expect({ order: shown().orders[0], items: items() }).toEqual({
+    order: "Alpha 1000",
+    items: "2: Miku 300, Luka 700",
+  });
+  await releaseLists();
+  await releaseItems();
 });

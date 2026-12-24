@@ -8,6 +8,7 @@ import { CollectionDataGrid } from "@/components/collection/collection-data-grid
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
+import { answerCollection } from "../../test/collection-list";
 import { answerOrders } from "../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -35,15 +36,11 @@ async function open(url: string) {
       const ids = new Set(searchParams.getAll("ids"));
       return Response.json({ entries: ENTRIES.filter(({ id }) => ids.has(id)) });
     }
-    if (pathname === "/api/collection" || pathname === "/api/orders/ids") listed.push(searchParams);
+    if (pathname === "/api/collection/ids" || pathname === "/api/orders/ids") {
+      listed.push(searchParams);
+    }
     if (pathname.startsWith("/api/orders/")) return answerOrders(asked, [order]);
-    return Response.json({
-      items: [],
-      totalCount: 0,
-      totalValue: 0,
-      paidItemCount: 0,
-      totalItemsThisMonth: 0,
-    });
+    return answerCollection(asked, []);
   });
   await renderAppRoute(
     url,
@@ -76,7 +73,7 @@ const lastListed = () => Object.fromEntries(listed.at(-1) ?? []);
 
 test("Collection lists each active filter, and a click removes one and keeps the rest", async () => {
   const user = await open(
-    '/collection?shop=["AmiAmi"]&paidMin=1000&paidMax=5000&search=miku&sort=price&order=asc&offset=24',
+    '/collection?shop=["AmiAmi"]&paidMin=1000&paidMax=5000&search=miku&sort=price&order=asc',
   );
   expect(chips()).toEqual(["Shop: AmiAmi", "Price: $10.00 – $50.00"]);
 
@@ -89,8 +86,6 @@ test("Collection lists each active filter, and a click removes one and keeps the
       search: "miku",
       sort: "price",
       order: "asc",
-      limit: "24",
-      offset: "0",
     }),
   );
 });

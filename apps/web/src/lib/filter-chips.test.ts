@@ -82,7 +82,7 @@ describe("each filter shows one chip, and removing that chip clears all of it", 
   });
 
   test("the cases above hold every filter the two pages accept", () => {
-    const notFilters = ["limit", "offset", "sort", "order", "search"];
+    const notFilters = ["sort", "order", "search"];
     const accepted = new Set<string>([
       ...collectionSearchSchema.keyof().options,
       ...ordersPageSearchSchema.keyof().options,

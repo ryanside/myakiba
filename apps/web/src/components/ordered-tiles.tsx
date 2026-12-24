@@ -2,20 +2,20 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { ReactNode, RefObject } from "react";
 import { RowLoadFailed } from "@/components/data-table/row-load-failed";
 import { NO_IDS, useReadAhead, useRow } from "@/data/ordered-list";
+import type { WritableFamily } from "@/data/catalog";
 import type { RowRead, ShowRow } from "@/data/ordered-list";
+import { useMasonryTiles } from "@/hooks/use-masonry-tiles";
 import { useWindowRows } from "@/hooks/use-window-rows";
 import type { RowHeights } from "@/hooks/use-window-rows";
+import { Masonry } from "@/lib/masonry";
 
-const MASONRY_COLUMN = 3;
-
-type OrderedTilesProps<Row> = {
+type TilesProps<F extends WritableFamily, Row> = {
   readonly ids: readonly string[];
-  readonly read: RowRead<Row>;
-  readonly showRow: ShowRow<Row>;
+  readonly read: RowRead<F, Row>;
+  readonly showRow?: ShowRow<Row>;
   readonly heights: RowHeights;
   readonly tileWidth: number;
   readonly gap: { readonly x: number; readonly y: number };
-  readonly arrangement: "lines" | "masonry";
   readonly estimateTileHeight: (width: number) => number;
   readonly renderTile: (row: Row, animated: boolean) => ReactNode;
   readonly skeleton: ReactNode;
@@ -32,51 +32,73 @@ function heightOfLine(rule: HTMLElement): number {
   return rule.getBoundingClientRect().top - top;
 }
 
-export function OrderedTiles<Row>({
+function useColumns(
+  gridRef: RefObject<HTMLDivElement | null>,
+  {
+    heights,
+    tileWidth,
+    gap,
+  }: Pick<TilesProps<WritableFamily, unknown>, "heights" | "tileWidth" | "gap">,
+) {
+  const laidOutWidth = useWidth(gridRef, heights);
+  const width = laidOutWidth || tileWidth;
+  const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
+  return {
+    isLaidOut: laidOutWidth !== undefined,
+    width,
+    columns,
+    shownWidth: (width - gap.x * (columns - 1)) / columns,
+  };
+}
+
+function usePainted(showsTiles: boolean): RefObject<boolean> {
+  const painted = useRef(false);
+  useEffect(() => {
+    painted.current = showsTiles;
+  }, [showsTiles]);
+  return painted;
+}
+
+export function OrderedTiles<F extends WritableFamily, Row>({
   ids,
   read,
   showRow,
   heights,
   tileWidth,
   gap,
-  arrangement,
   estimateTileHeight,
   renderTile,
   skeleton,
   failure,
-}: OrderedTilesProps<Row>): React.JSX.Element {
+}: TilesProps<F, Row>): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
-  const laidOutWidth = useWidth(gridRef, heights);
-  const width = laidOutWidth ?? 0;
-  const columns = Math.max(1, Math.floor((width + gap.x) / (tileWidth + gap.x)));
-  const shownWidth = (width - gap.x * (columns - 1)) / columns;
-  const perLine = arrangement === "masonry" ? columns * MASONRY_COLUMN : columns;
+  const { isLaidOut, width, columns, shownWidth } = useColumns(gridRef, {
+    heights,
+    tileWidth,
+    gap,
+  });
   const lines = useMemo(
-    () => Array.from({ length: Math.ceil(ids.length / perLine) }, (_, line) => String(line)),
-    [ids.length, perLine],
+    () => Array.from({ length: Math.ceil(ids.length / columns) }, (_, line) => String(line)),
+    [ids.length, columns],
   );
   const lineOf = useMemo(
-    () => new Map(ids.map((id, index) => [id, Math.floor(index / perLine)])),
-    [ids, perLine],
+    () => new Map(ids.map((id, index) => [id, Math.floor(index / columns)])),
+    [ids, columns],
   );
   const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, remeasure, hold } =
     useWindowRows({
       keys: lines,
-      layout: `${arrangement}:${columns}:${tileWidth}:${width}`,
+      layout: `lines:${columns}:${tileWidth}:${width}`,
       heights,
-      estimatedHeight:
-        (arrangement === "masonry" ? MASONRY_COLUMN : 1) * (estimateTileHeight(shownWidth) + gap.y),
-      overscan: arrangement === "masonry" ? 1 : 2,
+      estimatedHeight: estimateTileHeight(shownWidth) + gap.y,
+      overscan: 2,
       rowOf: lineOf,
       heightIn: heightOfLine,
       topOf: useCallback(() => gridRef.current?.getBoundingClientRect().top, []),
-      isLaidOut: laidOutWidth !== undefined,
+      isLaidOut,
     });
-  const painted = useRef(false);
-  useEffect(() => {
-    painted.current = showsRows;
-  }, [showsRows]);
-  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown * perLine, (lastShown + 1) * perLine - 1);
+  const painted = usePainted(showsRows);
+  useReadAhead(read, showsRows ? ids : NO_IDS, firstShown * columns, (lastShown + 1) * columns - 1);
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
@@ -89,19 +111,18 @@ export function OrderedTiles<Row>({
   return (
     <div
       ref={gridRef}
-      className={arrangement === "lines" ? "grid" : undefined}
+      className="grid"
       style={{
         columnGap: gap.x,
         paddingTop: rows[0]?.spaceBefore ?? spaceAfter,
-        ...(arrangement === "lines"
-          ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
-          : { columnWidth: tileWidth }),
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
       }}
     >
       {rows.flatMap(({ key: line, index }, position) => [
-        ...ids.slice(index * perLine, (index + 1) * perLine).map((id) => (
+        ...ids.slice(index * columns, (index + 1) * columns).map((id) => (
           <div
             key={id}
+            data-slot="tile"
             className="contents"
             onFocus={() => hold(id)}
             onPointerDownCapture={() => hold(id)}
@@ -122,13 +143,81 @@ export function OrderedTiles<Row>({
           ref={measure}
           data-index={index}
           aria-hidden="true"
-          className={arrangement === "lines" ? "col-span-full" : "[column-span:all]"}
+          className="col-span-full"
           style={{
             height: rows[position + 1]?.spaceBefore ?? spaceAfter,
-            marginTop: arrangement === "lines" ? gap.y : 0,
+            marginTop: gap.y,
           }}
         />,
       ])}
+    </div>
+  );
+}
+
+export function MasonryTiles<F extends WritableFamily, Row>({
+  ids,
+  read,
+  showRow,
+  heights,
+  tileWidth,
+  gap,
+  estimateTileHeight,
+  renderTile,
+  skeleton,
+  failure,
+}: TilesProps<F, Row>): React.JSX.Element {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const { isLaidOut, width, columns, shownWidth } = useColumns(gridRef, {
+    heights,
+    tileWidth,
+    gap,
+  });
+  const estimate = estimateTileHeight(shownWidth);
+  const layout = `masonry:${columns}:${tileWidth}:${width}`;
+  const masonry = heights.masonry(
+    layout,
+    (byId) => new Masonry({ columns, gap: gap.y, estimate, heights: byId }),
+  );
+  const { tiles, showsTiles, height, first, last, hold } = useMasonryTiles({
+    gridRef,
+    ids,
+    masonry,
+    layout,
+    isLaidOut,
+  });
+  const painted = usePainted(showsTiles);
+  useReadAhead(read, showsTiles ? ids : NO_IDS, first, last);
+
+  const placeholder = useMemo(
+    () => <div style={{ height: estimate }}>{skeleton}</div>,
+    [estimate, skeleton],
+  );
+  return (
+    <div style={{ height }}>
+      <div ref={gridRef} className="relative">
+        {tiles.map(({ id, index, column, top }) => (
+          <div
+            key={id}
+            data-slot="tile"
+            data-tile={id}
+            data-index={index}
+            className="absolute"
+            style={{ top, left: column * (shownWidth + gap.x), width: shownWidth }}
+            onFocus={() => hold(id)}
+            onPointerDownCapture={() => hold(id)}
+          >
+            <OrderedTile
+              id={id}
+              read={read}
+              showRow={showRow}
+              renderTile={renderTile}
+              skeleton={placeholder}
+              failure={failure}
+              painted={painted}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -153,12 +242,12 @@ function useWidth(
   return width;
 }
 
-type OrderedTileProps<Row> = Pick<
-  OrderedTilesProps<Row>,
+type OrderedTileProps<F extends WritableFamily, Row> = Pick<
+  TilesProps<F, Row>,
   "read" | "showRow" | "renderTile" | "skeleton" | "failure"
 > & { readonly id: string; readonly painted: RefObject<boolean> };
 
-function Tile<Row>({
+function Tile<F extends WritableFamily, Row>({
   id,
   read,
   showRow,
@@ -166,7 +255,7 @@ function Tile<Row>({
   skeleton,
   failure,
   painted,
-}: OrderedTileProps<Row>): ReactNode {
+}: OrderedTileProps<F, Row>): ReactNode {
   const { row, failed, retry } = useRow(read, id, showRow);
   const animated = useMemo(() => !painted.current, [painted]);
   if (row !== undefined) return renderTile(row, animated);

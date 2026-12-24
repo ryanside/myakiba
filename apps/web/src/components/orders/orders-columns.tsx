@@ -2,7 +2,7 @@ import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { selectColumn } from "@/components/data-table/select-column";
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -38,7 +38,6 @@ import { PaidCheckbox } from "./payment";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
 import { cascadeToItems } from "@/lib/order-cascade";
-import { withSelected } from "@/hooks/use-selection";
 
 const SHIPPING_METHOD_OPTIONS = [...SHIPPING_METHODS];
 const ORDER_STATUS_OPTIONS = [...ORDER_STATUSES];
@@ -75,46 +74,7 @@ export function createOrdersColumns({
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => {
-        const matchingIds = table.options.meta?.matchingIds;
-        const { rowSelection } = table.getState();
-        const selectedCount = matchingIds?.filter((id) => rowSelection[id]).length ?? 0;
-        const allSelected = selectedCount > 0 && selectedCount === matchingIds?.length;
-        return (
-          <SelectionCheckbox
-            label="Select all"
-            checked={allSelected}
-            indeterminate={selectedCount > 0 && !allSelected}
-            disabled={matchingIds === undefined}
-            stopRowClick
-            onCheckedChange={(value) =>
-              table.setRowSelection((current) => withSelected(current, matchingIds ?? [], value))
-            }
-          />
-        );
-      },
-      cell: ({ row, table }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            stopRowClick
-            onCheckedChange={(value) =>
-              table.setRowSelection((current) => withSelected(current, [row.id], value))
-            }
-          />
-        </SelectionCell>
-      ),
-      size: 28,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-4 rounded-xs" />,
-      },
-    },
+    selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
     {
       id: "expand",
       header: () => null,

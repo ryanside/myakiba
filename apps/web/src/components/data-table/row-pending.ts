@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { CellContext } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
-import { usePendingValue } from "@/hooks/use-pending-value";
 
 type PendingCellRender<TRow> = (
   context: CellContext<TRow, unknown>,
@@ -48,19 +47,4 @@ export function editableCell<TRow>(
         onSubmit: (value) => save(row.original, field, value),
       }),
     );
-}
-
-export function cellHoldingItsEdit<TRow>(
-  withPending: WithPending<TRow>,
-  save: SaveField<TRow>,
-): FieldCell<TRow> {
-  return (field, render) => {
-    const HoldingCell: PendingCellRender<TRow> = ({ row }, isPending) => {
-      const [value, onSubmit] = usePendingValue(row.original[field], (next) =>
-        save(row.original, field, next),
-      );
-      return render({ ...row.original, [field]: value }, { disabled: isPending, onSubmit });
-    };
-    return withPending(HoldingCell);
-  };
 }

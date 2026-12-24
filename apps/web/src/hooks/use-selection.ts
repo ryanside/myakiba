@@ -31,6 +31,30 @@ export function useSelection() {
   } as const;
 }
 
+export function useDeselectGone(
+  selectedIds: ReadonlySet<string>,
+  everyId: readonly string[] | undefined,
+  deselect: (ids: Iterable<string>) => void,
+): void {
+  const gone = useMemo(
+    () => (everyId ? selectedIds.difference(new Set(everyId)) : undefined),
+    [everyId, selectedIds],
+  );
+  if (gone?.size) deselect(gone);
+}
+
+export function useFilteredOutCount(
+  selectedIds: ReadonlySet<string>,
+  { ids, totalCount }: { readonly ids: readonly string[]; readonly totalCount: number },
+  isTakingRowsOff: boolean,
+): number {
+  const canCountFilteredOut = ids.length === totalCount && !isTakingRowsOff;
+  return useMemo(
+    () => (canCountFilteredOut ? selectedIds.difference(new Set(ids)).size : 0),
+    [canCountFilteredOut, selectedIds, ids],
+  );
+}
+
 export function withoutOrderItems(
   selection: ReadonlyMap<string, string>,
   removed: (collectionId: string, orderId: string) => boolean,

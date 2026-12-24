@@ -3,6 +3,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
+import { answerOrderItems } from "../../../test/orders-list";
+import { stillRouter } from "../../../test/still-router";
 
 function hrefOf(
   to: string | undefined,
@@ -19,7 +21,7 @@ await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
   useParams: () => ({ externalId: 98_777, id: "od-alpha" }),
   useNavigate: () => async () => {},
-  useRouter: () => ({ history: { canGoBack: () => false, back: () => {} } }),
+  useRouter: () => stillRouter,
   useLocation: () => "/",
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
@@ -142,7 +144,7 @@ function answerPage(lists: readonly ListOption[], listsFor: ListsFor = () => lis
       }
       if (pathname === "/api/orders/od-alpha") return Response.json(ORDER);
       if (pathname.startsWith("/api/orders/od-alpha/items")) {
-        return Response.json({ items: [], totalCount: 0, limit: 12, offset: 0 });
+        return answerOrderItems(new URL(request.url));
       }
       return new Response("Not found", { status: 404 });
     },

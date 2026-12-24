@@ -1,7 +1,6 @@
 import { useMatches } from "@tanstack/react-router";
 import { usePageBackgrounds } from "@/hooks/use-appearance";
 import { getPageBackground } from "@/lib/page-background";
-import "./page-background.css";
 
 type BackgroundPreset = "panorama" | "canopy" | "vignette";
 

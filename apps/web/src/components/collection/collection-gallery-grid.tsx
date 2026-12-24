@@ -2,66 +2,45 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { PackageIcon } from "@hugeicons/core-free-icons";
 import { CollectionItemControls } from "@/components/collection/collection-item-controls";
 import { useCollectionPending } from "@/components/collection/collection-pending-context";
-import { MediaGalleryLink, MediaGallerySkeleton, MediaGalleryTile } from "@/components/media-tile";
+import {
+  MediaGalleryLink,
+  MediaGallerySkeleton,
+  MediaGalleryTile,
+  TILE_PICTURE_CLASS_NAME,
+} from "@/components/media-tile";
+import { UNLOADED_PICTURE_CLASS_NAME } from "@/components/ui/image-thumbnail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
-import type { CollectionItemChange } from "@/queries/collection";
-import type { NewOrder } from "@myakiba/contracts/orders/schema";
-import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
-import type { Saving } from "@/data/client";
+import type { CollectionTileHandlers } from "@/components/collection/collection-card-grid";
+import { useWaitingItemEdits } from "@/data/item-edits";
+import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
+import { MasonryTiles, OrderedTiles } from "@/components/ordered-tiles";
+import type { RowHeights } from "@/hooks/use-window-rows";
 
-interface CollectionGalleryGridProps {
-  readonly items: readonly CollectionItem[];
-  readonly tileSize: number;
-  readonly galleryLayout: GalleryLayout;
-  readonly rowSelection: RowSelectionState;
-  readonly onRowSelectionChange: (
-    updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
-  ) => void;
-  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
-  readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
-  readonly onAddCollectionItemsToOrder: (
-    targetOrderId: string,
-    collectionIds: ReadonlySet<string>,
-    orderIds?: ReadonlySet<string>,
-  ) => Saving;
-  readonly onAddCollectionItemsToNewOrder: (
-    values: NewOrder,
-    collectionIds: ReadonlySet<string>,
-  ) => Saving;
-  readonly currency: Currency;
-  readonly dateFormat: DateFormat;
-  readonly isLoading: boolean;
-}
+const TILE_GAP = { x: 8, y: 8 } as const;
+const SQUARE_SKELETON = <MediaGallerySkeleton />;
+const MASONRY_SKELETON = <Skeleton className="size-full rounded-lg" />;
 
 export function CollectionGalleryGrid({
-  items,
+  ids,
+  heights,
   tileSize,
   galleryLayout,
   rowSelection,
-  onRowSelectionChange,
-  onEditCollectionItem,
-  onDeleteCollectionItems,
-  onAddCollectionItemsToOrder,
-  onAddCollectionItemsToNewOrder,
-  currency,
-  dateFormat,
   isLoading,
-}: CollectionGalleryGridProps): React.JSX.Element {
-  const { isItemPending } = useCollectionPending();
-  const toggleSelection = (id: string): void => {
-    onRowSelectionChange((prev: RowSelectionState) => {
-      if (prev[id]) {
-        const { [id]: _removed, ...next } = prev;
-        return next;
-      }
-      return { ...prev, [id]: true };
-    });
-  };
-
+  ...handlers
+}: CollectionTileHandlers & {
+  readonly ids: readonly string[];
+  readonly heights: RowHeights;
+  readonly tileSize: number;
+  readonly galleryLayout: GalleryLayout;
+  readonly rowSelection: RowSelectionState;
+  readonly isLoading: boolean;
+}): React.JSX.Element {
+  const withWaitingEdits = useWaitingItemEdits();
   if (isLoading) {
     return galleryLayout === "masonry" ? (
       <div
@@ -88,7 +67,7 @@ export function CollectionGalleryGrid({
     );
   }
 
-  if (items.length === 0) {
+  if (ids.length === 0) {
     return (
       <p className="flex h-64 items-center justify-center text-lg text-muted-foreground">
         No items found.
@@ -96,74 +75,99 @@ export function CollectionGalleryGrid({
     );
   }
 
-  const tiles = items.map((item) => {
-    const isSelected = !!rowSelection[item.id];
-
-    return (
-      <MediaGalleryTile
-        key={item.id}
-        selected={isSelected}
-        className={cn("animate-data-in", galleryLayout === "masonry" && "mb-2 break-inside-avoid")}
-      >
-        <CollectionItemControls
+  const masonry = galleryLayout === "masonry";
+  const Tiles = masonry ? MasonryTiles : OrderedTiles;
+  return (
+    <Tiles
+      ids={ids}
+      read={collection.row}
+      showRow={withWaitingEdits}
+      heights={heights}
+      tileWidth={tileSize}
+      gap={TILE_GAP}
+      estimateTileHeight={(width) => (masonry ? (width * 4) / 3 : width)}
+      renderTile={(item, animated) => (
+        <CollectionGalleryTile
           item={item}
-          itemSize={tileSize}
-          variant="media"
-          isPending={isItemPending(item.id)}
-          isSelected={isSelected}
-          onEditCollectionItem={onEditCollectionItem}
-          onDeleteCollectionItems={onDeleteCollectionItems}
-          onAddCollectionItemsToOrder={onAddCollectionItemsToOrder}
-          onAddCollectionItemsToNewOrder={onAddCollectionItemsToNewOrder}
-          onToggleSelection={() => toggleSelection(item.id)}
-          currency={currency}
-          dateFormat={dateFormat}
+          animated={animated}
+          tileSize={tileSize}
+          galleryLayout={galleryLayout}
+          selected={rowSelection[item.id] === true}
+          {...handlers}
         />
+      )}
+      skeleton={masonry ? MASONRY_SKELETON : SQUARE_SKELETON}
+      failure={COLLECTION_ROW_FAILED}
+    />
+  );
+}
 
-        <MediaGalleryLink
-          destination={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
-          title={item.itemTitle}
-          imageClassName={cn(galleryLayout === "masonry" && "aspect-auto")}
-        >
-          {item.itemImage ? (
-            <img
-              src={item.itemImage}
-              alt=""
-              className="size-full object-cover object-top"
-              loading="lazy"
-            />
-          ) : (
-            <div
-              className={cn(
-                "flex size-full items-center justify-center",
-                galleryLayout === "masonry" && "aspect-3/4",
-              )}
-            >
-              <HugeiconsIcon icon={PackageIcon} className="size-8 text-muted-foreground/40" />
-            </div>
-          )}
-        </MediaGalleryLink>
-      </MediaGalleryTile>
-    );
-  });
-
-  if (galleryLayout === "masonry") {
-    return (
-      <div
-        className="columns-(--col-width) gap-2"
-        style={{ "--col-width": `${tileSize}px` } as React.CSSProperties}
-      >
-        {tiles}
-      </div>
-    );
-  }
+function CollectionGalleryTile({
+  item,
+  animated,
+  tileSize,
+  galleryLayout,
+  selected,
+  onToggleSelection,
+  onEditCollectionItem,
+  onDeleteCollectionItems,
+  onAddCollectionItemsToOrder,
+  onAddCollectionItemsToNewOrder,
+  currency,
+  dateFormat,
+}: CollectionTileHandlers & {
+  readonly item: CollectionItem;
+  readonly animated: boolean;
+  readonly tileSize: number;
+  readonly galleryLayout: GalleryLayout;
+  readonly selected: boolean;
+}): React.JSX.Element {
+  const { isItemPending } = useCollectionPending();
 
   return (
-    <div
-      className="grid gap-2"
-      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${tileSize}px, 1fr))` }}
-    >
-      {tiles}
-    </div>
+    <MediaGalleryTile selected={selected} className={cn(animated && "animate-data-in")}>
+      <CollectionItemControls
+        item={item}
+        itemSize={tileSize}
+        variant="media"
+        isPending={isItemPending(item.id)}
+        isSelected={selected}
+        onEditCollectionItem={onEditCollectionItem}
+        onDeleteCollectionItems={onDeleteCollectionItems}
+        onAddCollectionItemsToOrder={onAddCollectionItemsToOrder}
+        onAddCollectionItemsToNewOrder={onAddCollectionItemsToNewOrder}
+        onToggleSelection={() => onToggleSelection(item.id)}
+        currency={currency}
+        dateFormat={dateFormat}
+      />
+
+      <MediaGalleryLink
+        destination={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
+        title={item.itemTitle}
+        imageClassName={cn(galleryLayout === "masonry" && "aspect-auto")}
+      >
+        {item.itemImage ? (
+          <img
+            src={item.itemImage}
+            alt=""
+            className={
+              galleryLayout === "masonry"
+                ? cn("w-full", UNLOADED_PICTURE_CLASS_NAME)
+                : TILE_PICTURE_CLASS_NAME
+            }
+            loading={galleryLayout === "masonry" ? "eager" : "lazy"}
+          />
+        ) : (
+          <div
+            className={cn(
+              "flex size-full items-center justify-center",
+              galleryLayout === "masonry" && "aspect-3/4",
+            )}
+          >
+            <HugeiconsIcon icon={PackageIcon} className="size-8 text-muted-foreground/40" />
+          </div>
+        )}
+      </MediaGalleryLink>
+    </MediaGalleryTile>
   );
 }

@@ -17,7 +17,6 @@ import { Badge } from "@/components/reui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import type { Saving } from "@/data/client";
-import { usePendingValue } from "@/hooks/use-pending-value";
 import { cn } from "@/lib/utils";
 import type { CollectionItemChange } from "@/queries/collection";
 
@@ -40,10 +39,10 @@ export function EditedField<Field extends keyof CollectionItemEdit>({
   readonly field: Field;
   readonly children: (edit: FieldEdit<Field>) => ReactNode;
 }): ReactNode {
-  const [value, onSubmit] = usePendingValue(collectionItem[field], (next) =>
-    onEdit({ id: collectionItem.id, [field]: next }),
-  );
-  return children({ value, onSubmit });
+  return children({
+    value: collectionItem[field],
+    onSubmit: (next) => onEdit({ id: collectionItem.id, [field]: next }),
+  });
 }
 
 function FieldRow({

@@ -47,6 +47,8 @@ await mock.module("@/queries/orders", () => ({
     throw new Error("no order page in these tests");
   },
   getOrderItems: async () => Result.ok({ items: [], totalCount: 0 }),
+  getOrderItemIds: async () => Result.ok({ ids: [], head: [], totalCount: 0 }),
+  getOrderItemRows: async () => Result.ok([]),
   getOrderItemReleases: async () => Result.ok([]),
   getMergeDraft: async () => {
     throw new Error("no merge dialog in these tests");
@@ -65,7 +67,8 @@ await mock.module("@/queries/orders", () => ({
   fillOrderPaid: write("set paid"),
 }));
 await mock.module("@/queries/collection", () => ({
-  getCollection: async () => Result.ok({ items: [], totalCount: 0 }),
+  getCollectionIds: async () => Result.ok({ ids: [], head: [], totalCount: 0 }),
+  getCollectionRows: async () => Result.ok([]),
   updateCollectionItem: write("edit item"),
   deleteCollectionItems: write("delete collection items"),
   fillCollectionItems: write("fill items"),

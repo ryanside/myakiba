@@ -39,7 +39,7 @@ export function CollectionToolbar(): React.JSX.Element {
 
   const handleSortChange = (columnId: string | null, direction: "asc" | "desc" | null): void => {
     if (columnId === null || direction === null) {
-      setFilters({ sort: "createdAt", order: "desc", offset: 0 });
+      setFilters({ sort: "createdAt", order: "desc" });
       return;
     }
 
@@ -57,7 +57,6 @@ export function CollectionToolbar(): React.JSX.Element {
         | "collectionDate"
         | "createdAt",
       order: direction,
-      offset: 0,
     });
   };
 
@@ -83,7 +82,7 @@ export function CollectionToolbar(): React.JSX.Element {
           </ControlTooltip>
         }
         currentFilters={{ ...filters }}
-        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters, offset: 0 })}
+        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters })}
         currency={currency}
       />
       <SortCombobox

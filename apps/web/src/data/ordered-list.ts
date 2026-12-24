@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryFunctionContext, QueryKey } from "@tanstack/react-query";
 import { MAX_ROWS_BY_ID, ORDERED_HEAD_ROWS } from "@myakiba/contracts/shared/ordered-list";
 import { Result } from "better-result";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
+import { ApiNotFound } from "@/lib/errors/api-not-found";
 import type { ApiFailure } from "./api";
+import type { Family, WritableFamily } from "./catalog";
 import { invalidateFamilies, preload, useRead } from "./client";
 import type { Rollback, RootedRead } from "./client";
 
@@ -13,9 +15,21 @@ type OrderedIds = {
   readonly idsRead?: readonly string[];
 };
 
-export type RowRead<Row> = RootedRead<"orders", string, Row, ApiFailure>;
+export type RowRead<F extends Family, Row> = RootedRead<F, string, Row, ApiFailure>;
 
 export const KEPT_FOR_BACK_MS = 30 * 60_000;
+
+export async function loadOrdered<Row, List extends { readonly head: readonly Row[] }, Failure>(
+  answer: Promise<Result<List, Failure>>,
+  { client, signal }: Pick<QueryFunctionContext, "client" | "signal">,
+  rowKey: (row: Row) => QueryKey,
+): Promise<Result<Omit<List, "head">, Failure>> {
+  const answered = await answer;
+  return answered.map(({ head, ...ordered }) => {
+    if (!signal.aborted) for (const row of head) client.setQueryData(rowKey(row), row);
+    return ordered;
+  });
+}
 
 type Batch<Row, Failure> = {
   readonly ids: string[];
@@ -59,11 +73,47 @@ export function batchedLoad<Row, Failure>({
   };
 }
 
-export const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
+export const rowsById = <Row>(
+  load: (ids: readonly string[]) => Promise<Result<readonly Row[], ApiFailure>>,
+  idOf: (row: Row) => string,
+  gone: string,
+) => ({
+  load: batchedLoad({
+    load,
+    idOf,
+    gone: (): ApiFailure => new ApiNotFound({ body: undefined, message: gone }),
+  }),
+  staleTime: 30_000,
+  gcTime: KEPT_FOR_BACK_MS,
+  retry: (failures: number, error: Error) => failures < 3 && !ApiNotFound.is(error),
+});
+
+const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;
+
+export function useLatestCompleteIds(
+  queryKey: QueryKey,
+  {
+    data,
+    dataUpdatedAt,
+    isPlaceholderData,
+  }: {
+    readonly data: (OrderedIds & { readonly totalCount: number }) | undefined;
+    readonly dataUpdatedAt: number;
+    readonly isPlaceholderData: boolean;
+  },
+  isFiltered: boolean,
+): readonly string[] | undefined {
+  const isNewestRead = useQueryClient()
+    .getQueryCache()
+    .findAll({ queryKey })
+    .every(({ state }) => state.dataUpdatedAt <= dataUpdatedAt);
+  if (!data || isPlaceholderData || isFiltered || !isNewestRead) return undefined;
+  return data.ids.length === data.totalCount ? idsAsRead(data) : undefined;
+}
 
 export async function dropIds(
   queryClient: QueryClient,
-  queryKey: readonly string[],
+  queryKey: QueryKey,
   dropped: ReadonlySet<string>,
 ): Promise<Rollback> {
   await queryClient.cancelQueries({ queryKey });
@@ -83,7 +133,13 @@ export async function dropIds(
 
 export type ShowRow<Row> = (loaded: Row) => Row;
 
-export function useRow<Row>(read: RowRead<Row>, id: string, showRow: ShowRow<Row>) {
+const asLoaded = <Row>(loaded: Row): Row => loaded;
+
+export function useRow<F extends WritableFamily, Row>(
+  read: RowRead<F, Row>,
+  id: string,
+  showRow: ShowRow<Row> = asLoaded,
+) {
   const queryClient = useQueryClient();
   const { data, isError } = useRead(read, id);
   const retry = useCallback(
@@ -98,8 +154,8 @@ const blockOf = (index: number): number => Math.floor(index / ORDERED_HEAD_ROWS)
 
 export const NO_IDS: readonly string[] = [];
 
-export function useReadAhead<Row>(
-  read: RowRead<Row>,
+export function useReadAhead<F extends Family, Row>(
+  read: RowRead<F, Row>,
   ids: readonly string[],
   first: number,
   last: number,

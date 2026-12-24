@@ -6,7 +6,7 @@ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
 import { RELEASE_MONTH_LABELS } from "@/lib/release-month";
 
-type WithoutChip = "limit" | "offset" | "sort" | "order" | "search";
+type WithoutChip = "sort" | "order" | "search";
 
 export type ChipFilters = Omit<CollectionFilters, WithoutChip> &
   Omit<OrdersPageSearch, WithoutChip>;

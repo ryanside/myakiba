@@ -8,7 +8,7 @@ import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order as baseOrder } from "../../test/order";
-import { answerOrders } from "../../test/orders-list";
+import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 setDefaultTimeout(20_000);
 
@@ -71,7 +71,8 @@ function fakeServer() {
     }
     if (pathname.includes("/lists/targets")) return Response.json({ lists: [] });
     if (pathname.endsWith("/item-releases")) return Response.json([]);
-    if (pathname.endsWith("/items")) return Response.json({ items: [], totalCount: 0 });
+    const url = new URL(request.url);
+    if (readsOrderItems(url)) return answerOrderItems(url);
     const order = { ...saved };
     const { held, status } = reads;
     if (held) await held;

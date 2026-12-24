@@ -10,7 +10,7 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
+import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import { EmptyValue } from "@/components/cells/empty-value";
@@ -30,7 +30,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
 import CollectionItemForm from "./collection-item-form";
 import { withCollectionPending } from "./collection-pending-context";
-import { cellHoldingItsEdit } from "@/components/data-table/row-pending";
+import { editableCell } from "@/components/data-table/row-pending";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { PopoverRatingCell } from "../cells/popover-rating-cell";
@@ -210,38 +210,12 @@ export function createCollectionColumns({
   locale,
   dateFormat,
 }: CollectionColumnsParams): ColumnDef<CollectionItem>[] {
-  const editItem = cellHoldingItsEdit(withCollectionPending, (item, field, value) =>
+  const editItem = editableCell(withCollectionPending, (item, field, value) =>
     onEditCollectionItem({ id: item.id, [field]: value }),
   );
 
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <SelectionCheckbox
-          label="Select all"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <SelectionCell selected={row.getIsSelected()}>
-          <SelectionCheckbox
-            label="Select row"
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(value)}
-          />
-        </SelectionCell>
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      meta: {
-        skeleton: <Skeleton className="size-5 rounded-xs" />,
-      },
-    },
+    selectColumn(),
     {
       accessorKey: "itemTitle",
       id: "itemTitle",
