@@ -11,7 +11,7 @@ const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, String.raw`
 
 type ItemSearch = {
   readonly where: SQL | undefined;
-  readonly closest: SQL | undefined;
+  readonly byTitleOrMfcId: SQL | undefined;
   readonly orderBy: readonly (readonly [AnyPgColumn | SQL, "asc" | "desc"])[];
 };
 
@@ -21,7 +21,7 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
     [item.createdAt, "desc"],
     [item.id, "desc"],
   ] as const;
-  if (!search) return { where: listed, closest: listed, orderBy: newestFirst };
+  if (!search) return { where: listed, byTitleOrMfcId: listed, orderBy: newestFirst };
 
   const isDigits = /^\d+$/.test(search);
   const titleContains = (title: AnyPgColumn) => ilike(title, containing(search));
@@ -67,7 +67,7 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
 
   return {
     where: and(listed, inArray(item.id, matches)),
-    closest: and(
+    byTitleOrMfcId: and(
       listed,
       or(
         titleContains(item.title),

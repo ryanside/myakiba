@@ -92,7 +92,7 @@ const listResultsRead = prepared("search_lists", (pool) =>
 );
 
 async function topItems(tx: ReadTx, userId: string, search: string) {
-  const { closest, where, orderBy } = itemSearch(tx, userId, search);
+  const { byTitleOrMfcId, where, orderBy } = itemSearch(tx, userId, search);
   const read = (matches: typeof where) =>
     tx
       .select({
@@ -107,7 +107,7 @@ async function topItems(tx: ReadTx, userId: string, search: string) {
       .where(matches)
       .orderBy(...orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by)))
       .limit(SEARCH_RESULT_LIMIT);
-  const top = await read(closest);
+  const top = await read(byTitleOrMfcId);
   return top.length === SEARCH_RESULT_LIMIT ? top : read(where);
 }
 

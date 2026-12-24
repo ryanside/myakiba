@@ -77,9 +77,12 @@ export type ShopMatch = {
   readonly count: number;
 };
 
+const SHOP_FILTER_SEPARATOR = ",";
+const canBeFilteredBy = (shop: string) => !shop.includes(SHOP_FILTER_SEPARATOR);
+
 export function findShops(terms: readonly ShopTerm[], query: string, limit: number): ShopMatch[] {
   const listed = terms.filter(
-    ({ value, orderUses, ownedUses }) => orderUses + ownedUses > 0 && !value.includes(","),
+    ({ value, orderUses, ownedUses }) => orderUses + ownedUses > 0 && canBeFilteredBy(value),
   );
   return rankTerms(listed, query, limit).map((name) => {
     const shop = listed.filter(({ value }) => normalizeTerm(value) === normalizeTerm(name));
