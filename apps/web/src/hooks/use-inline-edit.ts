@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import { toast } from "@/components/ui/toast";
 import type { Saving } from "@/data/client";
 import { isComposingKey } from "@/lib/composing-key";
@@ -25,7 +25,7 @@ interface InlineEditOptions<Value, Draft extends string | number> {
 interface InlineEdit<Draft> {
   shownText: string;
   triggerLabel: string;
-  triggerRef: (trigger: HTMLButtonElement | null) => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
   isReturningFocus: () => boolean;
   /** What the editor holds, or null while the cell is closed. */
   draft: Draft | null;
@@ -68,16 +68,13 @@ function useInlineEdit<Value, Draft extends string | number>({
   };
   const submissions = useRef(0);
   const shownText = format(value);
-  const trigger = useRef<HTMLButtonElement | null>(null);
-  const triggerRef = useCallback((node: HTMLButtonElement | null) => {
-    trigger.current = node;
-  }, []);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const returningFocus = useRef(false);
   const isEditing = editor !== null;
 
   useEffect(() => {
     if (isEditing || disabled || !returningFocus.current) return;
-    if (document.activeElement === document.body) trigger.current?.focus();
+    if (document.activeElement === document.body) triggerRef.current?.focus();
     returningFocus.current = false;
   }, [isEditing, disabled]);
 

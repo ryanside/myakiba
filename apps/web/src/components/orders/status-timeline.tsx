@@ -16,7 +16,7 @@ const STEPS = [
   { status: "Ordered", field: "orderDate", label: "Order Date" },
   { status: "Shipped", field: "shippingDate", label: "Shipping Date" },
   { status: "Owned", field: "collectionDate", label: "Collection Date" },
-] as const satisfies readonly { readonly status: OrderStatus; [key: string]: string }[];
+] as const satisfies readonly { status: OrderStatus; field: string; label: string }[];
 
 type StepField = (typeof STEPS)[number]["field"];
 
