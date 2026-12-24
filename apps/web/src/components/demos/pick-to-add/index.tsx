@@ -52,8 +52,7 @@ import "./pick-to-add.css";
 //
 // Real strings: the figure's title, the toggle, the note, the page title and
 // its count, the sentence and its choices, the row, the commit and the toast.
-// The other site's menu, actions and field names are its own; its item
-// number is made up.
+// The other site's menu, actions, field names and item number are its own.
 
 type Page = "mfc" | "add" | "collection";
 type Pick = "idle" | "busy" | "picked";
@@ -100,7 +99,7 @@ const cls = (name: string) => `mk-pick-to-add-${name}`;
 const FIGURE = MIKU_SHAOHUA.src;
 // The page's own title, which the app keeps
 const TITLE = "Vocaloid - Hatsune Miku - 1/7 - Shaohua (Myethos)";
-const MFC_ID = "1784203";
+const MFC_ID = "998271";
 const MFC_URL = `myfigurecollection.net/item/${MFC_ID}`;
 const ADD_URL = "myakiba.app/add?from=mfc";
 const COLLECTION_URL =
