@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import type { ExpenseFilters, ExpensesOrdersResponse } from "@myakiba/contracts/expenses/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
@@ -36,11 +38,13 @@ export function ExpensePanel({
 
 export function SpendHeadline({
   headline,
+  shop,
   isLoading,
   currency,
   locale,
 }: {
-  readonly headline: { readonly spend: number; readonly undatedSpend: number } | undefined;
+  readonly headline: ExpensesOrdersResponse["headline"] | undefined;
+  readonly shop: ExpenseFilters["shop"];
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly locale: string;
@@ -55,24 +59,52 @@ export function SpendHeadline({
           {formatCurrencyFromMinorUnits(headline?.spend ?? 0, currency, locale)}
         </p>
       )}
-      <UndatedSpendNote amount={headline?.undatedSpend ?? 0} currency={currency} locale={locale} />
+      {headline ? (
+        <UndatedSpendNote
+          undatedSpend={headline.undatedSpend}
+          shop={shop}
+          currency={currency}
+          locale={locale}
+        />
+      ) : null}
     </div>
   );
 }
 
 function UndatedSpendNote({
-  amount,
+  undatedSpend: { orders, items },
+  shop,
   currency,
   locale,
 }: {
-  readonly amount: number;
+  readonly undatedSpend: ExpensesOrdersResponse["headline"]["undatedSpend"];
+  readonly shop: ExpenseFilters["shop"];
   readonly currency: Currency;
   readonly locale: string;
 }): ReactNode {
-  if (amount <= 0) return null;
+  if (orders <= 0 && items <= 0) return null;
   return (
     <p className="animate-data-in text-xs text-muted-foreground tabular-nums">
-      {formatCurrencyFromMinorUnits(amount, currency, locale)} not included (no date)
+      {orders > 0 ? (
+        <Link
+          to="/orders"
+          search={{ paid: true, undated: true, shop }}
+          className="underline underline-offset-3 hover:text-foreground"
+        >
+          {formatCurrencyFromMinorUnits(orders, currency, locale)} in Orders
+        </Link>
+      ) : null}
+      {orders > 0 && items > 0 ? " and " : null}
+      {items > 0 ? (
+        <Link
+          to="/collection"
+          search={{ undated: true, shop }}
+          className="underline underline-offset-3 hover:text-foreground"
+        >
+          {formatCurrencyFromMinorUnits(items, currency, locale)} in Collection
+        </Link>
+      ) : null}{" "}
+      not included (no date)
     </p>
   );
 }

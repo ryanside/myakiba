@@ -35,6 +35,7 @@ import {
   orderTotal,
   orderUnpaidCosts,
 } from "@/lib/order-money";
+import { realizedOrderDate } from "@/lib/realized-date";
 import {
   optionalReleaseDateOf,
   overdueFromOf,
@@ -43,7 +44,6 @@ import {
 } from "@/lib/release-date";
 
 const itemCount = sql<number>`COUNT(${collection.id})`.mapWith(Number);
-const realizedOrderDate = sql`COALESCE(${order.paymentDate}, ${order.collectionDate}, ${order.shippingDate}, ${order.orderDate}, ${order.releaseDate})`;
 
 function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   return and(
@@ -59,6 +59,7 @@ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
     filters.payDateEnd ? lte(order.paymentDate, filters.payDateEnd) : undefined,
     filters.expenseDateStart ? gte(realizedOrderDate, filters.expenseDateStart) : undefined,
     filters.expenseDateEnd ? lte(realizedOrderDate, filters.expenseDateEnd) : undefined,
+    filters.undated ? isNull(realizedOrderDate) : undefined,
     filters.shipDateStart ? gte(order.shippingDate, filters.shipDateStart) : undefined,
     filters.shipDateEnd ? lte(order.shippingDate, filters.shipDateEnd) : undefined,
     filters.colDateStart ? gte(order.collectionDate, filters.colDateStart) : undefined,

@@ -6,6 +6,7 @@ import {
   createMemoryHistory,
   createRootRoute,
   createRouter,
+  Link,
   RouterProvider,
 } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
@@ -32,6 +33,7 @@ import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
+import { KPICard, KPIGroup } from "@/components/ui/kpi-card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -227,6 +229,15 @@ function Page() {
       </div>
       <Grid dense={false} />
       <Grid dense={true} />
+      <div role="tabpanel" aria-label="Overview" tabIndex={0} className="min-h-[150vh]">
+        <KPIGroup>
+          <KPICard
+            title="Total Items"
+            value={4}
+            opens={{ page: "Collection", link: <Link to="/" /> }}
+          />
+        </KPIGroup>
+      </div>
     </main>
   );
 }

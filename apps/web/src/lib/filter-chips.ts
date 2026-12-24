@@ -141,6 +141,7 @@ const FILTER_CHIPS = {
   ...dates("shipDateStart", "shipDateEnd", "Shipping Date"),
   ...dates("colDateStart", "colDateEnd", "Collection Date"),
   ...dates("expenseDateStart", "expenseDateEnd", "Expense Date"),
+  ...chip(["undated"], ({ undated }) => (undated ? "No date" : undefined)),
   ...amounts("relPriceMin", "relPriceMax", "Release Price", unconvertedReleasePrice),
   ...values("relCurrency", "Release Price Currency"),
 } satisfies Record<FilterKey, FilterChip>;

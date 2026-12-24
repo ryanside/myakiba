@@ -8,6 +8,7 @@ export const entriesWithRolesSchema = z.object({
   roles: z.array(z.string()),
   sourceLabel: z.string().nullable(),
   materialPercentage: z.number().min(0).max(100).nullable(),
+  inCollection: z.boolean(),
 });
 
 export const itemParamSchema = z.object({

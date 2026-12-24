@@ -14,7 +14,7 @@ import { normalizeScale } from "@myakiba/contracts/shared/scale";
 import type { ReadTx } from "@myakiba/db/tx";
 import { mfcItemId } from "@myakiba/mfc/page";
 import { Result } from "better-result";
-import { command, query } from "@/domain/kernel";
+import { command, prepared, query } from "@/domain/kernel";
 import type { Viewer } from "@/domain/viewer";
 import { ItemNotFound } from "@/lib/errors/item-not-found";
 import { MfcPageRejected } from "@/lib/errors/mfc-page-rejected";
@@ -38,6 +38,95 @@ async function findResyncItem(tx: ReadTx, viewer: Viewer, externalId: number) {
   const itemId = await findMfcItem(tx, viewer, id);
   return itemId === undefined ? undefined : { id, itemId };
 }
+
+const itemRead = prepared("item", (tx) =>
+  tx
+    .select({
+      id: item.id,
+      externalId: item.externalId,
+      source: item.source,
+      title: item.title,
+      mfcTitle: item.mfcTitle,
+      numbering: item.numbering,
+      category: item.category,
+      version: item.version,
+      scale: item.scale,
+      height: item.height,
+      width: item.width,
+      depth: item.depth,
+      image: itemImageSql().as("image"),
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      isWishlisted: sql<boolean>`${wishlistItem.id} IS NOT NULL`,
+      releases: sql<ItemRelease[]>`
+        COALESCE(
+          (
+            SELECT JSON_AGG(
+              JSON_BUILD_OBJECT(
+                'id', ir.id,
+                'itemId', ir.item_id,
+                'date', JSON_BUILD_OBJECT('start', ir.date, 'precision', ir.date_precision),
+                'type', ir.type,
+                'price', ir.price,
+                'priceCurrency', ir.price_currency,
+                'barcode', ir.barcode
+              )
+              ORDER BY ir.date DESC, ir.created_at DESC, ir.id DESC
+            )
+            FROM ${item_release} ir
+            WHERE ir.item_id = ${item}.id
+          ),
+          '[]'::json
+        )
+      `,
+      entries: sql<EntriesWithRoles[]>`
+        COALESCE(
+          (
+            SELECT JSON_AGG(
+              JSON_BUILD_OBJECT(
+                'id', e.id,
+                'category', e.category,
+                'name', e.name,
+                'role', eti.role,
+                'roles', CASE
+                  WHEN CARDINALITY(eti.roles) > 0 THEN eti.roles
+                  WHEN NULLIF(eti.role, '') IS NOT NULL THEN ARRAY[eti.role]
+                  ELSE ARRAY[]::text[]
+                END,
+                'sourceLabel', eti.source_label,
+                'materialPercentage', eti.material_percentage,
+                'inCollection', EXISTS (
+                  SELECT 1
+                  FROM ${entry_to_item} shared
+                  INNER JOIN ${collection} c ON c.item_id = shared.item_id
+                  WHERE shared.entry_id = eti.entry_id
+                    AND c.user_id = ${sql.placeholder("userId")}
+                    AND c.status = 'Owned'
+                )
+              )
+              ORDER BY e.category, LOWER(COALESCE(eti.source_label, e.name)), e.name, e.id
+            )
+            FROM ${entry_to_item} eti
+            LEFT JOIN ${entry} e ON eti.entry_id = e.id
+            WHERE eti.item_id = ${item}.id
+          ),
+          '[]'::json
+        )
+      `,
+    })
+    .from(item)
+    .leftJoin(
+      wishlistItem,
+      and(eq(wishlistItem.userId, sql.placeholder("userId")), eq(wishlistItem.itemId, item.id)),
+    )
+    .where(
+      and(
+        eq(item.ownerId, sql.placeholder("userId")),
+        eq(item.source, "mfc"),
+        eq(item.externalId, sql.placeholder("externalId")),
+      ),
+    ),
+);
 
 export const Items = {
   releases: query(
@@ -69,84 +158,10 @@ export const Items = {
     { action: "item.get", failure: "Failed to get item" },
     async (scope, input: { readonly id: number }) => {
       scope.log.set({ item: { externalId: input.id } });
-      const [itemData] = await scope.tx
-        .select({
-          id: item.id,
-          externalId: item.externalId,
-          source: item.source,
-          title: item.title,
-          mfcTitle: item.mfcTitle,
-          numbering: item.numbering,
-          category: item.category,
-          version: item.version,
-          scale: item.scale,
-          height: item.height,
-          width: item.width,
-          depth: item.depth,
-          image: itemImageSql().as("image"),
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt,
-          isWishlisted: sql<boolean>`${wishlistItem.id} IS NOT NULL`,
-          releases: sql<ItemRelease[]>`
-            COALESCE(
-              (
-                SELECT JSON_AGG(
-                  JSON_BUILD_OBJECT(
-                    'id', ir.id,
-                    'itemId', ir.item_id,
-                    'date', JSON_BUILD_OBJECT('start', ir.date, 'precision', ir.date_precision),
-                    'type', ir.type,
-                    'price', ir.price,
-                    'priceCurrency', ir.price_currency,
-                    'barcode', ir.barcode
-                  )
-                  ORDER BY ir.date DESC, ir.created_at DESC, ir.id DESC
-                )
-                FROM ${item_release} ir
-                WHERE ir.item_id = ${item}.id
-              ),
-              '[]'::json
-            )
-          `,
-          entries: sql<EntriesWithRoles[]>`
-            COALESCE(
-              (
-                SELECT JSON_AGG(
-                  JSON_BUILD_OBJECT(
-                    'id', e.id,
-                    'category', e.category,
-                    'name', e.name,
-                    'role', eti.role,
-                    'roles', CASE
-                      WHEN CARDINALITY(eti.roles) > 0 THEN eti.roles
-                      WHEN NULLIF(eti.role, '') IS NOT NULL THEN ARRAY[eti.role]
-                      ELSE ARRAY[]::text[]
-                    END,
-                    'sourceLabel', eti.source_label,
-                    'materialPercentage', eti.material_percentage
-                  )
-                  ORDER BY e.category, LOWER(COALESCE(eti.source_label, e.name)), e.name, e.id
-                )
-                FROM ${entry_to_item} eti
-                LEFT JOIN ${entry} e ON eti.entry_id = e.id
-                WHERE eti.item_id = ${item}.id
-              ),
-              '[]'::json
-            )
-          `,
-        })
-        .from(item)
-        .leftJoin(
-          wishlistItem,
-          and(eq(wishlistItem.userId, scope.viewer.userId), eq(wishlistItem.itemId, item.id)),
-        )
-        .where(
-          and(
-            eq(item.ownerId, scope.viewer.userId),
-            eq(item.source, "mfc"),
-            eq(item.externalId, input.id),
-          ),
-        );
+      const [itemData] = await scope.read(itemRead, {
+        userId: scope.viewer.userId,
+        externalId: input.id,
+      });
 
       if (!itemData) return Result.err(new ItemNotFound());
 

@@ -6522,7 +6522,9 @@
         "an Item Refresh that cleared the release on 1 items says to select a release again",
         "an Item Refresh that cleared the release on 2 items says to select a release again",
         "an Item Refresh over the picture quota that cleared a release choice says both"
-      ]
+      ],
+      "testAt": "953775dfdc34d049dd3d4488ffcd8dfbed41f0f0",
+      "reason": "The toast of an Item Refresh now carries a View item link that this fix's code never gives it, so HEAD's copy fails on both sides; the fix's own copy replays it."
     },
     {
       "fix": "32b8d85c5c4f5ff0b7e870e30dedcd9a2b5eaa93",

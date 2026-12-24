@@ -20,6 +20,7 @@ export const ordersQuerySchema = searchSchema
     status: commaSeparatedStatusArray,
     paid: z.stringbool().optional(),
     overdue: z.stringbool().optional(),
+    undated: z.stringbool().optional(),
     today: z.iso.date().optional(),
   })
   .refine(({ overdue, today }) => overdue !== true || today !== undefined, {

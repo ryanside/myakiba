@@ -128,7 +128,10 @@ beforeAll(async () => {
   ]);
 });
 
-type Headline = { readonly headline: { readonly spend: number; readonly undatedSpend: number } };
+type UndatedSpend = { readonly orders: number; readonly items: number };
+type Headline = {
+  readonly headline: { readonly spend: number; readonly undatedSpend: UndatedSpend };
+};
 type Tab = "collection" | "orders" | "shipping";
 
 const headline = async (tab: Tab, query: string) => {
@@ -149,7 +152,7 @@ const undated = async (query: string) => {
 
 describe("paid Spend with no date under a date range", () => {
   test("the headline answers the paid Spend the range leaves out for having no date, the same on every tab", async () => {
-    const inRange = { spend: 1300 + 600, undatedSpend: 3000 + 800 };
+    const inRange = { spend: 1300 + 600, undatedSpend: { orders: 3000, items: 800 } };
     expect({
       collection: await headline("collection", RANGE),
       orders: await headline("orders", RANGE),
@@ -160,19 +163,22 @@ describe("paid Spend with no date under a date range", () => {
   test("all time holds the range's Spend, the undated Spend and the Spend dated outside the range", async () => {
     expect(await headline("collection", "")).toEqual({
       spend: 1900 + 3800 + 120,
-      undatedSpend: 0,
+      undatedSpend: { orders: 0, items: 0 },
     });
   });
 
   test("one bound alone is a range", async () => {
-    expect(await undated("dateStart=2024-01-01")).toBe(3800);
-    expect(await undated("dateEnd=2024-12-31")).toBe(3800);
+    expect(await undated("dateStart=2024-01-01")).toEqual({ orders: 3000, items: 800 });
+    expect(await undated("dateEnd=2024-12-31")).toEqual({ orders: 3000, items: 800 });
   });
 
   test("a Shop filter narrows it as it narrows the Spend", async () => {
     expect({
       hlj: await undated(`${RANGE}&shop=HLJ`),
       mandarake: await undated(`${RANGE}&shop=Mandarake`),
-    }).toEqual({ hlj: 3000, mandarake: 800 });
+    }).toEqual({
+      hlj: { orders: 3000, items: 0 },
+      mandarake: { orders: 0, items: 800 },
+    });
   });
 });

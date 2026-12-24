@@ -239,13 +239,14 @@ type ToastExtras = {
   /** Shown in place of the type's icon, beside the title. */
   readonly media?: React.ReactNode;
   readonly secondaryAction?: { readonly label: string; readonly onClick: () => void };
+  readonly link?: React.ReactNode;
 };
 
 function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager();
 
   return toasts.map((toastItem) => {
-    const { media, secondaryAction }: ToastExtras = toastItem.data ?? {};
+    const { media, secondaryAction, link }: ToastExtras = toastItem.data ?? {};
     return (
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent className={media ? "p-3" : undefined}>
@@ -270,7 +271,7 @@ function ToastList() {
               </Button>
             ) : null}
           </div>
-          <ToastAction />
+          {link ?? <ToastAction />}
           <ToastClose />
         </ToastContent>
       </Toast>
@@ -308,4 +309,5 @@ export {
   createToastManager,
   toast,
   useToastManager,
+  type ToastExtras,
 };

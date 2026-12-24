@@ -21,6 +21,7 @@ const {
   fillOrderPaid,
   getMergeDraft,
   getNewOrderDraft,
+  getOrders,
   updateOrderDate,
   updateOrderStatus,
 } = await import("./orders");
@@ -85,6 +86,14 @@ test("Paid from a checkbox writes Paid to the Order and every item in it, as an 
   expect(requested.map(({ url, method, body }) => [url.pathname, method, body])).toEqual([
     ["/api/orders/fill", "PUT", { orderIds: ["order-1"], fill: { field: "paid", value: true } }],
   ]);
+});
+
+test("a search for undated Orders asks the server for undated ones alone", async () => {
+  requested.length = 0;
+  await getOrders({ paid: true, undated: true });
+
+  expect(requested.map(({ url }) => url.pathname)).toEqual(["/api/orders"]);
+  expect(requested[0]?.url.searchParams.get("undated")).toBe("true");
 });
 
 test("the draft reads carry their ids in the body, so a selection of any size fits", async () => {

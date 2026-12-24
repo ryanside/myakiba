@@ -1,4 +1,4 @@
-import { and, arrayContains, asc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
+import { and, arrayContains, asc, eq, gte, ilike, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
   advanceOrderReleaseDatesForCollectionItems,
   lockCollectionItemsAfterTheirOrders,
@@ -30,6 +30,7 @@ import { StatusNeedsOrder } from "./errors/status-needs-order";
 import type { CollectionQuery } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
+import { ownItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
 
 const withTimestampStrings = <T extends { readonly createdAt: Date; readonly updatedAt: Date }>(
@@ -56,6 +57,7 @@ export const Collection = {
         input.shipDateEnd ? lte(collection.shippingDate, input.shipDateEnd) : undefined,
         input.colDateStart ? gte(collection.collectionDate, input.colDateStart) : undefined,
         input.colDateEnd ? lte(collection.collectionDate, input.colDateEnd) : undefined,
+        input.undated ? and(isNull(collection.orderId), isNull(ownItemDate)) : undefined,
         input.shipMethod ? inArray(collection.shippingMethod, input.shipMethod) : undefined,
         input.category ? inArray(item.category, input.category) : undefined,
         input.scale ? inArray(item.scale, input.scale) : undefined,
