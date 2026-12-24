@@ -11,25 +11,25 @@ const rowPlaceSchema = z.object({
   entry: z.string(),
   layout: z.string(),
   row: z.number(),
-  untilNext: z.number(),
+  pixelsToRowEnd: z.number(),
 });
 type RowPlace = z.infer<typeof rowPlaceSchema>;
 
 export const entryKeyOf = (location: AnyRouter["latestLocation"]): string =>
   location.state.__TSR_key ?? location.href;
 
-let isSettled = false;
+let isRestoreOver = false;
 
-export const isPlaceSettled = (): boolean => isSettled;
+export const hasRestoreEnded = (): boolean => isRestoreOver;
 
-export function settlePlace(): void {
-  if (isSettled) return;
-  isSettled = true;
+export function endRestore(): void {
+  if (isRestoreOver) return;
+  isRestoreOver = true;
   Result.try(() => sessionStorage.removeItem(ROW_PLACE));
 }
 
 export function saveRowPlace(place: RowPlace): void {
-  isSettled = false;
+  isRestoreOver = false;
   Result.try(() => sessionStorage.setItem(ROW_PLACE, JSON.stringify(place)));
 }
 
@@ -38,11 +38,11 @@ export function usePlaceUntilInput(): void {
     const listening = new AbortController();
     const options = { capture: true, passive: true, signal: listening.signal };
     for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-      window.addEventListener(type, settlePlace, options);
+      window.addEventListener(type, endRestore, options);
     }
     return () => {
       listening.abort();
-      isSettled = false;
+      isRestoreOver = false;
     };
   }, []);
 }
@@ -56,7 +56,7 @@ export function useStartingPlace(): () => StartingPlace {
   const { latestLocation } = useRouter();
   const saved = useElementScrollRestoration({ getElement: () => window });
   return () => {
-    if (isSettled) return { top: window.scrollY };
+    if (isRestoreOver) return { top: window.scrollY };
     const inRows = Result.try(() => sessionStorage.getItem(ROW_PLACE))
       .andThen((text) => parseJson(rowPlaceSchema, text ?? ""))
       .unwrapOr(null);

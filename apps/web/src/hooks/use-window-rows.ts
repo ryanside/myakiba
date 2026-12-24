@@ -11,10 +11,10 @@ import {
   useState,
 } from "react";
 import {
+  endRestore,
   entryKeyOf,
-  isPlaceSettled,
+  hasRestoreEnded,
   saveRowPlace,
-  settlePlace,
   useStartingPlace,
 } from "@/hooks/scroll-place";
 import type { StartingPlace } from "@/hooks/scroll-place";
@@ -157,22 +157,25 @@ export function useWindowRows({
   }, [topOf]);
   const heightOfFirst = (count: number): number =>
     keys.slice(0, count).reduce((height, key) => height + heightOf(key), 0);
+  const rowAtOffset = (offset: number) => {
+    if (offset < 0) return;
+    let end = 0;
+    const row = keys.findIndex((key) => (end += heightOf(key)) > offset);
+    return row === -1 ? undefined : { row, pixelsToRowEnd: end - offset };
+  };
   const goToPlace = useEffectEvent(() => {
     if (place.current === null || place.current === "reached") return;
     const { top, inRows } = place.current;
     if (inRows?.layout === layout) {
-      const { row, untilNext } = inRows;
-      const intoRow = Math.max(0, heightOf(keys[row]) - untilNext);
+      const { row, pixelsToRowEnd } = inRows;
+      const intoRow = Math.max(0, heightOf(keys[row]) - pixelsToRowEnd);
       window.scrollTo({ top: measuredTop.current + heightOfFirst(row) + intoRow });
       return;
     }
     window.scrollTo({ top });
-    if (isPlaceSettled()) return;
-    const intoList = window.scrollY - measuredTop.current;
-    let end = 0;
-    const row = keys.findIndex((key) => (end += heightOf(key)) > intoList);
-    if (intoList < 0 || row === -1) return;
-    place.current = { top, inRows: { layout, row, untilNext: end - intoList } };
+    if (hasRestoreEnded()) return;
+    const atTop = rowAtOffset(window.scrollY - measuredTop.current);
+    if (atTop) place.current = { top, inRows: { layout, ...atTop } };
   });
   useLayoutEffect(() => {
     if (!isLaidOut || isPlaced) return;
@@ -187,7 +190,7 @@ export function useWindowRows({
       const row = virtualizer.getVirtualItems().find(({ end }) => end > top);
       if (!row || top < scrollMargin) return;
       const entry = entryKeyOf(router.latestLocation);
-      saveRowPlace({ entry, layout, row: row.index, untilNext: row.end - top });
+      saveRowPlace({ entry, layout, row: row.index, pixelsToRowEnd: row.end - top });
     };
     window.addEventListener("pagehide", savePlace);
     return () => window.removeEventListener("pagehide", savePlace);
@@ -221,10 +224,10 @@ export function useWindowRows({
     if (!showsRows || place.current === "reached") return;
     const own = [stoodAt.current ?? window.scrollY, place.current?.top ?? 0];
     const isMoved = own.every((y) => Math.abs(window.scrollY - y) > 1);
-    if (!isMoved && (stoodAt.current === null || !isPlaceSettled())) goToPlace();
+    if (!isMoved && (stoodAt.current === null || !hasRestoreEnded())) goToPlace();
     stoodAt.current = window.scrollY;
-    if (!isMoved && !isPlaceSettled()) return;
-    settlePlace();
+    if (!isMoved && !hasRestoreEnded()) return;
+    endRestore();
     place.current = "reached";
   });
 

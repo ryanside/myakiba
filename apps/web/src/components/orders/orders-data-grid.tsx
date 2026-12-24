@@ -147,11 +147,11 @@ export default function OrdersDataGrid() {
     [everyOrderId, selectedOrderIds],
   );
   if (goneOrderIds?.size) deselectOrders(goneOrderIds);
-  const showsEveryMatch =
+  const canCountFilteredOut =
     ids.length === totalCount && !(isPending || isDeletingOrders || isMerging);
   const filteredOutOrderCount = useMemo(
-    () => (showsEveryMatch ? selectedOrderIds.difference(new Set(ids)).size : 0),
-    [showsEveryMatch, selectedOrderIds, ids],
+    () => (canCountFilteredOut ? selectedOrderIds.difference(new Set(ids)).size : 0),
+    [canCountFilteredOut, selectedOrderIds, ids],
   );
 
   const deleteOrders = useCallback(
