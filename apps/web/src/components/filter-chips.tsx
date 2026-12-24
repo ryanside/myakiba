@@ -8,7 +8,6 @@ import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { activeChips } from "@/lib/filter-chips";
 import type { ActiveChip, ChipFilters, ClearedFilters } from "@/lib/filter-chips";
 
-/** One chip per filter that narrows the page. A click on a chip removes its filter. */
 export function FilterChips({
   filters,
   onRemove,
@@ -61,7 +60,6 @@ function Chip({
             className="max-w-full min-w-0"
             aria-label={`Remove filter ${text}`}
             onClick={(event) => {
-              // Focus moves before the chip goes, so the keyboard keeps its place.
               const { nextElementSibling, previousElementSibling } = event.currentTarget;
               const neighbor =
                 nextElementSibling ??

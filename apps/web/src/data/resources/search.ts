@@ -37,7 +37,6 @@ export const searches = {
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),
-  /** Names the Item Entries a page's URL filters by. */
   entryNames: rootedRead("entries", {
     key: (ids: readonly string[] = []) => ["entry-names", ids] as const,
     load: async (ids) =>

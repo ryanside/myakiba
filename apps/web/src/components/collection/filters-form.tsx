@@ -92,7 +92,6 @@ function FiltersDraft({
   pickedNames,
   onPickEntry,
 }: Omit<FiltersFormProps, "renderTrigger"> & {
-  /** Names of the entries picked here, so a picked entry never waits for the server's name. */
   readonly pickedNames: ReadonlyMap<string, string>;
   readonly onPickEntry: (entry: SearchEntryResult) => void;
 }): React.JSX.Element {
