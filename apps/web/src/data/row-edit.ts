@@ -1,5 +1,5 @@
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
-import { withoutEdit } from "@/lib/changed-fields";
+import { restoreFieldsStillShowing } from "@/lib/changed-fields";
 
 export function editCachedRow<Data, Row extends { readonly id: string }>(
   queryClient: QueryClient,
@@ -18,7 +18,7 @@ export function editCachedRow<Data, Row extends { readonly id: string }>(
       before = row;
       return { ...row, ...change };
     });
-    return () => patch((row) => (before ? withoutEdit(row, change, before) : row));
+    return () => patch((row) => (before ? restoreFieldsStillShowing(row, change, before) : row));
   });
   return () => {
     for (const undo of undos) undo();

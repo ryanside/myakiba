@@ -11,7 +11,11 @@ export function changedFields<Values extends object>(
   return Object.fromEntries(changed.map((field) => [field, edited[field]])) as Partial<Values>;
 }
 
-export function withoutEdit<Row extends object>(row: Row, edit: Partial<Row>, before: Row): Row {
+export function restoreFieldsStillShowing<Row extends object>(
+  row: Row,
+  edit: Partial<Row>,
+  before: Row,
+): Row {
   const fields = Object.keys(edit) as (keyof Row)[];
   const shown = fields.filter((field) => sameValue(row[field], edit[field]));
   return { ...row, ...Object.fromEntries(shown.map((field) => [field, before[field]])) };

@@ -337,7 +337,7 @@ export const editOrderItemCommand = defineCommand({
         .getQueriesData<Page<OrderItem>>(itemPages)
         .flatMap(([, page]) => page?.items ?? [])
         .find(({ id }) => id === change.id)?.price ?? 0;
-    const movingTotal = <Value>(edit: () => Value): Value => {
+    const moveOrderTotalWith = <Value>(edit: () => Value): Value => {
       const oldPrice = shownPrice();
       const edited = edit();
       const added = shownPrice() - oldPrice;
@@ -354,7 +354,7 @@ export const editOrderItemCommand = defineCommand({
       return edited;
     };
 
-    const undo = movingTotal(() =>
+    const undo = moveOrderTotalWith(() =>
       editCachedRow<Page<OrderItem>, OrderItem>(
         queryClient,
         itemPages,
@@ -362,7 +362,7 @@ export const editOrderItemCommand = defineCommand({
         change,
       ),
     );
-    return Result.ok(() => movingTotal(undo));
+    return Result.ok(() => moveOrderTotalWith(undo));
   },
   successTitle: () => "Item updated",
   failureToast: () => ({ title: "Failed to update item. Please try again." }),
