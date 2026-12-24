@@ -63,7 +63,6 @@ export function CommitButton({
     <div ref={glide} className="ms-auto flex">
       <StatusButton
         type="button"
-        // The page that sent a commit may be gone, so one still running shows here too.
         status={formSubmitStatus(status, commit.isPending)}
         disabled={plan.kind === "blocked" || loading}
         className="w-full min-w-0"

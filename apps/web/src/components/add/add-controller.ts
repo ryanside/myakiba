@@ -23,7 +23,6 @@ const appRouteApi = getRouteApi("/(app)");
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
-    /** The Add page took its link's preset, so a reload or a return keeps the page as it was left. */
     readonly presetTaken?: boolean;
   }
 }
@@ -52,7 +51,6 @@ export function useAddController(search: AddSearchParams) {
   const [searchOpen, setSearchOpen] = useState(Boolean(search.q));
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
-  // Whichever page sent it, so a page the user comes back to is held as the one they left was.
   const { isPending: sending } = useCommitAdd(session.user.id);
   const settling = useRef(false);
 
@@ -64,8 +62,6 @@ export function useAddController(search: AddSearchParams) {
     },
   });
 
-  // Until the extension answers, a page that opened empty may still get picks. One the user emptied
-  // threw its form away, unless a pick comes after all.
   const [emptied, setEmptied] = useState(false);
   const keepForm = rows.length + intake.rows.length > 0 || !(intake.answered || emptied);
   useKeptForm(session.user.id, ownForm, keepForm);
@@ -116,7 +112,6 @@ export function useAddController(search: AddSearchParams) {
       ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.title } }
       : formState.order;
   };
-  // A List kept through a reload can be gone, and the picker offers no box to untick it.
   const listReads = useReads(
     lists.chosen,
     formState.lists.map(({ id }) => id),

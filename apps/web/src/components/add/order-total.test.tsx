@@ -52,7 +52,6 @@ test("a new Order's total is each selected row's price once plus every fee, as i
   const user = userEvent.setup();
   openAddPage("/add?to=order-new");
   await screen.findByRole("button", { name: "Create order with 2" });
-  // Rem's release is priced in yen, which a dollar account does not save.
   await shows("New Order", "Total $100.00");
 
   await user.type(screen.getByRole("textbox", { name: "Price for Rem" }), "20");

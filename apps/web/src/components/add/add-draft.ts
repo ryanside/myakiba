@@ -104,28 +104,20 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
 
 type AddDraft = DraftState & {
   readonly userId: string;
-  /** Null right after a commit, when the page shows what its link presets. */
   readonly form: DestinationForm | null;
 };
 
-/** What a link to the Add page brings with it. */
 type Arrival = {
   readonly item: string | undefined;
   readonly to: AddSearch["to"];
-  /** False on a reload or a return to the page, which must show the form as it was left. */
   readonly arriving: boolean;
 };
 
 const NO_DRAFT: AddDraft = { userId: "", rows: [], waiting: [], form: null };
 
-/**
- * The draft of the account that last opened the Add page. It lives outside the page, so a commit
- * that answers after the user left and came back clears the page that is open now.
- */
 let live = NO_DRAFT;
 const openPages = new Set<(draft: AddDraft) => void>();
 
-/** Shows the draft now, in case it changed since the page's first render, and after each change. */
 function showDraftOn(page: (draft: AddDraft) => void) {
   openPages.add(page);
   page(live);
@@ -149,7 +141,6 @@ function writeRows({ userId, rows, waiting }: AddDraft) {
   storedWaiting.write(userId, waiting);
 }
 
-/** Opening twice, as React may, changes nothing more than opening once. */
 function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
   const stored = storedDraftOf(userId);
   live = {
@@ -162,9 +153,7 @@ function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
 }
 
 function changeDraft(userId: string, edit: (draft: AddDraft) => Partial<AddDraft>) {
-  // Another account's draft took this one's place, so a late commit of this one leaves it alone.
   if (live.userId !== userId) return;
-  // With no page open the tab's storage is the draft, and a sign-out may have emptied it.
   const draft = openPages.size === 0 ? storedDraftOf(userId) : live;
   live = { ...draft, ...edit(draft) };
   writeRows(live);
@@ -186,11 +175,9 @@ export function useAddDraft(arrival: Arrival) {
     rows: draft.rows,
     waiting: draft.waiting,
     form: draft.form ?? presetDestination(arrival.to),
-    /** The form to keep, or null right after a commit. */
     ownForm: draft.form,
     dispatch: (action: DraftAction) => changeDraft(userId, (now) => draftReducer(now, action)),
     setForm: (form: DestinationForm) => changeDraft(userId, () => ({ form })),
-    /** Drops what a commit saved, from whichever page is open, or from storage when none is. */
     clearCommitted: (itemIds: readonly string[]) =>
       changeDraft(userId, (now) => ({
         ...draftReducer(now, { type: "remove", itemIds }),
@@ -199,7 +186,6 @@ export function useAddDraft(arrival: Arrival) {
   } as const;
 }
 
-/** Keeps the page's form in the tab. A page with nothing to add keeps none. */
 export function useKeptForm(userId: string, form: DestinationForm | null, keep: boolean) {
   useEffect(() => {
     if (keep && form !== null) storedForm.write(userId, form);

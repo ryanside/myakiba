@@ -90,7 +90,6 @@ const answerOf = (body: CommitBody) =>
 
 export const server = {
   releases: new Map<string, readonly ItemRelease[]>(),
-  /** Holds every read of an Item's releases until it resolves. */
   releasesGate: null as Promise<void> | null,
   /** What a stub page shows under its heading, by its path. */
   pages: new Map<string, () => ReactNode>(),
@@ -249,7 +248,6 @@ await mock.module("@/lib/extension-bridge", () => ({
 const { AddPage } = await import("@/components/add/add-page");
 const { addSearchSchema } = await import("@/lib/add-search");
 
-/** `picksAnswerMs` is how long the page waits for picks before it takes silence as none. */
 export function loadExtension(
   options: Parameters<typeof fakeExtension>[0],
   { picksAnswerMs = 50 }: { readonly picksAnswerMs?: number } = {},
@@ -369,7 +367,6 @@ function appRouter(history: RouterHistory, user: typeof USER, content: () => Rea
   });
 }
 
-/** Reloads the tab: a new page and an empty cache, on the history entry the browser kept. */
 export function reloadAddPage(router: AnyRouter) {
   cleanup();
   return mount(
