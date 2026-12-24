@@ -18,12 +18,7 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   /** Runs only on a changed value. A string is the error to show instead of saving. */
   validate?: (value: Value) => true | string;
   disabled?: boolean;
-  /** What a blank cell shows, such as "Add shop". */
   placeholder?: string;
-  /**
-   * Opens the editor again on the last draft saved when its save failed, so long text is not lost.
-   * It stays open until it is typed in, saved with Enter or dropped with Escape.
-   */
   keepFailedDraft?: boolean;
 }
 
@@ -36,7 +31,6 @@ interface InlineEdit<Draft> {
   handleOpen: () => void;
   /** Saves `draft` at once, as a picked suggestion does. */
   commit: (draft: Draft) => Promise<void>;
-  /** Enter or leaving the editor saves what was typed since it opened. Escape closes it without saving. */
   editorHandlers: {
     onBlur: () => Promise<void>;
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => Promise<void>;
@@ -65,9 +59,7 @@ function useInlineEdit<Value, Draft extends string | number>({
     liveDraft.current = next;
     setDraft(next);
   };
-  /** What the editor opened on, or null for a failed draft. The live value can change while it is open. */
   const opening = useRef<Draft | null>(null);
-  /** The editor holds a failed draft nobody has typed in since, so leaving it saves nothing. */
   const holdsFailedDraft = useRef(false);
   const submissions = useRef(0);
   const shownText = format(value);

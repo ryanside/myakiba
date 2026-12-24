@@ -14,7 +14,6 @@ import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 
 interface PopoverDatePickerCellProps {
-  /** What the cell holds, such as "Order Date", for the trigger's accessible name. */
   label?: string;
   value: string | null;
   dateFormat?: DateFormat;
