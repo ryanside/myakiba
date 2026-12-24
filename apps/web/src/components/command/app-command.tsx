@@ -215,8 +215,6 @@ export function AppCommand(): React.JSX.Element {
     ? findShops(shops.data?.shops ?? [], query, SHOP_RESULT_LIMIT)
     : [];
 
-  // A page named by the search comes first and opens at once. Settings and pages found by another
-  // word wait for the results and follow them, so Enter never opens one in place of a result.
   const namedPages = NAVIGATION_PAGES.filter((page) => isNamed(page, query));
   const settingMatches = hasResults ? searchSettings(query).flatMap((group) => group.settings) : [];
   const morePages = hasResults

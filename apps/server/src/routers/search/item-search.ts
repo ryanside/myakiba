@@ -7,21 +7,14 @@ import type { ReadTx } from "@myakiba/db/tx";
 
 const found = alias(item, "found");
 
-/** A pattern for ILIKE that finds `text` anywhere, with its %, _ and \ taken as plain characters. */
 const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
 
 type ItemSearch = {
   readonly where: SQL | undefined;
-  /** The matches by title or MFC id alone, which rank before every other match and cost far less to read. */
   readonly closest: SQL | undefined;
   readonly orderBy: readonly (readonly [AnyPgColumn | SQL, "asc" | "desc"])[];
 };
 
-/**
- * Which of the viewer's Items a search finds, best first. The Item Database page and Cmd+K share
- * it, so the page opens on the Items Cmd+K showed. The matches are a union of id reads because
- * Postgres can use an index for each one, but not for one OR across Items and Item Entries.
- */
 export function itemSearch(tx: ReadTx, userId: string, search: string | undefined): ItemSearch {
   const listed = and(eq(item.ownerId, userId), eq(item.source, "mfc"), isNotNull(item.externalId));
   const newestFirst = [
@@ -66,13 +59,10 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       WHEN ${inArray(item.id, itemsOfEntriesWhere(nameContains))} THEN 5
       ELSE 6
     END`;
-  // A title that holds the search as whole words always scores 1, and the check costs far less
-  // than the score when a common word matches thousands of titles.
   const titleSimilarity = sql<number>`CASE
       WHEN POSITION(' ' || LOWER(${search}) || ' ' IN ' ' || LOWER(${item.title}) || ' ') > 0 THEN 1
       ELSE GREATEST(SIMILARITY(${item.title}, ${search}), WORD_SIMILARITY(${search}, ${item.title}))
     END`;
-  // One or two letters match too many titles to score, and the score says little about them.
   const isShort = [...search].length <= 2;
 
   return {

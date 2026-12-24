@@ -70,7 +70,6 @@ export function rankTerms(terms: readonly RankedTerm[], query: string, limit = 8
     .map((group) => group.value);
 }
 
-/** A Shop a search found, with the page that lists its records and the spellings to filter that page by. */
 export type ShopMatch = {
   readonly name: string;
   readonly page: "orders" | "collection";
@@ -78,11 +77,6 @@ export type ShopMatch = {
   readonly count: number;
 };
 
-/**
- * Finds Shops whose own records a page lists: Orders first, because it also lists what has not
- * arrived, else the Collection page. The Shop filters read a comma as a separator, so a Shop with
- * one in its name has no page that lists it.
- */
 export function findShops(terms: readonly ShopTerm[], query: string, limit: number): ShopMatch[] {
   const listed = terms.filter(
     ({ value, orderUses, ownedUses }) => orderUses + ownedUses > 0 && !value.includes(","),

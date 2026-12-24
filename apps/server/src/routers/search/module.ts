@@ -33,7 +33,6 @@ import { listOrder } from "@/routers/lists/module";
 const ownedUses = sql<number>`COUNT(${collection.id})::integer`;
 const nameIsSearch = sql`LOWER(${entry.name}) = LOWER(${sql.placeholder("exact")})`;
 
-/** Characters with at least one Item, each with how many Owned Collection Items the Collection page lists for it. */
 const characterResultsRead = prepared("search_characters", (pool) =>
   pool
     .select({ entryId: entry.id, name: entry.name, ownedCount: ownedUses })
