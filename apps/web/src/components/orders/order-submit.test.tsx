@@ -7,6 +7,7 @@ import type { CollectionItemFormValues } from "@myakiba/contracts/collection/typ
 import type { OrderDraft } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { Result } from "better-result";
+import { useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { ApiServerError } from "@/lib/errors/api-server-error";
@@ -59,14 +60,18 @@ const itemsDraft: OrderDraft = {
   miscFees: 0,
   notes: "",
 };
+const edited = Result.ok("Order updated successfully" as const);
+let answerEdit = async (): ReturnType<(typeof realOrders)["editOrder"]> => edited;
 let answerItemsDraft = async (_collectionIds: readonly string[]): Promise<DraftAnswer> =>
   Result.ok(itemsDraft);
 await mock.module("@/queries/orders", () => ({
   ...realOrders,
+  editOrder: () => answerEdit(),
   getMergeDraft: (orderIds: readonly string[]) => answerDraft(orderIds),
   getNewOrderDraft: (collectionIds: readonly string[]) => answerItemsDraft(collectionIds),
 }));
 
+const { editOrderCommand } = await import("@/data/resources/orders");
 const { OrderForm } = await import("./order-form");
 const { default: UnifiedItemMoveForm } = await import("./unified-item-move-form");
 const { default: CollectionItemForm } = await import("../collection/collection-item-form");
@@ -174,9 +179,6 @@ type SubmitPath = {
 };
 
 const trigger = <button type="button">Open</button>;
-const clickSubmit = (name: string) => async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole("button", { name }));
-};
 
 const SUBMIT_PATHS: SubmitPath[] = [
   {
@@ -191,7 +193,10 @@ const SUBMIT_PATHS: SubmitPath[] = [
         currency="USD"
       />
     ),
-    submit: clickSubmit("Update"),
+    submit: async (user) => {
+      await user.type(screen.getByLabelText("Title"), " renamed");
+      await user.click(screen.getByRole("button", { name: "Update" }));
+    },
     clearsSelection: false,
   },
   {
@@ -476,6 +481,35 @@ describe("the edit-order sheet", () => {
         await changeShop(user);
       });
       expect(call).toEqual([expect.objectContaining({ orderId: "od-alpha", shop: "HLJ" }), []]);
+    }),
+  );
+
+  test(
+    "closes and saves nothing when nothing changed",
+    untilBodyDone(async () => {
+      const send = mock(async (..._args: unknown[]): Saving => Result.ok());
+      const queryClient = new QueryClient();
+      const releaseDate = { start: "2026-04-01", precision: "day" } as const;
+      const sheet = (orderData: Order) => (
+        <QueryClientProvider client={queryClient}>
+          <OrderForm
+            type="edit-order"
+            renderTrigger={trigger}
+            orderData={orderData}
+            callbackFn={send}
+            currency="USD"
+          />
+        </QueryClientProvider>
+      );
+      const { rerender } = render(sheet({ ...order, releaseDate }));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      rerender(sheet({ ...order, releaseDate: { ...releaseDate }, shop: "HLJ" }));
+      await user.click(screen.getByRole("button", { name: "Update" }));
+
+      await waitFor(() => expect(formIsOpen()).toBe(false));
+      expect(send.mock.calls).toEqual([]);
+      queryClient.clear();
     }),
   );
 
@@ -1059,5 +1093,83 @@ describe("moving items to a New Order", () => {
         answerItemsDraft = previous;
       }
     }),
+  );
+});
+
+describe("a dialog that reads its draft from the server", () => {
+  function EditShop() {
+    const { run } = useResourceMutation(editOrderCommand);
+    return (
+      <button
+        type="button"
+        onClick={async () => {
+          await run({
+            values: { orderId: "od-alpha", shop: "HLJ" },
+            cascadeOptions: ["shop"],
+          });
+        }}
+      >
+        Edit Shop
+      </button>
+    );
+  }
+
+  const DRAFT_DIALOGS = [
+    { path: "merge dialog", submit: "Merge" },
+    { path: "move to a new order", submit: "Move to New Order" },
+  ];
+
+  test.each(DRAFT_DIALOGS)(
+    "waits for the edits already made: $path",
+    async ({ path: name, submit }) => {
+      const path = SUBMIT_PATHS.find((each) => each.name === name);
+      if (!path) throw new Error(`no submit path is named ${name}`);
+      const previous = { answerDraft, answerItemsDraft, answerEdit };
+      const edits: (() => void)[] = [];
+      let shop = "AmiAmi";
+      const reads: string[] = [];
+      const read = async () => {
+        reads.push(shop);
+        return Result.ok({ ...mergeDraft, shop });
+      };
+      answerDraft = read;
+      answerItemsDraft = read;
+      answerEdit = () =>
+        new Promise((resolve) => {
+          edits.push(() => {
+            shop = "HLJ";
+            resolve(edited);
+          });
+        });
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      try {
+        render(
+          <QueryClientProvider client={queryClient}>
+            <EditShop />
+            {path.render(heldWrite(), () => {})}
+          </QueryClientProvider>,
+        );
+        const editShop = screen.getByRole("button", { name: "Edit Shop" });
+        fireEvent.click(editShop);
+        fireEvent.click(editShop);
+        fireEvent.click(screen.getByRole("button", { name: "Open" }));
+        const newOrder = screen.queryByRole("radio", { name: "New Order" });
+        if (newOrder) fireEvent.click(newOrder);
+        for (const count of [1, 2]) {
+          await waitFor(() => expect(edits).toHaveLength(count));
+          await settle();
+          expect(reads).toEqual([]);
+          expect(screen.queryByRole("button", { name: submit })).toBeNull();
+          edits[count - 1]?.();
+        }
+
+        await screen.findByRole("button", { name: submit });
+        expect(reads).toEqual(["HLJ"]);
+      } finally {
+        ({ answerDraft, answerItemsDraft, answerEdit } = previous);
+        cleanup();
+        queryClient.clear();
+      }
+    },
   );
 });

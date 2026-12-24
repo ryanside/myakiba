@@ -7,7 +7,7 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { RecordLink } from "@/components/record-link";
@@ -27,6 +27,7 @@ import {
 import { ItemControl, ItemControls, ItemControlsSelection } from "@/components/ui/item-controls";
 import { cn } from "@/lib/utils";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 
 export function OrderControls({
   order,
@@ -44,7 +45,7 @@ export function OrderControls({
   readonly variant: "card" | "media";
   readonly isPending: boolean;
   readonly isSelected: boolean;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly onToggleSelection: () => void;
   readonly currency: Currency;

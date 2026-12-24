@@ -1,8 +1,8 @@
-import { keepPreviousData } from "@tanstack/react-query";
+import { replaceEqualDeep, useIsMutating, useQueryClient } from "@tanstack/react-query";
+import type { Mutation, QueryClient } from "@tanstack/react-query";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type {
   CascadeOptions,
-  EditedOrder,
   NewOrder,
   OrderFilters,
   OrderItemsQuery,
@@ -11,6 +11,7 @@ import type {
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { releaseMonthRange } from "@/lib/release-month";
@@ -32,8 +33,9 @@ import {
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
-import type { OrdersListInput } from "@/queries/orders";
+import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
@@ -77,7 +79,7 @@ export const orders = {
   list: rootedRead("orders", {
     key: (filters: OrdersListInput) => ["orders", filters] as const,
     load: getOrders,
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
   detail: rootedRead("orders", {
@@ -90,7 +92,7 @@ export const orders = {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>
       [...orderItemsOf(orderId), query] as const,
     load: ({ orderId, query }) => getOrderItems(orderId, query),
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
   itemReleases: rootedRead("orders", {
@@ -125,84 +127,79 @@ type NewOrderDraftRead = {
 /** The orders list the page shows. Optimistic patches touch it only when no filter or sort is on. */
 type OnList = { readonly list: OrderFilters };
 
+const feesOf = ({ shippingFee, taxes, duties, tariffs, miscFees }: Order): number =>
+  shippingFee + taxes + duties + tariffs + miscFees;
+
+function withChange(order: Order, change: OrderChange): Order {
+  const changed = { ...order, ...change };
+  return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
+}
+
+function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
+  const confirm = (order: Order) =>
+    order.orderId === change.orderId ? withChange(order, change) : order;
+  queryClient.setQueryData<Order>(orders.detail.key(change.orderId), (old) => old && confirm(old));
+  queryClient.setQueriesData<OrdersPage>(
+    { queryKey: ["orders"] },
+    (old) => old && { ...old, items: old.items.map(confirm) },
+  );
+}
+
+export const ORDER_EDITS = "order-edits";
+
+const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
+
+export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
+
+type WaitingInput =
+  | { readonly values: OrderChange }
+  | { readonly orderId: string; readonly paid: boolean }
+  | { readonly orderId: string; readonly status: OrderStatus }
+  | { readonly orderId: string; readonly change: OrderDateChange }
+  | { readonly orderIds: readonly string[]; readonly fill: OrderFill };
+
+function shownChange(input: WaitingInput): OrderChange | null {
+  if ("values" in input) return input.values;
+  if ("paid" in input) return { orderId: input.orderId, paid: input.paid };
+  return null;
+}
+
+export function useWaitingEdits(): (confirmed: Order) => Order {
+  const queue = useQueryClient().getMutationCache();
+  const waiting = useRef<readonly WaitingInput[]>([]);
+  // `useMutationState` reports an edit a moment late, and the closed editor would show the old value.
+  const inputs = useSyncExternalStore(
+    useCallback((changed) => queue.subscribe(changed), [queue]),
+    () => {
+      const pending = queue
+        .findAll({ status: "pending", predicate: isOrderEdit })
+        .map(({ state }) => state.variables as WaitingInput);
+      waiting.current = replaceEqualDeep(waiting.current, pending);
+      return waiting.current;
+    },
+  );
+  return useCallback(
+    (confirmed) =>
+      inputs.reduce<Order>((order, input) => {
+        const change = shownChange(input);
+        return change?.orderId === order.orderId ? withChange(order, change) : order;
+      }, confirmed),
+    [inputs],
+  );
+}
+
 export const editOrderCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
+  refetchBy: "unawaited",
   persist: ({
     values,
     cascadeOptions,
-  }: { readonly values: EditedOrder; readonly cascadeOptions: CascadeOptions } & OnList) =>
-    editOrder(values, cascadeOptions),
-  optimistic: async (queryClient, { values, list }) => {
-    // Always patch the order detail cache; it is keyed by id, so it is safe to update
-    // regardless of any list-page filter state.
-    const orderDetailKey = orders.detail.key(values.orderId);
-    await queryClient.cancelQueries({ queryKey: orderDetailKey });
-    const previousOrderDetail = queryClient.getQueryData<Order>(orderDetailKey);
-    const detailNewTotal = previousOrderDetail
-      ? previousOrderDetail.total +
-        (values.shippingFee - previousOrderDetail.shippingFee) +
-        (values.taxes - previousOrderDetail.taxes) +
-        (values.duties - previousOrderDetail.duties) +
-        (values.tariffs - previousOrderDetail.tariffs) +
-        (values.miscFees - previousOrderDetail.miscFees)
-      : undefined;
-    queryClient.setQueryData<Order>(orderDetailKey, (old) =>
-      old
-        ? {
-            ...old,
-            ...values,
-            ...(detailNewTotal !== undefined && { total: detailNewTotal }),
-          }
-        : old,
-    );
-
-    const listKey = orders.list.key(list);
-    let previousList: OrdersPage | undefined;
-    if (!hasActiveFiltersOrSorting(list)) {
-      await queryClient.cancelQueries({ queryKey: listKey });
-      previousList = queryClient.getQueryData<OrdersPage>(listKey);
-      const oldOrder = previousList?.items.find((o) => o.orderId === values.orderId);
-
-      const newTotal = oldOrder
-        ? oldOrder.total +
-          (values.shippingFee - oldOrder.shippingFee) +
-          (values.taxes - oldOrder.taxes) +
-          (values.duties - oldOrder.duties) +
-          (values.tariffs - oldOrder.tariffs) +
-          (values.miscFees - oldOrder.miscFees)
-        : undefined;
-
-      queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-        old
-          ? {
-              ...old,
-              items: old.items.map((order) =>
-                order.orderId === values.orderId
-                  ? {
-                      ...order,
-                      ...values,
-                      ...(newTotal !== undefined && { total: newTotal }),
-                    }
-                  : order,
-              ),
-            }
-          : old,
-      );
-    }
-
-    return Result.ok(() => {
-      if (previousList) {
-        queryClient.setQueryData<OrdersPage>(listKey, previousList);
-      }
-      if (previousOrderDetail) {
-        queryClient.setQueryData<Order>(
-          orders.detail.key(previousOrderDetail.orderId),
-          previousOrderDetail,
-        );
-      }
-    });
-  },
+  }: {
+    readonly values: OrderChange;
+    readonly cascadeOptions: CascadeOptions;
+  }) => editOrder(values, cascadeOptions),
+  saved: async (queryClient, { values }) => confirmOrder(queryClient, values),
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update order. Please try again."),
@@ -210,31 +207,12 @@ export const editOrderCommand = defineCommand({
 });
 
 export const setOrderPaidCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
-  refetchBy: "settled",
-  persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean } & OnList) =>
+  refetchBy: "unawaited",
+  persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean }) =>
     fillOrderPaid(orderId, paid),
-  optimistic: async (queryClient, { orderId, paid, list }) => {
-    if (hasActiveFiltersOrSorting(list)) return Result.ok(null);
-
-    const listKey = orders.list.key(list);
-    await queryClient.cancelQueries({ queryKey: listKey });
-    const previous = queryClient.getQueryData<OrdersPage>(listKey);
-    queryClient.setQueryData<OrdersPage>(listKey, (old) =>
-      old
-        ? {
-            ...old,
-            items: old.items.map((order) =>
-              order.orderId === orderId ? { ...order, paid } : order,
-            ),
-          }
-        : old,
-    );
-
-    return Result.ok(() => {
-      if (previous) queryClient.setQueryData<OrdersPage>(listKey, previous);
-    });
-  },
+  saved: async (queryClient, { orderId, paid }) => confirmOrder(queryClient, { orderId, paid }),
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
@@ -277,6 +255,7 @@ function ordersFilled(count: number, field: OrderFill["field"]): string {
 }
 
 export const fillOrdersCommand = defineCommand({
+  queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "settled",
   persist: ({

@@ -15,18 +15,15 @@ import {
   orders as ordersResource,
   ordersListInput,
   splitOrdersCommand,
+  useWaitingEdits,
 } from "@/data/resources/orders";
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
+import type { OrderChange } from "@/queries/orders";
 import { useFilters } from "@/hooks/use-filters";
 import { useToday } from "@/hooks/use-today";
 import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
-import type {
-  EditedOrder,
-  NewOrder,
-  CascadeOptions,
-  OrderFilters,
-} from "@myakiba/contracts/orders/schema";
+import type { NewOrder, CascadeOptions, OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
@@ -59,16 +56,21 @@ export function useOrdersQuery() {
   const list = useOrdersListInput();
   const filtersActive = hasActiveFiltersOrSorting(list);
 
-  const { data, isPending, isError, error, status } = useRead(ordersResource.list, list);
+  const { data, isPending, isLoadingError, error, status } = useRead(ordersResource.list, list);
+  const withWaitingEdits = useWaitingEdits();
+  const orders = useMemo(
+    () => data?.items.map(withWaitingEdits) ?? [],
+    [data?.items, withWaitingEdits],
+  );
 
   return {
-    orders: data?.items ?? [],
+    orders,
     totalCount: data?.totalCount ?? 0,
     totalSpent: data?.totalSpent ?? 0,
     activeOrders: data?.activeOrders ?? 0,
     unpaidCosts: data?.unpaidCosts ?? 0,
     isPending,
-    isError,
+    isLoadingError,
     error,
     status,
     filtersActive,
@@ -191,33 +193,16 @@ export function useOrdersMutations(options?: { readonly filters?: OrderFilters }
   );
 
   const handleEditOrder = useCallback(
-    async (values: EditedOrder, cascadeOptions: CascadeOptions): Saving => {
-      const editOrderMutationState = editOrderMutationRef.current;
-      const editList = listRef.current;
-      if (!hasActiveFiltersOrSorting(editList)) {
-        return editOrderMutationState.run({ values, cascadeOptions, list: editList });
-      }
-
-      setPendingOrderIdList((previous) => addPendingIds(previous, [values.orderId]));
-
-      const saved = await editOrderMutationState.run({ values, cascadeOptions, list: editList });
-      setPendingOrderIdList((previous) => removePendingIds(previous, [values.orderId]));
-      return saved;
-    },
+    (values: OrderChange, cascadeOptions: CascadeOptions): Saving =>
+      editOrderMutationRef.current.run({ values, cascadeOptions }),
     [],
   );
 
-  const handleSetOrderPaid = useCallback(async (orderId: string, paid: boolean): Saving => {
-    const setPaidList = listRef.current;
-    if (!hasActiveFiltersOrSorting(setPaidList)) {
-      return setOrderPaidMutationRef.current.run({ orderId, paid, list: setPaidList });
-    }
-
-    setPendingOrderIdList((previous) => addPendingIds(previous, [orderId]));
-    const saved = await setOrderPaidMutationRef.current.run({ orderId, paid, list: setPaidList });
-    setPendingOrderIdList((previous) => removePendingIds(previous, [orderId]));
-    return saved;
-  }, []);
+  const handleSetOrderPaid = useCallback(
+    (orderId: string, paid: boolean): Saving =>
+      setOrderPaidMutationRef.current.run({ orderId, paid }),
+    [],
+  );
 
   const handleDeleteOrders = useCallback(async (orderIds: ReadonlySet<string>): Saving => {
     const deleteOrdersMutationState = deleteOrdersMutationRef.current;

@@ -244,7 +244,7 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
       currency="KRW"
       locale="ko-KR"
       onSubmit={async (values) => {
-        writes.push(values);
+        writes.push({ shippingFee: 5025, ...values });
         return Result.ok();
       }}
     />,

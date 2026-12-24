@@ -6,7 +6,7 @@ import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-c
 import { RecordLink } from "@/components/record-link";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { OrderItemSubDataGrid } from "./order-item-sub-data-grid";
 import { PopoverMultiInputCell } from "../cells/popover-multi-input-cell";
@@ -18,8 +18,7 @@ import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
-import { PaidCheckbox } from "./payment";
+import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
 import type {
   Currency,
   ShippingMethod,
@@ -29,10 +28,12 @@ import type {
 import { Skeleton } from "../ui/skeleton";
 import { ImageThumbnail } from "../ui/image-thumbnail";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { OrderActionsCell, OrderItemCountCell } from "./order-row-cells";
 import { withOrderPending } from "./order-pending-context";
+import { PaidCheckbox } from "./payment";
 import { editableCell } from "@/components/data-table/row-pending";
 import { NavigateIcon } from "@/lib/icons";
 import { cascadeToItems } from "@/lib/order-cascade";
@@ -45,19 +46,8 @@ export const OrderItemSelectionContext = createContext<{
   setSelectedOrderIdByCollectionId: Dispatch<SetStateAction<Map<string, string>>>;
 } | null>(null);
 
-function editedOrder({
-  createdAt: _createdAt,
-  updatedAt: _updatedAt,
-  total: _total,
-  itemCount: _itemCount,
-  images: _images,
-  ...edited
-}: Order): EditedOrder {
-  return edited;
-}
-
 interface OrdersColumnsParams {
-  onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   onSetPaid: (orderId: string, paid: boolean) => Saving;
   onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   onEditItem: (values: CollectionItemFormValues) => Saving;
@@ -78,10 +68,7 @@ export function createOrdersColumns({
   dateFormat,
 }: OrdersColumnsParams): ColumnDef<Order>[] {
   const editOrder = editableCell(withOrderPending, (order, field, value) =>
-    onEditOrder({ ...editedOrder(order), [field]: value }, cascadeToItems([field])),
-  );
-  const setPaid = editableCell(withOrderPending, (order, _field, paid) =>
-    onSetPaid(order.orderId, paid === true),
+    onEditOrder({ orderId: order.orderId, [field]: value }, cascadeToItems([field])),
   );
 
   return [
@@ -171,12 +158,7 @@ export function createOrdersColumns({
               label="Order title"
               value={order.title}
               {...edit}
-              validate={(value) => {
-                if (!value || value.trim().length === 0) {
-                  return "Order title cannot be empty";
-                }
-                return true;
-              }}
+              validate={orderTitleGiven}
               previewClassName="text-sm font-medium"
             />
           </div>
@@ -387,7 +369,7 @@ export function createOrdersColumns({
             disabled={isPending}
             onSubmit={async (newValues) => {
               return onEditOrder(
-                { ...editedOrder(order), ...newValues },
+                { orderId: order.orderId, ...newValues },
                 cascadeToItems(Object.keys(newValues)),
               );
             }}
@@ -551,12 +533,12 @@ export function createOrdersColumns({
       accessorKey: "paid",
       id: "paid",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: setPaid("paid", (order, { disabled, onSubmit }) => (
+      cell: withOrderPending(({ row: { original: order } }, isPending) => (
         <PaidCheckbox
           label={`${order.title} paid`}
           paid={order.paid}
-          disabled={disabled}
-          onPaidChange={(paid) => onSubmit(paid)}
+          disabled={isPending}
+          onPaidChange={(paid) => onSetPaid(order.orderId, paid)}
         />
       )),
       enableSorting: false,

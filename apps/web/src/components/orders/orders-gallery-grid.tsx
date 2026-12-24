@@ -7,11 +7,12 @@ import { OrderControls } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
 import { cn } from "@/lib/utils";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { CascadeOptions, EditedOrder } from "@myakiba/contracts/orders/schema";
+import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
 import type { Saving } from "@/data/client";
+import type { OrderChange } from "@/queries/orders";
 
 interface OrdersGalleryGridProps {
   readonly orders: readonly Order[];
@@ -21,7 +22,7 @@ interface OrdersGalleryGridProps {
   readonly onRowSelectionChange: (
     updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
   ) => void;
-  readonly onEditOrder: (values: EditedOrder, cascadeOptions: CascadeOptions) => Saving;
+  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly currency: Currency;
   readonly isLoading: boolean;

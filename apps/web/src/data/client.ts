@@ -9,7 +9,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { keepPreviousData } from "@tanstack/react-query";
+import type { InvalidateQueryFilters } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
 import { useCallback } from "react";
 import { toast } from "@/components/ui/toast";
@@ -180,7 +180,6 @@ export function useInfiniteRead<
 }
 
 type ReadCache = {
-  readonly placeholderData?: typeof keepPreviousData;
   readonly staleTime?: number;
   readonly gcTime?: 0;
   readonly retry?: false;
@@ -200,17 +199,19 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
 
 export function rootedRead<F extends Family, Input, Data, Failure>(
   family: F,
-  { key, load, keepPrevious, placeholderData, ...cache }: RootedReadSpec<F, Input, Data, Failure>,
+  { key, load, keepPrevious, ...cache }: RootedReadSpec<F, Input, Data, Failure>,
 ) {
   const options = (input: Input) =>
     queryOptions<Data, ReadFailure<Failure>, Data, ReturnType<typeof key>>({
       ...cache,
-      placeholderData: keepPrevious
-        ? (previousData) =>
-            previousData !== undefined && keepPrevious(previousData, input)
-              ? previousData
-              : undefined
-        : placeholderData,
+      // This must be a new function on each render. Given the same one again, react-query shows the
+      // copy it took when the input changed, without what a save has since written into that data.
+      placeholderData:
+        keepPrevious &&
+        ((previousData) =>
+          previousData !== undefined && keepPrevious(previousData, input)
+            ? previousData
+            : undefined),
       queryKey: key(input),
       queryFn: () => settle(() => load(input)),
     });
@@ -310,11 +311,27 @@ export function useInvalidateRead<F extends Family, Input, Data, Failure>(
   );
 }
 
+/**
+ * Marks queries stale and refetches the ones on screen. It first stops their loads still running,
+ * since react-query would take the answer of a first load, or of a page left behind, as fresh,
+ * though the server read it before the write. A load that its screen starts itself runs on, since
+ * nothing here would start it again.
+ */
+function invalidate(queryClient: QueryClient, filters: InvalidateQueryFilters): Promise<void> {
+  if (filters.refetchType !== "none") {
+    void queryClient.cancelQueries({
+      ...filters,
+      predicate: (query) =>
+        (query.isActive() || query.getObserversCount() === 0) &&
+        (filters.predicate?.(query) ?? true),
+    });
+  }
+  return queryClient.invalidateQueries(filters);
+}
+
 /** Refetches every query of these families, the way a write's refetch does. */
 function invalidateFamilies(queryClient: QueryClient, families: readonly Family[]): Promise<void> {
-  return queryClient.invalidateQueries({
-    predicate: (query) => inFamilies(query.queryKey, families),
-  });
+  return invalidate(queryClient, { predicate: (query) => inFamilies(query.queryKey, families) });
 }
 
 type Rollback = () => void;
@@ -357,9 +374,10 @@ type RefetchTiming<Input, Output, F extends WritableFamily> =
   | {
       /**
        * `"settled"` refetches every invalidated family once the write settles, saved or failed.
+       * `"unawaited"` does too, and lets `run` resolve and the write's queue move on without it.
        * `"caller"` leaves it to the caller's `refetch`, like a queue that settles several writes.
        */
-      readonly refetchBy: "settled" | "caller";
+      readonly refetchBy: "settled" | "unawaited" | "caller";
       readonly refetchKeys?: never;
     };
 
@@ -368,6 +386,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   Output,
   F
 > & {
+  readonly queue?: string;
   /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
   /** The write. Its failure is the command's declared failure, and a throw is a defect. */
@@ -457,12 +476,12 @@ async function runCommand<Input, Output, Failure extends Error>(
   { onSaved, onFailed }: WriteOptions<Input, Output>,
 ): Promise<Result<Output, Failure | Panic>> {
   const refetchFamilies = () => invalidateFamilies(queryClient, familiesOf(spec));
-  const invalidateKeys = (keys: readonly RefetchKey<WritableFamily>[]) =>
-    Promise.all(keys.map((filter) => queryClient.invalidateQueries(filter)));
+  const refetchKeys = (keys: readonly RefetchKey<WritableFamily>[]) =>
+    Promise.all(keys.map((filter) => invalidate(queryClient, filter)));
   const refetchSaved = async (output: Output) => {
     const keys = spec.refetchKeys?.(input, output);
     if (keys === undefined) await refetchFamilies();
-    else await invalidateKeys(keys);
+    else await refetchKeys(keys);
   };
 
   const patched = await attempt(async () =>
@@ -505,7 +524,8 @@ async function runCommand<Input, Output, Failure extends Error>(
   } finally {
     const failedPatch = written.isErr() && spec.optimistic && spec.refetchBy !== "caller";
     try {
-      if (spec.refetchBy === "settled" || failedPatch) await refetchFamilies();
+      if (spec.refetchBy === "unawaited") void refetchFamilies();
+      else if (spec.refetchBy === "settled" || failedPatch) await refetchFamilies();
     } finally {
       spec.settled?.(queryClient, input);
     }
@@ -526,6 +546,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
   const queryClient = useQueryClient();
   const mutation = useMutation({
     ...(options.mutationKey && { mutationKey: options.mutationKey }),
+    ...(spec.queue !== undefined && { scope: { id: spec.queue } }),
     mutationFn: async (input: Input): Saving<Output> => {
       const settled = await attempt(() => runCommand(spec, queryClient, input, options));
       return settled.mapError((cause) => {

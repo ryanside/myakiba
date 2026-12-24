@@ -1,4 +1,3 @@
-import { keepPreviousData } from "@tanstack/react-query";
 import type { ItemDatabaseSearch } from "@myakiba/contracts/search/schema";
 import {
   getItemDatabaseItems,
@@ -21,7 +20,7 @@ export const searches = {
   itemDatabase: rootedRead("itemDatabase", {
     key: (params: ItemDatabaseSearch) => ["item-database-items", params] as const,
     load: getItemDatabaseItems,
-    placeholderData: keepPreviousData,
+    keepPrevious: () => true,
     staleTime: 30_000,
   }),
   entries: rootedInfiniteRead("entries", {

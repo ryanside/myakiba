@@ -109,9 +109,11 @@ function settleSignedOut() {
     refetch: sessionStore.get().refetch,
   });
 }
+
+export const REQUEST_LIMIT_MS = 30_000;
+
 let checkingSession: Promise<void> | undefined;
 
-/** Rechecks the session that `useSession` reads, unless it is already signed out. Callers during a check share it. */
 export async function recheckSession() {
   if (classifySession(sessionStore.get()) === "signed-out") return;
   checkingSession ??= checkSession();
@@ -120,7 +122,9 @@ export async function recheckSession() {
 
 async function checkSession() {
   try {
-    await sessionStore.get().refetch();
+    const limit = Promise.withResolvers<null>();
+    AbortSignal.timeout(REQUEST_LIMIT_MS).addEventListener("abort", () => limit.resolve(null));
+    await Promise.race([sessionStore.get().refetch(), limit.promise]);
   } finally {
     checkingSession = undefined;
   }

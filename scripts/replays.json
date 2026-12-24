@@ -1201,6 +1201,10 @@
         "a refetch that cannot reach the server shows a readable message on the order page",
         "a refetch of a deleted order shows the server's message on the order page"
       ],
+      "atHead": [
+        "a first load that cannot reach the server shows a readable message on the order page",
+        "a refetch of a deleted order shows the server's message on the order page"
+      ],
       "testAt": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
       "reason": "The change that made Paid its own yes/no gives this file's fixtures paid and payment fields and three statuses that do not exist at this fix, so its harness stays at the fix."
     },
@@ -1209,6 +1213,9 @@
       "bug": "a 4xx with a blank body left the order page's error panel empty",
       "test": "apps/web/src/components/orders/order-detail-error.test.tsx",
       "fixed": ["a refetch answered with a blank 400 shows a readable message on the order page"],
+      "atHead": [
+        "a first load answered with a blank 400 shows a readable message on the order page"
+      ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
       "reason": "The change that made Paid its own yes/no gives this file's fixtures paid and payment fields and three statuses that do not exist at this fix, so its harness stays at the fix."
     },
@@ -5891,6 +5898,11 @@
       "test": "apps/web/src/data/resources/orders.test.tsx",
       "fixed": [
         "a Paid click on the orders page > sets Paid on the Order and its items in one write, marking a filtered Order saving until it lands"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "A filtered row no longer closes to edits while one saves, so the head's test expects no saving mark.",
+      "atHead": [
+        "a Paid click on the orders page > sets Paid on the Order in one write, and its row on a filtered list stays open to edits"
       ]
     },
     {
@@ -6672,6 +6684,331 @@
         "a won fee left alone keeps its stored fraction when another fee is saved",
         "Edit Item shows a stored yen fraction and saves it when no edit changes it",
         "a yen price filter shows a stored fraction and applies it unchanged beside a typed whole amount"
+      ]
+    },
+    {
+      "fix": "14a723208745061d5810d47680a0b61775f97d08",
+      "bug": "The Edit Order sheet sent the whole form and compared it with the live Order, so a Shipping Date the server set while the sheet was open was cleared on the Order and its items by a title edit.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": [
+        "the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile"
+      ]
+    },
+    {
+      "fix": "14a723208745061d5810d47680a0b61775f97d08",
+      "bug": "The Edit Order sheet wrote the whole Order when nothing in it had changed.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": ["the edit-order sheet > closes and saves nothing when nothing changed"]
+    },
+    {
+      "fix": "6c403ed5483c50efaf9fdf5e306823d100a356a3",
+      "bug": "A failed Notes save opened the editor again on its older text after a newer save, and leaving the editor saved the older text over the newer.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": ["a failed save does not bring its older text back over a newer save"]
+    },
+    {
+      "fix": "d95e175ca17395562b30c73b4df41c5d8d764030",
+      "bug": "Cmd+Enter in Notes saved the text, then the same key press clicked it and opened the editor again.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": [
+        "Cmd+Enter closes the editor and does not open it again",
+        "Cmd+Enter on unchanged text closes the editor and does not open it again"
+      ]
+    },
+    {
+      "fix": "938bad988a816ce2f3281b46b75691d6fc4f1700",
+      "bug": "An Orders table cell sent every field of its row, so an edit made while another save was on its way wrote the old values back over it.",
+      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
+      "fixed": [
+        "saves a shop edit with only the fields a user edits, cascading the shop to its items",
+        "saves a fee edit without cascading"
+      ]
+    },
+    {
+      "fix": "938bad988a816ce2f3281b46b75691d6fc4f1700",
+      "bug": "The Orders table's fees popover sent all five fees, changed or not, and its total kept the last saved fees after a later fee edit.",
+      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
+      "fixed": [
+        "sends only the fees changed since it opened, and its total follows a later fee edit"
+      ]
+    },
+    {
+      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
+      "bug": "Only the Order page queued its edits, so an Orders table edit, an Order Fill or a Dashboard board change could overtake an older edit, and a failed edit's rollback put its old Order back over a newer edit.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": [
+        "every Order edit, Paid change and Order Fill waits for the one before it, whichever page made it",
+        "a failed Order edit puts back only its own change when another page's edit follows it"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "The head no longer writes an unsaved edit into the cache this test reads.",
+      "head": [
+        {
+          "test": "apps/web/src/data/resources/order-queue.test.tsx",
+          "fixed": [
+            "every Order edit, Paid change and Order Fill waits for the one before it, whichever page made it"
+          ],
+          "reason": "The queue's own order is unchanged."
+        },
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds"
+          ],
+          "reason": "The table fails an edit while another page's edit follows it, and reads both pages."
+        }
+      ]
+    },
+    {
+      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
+      "bug": "The Orders table's Paid box showed its old value while its save waited, and a second click sent the first value again.",
+      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
+      "fixed": ["a Paid click shows at once while its save waits, and a second click undoes it"],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "The Paid box no longer keeps a copy of its own, so alone it shows only its row.",
+      "head": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": ["a Paid click shows everywhere at once, and a second click undoes it"],
+          "reason": "The box shows a waiting click through the Orders table and the Order's page."
+        }
+      ]
+    },
+    {
+      "fix": "746668e5cdd95a9b41c2ef1b1aa448fd7875acc5",
+      "bug": "An inline editor compared its text with the live value, so leaving it untouched after another save changed that value put the old value back.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "a title editor whose value changes under it > saves nothing when it is left untouched",
+        "a title editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Shop editor whose value changes under it > saves nothing when it is left untouched",
+        "a Shop editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a fee editor whose value changes under it > saves nothing when it is left untouched",
+        "a fee editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Count editor whose value changes under it > saves nothing when it is left untouched",
+        "a Count editor whose value changes under it > saves nothing when the text it opened on is typed back",
+        "a Notes editor whose value changes under it > saves nothing when it is left untouched",
+        "a Notes editor whose value changes under it > saves nothing when the text it opened on is typed back"
+      ]
+    },
+    {
+      "fix": "1651dc73aee2a957a3f4e44d049788114bd7fad6",
+      "bug": "A failed Notes draft that came back was saved by leaving the editor, over any Notes saved since, and Notes opened again while their save waited were lost when it failed.",
+      "test": "apps/web/src/components/cells/inline-notes-cell.test.tsx",
+      "fixed": [
+        "a failed draft that came back is not saved by leaving it, only by a key that saves",
+        "notes opened again while their save waits are kept when that save fails"
+      ]
+    },
+    {
+      "fix": "5dbc04e6c09347ed28290cf4ef0f0093cde7be14",
+      "bug": "The fees popover opened on the saved fees, so setting a waiting fee back to its old amount sent nothing, and a second fee dropped the first from the Total.",
+      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
+      "fixed": [
+        "opens on the fees still waiting to save, and keeps each until its own save settles"
+      ],
+      "testAt": "cb4c7bf4ddc338f0950ca8a9f8c2a4183cd7b4f9",
+      "reason": "A later fix in this PR took the waiting amounts out of the popover and put them on the table's rows, so this test of the popover alone stays as that round left it.",
+      "head": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back"
+          ],
+          "reason": "The Orders table now hands the popover its waiting amounts, so the head runs the same edits through the table."
+        }
+      ]
+    },
+    {
+      "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+      "bug": "The Edit Order sheet opened on the cached Order without the edits still waiting, so setting one back in the sheet sent nothing and the unwanted edit was saved.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": [
+        "the Edit Order sheet opens on the edits still waiting to save, and can set them back"
+      ]
+    },
+    {
+      "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+      "bug": "The Orders table's Total left out an edit still waiting to save.",
+      "test": "apps/web/src/data/resources/orders.test.tsx",
+      "fixed": [
+        "an Order write on the orders page > an edit waiting its turn shows in the row at once, and a failed one before it leaves it there"
+      ]
+    },
+    {
+      "fix": "6c8522aacdaeb68be58293391056ecee4eccca2b",
+      "bug": "The merge and New Order dialogs read their draft while an Order edit was still saving, so the new Order was made without that edit.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "a dialog that reads its draft from the server > waits for the edits already made: merge dialog",
+        "a dialog that reads its draft from the server > waits for the edits already made: move to a new order"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "An Order edit then also took the list it was made on, which the head's test no longer passes."
+    },
+    {
+      "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
+      "bug": "One request that never answered held every later Order edit in the tab until a reload.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": [
+        "an edit that never answers holds the next Order edit for 30 seconds, not for good",
+        "a read its refetch waits for that never answers holds the next Order edit for 30 seconds, not for good"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "At the head the queue waits for no Order edit's refetch, so a silent read no longer holds it.",
+      "head": [
+        {
+          "test": "apps/web/src/data/resources/order-queue.test.tsx",
+          "fixed": [
+            "an edit that never answers holds the next Order edit for 30 seconds, not for good",
+            "a read that never answers holds no Order edit"
+          ],
+          "reason": "The edit keeps its limit, and the read holds nothing."
+        }
+      ]
+    },
+    {
+      "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
+      "bug": "An API request had no time limit.",
+      "test": "apps/web/src/lib/treaty-client.test.ts",
+      "fixed": ["every request but an upload has a time limit"],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "The head limits reads and edits only, so a slow create does not look failed and get sent again.",
+      "atHead": [
+        "only a read or an edit has a time limit, since a create that seems to fail is sent again"
+      ]
+    },
+    {
+      "fix": "669f00e634b1461b2cdb75fb1adf6ae94908bd8e",
+      "bug": "The Orders table put the edit being saved only on a cached list with no filter or sort, so after a filter, sort or page change the Total and the Edit Order sheet held the old fee, and the fees popover's own copy of a saving fee hid a newer one from the fee's column.",
+      "test": "apps/web/src/components/orders-table-edit.test.tsx",
+      "fixed": [
+        "after a change of page, the Total and the Edit Order sheet still hold the fee being saved",
+        "after a change of filter, the Total and the Edit Order sheet still hold the fee being saved",
+        "after a change of sort, the Total and the Edit Order sheet still hold the fee being saved",
+        "the fees popover opens on a newer amount from the fee's own column",
+        "a fee that fails to save leaves the Total and the sheet once its save settles"
+      ],
+      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
+      "reason": "This file is gone at the head, where one table of finishing orders covers it.",
+      "head": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "on the whole list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch succeeds",
+            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back"
+          ],
+          "reason": "The table opens a filtered list during a save and fails a save, and the popover and the sheet open on the fee being saved."
+        }
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A first read that started before a save and answered after it put the old value back on the page, and the fee's column opened on its own older edit instead of a newer one from another place. A failed refetch took the page away.",
+      "test": "apps/web/src/components/order-edits.test.tsx",
+      "fixed": [
+        "a list filtered while a fee saves shows the right fee before the new list answers, when the save fails",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit fails, the second fails and the refetch succeeds",
+        "on the whole list and the Order's page, already open: the first edit fails, the second fails and the refetch fails",
+        "on the whole list and the Order's page, already open: the first edit fails, the second is not made and the refetch fails",
+        "on the whole list and the Order's page, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the whole list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second fails and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second succeeds and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second fails and the refetch fails",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch fails",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second fails and the refetch succeeds",
+        "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second succeeds and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second fails and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second succeeds and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second fails and the refetch succeeds",
+        "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds",
+        "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back",
+        "a Paid click shows everywhere at once, and a second click undoes it"
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A failed refetch replaced the Order page with its error, dropping an open Notes draft.",
+      "test": "apps/web/src/components/orders/order-detail-error.test.tsx",
+      "fixed": [
+        "a refetch that cannot reach the server keeps the Order and an open Notes draft on screen",
+        "a refetch that is answered with a 500 keeps the Order and an open Notes draft on screen"
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A slow Move to New Order was reported as failed after 30 seconds though the server had done it, and a 401 waited without limit for a session check that never answered, which held every later Order edit.",
+      "test": "apps/web/src/lib/treaty-client.test.ts",
+      "fixed": [
+        "only a read or an edit has a time limit, since a create that seems to fail is sent again",
+        "a session check that never answers holds an API 401 for 30 seconds, and the next one checks again"
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "A read that never answered held the next Order edit for 30 seconds.",
+      "test": "apps/web/src/data/resources/order-queue.test.tsx",
+      "fixed": ["a read that never answers holds no Order edit"]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "The Enter that confirms Japanese text saved and closed an inline cell, and Escape dropped the text.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "Enter and Escape that belong to an input method > Enter with {\"isComposing\":true} leaves the text cell open and saves nothing",
+        "Enter and Escape that belong to an input method > Escape with {\"isComposing\":true} leaves the text cell open and saves nothing",
+        "Enter and Escape that belong to an input method > Enter with {\"keyCode\":229} leaves the text cell open and saves nothing",
+        "Enter and Escape that belong to an input method > Escape leaves the Notes editor open"
+      ]
+    },
+    {
+      "fix": "8b12141e96812cfd7e86b865c5e28a356ab15a65",
+      "bug": "After a date, release date, rating or fees popover was opened and closed, Tab from the control before the cell and Shift+Tab from the one after it bounced back until a reload.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "Tab and Shift+Tab walk past a date cell that was opened and closed",
+        "Tab and Shift+Tab walk past a release date cell that was opened and closed",
+        "Tab and Shift+Tab walk past a rating cell that was opened and closed",
+        "Tab and Shift+Tab walk past a fees cell that was opened and closed"
+      ]
+    },
+    {
+      "fix": "4cf086da21e239046dc9232c408feae92b7eb9b4",
+      "bug": "A fee saved while the filter changed went back to its old amount, in the table and in the Edit Order sheet, until the new list answered.",
+      "test": "apps/web/src/components/order-edits.test.tsx",
+      "fixed": [
+        "a list filtered while a fee saves shows the right fee before the new list answers, when the save succeeds"
+      ]
+    },
+    {
+      "fix": "bf91949f87340ec98f5a7d6241b3e2353e104d0c",
+      "bug": "After a write, a load still running kept its older answer as fresh.",
+      "test": "apps/web/src/data/client.test.ts",
+      "fixed": [
+        "a write's refetch drops the answer of a load still running, unless its screen alone starts it"
       ]
     }
   ],
