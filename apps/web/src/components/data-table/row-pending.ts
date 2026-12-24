@@ -37,7 +37,6 @@ type FieldCell<TRow> = <TField extends keyof TRow>(
   render: (row: TRow, edit: CellEdit<TRow[TField]>) => ReactNode,
 ) => (context: CellContext<TRow, unknown>) => ReactNode;
 
-/** A cell of a row that already holds its unsaved edits, as an Order does. */
 export function editableCell<TRow>(
   withPending: WithPending<TRow>,
   save: SaveField<TRow>,
@@ -51,7 +50,6 @@ export function editableCell<TRow>(
     );
 }
 
-/** A cell of a row that holds only what is saved. The cell itself shows its edit until it saves. */
 export function cellHoldingItsEdit<TRow>(
   withPending: WithPending<TRow>,
   save: SaveField<TRow>,

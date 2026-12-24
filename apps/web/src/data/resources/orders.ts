@@ -10,6 +10,7 @@ import type {
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem, OrdersPage } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import { hasActiveFiltersOrSorting } from "@/lib/filters";
 import { releaseMonthRange } from "@/lib/release-month";
@@ -32,7 +33,7 @@ import {
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
-import type { OrderChange, OrdersListInput } from "@/queries/orders";
+import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
@@ -135,7 +136,6 @@ function withChange(order: Order, change: OrderChange): Order {
   return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
 }
 
-/** Puts a saved change on every cached copy of its Order, so it still shows if the refetch fails. */
 function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
   const confirm = (order: Order) =>
     order.orderId === change.orderId ? withChange(order, change) : order;
@@ -146,33 +146,29 @@ function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
   );
 }
 
-/**
- * Every Order edit, Paid change and Order Fill in the tab, so the last one made is the last one
- * saved. A pending edit in it is the only place an unsaved Order edit lives: the cache holds what
- * the server confirmed.
- */
 export const ORDER_EDITS = "order-edits";
 
 const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
 
-/** Whether an Order edit is saving or waits its turn, so a draft read from the server must wait too. */
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
 
-/** The input of an Order edit or of a Paid change. The queue's other writes have neither shape. */
-type WaitingInput = {
-  readonly values?: OrderChange;
-  readonly orderId?: string;
-  readonly paid?: boolean;
-};
+type WaitingInput =
+  | { readonly values: OrderChange }
+  | { readonly orderId: string; readonly paid: boolean }
+  | { readonly orderId: string; readonly status: OrderStatus }
+  | { readonly orderId: string; readonly change: OrderDateChange }
+  | { readonly orderIds: readonly string[]; readonly fill: OrderFill };
 
-/**
- * Puts the edits an Order still waits to save on the Order the server confirmed, oldest first, so
- * a page shows, and an editor opens on, what the collector last chose. It reads the queue itself:
- * `useMutationState` reports an edit a moment late, and the closed editor would show the old value.
- */
+function shownChange(input: WaitingInput): OrderChange | null {
+  if ("values" in input) return input.values;
+  if ("paid" in input) return { orderId: input.orderId, paid: input.paid };
+  return null;
+}
+
 export function useWaitingEdits(): (confirmed: Order) => Order {
   const queue = useQueryClient().getMutationCache();
   const waiting = useRef<readonly WaitingInput[]>([]);
+  // `useMutationState` reports an edit a moment late, and the closed editor would show the old value.
   const inputs = useSyncExternalStore(
     useCallback((changed) => queue.subscribe(changed), [queue]),
     () => {
@@ -185,8 +181,8 @@ export function useWaitingEdits(): (confirmed: Order) => Order {
   );
   return useCallback(
     (confirmed) =>
-      inputs.reduce((order, { values, orderId = "", paid }) => {
-        const change = paid === undefined ? values : { orderId, paid };
+      inputs.reduce<Order>((order, input) => {
+        const change = shownChange(input);
         return change?.orderId === order.orderId ? withChange(order, change) : order;
       }, confirmed),
     [inputs],

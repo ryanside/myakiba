@@ -24,13 +24,11 @@ export function orderTitleGiven(title: string): true | string {
   return title.trim() === "" ? "Order title cannot be empty" : true;
 }
 
-/** Writes one field of the Order a page shows. */
 export type EditOrderField = <Field extends keyof OrderEdit>(
   field: Field,
   value: Order[Field],
 ) => Saving;
 
-/** Whether an Order is an Overdue Order on `today`. The server's `overdueFromOf` is the same rule. */
 export function isOverdue(
   { status, releaseDate }: Pick<Order, "status" | "releaseDate">,
   today: string,
