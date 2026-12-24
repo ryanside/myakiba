@@ -22,11 +22,7 @@ export const orderPreviewImagesSql = sql<string[]>`ARRAY(
   ORDER BY first_image.created_at DESC, first_image.sort_key DESC
 )`;
 
-/**
- * The same images for a query that already joins and groups an Order's `collection` and `item`
- * rows, which saves a subquery per Order. They still repeat, so read them through `previewOf`.
- */
-export const joinedPreviewImagesSql = sql<
+export const joinedImagesWithRepeatsSql = sql<
   string[]
 >`COALESCE(ARRAY_AGG(${itemImageSql()} ORDER BY ${collection.createdAt} DESC, ${collection.id} DESC) FILTER (WHERE ${itemImageSql()} IS NOT NULL), '{}')`;
 

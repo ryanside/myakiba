@@ -4,6 +4,7 @@ import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
+import { toDateOnlyString } from "@myakiba/utils/date-only";
 import { createTestDatabase } from "../../../test/database";
 
 initLogger({ enabled: false });
@@ -66,7 +67,7 @@ const many = (
   }));
 
 const daysAfter = (start: string, days: number) =>
-  new Date(Date.parse(start) + days * 86_400_000).toISOString().replace(/T.*/u, "");
+  toDateOnlyString(new Date(Date.parse(start) + days * 86_400_000));
 
 beforeAll(() => {
   setSystemTime(new Date("2026-11-15T12:00:00Z"));
@@ -239,7 +240,7 @@ test("a card shows the pictures its Order shows on the Orders page, each once an
   expect(board.orders.map((card) => card.itemImages)).toEqual([
     ["e", "d", "c", "a"].map((name) => `https://example.com/${name}.jpg`),
   ]);
-  expect(board.orders[0]?.itemImages).toEqual([...(listed.head[0]?.images ?? [])]);
+  expect(listed.head.map((row) => row.images)).toEqual(board.orders.map((card) => card.itemImages));
 });
 
 test("the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month", async () => {
