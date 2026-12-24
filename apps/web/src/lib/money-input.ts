@@ -9,7 +9,6 @@ export { parseMoneyInputToMinorUnits } from "@myakiba/utils/currency";
 
 export const MONEY_INPUT_HINT = "Enter an amount like 1,234";
 
-/** The placeholder of an amount whose blank reads as zero: "0.00", or "0" in a currency with no decimals. */
 export function zeroPlaceholder(currency: string): string {
   return (0).toFixed(currencyFractionDigits(currency));
 }
@@ -36,10 +35,6 @@ export function isNoPrice(minorUnits: number): boolean {
   return minorUnits === 0;
 }
 
-/**
- * The text a money field opens with. A whole amount in a currency with no decimals opens without them. A stored fraction,
- * left from another currency, stays in the text, so saving the field untouched keeps it.
- */
 export function moneyDraft(minorUnits: number, currency: string): string {
   const text = minorUnitsToMajorString(minorUnits);
   return currencyFractionDigits(currency) === 0 ? text.replace(/\.00$/, "") : text;

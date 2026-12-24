@@ -326,7 +326,6 @@ const MASK_PATTERNS = {
       const cleaned = value.replace(REGEX_CACHE.nonCurrencyChars, "");
 
       if (currencyFractionDigits(currency) === 0) {
-        // Deleting a digit from "1,234" leaves "1,23", so only the locale's own decimal separator ends the whole part.
         const decimalAt = cleaned.lastIndexOf(localeDecimalSeparator);
         const decimals = cleaned.slice(decimalAt + 1);
         if (decimalAt !== -1 && /^\d{0,2}$/.test(decimals)) {
@@ -831,7 +830,6 @@ function MaskInput(props: MaskInputProps) {
 
   const displayValue = React.useMemo(() => {
     if (withoutMask || !maskPattern || !value) return value ?? "";
-    // An unmasked amount writes its decimals after a dot in every locale, and a dong or peso field reads a dot as grouping.
     const isUnmasked = mask === "currency" && REGEX_CACHE.unmaskedCurrency.test(value);
     const unmasked = isUnmasked
       ? value
