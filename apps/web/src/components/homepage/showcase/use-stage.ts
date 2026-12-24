@@ -64,6 +64,7 @@ export function useStage<S extends Stage>(
     let turning = false;
     let seen = false;
     let bedtime = 0;
+    let stirred = false;
 
     const draw = (seconds: number) => {
       if (!stage) return;
@@ -73,7 +74,8 @@ export function useStage<S extends Stage>(
     };
     const tick = (now: number) => {
       handle = requestAnimationFrame(tick);
-      if (stage?.onlySways === true && now - last < SWAY_MS) return;
+      if (!stirred && stage?.onlySways === true && now - last < SWAY_MS) return;
+      stirred = false;
       const seconds = Math.min(0.05, (now - last) / 1000);
       last = now;
       moment += seconds;
@@ -93,11 +95,16 @@ export function useStage<S extends Stage>(
       // A new size empties the canvas, and this frame's turn to draw has passed.
       if (canvas.dataset.drawn !== undefined) stage.frame(0, latest.current.reduce ? 9 : moment);
     };
-    const point = (event: PointerEvent) =>
+    const stir = () => {
+      stirred = true;
+    };
+    const point = (event: PointerEvent) => {
+      stir();
       stage?.point(
         (event.clientX / window.innerWidth) * 2 - 1,
         1 - (event.clientY / window.innerHeight) * 2,
       );
+    };
     const sizes = new ResizeObserver(fit);
     const sight = new IntersectionObserver((entries) => {
       seen = entries.at(-1)?.isIntersecting === true;
@@ -182,6 +189,7 @@ export function useStage<S extends Stage>(
     };
     const settled = window.setTimeout(fetchAhead, SETTLE_MS);
     window.addEventListener("pointermove", point, { passive: true });
+    window.addEventListener("scroll", stir, { passive: true });
     return () => {
       live = false;
       stop();
@@ -191,6 +199,7 @@ export function useStage<S extends Stage>(
       sizes.disconnect();
       sight.disconnect();
       window.removeEventListener("pointermove", point);
+      window.removeEventListener("scroll", stir);
       stageRef.current = null;
       stage?.dispose();
     };

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { useStage } from "./use-stage";
 import type { Stage } from "./use-stage";
@@ -33,13 +33,16 @@ const move = async (near: boolean) => {
 };
 
 let did: string[] = [];
-const stage: Stage = {
+let frames = 0;
+const stage: Stage & { onlySways: boolean } = {
   still: false,
   onlySways: false,
   setDark: () => {},
   resize: () => {},
   point: () => {},
-  frame: () => {},
+  frame: () => {
+    frames += 1;
+  },
   sleep: async () => {
     did.push("sleep");
   },
@@ -64,6 +67,8 @@ function Shelf() {
 beforeEach(() => {
   watching = [];
   did = [];
+  frames = 0;
+  stage.onlySways = false;
   globalThis.IntersectionObserver = Sight;
   Object.defineProperty(document, "fonts", { configurable: true, value: { load: async () => [] } });
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
@@ -112,4 +117,30 @@ test("a reader who turns back at once never puts the canvas to sleep", async () 
   await move(true);
   await wait(1600);
   expect(did).toEqual(["open"]);
+});
+
+test("a stage that only sways draws fewer frames until the reader points or scrolls", async () => {
+  let tick: FrameRequestCallback = () => {};
+  const asked = spyOn(globalThis, "requestAnimationFrame").mockImplementation((next) => {
+    tick = next;
+    return 1;
+  });
+  stage.onlySways = true;
+  render(<Shelf />);
+  await move(true);
+  await move(true);
+  let now = performance.now() + 100;
+  const step = () => {
+    const had = frames;
+    now += 8;
+    tick(now);
+    return frames - had;
+  };
+  step();
+  expect([step(), step(), step(), step()]).toEqual([0, 0, 0, 1]);
+  for (const input of ["pointermove", "scroll"]) {
+    window.dispatchEvent(new Event(input));
+    expect([input, step(), step()]).toEqual([input, 1, 0]);
+  }
+  asked.mockRestore();
 });
