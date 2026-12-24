@@ -269,7 +269,7 @@ export function CollectionLayoutsDemo({ theme }: DemoProps): ReactNode {
     <Stage<State>
       width={960}
       height={440}
-      compact={{ below: 560, width: 358, height: 400 }}
+      compact={{ below: 760, width: 358, height: 400 }}
       initial={initial}
       poster={poster}
       script={script}

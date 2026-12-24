@@ -34,10 +34,13 @@ const DEMOS = {
     },
     { compactTall: 440 },
   ),
-  layouts: demo(async () => {
-    const { CollectionLayoutsDemo } = await import("@/components/demos/collection-layouts");
-    return CollectionLayoutsDemo;
-  }),
+  layouts: demo(
+    async () => {
+      const { CollectionLayoutsDemo } = await import("@/components/demos/collection-layouts");
+      return CollectionLayoutsDemo;
+    },
+    { compactBelow: 760 },
+  ),
   editing: demo(
     async () => {
       const { CollectionEditingDemo } = await import("@/components/demos/collection-editing");
@@ -45,10 +48,13 @@ const DEMOS = {
     },
     { tall: 470 },
   ),
-  score: demo(async () => {
-    const { ScoreCloseupDemo } = await import("@/components/demos/score-closeup");
-    return ScoreCloseupDemo;
-  }),
+  score: demo(
+    async () => {
+      const { ScoreCloseupDemo } = await import("@/components/demos/score-closeup");
+      return ScoreCloseupDemo;
+    },
+    { compactBelow: 760 },
+  ),
   cascade: demo(async () => {
     const { OrderCascadeDemo } = await import("@/components/demos/order-cascade");
     return OrderCascadeDemo;
