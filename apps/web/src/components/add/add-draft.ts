@@ -1,9 +1,12 @@
 import { MAX_ADD_ROWS } from "@myakiba/contracts/add/constants";
 import { CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useReducer } from "react";
+import { useEffect, useState } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
+import type { AddSearch } from "@/lib/add-search";
+import { destinationFormSchema, keepTypedTitle, presetDestination } from "./commit-input";
+import type { DestinationForm } from "./commit-input";
 
 const dateOverride = z.iso.date().nullable().optional();
 
@@ -38,6 +41,7 @@ export type DraftRow = z.infer<typeof draftRowSchema>;
 
 const storedDraft = accountSlot("add-draft", z.array(draftRowSchema).max(MAX_ADD_ROWS).readonly());
 const storedWaiting = accountSlot("add-waiting", z.array(z.string()).readonly());
+const storedForm = accountSlot("add-form", destinationFormSchema);
 const appRouteApi = getRouteApi("/(app)");
 
 type DraftState = {
@@ -98,30 +102,93 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
   }
 }
 
-function readDraft({
-  userId,
-  presetItem,
-}: {
+type AddDraft = DraftState & {
   readonly userId: string;
-  readonly presetItem: string | undefined;
-}): DraftState {
-  return draftReducer(
-    { rows: storedDraft.read(userId) ?? [], waiting: storedWaiting.read(userId) ?? [] },
-    { type: "add", itemIds: presetItem === undefined ? [] : [presetItem] },
-  );
+  readonly form: DestinationForm | null;
+};
+
+type Arrival = {
+  readonly item: string | undefined;
+  readonly to: AddSearch["to"];
+  readonly arriving: boolean;
+};
+
+const NO_DRAFT: AddDraft = { userId: "", rows: [], waiting: [], form: null };
+
+let tabDraft = NO_DRAFT;
+const openPages = new Set<(draft: AddDraft) => void>();
+
+function showDraftOn(page: (draft: AddDraft) => void) {
+  openPages.add(page);
+  page(tabDraft);
+  return () => {
+    openPages.delete(page);
+  };
+}
+
+function storedDraftOf(userId: string): AddDraft {
+  const form = storedForm.read(userId);
+  return {
+    userId,
+    rows: storedDraft.read(userId) ?? [],
+    waiting: storedWaiting.read(userId) ?? [],
+    form: form && keepTypedTitle(form),
+  };
+}
+
+function writeRows({ userId, rows, waiting }: AddDraft) {
+  storedDraft.write(userId, rows);
+  storedWaiting.write(userId, waiting);
+}
+
+function openDraft(userId: string, { item, to, arriving }: Arrival): AddDraft {
+  const stored = storedDraftOf(userId);
+  tabDraft = {
+    ...stored,
+    ...draftReducer(stored, { type: "add", itemIds: item === undefined ? [] : [item] }),
+    form: stored.form && !arriving ? stored.form : presetDestination(to, stored.form ?? undefined),
+  };
+  writeRows(tabDraft);
+  return tabDraft;
+}
+
+function changeDraft(userId: string, edit: (draft: AddDraft) => Partial<AddDraft>) {
+  if (tabDraft.userId !== userId) return;
+  const draft = openPages.size === 0 ? storedDraftOf(userId) : tabDraft;
+  tabDraft = { ...draft, ...edit(draft) };
+  writeRows(tabDraft);
+  if (tabDraft.form === null) storedForm.clear();
+  for (const show of openPages) show(tabDraft);
 }
 
 /**
- * The signed-in account's Add rows and the Items waiting for one. They live in `sessionStorage`,
- * so a reload keeps them and closing the tab drops them, and another account in the tab starts
- * empty. A link's preset Item is a row from the first render, or waits when the page is full.
+ * The signed-in account's Add rows, the Items waiting for one, and the destination with its
+ * fields. They live in `sessionStorage`, so a reload keeps them and closing the tab drops them, and
+ * another account in the tab starts empty. A link's Item is a row from the first render, or waits
+ * when the page is full, and its `to` applies on top of the kept form.
  */
-export function useAddDraft(presetItem: string | undefined) {
+export function useAddDraft(arrival: Arrival) {
   const userId = appRouteApi.useRouteContext().session.user.id;
-  const [state, dispatch] = useReducer(draftReducer, { userId, presetItem }, readDraft);
+  const [draft, setDraft] = useState(() => openDraft(userId, arrival));
+  useEffect(() => showDraftOn(setDraft), []);
+  return {
+    rows: draft.rows,
+    waiting: draft.waiting,
+    form: draft.form ?? presetDestination(arrival.to),
+    ownForm: draft.form,
+    dispatch: (action: DraftAction) => changeDraft(userId, (now) => draftReducer(now, action)),
+    setForm: (form: DestinationForm) => changeDraft(userId, () => ({ form })),
+    clearCommitted: (itemIds: readonly string[]) =>
+      changeDraft(userId, (now) => ({
+        ...draftReducer(now, { type: "remove", itemIds }),
+        form: null,
+      })),
+  } as const;
+}
+
+export function useKeptForm(userId: string, form: DestinationForm | null, keep: boolean) {
   useEffect(() => {
-    storedDraft.write(userId, state.rows);
-    storedWaiting.write(userId, state.waiting);
-  }, [userId, state.rows, state.waiting]);
-  return { rows: state.rows, waiting: state.waiting, dispatch } as const;
+    if (keep && form !== null) storedForm.write(userId, form);
+    else storedForm.clear();
+  }, [userId, form, keep]);
 }

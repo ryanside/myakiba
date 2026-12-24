@@ -44,6 +44,12 @@ export const lists = {
     load: getList,
     staleTime: 30_000,
   }),
+  chosen: rootedRead("lists", {
+    key: detailKey,
+    load: getList,
+    staleTime: 30_000,
+    retry: false,
+  }),
   members: rootedInfiniteRead("lists", {
     key: membersKey,
     loadPage: (listId: string, offset) => getListMembers(listId, LIST_PAGE_SIZE, offset),

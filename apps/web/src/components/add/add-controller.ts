@@ -1,28 +1,31 @@
-import { useNavigate, getRouteApi } from "@tanstack/react-router";
+import { useLocation, useNavigate, getRouteApi } from "@tanstack/react-router";
 import type { NavigateOptions } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "@/components/ui/toast";
-import { useRead } from "@/data/client";
-import { add, usePickIntake } from "@/data/resources/add";
+import { useRead, useReads } from "@/data/client";
+import { add, useCommitAdd, usePickIntake } from "@/data/resources/add";
+import { lists } from "@/data/resources/lists";
 import { orders } from "@/data/resources/orders";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { AddSearch as AddSearchParams } from "@/lib/add-search";
+import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { pickFailureCopy } from "@/lib/pick-failure";
-import { useAddDraft } from "./add-draft";
+import { useAddDraft, useKeptForm } from "./add-draft";
 import type { RowOverrides } from "./add-draft";
 import type { CommitAnswer } from "./commit-button";
-import {
-  defaultOrderTitle,
-  destinationOf,
-  presetDestination,
-  removeButtonId,
-} from "./commit-input";
+import { defaultOrderTitle, destinationOf, removeButtonId } from "./commit-input";
 import type { AddItem, CommitIssue, CommitRow, Destination, DestinationForm } from "./commit-input";
 import { focusMain, showCommitToast } from "./commit-toast";
 import { useRowReleases } from "./row-release";
 
 const appRouteApi = getRouteApi("/(app)");
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    readonly presetTaken?: boolean;
+  }
+}
 
 /** How the read of the rows' Items stands. Only `found` lets a row without one call it gone. */
 type ItemsLookup = "loading" | "failed" | "found";
@@ -33,13 +36,22 @@ export function useAddController(search: AddSearchParams) {
   const { emailVerified, email } = session.user;
   const { currency, dateFormat } = useUserPreferences();
   const navigate = useNavigate();
-  const { rows, waiting, dispatch } = useAddDraft(search.item);
+  // The browser keeps an entry's state through a reload, and each link makes a new entry.
+  const presetTaken = useLocation({ select: ({ state }) => state.presetTaken === true });
+  const {
+    rows,
+    waiting,
+    form: formState,
+    ownForm,
+    dispatch,
+    setForm: setFormState,
+    clearCommitted: clearDraft,
+  } = useAddDraft({ item: search.item, to: search.to, arriving: !presetTaken });
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const [searchOpen, setSearchOpen] = useState(Boolean(search.q));
-  const [formState, setFormState] = useState<DestinationForm>(() => presetDestination(search.to));
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
-  const [sending, setSending] = useState(false);
+  const { isPendingOnAnyPage: sending } = useCommitAdd(session.user.id);
   const settling = useRef(false);
 
   const intake = usePickIntake({
@@ -50,16 +62,22 @@ export function useAddController(search: AddSearchParams) {
     },
   });
 
+  const [emptied, setEmptied] = useState(false);
+  const hasRows = rows.length + intake.rows.length > 0;
+  const mayStillGetPicks = !(intake.answered || emptied);
+  useKeptForm(session.user.id, ownForm, hasRows || mayStillGetPicks);
+
   // The draft holds the row now, so a reload after its commit must not add it again.
-  const hasPresetItem = search.item !== undefined;
+  const hasPreset = search.item !== undefined || (search.to !== undefined && !presetTaken);
   useEffect(() => {
-    if (!hasPresetItem) return;
+    if (!hasPreset) return;
     void navigate({
       to: ".",
       search: ({ item: _item, ...rest }) => rest,
+      state: { presetTaken: true },
       replace: true,
     } as NavigateOptions);
-  }, [hasPresetItem, navigate]);
+  }, [hasPreset, navigate]);
 
   const rowItemIds = rows.map((row) => row.itemId);
   const draftItemIds: ReadonlySet<string> = new Set([...rowItemIds, ...waiting]);
@@ -95,7 +113,15 @@ export function useAddController(search: AddSearchParams) {
       ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.title } }
       : formState.order;
   };
-  const resolvedForm: DestinationForm = { ...formState, order: resolveOrder() };
+  const listReads = useReads(
+    lists.chosen,
+    formState.lists.map(({ id }) => id),
+  );
+  const resolvedForm: DestinationForm = {
+    ...formState,
+    order: resolveOrder(),
+    lists: formState.lists.filter((_, index) => !ApiNotFound.is(listReads[index]?.error)),
+  };
   const destination = destinationOf(resolvedForm);
 
   const selectedRows = rows.flatMap((row) => {
@@ -117,7 +143,7 @@ export function useAddController(search: AddSearchParams) {
     title: item.title,
   }));
   const newOrderTitle = defaultOrderTitle(commitRows.map(({ title }) => title));
-  const releaseOf = useRowReleases(rows, (itemId) =>
+  const { releaseOf, unreadReleases } = useRowReleases(rows, (itemId) =>
     dispatch({ type: "edit", itemId, overrides: { releaseId: undefined } }),
   );
   const failedPicks = intake.rows.filter((pick) => pick.state === "failed").length;
@@ -152,7 +178,10 @@ export function useAddController(search: AddSearchParams) {
     const index = buttons.findIndex(({ id }) => id === removeButtonId(itemId));
     const next = buttons[index + 1] ?? buttons[index - 1];
     // The removed button had focus, so focus moves once the row is gone, not to the page's start.
-    flushSync(() => dispatch({ type: "remove", itemIds: [itemId] }));
+    flushSync(() => {
+      dispatch({ type: "remove", itemIds: [itemId] });
+      setEmptied(rows.length === 1);
+    });
     (next ?? searchTrigger.current)?.focus();
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
@@ -169,10 +198,8 @@ export function useAddController(search: AddSearchParams) {
   };
 
   const clearCommitted = (itemIds: readonly string[]) => {
-    dispatch({ type: "remove", itemIds });
-    setFormState(presetDestination(search.to));
+    clearDraft(itemIds);
     setIssues([]);
-    setSending(false);
     settling.current = true;
   };
 
@@ -280,6 +307,7 @@ export function useAddController(search: AddSearchParams) {
     rowCount,
     selectedCount,
     releaseOf,
+    unreadReleases,
     newOrderTitle,
     issues,
     announcement,
@@ -317,8 +345,6 @@ export function useAddController(search: AddSearchParams) {
       emailVerified,
       loading: pending,
       onIssues: reportIssues,
-      onSending: () => setSending(true),
-      onFailed: () => setSending(false),
       onCommitted: committed,
       onDone: done,
     },

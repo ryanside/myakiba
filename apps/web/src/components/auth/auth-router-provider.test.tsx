@@ -205,7 +205,7 @@ function Dashboard() {
 }
 
 function AddDraft({ itemId }: { readonly itemId: string }) {
-  const { rows } = useAddDraft(itemId);
+  const { rows } = useAddDraft({ item: itemId, to: undefined, arriving: true });
   return <p>{`${rows.length} to add`}</p>;
 }
 

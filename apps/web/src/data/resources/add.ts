@@ -1,5 +1,5 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
@@ -86,27 +86,32 @@ const unansweredCommit = accountSlot(
   z.object({ choices: z.string(), commitId: z.uuid(), expiresAt: z.number() }),
 );
 
+function unansweredOrNewCommit(userId: string, choices: AddChoices) {
+  const key = choicesKey(choices);
+  const now = Date.now();
+  const unanswered = unansweredCommit.read(userId);
+  return unanswered?.choices === key && unanswered.expiresAt > now
+    ? unanswered
+    : { choices: key, commitId: crypto.randomUUID(), expiresAt: now + RETRY_WINDOW_MS };
+}
+
 /**
  * The Add click. Sending the same choices again after a click that got no answer is a retry of
  * that click, after a reload too, so it keeps its `commitId` and the server answers it at most
  * once. A saved click, new choices or the end of the retry window start a new commit.
  */
 export function useCommitAdd(userId: string) {
-  const commit = useResourceMutation(commitAddCommand);
+  const mutationKey = ["add-commit", userId] as const;
+  const commit = useResourceMutation(commitAddCommand, { mutationKey });
+  const isPendingOnAnyPage = useIsMutating({ mutationKey }) > 0;
   const run = async (choices: AddChoices) => {
-    const key = choicesKey(choices);
-    const now = Date.now();
-    const unanswered = unansweredCommit.read(userId);
-    const sent =
-      unanswered?.choices === key && unanswered.expiresAt > now
-        ? unanswered
-        : { choices: key, commitId: crypto.randomUUID(), expiresAt: now + RETRY_WINDOW_MS };
+    const sent = unansweredOrNewCommit(userId, choices);
     unansweredCommit.write(userId, sent);
     const committed = await commit.run({ ...choices, commitId: sent.commitId });
     if (committed.isOk()) unansweredCommit.clear();
     return committed;
   };
-  return { run, isPending: commit.isPending } as const;
+  return { run, isPendingOnAnyPage } as const;
 }
 
 const savePickCommand = defineCommand({

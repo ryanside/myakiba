@@ -20,6 +20,7 @@ interface InlineEditOptions<Value, Draft extends string | number> {
   disabled?: boolean;
   placeholder?: string;
   keepFailedDraft?: boolean;
+  onTyping?: (draft: Draft | null) => void;
 }
 
 interface InlineEdit<Draft> {
@@ -59,12 +60,17 @@ function useInlineEdit<Value, Draft extends string | number>({
   disabled = false,
   placeholder = "Empty",
   keepFailedDraft = false,
+  onTyping,
 }: InlineEditOptions<Value, Draft>): InlineEdit<Draft> {
   const [editor, setEditor] = useState<OpenEditor<Draft> | null>(null);
   const liveEditor = useRef<OpenEditor<Draft> | null>(null);
   const changeEditor = (next: OpenEditor<Draft> | null) => {
     liveEditor.current = next;
     setEditor(next);
+  };
+  const closeEditor = () => {
+    changeEditor(null);
+    onTyping?.(null);
   };
   const submissions = useRef(0);
   const shownText = format(value);
@@ -80,7 +86,7 @@ function useInlineEdit<Value, Draft extends string | number>({
 
   const save = async (current: Draft): Promise<void> => {
     if (liveEditor.current === null) return;
-    changeEditor(null);
+    closeEditor();
     const next = parse(current);
     if (next === null || Object.is(next, value)) return;
     const validation = validate?.(next) ?? true;
@@ -102,7 +108,7 @@ function useInlineEdit<Value, Draft extends string | number>({
     const current = liveEditor.current;
     if (current === null) return;
     if (current.kind === "opened" && Object.is(parse(current.draft), parse(current.on))) {
-      changeEditor(null);
+      closeEditor();
       return;
     }
     await save(current.draft);
@@ -117,6 +123,7 @@ function useInlineEdit<Value, Draft extends string | number>({
     setDraft: (draft) => {
       const current = liveEditor.current;
       changeEditor(current?.kind === "opened" ? { ...current, draft } : { kind: "retyped", draft });
+      onTyping?.(draft);
     },
     handleOpen: () => {
       const on = toDraft(value);
@@ -139,7 +146,7 @@ function useInlineEdit<Value, Draft extends string | number>({
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
           returningFocus.current = true;
-          changeEditor(null);
+          closeEditor();
         }
       },
     },

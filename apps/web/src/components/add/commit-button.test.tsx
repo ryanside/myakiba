@@ -49,8 +49,6 @@ function renderButton({
         emailVerified={emailVerified}
         loading={loading}
         onIssues={() => {}}
-        onSending={() => {}}
-        onFailed={() => {}}
         onCommitted={() => {
           calls.committed += 1;
         }}
