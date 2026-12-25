@@ -21,6 +21,10 @@ await mock.module("@tanstack/react-router", () => ({
   Link: ({ children }: { readonly children: ReactNode }) => <a href="#back">{children}</a>,
 }));
 
+// A read that got no answer is asked again at once here. A replay runs this at revisions before the module.
+const askAgain = await import("@/lib/ask-again").catch(() => null);
+if (askAgain) await mock.module("@/lib/ask-again", () => ({ ...askAgain, askAgainDelay: () => 0 }));
+
 const { Route } = await import("@/routes/(app)/orders_.$id");
 const OrderPage = Route.options.component as () => ReactNode;
 

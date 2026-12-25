@@ -44,7 +44,7 @@ import { useCallback, useMemo } from "react";
 import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, messageAs, rootedRead } from "../client";
+import { asksAgain, defineCommand, messageAs, rootedRead } from "../client";
 import { movedToTrash, orderItemsRemoved } from "../deleted-words";
 import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
@@ -125,7 +125,7 @@ export const orders = {
     load: getOrder,
     staleTime: 1000 * 60 * 5,
     gcTime: KEPT_FOR_BACK_MS,
-    retry: false,
+    ...asksAgain,
   }),
   items: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>

@@ -15,6 +15,8 @@ import { useCallback, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
+import { askAgainDelay, EXTRA_ASKS, isGatewayStatus, isLostConnection } from "@/lib/ask-again";
+import { ApiServerError } from "@/lib/errors/api-server-error";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { call } from "./api";
 import type { EdenAnswer } from "./api";
@@ -53,6 +55,24 @@ async function settle<Value, Failure>(load: () => Promise<Result<Value, Failure>
   if (result.isErr()) throw asFailure(result.error);
   return result.value;
 }
+
+function gotNoAnswer(error: Error): boolean {
+  if (ApiServerError.is(error)) return isGatewayStatus(error.status);
+  return !Panic.is(error) && isLostConnection(error.cause);
+}
+
+/**
+ * For a GET that should show any answer at once, a 500 too, and be asked again only when no answer came. A read
+ * without this and without a `retry` keeps react-query's own retries, which follow any failure.
+ */
+export const asksAgain = {
+  retry: (failures: number, error: Error) => failures < EXTRA_ASKS && gotNoAnswer(error),
+  retryDelay: askAgainDelay,
+};
+
+/** react-query asks once for a loader, whatever its screen would do, so there a read gets `asksAgain`. */
+const forLoader = <Options extends { readonly retry?: unknown }>(options: Options) =>
+  options.retry === undefined ? { ...options, ...asksAgain } : options;
 
 const prefetch = Symbol("prefetch");
 
@@ -139,7 +159,7 @@ function stampInfiniteRead<F extends PersistedFamily, Input, Identity, Page exte
     partialKey: (identity: Partial<Identity>) => ["resource", family, view, identity] as const,
     options,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchInfiniteQuery(options(input)),
+      queryClient.prefetchInfiniteQuery(forLoader(options(input))),
   };
 }
 
@@ -191,6 +211,7 @@ type ReadCache = {
 
 type RootedReadSpec<F extends Family, Input, Data, Failure> = Omit<ReadCache, "retry"> & {
   readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
+  readonly retryDelay?: typeof askAgainDelay;
   /** A hand-built key under one of the family's cataloged roots, so an Item Refresh and the family's writes refresh it. */
   readonly key: (input: Input) => readonly [RootOf<F>, ...unknown[]];
   /** Its failure is what the screen sees as `error`. */
@@ -225,7 +246,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
     key,
     options,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchQuery(options(input)),
+      queryClient.prefetchQuery(forLoader(options(input))),
   };
 }
 
@@ -265,7 +286,8 @@ type RootedInfiniteReadSpec<F extends Family, Input, Page, Failure> = {
     lastOffset: number,
   ) => number | undefined;
   readonly staleTime?: number;
-  readonly retry?: false;
+  readonly retry?: (failures: number, error: ReadFailure<Failure>) => boolean;
+  readonly retryDelay?: typeof askAgainDelay;
 };
 
 export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
@@ -285,7 +307,7 @@ export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
     key,
     options,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchInfiniteQuery(options(input)),
+      queryClient.prefetchInfiniteQuery(forLoader(options(input))),
   };
 }
 

@@ -19,6 +19,7 @@ import {
   updateList,
 } from "@/queries/lists";
 import {
+  asksAgain,
   defineCommand,
   offsetAfterLoaded,
   preload,
@@ -54,7 +55,7 @@ export const lists = {
     key: detailKey,
     load: getList,
     staleTime: 30_000,
-    retry: false,
+    ...asksAgain,
   }),
   members: rootedInfiniteRead("lists", {
     key: membersKey,

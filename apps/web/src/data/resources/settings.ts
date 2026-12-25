@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/toast";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
 import { getAccountType } from "@/queries/settings";
-import { defineCommand, messageAs, rootedRead, useResourceMutation } from "../client";
+import { asksAgain, defineCommand, messageAs, rootedRead, useResourceMutation } from "../client";
 
 type SignedInSession = NonNullable<
   Awaited<ReturnType<typeof authClient.listSessions>>["data"]
@@ -111,7 +111,7 @@ export const settings = {
     key: () => ["account-type"] as const,
     load: getAccountType,
     staleTime: 1000 * 60 * 5,
-    retry: false,
+    ...asksAgain,
   }),
   devices: rootedRead("devices", {
     key: () => ["devices"] as const,

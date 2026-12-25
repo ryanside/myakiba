@@ -3,7 +3,7 @@ import { describeUses } from "@/lib/vocabulary-suggestions";
 import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, messageAs, rootedRead } from "../client";
+import { asksAgain, defineCommand, messageAs, rootedRead } from "../client";
 
 export const vocabulary = rootedRead("vocabulary", {
   key: () => ["vocabulary"] as const,
@@ -13,7 +13,7 @@ export const vocabulary = rootedRead("vocabulary", {
       empty: "Failed to load your suggestions",
     }),
   staleTime: 1000 * 60 * 5,
-  retry: false,
+  ...asksAgain,
 });
 
 const renameShops = (rename: RenameShop) =>

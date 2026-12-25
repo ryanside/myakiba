@@ -12,7 +12,7 @@ import {
 } from "@/queries/orders";
 import type { OrderDateChange } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, rootedRead } from "../client";
+import { asksAgain, defineCommand, rootedRead } from "../client";
 import { patchCached } from "../row-edit";
 import { ORDER_EDITS } from "./orders";
 
@@ -23,13 +23,13 @@ export const dashboard = {
     key: () => ["dashboard"] as const,
     load: getDashboard,
     staleTime: 1000 * 60 * 5,
-    retry: false,
+    ...asksAgain,
   }),
   monthly: rootedRead("dashboard", {
     key: ({ month, year }: Month) => ["dashboard", "monthly", month, year] as const,
     load: ({ month, year }) => getMonthlyDashboard(month, year),
     staleTime: 1000 * 60 * 5,
-    retry: false,
+    ...asksAgain,
   }),
 };
 
