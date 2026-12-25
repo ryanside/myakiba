@@ -21,7 +21,7 @@ import type { AddController } from "./add-controller";
 import type { DraftRow, RowOverrides } from "./add-draft";
 import { EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
 import { priceFieldId } from "./commit-input";
-import type { AddItem, CommitIssue, DestinationForm } from "./commit-input";
+import type { AddItem, DestinationForm } from "./commit-input";
 
 type RowDate = "orderDate" | "paymentDate" | "shippingDate" | "collectionDate";
 
@@ -168,7 +168,6 @@ export function RowField({
   item,
   release,
   c,
-  issues,
 }: {
   readonly field: Field;
   readonly row: DraftRow;
@@ -176,7 +175,6 @@ export function RowField({
   /** The release this row saves with, which a blank Price takes its default from. */
   readonly release: AddItem["latestRelease"];
   readonly c: AddController;
-  readonly issues: readonly CommitIssue[];
 }) {
   const { itemId, overrides } = row;
   const { title } = item;
@@ -200,7 +198,7 @@ export function RowField({
 
   switch (field.id) {
     case "price": {
-      const issue = issues.find((candidate) => candidate.fieldId === id);
+      const issue = c.issues.find((candidate) => candidate.fieldId === id);
       return (
         <LabeledField id={id} label={cellLabel} error={issue?.message} className={cellGap}>
           <MaskInput

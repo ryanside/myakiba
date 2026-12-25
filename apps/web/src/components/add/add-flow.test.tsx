@@ -92,8 +92,6 @@ function holdCommit() {
   return () => act(async () => release());
 }
 
-// ---------------------------------------------------------------------------------- Destination
-
 test("the destination menu is exactly Collection, New Order, Existing Order and Item Database", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -285,8 +283,6 @@ test("New list at the limit of 20 Lists creates the List and does not choose it"
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "New List" })).toBeNull());
   await screen.findByRole("button", { name: "20 Lists" });
 });
-
-// ------------------------------------------------------------------------------- The Order header
 
 test("a new Order's title sits beside its picture in place of a heading, and wraps", async () => {
   draft(ITEM_ID);
@@ -495,8 +491,6 @@ test("an Order's Item details leave out what the Order gives, and say so", async
   expect(details.getByRole("textbox", { name: "Notes for Hatsune Miku" })).toBeDefined();
 });
 
-// -------------------------------------------------------------------------------------- Releases
-
 test("the Release control and its menu show date, type, barcode and price in the release's own currency", async () => {
   server.releases.set(ITEM_ID, [
     {
@@ -598,8 +592,6 @@ test("a fee the page cannot read shows beside its field, which takes focus", asy
   expect(screen.getByText(MONEY_INPUT_HINT)).toBeDefined();
   expect(server.commits).toEqual([]);
 });
-
-// -------------------------------------------------------------------------------- Rows and fields
 
 test("a row's Shipping Method goes on that row alone, and the rest keep the shared one", async () => {
   draft(ITEM_ID, OTHER_ID);
@@ -764,8 +756,6 @@ test("a row still loading is a skeleton, and the commit waits for it", async () 
   );
   expect(document.querySelector('tbody [data-slot="skeleton"]')).toBeNull();
 });
-
-// ------------------------------------------------------------------------------------- Fill all
 
 async function fill(user: User, field: string) {
   await click(user, "Fill all");
@@ -1001,8 +991,6 @@ test("Fill all offers an Order only what its Items can hold", async () => {
   ]);
 });
 
-// --------------------------------------------------------------------------------- Table keyboard
-
 test("arrow keys walk the row's controls and keep the column, and Enter moves on", async () => {
   // happy-dom has no layout, so every control counts as visible.
   HTMLElement.prototype.checkVisibility = () => true;
@@ -1039,8 +1027,6 @@ test("Left and Right stay in the text until the caret reaches its end", async ()
   await user.keyboard("{ArrowRight}");
   expect(document.activeElement === price).toBe(true);
 });
-
-// ---------------------------------------------------------------------------- Commit in flight
 
 test("nothing on the page can change while a commit is in flight, and its answer lets go", async () => {
   draft(ITEM_ID);
@@ -1193,8 +1179,6 @@ test("a commit resets the form to its preset, with issues gone", async () => {
     ),
   );
 });
-
-// ---------------------------------------------------------------------- Rows, storage and search
 
 test("rows live in sessionStorage, so another tab, like a closed one reopened, has no draft", async () => {
   draft(ITEM_ID);
@@ -1395,8 +1379,6 @@ test("View on a single kept Item opens that Item's page", async () => {
   await user.click(within(notifications).getByRole("button", { name: "View" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
 });
-
-// ------------------------------------------------------------------------------------- Picks
 
 test("a pick arrives on window focus and on the tab showing, and a hidden tab takes nothing", async () => {
   seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));

@@ -7,7 +7,6 @@ import { pickFailureCopy } from "@/lib/pick-failure";
 import { cn } from "@/lib/utils";
 import { ROW_CONTENT, THUMBNAIL } from "./row-fields";
 
-/** A pick's status and actions, layout-free. */
 export function PickStatus({
   pick,
   onRetry,
