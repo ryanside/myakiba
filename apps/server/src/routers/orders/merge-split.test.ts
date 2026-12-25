@@ -32,7 +32,7 @@ if (!serverUrl) {
   );
 }
 const databaseName = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-const server = new SQL({ url: serverUrl });
+const server = new SQL({ url: serverUrl, max: 1 });
 await server.unsafe(`CREATE DATABASE ${databaseName}`);
 const databaseUrl = new URL(serverUrl);
 databaseUrl.pathname = `/${databaseName}`;
