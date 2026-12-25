@@ -23,15 +23,16 @@ import { moveToTrash } from "@/lib/trash/trash";
 
 export const listOrder = [asc(list.position), asc(list.createdAt), asc(list.id)];
 
-function memberTargetFilter({ itemIds, collectionIds, orderIds }: ReturnType<typeof splitTargets>) {
-  const [first, ...rest] = [
-    itemIds.length > 0 ? inArray(listMember.itemId, itemIds) : null,
-    collectionIds.length > 0 ? inArray(listMember.collectionId, collectionIds) : null,
-    orderIds.length > 0 ? inArray(listMember.orderId, orderIds) : null,
-  ].filter((filter) => filter !== null);
-  if (!first) return null;
-  return or(first, ...rest) ?? first;
-}
+const memberTargetFilter = ({
+  itemIds,
+  collectionIds,
+  orderIds,
+}: ReturnType<typeof splitTargets>) =>
+  or(
+    inArray(listMember.itemId, itemIds),
+    inArray(listMember.collectionId, collectionIds),
+    inArray(listMember.orderId, orderIds),
+  );
 
 async function ownedListForUpdate(tx: Tx, userId: string, listId: string) {
   const [owned] = await tx
@@ -205,7 +206,6 @@ export const Lists = {
         return Result.err(new SelectionNotFound());
       }
       const targetFilter = memberTargetFilter(targets);
-      if (!targetFilter) return Result.err(new SelectionNotFound());
 
       const lists = await scope.tx
         .select({
@@ -252,12 +252,10 @@ export const Lists = {
         return Result.err(new ListNotFound());
       }
 
-      const targetFilter = memberTargetFilter(splitTargets(input.targets));
-      if (!targetFilter) {
-        scope.log.set({ removedCount: 0 });
-        return Result.ok({ listId, removedCount: 0 });
-      }
-      const members = and(eq(listMember.listId, listId), targetFilter);
+      const members = and(
+        eq(listMember.listId, listId),
+        memberTargetFilter(splitTargets(input.targets)),
+      );
       await lockListMembers(scope.tx, members);
       const removedMembers = await scope.tx
         .delete(listMember)
