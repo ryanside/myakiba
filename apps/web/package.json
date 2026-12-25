@@ -6,8 +6,6 @@
   "scripts": {
     "dev": "vite --port=3001",
     "build": "vite build --manifest && bun scripts/prerender.ts",
-    "serve": "vite preview",
-    "start": "vite",
     "check-types": "tsc --noEmit",
     "test": "bun test --parallel=$(bun -e 'process.stdout.write(String(Math.min(6, navigator.hardwareConcurrency)))') --env-file=test.env",
     "e2e": "cd e2e && bun test",
@@ -74,7 +72,6 @@
     "@testing-library/user-event": "^14.6.8",
     "@types/bun": "catalog:",
     "@types/mdx": "^2.0.14",
-    "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",

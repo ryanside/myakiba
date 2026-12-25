@@ -107,7 +107,7 @@ export function ItemDatabase(): React.JSX.Element {
               to: ".",
               search: (previous) => ({
                 ...previous,
-                query: value.toString() || undefined,
+                query: value || undefined,
                 page: 1,
               }),
               replace: true,

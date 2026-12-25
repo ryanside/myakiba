@@ -29,12 +29,7 @@ export function ChangelogImage({ className, alt = "", ...props }: ComponentProps
   );
 }
 
-export function ChangelogCoverImage({
-  className,
-  alt = "",
-  onLoad,
-  ...props
-}: ComponentProps<"img">) {
+export function ChangelogCoverImage({ className, alt = "", ...props }: ComponentProps<"img">) {
   const [isLoaded, setIsLoaded] = useState(false);
 
   return (
@@ -47,11 +42,8 @@ export function ChangelogCoverImage({
         alt={alt}
         loading="lazy"
         decoding="async"
-        onLoad={(event) => {
-          setIsLoaded(true);
-          onLoad?.(event);
-        }}
         {...props}
+        onLoad={() => setIsLoaded(true)}
       />
     </span>
   );

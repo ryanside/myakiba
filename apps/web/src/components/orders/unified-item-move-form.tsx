@@ -233,9 +233,8 @@ function UnifiedItemMoveFormContent({
                           <Command shouldFilter={false}>
                             <DebouncedInput
                               value={orderSearch.title}
-                              onChange={(value) => setOrderSearch({ title: value.toString() })}
+                              onChange={(value) => setOrderSearch({ title: value })}
                               placeholder="Search orders by title..."
-                              debounce={200}
                               isCommandInput
                             />
                             <CommandList id={targetOrderListId}>
@@ -496,7 +495,6 @@ function NewOrderForm({
             <div className="grid grid-cols-2 gap-3">
               <newOrderForm.Field
                 name="status"
-                validators={{ onChange: z.enum(ORDER_STATUSES, "Status is required") }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Status</Label>
@@ -531,11 +529,6 @@ function NewOrderForm({
                         ))}
                       </SelectContent>
                     </Select>
-                    {field.state.meta.errors.length > 0 && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {String(field.state.meta.errors[0])}
-                      </p>
-                    )}
                   </div>
                 )}
               />
@@ -552,9 +545,6 @@ function NewOrderForm({
             </div>
             <newOrderForm.Field
               name="shippingMethod"
-              validators={{
-                onChange: z.enum(SHIPPING_METHODS, "Shipping method is required"),
-              }}
               children={(field) => (
                 <div className="grid gap-1.5">
                   <Label htmlFor={field.name}>Shipping Method</Label>

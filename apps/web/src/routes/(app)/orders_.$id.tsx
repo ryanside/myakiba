@@ -134,7 +134,6 @@ function RouteComponent(): ReactNode {
 
       <OrderHero
         order={order}
-        isLoading={isPending}
         currency={currency}
         dateFormat={dateFormat}
         onEditField={handleEditField}
@@ -149,7 +148,6 @@ function RouteComponent(): ReactNode {
 
       <OrderSummary
         order={order}
-        isLoading={isPending}
         currency={currency}
         locale={locale}
         dateFormat={dateFormat}

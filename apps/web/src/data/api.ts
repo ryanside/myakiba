@@ -63,11 +63,7 @@ function decode(
   const message = serverText ?? wording.fallback;
   if (status === 404) return Result.err(new ApiNotFound({ body, message }));
   if (status === 422) return Result.err(new ApiInvalid({ body, message }));
-  const seconds = Number(response?.headers.get("retry-after") ?? Number.NaN);
-  const retryAfterMs = seconds >= 0 ? seconds * 1000 : undefined;
-  return Result.err(
-    new ApiRejected({ status, body, message, ...(retryAfterMs !== undefined && { retryAfterMs }) }),
-  );
+  return Result.err(new ApiRejected({ status, body, message }));
 }
 
 /**

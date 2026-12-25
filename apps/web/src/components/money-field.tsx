@@ -36,7 +36,6 @@ type MoneyFieldProps<Name extends string> = {
   readonly placeholder?: string;
   /** A labelled field also names its input, for a form that reads it by id. */
   readonly label?: string;
-  readonly id?: string;
 };
 
 /** One amount in a form: its mask, the strict `moneyInput` check, the invalid state and its error. */
@@ -46,7 +45,6 @@ export function MoneyField<Name extends string>({
   currency,
   placeholder = zeroPlaceholder(currency),
   label,
-  id,
 }: MoneyFieldProps<Name>) {
   return (
     <form.Field
@@ -63,7 +61,7 @@ export function MoneyField<Name extends string>({
             value={field.state.value}
             onValueChange={(_maskedValue, unmaskedValue) => field.handleChange(unmaskedValue)}
             {...(label !== undefined && {
-              id: id ?? field.name,
+              id: field.name,
               name: field.name,
               onBlur: field.handleBlur,
             })}
@@ -76,7 +74,7 @@ export function MoneyField<Name extends string>({
           </div>
         ) : (
           <div className="grid gap-1.5">
-            <Label htmlFor={id ?? field.name}>{label}</Label>
+            <Label htmlFor={field.name}>{label}</Label>
             {input}
             <FieldError className="text-xs" errors={field.state.meta.errors} />
           </div>

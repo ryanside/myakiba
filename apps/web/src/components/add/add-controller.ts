@@ -189,10 +189,6 @@ export function useAddController(search: AddSearchParams) {
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
 
-  const handleRetryPick = async (mfcItemId: Parameters<typeof intake.retry>[0]) =>
-    // A failed retry shows its reason on the row.
-    intake.retry(mfcItemId);
-
   const handleDiscardPick = async (mfcItemId: Parameters<typeof intake.discard>[0]) => {
     const discarded = await intake.discard(mfcItemId);
     if (discarded.isErr()) {
@@ -324,7 +320,8 @@ export function useAddController(search: AddSearchParams) {
     edit,
     bulkEdit,
     handleRemove,
-    handleRetryPick,
+    // A failed retry shows its reason on the row.
+    handleRetryPick: intake.retry,
     handleDiscardPick,
 
     waiting: waiting.length,

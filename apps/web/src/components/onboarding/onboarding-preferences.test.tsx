@@ -52,7 +52,6 @@ function serve(answer: (request: AuthRequest) => Response) {
 }
 
 async function openPreferencesStep() {
-  localStorage.setItem("myakiba:onboarding-v2", JSON.stringify({ hasSeen: true }));
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Toaster>

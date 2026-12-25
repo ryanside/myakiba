@@ -166,7 +166,7 @@ const COLUMNS: ColumnDef<Row>[] = [
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <PopoverMultiInputCell
-        inputs={[{ title: "Shipping", type: "currency", value: 1200, name: "shippingFee" }]}
+        inputs={[{ title: "Shipping", value: 1200, name: "shippingFee" }]}
         totalAmount={1200}
         currency="USD"
         locale="en-US"

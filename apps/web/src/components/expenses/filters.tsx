@@ -90,7 +90,6 @@ export function ExpensesFilters({
             shop: nextShop.length > 0 ? nextShop : undefined,
           });
         }}
-        onSelect={(event) => event.preventDefault()}
       >
         {shop}
       </DropdownMenuCheckboxItem>

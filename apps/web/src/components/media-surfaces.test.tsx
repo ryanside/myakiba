@@ -522,7 +522,7 @@ const SCREENS: readonly {
   {
     name: "Dashboard release row",
     surface: "row",
-    ui: () => <ReleaseCalendar currency="JPY" month={1} year={2026} hideControls />,
+    ui: () => <ReleaseCalendar currency="JPY" month={1} year={2026} />,
     select: 'a[href^="/item/"]',
   },
   {

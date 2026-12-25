@@ -29,13 +29,6 @@ function RouteComponent() {
       confirm_password: "",
     },
     onSubmit: async ({ value }) => {
-      if (!token) {
-        toast.add({
-          type: "error",
-          title: "Invalid token. Please request a new password reset.",
-        });
-        return;
-      }
       await handleResetPassword(value.password);
     },
     validationLogic: recheckShownErrors,
@@ -154,11 +147,7 @@ function RouteComponent() {
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                <FieldError
-                  className="text-red-500 text-sm"
-                  errors={field.state.meta.errors}
-                  fallback="Invalid input"
-                />
+                <FieldError className="text-red-500 text-sm" errors={field.state.meta.errors} />
               </div>
             )}
           </form.Field>

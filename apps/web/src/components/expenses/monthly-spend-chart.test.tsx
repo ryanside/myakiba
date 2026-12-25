@@ -33,7 +33,7 @@ test("All time adds each month into its calendar year, keeping a year with no Sp
 });
 
 test("All time draws a bar per month for twelve months in one calendar year", () => {
-  const chart = spendChart(series("2026-01", 12), true);
+  const chart = spendChart(series("2026-01", 12));
 
   expect(chart.byYear).toBe(false);
   expect(ticks(chart)).toEqual([
@@ -53,7 +53,7 @@ test("All time draws a bar per month for twelve months in one calendar year", ()
 });
 
 test("All time names the year on each month when twelve months cross New Year", () => {
-  const chart = spendChart(series("2025-11", 12), true);
+  const chart = spendChart(series("2025-11", 12));
 
   expect(chart.byYear).toBe(false);
   expect(chart.bars.length).toBe(12);
@@ -63,7 +63,7 @@ test("All time names the year on each month when twelve months cross New Year", 
 });
 
 test("All time draws a bar per year once the history passes twelve months", () => {
-  const chart = spendChart(series("2025-06", 13), true);
+  const chart = spendChart(series("2025-06", 13));
 
   expect(chart.byYear).toBe(true);
   expect(chart.bars).toEqual([
@@ -75,8 +75,8 @@ test("All time draws a bar per year once the history passes twelve months", () =
 });
 
 test("a tooltip label that is not a period shows nothing instead of failing", () => {
-  const months = spendChart(series("2024-01", 12), false);
-  const years = spendChart(series("2015-01", 30), true);
+  const months = spendChart(series("2024-01", 12));
+  const years = spendChart(series("2015-01", 30));
 
   // The tooltip hands the series name ("Spend") when its label is not a string.
   for (const label of ["Spend", "", "2024-13", undefined, null, 2024]) {
@@ -88,28 +88,19 @@ test("a tooltip label that is not a period shows nothing instead of failing", ()
 });
 
 test("All time draws an empty series and a single month as months", () => {
-  expect(spendChart([], true).bars).toEqual([]);
+  expect(spendChart([]).bars).toEqual([]);
 
-  const one = spendChart([{ month: "2026-03", spend: 500 }], true);
+  const one = spendChart([{ month: "2026-03", spend: 500 }]);
   expect(one.byYear).toBe(false);
   expect(ticks(one)).toEqual(["Mar"]);
 });
 
-test("This year and Last year draw months whatever the history", () => {
-  const chart = spendChart(series("2025-01", 12), false);
-
-  expect(chart.byYear).toBe(false);
-  expect(ticks(chart)[0]).toBe("Jan");
-});
-
-const chartName = (subject: string, months: ReturnType<typeof series>, allTime: boolean) => {
+const chartName = (subject: string, months: ReturnType<typeof series>) => {
   render(
     <MonthlySpendChart
       subject={subject}
       months={months}
-      allTime={allTime}
       isLoading={false}
-      emptyMessage="No dated Spend."
       currency="USD"
       locale="en-US"
     />,
@@ -121,9 +112,8 @@ const chartName = (subject: string, months: ReturnType<typeof series>, allTime: 
 
 test("each tab's chart is named by the bars it draws", () => {
   for (const subject of ["Collection Spend", "Order Spend", "Shipping Spend"]) {
-    expect(chartName(subject, series("2025-11", 12), true)).toBe(`${subject} by month`);
-    expect(chartName(subject, series("2025-11", 13), true)).toBe(`${subject} by year`);
-    expect(chartName(subject, series("2025-01", 12), false)).toBe(`${subject} by month`);
+    expect(chartName(subject, series("2025-11", 12))).toBe(`${subject} by month`);
+    expect(chartName(subject, series("2025-11", 13))).toBe(`${subject} by year`);
   }
 });
 
@@ -132,15 +122,13 @@ spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (t
   return this instanceof SVGElement ? new DOMRect(0, 0, 30, 12) : new DOMRect(0, 0, 700, 200);
 });
 
-const doorChart = (months: ReturnType<typeof series>, allTime: boolean) => {
+const doorChart = (months: ReturnType<typeof series>) => {
   const opened: string[] = [];
   const { container } = render(
     <MonthlySpendChart
       subject="Order Spend"
       months={months}
-      allTime={allTime}
       isLoading={false}
-      emptyMessage="No dated Spend."
       currency="USD"
       locale="en-US"
       onOpenYear={(year, { keyboard }) => opened.push(`${year}${keyboard ? " by keyboard" : ""}`)}
@@ -152,7 +140,7 @@ const doorChart = (months: ReturnType<typeof series>, allTime: boolean) => {
 };
 
 test("on All time each year's label is a door named by the year alone, opened by Enter, Space or a click", () => {
-  const { opened } = doorChart(series("2023-01", 36), true);
+  const { opened } = doorChart(series("2023-01", 36));
 
   expect(screen.getAllByRole("button").map((door) => door.textContent)).toEqual([
     "2023",
@@ -168,7 +156,7 @@ test("on All time each year's label is a door named by the year alone, opened by
 });
 
 test("with more years than labels fit, every year stays a door and the drawn labels never touch", () => {
-  const { opened } = doorChart(series("2007-01", 240), true);
+  const { opened } = doorChart(series("2007-01", 240));
   const doors = screen.getAllByRole("button");
   const drawn = doors.filter((door) => door.dataset.undrawn === undefined);
   const centres = drawn.map((door) => Number(door.querySelector("text")?.getAttribute("x")));
@@ -187,7 +175,7 @@ test("with more years than labels fit, every year stays a door and the drawn lab
 });
 
 test("every year's focus ring, stroke included, stays inside the chart and centred on its label", () => {
-  const { wrapper } = doorChart(series("2007-01", 240), true);
+  const { wrapper } = doorChart(series("2007-01", 240));
   const chartWidth = Number(wrapper.querySelector("svg")?.getAttribute("width"));
   const rings = screen.getAllByRole("button").map((door) => {
     const ring = door.querySelector("rect");
@@ -206,7 +194,7 @@ test("every year's focus ring, stroke included, stays inside the chart and centr
 });
 
 test("on All time a click anywhere in a year's column opens that year, with no hover first", () => {
-  const { opened, wrapper } = doorChart(series("2023-01", 36), true);
+  const { opened, wrapper } = doorChart(series("2023-01", 36));
 
   expect(wrapper.style.cursor).toBe("pointer");
   fireEvent.mouseMove(wrapper, { clientX: 660, clientY: 20 });
@@ -218,11 +206,8 @@ test("on All time a click anywhere in a year's column opens that year, with no h
 });
 
 test("monthly bars are not doors", () => {
-  for (const [months, allTime] of [
-    [series("2025-11", 12), true],
-    [series("2025-01", 12), false],
-  ] as const) {
-    const { opened, wrapper } = doorChart(months, allTime);
+  for (const first of ["2025-11", "2025-01"]) {
+    const { opened, wrapper } = doorChart(series(first, 12));
 
     expect(screen.queryAllByRole("button")).toEqual([]);
     expect(wrapper.style.cursor).not.toBe("pointer");
@@ -234,26 +219,24 @@ test("monthly bars are not doors", () => {
 });
 
 test("a year opened with the pointer still over the chart redraws as months without failing", () => {
-  const chart = (months: ReturnType<typeof series>, allTime: boolean, isLoading: boolean) => (
+  const chart = (months: ReturnType<typeof series>, isLoading: boolean) => (
     <MonthlySpendChart
       subject="Collection Spend"
       months={months}
-      allTime={allTime}
       isLoading={isLoading}
-      emptyMessage="No dated Spend."
       currency="USD"
       locale="en-US"
       onOpenYear={() => {}}
     />
   );
-  const { container, rerender } = render(chart(series("2023-01", 36), true, false));
+  const { container, rerender } = render(chart(series("2023-01", 36), false));
   const wrapper = container.querySelector<HTMLElement>(".recharts-wrapper");
   if (!wrapper) throw new Error("Missing chart");
   fireEvent.mouseMove(wrapper, { clientX: 120, clientY: 150 });
   fireEvent.click(wrapper, { clientX: 120, clientY: 150 });
 
-  rerender(chart([], false, true));
-  rerender(chart(series("2023-01", 12), false, false));
+  rerender(chart([], true));
+  rerender(chart(series("2023-01", 12), false));
 
   expect(screen.getByRole("figure").getAttribute("aria-label")).toBe("Collection Spend by month");
 });

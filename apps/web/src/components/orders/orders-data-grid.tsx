@@ -370,7 +370,7 @@ export default function OrdersDataGrid() {
       />
       {viewMode === "grid" || viewMode === "gallery" ? (
         <div className="flex w-full items-center justify-center gap-3">
-          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} min={120} max={300} />
+          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} />
           {viewMode === "gallery" ? (
             <GalleryLayoutToggle value={galleryLayout} onValueChange={setGalleryLayout} />
           ) : null}

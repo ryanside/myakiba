@@ -330,7 +330,6 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
   const item: ItemDetail = {
     id: "item-miku",
     externalId: 1,
-    source: "mfc",
     title: "Miku",
     mfcTitle: null,
     numbering: null,
@@ -341,7 +340,6 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
     width: null,
     depth: null,
     image: null,
-    createdAt: new Date("2026-10-01T00:00:00.000Z"),
     updatedAt: new Date("2026-10-01T00:00:00.000Z"),
     releases: [],
     entries: [

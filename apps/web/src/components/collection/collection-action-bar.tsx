@@ -84,10 +84,7 @@ export function CollectionActionBar({
           renderTrigger={
             <ActionBarItem
               disabled={
-                selectedCount === 0 ||
-                writeCap !== "" ||
-                isAddingCollectionItemsToOrder ||
-                isCreatingCollectionOrder
+                writeCap !== "" || isAddingCollectionItemsToOrder || isCreatingCollectionOrder
               }
               variant="default"
             >
@@ -116,10 +113,7 @@ export function CollectionActionBar({
           ]}
           currency={currency}
           trigger={
-            <ActionBarItem
-              disabled={selectedCount === 0 || isFillingCollectionItems}
-              variant="default"
-            >
+            <ActionBarItem disabled={isFillingCollectionItems} variant="default">
               <HugeiconsIcon icon={PaintBucketIcon} />
               <span>Fill</span>
             </ActionBarItem>
@@ -136,7 +130,7 @@ export function CollectionActionBar({
           renderTrigger={
             <ActionBarItem
               aria-label={`Add selected items to List${listCap}`}
-              disabled={selectedCount === 0 || listCap !== ""}
+              disabled={listCap !== ""}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
@@ -147,7 +141,7 @@ export function CollectionActionBar({
           }
         />
         <ActionBarItem
-          disabled={selectedCount === 0 || writeCap !== "" || isDeletingCollectionItems}
+          disabled={writeCap !== "" || isDeletingCollectionItems}
           onClick={() => onDeleteCollectionItems(selectedItems.collectionIds)}
           variant="destructive"
         >
