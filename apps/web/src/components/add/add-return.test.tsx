@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { rootedRead, useRead } from "@/data/client";
@@ -18,9 +18,6 @@ import {
 } from "../../../test/add-app";
 
 const { AddLink } = await import("./add-link");
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const ITEM_ID = "miku00000001";
 const OTHER_ID = "rem000000002";

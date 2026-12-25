@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -10,21 +10,14 @@ import {
   server,
 } from "../../../test/add-app";
 
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
 const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   resetServer();
   loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
+  seedItems(item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }));
 });
 afterEach(cleanup);
 

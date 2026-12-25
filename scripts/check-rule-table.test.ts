@@ -31,12 +31,11 @@ async function fixture() {
     write("AGENTS.md", `# Agent instructions\n\n${header}${rows.join("\n")}\n`);
   const writeLintConfig = (
     rules: Record<string, string>,
-    jsPlugins = [{ name: "local", specifier: "./tools/plugin.mjs" }],
     overrides: { files: string[]; rules: Record<string, string | string[]> }[] = [],
   ) =>
     write(
       "oxlint.config.ts",
-      `export default ${JSON.stringify({ jsPlugins, rules, overrides })};\n`,
+      `export default ${JSON.stringify({ jsPlugins: [{ name: "local", specifier: "./tools/plugin.mjs" }], rules, overrides })};\n`,
     );
   const run = async (): Promise<Run> => {
     const result = await $`bun ${CHECKER}`.cwd(dir).nothrow().quiet();
@@ -116,14 +115,10 @@ describe("scripts/check-rule-table.ts", () => {
 
   test("counts a lint rule that only an override turns on", async () => {
     const repo = await fixture();
-    await repo.writeLintConfig(
-      { "local/no-iso-slice": "off" },
-      [{ name: "local", specifier: "./tools/plugin.mjs" }],
-      [
-        { files: ["apps/web/**"], rules: { "local/no-iso-slice": "warn" } },
-        { files: ["apps/server/**"], rules: { "no-restricted-properties": ["error"] } },
-      ],
-    );
+    await repo.writeLintConfig({ "local/no-iso-slice": "off" }, [
+      { files: ["apps/web/**"], rules: { "local/no-iso-slice": "warn" } },
+      { files: ["apps/server/**"], rules: { "no-restricted-properties": ["error"] } },
+    ]);
     await passes(repo.run());
   });
 
@@ -131,7 +126,6 @@ describe("scripts/check-rule-table.ts", () => {
     const repo = await fixture();
     await repo.writeLintConfig(
       { "local/no-iso-slice": "warn", "no-restricted-properties": "off" },
-      [{ name: "local", specifier: "./tools/plugin.mjs" }],
       [
         { files: ["apps/web/**"], rules: { "no-restricted-properties": "off" } },
         { files: ["apps/server/**"], rules: { eqeqeq: "warn" } },

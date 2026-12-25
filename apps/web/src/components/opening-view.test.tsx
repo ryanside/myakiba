@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import * as z from "zod";
@@ -12,9 +12,6 @@ import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
 import { answerCollection } from "../../test/collection-list";
 import { answerOrders } from "../../test/orders-list";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 const PHONE = 360;
 const DESKTOP = 1280;

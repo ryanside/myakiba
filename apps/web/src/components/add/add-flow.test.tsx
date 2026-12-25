@@ -1,13 +1,5 @@
-import { afterEach, beforeEach, expect, jest, setDefaultTimeout, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { flushSync } from "react-dom";
 import { parseJson } from "@myakiba/utils/parse-json";
@@ -29,9 +21,6 @@ import {
   DRAFT_KEY,
   USER,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const ITEM_ID = "miku00000001";
 const OTHER_ID = "rem000000002";

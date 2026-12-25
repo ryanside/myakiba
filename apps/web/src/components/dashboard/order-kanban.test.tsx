@@ -1,16 +1,6 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  jest,
-  mock,
-  setDefaultTimeout,
-  test,
-} from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -96,8 +86,6 @@ await mock.module("@tanstack/react-router", () => ({
 
 const { default: OrderKanban } = await import("./order-kanban");
 const { MonthlyTab } = await import("./monthly-tab");
-
-setDefaultTimeout(30_000);
 
 beforeAll(() => stubKanbanLayout(() => 100));
 

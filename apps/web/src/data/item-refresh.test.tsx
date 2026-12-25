@@ -46,7 +46,7 @@ afterEach(() => {
   consoleError.mockClear();
 });
 
-function serverAnswers(respond: () => Response | Promise<Response>) {
+function serverAnswers(respond: () => Response) {
   globalThis.fetch = Object.assign(async () => respond(), { preconnect: realFetch.preconnect });
 }
 

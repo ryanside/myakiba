@@ -207,8 +207,7 @@ jobs:
           }
           prepare >"$RUNNER_TEMP/prepare.log" 2>&1 &
 
-      # Both builds use the runner's own Docker builder. A separate Buildx builder takes longer to start and
-      # to hand over its images than its layer cache saves.
+      # No Buildx builder: it takes longer to start and hand over images than its layer cache saves.
       - name: Build db-push image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:

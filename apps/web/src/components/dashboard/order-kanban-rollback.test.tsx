@@ -1,6 +1,6 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { afterEach, beforeAll, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { Result } from "better-result";
 
 type Write = {
   readonly orderId: string;
-  readonly change: Readonly<Record<string, string | boolean | null | ReleaseDate>>;
+  readonly change: Readonly<Record<string, string | null | ReleaseDate>>;
   readonly settle: () => void;
   readonly fail: () => void;
 };
@@ -60,7 +60,6 @@ await mock.module("@/queries/orders", () => ({
     orderId: string,
     change: { field: string; date: string | ReleaseDate | null },
   ) => sendWrite(orderId, { [change.field]: change.date }),
-  fillOrderPaid: (orderId: string, paid: boolean) => sendWrite(orderId, { paid }),
 }));
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
@@ -69,8 +68,6 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { default: OrderKanban } = await import("./order-kanban");
-
-setDefaultTimeout(30_000);
 
 beforeAll(() => {
   stubKanbanLayout(() => 100);

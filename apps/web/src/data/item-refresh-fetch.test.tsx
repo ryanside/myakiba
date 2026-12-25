@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Result } from "better-result";
 import * as z from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { delegatingBridge, fakeExtension } from "../../test/fake-extension";
 import type { FakeRun } from "../../test/fake-extension";
-
-setDefaultTimeout(30_000);
 
 const realAuthClient = await import("@/lib/auth-client");
 await mock.module("@/lib/auth-client", () => ({
