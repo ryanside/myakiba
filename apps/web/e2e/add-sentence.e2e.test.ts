@@ -1,11 +1,12 @@
 // The Add sentence's fit, laid out by a real browser with the app's stylesheet. Unit tests run in a
 // DOM that applies no CSS, so they cannot see a container query hide a word or a control.
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { caseQuery, LISTS } from "./sentence/cases";
 import type { SentenceCase } from "./sentence/cases";
 
@@ -14,9 +15,9 @@ setDefaultTimeout(120_000);
 const WEB = path.join(import.meta.dir, "..");
 const out = mkdtempSync(path.join(tmpdir(), "add-sentence-"));
 let server: ReturnType<typeof Bun.serve>;
-let browser: Browser;
+const test = testIn(chromium, 120_000);
 
-beforeAll(async () => {
+beforeAll(() => {
   const build = Bun.spawnSync(
     ["bun", "run", "e2e:build", "--outDir", out, "--emptyOutDir", "--logLevel", "error"],
     {
@@ -39,11 +40,9 @@ beforeAll(async () => {
       return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
     },
   });
-  browser = await chromium.launch();
 });
 
 afterAll(async () => {
-  await browser.close();
   await server.stop(true);
   rmSync(out, { recursive: true, force: true });
 });
@@ -207,7 +206,7 @@ const settle = (page: Page) =>
       }),
   );
 
-async function open(sentence: SentenceCase, theme: "dark" | "light" = "dark") {
+async function open(browser: Browser, sentence: SentenceCase, theme: "dark" | "light" = "dark") {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -315,8 +314,8 @@ describe("every destination keeps one line, and shows what fits each width", () 
   for (const destination of DESTINATIONS) {
     for (const count of COUNTS) {
       const sentence: SentenceCase = { ...destination, ...count };
-      test(`${caseQuery(sentence)}`, async () => {
-        const { page, errors } = await open(sentence);
+      test(`${caseQuery(sentence)}`, async (browser) => {
+        const { page, errors } = await open(browser, sentence);
         const expected = expectedOf(sentence);
         for (const by of ["viewport", "frame"] as const) {
           for (const viewport of VIEWPORTS) {
@@ -399,8 +398,8 @@ describe("the Lists popup stays with its control across a resize", () => {
     wishlist: true,
   };
 
-  test("wide to narrow", async () => {
-    const { page, errors } = await open(sentence);
+  test("wide to narrow", async (browser) => {
+    const { page, errors } = await open(browser, sentence);
     const section = page.getByRole("region", { name: "Destination" });
     await section.getByRole("button", { name: "Display shelf", exact: true }).click();
     await page.getByRole("dialog").waitFor();
@@ -429,8 +428,8 @@ describe("the Lists popup stays with its control across a resize", () => {
     await page.close();
   });
 
-  test("narrow to wide", async () => {
-    const { page, errors } = await open(sentence);
+  test("narrow to wide", async (browser) => {
+    const { page, errors } = await open(browser, sentence);
     await sizeTo(page, 320, "viewport");
     const section = page.getByRole("region", { name: "Destination" });
     await section
@@ -482,8 +481,8 @@ describe("a long List title fits the line at every width", () => {
   for (const destination of LONG) {
     for (const theme of ["dark", "light"] as const) {
       const sentence: SentenceCase = { ...destination, rows: 12, selected: 11 };
-      test(`${caseQuery(sentence, theme)}`, async () => {
-        const { page, errors } = await open(sentence, theme);
+      test(`${caseQuery(sentence, theme)}`, async (browser) => {
+        const { page, errors } = await open(browser, sentence, theme);
         const expected = expectedOf(sentence);
         for (const viewport of VIEWPORTS) {
           const width = sentenceWidth(viewport);
