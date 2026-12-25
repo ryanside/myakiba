@@ -720,6 +720,10 @@ test.each([
       <CollectionGalleryGrid {...collectionProps} isLoading tileSize={180} galleryLayout="square" />
     ),
   ],
+  [
+    "Orders gallery",
+    () => <OrdersGalleryGrid {...ordersProps} isLoading tileSize={180} galleryLayout="square" />,
+  ],
 ] as const)("%s loading placeholders take no hover", async (_name, ui) => {
   const { container } = await renderScreen(ui());
   const placeholders = container.querySelectorAll('[data-slot="skeleton"]');

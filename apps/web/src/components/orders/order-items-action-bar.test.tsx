@@ -1,5 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { Saving } from "@/data/client";
@@ -8,6 +9,7 @@ import { OrderItemsActionBar } from "./order-items-action-bar";
 afterEach(cleanup);
 
 function renderBar(selected: ReadonlyMap<string, string>) {
+  const onClearSelection = mock(() => {});
   const write = async (): Saving => Result.ok();
   const queryClient = new QueryClient();
   queryClient.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [] });
@@ -24,7 +26,7 @@ function renderBar(selected: ReadonlyMap<string, string>) {
         isDeletingItems={false}
         isDeletingOrders={false}
         isFillingItems={false}
-        onClearSelection={() => {}}
+        onClearSelection={onClearSelection}
         onMoveItem={write}
         onMoveToNew={write}
         onDeleteItems={write}
@@ -32,7 +34,14 @@ function renderBar(selected: ReadonlyMap<string, string>) {
       />
     </QueryClientProvider>,
   );
+  return onClearSelection;
 }
+
+test("Escape clears the selection", async () => {
+  const onClearSelection = renderBar(new Map([["co-miku", "od-alpha"]]));
+  await userEvent.setup().keyboard("{Escape}");
+  expect(onClearSelection).toHaveBeenCalledTimes(1);
+});
 
 test("past the write cap, moving and removing show it and are off, and Fill stays on", () => {
   const select = (count: number) =>
