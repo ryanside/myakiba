@@ -8338,6 +8338,12 @@
         "a List opened by its screen alone, whose every answer is 429, sends 4 in all",
         "a List opened by its screen alone, whose every answer is silent, sends 4 in all",
         "a List opened by a hover that ended, whose every answer is 500, sends 5 in all",
+        "a List whose loader fails before its screen shows still has the screen's own asks, 3 of them after a failure",
+        "a List opened by a hover that ended, whose every answer is lost, sends 5 in all",
+        "a List opened by a hover that ended, whose every answer is 502, sends 5 in all",
+        "a List whose 504 takes 10 seconds to arrive shows its error then, after one request",
+        "a month's costs whose 504 takes 10 seconds to arrive shows its error then, after one request",
+        "a read that fails once the browser is offline shows its error at once, and loads when it is back online",
         "an answer the server needs 12 seconds for shows then, after one request",
         "an answer the server needs 20 seconds for shows then, after one request",
         "an answer the server needs 28 seconds for shows then, after one request"
