@@ -15,7 +15,6 @@
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableHeadRowCell",
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableHeadRowCellResize",
     "apps/web/src/components/reui/kanban.tsx KanbanColumnHandle",
-    "apps/web/src/components/reui/timeline.tsx TimelineContent",
     "apps/web/src/components/ui/avatar.tsx AvatarBadge",
     "apps/web/src/components/ui/avatar.tsx AvatarGroup",
     "apps/web/src/components/ui/avatar.tsx AvatarGroupCount",
@@ -89,8 +88,7 @@
     "packages/contracts/src/search/schema.ts searchOrdersResponseSchema",
     "packages/contracts/src/shared/constants.ts DEFAULT_PAGE_INDEX"
   ],
-  "files": [
-  ],
+  "files": [],
   "types": [
     "apps/server/src/routers/analytics/model.ts AnalyticsSectionItem",
     "apps/server/src/routers/analytics/model.ts EntryCategoryAnalytics",
