@@ -5708,6 +5708,19 @@
       "fixed": ["a namespace whose lstat fails right after it is made is rolled back"]
     },
     {
+      "fix": "76e0fab5d83586a2b344f6b9979710a7deaf8fc8",
+      "bug": "A missing file under /assets/ answered 404 with no Cache-Control, so Cloudflare told browsers to keep the 404 for 4 hours, and one asked for during a deploy stayed missing. A file there was kept for one day only, though its name holds a hash of its contents.",
+      "test": "apps/server/src/html-headers.test.ts",
+      "fixed": [
+        "production answers 404 for the missing /assets/gone-4f2a91bc.js, and no cache may keep it",
+        "production answers 404 for the missing /assets/nested/gone.css, and no cache may keep it",
+        "production answers 404 for the missing /assets/gone, and no cache may keep it",
+        "in test mode > /assets/index.js is cached as public, max-age=31536000, immutable",
+        "in production mode > /assets/index.js is cached as public, max-age=31536000, immutable",
+        "production repeats a hashed file's caching to a browser that asks for it again"
+      ]
+    },
+    {
       "fix": "faec711a1df445f17b95add2b01ddb940fe151c1",
       "bug": "The web app's fallback for deep links answered 404 to a request whose Accept was */* or missing, so link checkers such as the Chrome Web Store's privacy policy check could not reach /privacy or any page but /.",
       "test": "apps/server/src/html-headers.test.ts",

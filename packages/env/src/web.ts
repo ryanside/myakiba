@@ -7,13 +7,17 @@ export const env = createEnv({
   client: {
     VITE_SERVER_URL: z.url(),
     VITE_TURNSTILE_SITE_KEY: z.string().min(1),
-    VITE_BUILD_ID: z.string().optional().default("dev"),
   },
   shared: {
     // Vite sets DEV: true in the dev server and false in a build.
     DEV: z.boolean().optional().default(false),
   },
-  runtimeEnv: import.meta.env,
+  // Vite copies the whole object into the script when code reads it whole, and VITE_BUILD_ID with it.
+  runtimeEnvStrict: {
+    VITE_SERVER_URL: import.meta.env.VITE_SERVER_URL,
+    VITE_TURNSTILE_SITE_KEY: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+    DEV: import.meta.env.DEV,
+  },
   emptyStringAsUndefined: true,
   onValidationError: panicOnInvalidEnv,
 });

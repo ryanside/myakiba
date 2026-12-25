@@ -108,6 +108,32 @@ smoke_html() {
   echo "server: the web app and the bundle's $pages .html files carry X-Frame-Options and the CSP"
 }
 
+cached_as() {
+  local container=$1 address=$2 path=$3 code=$4 caching=$5 reply
+  reply=$(curl -sS -m 5 -o /dev/null -D - "http://$address$path" | tr -d '\r' | tr '[:upper:]' '[:lower:]') ||
+    fail "$container: $path did not answer" "$container"
+  grep -q "^http/[0-9.]* $code" <<<"$reply" && grep -qx "cache-control: $caching" <<<"$reply" ||
+    fail "$container: $path should answer $code with Cache-Control: $caching. It answered: $reply" "$container"
+}
+
+smoke_assets() {
+  local container=$1 address=$2 id file holders
+  file=$(find "$work/dist/assets" -name '*.js' -print -quit)
+  cached_as "$container" "$address" "${file#"$work/dist"}" 200 'public, max-age=31536000, immutable'
+  cached_as "$container" "$address" /assets/gone-image-smoke.js 404 no-store
+  id=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$container" | sed -n 's/^BUILD_ID=//p')
+  [ -n "$id" ] && [ "$id" != dev ] ||
+    fail "$container has no build id. Build its image with --build-arg SOURCE_COMMIT=<an id>."
+  for file in index.html home.html; do
+    grep -qF "<meta name=\"build-id\" content=\"$id\">" "$work/dist/$file" ||
+      fail "$file in $container does not name the build $id, so an open tab cannot tell that a new version is out"
+  done
+  holders=$(grep -rlF "$id" "$work/dist/assets") || [ $? = 1 ] || fail "could not search the bundle of $container"
+  [ -z "$holders" ] ||
+    fail "these files hold the build id, so each deploy renames them and every file that imports them: ${holders//"$work/dist"/}"
+  echo "server: hashed files are cached for good, a missing one is not cached, and none holds the build id"
+}
+
 dockerfile() {
   case $1 in
     db-push) echo packages/db/Dockerfile ;;
@@ -117,7 +143,7 @@ dockerfile() {
 }
 
 build() {
-  docker build --load --label "$label" -f "$(dockerfile "$1")" -t "$prefix-$1" --build-arg SOURCE_COMMIT=image-smoke \
+  docker build --load --label "$label" -f "$(dockerfile "$1")" -t "$prefix-$1" --build-arg SOURCE_COMMIT=image-smoke-build-id \
     "${vite_args[@]/#/--build-arg=}" . >"$work/build.log" 2>&1 || {
     tail -n 30 "$work/build.log"
     fail "$1 image did not build from $(dockerfile "$1")"
@@ -174,6 +200,7 @@ smoke_server() {
       fail "the web bundle in $1 lacks $name=$value. Vite inlines VITE_* at the web build, so pass it as a build arg to the stage that runs that build. A prebuilt image must use the placeholder from vite_args in scripts/image-smoke.sh, as .github/workflows/ci.yml does."
   done
   smoke_html "$container" "$address"
+  smoke_assets "$container" "$address"
   [ "$(docker inspect -f '{{.State.Running}}' "$container")" = true ] || crashed "$container"
   echo "server: web bundle has" $required
 }
