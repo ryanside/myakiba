@@ -8044,6 +8044,27 @@
       ]
     },
     {
+      "fix": "13f4567abd5440e46919a4264c7e52a4df3b4636",
+      "bug": "WebKit forgot the signal made by AbortSignal.any while a read still used it, so no time limit ended the read and it stayed on Loading.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": [
+        "a late read is asked once more in WebKit too",
+        "a read whose answer stops part way shows its error after 30 seconds, in WebKit too"
+      ],
+      "testAt": "13f4567abd5440e46919a4264c7e52a4df3b4636",
+      "reason": "This revision's harness makes AbortSignal.any forget its signals, as WebKit does, so the harness stays at the fix."
+    },
+    {
+      "fix": "13f4567abd5440e46919a4264c7e52a4df3b4636",
+      "bug": "WebKit forgot the signal made by AbortSignal.any while a read still used it, so no time limit ended the read and it stayed on Loading.",
+      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
+      "fixed": [
+        "a session check whose answer stops part way offers to try again after 30 seconds, in WebKit too"
+      ],
+      "testAt": "13f4567abd5440e46919a4264c7e52a4df3b4636",
+      "reason": "This revision's harness makes AbortSignal.any forget its signals, as WebKit does, so the harness stays at the fix."
+    },
+    {
       "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
       "bug": "A row removed from a List stayed on the page until the server answered and every loaded page of the List was read again, about 1.7 seconds on a slow link with 4 pages loaded.",
       "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
