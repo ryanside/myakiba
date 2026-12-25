@@ -173,7 +173,6 @@ function CollectionExpansionPanel({
   readonly row: ExpenseShopRow;
   readonly filters: ExpenseFilters;
 }): ReactNode {
-  const shop = row.shop ? [row.shop] : undefined;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
@@ -185,7 +184,11 @@ function CollectionExpansionPanel({
           render={
             <Link
               to="/collection"
-              search={{ shop, payDateStart: filters.dateStart, payDateEnd: filters.dateEnd }}
+              search={{
+                shop: [row.shop],
+                payDateStart: filters.dateStart,
+                payDateEnd: filters.dateEnd,
+              }}
             />
           }
           nativeButton={false}
@@ -326,7 +329,6 @@ function TopOrdersPanel({
   readonly dateFormat: DateFormat;
   readonly label: string;
 }): ReactNode {
-  const shop = row.shop ? [row.shop] : undefined;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
@@ -339,7 +341,7 @@ function TopOrdersPanel({
             <Link
               to="/orders"
               search={{
-                shop,
+                shop: [row.shop],
                 expenseDateStart: filters.dateStart,
                 expenseDateEnd: filters.dateEnd,
               }}
