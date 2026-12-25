@@ -1,12 +1,16 @@
 import * as React from "react";
 import { currencyFractionDigits } from "@myakiba/utils/currency";
 import { useComposedRefs } from "@/lib/compose-refs";
+import { caretInShown, editBetween, readMoneyEdit, readMoneyText } from "@/lib/money-text";
+import type { MoneyStyle, TextEdit } from "@/lib/money-text";
 import { Input } from "@/components/ui/input";
 
 const PAST_YEARS_LIMIT = 120;
 const FUTURE_YEARS_LIMIT = 10;
 const DEFAULT_CURRENCY = "USD";
 const DEFAULT_LOCALE = "en-US";
+/** The most Intl.NumberFormat takes for minimumIntegerDigits. */
+const MAX_INTEGER_DIGITS = 21;
 
 const NUMERIC_MASK_PATTERNS =
   /^(phone|zipCode|zipCodeExtended|ssn|ein|time|date|creditCard|creditCardExpiry)$/;
@@ -28,7 +32,6 @@ const REGEX_CACHE = {
   nonDigits: /\D/g,
   nonAlphaNumeric: /[^A-Z0-9]/gi,
   nonNumericDot: /[^0-9.]/g,
-  nonCurrencyChars: /[^\d.,]/g,
   hashPattern: /#/g,
   currencyAtEnd: /\d\s*[^\d\s]+$/,
   percentageChars: /[^\d.]/g,
@@ -52,9 +55,14 @@ function getCachedFormatter(
   locale: string | undefined,
   opts: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
-  const { currency, minimumFractionDigits = 0, maximumFractionDigits = 2 } = opts;
+  const {
+    currency,
+    minimumIntegerDigits = 1,
+    minimumFractionDigits = 0,
+    maximumFractionDigits = 2,
+  } = opts;
 
-  const key = `${locale}|${currency}|${minimumFractionDigits}|${maximumFractionDigits}`;
+  const key = `${locale}|${currency}|${minimumIntegerDigits}|${minimumFractionDigits}|${maximumFractionDigits}`;
 
   if (!formattersCache.has(key)) {
     try {
@@ -123,6 +131,11 @@ function getCachedCurrencySymbols(opts: TransformOptions): CurrencySymbols {
   };
   currencySymbolsCache.set(key, symbols);
   return symbols;
+}
+
+function getMoneyStyle(opts: Required<TransformOptions>): MoneyStyle {
+  const { currency: symbol, decimal } = getCachedCurrencySymbols(opts);
+  return { symbol, decimal, hasDecimals: currencyFractionDigits(opts.currency) > 0 };
 }
 
 function isCurrencyAtEnd(opts: TransformOptions): boolean {
@@ -306,103 +319,8 @@ const MASK_PATTERNS = {
   },
   currency: {
     pattern: "$###,###.##",
-    transform: (value, { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {}) => {
-      let localeDecimalSeparator = ".";
-
-      try {
-        const formatter = getCachedFormatter(locale, {
-          currency,
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        });
-        const parts = formatter.formatToParts(1234.5);
-        const decimalPart = parts.find((part) => part.type === "decimal");
-
-        if (decimalPart) localeDecimalSeparator = decimalPart.value;
-      } catch {
-        // Keep defaults
-      }
-
-      const cleaned = value.replace(REGEX_CACHE.nonCurrencyChars, "");
-
-      if (currencyFractionDigits(currency) === 0) {
-        const decimalAt = cleaned.lastIndexOf(localeDecimalSeparator);
-        const decimals = cleaned.slice(decimalAt + 1);
-        if (decimalAt !== -1 && /^\d{0,2}$/.test(decimals)) {
-          return `${cleaned.slice(0, decimalAt).replaceAll(/[.,]/g, "")}.${decimals}`;
-        }
-        return cleaned.replaceAll(/[.,]/g, "");
-      }
-
-      const dotIndex = cleaned.indexOf(".");
-      const commaIndex = cleaned.indexOf(",");
-
-      let hasDecimalSeparator = false;
-      let decimalIndex = -1;
-
-      if (localeDecimalSeparator === ",") {
-        const lastCommaIndex = cleaned.lastIndexOf(",");
-        if (lastCommaIndex !== -1) {
-          const afterComma = cleaned.slice(lastCommaIndex + 1);
-          if (afterComma.length <= 2 && /^\d*$/.test(afterComma)) {
-            hasDecimalSeparator = true;
-            decimalIndex = lastCommaIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && dotIndex !== -1) {
-          const afterDot = cleaned.slice(dotIndex + 1);
-          if (afterDot.length <= 2 && /^\d*$/.test(afterDot)) {
-            hasDecimalSeparator = true;
-            decimalIndex = dotIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && cleaned.length >= 4) {
-          const match = cleaned.match(/^(\d+)\.(\d{3})(\d{1,2})$/);
-          if (match) {
-            const [, beforeDot, thousandsPart, decimalPart] = match;
-            const integerPart = (beforeDot ?? "") + (thousandsPart ?? "");
-            const result = `${integerPart}.${decimalPart}`;
-            return result;
-          }
-        }
-      } else {
-        const lastDotIndex = cleaned.lastIndexOf(".");
-        if (lastDotIndex !== -1) {
-          const afterDot = cleaned.slice(lastDotIndex + 1);
-          if (afterDot.length <= 2 && /^\d*$/.test(afterDot)) {
-            hasDecimalSeparator = true;
-            decimalIndex = lastDotIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && commaIndex !== -1) {
-          const afterComma = cleaned.slice(commaIndex + 1);
-          const looksLikeThousands = commaIndex <= 3 && afterComma.length >= 3;
-          if (!looksLikeThousands && afterComma.length <= 2 && /^\d*$/.test(afterComma)) {
-            hasDecimalSeparator = true;
-            decimalIndex = commaIndex;
-          }
-        }
-      }
-
-      if (hasDecimalSeparator && decimalIndex !== -1) {
-        const beforeDecimal = cleaned.slice(0, decimalIndex).replaceAll(/[.,]/g, "");
-        const afterDecimal = cleaned.slice(decimalIndex + 1).replaceAll(/[.,]/g, "");
-
-        if (afterDecimal === "") {
-          const result = `${beforeDecimal}.`;
-          return result;
-        }
-
-        const result = `${beforeDecimal}.${afterDecimal.slice(0, 2)}`;
-        return result;
-      }
-
-      const digitsOnly = cleaned.replaceAll(/[.,]/g, "");
-      return digitsOnly;
-    },
+    transform: (value, { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {}) =>
+      readMoneyText(value, getMoneyStyle({ currency, locale })),
     validate: (value) => {
       if (!REGEX_CACHE.currencyValidation.test(value)) return false;
       const num = Number.parseFloat(value);
@@ -567,6 +485,7 @@ function applyCurrencyMask(opts: { value: string; currency?: string; locale?: st
   try {
     const formatter = getCachedFormatter(locale, {
       currency,
+      minimumIntegerDigits: Math.min(Math.max(intValue.length, 1), MAX_INTEGER_DIGITS),
       minimumFractionDigits: fracValue ? fracValue.length : 0,
       maximumFractionDigits: 2,
     });
@@ -658,13 +577,11 @@ function fromUnmaskedIndex(opts: {
 
 function getCurrencyCaretPosition(opts: {
   newValue: string;
-  mask: MaskPatternKey | MaskPattern | undefined;
-  transformOpts: TransformOptions;
   oldCursorPosition?: number;
   oldValue?: string;
   previousUnmasked?: string;
 }): number {
-  const { newValue, mask, transformOpts, oldCursorPosition, oldValue, previousUnmasked } = opts;
+  const { newValue, oldCursorPosition, oldValue, previousUnmasked } = opts;
 
   if (
     oldCursorPosition !== undefined &&
@@ -685,17 +602,6 @@ function getCurrencyCaretPosition(opts: {
     }
   }
 
-  if (mask === "currency") {
-    const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-    if (currencyAtEnd) {
-      const match = newValue.match(/(\d)\s*([^\d\s]+)$/);
-      if (match?.[1]) {
-        return newValue.lastIndexOf(match[1]) + 1;
-      }
-      return newValue.length;
-    }
-    return newValue.length;
-  }
   return newValue.length;
 }
 
@@ -763,6 +669,15 @@ interface MaskInputProps extends React.ComponentProps<"input"> {
   withoutMask?: boolean;
 }
 
+interface Composing {
+  readonly shown: string;
+  readonly text: string;
+}
+
+interface GuessedDecimals extends Required<TransformOptions> {
+  readonly shown: string;
+}
+
 function MaskInput(props: MaskInputProps) {
   const {
     value: valueProp,
@@ -797,7 +712,8 @@ function MaskInput(props: MaskInputProps) {
 
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? "");
   const [focused, setFocused] = React.useState(false);
-  const [composing, setComposing] = React.useState(false);
+  const [composing, setComposing] = React.useState<Composing | null>(null);
+  const [guessedDecimals, setGuessedDecimals] = React.useState<GuessedDecimals | null>(null);
   const [touched, setTouched] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const composedRef = useComposedRefs(ref, inputRef);
@@ -849,6 +765,15 @@ function MaskInput(props: MaskInputProps) {
       mask,
     });
   }, [value, maskPattern, withoutMask, transformOpts, mask]);
+
+  if (
+    guessedDecimals !== null &&
+    (guessedDecimals.shown !== displayValue ||
+      guessedDecimals.currency !== currency ||
+      guessedDecimals.locale !== locale)
+  ) {
+    setGuessedDecimals(null);
+  }
 
   const tokenCount = React.useMemo(() => {
     if (!maskPattern || CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern)) return;
@@ -912,6 +837,30 @@ function MaskInput(props: MaskInputProps) {
     [onValidate, maskPattern, validationOpts],
   );
 
+  const applyMoneyEdit = React.useCallback(
+    (input: HTMLInputElement, edit: TextEdit) => {
+      const style = getMoneyStyle(transformOpts);
+      const reading = readMoneyEdit({ ...edit, guessedDecimals: guessedDecimals !== null }, style);
+      const shown = applyCurrencyMask({ value: reading.amount, ...transformOpts });
+      const caret = caretInShown(shown, reading.caret, style);
+
+      input.value = shown;
+      input.setSelectionRange(caret, caret);
+      setGuessedDecimals(reading.guessedDecimals ? { shown, ...transformOpts } : null);
+      if (!isControlled) setInternalValue(reading.amount);
+      if (shouldValidate("change")) onInputValidate(reading.amount);
+      onValueChangeProp?.(shown, reading.amount);
+    },
+    [
+      transformOpts,
+      guessedDecimals,
+      isControlled,
+      shouldValidate,
+      onInputValidate,
+      onValueChangeProp,
+    ],
+  );
+
   const onValueChange = React.useCallback(
     (event: React.ChangeEvent<InputElement>) => {
       const inputValue = event.target.value;
@@ -919,7 +868,7 @@ function MaskInput(props: MaskInputProps) {
       let unmaskedValue = inputValue;
 
       if (composing) {
-        if (!isControlled) setInternalValue(inputValue);
+        setComposing({ ...composing, text: inputValue });
         return;
       }
 
@@ -927,6 +876,12 @@ function MaskInput(props: MaskInputProps) {
         if (!isControlled) setInternalValue(inputValue);
         if (shouldValidate("change")) onValidate?.(true, inputValue);
         onValueChangeProp?.(inputValue, inputValue);
+        return;
+      }
+
+      if (mask === "currency") {
+        const caret = event.target.selectionEnd ?? inputValue.length;
+        applyMoneyEdit(event.target, editBetween(displayValue, inputValue, caret));
         return;
       }
 
@@ -968,8 +923,6 @@ function MaskInput(props: MaskInputProps) {
           if (CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern)) {
             newCursorPosition = getCurrencyCaretPosition({
               newValue,
-              mask,
-              transformOpts,
               oldCursorPosition,
               oldValue: inputValue,
               previousUnmasked,
@@ -986,14 +939,7 @@ function MaskInput(props: MaskInputProps) {
           }
 
           if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
-            if (mask === "currency") {
-              const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-              if (!currencyAtEnd) {
-                newCursorPosition = Math.max(1, newCursorPosition);
-              }
-            } else {
-              newCursorPosition = Math.max(1, newCursorPosition);
-            }
+            newCursorPosition = Math.max(1, newCursorPosition);
           } else if (maskPattern.pattern.includes("%")) {
             newCursorPosition = Math.min(newValue.length - 1, newCursorPosition);
           }
@@ -1026,6 +972,8 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       value,
+      applyMoneyEdit,
+      displayValue,
     ],
   );
 
@@ -1045,6 +993,7 @@ function MaskInput(props: MaskInputProps) {
       if (event.defaultPrevented) return;
 
       setFocused(false);
+      setGuessedDecimals(null);
 
       if (!touched) {
         setTouched(true);
@@ -1070,9 +1019,9 @@ function MaskInput(props: MaskInputProps) {
       onCompositionStartProp?.(event);
       if (event.defaultPrevented) return;
 
-      setComposing(true);
+      setComposing({ shown: displayValue, text: displayValue });
     },
-    [onCompositionStartProp],
+    [onCompositionStartProp, displayValue],
   );
 
   const onCompositionEnd = React.useCallback(
@@ -1080,7 +1029,8 @@ function MaskInput(props: MaskInputProps) {
       onCompositionEndProp?.(event);
       if (event.defaultPrevented) return;
 
-      setComposing(false);
+      setComposing(null);
+      if (composing?.shown !== displayValue) return;
 
       const inputElement = inputRef.current;
       if (!inputElement) return;
@@ -1091,6 +1041,12 @@ function MaskInput(props: MaskInputProps) {
         if (!isControlled) setInternalValue(inputValue);
         if (shouldValidate("change")) onValidate?.(true, inputValue);
         onValueChangeProp?.(inputValue, inputValue);
+        return;
+      }
+
+      if (mask === "currency") {
+        const caret = inputElement.selectionEnd ?? inputValue.length;
+        applyMoneyEdit(inputElement, editBetween(displayValue, inputValue, caret));
         return;
       }
 
@@ -1121,6 +1077,9 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       onInputValidate,
+      composing,
+      displayValue,
+      applyMoneyEdit,
     ],
   );
 
@@ -1144,6 +1103,16 @@ function MaskInput(props: MaskInputProps) {
       const currentValue = target.value;
       const selectionStart = target.selectionStart ?? 0;
       const selectionEnd = target.selectionEnd ?? 0;
+
+      if (mask === "currency") {
+        applyMoneyEdit(target, {
+          shown: currentValue,
+          start: selectionStart,
+          end: selectionEnd,
+          inserted: pastedData,
+        });
+        return;
+      }
 
       const beforeSelection = currentValue.slice(0, selectionStart);
       const afterSelection = currentValue.slice(selectionEnd);
@@ -1204,6 +1173,7 @@ function MaskInput(props: MaskInputProps) {
       shouldValidate,
       onInputValidate,
       onValueChangeProp,
+      applyMoneyEdit,
     ],
   );
 
@@ -1359,7 +1329,7 @@ function MaskInput(props: MaskInputProps) {
       className={className}
       placeholder={placeholderValue}
       ref={composedRef}
-      value={displayValue}
+      value={composing?.shown === displayValue ? composing.text : displayValue}
       disabled={disabled}
       maxLength={calculatedMaxLength}
       readOnly={readOnly}
