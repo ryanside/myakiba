@@ -5132,6 +5132,22 @@
       ]
     },
     {
+      "fix": "3dda5bf1d649aea5cf86914bbfd0bb2d674b9176",
+      "bug": "An Order's preview pictures always showed its newest items first, so an item moved to the top of its Order was missing from them.",
+      "test": "apps/server/src/routers/order-preview.test.ts",
+      "fixed": [
+        "/orders/ids shows an Order's pictures in the order its items were moved into",
+        "/orders/rows?ids=order-1 shows an Order's pictures in the order its items were moved into",
+        "/dashboard shows an Order's pictures in the order its items were moved into",
+        "/dashboard/monthly?month=6&year=2026 shows an Order's pictures in the order its items were moved into",
+        "/calendar?view=orders&month=6&year=2026 shows an Order's pictures in the order its items were moved into",
+        "/search/orders shows an Order's pictures in the order its items were moved into",
+        "/search/command?search=Pictured shows an Order's pictures in the order its items were moved into",
+        "/lists/list-1/members shows an Order's pictures in the order its items were moved into",
+        "/expenses/shops/shop:AmiAmi/expansion?scope=orders shows an Order's pictures in the order its items were moved into"
+      ]
+    },
+    {
       "fix": "5b24098e5697f5514e997ff0e81b1979fd764751",
       "bug": "pictures:reconcile matched new pictures to Items by URL suffix and could delete; it now matches image_key exactly and only reports.",
       "test": "packages/db/src/pictures/reconcile.test.ts",
