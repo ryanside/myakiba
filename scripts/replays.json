@@ -6390,6 +6390,22 @@
       "reason": "Paid lives on the Order alone changed this file after this fix: its item rows carry no Paid, and the blank-item draft now starts Paid, since an item outside any Order counts as paid. At this fix the draft still reads each item's own paid, so HEAD's copy finds Paid off where it expects it on, and the draft tests do not flip; main's copy at 5556c18d4 replays the fix. atHead names the renamed blank-item test and the test of the draft's Paid, which assert the one rule rather than this fix's Paid off case."
     },
     {
+      "fix": "b82ca4a8451ce081d03b905f4814e7fb7e3fa068",
+      "bug": "A merge of Orders that hold no items answered 404 'Order items not found' and merged nothing.",
+      "test": "apps/server/src/routers/orders/merge-split.test.ts",
+      "fixed": [
+        "a merge starts from its source Orders > merging two Orders without items keeps their fees, notes and items"
+      ]
+    },
+    {
+      "fix": "b82ca4a8451ce081d03b905f4814e7fb7e3fa068",
+      "bug": "A merge of Orders that hold no items answered 404 'Order items not found' and merged nothing, so the Undo of removing every item had no merged Order to go back into.",
+      "test": "apps/server/src/routers/trash/restore.test.ts",
+      "fixed": [
+        "an Order Merge takes along what was deleted from its Orders > every item of two emptied Orders goes back into the merged Order"
+      ]
+    },
+    {
       "fix": "bef99b28acaab9c3cc40889c4d6707413b8e5a96",
       "bug": "The draft reads carried their ids in the URL, so on a production build a New Order draft of 382 or more selected items answered 431 before the app saw it and the New Order could not be made; the reads now take a body of up to 1,000 ids, as the writes do.",
       "test": "apps/server/src/routers/owner-isolation.test.ts",
