@@ -30,8 +30,6 @@
     "db:push": "bun src/scripts/push-schema.ts",
     "db:push:interactive": "drizzle-kit push --verbose",
     "db:studio": "drizzle-kit studio",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
     "db:start": "docker compose up -d --wait && bun run db:push",
     "db:watch": "docker compose up",
     "db:stop": "docker compose stop",
