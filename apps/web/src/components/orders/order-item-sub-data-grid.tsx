@@ -75,7 +75,6 @@ export function OrderItemSubDataGrid({
           table={table}
           recordCount={totalCount}
           isLoading={isPending}
-          loadingMode="skeleton"
           skeletonRowCount={1}
           tableLayout={ORDER_ITEM_TABLE_LAYOUT}
         >

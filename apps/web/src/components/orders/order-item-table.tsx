@@ -40,8 +40,6 @@ const DEFAULT_COLUMN_ORDER = [
 
 export const ORDER_ITEM_TABLE_LAYOUT = {
   dense: true,
-  rowBorder: true,
-  headerBorder: true,
   columnsPinnable: true,
   columnsResizable: true,
   columnsMovable: true,

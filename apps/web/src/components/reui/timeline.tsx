@@ -1,59 +1,32 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useContext } from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 
 import { cn } from "@/lib/utils";
 
-type TimelineContextValue = {
-  activeStep: number;
-  setActiveStep: (step: number) => void;
-};
-
-const TimelineContext = createContext<TimelineContextValue | undefined>(undefined);
+const TimelineContext = createContext<number | undefined>(undefined);
 
 const useTimeline = () => {
-  const context = useContext(TimelineContext);
-  if (!context) {
+  const activeStep = useContext(TimelineContext);
+  if (activeStep === undefined) {
     throw new Error("useTimeline must be used within a Timeline");
   }
-  return context;
+  return activeStep;
 };
 
 interface TimelineProps extends useRender.ComponentProps<"div"> {
-  defaultValue?: number;
-  value?: number;
-  onValueChange?: (value: number) => void;
+  value: number;
   orientation?: "horizontal" | "vertical";
 }
 
 function Timeline({
-  defaultValue = 1,
   value,
-  onValueChange,
   orientation = "vertical",
   className,
   render,
   children,
   ...props
 }: TimelineProps) {
-  const [internalActiveStep, setInternalActiveStep] = useState(defaultValue);
-
-  const setActiveStep = useCallback(
-    (step: number) => {
-      if (value === undefined) {
-        setInternalActiveStep(step);
-      }
-      onValueChange?.(step);
-    },
-    [value, onValueChange],
-  );
-
-  const currentStep = value ?? internalActiveStep;
-  const contextValue = useMemo(
-    () => ({ activeStep: currentStep, setActiveStep }),
-    [currentStep, setActiveStep],
-  );
-
   const defaultProps = {
     className: cn(
       "group/timeline flex data-[orientation=horizontal]:w-full data-[orientation=horizontal]:flex-row data-[orientation=vertical]:flex-col",
@@ -65,7 +38,7 @@ function Timeline({
   };
 
   return (
-    <TimelineContext.Provider value={contextValue}>
+    <TimelineContext.Provider value={value}>
       {useRender({
         defaultTagName: "div",
         render,
@@ -73,25 +46,6 @@ function Timeline({
       })}
     </TimelineContext.Provider>
   );
-}
-
-function TimelineContent({
-  className,
-  render,
-  children,
-  ...props
-}: useRender.ComponentProps<"div">) {
-  const defaultProps = {
-    className: cn("text-muted-foreground text-sm", className),
-    "data-slot": "timeline-content",
-    children,
-  };
-
-  return useRender({
-    defaultTagName: "div",
-    render,
-    props: mergeProps<"div">(defaultProps, props),
-  });
 }
 
 type TimelineDateProps = useRender.ComponentProps<"time">;
@@ -157,7 +111,7 @@ interface TimelineItemProps extends useRender.ComponentProps<"div"> {
 }
 
 function TimelineItem({ step, className, render, children, ...props }: TimelineItemProps) {
-  const { activeStep } = useTimeline();
+  const activeStep = useTimeline();
 
   const defaultProps = {
     className: cn(
@@ -216,7 +170,6 @@ function TimelineTitle({ className, render, children, ...props }: useRender.Comp
 
 export {
   Timeline,
-  TimelineContent,
   TimelineDate,
   TimelineHeader,
   TimelineIndicator,
