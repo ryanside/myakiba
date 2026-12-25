@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, setDefaultTimeout, test } from "bun:test";
 import { configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -8,6 +8,7 @@ import {
   listIn,
   browseWith,
 } from "../../../test/extension-browser";
+import { elapse, stopFakeTime } from "../../../test/fake-time";
 import type { SupportedBrowser } from "../../../test/extension-browser";
 
 configure({ asyncUtilTimeout: 3000 });
@@ -25,7 +26,13 @@ const {
 const { default: FAQsSection } = await import("@/components/homepage/faqs");
 const { HowItWorks } = await import("@/components/homepage/how-it-works");
 
-afterEach(resetEntryPoints);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  resetEntryPoints();
+  stopFakeTime();
+});
 
 const FAQ_UNDER_REVIEW = "The myakiba browser extension is under review";
 const PICK_UNSUPPORTED = "Picking items needs the myakiba extension";
@@ -45,7 +52,7 @@ const SURFACES = [
   {
     name: "onboarding's extension step",
     open: async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       renderWithDialog(onboardingDialog());
       await openOnboardingStep(user, 1);
       return screen.findByRole("dialog", { name: EXTENSION_STEP_TITLE });
@@ -54,7 +61,7 @@ const SURFACES = [
   {
     name: "onboarding's add step",
     open: async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       renderWithDialog(onboardingDialog());
       await openAddStep(user);
       return screen.getByRole("dialog", { name: ADD_STEP_TITLE });
@@ -118,9 +125,7 @@ describe.each(SURFACES.map((surface) => [surface.name, surface] as const))(
           loadExtension({ installed: true });
 
           await surface.open();
-          await new Promise((resolve) => {
-            setTimeout(resolve, 100);
-          });
+          await elapse(100);
 
           expect(screen.queryByText(/in review/u)).toBeNull();
           expect(installLink(browser)).toBeNull();
@@ -152,7 +157,7 @@ test("onboarding's extension step reads as connected once the extension is insta
 });
 
 async function faqAnswer() {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   render(<FAQsSection />);
   await user.click(
     screen.getByRole("button", { name: "How do I install the myakiba browser extension?" }),
@@ -275,7 +280,7 @@ test("the update link opens an FAQ answer that says how to update, even while ev
 });
 
 test("the update answer tells Chrome users how to update now without removing the extension", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   render(<FAQsSection />);
   await user.click(
     screen.getByRole("button", { name: "How do I update the myakiba browser extension?" }),

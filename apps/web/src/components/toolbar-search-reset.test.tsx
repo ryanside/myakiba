@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -10,27 +10,26 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import type { NavigateOptions } from "@tanstack/react-router";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
 import { CollectionToolbar } from "./collection/collection-toolbar";
 import { OrdersToolbar } from "./orders/orders-toolbar";
 import { toast } from "./ui/toast";
+import { elapse, elapseDuring, stopFakeTime } from "../../test/fake-time";
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  stopFakeTime();
   mock.restore();
 });
 
 // The app route awaits a session check on every navigation, so a reset reaches the search box only after the 200 ms debounce.
 const SESSION_CHECK_MS = 250;
 const SETTLE_MS = 1000;
-const wait = (ms: number) =>
-  act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, ms);
-      }),
-  );
 
 async function renderToolbar(url: string) {
   const root = createRootRoute({ component: Outlet });
@@ -61,7 +60,7 @@ async function renderToolbar(url: string) {
     routeTree: root.addChildren([app.addChildren([orders, collection])]),
     history: createMemoryHistory({ initialEntries: [url] }),
   });
-  await router.load();
+  await elapseDuring(SESSION_CHECK_MS, () => router.load());
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
@@ -72,6 +71,8 @@ async function renderToolbar(url: string) {
   return {
     user: userEvent.setup({ delay: null }),
     router,
+    navigate: (options: NavigateOptions) =>
+      elapseDuring(SESSION_CHECK_MS, () => router.navigate(options)),
     input: () => screen.getByPlaceholderText<HTMLInputElement>("Search"),
     resetButton: () => screen.getByRole("button", { name: "Reset Filters" }),
     queryResetButton: () => screen.queryByRole("button", { name: "Reset Filters" }),
@@ -93,13 +94,13 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   });
 
   test("hides when an outside change clears a search typed and committed here", async () => {
-    const { user, router, input, queryResetButton } = await renderToolbar(path);
+    const { user, router, navigate, input, queryResetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
     expect(router.state.location.search.search).toBe("mi");
     await user.tab();
-    await act(() => router.navigate({ to: path, search: {} }));
-    await wait(SETTLE_MS);
+    await navigate({ to: path, search: {} });
+    await elapse(SETTLE_MS);
 
     expect({
       search: router.state.location.search.search,
@@ -109,31 +110,31 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   });
 
   test("keeps Reset while an outside clear is deferred by the focused search", async () => {
-    const { user, router, input, queryResetButton } = await renderToolbar(path);
+    const { user, router, navigate, input, queryResetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
     expect(router.state.location.search.search).toBe("mi");
 
-    await act(() => router.navigate({ to: path, search: {} }));
-    await wait(SETTLE_MS);
+    await navigate({ to: path, search: {} });
+    await elapse(SETTLE_MS);
 
     expect(input().value).toBe("mi");
     expect(queryResetButton()).not.toBeNull();
   });
 
   test("clears a deferred search and the sort when Reset is clicked", async () => {
-    const { user, router, input, queryResetButton, resetButton } = await renderToolbar(
+    const { user, router, navigate, input, queryResetButton, resetButton } = await renderToolbar(
       `${path}?order=asc`,
     );
     await user.type(input(), "mi");
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
     expect(router.state.location.search.search).toBe("mi");
 
-    await act(() => router.navigate({ to: path, search: { order: "asc" } }));
-    await wait(SETTLE_MS);
+    await navigate({ to: path, search: { order: "asc" } });
+    await elapse(SETTLE_MS);
     expect(input().value).toBe("mi");
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       search: router.state.location.search.search,
@@ -151,16 +152,17 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   });
 
   test("clears a deferred search and restores focus when Reset is shown only for its text", async () => {
-    const { user, router, input, resetButton, queryResetButton } = await renderToolbar(path);
+    const { user, router, navigate, input, resetButton, queryResetButton } =
+      await renderToolbar(path);
     await user.type(input(), "mi");
-    await wait(SETTLE_MS);
-    await act(() => router.navigate({ to: path, search: {} }));
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
+    await navigate({ to: path, search: {} });
+    await elapse(SETTLE_MS);
 
     expect(router.state.location.search.search).toBeUndefined();
     expect(input().value).toBe("mi");
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       search: router.state.location.search.search,
@@ -171,10 +173,10 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   });
 
   test("hides Reset when blur applies a deferred outside clear", async () => {
-    const { user, router, input, queryResetButton } = await renderToolbar(path);
+    const { user, navigate, input, queryResetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
-    await wait(SETTLE_MS);
-    await act(() => router.navigate({ to: path, search: {} }));
+    await elapse(SETTLE_MS);
+    await navigate({ to: path, search: {} });
     expect(queryResetButton()).not.toBeNull();
 
     await user.tab();
@@ -184,14 +186,14 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   });
 
   test("hides Reset and restores search focus after resetting text typed after an outside change", async () => {
-    const { user, router, input, resetButton, queryResetButton } = await renderToolbar(
+    const { user, navigate, input, resetButton, queryResetButton } = await renderToolbar(
       `${path}?search=Ram`,
     );
     await user.click(input());
-    await act(() => router.navigate({ to: ".", search: (prev) => ({ ...prev, search: "Rem" }) }));
+    await navigate({ to: ".", search: (prev) => ({ ...prev, search: "Rem" }) });
     await user.type(input(), "x");
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       resetShown: queryResetButton() !== null,
@@ -203,7 +205,7 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     const { user, input, resetButton, queryResetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       resetShown: queryResetButton() !== null,
@@ -212,12 +214,14 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   });
 
   test("drops text typed after an outside change when Reset comes within the debounce", async () => {
-    const { user, router, input, resetButton } = await renderToolbar(`${path}?search=Ram`);
+    const { user, router, navigate, input, resetButton } = await renderToolbar(
+      `${path}?search=Ram`,
+    );
     await user.click(input());
-    await act(() => router.navigate({ to: ".", search: (prev) => ({ ...prev, search: "Rem" }) }));
+    await navigate({ to: ".", search: (prev) => ({ ...prev, search: "Rem" }) });
     await user.type(input(), "x");
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       search: router.state.location.search.search,
@@ -229,7 +233,7 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     const { user, router, input, resetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       search: router.state.location.search.search,
@@ -240,11 +244,11 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   test("shows an error and returns focus to the search when Reset's navigation rejects", async () => {
     const { user, router, input, resetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
     const added = spyOn(toast, "add");
     spyOn(router, "navigate").mockRejectedValue(new Error("Navigation failed"));
     await user.click(resetButton());
-    await wait(SETTLE_MS);
+    await elapse(SETTLE_MS);
 
     expect({
       toasts: added.mock.calls.map(([options]) => options),

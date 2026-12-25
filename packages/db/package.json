@@ -7,6 +7,9 @@
     "./client": {
       "default": "./src/client.ts"
     },
+    "./create-id": {
+      "default": "./src/create-id.ts"
+    },
     "./owner-guards": {
       "default": "./src/item-ownership/guards.ts"
     },
@@ -22,7 +25,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "bun test --isolate",
+    "test": "bun test --parallel=3",
     "pictures:reconcile": "bun src/scripts/reconcile-pictures.ts",
     "db:push": "bun src/scripts/push-schema.ts",
     "db:push:interactive": "drizzle-kit push --verbose",
@@ -37,7 +40,6 @@
   "dependencies": {
     "@myakiba/contracts": "workspace:*",
     "@myakiba/env": "workspace:*",
-    "@paralleldrive/cuid2": "catalog:",
     "dotenv": "catalog:",
     "drizzle-kit": "^0.31.9",
     "drizzle-orm": "catalog:",
