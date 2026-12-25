@@ -15,6 +15,7 @@
     "e2e:build:board": "vite build --config e2e/board/vite.config.ts",
     "e2e:build:fill-menu": "vite build --config e2e/fill-menu/vite.config.ts",
     "e2e:build:focus-rings": "vite build --config e2e/focus-rings/vite.config.ts",
+    "e2e:build:money-field": "vite build --config e2e/money-field/vite.config.ts",
     "e2e:build:ordered-list": "vite build --config e2e/ordered-list/vite.config.ts",
     "e2e:build:scroll-fade": "vite build --config e2e/scroll-fade/vite.config.ts",
     "store-tiles": "bun scripts/store-tiles.ts",
