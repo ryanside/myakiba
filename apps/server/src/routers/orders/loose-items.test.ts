@@ -148,7 +148,6 @@ test("merging Orders moves an Ordered item added to one of them meanwhile", asyn
         miscFees: 0,
         notes: "",
       },
-      cascadeOptions: [],
     }),
   );
   await waitForALockWait();

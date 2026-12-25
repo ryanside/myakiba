@@ -87,7 +87,6 @@ const itemRead = prepared("item", (tx) =>
                 'id', e.id,
                 'category', e.category,
                 'name', e.name,
-                'role', eti.role,
                 'roles', CASE
                   WHEN CARDINALITY(eti.roles) > 0 THEN eti.roles
                   WHEN NULLIF(eti.role, '') IS NOT NULL THEN ARRAY[eti.role]

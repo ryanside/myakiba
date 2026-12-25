@@ -144,7 +144,6 @@ async function linkEntries(
         ownerId,
         entryId,
         itemId,
-        role: link.roles[0] ?? "",
         roles: [...link.roles],
         sourceLabel: link.sourceLabel,
         materialPercentage: link.materialPercentage,

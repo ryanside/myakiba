@@ -1,6 +1,10 @@
+import {
+  calendarMoneyQuerySchema,
+  calendarMonthSchema,
+  calendarQuerySchema,
+} from "@myakiba/contracts/calendar/schema";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
-import { calendarMoneyQuerySchema, calendarMonthSchema, calendarQuerySchema } from "./model";
 import { Calendar } from "./module";
 
 const calendarRouter = privateApi("/calendar")

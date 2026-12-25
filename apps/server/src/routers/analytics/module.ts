@@ -520,7 +520,6 @@ async function getSectionItems(
     .as("analytics_section_items");
 
   const page = await paginateBy(
-    { tx },
     { limit, offset },
     {
       select: {
@@ -581,7 +580,6 @@ async function getSectionRelationships(
         .as("analytics_shop_relationship_summary");
 
       return paginateBy(
-        { tx },
         { limit, offset },
         {
           select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
@@ -608,7 +606,6 @@ async function getSectionRelationships(
         .as("analytics_scale_relationship_summary");
 
       return paginateBy(
-        { tx },
         { limit, offset },
         {
           select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
@@ -636,7 +633,6 @@ async function getSectionRelationships(
       .as("analytics_entry_relationship_summary");
 
     return paginateBy(
-      { tx },
       { limit, offset },
       {
         select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },

@@ -322,14 +322,14 @@ const foreignIdWrites = [
     "merge an own and another user's order",
     "POST",
     "/merge",
-    { orderIds: ["order-1", "order-3"], newOrder, cascadeOptions: ["status"] },
+    { orderIds: ["order-1", "order-3"], newOrder },
     "One or more orders not found",
   ],
   [
     "split an own and another user's item",
     "POST",
     "/split",
-    { collectionIds: ["c-2", "c-other"], newOrder, cascadeOptions: ["status"] },
+    { collectionIds: ["c-2", "c-other"], newOrder },
     "Order items not found",
   ],
   [
@@ -399,7 +399,7 @@ const repeatedIdWrites = [
     "merge",
     "POST",
     "/merge",
-    { orderIds: ["order-1", "order-1", "order-2"], newOrder, cascadeOptions: [] },
+    { orderIds: ["order-1", "order-1", "order-2"], newOrder },
     "Orders merged successfully",
     {
       orders: ["new", "order-3"],
@@ -410,7 +410,7 @@ const repeatedIdWrites = [
     "split",
     "POST",
     "/split",
-    { collectionIds: ["c-2", "c-2"], newOrder, cascadeOptions: [] },
+    { collectionIds: ["c-2", "c-2"], newOrder },
     "Items split successfully",
     { orders: ["new", "order-1", "order-2", "order-3"], items: { ...fixtureItems, "c-2": "new" } },
   ],
@@ -465,13 +465,7 @@ describe("a write that repeats an own id applies it once", () => {
 });
 
 const emptyListWrites = [
-  [
-    "merge",
-    "POST",
-    "/merge",
-    { orderIds: [], newOrder, cascadeOptions: [] },
-    "One or more orders not found",
-  ],
+  ["merge", "POST", "/merge", { orderIds: [], newOrder }, "One or more orders not found"],
   [
     "move",
     "PUT",

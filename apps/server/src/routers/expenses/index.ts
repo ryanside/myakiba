@@ -1,6 +1,7 @@
+import { expenseFiltersSchema, expenseShopFiltersSchema } from "@myakiba/contracts/expenses/schema";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
-import { expenseFiltersSchema, expenseShopFiltersSchema, shopParamSchema } from "./model";
+import { shopParamSchema } from "./model";
 import { Expenses } from "./module";
 
 const expensesRouter = privateApi("/expenses")
