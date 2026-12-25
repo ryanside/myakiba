@@ -51,7 +51,7 @@ afterAll(async () => {
   await db.$client.close();
   await server.unsafe(`DROP DATABASE ${databaseName} WITH (FORCE)`);
   await server.close();
-});
+}, 60_000);
 
 const userId = "user-1";
 
