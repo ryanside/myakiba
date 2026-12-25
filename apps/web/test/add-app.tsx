@@ -410,13 +410,11 @@ function appRouter(history: RouterHistory, user: typeof USER, content: () => Rea
 
 export function reloadAddPage(router: AnyRouter) {
   cleanup();
-  return mount(
-    appRouter(router.history, signedIn, () => null),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  );
+  return mount(appRouter(router.history, signedIn, () => null));
 }
 
-function mount(router: ReturnType<typeof appRouter>, queryClient: QueryClient) {
+function mount(router: ReturnType<typeof appRouter>) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <Toaster>
@@ -431,7 +429,6 @@ function mount(router: ReturnType<typeof appRouter>, queryClient: QueryClient) {
 export function openAddPage(entry = "/add", user: Partial<typeof USER> = {}) {
   return mount(
     appRouter(createMemoryHistory({ initialEntries: [entry] }), { ...USER, ...user }, () => null),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
 }
 
@@ -439,6 +436,5 @@ export function openAddPage(entry = "/add", user: Partial<typeof USER> = {}) {
 export function renderInApp(ui: ReactNode, user: Partial<typeof USER> = {}) {
   return mount(
     appRouter(createMemoryHistory({ initialEntries: ["/add"] }), { ...USER, ...user }, () => ui),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
 }
