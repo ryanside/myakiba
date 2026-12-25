@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AddCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import AddCircleIcon from "@hugeicons/core-free-icons/AddCircleIcon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 
 interface DataGridColumnFilterProps<TData, TValue> {
   column?: Column<TData, TValue>;

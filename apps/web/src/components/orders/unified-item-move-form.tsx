@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
-import { Loading03Icon } from "@hugeicons/core-free-icons";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
 import {

@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar01Icon, Cancel01Icon, Edit03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Bar, Count, Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";

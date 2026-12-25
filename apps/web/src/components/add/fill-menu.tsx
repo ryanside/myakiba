@@ -1,4 +1,4 @@
-import { PaintBucketIcon } from "@hugeicons/core-free-icons";
+import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Result } from "better-result";
 import { FillMenu } from "@/components/fill/fill-menu";

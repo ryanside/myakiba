@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, Clock02Icon } from "@hugeicons/core-free-icons";
+import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
+import Clock02Icon from "@hugeicons/core-free-icons/Clock02Icon";
 import { ExtensionPromptNotice } from "@/components/extension/extension-prompt-notice";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

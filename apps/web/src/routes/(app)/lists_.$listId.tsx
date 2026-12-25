@@ -1,4 +1,6 @@
-import { Delete02Icon, Edit03Icon, FolderOpenIcon } from "@hugeicons/core-free-icons";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import FolderOpenIcon from "@hugeicons/core-free-icons/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";

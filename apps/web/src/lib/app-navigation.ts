@@ -1,17 +1,15 @@
 import type { IconSvgElement } from "@hugeicons/react";
-import {
-  Calendar01Icon,
-  ChartColumnIcon,
-  CreditCardIcon,
-  DatabaseIcon,
-  Delete02Icon,
-  Home01Icon,
-  LibraryIcon,
-  Folder01Icon,
-  PackageIcon,
-  Settings01Icon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
+import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import ChartColumnIcon from "@hugeicons/core-free-icons/ChartColumnIcon";
+import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
+import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 
 export type AppNavigationTarget =
   | "/dashboard"

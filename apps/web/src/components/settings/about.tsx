@@ -1,4 +1,4 @@
-import { RefreshIcon } from "@hugeicons/core-free-icons";
+import RefreshIcon from "@hugeicons/core-free-icons/RefreshIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { env } from "@myakiba/env/web";
 import { Link } from "@tanstack/react-router";

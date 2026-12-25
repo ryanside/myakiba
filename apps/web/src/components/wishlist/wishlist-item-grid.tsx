@@ -1,5 +1,8 @@
 import { useSortable } from "@dnd-kit/sortable";
-import { LibraryIcon, MoreHorizontalIcon, PackageIcon, StarIcon } from "@hugeicons/core-free-icons";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import type { AnimationEvent } from "react";

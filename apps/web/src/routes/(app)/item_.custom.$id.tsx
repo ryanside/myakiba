@@ -1,4 +1,4 @@
-import { PackageMovingIcon } from "@hugeicons/core-free-icons";
+import PackageMovingIcon from "@hugeicons/core-free-icons/PackageMovingIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";

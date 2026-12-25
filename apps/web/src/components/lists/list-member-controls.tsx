@@ -1,5 +1,5 @@
 import type { InferOk } from "better-result";
-import { Delete02Icon } from "@hugeicons/core-free-icons";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 import type { getListMembers } from "@/queries/lists";

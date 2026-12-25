@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Image01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { CategoryLabel, MediaImage, ROW_LINK_CLASS_NAME } from "@/components/media-tile";

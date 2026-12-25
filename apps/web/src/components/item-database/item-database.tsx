@@ -1,7 +1,7 @@
 import { useRead } from "@/data/client";
 import { searches } from "@/data/resources/search";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { PackageSearchIcon } from "@hugeicons/core-free-icons";
+import PackageSearchIcon from "@hugeicons/core-free-icons/PackageSearchIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 import { DataTablePagination, pageRange } from "@/components/data-table/data-table-pagination";

@@ -1,26 +1,23 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import {
-  Add01Icon,
-  Cancel01Icon,
-  DatabaseIcon,
-  FilterIcon,
-  Folder01Icon,
-  GridViewIcon,
-  Image01Icon,
-  LeftToRightListDashIcon,
-  LibraryIcon,
-  Loading03Icon,
-  Menu01Icon,
-  PackageAddIcon,
-  PackageIcon,
-  PanelLeftIcon,
-  Search01Icon,
-  SearchIcon,
-  StarIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
+import FilterIcon from "@hugeicons/core-free-icons/FilterIcon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
+import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
+import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
+import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
+import PackageAddIcon from "@hugeicons/core-free-icons/PackageAddIcon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
+import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, ExternalIcon } from "@/lib/icons";
@@ -546,7 +543,7 @@ function Table({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       </div>
       <div className={cls("foot")}>
         <span className={cls("foot-mfc")}>
-          <Icon icon={Search01Icon} size={14} stroke={2} />
+          <Icon icon={SearchIcon} size={14} stroke={2} />
           {compact ? "MyFigureCollection" : "Search MyFigureCollection"}
           <Icon icon={ExternalIcon} size={14} stroke={2} />
         </span>

@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Delete02Icon,
-  Edit03Icon,
-  FolderAddIcon,
-  Loading03Icon,
-  MoreHorizontalIcon,
-  ViewIcon,
-} from "@hugeicons/core-free-icons";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
 import { MoveToEndItems } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";

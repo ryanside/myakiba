@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { Add01Icon, PanelLeftIcon, SearchIcon, UserIcon } from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
+import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
+import UserIcon from "@hugeicons/core-free-icons/UserIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ActiveDot } from "@/components/active-dot";
 import { MyAkibaLogo } from "@/components/myakiba-logo";

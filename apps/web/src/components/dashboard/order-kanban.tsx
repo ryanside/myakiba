@@ -1,6 +1,6 @@
 import { useDndContext } from "@dnd-kit/core";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import * as React from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,6 @@
 import { Slider } from "@/components/ui/slider";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GridViewIcon } from "@hugeicons/core-free-icons";
+import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
 import { cn } from "@/lib/utils";
 
 interface GridSizeSliderProps {

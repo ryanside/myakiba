@@ -1,13 +1,11 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import {
-  ComputerIcon,
-  LogoutSquare01Icon,
-  Moon02Icon,
-  Settings01Icon,
-  Sun01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
+import ComputerIcon from "@hugeicons/core-free-icons/ComputerIcon";
+import LogoutSquare01Icon from "@hugeicons/core-free-icons/LogoutSquare01Icon";
+import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
+import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
+import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
+import UserIcon from "@hugeicons/core-free-icons/UserIcon";
 import {
   DropdownMenu,
   DropdownMenuContent,

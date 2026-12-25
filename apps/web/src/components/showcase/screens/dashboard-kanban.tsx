@@ -1,5 +1,5 @@
 import { addMonths, format, max, setDate, startOfMonth, subDays } from "date-fns";
-import { Tick02Icon } from "@hugeicons/core-free-icons";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   KURISU,

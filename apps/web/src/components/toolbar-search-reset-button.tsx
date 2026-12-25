@@ -1,4 +1,4 @@
-import { FilterResetIcon } from "@hugeicons/core-free-icons";
+import FilterResetIcon from "@hugeicons/core-free-icons/FilterResetIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";

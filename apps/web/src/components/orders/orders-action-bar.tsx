@@ -1,11 +1,9 @@
-import {
-  Cancel01Icon,
-  Delete01Icon,
-  FolderAddIcon,
-  GitMergeIcon,
-  MoveIcon,
-  PaintBucketIcon,
-} from "@hugeicons/core-free-icons";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
+import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
+import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
+import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";

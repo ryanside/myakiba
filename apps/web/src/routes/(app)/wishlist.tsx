@@ -2,7 +2,7 @@ import {
   wishlistReleaseStatusSchema,
   wishlistSearchSchema,
 } from "@myakiba/contracts/wishlist/schema";
-import { StarIcon } from "@hugeicons/core-free-icons";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { useMemo } from "react";

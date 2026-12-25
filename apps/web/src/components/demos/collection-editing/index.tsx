@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { DragDropVerticalIcon, PinOffIcon } from "@hugeicons/core-free-icons";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
+import PinOffIcon from "@hugeicons/core-free-icons/PinOffIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";

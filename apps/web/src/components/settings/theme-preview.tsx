@@ -1,10 +1,8 @@
-import {
-  ChartColumnIcon,
-  Home01Icon,
-  LibraryIcon,
-  PackageIcon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
+import ChartColumnIcon from "@hugeicons/core-free-icons/ChartColumnIcon";
+import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "@/lib/utils";
 

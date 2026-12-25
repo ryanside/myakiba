@@ -1,4 +1,6 @@
-import { Add01Icon, Folder01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MAX_COMMIT_LISTS } from "@myakiba/contracts/add/constants";
 import { useEffect, useId, useState } from "react";

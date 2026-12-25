@@ -1,4 +1,4 @@
-import { SquareLockPasswordIcon } from "@hugeicons/core-free-icons";
+import SquareLockPasswordIcon from "@hugeicons/core-free-icons/SquareLockPasswordIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";

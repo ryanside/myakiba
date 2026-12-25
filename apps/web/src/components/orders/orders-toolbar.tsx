@@ -1,4 +1,4 @@
-import { FilterIcon } from "@hugeicons/core-free-icons";
+import FilterIcon from "@hugeicons/core-free-icons/FilterIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import { useToolbarSearch } from "@/hooks/use-toolbar-search";

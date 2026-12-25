@@ -1,13 +1,11 @@
-import {
-  Add01Icon,
-  Folder01Icon,
-  LibraryIcon,
-  Loading03Icon,
-  PackageIcon,
-  SearchIcon,
-  Store01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
+import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
+import UserIcon from "@hugeicons/core-free-icons/UserIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { useRead } from "@/data/client";

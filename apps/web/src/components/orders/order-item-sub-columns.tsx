@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Delete02Icon,
-  Edit03Icon,
-  Loading03Icon,
-  MoreHorizontalIcon,
-  ViewIcon,
-} from "@hugeicons/core-free-icons";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
 import { MoveToEndItems } from "@/components/arranged-rows";
 import { dragColumn } from "@/components/data-table/drag-column";

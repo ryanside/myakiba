@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PuzzleIcon } from "@hugeicons/core-free-icons";
+import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
 import { buttonVariants } from "@/components/ui/button";
 import { extensionAvailability } from "@/lib/extension-availability";

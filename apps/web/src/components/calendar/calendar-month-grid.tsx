@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { StarIcon } from "@hugeicons/core-free-icons";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { cn } from "@/lib/utils";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { calendarReleases, NO_WISHLIST_RELEASES } from "./calendar-releases";

@@ -5,15 +5,13 @@ import { cn } from "@/lib/utils";
 import { Z_INDEX } from "@/lib/z-index";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Cancel01Icon,
-  CheckmarkCircle02Icon,
-  InformationCircleIcon,
-  Alert02Icon,
-  Delete02Icon,
-  MultiplicationSignCircleIcon,
-  Loading03Icon,
-} from "@hugeicons/core-free-icons";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
+import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon";
+import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import MultiplicationSignCircleIcon from "@hugeicons/core-free-icons/MultiplicationSignCircleIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 
 const baseToast = ToastPrimitive.createToastManager();
 

@@ -1,15 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
-import {
-  Add01Icon,
-  DragDropVerticalIcon,
-  FilterIcon,
-  GridViewIcon,
-  Image01Icon,
-  LeftToRightListDashIcon,
-  Menu01Icon,
-  MoreHorizontalIcon,
-  Search01Icon,
-} from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
+import FilterIcon from "@hugeicons/core-free-icons/FilterIcon";
+import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
+import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
+import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
+import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
+import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";

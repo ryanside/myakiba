@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FilterResetIcon } from "@hugeicons/core-free-icons";
+import FilterResetIcon from "@hugeicons/core-free-icons/FilterResetIcon";
 import { EXPENSE_RANGES } from "@/components/expenses/range";
 import type { ExpenseRange, ExpensesView } from "@/components/expenses/range";
 import { Button } from "@/components/ui/button";
