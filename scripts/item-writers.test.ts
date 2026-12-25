@@ -491,6 +491,8 @@ describe("a production file", () => {
     ["packages/db/src/scripts/push.mjs"],
     ["apps/server/src/lib/legacy.cjs"],
     ["packages/db/src/schema/figure.mts"],
+    ["packages/db/src/schema/figure.cts"],
+    ["apps/web/src/legacy.jsx"],
   ])("is read: %s", (file) => {
     expect(isProduction(file)).toBe(true);
   });

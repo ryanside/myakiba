@@ -11,6 +11,7 @@ import { RouteError } from "@/components/errors/route-error";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { OnboardingProvider } from "@/components/onboarding/onboarding-dialog";
 import { PageBackground } from "@/components/page-background";
+import { buildId } from "@/lib/build-id";
 import { preparePageBackground } from "@/lib/page-background";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import UserMenu from "@/components/sidebar/user-menu";
@@ -23,7 +24,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import type { Session } from "@/lib/session";
-import { env } from "@myakiba/env/web";
 
 export const Route = createFileRoute("/(app)")({
   component: RouteComponent,
@@ -89,7 +89,7 @@ function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
   const { data: versionData } = useRead(version.current);
 
   useEffect(() => {
-    if (versionData && !hasNotified.current && versionData.buildId !== env.VITE_BUILD_ID) {
+    if (versionData && !hasNotified.current && versionData.buildId !== buildId()) {
       hasNotified.current = true;
       toast.add({
         type: "info",

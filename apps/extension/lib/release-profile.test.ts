@@ -11,8 +11,8 @@ describe("assertReleaseOrigins", () => {
     ).not.toThrow();
   });
 
-  test("a production build with another origin fails", () => {
-    expect(() => assertReleaseOrigins({ mode: "production", command: "build" }, LOOPBACK)).toThrow(
+  test.each(["production", "staging"])("a %s build with another origin fails", (mode) => {
+    expect(() => assertReleaseOrigins({ mode, command: "build" }, LOOPBACK)).toThrow(
       "WXT_WEB_ORIGIN",
     );
   });
