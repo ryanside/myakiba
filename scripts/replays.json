@@ -8006,6 +8006,20 @@
       "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
       "test": "apps/server/src/routers/orders/move.test.ts",
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "dragging an Order > keeps the label on a mouse that moves on before the label first renders"
+      ]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/sortable-drop-indicator.test.tsx",
+      "fixed": ["the label stays centred on a pointer that moves on before the label first renders"]
     }
   ],
   "lint": [
