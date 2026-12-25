@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
+import { stubResizeObserver } from "../../../../test/resize-observer";
 import { Stage } from "./stage";
 import type { Script } from "./act";
 import type { Point } from "./measure";
@@ -50,6 +51,8 @@ class Seen extends realIntersectionObserver {
   }
 }
 
+let resizeObserver: ReturnType<typeof stubResizeObserver>;
+
 beforeEach(() => {
   boxes.clear();
   boxes.set("marked", { left: 100, top: 100, size: 40 });
@@ -57,10 +60,12 @@ beforeEach(() => {
   boxes.set("beside", { left: 300, top: 100, size: 40 });
   onScreen = true;
   globalThis.IntersectionObserver = Seen;
+  resizeObserver = stubResizeObserver();
 });
 afterEach(() => {
   cleanup();
   globalThis.IntersectionObserver = realIntersectionObserver;
+  resizeObserver.restore();
 });
 afterAll(() => {
   mock.restore();
@@ -132,5 +137,15 @@ describe("a stage off screen", () => {
     boxes.set("ss-fit", { left: 0, top: innerHeight * 1.2, size: 300 });
     window.dispatchEvent(new Event("scroll"));
     expect(stage.matches("[data-offscreen]:not([data-far])")).toBe(true);
+  });
+
+  test("gives up its layers when a hidden demo is shown far away, with no scroll", async () => {
+    onScreen = false;
+    const { stage } = await renderStage();
+    expect(stage.matches("[data-far]")).toBe(false);
+
+    boxes.set("ss-fit", { left: 0, top: innerHeight * 2, size: 300 });
+    await act(async () => resizeObserver.resize());
+    expect(stage.matches("[data-offscreen][data-far]")).toBe(true);
   });
 });

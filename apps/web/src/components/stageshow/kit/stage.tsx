@@ -117,6 +117,12 @@ export interface StageProps<S> {
 const NONE = {};
 const CENTER = { x: 0.5, y: 0.5 };
 
+// More than half a window away, a stage gives up its layers (stage.css).
+const markFar = (fit: Element, stage: Element) => {
+  const { top, bottom } = fit.getBoundingClientRect();
+  stage.toggleAttribute("data-far", bottom < -innerHeight / 2 || top > 1.5 * innerHeight);
+};
+
 // Where a target is, in stage pixels, for the layout showing. A name aims at
 // its element's center, an anchor at a fraction of its box, a point is itself.
 function aimAt(
@@ -234,6 +240,8 @@ export function Stage<S extends object>({
     const fit = fitRef.current;
     if (!fit) return;
     const measure = () => {
+      // A demo shown after it was hidden gets its place here, without a scroll
+      if (rootRef.current) markFar(fit, rootRef.current);
       const w = fit.clientWidth;
       const narrow = compactBelow !== undefined && w < compactBelow;
       const next: Layout = narrow ? "compact" : "wide";
@@ -613,13 +621,6 @@ export function Stage<S extends object>({
       if (!done) reset(glide);
     };
 
-    // More than half a window away, the stage gives up its layers (stage.css).
-    // A scroll event runs before the scrolled frame paints, so even a jump
-    // lands on a stage that has them back.
-    const markFar = () => {
-      const { top, bottom } = root.getBoundingClientRect();
-      stage.toggleAttribute("data-far", bottom < -innerHeight / 2 || top > 1.5 * innerHeight);
-    };
     const markOffscreen = () => {
       if (!onScreen || document.hidden) stage.dataset.offscreen = "";
       else delete stage.dataset.offscreen;
@@ -634,8 +635,10 @@ export function Stage<S extends object>({
       else stop();
     });
     io.observe(root);
-    markFar();
-    window.addEventListener("scroll", markFar, { passive: true });
+    // Runs before the scrolled frame paints, so even a jump lands on a stage
+    // that has its layers back.
+    const onScroll = () => markFar(root, stage);
+    window.addEventListener("scroll", onScroll, { passive: true });
     const onVisibility = () => {
       markOffscreen();
       if (document.hidden) stop();
@@ -656,7 +659,7 @@ export function Stage<S extends object>({
     }
     return () => {
       io.disconnect();
-      window.removeEventListener("scroll", markFar);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       root.removeEventListener("pointerenter", enter);
       root.removeEventListener("pointerleave", leave);
