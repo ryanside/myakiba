@@ -54,7 +54,8 @@ jobs:
 
   test-web:
     name: Test web ${{ matrix.shard }}
-    runs-on: ubuntu-latest
+    # The web and server tests finish sooner on GitHub's arm64 runners.
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
@@ -76,7 +77,6 @@ jobs:
 
   test-server:
     name: Test server
-    # Finishes in about two thirds of the time on GitHub's arm64 runners.
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check out repository
