@@ -391,7 +391,8 @@ const REISSUE_LOCK = 7;
 async function waitsForALock(sql: SQL, marker: string): Promise<boolean> {
   const [{ waiting }] = await sql<[{ waiting: number }]>`
     SELECT count(*)::int AS waiting FROM pg_stat_activity
-    WHERE wait_event_type = 'Lock' AND query LIKE ${`%${marker}%`} AND pid <> pg_backend_pid()
+    WHERE wait_event_type = 'Lock' AND datname = current_database()
+      AND query LIKE ${`%${marker}%`} AND pid <> pg_backend_pid()
   `;
   return waiting > 0;
 }
