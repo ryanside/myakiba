@@ -156,19 +156,10 @@ function memoryStore() {
     objects.set(command.input.Key ?? "", command.input);
     return { $metadata: { httpStatusCode: 200 } };
   };
-  const holdPut = () => {
-    const arrived = Promise.withResolvers<null>();
-    const release = Promise.withResolvers<null>();
-    gate = () => {
-      arrived.resolve(null);
-      return release.promise;
-    };
-    return { arrived: arrived.promise, release: () => release.resolve(null) };
-  };
   const failPut = () => {
     gate = () => Promise.reject(new Error("bucket unreachable"));
   };
-  return { send, objects, puts: () => puts, holdPut, failPut };
+  return { send, objects, puts: () => puts, failPut };
 }
 
 let store = memoryStore();
