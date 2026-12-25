@@ -5801,7 +5801,9 @@
         "deleting an Order never leaves an Ordered or Shipped Collection Item outside an Order > an Owned Order Item shipped meanwhile is deleted with its Order",
         "deleting an Order never leaves an Ordered or Shipped Collection Item outside an Order > an Ordered item added to the Order meanwhile is deleted with it",
         "merging Orders moves an Ordered item added to one of them meanwhile"
-      ]
+      ],
+      "testAt": "af119b48d93fec6dd114c030c50c59aedf3e3964",
+      "reason": "The merge route at this fix still requires cascadeOptions, which the test no longer sends, so the test file and harness stay at the commit that added these tests."
     },
     {
       "fix": "a7068815d1d8fbadf82fd79537a48b24e1325ca2",
