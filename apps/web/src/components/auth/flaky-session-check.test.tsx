@@ -163,15 +163,18 @@ test("a session check that its caller cancels ends, and is not asked again", asy
   expect(requests).toHaveLength(1);
 });
 
-test("a session check whose 504 takes 10 seconds to arrive offers to try again then, after one request", async () => {
-  const requests = await openPage({ starts: 10, gives: refusal(504) });
-  await seconds(9);
-  expect(shown()).toBe("");
-  await seconds(1);
-  expect(shown()).toContain("Couldn't check your session");
-  await seconds(60);
-  expect(requests).toHaveLength(1);
-});
+test.each([2, 10])(
+  "a session check whose 504 takes %i seconds to arrive offers to try again then, after one request",
+  async (starts) => {
+    const requests = await openPage({ starts, gives: refusal(504) });
+    await seconds(starts - 1);
+    expect(shown()).toBe("");
+    await seconds(1);
+    expect(shown()).toContain("Couldn't check your session");
+    await seconds(60);
+    expect(requests).toHaveLength(1);
+  },
+);
 
 test("a session check lost just before the browser goes offline says so within a second, and the page opens once it is back online", async () => {
   const requests = await openPage("lost", signedIn());

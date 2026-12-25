@@ -194,12 +194,17 @@ test.each([12, 20, 28])(
   },
 );
 
-test.each(["a List", "a month's costs"] as const)(
-  "%s whose 504 takes 10 seconds to arrive shows its error then, after one request",
-  async (page) => {
-    const requests = nextRequests({ starts: 10, gives: refusal(504) });
+test.each([
+  ["a List", 2],
+  ["a month's costs", 2],
+  ["a List", 10],
+  ["a month's costs", 10],
+] as const)(
+  "%s whose 504 takes %i seconds to arrive shows its error then, after one request",
+  async (page, starts) => {
+    const requests = nextRequests({ starts, gives: refusal(504) });
     await OPEN["a link"](PAGES[page]);
-    await seconds(9.5);
+    await seconds(starts - 0.5);
     expect(shown()).toBe("Loading");
     await seconds(0.5);
     expect(shown()).toStartWith("Failed to get");
@@ -208,9 +213,9 @@ test.each(["a List", "a month's costs"] as const)(
   },
 );
 
-test("a 502 that takes 2 seconds to arrive is asked again", async () => {
-  await openPage({ starts: 2, gives: refusal(502) }, costs(4200));
-  await seconds(3);
+test("a 502 that takes most of a second to arrive is asked again", async () => {
+  await openPage({ starts: 0.9, gives: refusal(502) }, costs(4200));
+  await seconds(1.9);
   expect(shown()).toBe('{"total":4200}');
 });
 
@@ -266,9 +271,9 @@ test("a read waiting to be asked again when the browser goes offline is asked ag
 });
 
 test("a read that fails once the browser is offline shows its error at once, and loads when it is back online", async () => {
-  const requests = await openPage({ starts: 2, gives: refusal(502) }, costs(4200));
+  const requests = await openPage({ starts: 0.5, gives: refusal(502) }, costs(4200));
   onlineManager.setOnline(false);
-  await seconds(2);
+  await seconds(0.5);
   expect(shown()).toBe("Failed to get the month's costs");
   onlineManager.setOnline(true);
   await seconds(0);
