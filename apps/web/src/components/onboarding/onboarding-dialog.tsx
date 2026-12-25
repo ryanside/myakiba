@@ -139,13 +139,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
     setExtensionStepOpen(atExtensionStep);
   }, [atExtensionStep, setExtensionStepOpen]);
 
-  const goToStep = useCallback((next: number) => {
-    setCurrentStep(Math.min(Math.max(next, FIRST_STEP), LAST_STEP));
-  }, []);
-
-  const advance = useCallback(() => {
-    goToStep(currentStep + 1);
-  }, [currentStep, goToStep]);
+  const advance = () => setCurrentStep(currentStep + 1);
 
   const form = useForm({
     defaultValues: startingValues,
@@ -193,12 +187,9 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
 
   const openOnboarding = useCallback(() => handleOpenChange(true), [handleOpenChange]);
 
-  const handleBack = useCallback(() => {
-    if (isFirst) return;
-    goToStep(currentStep - 1);
-  }, [isFirst, currentStep, goToStep]);
+  const handleBack = () => setCurrentStep(currentStep - 1);
 
-  const handleContinue = useCallback(async () => {
+  const handleContinue = async () => {
     if (currentMeta.id === "preferences") {
       await runSubmit(() => form.handleSubmit());
       return;
@@ -209,7 +200,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
     await close();
     await navigate({ to: "/add" });
-  }, [currentMeta.id, isLast, form, advance, close, navigate]);
+  };
 
   return (
     <OpenOnboardingContext value={openOnboarding}>
