@@ -44,7 +44,6 @@ const itemRead = prepared("item", (tx) =>
     .select({
       id: item.id,
       externalId: item.externalId,
-      source: item.source,
       title: item.title,
       mfcTitle: item.mfcTitle,
       numbering: item.numbering,
@@ -55,7 +54,6 @@ const itemRead = prepared("item", (tx) =>
       width: item.width,
       depth: item.depth,
       image: itemImageSql().as("image"),
-      createdAt: item.createdAt,
       updatedAt: item.updatedAt,
       isWishlisted: sql<boolean>`${wishlistItem.id} IS NOT NULL`,
       releases: sql<ItemRelease[]>`
@@ -227,8 +225,6 @@ export const Items = {
           tags: collection.tags,
           condition: collection.condition,
           notes: collection.notes,
-          createdAt: collection.createdAt,
-          updatedAt: collection.updatedAt,
         })
         .from(collection)
         .innerJoin(item, eq(collection.itemId, item.id))
