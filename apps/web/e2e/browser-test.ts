@@ -7,35 +7,78 @@ import type { Browser, BrowserType } from "playwright";
  */
 const LANES = 4;
 
-let free = LANES;
-const waiting: ((kept?: Browser) => void)[] = [];
+type Closable = Pick<Browser, "close" | "isConnected">;
+type Launcher<Kind extends Closable> = { readonly launch: () => Promise<Kind> };
+type Kept<Kind extends Closable> = { readonly type: Launcher<Kind>; readonly browser: Kind };
 
-/** Resolves with the browser of the test that had the lane before, when that test passed. */
-async function takeLane(): Promise<Browser | undefined> {
-  if (free > 0) {
-    free -= 1;
-    return undefined;
-  }
-  return await new Promise((resolve) => {
-    waiting.push(resolve);
-  });
-}
-
-async function leaveLane(kept?: Browser): Promise<void> {
-  const start = waiting.shift();
-  if (start) {
-    start(kept);
-    return;
-  }
-  free += 1;
-  await kept?.close();
-}
-
-async function browserOf(type: BrowserType, kept: Browser | undefined): Promise<Browser> {
-  if (kept?.browserType() === type && kept.isConnected()) return kept;
-  await kept?.close();
+async function browserOf<Kind extends Closable>(
+  type: Launcher<Kind>,
+  kept: Kept<Kind> | undefined,
+): Promise<Kind> {
+  if (kept?.type === type && kept.browser.isConnected()) return kept.browser;
+  await kept?.browser.close();
   return await type.launch();
 }
+
+/**
+ * Runs each body with a browser that no other running body shares, at most `count` at once. A body
+ * that passes hands its browser to the next one, and one that fails does not, so a crash or a
+ * failure reaches no other test. `limitMs` counts from the moment a body has its browser, not from
+ * its wait for a lane. A body past it fails, and its browser closes, which ends whatever the body
+ * still waits for.
+ */
+export function browserLanes<Kind extends Closable>(count: number) {
+  let free = count;
+  const waiting: ((kept?: Kept<Kind>) => void)[] = [];
+
+  /** Resolves with the browser of the body that had the lane before, when that body passed. */
+  const takeLane = async (): Promise<Kept<Kind> | undefined> => {
+    if (free > 0) {
+      free -= 1;
+      return undefined;
+    }
+    return await new Promise((resolve) => {
+      waiting.push(resolve);
+    });
+  };
+
+  const leaveLane = async (kept?: Kept<Kind>): Promise<void> => {
+    const start = waiting.shift();
+    if (start) {
+      start(kept);
+      return;
+    }
+    free += 1;
+    await kept?.browser.close();
+  };
+
+  return async (
+    type: Launcher<Kind>,
+    limitMs: number,
+    body: (browser: Kind) => Promise<void>,
+  ): Promise<void> => {
+    const kept = await takeLane();
+    let passed: Kept<Kind> | undefined;
+    try {
+      const browser = await browserOf(type, kept);
+      const late = Promise.withResolvers<never>();
+      const limit = setTimeout(() => {
+        late.reject(new Error(`The test took longer than ${limitMs} ms`));
+      }, limitMs);
+      try {
+        await Promise.race([body(browser), late.promise]);
+        passed = { type, browser };
+      } finally {
+        clearTimeout(limit);
+        if (!passed) await browser.close();
+      }
+    } finally {
+      await leaveLane(passed);
+    }
+  };
+}
+
+const runInLane = browserLanes<Browser>(LANES);
 
 type Body<Args extends readonly unknown[]> = (browser: Browser, ...args: Args) => Promise<void>;
 
@@ -47,33 +90,10 @@ type EachRow = {
 };
 
 /**
- * A `test` whose tests run at once, each holding a browser process that no other running test
- * shares. A lane hands its browser to the next test only after a pass, so a crash or a failure
- * reaches no other test. `alone` runs each test with no other test of its file beside it.
- * `limitMs` counts from the moment a test has its browser, not from its wait for a lane. A test
- * past it fails, and its browser closes, which ends whatever the test still waits for.
+ * A `test` whose tests run at once in the lanes above, each with a browser and `limitMs` of its own.
+ * `alone` runs each test with no other test of its file beside it.
  */
 export function testIn(type: BrowserType, limitMs: number, { alone = false } = {}) {
-  const run = async (body: (browser: Browser) => Promise<void>): Promise<void> => {
-    const kept = await takeLane();
-    let passed: Browser | undefined;
-    try {
-      const browser = await browserOf(type, kept);
-      const late = Promise.withResolvers<never>();
-      const limit = setTimeout(() => {
-        late.reject(new Error(`The test took longer than ${limitMs} ms`));
-      }, limitMs);
-      try {
-        await Promise.race([body(browser), late.promise]);
-        passed = browser;
-      } finally {
-        clearTimeout(limit);
-        if (!passed) await browser.close();
-      }
-    } finally {
-      await leaveLane(passed);
-    }
-  };
   const start = alone ? test.serial : test.concurrent;
   // Bun counts the wait for a lane too, so its own limit is far above the test's.
   const options = { timeout: 10 * limitMs };
@@ -82,13 +102,14 @@ export function testIn(type: BrowserType, limitMs: number, { alone = false } = {
     (name: string, body: Body<never>): void => {
       start.each(rows)(
         name,
-        (...args: unknown[]) => run((browser) => body(browser, ...(args as never))),
+        (...args: unknown[]) =>
+          runInLane(type, limitMs, (browser) => body(browser, ...(args as never))),
         options,
       );
     };
   return Object.assign(
     (name: string, body: Body<[]>) => {
-      start(name, () => run(body), options);
+      start(name, () => runInLane(type, limitMs, body), options);
     },
     { each },
   );
