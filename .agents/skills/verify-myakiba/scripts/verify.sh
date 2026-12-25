@@ -63,6 +63,12 @@ stable_port() {
     process.stdout.write(String(s.port)); s.stop(true);' "$1" "$ports_in_use"
 }
 
+claim_port() {
+  port=${VERIFY_PORT:-$(stable_port "$1")}
+  echo "port=$port" >"$dir/state.env"
+  [ -n "${VERIFY_PORT:-}" ] || [ "$(cat "$home"/*/state.env | grep -cx "port=$port")" = 1 ] || port=$(free_port)
+}
+
 up() {
   [ -f "$repo/apps/server/Dockerfile" ] || die "run up from inside a myakiba checkout."
   cd "$repo"
@@ -72,13 +78,14 @@ up() {
   dir=$home/$run
   mkdir -p "$dir/evidence"
   build=$(build_id)
-  port=${VERIFY_PORT:-$(stable_port "$build")}
   s3_port=$(free_port)
+  claim_port "$build"
   prefix=verify-$run
   url=http://localhost:$port
   [ "$port" = 80 ] && url=http://localhost
   printf '%s=%q\n' run "$run" prefix "$prefix" label "verify-myakiba.run=$run" port "$port" url "$url" \
-    s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env"
+    s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env.new"
+  mv "$dir/state.env.new" "$dir/state.env"
   # shellcheck disable=SC1091
   . "$dir/state.env"
   echo "run $run: building images for build $build (logs in $dir/build-*.log)"
