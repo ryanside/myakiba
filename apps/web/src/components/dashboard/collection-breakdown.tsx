@@ -23,9 +23,6 @@ export function CollectionBreakdown({
   isError = false,
 }: CollectionBreakdownProps): React.ReactNode {
   const { totalItems, entries } = useMemo(() => {
-    if (!data || data.length === 0) {
-      return { totalItems: 0, entries: [] };
-    }
     const total = data.reduce((acc, curr) => acc + curr.count, 0);
     return {
       totalItems: total,

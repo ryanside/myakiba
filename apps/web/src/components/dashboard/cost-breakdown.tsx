@@ -7,7 +7,7 @@ import type { Currency } from "@myakiba/contracts/shared/types";
 import { BreakdownChart } from "@/components/breakdown-chart";
 
 interface CostBreakdownProps {
-  readonly data: CostBreakdownData | undefined;
+  readonly data: CostBreakdownData;
   readonly currency: Currency;
   readonly locale: string;
   readonly isLoading?: boolean;
@@ -53,8 +53,6 @@ export function CostBreakdown({
   isError = false,
 }: CostBreakdownProps): React.ReactNode {
   const { total, entries } = useMemo(() => {
-    if (!data) return { total: 0, entries: [] };
-
     const allEntries = COST_CATEGORIES.map((cat, index) => ({
       ...cat,
       amount: data[cat.key],

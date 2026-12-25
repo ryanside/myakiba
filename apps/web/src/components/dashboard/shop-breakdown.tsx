@@ -16,7 +16,7 @@ const CHART_PALETTE = [
 ] as const;
 
 interface ShopBreakdownProps {
-  readonly data: readonly ShopBreakdownEntry[] | undefined;
+  readonly data: readonly ShopBreakdownEntry[];
   readonly currency: Currency;
   readonly locale: string;
   readonly isLoading?: boolean;
@@ -31,9 +31,6 @@ export function ShopBreakdown({
   isError = false,
 }: ShopBreakdownProps): React.ReactNode {
   const { totalOrders, entries } = useMemo(() => {
-    if (!data || data.length === 0) {
-      return { totalOrders: 0, entries: [] };
-    }
     const totalOrderCount = data.reduce((acc, s) => acc + s.orderCount, 0);
     return {
       totalOrders: totalOrderCount,
