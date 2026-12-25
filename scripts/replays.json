@@ -7009,7 +7009,9 @@
         "a won fee left alone keeps its stored fraction when another fee is saved",
         "Edit Item shows a stored yen fraction and saves it when no edit changes it",
         "a yen price filter shows a stored fraction and applies it unchanged beside a typed whole amount"
-      ]
+      ],
+      "testAt": "3c1e73098fb9d980873160b9b613e80a4ef4bcfa",
+      "reason": "Keep the test file from before the fees cell stopped taking an input type, which the older cell reads to choose its mask."
     },
     {
       "fix": "14a723208745061d5810d47680a0b61775f97d08",
