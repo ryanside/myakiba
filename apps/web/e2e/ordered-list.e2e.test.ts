@@ -227,6 +227,42 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
     [step, steps] as const,
   );
 
+/**
+ * Scrolls until the rows of half the tiles in the window have not come. Those rows come soon
+ * after the other tiles' pictures.
+ */
+const scrollToLateRows = (page: Page) =>
+  page.evaluate(async () => {
+    const { fetch } = window;
+    const rowsCome = Promise.withResolvers<null>();
+    window.fetch = Object.assign(
+      async (...request: Parameters<typeof fetch>) => {
+        await rowsCome.promise;
+        return await fetch(...request);
+      },
+      { preconnect: () => {} },
+    );
+    const isHalfLate = () => {
+      const shown = [...document.querySelectorAll("[data-tile]")].filter((tile) => {
+        const { top, bottom } = tile.getBoundingClientRect();
+        return bottom > 0 && top < window.innerHeight;
+      });
+      const late = shown.filter((tile) => tile.querySelector('[data-slot="skeleton"]'));
+      return late.length >= shown.length / 2;
+    };
+    while (!isHalfLate()) {
+      window.scrollBy(0, 200);
+      await new Promise(requestAnimationFrame);
+    }
+    window.fetch = fetch;
+    const comeAfterPictures = () => {
+      const isLoaded = [...document.querySelectorAll("img")].every(({ complete }) => complete);
+      if (isLoaded) setTimeout(() => rowsCome.resolve(null), 200);
+      else requestAnimationFrame(comeAfterPictures);
+    };
+    comeAfterPictures();
+  });
+
 type ItemList = {
   readonly url: string;
   readonly first: string;
@@ -503,6 +539,7 @@ describe.each<[string, BrowserType]>([
       const page = await open(browser);
       await scrollTo(page, 12_000);
       await scrollMasonry(page, 80, 20);
+      await scrollToLateRows(page);
       await waitForPictures(page);
       const before = await placesOfTiles(page);
       expect(before.length).toBeGreaterThan(1);
