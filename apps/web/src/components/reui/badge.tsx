@@ -13,35 +13,17 @@ const badgeVariants = cva(
         default: "bg-primary text-primary-foreground",
         outline: "border-border bg-transparent dark:bg-input/32",
         secondary: "bg-secondary text-secondary-foreground",
-        info: "bg-info text-white",
-        success: "bg-success text-white",
-        warning: "bg-warning text-white",
-        destructive: "bg-destructive text-white",
-        focus: "bg-focus text-focus-foreground",
-        invert: "bg-invert text-invert-foreground",
         "primary-light": "bg-primary/10 border-none text-primary dark:bg-primary/20",
         "warning-light": "bg-warning/10 border-none text-warning-foreground dark:bg-warning/20",
         "success-light": "bg-success/10 border-none text-success-foreground dark:bg-success/20",
         "info-light": "bg-info/10 border-none text-info-foreground dark:bg-info/20",
         "destructive-light":
           "bg-destructive/10 border-none text-destructive-foreground dark:bg-destructive/20",
-        "invert-light": "bg-invert/10 border-none text-foreground dark:bg-invert/20",
-        "focus-light": "bg-focus/10 border-none text-focus-foreground dark:bg-focus/20",
-        "primary-outline": "bg-background border-border text-primary dark:bg-input/30",
-        "warning-outline": "bg-background border-border text-warning-foreground dark:bg-input/30",
-        "success-outline": "bg-background border-border text-success-foreground dark:bg-input/30",
-        "info-outline": "bg-background border-border text-info-foreground dark:bg-input/30",
-        "destructive-outline":
-          "bg-background border-border text-destructive-foreground dark:bg-input/30",
-        "invert-outline": "bg-background border-border text-invert-foreground dark:bg-input/30",
-        "focus-outline": "bg-background border-border text-focus-foreground dark:bg-input/30",
       },
       size: {
         xs: "px-1.5 py-0.25 text-xs leading-none h-5 min-w-5 gap-1",
         sm: "px-1.5 py-0.25 text-xs leading-none h-5 min-w-5 gap-1",
         default: "px-1.25 py-0.5 text-xs h-5 min-w-5 gap-1",
-        lg: "px-1.5 py-0.5 text-xs h-5.5 min-w-5.5 gap-1",
-        xl: "px-2 py-0.75 text-sm h-6 min-w-6 gap-1.5",
       },
     },
     defaultVariants: {
@@ -71,19 +53,4 @@ function Badge({ className, variant, size, render, ...props }: BadgeProps) {
 
 type BadgeVariant = NonNullable<BadgeProps["variant"]>;
 
-const LIGHT_VARIANT_MAP = new Map<BadgeVariant, BadgeVariant>([
-  ["default", "primary-light"],
-  ["info", "info-light"],
-  ["success", "success-light"],
-  ["warning", "warning-light"],
-  ["destructive", "destructive-light"],
-  ["invert", "invert-light"],
-  ["focus", "focus-light"],
-]);
-
-function ThemedBadge({ variant, ...props }: BadgeProps) {
-  const resolvedVariant = variant ? (LIGHT_VARIANT_MAP.get(variant) ?? variant) : variant;
-  return <Badge variant={resolvedVariant} {...props} />;
-}
-
-export { Badge, ThemedBadge, badgeVariants, type BadgeProps, type BadgeVariant };
+export { Badge, type BadgeVariant };

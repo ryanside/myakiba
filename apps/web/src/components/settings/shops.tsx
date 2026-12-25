@@ -116,7 +116,7 @@ export function Shops() {
     return (
       <Empty className="border border-dashed">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia>
             <HugeiconsIcon icon={Store01Icon} />
           </EmptyMedia>
           <EmptyTitle>No shops yet</EmptyTitle>

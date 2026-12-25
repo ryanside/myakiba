@@ -83,7 +83,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   useWarmDestinations(navMainUrls);
 
   return (
-    <Sidebar variant="sidebar" collapsible="offcanvas" {...props}>
+    <Sidebar {...props}>
       <SidebarHeader className="px-3 pt-4 pb-2">
         <SidebarMenu>
           <SidebarMenuItem>

@@ -31,17 +31,15 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title,
+  description,
   children,
   className,
-  showCloseButton = false,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
   className?: string;
-  showCloseButton?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -56,7 +54,7 @@ function CommandDialog({
           "bg-background/80 ring-1 ring-foreground/10 backdrop-blur-sm",
           className,
         )}
-        showCloseButton={showCloseButton}
+        showCloseButton={false}
         instant
       >
         {children}
@@ -172,22 +170,9 @@ function CommandItem({
       <HugeiconsIcon
         icon={Tick02Icon}
         strokeWidth={2}
-        className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
+        className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100"
       />
     </CommandPrimitive.Item>
-  );
-}
-
-function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {
-  return (
-    <span
-      data-slot="command-shortcut"
-      className={cn(
-        "ml-auto text-xs font-normal text-muted-foreground group-data-selected/command-item:text-foreground",
-        className,
-      )}
-      {...props}
-    />
   );
 }
 
@@ -251,7 +236,6 @@ export {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandShortcut,
   CommandFooter,
   CommandFooterHint,
   CommandKey,

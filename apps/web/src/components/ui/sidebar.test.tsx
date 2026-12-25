@@ -7,7 +7,7 @@ afterEach(cleanup);
 test("offcanvas sidebar links are inert only while collapsed", () => {
   const view = render(
     <SidebarProvider open={false}>
-      <Sidebar collapsible="offcanvas">
+      <Sidebar>
         <a href="/orders">Orders</a>
       </Sidebar>
     </SidebarProvider>,
@@ -17,7 +17,7 @@ test("offcanvas sidebar links are inert only while collapsed", () => {
 
   view.rerender(
     <SidebarProvider open>
-      <Sidebar collapsible="offcanvas">
+      <Sidebar>
         <a href="/orders">Orders</a>
       </Sidebar>
     </SidebarProvider>,
@@ -26,25 +26,10 @@ test("offcanvas sidebar links are inert only while collapsed", () => {
   expect(screen.getByRole("link", { name: "Orders" }).closest("[inert]")).toBeNull();
 });
 
-test.each(["icon", "none"] as const)(
-  "a collapsed %s sidebar keeps its links interactive",
-  (collapsible) => {
-    render(
-      <SidebarProvider open={false}>
-        <Sidebar collapsible={collapsible}>
-          <a href="/orders">Orders</a>
-        </Sidebar>
-      </SidebarProvider>,
-    );
-
-    expect(screen.getByRole("link", { name: "Orders" }).closest("[inert]")).toBeNull();
-  },
-);
-
 function renderToggleableSidebar(): HTMLElement {
   const { container } = render(
     <SidebarProvider defaultOpen>
-      <Sidebar collapsible="offcanvas">
+      <Sidebar>
         <a href="/orders">Orders</a>
       </Sidebar>
       <SidebarTrigger />

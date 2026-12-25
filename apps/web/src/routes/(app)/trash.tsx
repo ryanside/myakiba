@@ -106,7 +106,7 @@ function RouteComponent(): React.JSX.Element {
       {query.data && rows.length === 0 ? (
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+            <EmptyMedia className={STATE_ICON_CLASS_NAME}>
               <HugeiconsIcon icon={Delete02Icon} className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>Trash is empty</EmptyTitle>

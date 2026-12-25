@@ -20,7 +20,7 @@ export function ItemNotFound({ externalId }: { readonly externalId: number }): R
       <BackLink fallbackTo="/collection" text="Back" font="sans" className="self-start" />
       <Empty className={STATE_PANEL_CLASS_NAME}>
         <EmptyHeader>
-          <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+          <EmptyMedia className={STATE_ICON_CLASS_NAME}>
             <HugeiconsIcon icon={PackageSearchIcon} className="size-5" aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>Item not in the Item Database yet</EmptyTitle>
