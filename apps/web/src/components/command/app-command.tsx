@@ -16,7 +16,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ItemBadges } from "@/components/add/item-badges";
 import { PaymentBadge } from "@/components/orders/payment";
-import { ThemedBadge } from "@/components/reui/badge";
+import { Badge } from "@/components/reui/badge";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
@@ -384,9 +384,9 @@ export function AppCommand(): React.JSX.Element {
                     subtitle={
                       <>
                         {order.shop ? <span className="min-w-0 truncate">{order.shop}</span> : null}
-                        <ThemedBadge variant={getStatusVariant(order.status)} size="sm">
+                        <Badge variant={getStatusVariant(order.status)} size="sm">
                           {order.status}
-                        </ThemedBadge>
+                        </Badge>
                         <PaymentBadge paid={order.paid} size="sm" />
                       </>
                     }

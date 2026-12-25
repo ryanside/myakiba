@@ -12,7 +12,7 @@ import {
   TILE_PICTURE_CLASS_NAME,
   CARD_GRID_GAP_CLASS_NAME,
 } from "@/components/media-tile";
-import { ThemedBadge } from "@/components/reui/badge";
+import { Badge } from "@/components/reui/badge";
 import { getStatusVariant } from "@/lib/orders";
 import { PaymentBadge } from "@/components/orders/payment";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
@@ -184,9 +184,9 @@ function OrderCard({
       <MediaCardBody>
         <span className="flex min-w-0 items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1">
-            <ThemedBadge variant={getStatusVariant(order.status)} size={isCompact ? "xs" : "sm"}>
+            <Badge variant={getStatusVariant(order.status)} size={isCompact ? "xs" : "sm"}>
               {order.status}
-            </ThemedBadge>
+            </Badge>
             <PaymentBadge paid={order.paid} size={isCompact ? "xs" : "sm"} />
           </span>
           <span className="shrink-0 text-xs leading-4 text-muted-foreground tabular-nums">
