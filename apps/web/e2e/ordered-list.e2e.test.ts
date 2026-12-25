@@ -123,34 +123,70 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   expect(largestJump).toBeLessThan(1000);
 }
 
-const waitForPictures = async (page: Page): Promise<void> => {
-  const late = () =>
-    page.evaluate(() => {
-      const pictures = [
-        ...document.querySelectorAll<HTMLImageElement>("[data-slot=tile] img"),
-      ].filter((picture) => {
-        const { top, bottom } = picture.getBoundingClientRect();
-        return bottom > 0 && top < window.innerHeight;
-      });
-      return pictures.length === 0
-        ? ["no picture on screen"]
-        : pictures.filter(({ complete }) => !complete).map(({ src }) => src);
-    });
-  const end = Date.now() + 10_000;
-  for (let waiting = await late(); waiting.length > 0; waiting = await late()) {
-    if (Date.now() > end) throw new Error(`Pictures never came: ${waiting.join(", ")}`);
-    await page.waitForTimeout(50);
-  }
+type ShownTile = {
+  readonly id: string | undefined;
+  readonly left: number;
+  readonly top: number;
+  readonly bottom: number;
 };
 
-const placesOfTiles = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((tile) => {
-      const { left, top, bottom } = tile.getBoundingClientRect();
-      const isShown = bottom > 0 && top < window.innerHeight;
-      return isShown ? [{ id: tile.dataset["tile"], left, top: Math.round(top) }] : [];
-    }),
-  );
+/**
+ * The tiles in the window as the next frame paints them, and what they still wait for. A frame lays
+ * out, then tells the page's observers of new sizes, then paints. A gallery moves its tiles when it
+ * is told, and an observer made now is told after it. Between frames a picture can be complete while
+ * the tiles below it stand where they stood before it came.
+ */
+const tilesAsPainted = (page: Page) =>
+  page.evaluate(async () => {
+    await new Promise<null>((resolve) => {
+      new ResizeObserver((_, observer) => {
+        observer.disconnect();
+        resolve(null);
+      }).observe(document.body);
+    });
+    const shown = [...document.querySelectorAll<HTMLElement>("[data-tile]")].filter((tile) => {
+      const { top, bottom } = tile.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight;
+    });
+    const pictures = shown.flatMap((tile) => [...tile.querySelectorAll("img")]);
+    return {
+      tiles: shown.map((tile): ShownTile => {
+        const { left, top, bottom } = tile.getBoundingClientRect();
+        const id = tile.dataset["tile"];
+        return { id, left, top: Math.round(top), bottom: Math.round(bottom) };
+      }),
+      late: [
+        ...(pictures.length === 0 ? ["any picture"] : []),
+        ...pictures.filter(({ complete }) => !complete).map(({ src }) => src),
+        ...shown
+          .filter((tile) => tile.querySelector('[data-slot="skeleton"]'))
+          .map((tile) => `the row of ${tile.dataset["tile"]}`),
+      ],
+    };
+  });
+
+/** The tiles in the window once their rows and pictures have come and two frames paint them alike. */
+const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
+  const end = Date.now() + 10_000;
+  let before = await tilesAsPainted(page);
+  while (Date.now() < end) {
+    const now = await tilesAsPainted(page);
+    if (now.late.length === 0 && Bun.deepEquals(now.tiles, before.tiles)) return now.tiles;
+    before = now;
+  }
+  throw new Error(`The tiles never settled. Still to come: ${before.late.join(", ") || "nothing"}`);
+};
+
+/** The columns with a wrong gap between two tiles, or with room for one more at the window's end. */
+const columnsWithHoles = (tiles: readonly ShownTile[], windowHeight: number): number[] =>
+  [...Map.groupBy(tiles, ({ left }) => left)].flatMap(([left, column]) => {
+    const edges = column.toSorted((a, b) => a.top - b.top);
+    const hasHole = edges.some(({ bottom }, index) => {
+      const next = edges[index + 1];
+      return next ? Math.abs(next.top - bottom - 8) > 1 : bottom + 8 < windowHeight - 1;
+    });
+    return hasHole ? [left] : [];
+  });
 
 const scrollMasonry = (page: Page, step: number, steps: number) =>
   page.evaluate(
@@ -372,7 +408,7 @@ const firstShown = async (page: Page) => {
 };
 
 async function settle(page: Page, view: string): Promise<void> {
-  if (view === "masonry") await waitForPictures(page);
+  if (view === "masonry") await settledTiles(page);
   await standStill(page);
 }
 
@@ -540,17 +576,15 @@ describe.each<[string, BrowserType]>([
       await scrollTo(page, 12_000);
       await scrollMasonry(page, 80, 20);
       await scrollToLateRows(page);
-      await waitForPictures(page);
-      const before = await placesOfTiles(page);
+      const before = await settledTiles(page);
       expect(before.length).toBeGreaterThan(1);
+      expect(columnsWithHoles(before, 800)).toEqual([]);
       // A real click first scrolls a tile that is partly out of the window into it.
       await page.locator(`[data-tile="${before[0]?.id}"] a`).dispatchEvent("click");
       await page.waitForFunction(() => document.querySelector("[data-tile]") === null);
       await page.goBack();
       await page.locator("[data-tile]").first().waitFor();
-      await waitForPictures(page);
-      await page.waitForTimeout(300);
-      expect(await placesOfTiles(page)).toEqual(before);
+      expect(await settledTiles(page)).toEqual(before);
       await page.close();
     });
 
@@ -971,7 +1005,7 @@ describe.each<[string, BrowserType]>([
     async (browser, view) => {
       const page = await openOrders(browser, view, "?sort=title&order=asc");
       await scrollTo(page, 6000);
-      await waitForPictures(page);
+      await settledTiles(page);
       await standStill(page);
       const editButton = (title: string) =>
         page
