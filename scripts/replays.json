@@ -1,6 +1,22 @@
 {
   "test": [
     {
+      "fix": "73dd3203ba94af3ab3eb931851d39f1b7aa0399a",
+      "bug": "A money field kept its guess about a separator when its decimals were replaced or pasted onto, so 9 typed after 12,50 dollars became 12.75 saved 12,759. It also dropped the separator a pasted 12. ended with, so 5 typed after it saved 125.",
+      "test": "apps/web/src/components/typed-amounts.test.tsx",
+      "fixed": [
+        "a digit typed after 75 is typed over the decimals of 12,50 dollars is ignored",
+        "a digit typed after 75 is pasted over the decimals of 12,50 dollars is ignored",
+        "digits pasted behind 12,50 dollars are ignored",
+        "5 typed after 12. is pasted in a USD field goes on from its separator",
+        "5 typed after 12. is pasted in a EUR field goes on from its separator",
+        "56 typed after $1,234. is pasted in a USD field goes on from its separator",
+        "5 typed after 12. is pasted in a JPY field goes on from its separator",
+        "000 typed after 12. is pasted in a JPY field goes on from its separator",
+        "a digit typed after composing １２。 in a dollar field is a decimal"
+      ]
+    },
+    {
       "fix": "9775be4dc21205290629920c8fab3cc082501f8f",
       "bug": "A money field read its currency's own decimal separator as certain, so 50,000 typed or pasted in dong saved 50, and 1.234 pasted in dollars or 1,234 in euros saved 1.23.",
       "test": "apps/web/src/components/typed-amounts.test.tsx",
