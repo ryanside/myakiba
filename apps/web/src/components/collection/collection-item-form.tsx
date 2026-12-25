@@ -33,7 +33,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
-import * as z from "zod";
 import { Textarea } from "../ui/textarea";
 import { Rating } from "../ui/rating";
 import { FormSection } from "@/components/ui/form-section";
@@ -143,9 +142,6 @@ function CollectionItemFormContent({
 
                 <form.Field
                   name="count"
-                  validators={{
-                    onChange: z.number().min(1, "Count must be at least 1").optional(),
-                  }}
                   children={(field) => (
                     <div className="grid gap-1.5">
                       <Label htmlFor={field.name}>Count</Label>
@@ -160,11 +156,6 @@ function CollectionItemFormContent({
                         onChange={(e) => field.handleChange(readCount(e.target.value))}
                         placeholder="1"
                       />
-                      {!field.state.meta.isValid && (
-                        <p role="alert" className="text-xs text-destructive">
-                          {field.state.meta.errors.join(", ")}
-                        </p>
-                      )}
                     </div>
                   )}
                 />
@@ -172,9 +163,6 @@ function CollectionItemFormContent({
 
               <form.Field
                 name="status"
-                validators={{
-                  onChange: z.enum(COLLECTION_STATUSES, "Status is required"),
-                }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Status</Label>
@@ -231,18 +219,12 @@ function CollectionItemFormContent({
                         })}
                       </SelectContent>
                     </Select>
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
                   </div>
                 )}
               />
 
               <form.Field
                 name="condition"
-                validators={{ onChange: z.enum(CONDITIONS, "Condition is required") }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Condition</Label>
@@ -263,11 +245,6 @@ function CollectionItemFormContent({
                         ))}
                       </SelectContent>
                     </Select>
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
                   </div>
                 )}
               />
@@ -340,6 +317,11 @@ function CollectionItemFormContent({
                                 priceCurrency: itemData.releaseCurrency,
                                 barcode: itemData.releaseBarcode,
                               };
+                              const price = formatReleasePrice(
+                                displayData.price,
+                                displayData.priceCurrency,
+                                currency,
+                              );
 
                               return (
                                 <div className="flex items-center gap-3 text-sm">
@@ -351,17 +333,7 @@ function CollectionItemFormContent({
                                       {displayData.type}
                                     </span>
                                   )}
-                                  {displayData.price != null &&
-                                    displayData.price > 0 &&
-                                    displayData.priceCurrency?.trim() && (
-                                      <span className="text-muted-foreground">
-                                        {formatReleasePrice(
-                                          displayData.price,
-                                          displayData.priceCurrency,
-                                          currency,
-                                        )}
-                                      </span>
-                                    )}
+                                  {price && <span className="text-muted-foreground">{price}</span>}
                                 </div>
                               );
                             })()}
@@ -497,9 +469,6 @@ function CollectionItemFormContent({
 
               <form.Field
                 name="shippingMethod"
-                validators={{
-                  onChange: z.enum(SHIPPING_METHODS, "Shipping method is required"),
-                }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Shipping Method</Label>
@@ -520,11 +489,6 @@ function CollectionItemFormContent({
                         ))}
                       </SelectContent>
                     </Select>
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
                   </div>
                 )}
               />
