@@ -3,11 +3,8 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "build": "tsdown",
     "check-types": "tsc -b",
-    "compile": "bun build --compile --minify --sourcemap ./src/index.ts --outfile server",
     "dev": "bun run --hot src/index.ts",
-    "start": "bun run dist/index.js",
     "test": "bun test --parallel=4 --env-file=test.env"
   },
   "dependencies": {
@@ -36,7 +33,6 @@
     "@myakiba/config": "workspace:*",
     "@types/bun": "catalog:",
     "drizzle-kit": "^0.31.9",
-    "tsdown": "^0.22.14",
     "typescript": "catalog:"
   }
 }
