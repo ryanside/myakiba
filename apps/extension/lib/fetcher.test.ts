@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { Mock } from "bun:test";
-import { Panic, Result } from "better-result";
+import { Panic, Result, panic } from "better-result";
 import {
   CHALLENGE_PAGE,
   COMMIT_STYLES,
@@ -273,7 +273,7 @@ describe("the throttle's books", () => {
           load: stored.load,
           save: async (next: typeof OPEN_THROTTLE) => {
             if (!armed || ++count !== nth) return stored.save(next);
-            if (how === "throws") throw new TypeError("storage.session.set is not a function");
+            if (how === "throws") panic("the books broke");
             return Result.err(unavailable("set", "QuotaExceededError"));
           },
         },
@@ -1534,19 +1534,6 @@ describe("the MFC tab", () => {
     expect(extension.tabs.log).toEqual([`remove ${gone}`]);
   });
 
-  test("an item whose run's tab reports no window fails, and the queue moves on", async () => {
-    const extension = fakeExtension({ pages: itemPages() });
-    const windowless = extension.tabs.open(`${ORIGINS.web}/sync`);
-    extension.tabs.hideWindow(windowless);
-    const broken = extension.run([1], { tabId: windowless, context: NORMAL });
-    const next = extension.run([2]);
-    await extension.clock.runUntil(() => broken.done() && next.done());
-    await extension.settle();
-
-    expect(broken.results()).toEqual([{ ok: false, error: "unexpected_page" }]);
-    expect(next.results()).toEqual([{ ok: true, html: itemPage(2), picture: null }]);
-  });
-
   test("never borrows or opens an MFC tab outside an incognito requester's window", async () => {
     const extension = fakeExtension({ pages: itemPages() });
     const normal = extension.tabs.open(`${ORIGINS.mfc}/`);
@@ -2333,23 +2320,6 @@ describe("the developer log", () => {
 
     expect(warned()).toEqual([expect.stringContaining("MfcChallengeUnsolved for MFC item 7:")]);
     expect(warned()[0]).toContain("refused to update tab 101");
-  });
-
-  test("reports a run's tab without a window as a defect with its Panic", async () => {
-    const extension = fakeExtension({ pages: itemPages() });
-    const windowless = extension.tabs.open(`${ORIGINS.web}/sync`);
-    extension.tabs.hideWindow(windowless);
-    const run = extension.run([1], { tabId: windowless, context: NORMAL });
-    await extension.clock.runUntil(run.done);
-
-    expect(run.results()).toEqual([{ ok: false, error: "unexpected_page" }]);
-    expect(warn).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledTimes(1);
-    const [, defect] = error.mock.calls[0] ?? [];
-    expect(Panic.is(defect)).toBe(true);
-    expect(String(defect instanceof Error ? defect.stack : defect)).toContain(
-      `answered tab ${windowless} with no windowId`,
-    );
   });
 
   test("names a challenge's pause that cannot be booked, and fails only its item", async () => {

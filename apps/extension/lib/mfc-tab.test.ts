@@ -45,6 +45,7 @@ function leaseIn(open: readonly Tab[], origins: Origins = ORIGINS) {
 
 const openTab = (id: number, url: string): Tab => ({
   id,
+  windowId: 1,
   url,
   status: "complete",
   incognito: false,

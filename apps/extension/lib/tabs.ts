@@ -7,7 +7,7 @@ import { WindowFocusRefused } from "./errors/window-focus-refused";
 
 export type Tab = {
   readonly id?: number;
-  readonly windowId?: number;
+  readonly windowId: number;
   readonly status?: string;
   readonly url?: string;
   readonly pendingUrl?: string;
