@@ -246,7 +246,6 @@ export const Items = {
             eq(collection.userId, scope.viewer.userId),
           ),
         )
-        .groupBy(collection.id)
         .orderBy(desc(collection.createdAt), desc(collection.id));
 
       const result = { collection: collectionItems };
