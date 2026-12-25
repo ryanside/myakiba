@@ -8019,6 +8019,16 @@
         "a session check no ask of which is answered offers to try again after about 30 seconds",
         "a session check lost while the browser is offline is sent again once it is back online"
       ]
+    },
+    {
+      "fix": "a6109293de8119add22528a3b602d0b4ab2cf49d",
+      "bug": "A read cancelled after its answer was late left a mark on its URL, so the next read of that URL waited 20 seconds and was not asked again.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": [
+        "a read cancelled after its answer was late takes nothing from the next read of the same data",
+        "the second ask of a late read shows nothing once another account has signed in",
+        "a late read whose second ask gets a proxy's 522 shows its error then, and is not asked again"
+      ]
     }
   ],
   "lint": [
