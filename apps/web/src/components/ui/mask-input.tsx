@@ -12,9 +12,6 @@ const DEFAULT_LOCALE = "en-US";
 /** The most Intl.NumberFormat takes for minimumIntegerDigits. */
 const MAX_INTEGER_DIGITS = 21;
 
-/** Chromium's Intl writes these without decimals, Firefox's and Safari's with two. */
-const SOMETIMES_WHOLE_CURRENCIES = new Set(["COP", "HUF", "IDR"]);
-
 const NUMERIC_MASK_PATTERNS =
   /^(phone|zipCode|zipCodeExtended|ssn|ein|time|date|creditCard|creditCardExpiry)$/;
 const CURRENCY_PERCENTAGE_SYMBOLS = /[€$%]/;
@@ -138,9 +135,7 @@ function getCachedCurrencySymbols(opts: TransformOptions): CurrencySymbols {
 
 function getMoneyStyle(opts: Required<TransformOptions>): MoneyStyle {
   const { currency: symbol, decimal } = getCachedCurrencySymbols(opts);
-  const hasDecimals = currencyFractionDigits(opts.currency) > 0;
-  const isDecimalCertain = hasDecimals && !SOMETIMES_WHOLE_CURRENCIES.has(opts.currency);
-  return { symbol, decimal, hasDecimals, isDecimalCertain };
+  return { symbol, decimal, hasDecimals: currencyFractionDigits(opts.currency) > 0 };
 }
 
 function isCurrencyAtEnd(opts: TransformOptions): boolean {

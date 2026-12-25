@@ -2,8 +2,6 @@ export interface MoneyStyle {
   readonly symbol: string;
   readonly decimal: string;
   readonly hasDecimals: boolean;
-  /** Whether a typed `decimal` starts decimals for sure, whatever number of digits follows it. */
-  readonly isDecimalCertain: boolean;
 }
 
 /** `inserted` takes the place of `shown` from `start` to `end`, where `shown` is what the field wrote. */
@@ -109,7 +107,8 @@ export function readMoneyEdit(
     if (!isOwn && !style.hasDecimals) return toReading(before + number, after, style);
     if (after.startsWith(".")) return toReading(`${before + number}.`, after.slice(1), style);
     if ((grouped + after).includes(".")) return toReading(before + number, after, style);
-    const isCertain = isOwn && style.isDecimalCertain;
+    // English text groups with commas, so a typed comma may group even where it starts the decimals.
+    const isCertain = isOwn && separator === "." && style.hasDecimals;
     if (!isCertain && after.length >= 3) return toReading(grouped, after, style);
     return toReading(`${grouped}.`, after, style, !isCertain && hasWholeAmount(grouped));
   }
