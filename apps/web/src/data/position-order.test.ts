@@ -452,6 +452,39 @@ describe("position order moves", () => {
     list.stop();
   });
 
+  test("a move keeps every row on screen after a row was taken off an earlier page", async () => {
+    const list = reorderWorld(["a", "b", "c", "d", "e", "f"], 3);
+    await settle();
+    void list.loadMore();
+    await settle();
+    list.setServer(["a", "c", "d", "e", "f"]);
+    list.queryClient.setQueryData<Pages>(
+      LIST_KEY,
+      (pages) =>
+        pages && {
+          ...pages,
+          pages: pages.pages.map((page) => ({
+            ...page,
+            items: page.items.filter(({ id }) => id !== "b"),
+            totalCount: 5,
+          })),
+        },
+    );
+
+    const saving = list.move(before("f", "a"));
+    await settle();
+    const whileSaving = list.shown();
+    list.finish(0, "saved");
+    await saving;
+    await settle();
+
+    expect({ whileSaving, settled: list.shown() }).toEqual({
+      whileSaving: ["f", "a", "c", "d", "e"],
+      settled: ["f", "a", "c", "d", "e"],
+    });
+    list.stop();
+  });
+
   test("a page load never shows a row twice", async () => {
     const list = reorderWorld(["a", "b", "c", "d"], 3);
     await settle();

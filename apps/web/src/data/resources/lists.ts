@@ -1,6 +1,8 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { LIST_PAGE_SIZE, MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
+import { Result } from "better-result";
+import type { InferOk } from "better-result";
 import {
   addTargetsToLists,
   createList,
@@ -22,8 +24,10 @@ import {
   rootedInfiniteRead,
   rootedRead,
 } from "../client";
+import type { Rollback } from "../client";
 import { listMembersRemoved, movedToTrash } from "../deleted-words";
 import { positionOrderCommand } from "../position-order";
+import { patchUntilRead } from "../row-edit";
 import { offersUndo } from "../undo";
 import { items } from "./item";
 
@@ -218,6 +222,42 @@ export const removeTargetsFromListCommand = defineCommand({
   }) => removeTargetsFromList(targets, listId),
 });
 
+type MembersPage = InferOk<Awaited<ReturnType<typeof getListMembers>>>;
+type MemberPages = InfiniteData<MembersPage, number>;
+
+async function takeMembersOut(
+  queryClient: QueryClient,
+  listId: string,
+  memberIds: readonly string[],
+): Promise<Rollback> {
+  const queryKey = membersKey(listId);
+  await queryClient.cancelQueries({ queryKey, exact: true });
+  const taken = new Set(memberIds);
+  const isTaken = ({ id }: MembersPage["items"][number]) => taken.has(id);
+  const before = queryClient.getQueryData<MemberPages>(queryKey)?.pages ?? [];
+  const takenCount = before.flatMap((page) => page.items).filter(isTaken).length;
+  const undo = patchUntilRead<MemberPages>(queryClient, queryKey, (list) => ({
+    ...list,
+    pages: list.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((member) => !isTaken(member)),
+      totalCount: page.totalCount - takenCount,
+    })),
+  }));
+  return () =>
+    undo((list) => ({
+      ...list,
+      pages: list.pages.map((page, index) => ({
+        ...page,
+        items: (before[index]?.items ?? []).reduce(
+          (shown, member, place) => (isTaken(member) ? shown.toSpliced(place, 0, member) : shown),
+          page.items,
+        ),
+        totalCount: page.totalCount + takenCount,
+      })),
+    }));
+}
+
 export const removeListMembersCommand = defineCommand({
   invalidates: ["lists"],
   refetchKeys: ({ listId }) => [
@@ -232,6 +272,8 @@ export const removeListMembersCommand = defineCommand({
     readonly listId: string;
     readonly memberIds: readonly string[];
   }) => removeListMembers(listId, memberIds),
+  optimistic: async (queryClient, { listId, memberIds }) =>
+    Result.ok(await takeMembersOut(queryClient, listId, memberIds)),
   sentOnce: offersUndo(listMembersRemoved),
   failureToast: () => ({ title: "Failed to remove from List" }),
 });
