@@ -34,8 +34,7 @@ jobs:
       - name: Check deploy config
         run: bun scripts/check-deploy-config.ts
 
-      # A new advisory about a package this PR does not touch is the daily audit's to report, in audit.yml.
-      - name: Audit dependencies
+      - name: Audit changed dependencies
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
