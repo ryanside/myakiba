@@ -39,6 +39,7 @@ import type {
 } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
+import { searchedText } from "@/lib/searched-text";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
@@ -376,6 +377,7 @@ async function getSectionAnalytics(
         and(
           eq(collection.userId, userId),
           eq(collection.status, "Owned"),
+          eq(item.ownerId, userId),
           eq(item.category, "Prepainted"),
           trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
         ),
@@ -421,8 +423,11 @@ async function getSectionAnalytics(
     const entryFilters = and(
       eq(collection.userId, userId),
       eq(collection.status, "Owned"),
+      eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
-      trimmedSearch ? ilike(entry.name, `%${trimmedSearch}%`) : undefined,
+      trimmedSearch
+        ? ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`)
+        : undefined,
     );
 
     const matchedCollections = tx

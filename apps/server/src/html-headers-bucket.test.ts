@@ -1,10 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { initLogger } from "evlog";
 
 const dist = await mkdtemp(path.join(tmpdir(), "html-headers-bucket-"));
+await mkdir(path.join(dist, "assets"));
 await writeFile(path.join(dist, "index.html"), "<!doctype html><html><body></body></html>");
 const saved = {
   STATIC_ASSETS_DIR: process.env.STATIC_ASSETS_DIR,

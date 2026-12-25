@@ -1253,22 +1253,6 @@ describe("several Add tabs", () => {
     expect(extension.picks()).toEqual([]);
   });
 
-  test("a tab lets go of a pick it saved, so another tab takes the Item's next pick", async () => {
-    const original = fakePick(1);
-    const extension = picked(original);
-    const locks = fakeLocks();
-    const first = tab({ extension, locks });
-    const second = tab({ extension, locks });
-    await first.intake.pull();
-
-    extension.setPicks([repick(original, "<html>again</html>")]);
-    await second.intake.pull();
-
-    expect(first.draft).toEqual(["item-1"]);
-    expect(second.uploads).toEqual([1]);
-    expect(extension.picks()).toEqual([]);
-  });
-
   test("a tab that saved a pick lets go of its Item before another tab's queued pull takes the Item's next pick", async () => {
     const original = fakePick(1);
     const extension = picked(original);

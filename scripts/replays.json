@@ -254,6 +254,20 @@
       ]
     },
     {
+      "fix": "4d0c2e118edf301778d07ce5b9542b4f38b57110",
+      "bug": "Deleting an account removed its sign-in rows before the user row, in a separate statement, so a deletion that then failed or was cancelled kept all the data but left the person unable to sign in.",
+      "test": "apps/server/src/boundary/account-deletion.test.ts",
+      "fixed": [
+        "an account deletion that fails partway > leaves the account whole, and the person signs in and deletes it again",
+        "an account deletion that fails partway > keeps the Google sign-in of a person who has no password",
+        "an account deletion that fails partway > by an admin leaves the account whole, and the admin removes it again",
+        "an account deletion that is cancelled > leaves the account whole, and the person signs in and deletes it again",
+        "an account deletion that is cancelled > keeps the Google sign-in of a person who has no password",
+        "an account deletion that is cancelled > by an admin leaves the account whole, and the admin removes it again",
+        "an account deletion that is cancelled before the user row leaves the account whole"
+      ]
+    },
+    {
       "fix": "b08c43f89e5059961bc90c5bec7625a19b6d53b2",
       "bug": "The Collection Filters dialog kept the names of picked Item Entries in component state, so after a reload or from an Analytics link it showed their raw ids.",
       "test": "apps/web/src/components/collection-entry-filter.test.tsx",
@@ -910,6 +924,18 @@
         "every API route requires a session unless it is listed as public > GET /api/item/:externalId",
         "every API route requires a session unless it is listed as public > GET /api/search/releases",
         "every API route requires a session unless it is listed as public > GET /api/search/entries"
+      ],
+      "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
+      "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
+      "head": [
+        {
+          "test": "apps/server/src/boundary/private-api.test.ts",
+          "fixed": [
+            "every route outside public-routes.ts needs a session > GET /api/item/:id",
+            "every route outside public-routes.ts needs a session > GET /api/search/entries"
+          ],
+          "reason": "It sends every route of the composed app a request without a session. The item route's parameter was renamed and the release search is gone."
+        }
       ]
     },
     {
@@ -918,6 +944,17 @@
       "test": "apps/server/src/route-auth.test.ts",
       "fixed": [
         "every API route requires a session unless it is listed as public > GET /api/items/:itemId/resync-status"
+      ],
+      "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
+      "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
+      "head": [
+        {
+          "test": "apps/server/src/boundary/private-api.test.ts",
+          "fixed": [
+            "every route outside public-routes.ts needs a session > a privateApi handler that never reads the user still needs a session"
+          ],
+          "reason": "The route is gone, so the case for any handler that forgets its session check stands in for it."
+        }
       ]
     },
     {
@@ -4818,7 +4855,17 @@
         "the server refuses to start with a CORS_ORIGIN entry with no scheme",
         "the server refuses to start with a CORS_ORIGIN entry with a path",
         "the server refuses to start with an http CORS_ORIGIN entry",
-        "the server refuses to start with an http://localhost CORS_ORIGIN entry on a public production server"
+        "the server refuses to start with an http://localhost CORS_ORIGIN entry on a public production server",
+        "the server refuses to start with an http .localhost CORS_ORIGIN entry on a public production server",
+        "the server refuses to start with an http origin that only ends in the letters localhost"
+      ]
+    },
+    {
+      "fix": "ecd0da745a3cbe3ef5514c5deeac3b67f82340f4",
+      "bug": "A production build that runs on a .localhost name, such as a verify run, refused to start because it did not count that name as loopback.",
+      "test": "packages/env/src/server-config.test.ts",
+      "fixed": [
+        "the server starts with a .localhost name in a production build that itself runs on that name"
       ]
     },
     {
@@ -5949,6 +5996,19 @@
       "bug": "beginTestRun recorded a new test report namespace only after lstat named it, so an lstat that failed right after mkdir left that namespace behind instead of rolling it back.",
       "test": "scripts/test-run.test.ts",
       "fixed": ["a namespace whose lstat fails right after it is made is rolled back"]
+    },
+    {
+      "fix": "76e0fab5d83586a2b344f6b9979710a7deaf8fc8",
+      "bug": "A missing file under /assets/ answered 404 with no Cache-Control, so Cloudflare told browsers to keep the 404 for 4 hours, and one asked for during a deploy stayed missing. A file there was kept for one day only, though its name holds a hash of its contents.",
+      "test": "apps/server/src/html-headers.test.ts",
+      "fixed": [
+        "production answers 404 for the missing /assets/gone-4f2a91bc.js, and no cache may keep it",
+        "production answers 404 for the missing /assets/nested/gone.css, and no cache may keep it",
+        "production answers 404 for the missing /assets/gone, and no cache may keep it",
+        "in test mode > /assets/index.js is cached as public, max-age=31536000, immutable",
+        "in production mode > /assets/index.js is cached as public, max-age=31536000, immutable",
+        "production repeats a hashed file's caching to a browser that asks for it again"
+      ]
     },
     {
       "fix": "faec711a1df445f17b95add2b01ddb940fe151c1",
@@ -8236,6 +8296,50 @@
       "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
       "test": "apps/server/src/routers/orders/move.test.ts",
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "dragging an Order > keeps the label on a mouse that moves on before the label first renders"
+      ]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/sortable-drop-indicator.test.tsx",
+      "fixed": ["the label stays centred on a pointer that moves on before the label first renders"]
+    },
+    {
+      "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
+      "bug": "A row removed from a List stayed on the page until the server answered and every loaded page of the List was read again, about 1.7 seconds on a slow link with 4 pages loaded.",
+      "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
+      "fixed": [
+        "Removing from a List > the row is gone and the count is down before the server answers, and one press removes one row",
+        "Removing from a List > a failed removal puts its rows back at their places, on each page, before the List is read again",
+        "Removing from a List > the last row leaves an empty List at once, and a failure brings it back",
+        "Removing from a List > the only row of the last page leaves at once, and stays gone",
+        "Removing from a List > two removals that both fail, the last one first, put every row back at its place, across a page's edge"
+      ]
+    },
+    {
+      "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
+      "bug": "A move cut a list into pages by each page's offset, so a list with a row taken off an earlier page lost another row from the screen until it was read again.",
+      "test": "apps/web/src/data/position-order.test.ts",
+      "fixed": [
+        "position order moves > a move keeps every row on screen after a row was taken off an earlier page"
+      ]
+    },
+    {
+      "fix": "9d49764aca727fcf1b8139eb95af6d335641e812",
+      "bug": "A row whose removal from a List failed came back at its old index, below its neighbour when a later removal had taken out a row above it, and a read during a removal showed the row again.",
+      "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
+      "fixed": [
+        "Removing from a List > a removal that fails while a later one is still out puts its row back between its neighbours",
+        "Removing from a List > two removals that both fail, the first one first, put every row back at its place, across a page's edge",
+        "Removing from a List > a row moved while a removal is out keeps its new place when the removal fails"
+      ]
     }
   ],
   "lint": [

@@ -10,7 +10,6 @@
   "myakiba(no-window-total)": {},
   "myakiba(require-suppression-reason)": {},
   "typescript(no-floating-promises)": {
-    "apps/server/src/route-auth.test.ts": 1,
     "apps/web/src/components/analytics/leaderboard-table.tsx": 1,
     "apps/web/src/components/auth/sign-up-form.tsx": 1,
     "apps/web/src/components/cells/inline-release-cell.tsx": 1,

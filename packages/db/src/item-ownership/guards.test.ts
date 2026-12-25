@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
-import { snapshot, testDatabases } from "../../test/database";
+import { DATABASE_HOOK_TIMEOUT, snapshot, testDatabases } from "../../test/database";
 import { PUSH_TIMEOUT, pushSchema } from "../../test/push";
 import { ownerGuardsInstalled, ownershipMismatches } from "../../test/ownership";
 import { OWNER_CHECKS, OWNER_MISMATCH, installOwnerGuards } from "./guards";
@@ -12,7 +12,7 @@ let seeded: string;
 
 beforeAll(async () => {
   seeded = await databases.legacyTemplate(seedSharedItems);
-});
+}, DATABASE_HOOK_TIMEOUT);
 
 const RELEASE_OF_U1 = "11111111-1111-4111-8111-111111111111";
 const OTHER_RELEASE_OF_U1 = "11111111-1111-4111-8111-222222222222";

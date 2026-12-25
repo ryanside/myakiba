@@ -16,7 +16,7 @@ import {
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
-import { createId } from "@paralleldrive/cuid2";
+import { createId } from "../create-id";
 import {
   CATEGORIES,
   COLLECTION_STATUSES,
@@ -240,6 +240,10 @@ export const collection = pgTable(
       .on(t.userId, t.shop)
       .where(sql`${t.status} = 'Owned' AND ${t.shop} <> ''`),
     index("collection_order_id_user_id_idx").on(t.orderId, t.userId),
+    index("collection_item_id_idx").on(t.itemId),
+    index("collection_release_id_idx")
+      .on(t.releaseId)
+      .where(sql`${t.releaseId} IS NOT NULL`),
   ],
 );
 

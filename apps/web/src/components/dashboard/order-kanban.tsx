@@ -125,7 +125,7 @@ interface OrderCardProps extends Omit<
   onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
 
-function OrderCard({
+function Card({
   order,
   currency,
   dateFormat,
@@ -155,6 +155,7 @@ function OrderCard({
               <HugeiconsIcon icon={PackageIcon} className="size-4 text-muted-foreground" />
             }
             className="size-12 shrink-0 rounded-inner [&_img]:pointer-events-none [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"
+            loading="lazy"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <RecordLink
@@ -247,6 +248,8 @@ function OrderCard({
     </KanbanItem>
   );
 }
+
+const OrderCard = React.memo(Card);
 
 interface OrderColumnProps {
   readonly columnId: OrderStatus;
@@ -399,6 +402,18 @@ export default function OrderKanban({
   const placeWrite = useResourceMutation(moveKanbanOrderCommand);
   const dateWrite = useResourceMutation(updateKanbanOrderDateCommand);
   const paidWrite = useResourceMutation(updateKanbanOrderPaidCommand);
+  const latest = React.useRef({ dateWrite, paidWrite });
+  React.useLayoutEffect(() => {
+    latest.current = { dateWrite, paidWrite };
+  });
+  const changeDate = React.useCallback<OrderCardProps["onDateChange"]>(
+    (orderId, change) => latest.current.dateWrite.run({ orderId, change }),
+    [],
+  );
+  const changePaid = React.useCallback<OrderCardProps["onPaidChange"]>(
+    (orderId, paid) => latest.current.paidWrite.run({ orderId, paid }),
+    [],
+  );
 
   const handleMove = async ({
     event,
@@ -444,8 +459,8 @@ export default function OrderKanban({
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
-            onDateChange={(orderId, change) => dateWrite.run({ orderId, change })}
-            onPaidChange={(orderId, paid) => paidWrite.run({ orderId, paid })}
+            onDateChange={changeDate}
+            onPaidChange={changePaid}
           />
         ))}
       </KanbanBoard>

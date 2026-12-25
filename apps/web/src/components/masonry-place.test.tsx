@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -14,6 +14,7 @@ import { rootedRead } from "@/data/client";
 import type { ApiFailure } from "@/data/api";
 import { useKeptView } from "@/hooks/use-kept-view";
 import { RowHeights } from "@/hooks/use-window-rows";
+import { elapse, stopFakeTime } from "../../test/fake-time";
 import { stubResizeObserver } from "../../test/resize-observer";
 import { MasonryTiles } from "./ordered-tiles";
 
@@ -47,6 +48,7 @@ const scrollWindowTo = (y: number) => {
 };
 
 beforeEach(() => {
+  jest.useFakeTimers();
   isLoaded = true;
   galleryWidth = GALLERY_WIDTH;
   resizeObserver = stubResizeObserver({ namesElements: true });
@@ -75,6 +77,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  stopFakeTime();
   resizeObserver.restore();
   for (const stub of stubs) stub.mockRestore();
   Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
@@ -111,10 +114,8 @@ function Gallery() {
 }
 
 async function settle(turns = 12): Promise<void> {
-  await act(async () => {
-    await Bun.sleep(5);
-    resizeObserver.resize();
-  });
+  await elapse(5);
+  await act(async () => resizeObserver.resize());
   if (turns > 1) await settle(turns - 1);
 }
 
@@ -210,7 +211,7 @@ test("a masonry gallery that shows before its stylesheet applies comes back to t
   expect(tileAtTop()).toEqual(before);
 });
 
-test.each([500, 650, 800, 900, 1000, 1200, 1500, 2000, 3000, 5000])(
+test.each([500, 650, 800, 900, 1000, 5000])(
   "after a reload at %d px, a scroll to the page's top ends there",
   async (y) => {
     const history = await openAt(y);

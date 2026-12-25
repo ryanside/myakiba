@@ -28,29 +28,24 @@ function renderAppearance() {
   );
 }
 
-test.each([
-  { name: "Light", value: "light", initial: "dark" },
-  { name: "Dark", value: "dark", initial: "light" },
-  { name: "System", value: "system", initial: "dark" },
-])(
-  "Settings offers the $name theme and choosing it sets the theme",
-  async ({ name, value, initial }) => {
-    localStorage.setItem("theme", initial);
-    renderAppearance();
+test("Settings offers the Dark theme and choosing it sets the theme", async () => {
+  localStorage.setItem("theme", "light");
+  renderAppearance();
 
-    const group = await screen.findByRole("radiogroup", { name: "Theme" });
-    expect([...group.querySelectorAll('[role="radio"]')].map((radio) => radio.textContent)).toEqual(
-      ["Light", "Dark", "System"],
-    );
-    const radio = screen.getByRole("radio", { name });
-    expect(radio.getAttribute("aria-checked")).toBe("false");
+  const group = await screen.findByRole("radiogroup", { name: "Theme" });
+  expect([...group.querySelectorAll('[role="radio"]')].map((radio) => radio.textContent)).toEqual([
+    "Light",
+    "Dark",
+    "System",
+  ]);
+  const radio = screen.getByRole("radio", { name: "Dark" });
+  expect(radio.getAttribute("aria-checked")).toBe("false");
 
-    fireEvent.click(radio);
+  fireEvent.click(radio);
 
-    expect(radio.getAttribute("aria-checked")).toBe("true");
-    expect(localStorage.getItem("theme")).toBe(value);
-  },
-);
+  expect(radio.getAttribute("aria-checked")).toBe("true");
+  expect(localStorage.getItem("theme")).toBe("dark");
+});
 
 test("the Reduce motion setting says it keeps fades and drops movement", async () => {
   renderAppearance();

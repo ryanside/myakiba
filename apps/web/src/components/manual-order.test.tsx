@@ -367,7 +367,7 @@ describe.each([
   });
 });
 
-describe("dragging a selected Order with the keyboard", () => {
+describe("dragging an Order", () => {
   const ROW_HEIGHT = 40;
   let layout: ReturnType<typeof spyOn>;
   beforeEach(() => {
@@ -398,6 +398,27 @@ describe("dragging a selected Order with the keyboard", () => {
       await frame();
     }
   };
+
+  test("keeps the label on a mouse that moves on before the label first renders", async () => {
+    await open("/orders");
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Reorder Alpha" }), {
+      clientX: 450,
+      clientY: 20,
+    });
+    act(() => {
+      fireEvent.mouseMove(document, { clientX: 450, clientY: 30 });
+      fireEvent.mouseMove(document, { clientX: 450, clientY: 40 });
+    });
+    await frame();
+    fireEvent.mouseMove(document, { clientX: 450, clientY: 300 });
+    await frame();
+    const label = document.querySelector('[aria-hidden="true"].bg-popover')?.parentElement;
+    if (!label) throw new Error("The drag has no label");
+    const { y, height } = label.getBoundingClientRect();
+    fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+    await frame();
+    expect(y + height / 2).toBe(300);
+  });
 
   test("brings the whole selection, in the order it is listed", async () => {
     const list = await open("/orders");

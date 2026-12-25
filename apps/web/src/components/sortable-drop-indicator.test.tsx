@@ -246,3 +246,23 @@ describe.each(SCREENS)("$name drop indicator", (entry) => {
     20_000,
   );
 });
+
+test("the label stays centred on a pointer that moves on before the label first renders", async () => {
+  await renderScreen(wishlist("grid"));
+  const handle = screen.getByRole("button", { name: `Reorder ${TITLES[1]}` });
+  const pointer = { isPrimary: true, button: 0, pointerId: 1 };
+  fireEvent.pointerDown(handle, { ...pointer, clientX: 290, clientY: 80 });
+  act(() => {
+    fireEvent.pointerMove(document, { ...pointer, clientX: 290, clientY: 90 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 305, clientY: 100 });
+  });
+  await frame();
+  fireEvent.pointerMove(document, { ...pointer, clientX: 500, clientY: 400 });
+  await frame();
+  const label = document.querySelector('[aria-hidden="true"].bg-popover');
+  if (!label) throw new Error("The drag has no label");
+  const { x, y, width, height } = label.getBoundingClientRect();
+  fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+  await frame();
+  expect({ x: x + width / 2, y: y + height / 2 }).toEqual({ x: 500, y: 400 });
+});

@@ -37,6 +37,11 @@ export const MANUAL_ORDER = [
   `ALTER TABLE "order" ADD COLUMN "board_date_place" numeric`,
 ];
 
+export const COLLECTION_KEY_INDEXES = [
+  `CREATE INDEX "collection_item_id_idx" ON "collection" USING btree ("item_id")`,
+  `CREATE INDEX "collection_release_id_idx" ON "collection" USING btree ("release_id") WHERE "collection"."release_id" IS NOT NULL`,
+];
+
 /** Pushes the app schema as push-schema.ts does: no TTY, so any prompt fails. */
 export async function pushSchema(url: string) {
   const child = Bun.spawn(
@@ -74,9 +79,13 @@ export async function pushSchema(url: string) {
 }
 
 export async function dbPush(url: string) {
+  // Bun opens all ten of a pool's connections at once, and test files that run in parallel share
+  // the server's 100, so push gets three.
+  const capped = new URL(url);
+  capped.searchParams.set("max", "3");
   const child = Bun.spawn(["bun", "src/scripts/push-schema.ts"], {
     cwd: path.join(import.meta.dir, ".."),
-    env: { ...process.env, DATABASE_URL: url },
+    env: { ...process.env, DATABASE_URL: capped.toString() },
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",

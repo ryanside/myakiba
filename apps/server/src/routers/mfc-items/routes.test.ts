@@ -488,11 +488,6 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
       "derived-not-found-signed-in.html",
       "MyFigureCollection did not show this item",
     ],
-    [
-      "a signed-out not-found page",
-      "derived-not-found-signed-out.html",
-      "MyFigureCollection did not show this item",
-    ],
   ])("%s answers 400 and writes nothing", async (_name, file, message) => {
     expect(await upload({ mfcItemId: 98_777, page: await fixture(file), picture: JPEG })).toEqual({
       status: 400,

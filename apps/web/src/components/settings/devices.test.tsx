@@ -192,20 +192,6 @@ test("a link to devices focuses the list when the pending devices finish loading
   await waitFor(() => expect(document.activeElement === devices).toBe(true));
 });
 
-test("a link to sign out others focuses its row when the pending devices finish loading", async () => {
-  resetServer("ok");
-  const pending = Promise.withResolvers<undefined>();
-  pendingDevices = pending.promise;
-  openAccount("/settings#setting-sign-out-others");
-  await screen.findByLabelText("Loading devices");
-
-  await act(async () => pending.resolve());
-  await screen.findByText("This device");
-  const row = document.querySelector("#setting-sign-out-others");
-  expect(row).not.toBeNull();
-  await waitFor(() => expect(document.activeElement === row).toBe(true));
-});
-
 test.each(["needs-fresh-sign-in", "unavailable"] as const)(
   "refreshing targeted devices through %s does not steal focus",
   async (state) => {

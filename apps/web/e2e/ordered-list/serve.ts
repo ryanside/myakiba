@@ -16,6 +16,7 @@ export async function serveHarness() {
   const build = Bun.spawnSync(
     [
       "env",
+      "NODE_ENV=production",
       "VITE_SERVER_URL=http://127.0.0.1:9",
       "VITE_TURNSTILE_SITE_KEY=e2e",
       "bun",

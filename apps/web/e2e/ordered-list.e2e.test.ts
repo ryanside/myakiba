@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { serveHarness } from "./ordered-list/serve";
 
 setDefaultTimeout(120_000);
@@ -122,34 +123,71 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   expect(largestJump).toBeLessThan(1000);
 }
 
-const waitForPictures = async (page: Page): Promise<void> => {
-  const late = () =>
-    page.evaluate(() => {
-      const pictures = [
-        ...document.querySelectorAll<HTMLImageElement>("[data-slot=tile] img"),
-      ].filter((picture) => {
-        const { top, bottom } = picture.getBoundingClientRect();
-        return bottom > 0 && top < window.innerHeight;
-      });
-      return pictures.length === 0
-        ? ["no picture on screen"]
-        : pictures.filter(({ complete }) => !complete).map(({ src }) => src);
-    });
-  const end = Date.now() + 10_000;
-  for (let waiting = await late(); waiting.length > 0; waiting = await late()) {
-    if (Date.now() > end) throw new Error(`Pictures never came: ${waiting.join(", ")}`);
-    await page.waitForTimeout(50);
-  }
+type ShownTile = {
+  readonly id: string | undefined;
+  readonly left: number;
+  readonly top: number;
+  readonly bottom: number;
 };
 
-const placesOfTiles = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("[data-tile]")].flatMap((tile) => {
-      const { left, top, bottom } = tile.getBoundingClientRect();
-      const isShown = bottom > 0 && top < window.innerHeight;
-      return isShown ? [{ id: tile.dataset["tile"], left, top: Math.round(top) }] : [];
-    }),
-  );
+/**
+ * The tiles in the window as the next frame paints them, and what they still wait for. A frame lays
+ * out, then tells the page's observers of new sizes, then paints. A gallery moves its tiles when it
+ * is told, and an observer made now is told after it. Between frames a picture can be complete while
+ * the tiles below it stand where they stood before it came.
+ */
+const tilesAsPainted = (page: Page) =>
+  page.evaluate(async () => {
+    await new Promise<null>((resolve) => {
+      new ResizeObserver((_, observer) => {
+        observer.disconnect();
+        resolve(null);
+      }).observe(document.body);
+    });
+    const shown = [...document.querySelectorAll<HTMLElement>("[data-tile]")].filter((tile) => {
+      const { top, bottom } = tile.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight;
+    });
+    const pictures = shown.flatMap((tile) => [...tile.querySelectorAll("img")]);
+    return {
+      tiles: shown.map((tile): ShownTile => {
+        const { left, top, bottom } = tile.getBoundingClientRect();
+        const id = tile.dataset["tile"];
+        return { id, left, top: Math.round(top), bottom: Math.round(bottom) };
+      }),
+      late: [
+        ...(pictures.length === 0 ? ["any picture"] : []),
+        ...pictures.filter(({ complete }) => !complete).map(({ src }) => src),
+        ...shown
+          .filter((tile) => tile.querySelector('[data-slot="skeleton"]'))
+          .map((tile) => `the row of ${tile.dataset["tile"]}`),
+      ],
+    };
+  });
+
+/** The tiles in the window once their rows and pictures have come and two frames paint them alike. */
+const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
+  const end = Date.now() + 10_000;
+  let before = await tilesAsPainted(page);
+  while (Date.now() < end) {
+    const now = await tilesAsPainted(page);
+    if (now.late.length === 0 && Bun.deepEquals(now.tiles, before.tiles)) return now.tiles;
+    before = now;
+  }
+  throw new Error(`The tiles never settled. Still to come: ${before.late.join(", ") || "nothing"}`);
+};
+
+/** The columns with a wrong gap between two tiles, or with room for one more at either end of the window. */
+const columnsWithHoles = (tiles: readonly ShownTile[], windowHeight: number): number[] =>
+  [...Map.groupBy(tiles, ({ left }) => left)].flatMap(([left, column]) => {
+    const edges = column.toSorted((a, b) => a.top - b.top);
+    const hasHole = edges.some(({ top, bottom }, index) => {
+      const next = edges[index + 1];
+      if (index === 0 && top - 8 > 1) return true;
+      return next ? Math.abs(next.top - bottom - 8) > 1 : bottom + 8 < windowHeight - 1;
+    });
+    return hasHole ? [left] : [];
+  });
 
 const scrollMasonry = (page: Page, step: number, steps: number) =>
   page.evaluate(
@@ -225,6 +263,42 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
     },
     [step, steps] as const,
   );
+
+/**
+ * Scrolls until the rows of half the tiles in the window have not come. Those rows come soon
+ * after the other tiles' pictures.
+ */
+const scrollToLateRows = (page: Page) =>
+  page.evaluate(async () => {
+    const { fetch } = window;
+    const rowsCome = Promise.withResolvers<null>();
+    window.fetch = Object.assign(
+      async (...request: Parameters<typeof fetch>) => {
+        await rowsCome.promise;
+        return await fetch(...request);
+      },
+      { preconnect: () => {} },
+    );
+    const isHalfLate = () => {
+      const shown = [...document.querySelectorAll("[data-tile]")].filter((tile) => {
+        const { top, bottom } = tile.getBoundingClientRect();
+        return bottom > 0 && top < window.innerHeight;
+      });
+      const late = shown.filter((tile) => tile.querySelector('[data-slot="skeleton"]'));
+      return late.length >= shown.length / 2;
+    };
+    while (!isHalfLate()) {
+      window.scrollBy(0, 200);
+      await new Promise(requestAnimationFrame);
+    }
+    window.fetch = fetch;
+    const comeAfterPictures = () => {
+      const isLoaded = [...document.querySelectorAll("img")].every(({ complete }) => complete);
+      if (isLoaded) setTimeout(() => rowsCome.resolve(null), 200);
+      else requestAnimationFrame(comeAfterPictures);
+    };
+    comeAfterPictures();
+  });
 
 type ItemList = {
   readonly url: string;
@@ -335,7 +409,7 @@ const firstShown = async (page: Page) => {
 };
 
 async function settle(page: Page, view: string): Promise<void> {
-  if (view === "masonry") await waitForPictures(page);
+  if (view === "masonry") await settledTiles(page);
   await standStill(page);
 }
 
@@ -440,15 +514,14 @@ describe.each<[string, BrowserType]>([
   ["Firefox", firefox],
   ["WebKit", webkit],
 ])("a list loads as you scroll in %s", (_name, type) => {
-  let browser: Browser;
-  beforeAll(async () => {
-    browser = await type.launch();
-  });
-  afterAll(() => browser.close());
+  const test = testIn(type, 120_000);
+  // In WebKit, 2 of 120 of these land a row off when other tests run beside them, and none of 120 did
+  // alone.
+  const inputTest = testIn(type, 120_000, { alone: type === webkit });
 
   test.each(["table", "compact", "grid", "gallery"])(
     "the %s view scrolls from the first Order to the last with no blank window",
-    async (view) => {
+    async (browser, view) => {
       const page = await openOrders(browser, view);
       expect(await blankWindows(page)).toBe(0);
       const last =
@@ -462,7 +535,7 @@ describe.each<[string, BrowserType]>([
 
   test.each(["grid", "gallery", "masonry"])(
     "the %s view keeps its height and its Orders as a mouse wheel turns, with tiles a fraction of a pixel high",
-    async (view) => {
+    async (browser, view) => {
       const page = await openOrders(browser, view, "", 1024);
       await expectSteadyWheel(page);
       await page.close();
@@ -475,7 +548,7 @@ describe.each<[string, BrowserType]>([
     ["Collection", 1280],
     ["Collection", 360],
   ])("the masonry of %s at %i px", (place, width) => {
-    const open = async () => {
+    const open = async (browser: Browser) => {
       const page = await (place === "Orders"
         ? openOrders(browser, "masonry", "", width)
         : openItems(browser, COLLECTION, "masonry", width));
@@ -484,8 +557,8 @@ describe.each<[string, BrowserType]>([
     };
     const steady = { wrongGaps: [], changedColumn: [], mostSlid: 0 };
 
-    test("has one gap everywhere and mounts a few tiles at a time, as pictures come late", async () => {
-      const page = await open();
+    test("has one gap everywhere and mounts a few tiles at a time, as pictures come late", async (browser) => {
+      const page = await open(browser);
       await page.evaluate(() => {
         window.addEventListener("error", ({ message }) => {
           document.body.dataset["error"] = message;
@@ -499,26 +572,25 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("Back finds every tile at the same pixel", async () => {
-      const page = await open();
+    test("Back finds every tile at the same pixel", async (browser) => {
+      const page = await open(browser);
       await scrollTo(page, 12_000);
       await scrollMasonry(page, 80, 20);
-      await waitForPictures(page);
-      const before = await placesOfTiles(page);
+      await scrollToLateRows(page);
+      const before = await settledTiles(page);
       expect(before.length).toBeGreaterThan(1);
+      expect(columnsWithHoles(before, 800)).toEqual([]);
       // A real click first scrolls a tile that is partly out of the window into it.
       await page.locator(`[data-tile="${before[0]?.id}"] a`).dispatchEvent("click");
       await page.waitForFunction(() => document.querySelector("[data-tile]") === null);
       await page.goBack();
       await page.locator("[data-tile]").first().waitFor();
-      await waitForPictures(page);
-      await page.waitForTimeout(300);
-      expect(await placesOfTiles(page)).toEqual(before);
+      expect(await settledTiles(page)).toEqual(before);
       await page.close();
     });
 
-    test("Tab goes through the tiles in the list's order", async () => {
-      const page = await open();
+    test("Tab goes through the tiles in the list's order", async (browser) => {
+      const page = await open(browser);
       await page.locator("[data-tile] a").first().focus();
       const reached: number[] = [];
       for (let press = 0; press < 90; press += 1) {
@@ -535,8 +607,8 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("holds its columns still while it scrolls up from a place no scroll has shown", async () => {
-      const page = await open();
+    test("holds its columns still while it scrolls up from a place no scroll has shown", async (browser) => {
+      const page = await open(browser);
       await scrollTo(page, 60_000);
       await page.waitForTimeout(400);
       expect(await scrollMasonry(page, -80, 100)).toMatchObject(steady);
@@ -544,7 +616,7 @@ describe.each<[string, BrowserType]>([
     });
   });
 
-  test("End shows the last Order and Home the first, past rows no scroll has shown", async () => {
+  test("End shows the last Order and Home the first, past rows no scroll has shown", async (browser) => {
     const page = await openOrders(browser);
     await page.keyboard.press("End");
     await page.getByText("Order 1999").first().waitFor();
@@ -558,7 +630,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("an open edit survives a long scroll, and its save reads one id list and the mounted rows", async () => {
+  test("an open edit survives a long scroll, and its save reads one id list and the mounted rows", async (browser) => {
     const page = await openOrders(browser);
     await scrollTo(page, 40_000);
     const { row } = await rowInView(page);
@@ -589,7 +661,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("an open popover and the fee typed in it survive a long scroll", async () => {
+  test("an open popover and the fee typed in it survive a long scroll", async (browser) => {
     const page = await openOrders(browser);
     await scrollTo(page, 40_000);
     const { row } = await rowInView(page);
@@ -610,7 +682,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("Back finds the same row at the same place, still expanded, without a request", async () => {
+  test("Back finds the same row at the same place, still expanded, without a request", async (browser) => {
     const page = await openOrders(browser);
     await scrollTo(page, 40_000);
     const { id, row } = await rowInView(page);
@@ -640,14 +712,14 @@ describe.each<[string, BrowserType]>([
 
   test.each(VIEWS_AND_WIDTHS)(
     "a reload of the %s view at %d px shows the same row at any depth",
-    async (view, width) => {
+    async (browser, view, width) => {
       await expectSameAfterReload(() => openOrders(browser, view, "", width), "2,000 orders", view);
     },
   );
 
   test.each(["table", "grid", "gallery", "masonry"])(
     "a reload of the %s view whose stylesheet comes after the list shows the same row",
-    async (view) => {
+    async (browser, view) => {
       const landings = await Promise.all(
         [400, 900].map(async (y) => {
           const page = await openOrders(browser, view);
@@ -675,7 +747,7 @@ describe.each<[string, BrowserType]>([
 
   test.each(["table", "grid", "gallery", "masonry"])(
     "a reload of the %s view whose list got shorter ends at its last Order",
-    async (view) => {
+    async (browser, view) => {
       const ends = await Promise.all(
         [1, 30].map(async (count) => {
           const page = await openOrders(browser, view, "", 360);
@@ -708,7 +780,7 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  test("a window that gets narrower while a reload loads the list keeps its place in pixels", async () => {
+  test("a window that gets narrower while a reload loads the list keeps its place in pixels", async (browser) => {
     const page = await openOrders(browser, "gallery");
     await scrollTo(page, 36_000);
     await page.addInitScript(() => {
@@ -726,7 +798,7 @@ describe.each<[string, BrowserType]>([
 
   test.each(["table", "grid", "gallery", "masonry"])(
     "Back to the %s view finds the same row after its answers are forgotten",
-    async (view) => {
+    async (browser, view) => {
       await expectSameAfterBack(await openOrders(browser, view), "2,000 orders", view);
     },
   );
@@ -741,9 +813,9 @@ describe.each<[string, BrowserType]>([
       }),
   ];
 
-  test.each(VIEWS_AND_WIDTHS)(
+  inputTest.each(VIEWS_AND_WIDTHS)(
     "a wheel turn, press, key or touch while a reload loads the %s view at %d px keeps the collector's place",
-    async (view, width) => {
+    async (browser, view, width) => {
       const moves = await Promise.all(
         INPUTS.map(async (act) => {
           const page = await openOrders(browser, view, "", width);
@@ -778,12 +850,12 @@ describe.each<[string, BrowserType]>([
     ["gallery", 1280],
   ])(
     "the end of the %s view at %d px scrolls above the action bar, which moves nothing",
-    async (view, width) => {
+    async (browser, view, width) => {
       await expectEndAboveActionBar(await openOrders(browser, view, "", width));
     },
   );
 
-  test("Select all takes every match, and a search starts at its first match", async () => {
+  test("Select all takes every match, and a search starts at its first match", async (browser) => {
     const page = await openOrders(browser);
     await page.getByRole("checkbox", { name: "Select all" }).click();
     await page.getByText("2,000 selected · 2,000 orders").waitFor();
@@ -801,7 +873,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("Undo puts an item back at its place on an Order's own page, and the page stands still", async () => {
+  test("Undo puts an item back at its place on an Order's own page, and the page stands still", async (browser) => {
     const page = await openItems(browser, ORDER_PAGE);
     await expectUndoInPlace(page, "Remove item", {
       deleted: () => page.getByText("Items (999)").waitFor(),
@@ -813,7 +885,7 @@ describe.each<[string, BrowserType]>([
     ["Orders", "orders", "Order 0000", "Delete order", "Delete Orders", "orders"],
     ["Collection", "collection", "Item 0000", "Delete item", "Delete", "items"],
   ])("Undo in %s", (_place, url, first, deleteOne, deleteAll, noun) => {
-    const open = async () => {
+    const open = async (browser: Browser) => {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       page.setDefaultTimeout(10_000);
       await page.addInitScript((list) => localStorage.setItem(`${list}:viewMode`, '"table"'), url);
@@ -824,16 +896,16 @@ describe.each<[string, BrowserType]>([
     const counts = (page: Page, count: string) =>
       page.getByText(`${count} ${noun}`, { exact: true }).and(page.locator("main p")).waitFor();
 
-    test("puts a deleted row back at its place, and the page stands still", async () => {
-      const page = await open();
+    test("puts a deleted row back at its place, and the page stands still", async (browser) => {
+      const page = await open(browser);
       await expectUndoInPlace(page, deleteOne, {
         deleted: () => counts(page, "1,999"),
         undone: () => counts(page, "2,000"),
       });
     });
 
-    test("brings back all 2,000 rows of Select all, down to the last", async () => {
-      const page = await open();
+    test("brings back all 2,000 rows of Select all, down to the last", async (browser) => {
+      const page = await open(browser);
       await page.getByRole("checkbox", { name: "Select all" }).click();
       await page.getByRole("toolbar").getByRole("button", { name: deleteAll }).click();
       await counts(page, "0");
@@ -847,7 +919,7 @@ describe.each<[string, BrowserType]>([
     });
   });
 
-  test("Tab moves through rows that mount as it goes", async () => {
+  test("Tab moves through rows that mount as it goes", async (browser) => {
     const page = await openOrders(browser);
     await page.getByRole("checkbox", { name: "Select row" }).first().focus();
     const seen = new Set<string>();
@@ -865,7 +937,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("a pinned column stays put and a resized one keeps its width far down the list", async () => {
+  test("a pinned column stays put and a resized one keeps its width far down the list", async (browser) => {
     const page = await openOrders(browser);
     await page.evaluate(() => {
       localStorage.setItem("orders:columnPinning:v1", JSON.stringify({ left: ["title"] }));
@@ -891,7 +963,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("a rename that moves its row leaves the page in place, the focus on the row and another row's open editor", async () => {
+  test("a rename that moves its row leaves the page in place, the focus on the row and another row's open editor", async (browser) => {
     const page = await openOrders(browser, "table", "?sort=title&order=asc");
     await scrollTo(page, 40_000);
     const { id, row } = await rowInView(page);
@@ -931,10 +1003,10 @@ describe.each<[string, BrowserType]>([
 
   test.each(["grid", "gallery", "masonry"])(
     "a rename in the %s view that moves its tile keeps the focus on it, and another tile's open sheet",
-    async (view) => {
+    async (browser, view) => {
       const page = await openOrders(browser, view, "?sort=title&order=asc");
       await scrollTo(page, 6000);
-      await waitForPictures(page);
+      await settledTiles(page);
       await standStill(page);
       const editButton = (title: string) =>
         page
@@ -999,7 +1071,7 @@ describe.each<[string, BrowserType]>([
   ])("on %s", (_place, list, views) => {
     test.each(views.flatMap((view) => [360, 1280].map((width) => [view, width] as const)))(
       "a reload of the %s view at %d px shows the same row at any depth",
-      async (view, width) => {
+      async (browser, view, width) => {
         await expectSameAfterReload(
           () => openItems(browser, list, view, width),
           list.count,
@@ -1011,14 +1083,14 @@ describe.each<[string, BrowserType]>([
 
     test.each(views)(
       "the end of the %s view at 360 px scrolls above the action bar",
-      async (view) => {
+      async (browser, view) => {
         await expectEndAboveActionBar(await openItems(browser, list, view, 360));
       },
     );
 
     test.each(views)(
       "Back to the %s view finds the same row after its answers are forgotten",
-      async (view) => {
+      async (browser, view) => {
         await expectSameAfterBack(await openItems(browser, list, view), list.count, view);
       },
     );
@@ -1032,7 +1104,7 @@ describe.each<[string, BrowserType]>([
     ["an Order's own page", ORDER_PAGE, "table"],
   ])(
     "%s scrolls from the first item to the last with no blank window",
-    async (_place, list, view) => {
+    async (browser, _place, list, view) => {
       const page = await openItems(browser, list, view);
       expect(await blankWindows(page)).toBe(0);
       const last =
@@ -1048,7 +1120,7 @@ describe.each<[string, BrowserType]>([
 
   test.each(["grid", "gallery", "masonry"])(
     "the Collection's %s view keeps its height and its items as a mouse wheel turns, with tiles a fraction of a pixel high",
-    async (view) => {
+    async (browser, view) => {
       const page = await openItems(browser, COLLECTION, view, 1024);
       await expectSteadyWheel(page);
       await page.close();
@@ -1061,7 +1133,7 @@ describe.each<[string, BrowserType]>([
   ])("on %s", (_place, list) => {
     const price = (row: Locator) => row.getByRole("button", { name: /edit Price/u });
 
-    test("End shows the last item and Home the first", async () => {
+    test("End shows the last item and Home the first", async (browser) => {
       const page = await openItems(browser, list);
       await page.keyboard.press("End");
       await page.getByText(list.last).first().waitFor();
@@ -1072,7 +1144,7 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("an open edit survives a long scroll, and its save reads one id list and the mounted rows", async () => {
+    test("an open edit survives a long scroll, and its save reads one id list and the mounted rows", async (browser) => {
       const page = await openItems(browser, list);
       await scrollTo(page, 20_000);
       const { row } = await rowInView(page);
@@ -1102,7 +1174,7 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("a price that moves its row in the sort leaves the page in place and the row its element", async () => {
+    test("a price that moves its row in the sort leaves the page in place and the row its element", async (browser) => {
       const page = await openItems(browser, list);
       await list.sortByPrice(page);
       await page.getByText(list.first, { exact: true }).first().waitFor();
@@ -1125,7 +1197,7 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("Back finds the same row at the same place in the same sort, without a request", async () => {
+    test("Back finds the same row at the same place in the same sort, without a request", async (browser) => {
       const page = await openItems(browser, list);
       await list.sortByPrice(page);
       await page.getByText(list.first, { exact: true }).first().waitFor();
@@ -1143,7 +1215,7 @@ describe.each<[string, BrowserType]>([
       await page.close();
     });
 
-    test("Select all takes every item", async () => {
+    test("Select all takes every item", async (browser) => {
       const page = await openItems(browser, list);
       await page.getByRole("checkbox", { name: "Select all" }).click();
       await page.waitForFunction(
@@ -1157,7 +1229,7 @@ describe.each<[string, BrowserType]>([
     });
   });
 
-  test("an Order of 3 items keeps every part of its page in place as the items load", async () => {
+  test("an Order of 3 items keeps every part of its page in place as the items load", async (browser) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.addInitScript(() => {
       window.latency = 150;

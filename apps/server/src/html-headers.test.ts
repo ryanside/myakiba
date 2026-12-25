@@ -16,6 +16,7 @@ const dist = await mkdtemp(path.join(tmpdir(), "html-headers-"));
 await mkdir(path.join(dist, "nested"));
 await mkdir(path.join(dist, "assets"));
 await writeFile(path.join(dist, "assets", "index.js"), "export {};");
+await writeFile(path.join(dist, "favicon.ico"), "icon");
 await writeFile(path.join(dist, "index.html"), INDEX_HTML);
 await writeFile(path.join(dist, "home.html"), HOME_HTML);
 await writeFile(path.join(dist, "nested", "index.html"), INDEX_HTML);
@@ -86,13 +87,14 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
   );
 
   test.each([
-    ["/", HOME_HTML],
-    ["/index.html", INDEX_HTML],
-    ["/dashboard", INDEX_HTML],
-  ])("only the homepage arrives with its markup: %s", async (pathname, html) => {
+    ["/assets/index.js", "public, max-age=31536000, immutable"],
+    ["/", null],
+    ["/dashboard", null],
+  ])("%s is cached as %s", async (pathname, caching) => {
     const response = await page(pathname);
 
-    expect(await response.text()).toBe(html);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(caching);
   });
 
   // Link checkers, such as the Chrome Web Store's privacy policy check, ask for any type or name none.
@@ -130,13 +132,15 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
     expect(response.headers.get("content-type")?.startsWith("text/html")).not.toBe(true);
   });
 
-  test.each(
-    htmlFiles.flatMap((file) => {
-      const url = `/${file.split(path.sep).join("/")}`;
-      const folder = url.slice(0, -"index.html".length);
-      return url.endsWith("/index.html") ? [url, folder, folder.slice(0, -1) || "/"] : [url];
-    }),
-  )("%s serves no HTML without the frame and script headers", async (pathname) => {
+  test.each([
+    ...new Set(
+      htmlFiles.flatMap((file) => {
+        const url = `/${file.split(path.sep).join("/")}`;
+        const folder = url.slice(0, -"index.html".length);
+        return url.endsWith("/index.html") ? [url, folder, folder.slice(0, -1) || "/"] : [url];
+      }),
+    ),
+  ])("%s serves no HTML without the frame and script headers", async (pathname) => {
     const response = await page(pathname);
 
     if (!response.headers.get("content-type")?.startsWith("text/html")) return;
@@ -145,6 +149,46 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
       "frame-ancestors": ["'none'"],
     });
   });
+});
+
+test.each([
+  ["/", HOME_HTML],
+  ["/index.html", INDEX_HTML],
+  ["/dashboard", INDEX_HTML],
+])("only the homepage arrives with its markup: %s", async (pathname, html) => {
+  const response = await apps.production.handle(
+    new Request(`http://localhost${pathname}`, { headers: { accept: "text/html" } }),
+  );
+
+  expect(await response.text()).toBe(html);
+});
+
+// Cloudflare tells browsers to keep a 404 with no Cache-Control for hours, and a deploy can make a new file answer one.
+test.each(["/assets/gone-4f2a91bc.js", "/assets/nested/gone.css", "/assets/gone"])(
+  "production answers 404 for the missing %s, and no cache may keep it",
+  async (pathname) => {
+    const response = await apps.production.handle(new Request(`http://localhost${pathname}`));
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  },
+);
+
+test("production keeps a file with a fixed name for one day", async () => {
+  const response = await apps.production.handle(new Request("http://localhost/favicon.ico"));
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+});
+
+test("production repeats a hashed file's caching to a browser that asks for it again", async () => {
+  const ask = (headers: Record<string, string>) =>
+    apps.production.handle(new Request("http://localhost/assets/index.js", { headers }));
+  const first = await ask({});
+  const response = await ask({ "if-none-match": first.headers.get("etag") ?? "" });
+
+  expect(response.status).toBe(304);
+  expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
 });
 
 test("production still serves the bundle's other files", async () => {
