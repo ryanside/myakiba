@@ -1,7 +1,6 @@
 .mk-collection-editing {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-collection-editing-window {

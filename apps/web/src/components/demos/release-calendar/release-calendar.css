@@ -4,7 +4,6 @@
 .mk-release-calendar {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-release-calendar-window {
@@ -367,13 +366,8 @@
     }
   }
 
-  & .mk-release-calendar-title {
-    display: block;
-    overflow: hidden;
+  & .mk-release-calendar-row .ss-row__title {
     font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--ss-text-strong);
   }
 
   & .mk-release-calendar-detail {
@@ -381,7 +375,6 @@
     align-items: center;
     gap: 8px;
     height: 16px;
-    color: var(--ss-text);
   }
 
   & .mk-release-calendar-category[data-category="Prepainted"] {
@@ -402,7 +395,6 @@
 
   & .mk-release-calendar-price {
     font-variant-numeric: tabular-nums;
-    color: var(--ss-text);
   }
 
   & .mk-release-calendar-window[data-view="phone"] {

@@ -35,7 +35,7 @@ type S = {
 const COLLECTION_SPEND = COLLECTION_MONTHS.reduce((sum, spend) => sum + spend, 0);
 
 const COSTS = [
-  { label: "Order Items", cents: 672_829, color: "var(--mk-cost-1)" },
+  { label: "Order Items", cents: 672_829, color: "var(--chart-1)" },
   { label: "Shipping", cents: 121_240, color: "var(--chart-2)" },
   { label: "Taxes", cents: 28_413, color: "var(--chart-3)" },
   { label: "Duties", cents: 16_350, color: "var(--chart-4)" },
@@ -85,7 +85,6 @@ const FIRST = 3;
 const SECOND = 11;
 
 const initial: S = { scope: "Orders", bar: null, scroll: 0 };
-const poster: S = { scope: "Orders", bar: null, scroll: 0 };
 
 export async function script(a: Act<S>): Promise<void> {
   await a.wait(1100);
@@ -199,7 +198,6 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
       theme={theme}
       play="loop"
       initial={initial}
-      poster={poster}
       script={script}
       cursor={{ at: REST }}
       className={cn("look-myakiba mk-expenses-presets", half && "mk-expenses-presets-half")}
@@ -220,7 +218,7 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
                   {wide ? (
                     <>
                       <div className="text-xl font-medium tracking-tight">Expenses</div>
-                      <div className="mt-4 flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <RangePresets />
                         <span
                           className={cn(

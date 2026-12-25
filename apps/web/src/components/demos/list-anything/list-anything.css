@@ -6,7 +6,6 @@
 .mk-list-anything {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   /* The window: inset top and sides, off the bottom */
@@ -247,9 +246,7 @@
   }
 
   & .mk-list-anything-thumbs[data-count="3"],
-  & .mk-list-anything-thumbs[data-count="4"],
-  & .mk-list-anything-mosaic[data-count="3"],
-  & .mk-list-anything-mosaic[data-count="4"] {
+  & .mk-list-anything-mosaic[data-count="3"] {
     grid-template-rows: 1fr 1fr;
   }
 
