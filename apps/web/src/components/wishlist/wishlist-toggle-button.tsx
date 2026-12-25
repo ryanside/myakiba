@@ -9,12 +9,10 @@ export function WishlistToggleButton({
   itemId,
   itemExternalId,
   isWishlisted,
-  disabled = false,
 }: {
   readonly itemId: string | undefined;
   readonly itemExternalId: number;
   readonly isWishlisted: boolean;
-  readonly disabled?: boolean;
 }): React.JSX.Element {
   const mutation = useResourceMutation(setWishlistMembership);
   const label = isWishlisted ? "Remove from Wishlist" : "Add to Wishlist";
@@ -24,7 +22,7 @@ export function WishlistToggleButton({
       type="button"
       variant="outline"
       aria-pressed={isWishlisted}
-      disabled={disabled || itemId === undefined || mutation.isPending}
+      disabled={itemId === undefined || mutation.isPending}
       onClick={
         itemId === undefined
           ? undefined
