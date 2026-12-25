@@ -3148,6 +3148,12 @@
       "fixed": ["Docker contexts exclude test-results.xml at every depth"]
     },
     {
+      "fix": "5e115bc5ace52d349a51070d09161c5f9fc5f84e",
+      "bug": "The dev compose files published Postgres, Redis and RedisInsight on every network interface, so another host on the network could reach a developer's databases.",
+      "test": "scripts/compose-ports.test.ts",
+      "fixed": ["every compose file publishes its ports on loopback alone"]
+    },
+    {
       "fix": "e24d7c7a2d10a6471b7c5f0ecbbf259c59ad8f53",
       "bug": "Report runs retained namespaces on completion and interruption, rejected unchanged staging and scratch edits, depended on PATH, and omitted failed-step diagnostics.",
       "test": "scripts/test-run-lifecycle.test.ts",
