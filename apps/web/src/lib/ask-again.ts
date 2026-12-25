@@ -3,9 +3,9 @@ import { pause } from "./pause";
 export const REQUEST_LIMIT_MS = 30_000;
 
 /**
- * How long a read waits for its answer to start before it counts as lost. Chromium checks a silent connection
- * only when a request goes out after 10 seconds without a byte, and then opens a new one. A read asked again
- * sooner waits on the dead connection until its time runs out.
+ * How long a read waits for its answer to start before it is sent once more, a little later than this. Chromium
+ * checks a silent connection only when a request goes out after 10 seconds without a byte, and then opens a new
+ * one. A read asked again sooner waits on the dead connection until its time runs out.
  */
 const ANSWER_STARTS_MS = 10_000;
 
@@ -32,39 +32,68 @@ export const isGatewayStatus = (status: number): boolean =>
 
 /**
  * A signal that fires with the first of `signals`. `AbortSignal.any` does not do here: WebKit forgets its signal
- * while a request still uses it, and then no time limit ends that request.
+ * while a request still uses it, and then no time limit ends that request. Once it fires it listens to none.
  */
 function firstOf(...signals: readonly (AbortSignal | null | undefined)[]): AbortSignal {
   const first = new AbortController();
   for (const signal of signals) {
     if (signal?.aborted) first.abort(signal.reason);
-    signal?.addEventListener("abort", () => first.abort(signal.reason), { once: true });
+    signal?.addEventListener("abort", () => first.abort(signal.reason), { signal: first.signal });
   }
   return first.signal;
 }
 
+type Ask = { readonly answer: Promise<Response>; readonly cancel: () => void };
+
+/** Sends a GET that ends with the read's own signal, or alone with `cancel`. */
+function ask(input: string | URL | Request, init: RequestInit, send: typeof fetch): Ask {
+  const own = new AbortController();
+  return {
+    answer: send(input, { ...init, signal: firstOf(init.signal, own.signal) }),
+    cancel: () => own.abort(),
+  };
+}
+
+/** The answer our server gave to `asked`, with the other ask. */
+async function answerOf(asked: Ask, other: Ask): Promise<readonly [Response, Ask]> {
+  const answer = await asked.answer;
+  if (isGatewayStatus(answer.status)) throw new DOMException("No answer", "NetworkError");
+  return [answer, other];
+}
+
 /**
- * Sends one GET. If its answer does not start in time, the GET is sent once more, with the time its own signal
- * has left. When that gets no answer either, the read has timed out and is not asked again.
+ * Sends one GET. If its answer does not start in time, the GET is sent once more beside it, and the first answer
+ * from our server counts, so a slow server is never asked to start over. When neither ask gets one, the read has
+ * timed out and is not asked again.
  */
 export async function fetchRead(
   input: string | URL | Request,
   init: RequestInit,
   send: typeof fetch = fetch,
 ) {
-  const late = new AbortController();
-  const timer = setTimeout(() => late.abort(), ANSWER_STARTS_MS);
+  const first = ask(input, init, send);
+  const late = Promise.withResolvers<null>();
+  const timer = setTimeout(late.resolve, ANSWER_STARTS_MS + askAgainDelay(0), null);
   try {
-    return await send(input, { ...init, signal: firstOf(init.signal, late.signal) });
+    const answer = await Promise.race([first.answer, late.promise]);
+    if (answer) return answer;
   } catch (error) {
-    if (!late.signal.aborted || init.signal?.aborted) throw error;
+    first.cancel();
+    throw error;
   } finally {
     clearTimeout(timer);
   }
-  await pause(askAgainDelay(0));
-  const answer = await send(input, init).catch(() => null);
-  if (answer && !isGatewayStatus(answer.status)) return answer;
-  throw new DOMException("The read timed out", "TimeoutError");
+  // Without "no-store", Chromium and Firefox hold this ask back for 20 seconds, to share the first one's answer.
+  const second = ask(input, { ...init, cache: "no-store" }, send);
+  try {
+    const [answer, loser] = await Promise.any([answerOf(first, second), answerOf(second, first)]);
+    loser.cancel();
+    return answer;
+  } catch {
+    first.cancel();
+    second.cancel();
+    throw new DOMException("The read timed out", "TimeoutError");
+  }
 }
 
 const heard = (target: EventTarget, type: string) =>
