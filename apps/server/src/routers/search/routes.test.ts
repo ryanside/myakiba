@@ -368,6 +368,49 @@ describe("each search route answers as before", () => {
     });
   });
 
+  test("item database search puts an Item at its best match, and ties newest first, then by id", async () => {
+    const old = new Date("2026-01-01T00:00:00Z");
+    const recent = new Date("2026-02-01T00:00:00Z");
+    await db.insert(entry).values([
+      { id: "has", ownerId: userId, name: "No 1234", category: "Companies" },
+      { id: "like", ownerId: userId, name: "1235", category: "Artists" },
+    ]);
+    // In the order the search ranks them. All but the last also match by an Item Entry.
+    const ranked = [
+      { id: "exact-id", externalId: 1234, title: "Rei", createdAt: old },
+      { id: "id-prefix", externalId: 12_345, title: "1234", createdAt: old },
+      { id: "equal-title", externalId: 21, title: "1234", createdAt: old },
+      { id: "word-newer", externalId: 22, title: "Figure 1234", createdAt: recent },
+      { id: "word-b", externalId: 23, title: "Figure 1234", createdAt: old },
+      { id: "word-a", externalId: 24, title: "Figure 1234", createdAt: old },
+      { id: "part-of-word", externalId: 25, title: "Figure 12340", createdAt: recent },
+      { id: "like-title", externalId: 26, title: "1235", createdAt: recent },
+      { id: "entry-b", externalId: 27, title: "Rin", createdAt: recent },
+      { id: "entry-a", externalId: 28, title: "Rin", createdAt: recent },
+      { id: "like-entry", externalId: 29, title: "Rin", createdAt: recent },
+    ];
+    await db.insert(item).values(ranked.map((row) => ({ ...row, ownerId: userId })));
+    await db
+      .insert(entry_to_item)
+      .values(
+        ranked.flatMap(({ id }) => [
+          { ownerId: userId, entryId: "like", itemId: id },
+          ...(id === "like-entry" ? [] : [{ ownerId: userId, entryId: "has", itemId: id }]),
+        ]),
+      );
+
+    const search = async (page: number, pageSize: number) => {
+      const { body } = await call(`/items?query=1234&page=${page}&pageSize=${pageSize}`);
+      const { items, totalCount } = itemDatabaseSearchResponseSchema.parse(body);
+      expect(totalCount).toBe(ranked.length);
+      return items.map(({ itemId }) => itemId);
+    };
+    const ids = ranked.map(({ id }) => id);
+    expect(await search(1, 100)).toEqual(ids);
+    const single = await Promise.all(ids.map((_, page) => search(page + 1, 1)));
+    expect(single.flat()).toEqual(ids);
+  });
+
   test("item database search badges count only the viewer's Collection Items and Wishlist", async () => {
     await db.insert(collection).values([
       { id: "c-plain", userId, itemId: "item-1" },

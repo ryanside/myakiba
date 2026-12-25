@@ -33,8 +33,10 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
     isDigits ? sql`${externalId}::text LIKE ${`${search}%`}` : sql`FALSE`;
   const nameContains = ilike(searchedText(entry.name, search), containing(search));
 
+  // The subquery hides the text from the planner. When it sees the text it expects a few matches, so
+  // it reads the trigram index alone and rechecks every user's titles.
   const isLike = (text: AnyPgColumn) =>
-    isLikeOnlyIfContained(search) ? sql`FALSE` : sql`${text} % ${search}`;
+    isLikeOnlyIfContained(search) ? sql`FALSE` : sql`${text} % (SELECT ${search}::text)`;
 
   const itemsWhere = (match: SQL | undefined) =>
     tx
