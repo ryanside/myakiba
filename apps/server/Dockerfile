@@ -12,7 +12,6 @@ COPY --from=prune /app/out/json/ .
 COPY --from=prune /app/out/bun.lock ./bun.lock
 RUN bun install --frozen-lockfile --ignore-scripts --linker=hoisted
 
-# Building on the install stage saves a copy of node_modules, which took longer than the web build.
 FROM install AS build
 # Bun inlines process.env.NODE_ENV at bundle time; without this the compiled
 # binary is permanently in development mode regardless of runtime env.
