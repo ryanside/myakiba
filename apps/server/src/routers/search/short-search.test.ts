@@ -127,13 +127,12 @@ describe.each(Object.entries(SURFACES))("a search in %s", (_, path) => {
 const idsIn = (body: string) =>
   [...body.matchAll(/"(?:itemId|entryId|id)":"([^"]+)"/gu)].map(([, id]) => id);
 
-// The Item Database takes "%" and "_" as plain text. The other three take them as wildcards.
 test.each([
   ["sa", ["saber", "marks"], ["marks-entry", "saber-entry"]],
   ["初音", ["miku"], ["miku-entry"]],
   ["...", ["miku"], ["miku-entry"]],
-  ["a__", ["marks"], ["marks-entry", "saber-entry"]],
-  ["sa%", ["marks"], ["marks-entry", "saber-entry"]],
+  ["a__", ["marks"], ["marks-entry"]],
+  ["sa%", ["marks"], ["marks-entry"]],
   ["a_b", ["marks"], ["marks-entry"]],
   ["a--", ["marks"], ["marks-entry"]],
   ["a b", ["marks"], ["marks-entry"]],
