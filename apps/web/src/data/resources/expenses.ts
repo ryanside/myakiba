@@ -13,7 +13,7 @@ import {
 } from "@/queries/expenses";
 import { rootedRead } from "../client";
 
-const cache = { staleTime: 1000 * 60 * 5, retry: false } as const;
+const cache = { staleTime: 1000 * 60 * 5 } as const;
 
 export const SHOP_PAGE_SIZE = 10;
 

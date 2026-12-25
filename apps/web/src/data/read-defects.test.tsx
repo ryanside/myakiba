@@ -8,9 +8,8 @@ import { createQueryClient, rootedRead, useRead } from "./client";
 
 afterEach(cleanup);
 
-function readingWith<Failure>(load: () => Promise<Result<unknown, Failure>>) {
+function readingWith<Failure extends Error>(load: () => Promise<Result<unknown, Failure>>) {
   const queryClient = createQueryClient();
-  queryClient.setDefaultOptions({ queries: { retryDelay: 0 } });
   const read = rootedRead("collection", { key: () => ["collection", "defect"] as const, load });
   return renderHook(() => useRead(read), {
     wrapper: ({ children }: { readonly children: ReactNode }) => (
@@ -19,7 +18,7 @@ function readingWith<Failure>(load: () => Promise<Result<unknown, Failure>>) {
   });
 }
 
-test("a read defect that is retried is logged once with what was thrown", async () => {
+test("a read defect is not asked again and is logged once with what was thrown", async () => {
   const logged = spyOn(console, "error").mockImplementation(() => {});
   const thrown = new TypeError("cannot read properties of undefined (reading 'items')");
   let loads = 0;
@@ -31,7 +30,7 @@ test("a read defect that is retried is logged once with what was thrown", async 
   await waitFor(() => expect(result.current.isError).toBe(true));
   const reported = logged.mock.calls.filter((args) => args.includes(thrown));
   logged.mockRestore();
-  expect(loads).toBeGreaterThan(1);
+  expect(loads).toBe(1);
   expect(result.current.error?.message).toBe("Something went wrong. Reload the page and try again");
   expect(reported).toHaveLength(1);
 });

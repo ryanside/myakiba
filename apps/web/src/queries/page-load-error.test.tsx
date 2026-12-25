@@ -1,3 +1,4 @@
+import "../../test/ask-again-at-once";
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";

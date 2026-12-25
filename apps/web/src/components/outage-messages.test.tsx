@@ -1,3 +1,4 @@
+import "../../test/ask-again-at-once";
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { Result } from "better-result";
 import { cleanup, render, screen } from "@testing-library/react";

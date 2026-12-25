@@ -2741,7 +2741,8 @@
       "test": "apps/web/src/data/read-defects.test.tsx",
       "fixed": ["a read defect that is retried is logged once with what was thrown"],
       "testAt": "9fb3822d2395eed87854f0974985a313afd60875",
-      "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename; the same cases run at HEAD."
+      "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename. A defect is not asked again any more, so the case at HEAD says so.",
+      "atHead": ["a read defect is not asked again and is logged once with what was thrown"]
     },
     {
       "fix": "d53e20ff182fd4519bc2cd8e130c08f8a9e12691",

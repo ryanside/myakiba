@@ -15,6 +15,8 @@ import { useCallback, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
+import { askAgainDelay, ASKS_AGAIN, isGatewayStatus, isLostConnection } from "@/lib/ask-again";
+import { ApiServerError } from "@/lib/errors/api-server-error";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { call } from "./api";
 import type { EdenAnswer } from "./api";
@@ -22,8 +24,8 @@ import { inFamilies } from "./catalog";
 import type { Family, PersistedFamily, RootOf, WritableFamily } from "./catalog";
 
 /**
- * The app's one cache. A read defect is reported here, once its query has failed for good, so a
- * retried read reports it once and its log keeps what was thrown.
+ * The app's one cache. A read defect is reported here, once its query has failed for good, so its log
+ * keeps what was thrown.
  */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -53,6 +55,17 @@ async function settle<Value, Failure>(load: () => Promise<Result<Value, Failure>
   if (result.isErr()) throw asFailure(result.error);
   return result.value;
 }
+
+function gotNoAnswer(error: Error): boolean {
+  if (ApiServerError.is(error)) return isGatewayStatus(error.status);
+  return !Panic.is(error) && isLostConnection(error.cause);
+}
+
+/** A read that got no answer is asked again, for its loader as for its screen. Any answer stands, a 500 too. */
+const askAgain = {
+  retry: (failures: number, error: Error) => failures < ASKS_AGAIN && gotNoAnswer(error),
+  retryDelay: askAgainDelay,
+};
 
 const prefetch = Symbol("prefetch");
 
@@ -121,6 +134,7 @@ function stampInfiniteRead<F extends PersistedFamily, Input, Identity, Page exte
   const key = (identity: Identity) => ["resource", family, view, identity] as const;
   const options = (input: Input) =>
     infiniteQueryOptions({
+      ...askAgain,
       ...(spec.staleTime !== undefined && { staleTime: spec.staleTime }),
       queryKey: key(spec.identify(input)),
       queryFn: ({ pageParam }): Promise<Page> =>
@@ -183,14 +197,14 @@ export function useInfiniteRead<
 type ReadCache = {
   readonly staleTime?: number;
   readonly gcTime?: number;
+  /** For a read sent as a POST, which goes out once, or one that a timer reads again anyway. */
   readonly retry?: false;
   readonly refetchOnWindowFocus?: true;
   readonly refetchInterval?: number;
   readonly refetchIntervalInBackground?: false;
 };
 
-type RootedReadSpec<F extends Family, Input, Data, Failure> = Omit<ReadCache, "retry"> & {
-  readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
+type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
   /** A hand-built key under one of the family's cataloged roots, so an Item Refresh and the family's writes refresh it. */
   readonly key: (input: Input) => readonly [RootOf<F>, ...unknown[]];
   /** Its failure is what the screen sees as `error`. */
@@ -202,12 +216,13 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = Omit<ReadCache, "r
   readonly keepPrevious?: (previousData: Data, input: Input) => boolean;
 };
 
-export function rootedRead<F extends Family, Input, Data, Failure>(
+export function rootedRead<F extends Family, Input, Data, Failure extends Error>(
   family: F,
   { key, load, keepPrevious, ...cache }: RootedReadSpec<F, Input, Data, Failure>,
 ) {
   const options = (input: Input) =>
     queryOptions<Data, ReadFailure<Failure>, Data, ReturnType<typeof key>>({
+      ...askAgain,
       ...cache,
       // This must be a new function on each render. Given the same one again, react-query shows the
       // copy it took when the input changed, without what a save has since written into that data.
@@ -229,7 +244,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
   };
 }
 
-export type RootedRead<F extends Family, Input, Data, Failure> = ReturnType<
+export type RootedRead<F extends Family, Input, Data, Failure extends Error> = ReturnType<
   typeof rootedRead<F, Input, Data, Failure>
 >;
 
@@ -240,7 +255,7 @@ type ReadArgs<Input> = undefined extends Input
   : [input: Input, readSwitch?: ReadSwitch];
 
 /** `error` is the read's declared failure or a defect, and its `message` is the text to show. */
-export function useRead<F extends Family, Input, Data, Failure>(
+export function useRead<F extends Family, Input, Data, Failure extends Error>(
   read: RootedRead<F, Input, Data, Failure>,
   ...[input, readSwitch]: ReadArgs<Input>
 ) {
@@ -249,7 +264,7 @@ export function useRead<F extends Family, Input, Data, Failure>(
 }
 
 /** One read per input, for a list whose length changes. Each input shares its read's cache. */
-export function useReads<F extends Family, Input, Data, Failure>(
+export function useReads<F extends Family, Input, Data, Failure extends Error>(
   read: RootedRead<F, Input, Data, Failure>,
   inputs: readonly Input[],
 ) {
@@ -265,7 +280,6 @@ type RootedInfiniteReadSpec<F extends Family, Input, Page, Failure> = {
     lastOffset: number,
   ) => number | undefined;
   readonly staleTime?: number;
-  readonly retry?: false;
 };
 
 export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
@@ -274,6 +288,7 @@ export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
 ) {
   const options = (input: Input) =>
     infiniteQueryOptions({
+      ...askAgain,
       ...cache,
       queryKey: key(input),
       queryFn: ({ pageParam }): Promise<Page> => settle(() => loadPage(input, pageParam)),
@@ -305,7 +320,7 @@ export function useRootedInfiniteRead<F extends Family, Input, Page, Failure>(
 }
 
 /** Refetches one read's query the way an invalidation does, for a retry button. */
-export function useInvalidateRead<F extends Family, Input, Data, Failure>(
+export function useInvalidateRead<F extends Family, Input, Data, Failure extends Error>(
   read: RootedRead<F, Input, Data, Failure>,
 ) {
   const queryClient = useQueryClient();

@@ -46,12 +46,6 @@ export const lists = {
     load: getList,
     staleTime: 30_000,
   }),
-  chosen: rootedRead("lists", {
-    key: detailKey,
-    load: getList,
-    staleTime: 30_000,
-    retry: false,
-  }),
   members: rootedInfiniteRead("lists", {
     key: membersKey,
     loadPage: (listId: string, offset) => getListMembers(listId, LIST_PAGE_SIZE, offset),
@@ -64,8 +58,8 @@ export const lists = {
     staleTime: 30_000,
   }),
   /**
-   * The Lists line's own targetOptions. It never retries, so a deleted Order's 404 does not
-   * hold up the delete, and the Add to List dialog keeps its retries.
+   * The Lists line's own targetOptions. It is sent once, so an outage does not hold up a delete, and the
+   * Add to List dialog asks again when it got no answer.
    */
   holding: rootedRead("lists", {
     key: (targets: readonly ListTarget[]) =>

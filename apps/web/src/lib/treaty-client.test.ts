@@ -1,3 +1,4 @@
+import "../../test/ask-again-at-once";
 import { afterAll, expect, spyOn, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { signedInSession } from "../../test/session";
@@ -10,6 +11,11 @@ let held: Promise<null> | null = null;
 let apiSignals: (AbortSignal | null | undefined)[] = [];
 const session = signedInSession();
 
+const cancelled = (signal: AbortSignal | null | undefined) =>
+  new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+
 const realFetch = globalThis.fetch;
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -20,7 +26,7 @@ globalThis.fetch = Object.assign(
       return new Response("Unauthorized", { status: 401 });
     }
     sessionRequests++;
-    if (held) await held;
+    if (held) await Promise.race([held, cancelled(init?.signal)]);
     if (sessionStatus !== 200)
       return Response.json({ message: "Unavailable" }, { status: sessionStatus });
     return signedIn

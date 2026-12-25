@@ -111,7 +111,6 @@ export const settings = {
     key: () => ["account-type"] as const,
     load: getAccountType,
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   devices: rootedRead("devices", {
     key: () => ["devices"] as const,

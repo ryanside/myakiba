@@ -17,25 +17,21 @@ export const calendar = {
       ["calendar", view, month, year, paid] as const,
     load: ({ view, month, year, paid }) => getCalendar({ view, month, year, paid }),
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   money: rootedRead("calendar", {
     key: ({ month, year, paid }: CalendarMoneyQuery) =>
       ["calendar", "money", month, year, paid] as const,
     load: ({ month, year, paid }) => getCalendarMoney({ month, year, paid }),
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   wishlist: rootedRead("wishlist", {
     key: ({ month, year }: CalendarMonth) => ["wishlistReleases", month, year] as const,
     load: ({ month, year }) => getWishlistReleases({ month, year }),
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   releases: rootedRead("calendar", {
     key: ({ month, year }: CalendarMonth) => ["releaseCalendar", month, year] as const,
     load: ({ month, year }) => getReleaseCalendar(month, year),
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
 };

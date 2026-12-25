@@ -34,7 +34,6 @@ export const searches = {
         ? undefined
         : lastOffset + ENTRY_SEARCH_PAGE_SIZE,
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   entryNames: rootedRead("entries", {
     key: (ids: readonly string[] = []) => ["entry-names", ids] as const,
@@ -48,7 +47,6 @@ export const searches = {
     key: () => ["entry-uses"] as const,
     load: getSuggestedEntries,
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   /** The move form's order picker. */
   orders: rootedInfiniteRead("orders", {
@@ -59,6 +57,5 @@ export const searches = {
         ? undefined
         : lastOffset + ORDER_SEARCH_PAGE_SIZE,
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
 };

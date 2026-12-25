@@ -19,14 +19,12 @@ export const analytics = {
     key: () => ["analytics"] as const,
     load: getAnalytics,
     staleTime: 1000 * 60 * 5,
-    retry: false,
   }),
   section: rootedRead("analytics", {
     key: ({ sectionName, filters }: InSection<AnalyticsSectionFilters>) =>
       ["analytics", "section", sectionName, filters] as const,
     load: ({ sectionName, filters }) => getAnalyticsSection(sectionName, filters),
     staleTime: 1000 * 60 * 5,
-    retry: false,
     keepPrevious: () => true,
   }),
   sectionItems: rootedRead("analytics", {
@@ -57,6 +55,5 @@ export const analytics = {
     load: ({ sectionName, filters }) => getAnalyticsSectionRelationships(sectionName, filters),
     keepPrevious: (previousData, { filters }) => previousData.section === filters.relatedSection,
     staleTime: 30_000,
-    retry: false,
   }),
 };

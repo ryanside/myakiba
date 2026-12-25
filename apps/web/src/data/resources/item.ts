@@ -15,7 +15,7 @@ import { defineCommand, rootedRead, useResourceMutation } from "../client";
 import type { FailureToast } from "../client";
 import { refreshFailureText, refreshItemWithExtension } from "../item-refresh";
 
-const cache = { staleTime: 1000 * 60 * 5, retry: false } as const;
+const cache = { staleTime: 1000 * 60 * 5 } as const;
 
 export const items = {
   detail: rootedRead("item", {
