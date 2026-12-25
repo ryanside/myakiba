@@ -334,22 +334,28 @@ test("a finger that rests on Paid or a date uses it, and one that moves from a d
 
 const drawnCards = (page: Page) => page.locator('[data-slot="kanban-item"]').count();
 
-test.each([360, 1280])(
-  "the later cards arrive after the first ones without moving the page, at %i px",
-  async (width) => {
+test.each([
+  [360, 100],
+  [1280, 100],
+  [360, 200],
+  [1280, 200],
+])(
+  "the later cards arrive after the first ones without moving the page, at %i px with text at %i percent",
+  async (width, text) => {
     const page = await browser.newPage({ viewport: { width, height: 740 } });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-    await page.addInitScript(() => {
+    await page.addInitScript((size) => {
       window.boardFrames = [];
       const look = () => {
+        document.documentElement.style.fontSize = `${size}%`;
         const cards = document.querySelectorAll('[data-slot="kanban-item"]').length;
         const height = document.documentElement.scrollHeight;
         if (cards > 0) window.boardFrames.push({ cards, height });
         requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
-    });
+    }, text);
     await page.goto(`${server.url}dashboard?cards=25`);
     await page.locator('[data-value="Owned-24"]').waitFor();
     await page.waitForTimeout(300);

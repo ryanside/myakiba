@@ -314,12 +314,17 @@ function ColumnCards({
     NO_CARDS,
     leftAt?.scrollY ? NO_CARDS : orders.slice(FIRST_CARDS),
   );
-  return orders.map((order) =>
-    late.some(({ orderId }) => orderId === order.orderId) ? (
-      <div key={order.orderId} aria-hidden="true" className="h-60" />
-    ) : (
-      <OrderCard key={order.orderId} order={order} {...card} />
-    ),
+  // Rows of one height keep a later card's empty place as tall as the cards, at any text size.
+  return (
+    <div className="grid auto-rows-fr grid-cols-1 gap-2">
+      {orders.map((order) =>
+        late.some(({ orderId }) => orderId === order.orderId) ? (
+          <div key={order.orderId} aria-hidden="true" />
+        ) : (
+          <OrderCard key={order.orderId} order={order} {...card} />
+        ),
+      )}
+    </div>
   );
 }
 
