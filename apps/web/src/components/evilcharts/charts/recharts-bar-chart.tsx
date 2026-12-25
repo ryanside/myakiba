@@ -286,10 +286,10 @@ const CustomBar = (props: CustomBarProps) => {
 /**
  * The intro is anchored to `introStartedAt` (stamped once when the chart
  * mounts) rather than to component mount. Recharts remounts every bar whenever
- * the chart re-renders — e.g. on hover-highlight — so a mount-based animation
- * would replay endlessly. Reading elapsed time instead makes it a true
- * one-shot: a bar past its window renders static, and a bar caught mid-grow
- * resumes from the progress it should already be at.
+ * the chart re-renders, so a mount-based animation would replay endlessly.
+ * Reading elapsed time instead makes it a true one-shot: a bar past its window
+ * renders static, and a bar caught mid-grow resumes from the progress it should
+ * already be at.
  */
 const getBarGrowAnimation = (index: number, dataLength: number, introStartedAt: number) => {
   if (index < 0 || dataLength <= 0) return null;
