@@ -11,6 +11,7 @@ import {
   order,
 } from "@myakiba/db/schema/figure";
 import type {
+  ItemDatabaseItem,
   ItemDatabaseSearch,
   ItemDatabaseSearchResponse,
   SearchCommandData,
@@ -164,69 +165,40 @@ export const Search = {
       });
       const offset = (input.page - 1) * input.pageSize;
 
-      const latestRelease = scope.tx
+      const release = scope.tx
         .select({
-          date: item_release.date,
-          released: releaseDateOf(item_release.date, item_release.datePrecision).as("released"),
-          price: item_release.price,
-          priceCurrency: item_release.priceCurrency,
+          summary: sql`jsonb_build_object('date', ${releaseDateOf(item_release.date, item_release.datePrecision)}, 'price', ${item_release.price}, 'priceCurrency', ${item_release.priceCurrency})`,
         })
         .from(item_release)
         .where(eq(item_release.itemId, item.id))
         .orderBy(desc(item_release.date), desc(item_release.createdAt), desc(item_release.id))
-        .limit(1)
-        .as("latest_release");
+        .limit(1);
 
       const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
+      // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
+      // alone. A join would read the releases of every match.
       const select = {
         itemId: item.id,
         externalId: sql<number>`${item.externalId}`,
         title: item.title,
         image: itemImageSql().as("image"),
         category: item.category,
-        releaseDate: latestRelease.released,
-        releasePrice: latestRelease.price,
-        releasePriceCurrency: latestRelease.priceCurrency,
+        latestRelease: sql<ItemDatabaseItem["latestRelease"]>`(${release})`,
         ...itemSummaryColumns(scope.tx, scope.viewer.userId),
       };
-      const rows = (fields: typeof select) =>
-        scope.tx
-          .select(fields)
-          .from(item)
-          .leftJoinLateral(latestRelease, sql`TRUE`)
-          .where(where)
-          .$dynamic();
-      const page = await paginateBy(
+      const { items, totalCount } = await paginateBy(
         scope,
         { limit: input.pageSize, offset },
         {
           select,
-          rows,
+          rows: (fields: typeof select) =>
+            scope.tx.select(fields).from(item).where(where).$dynamic(),
           orderBy,
         },
       );
 
-      const result: ItemDatabaseSearchResponse = {
-        items: page.items.map((row) => ({
-          itemId: row.itemId,
-          externalId: row.externalId,
-          title: row.title,
-          image: row.image,
-          category: row.category,
-          latestRelease: row.releaseDate
-            ? {
-                date: row.releaseDate,
-                price: row.releasePrice,
-                priceCurrency: row.releasePriceCurrency,
-              }
-            : null,
-          collectionCount: row.collectionCount,
-          onOrderCount: row.onOrderCount,
-          wishlisted: row.wishlisted,
-        })),
-        totalCount: page.totalCount,
-      };
-      scope.log.set({ result: { count: result.items.length, totalCount: result.totalCount } });
+      const result: ItemDatabaseSearchResponse = { items: [...items], totalCount };
+      scope.log.set({ result: { count: items.length, totalCount } });
       return Result.ok(result);
     },
   ),

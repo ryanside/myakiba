@@ -40,10 +40,7 @@ export function ListMembersActionBar({
       <ActionBarGroup>
         <ActionBarItem
           disabled={selectedCount === 0 || isRemoving}
-          onSelect={(event) => {
-            event.preventDefault();
-            return removeSelected();
-          }}
+          onClick={() => removeSelected()}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete02Icon} />

@@ -102,6 +102,20 @@ test("Orders lists each active filter, and a click removes one and keeps the res
   expect(listed.at(-1)?.getAll("status")).toEqual(["Ordered", "Shipped"]);
 });
 
+test.each(["orders", "collection"])(
+  "%s filtered by no Shop asks for those records under one chip, and its removal lists every Shop",
+  async (page) => {
+    const user = await open(`/${page}?shop=[""]`);
+    expect(chips()).toEqual(["Shop: Unassigned"]);
+    expect(listed.at(-1)?.getAll("shop")).toEqual([""]);
+
+    await user.click(chip("Shop: Unassigned"));
+
+    await waitFor(() => expect(row()).toBeNull());
+    await waitFor(() => expect(lastListed()).not.toHaveProperty("shop"));
+  },
+);
+
 test("a search and a sort alone show no chips", async () => {
   await open("/orders?search=miku&sort=total&order=asc");
 

@@ -145,6 +145,8 @@ function useInlineEdit<Value, Draft extends string | number>({
           returningFocus.current = true;
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
+          // The action bar clears the selection on an Escape that nothing else took.
+          event.preventDefault();
           returningFocus.current = true;
           closeEditor();
         }

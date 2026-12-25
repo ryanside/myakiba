@@ -276,11 +276,9 @@ export function PopoverReleaseDateCell({
         )}
         {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
         <Calendar
-          mode="single"
           selected={value?.precision === "day" ? dateValue : undefined}
           onSelect={handleSelect}
           defaultMonth={dateValue ?? new Date()}
-          captionLayout="dropdown"
           autoFocus={!orderId}
         />
       </PopoverContent>

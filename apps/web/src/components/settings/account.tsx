@@ -48,7 +48,7 @@ const settingsRoute = getRouteApi("/(app)/settings");
 
 // Better Auth sends a failed Google link back with one of these codes in `?error=`.
 const LINK_ERRORS = new Map([
-  ["email_doesn't_match", "That Google account uses a different email address."],
+  ["email_does_not_match", "That Google account uses a different email address."],
   [
     "account_already_linked_to_different_user",
     "That Google account is connected to another myakiba account.",

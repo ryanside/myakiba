@@ -5,9 +5,9 @@ import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
 
 const STATUS_VARIANT_MAP = {
-  Ordered: "info",
-  Shipped: "default",
-  Owned: "success",
+  Ordered: "info-light",
+  Shipped: "primary-light",
+  Owned: "success-light",
 } satisfies Readonly<Record<OrderStatus, BadgeVariant>>;
 
 export function getStatusVariant(status: OrderStatus): BadgeVariant {

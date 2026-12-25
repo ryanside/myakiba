@@ -56,7 +56,6 @@ test("its cursor opens Collection, then goes back to Orders", async () => {
     let pointedAt: string | undefined;
     const act: Parameters<typeof script>[0] = {
       layout,
-      signal: new AbortController().signal,
       wait: async () => {},
       moveCursor: async (to) => {
         pointedAt = isAnchor(to) ? to.at : undefined;
@@ -75,7 +74,6 @@ test("its cursor opens Collection, then goes back to Orders", async () => {
       mark: () => {},
       type: async () => {},
       drag: async () => {},
-      place: () => {},
     };
     await script(act);
     expect(opened).toEqual(["tab-Collection", "Collection", "tab-Orders", "Orders"]);

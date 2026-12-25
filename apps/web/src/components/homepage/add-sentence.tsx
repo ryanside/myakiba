@@ -133,13 +133,7 @@ type Motion = {
   readonly dimmed: boolean;
 };
 
-export function AddSentence({
-  className,
-  onAdd,
-}: {
-  readonly className?: string;
-  readonly onAdd?: (cube: CubeName) => void;
-}) {
+export function AddSentence({ onAdd }: { readonly onAdd?: (cube: CubeName) => void }) {
   const { reduce } = useMotionPreference();
   const [beat, setBeat] = useState<Beat>(START);
   const beatRef = useRef<Beat>(START);
@@ -260,7 +254,7 @@ export function AddSentence({
       ref={rootRef}
       aria-hidden
       data-phase={shown.phase}
-      className={cn(SENTENCE, "relative w-full", className)}
+      className={cn(SENTENCE, "relative w-full")}
       style={style}
     >
       <Words

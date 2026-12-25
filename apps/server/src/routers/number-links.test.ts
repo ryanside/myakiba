@@ -36,10 +36,11 @@ const app = new Elysia({ prefix: "/api" })
 
 const collector = "user-collector";
 const neighbor = "user-neighbor";
+const spender = "user-spender";
 
-async function read<Body>(path: string): Promise<Body> {
+async function read<Body>(path: string, user = collector): Promise<Body> {
   const response = await app.handle(
-    new Request(`http://localhost/api/${path}`, { headers: { "x-test-user": collector } }),
+    new Request(`http://localhost/api/${path}`, { headers: { "x-test-user": user } }),
   );
   expect(response.status).toBe(200);
   return (await response.json()) as Body;
@@ -64,12 +65,13 @@ type Headline = {
   };
 };
 
-const ordersPage = (query: string) => read<OrdersPage>(`orders/ids?${query}`);
-const collectionPage = (query: string) => read<CollectionPage>(`collection/ids?${query}`);
+const ordersPage = (query: string, user?: string) => read<OrdersPage>(`orders/ids?${query}`, user);
+const collectionPage = (query: string, user?: string) =>
+  read<CollectionPage>(`collection/ids?${query}`, user);
 
 beforeAll(async () => {
   await db.insert(authSchema.user).values(
-    [collector, neighbor].map((id) => ({
+    [collector, neighbor, spender].map((id) => ({
       id,
       name: id,
       email: `${id}@example.com`,
@@ -85,6 +87,7 @@ beforeAll(async () => {
       category: "Prepainted" as const,
     })),
     { id: "their-miku", ownerId: neighbor, externalId: 100, title: "Miku", category: "Prepainted" },
+    { id: "spent-miku", ownerId: spender, externalId: 100, title: "Miku", category: "Prepainted" },
   ]);
   await db.insert(entry).values(
     ["vocaloid", "miku-character", "rin-character", "luka-character"].map((id, index) => ({
@@ -177,7 +180,81 @@ beforeAll(async () => {
     { ...mine, id: "loose-undated-hlj", itemId: "len", shop: "HLJ", price: 80 },
     { id: "their-loose", userId: neighbor, itemId: "their-miku", price: 5 },
   ]);
+
+  const shops = ["", "Foo, Inc.", "Foo", "Unassigned"];
+  await db.insert(order).values(
+    shops.map((shop) => ({
+      id: `order-of-${shop}`,
+      userId: spender,
+      title: "Paid",
+      shop,
+      status: "Owned" as const,
+      paid: true,
+      paymentDate: "2026-03-01",
+      shippingFee: 100,
+    })),
+  );
+  await db
+    .insert(order)
+    .values(
+      shops.map((shop) => ({ id: `unpaid-of-${shop}`, userId: spender, title: "Unpaid", shop })),
+    );
+  await db.insert(order).values({
+    id: "unpaid-order",
+    userId: spender,
+    title: "Unpaid",
+    shop: "HLJ",
+    orderDate: "2026-03-05",
+  });
+  await db.insert(collection).values(
+    shops.flatMap((shop) => {
+      const owned = { userId: spender, itemId: "spent-miku", shop, price: 10 };
+      return [
+        {
+          ...owned,
+          id: `item-of-${shop}`,
+          orderId: `order-of-${shop}`,
+          paymentDate: "2026-04-15",
+        },
+        { ...owned, id: `loose-of-${shop}`, collectionDate: "2026-04-01" },
+      ];
+    }),
+  );
+  await db.insert(collection).values({
+    id: "unpaid-item",
+    userId: spender,
+    itemId: "spent-miku",
+    orderId: "unpaid-order",
+    shop: "HLJ",
+    price: 1000,
+  });
 });
+
+test.each(["", "Foo, Inc.", "Foo", "Unassigned"])(
+  "View all in the Expenses row of Shop '%s' lists the records the row counts",
+  async (shop) => {
+    type Shops = {
+      readonly items: readonly {
+        readonly shop: string;
+        readonly itemCount?: number;
+        readonly orderCount?: number;
+      }[];
+    };
+    const row = async (scope: string) => {
+      const { items } = await read<Shops>(`expenses/shops?scope=${scope}`, spender);
+      return items.find((found) => found.shop === shop);
+    };
+    const linked = `shop=${encodeURIComponent(shop)}`;
+    const { ids: orderIds } = await ordersPage(`${linked}&paid=true`, spender);
+    const { ids: itemIds } = await collectionPage(linked, spender);
+
+    expect(await row("collection")).toMatchObject({ itemCount: 2 });
+    expect(itemIds.toSorted()).toEqual([`item-of-${shop}`, `loose-of-${shop}`]);
+    expect(await row("orders")).toMatchObject({ orderCount: 1 });
+    expect(await row("shipping")).toMatchObject({ orderCount: 1 });
+    expect(orderIds).toEqual([`order-of-${shop}`]);
+  },
+);
 
 test("each linked number on the Dashboard's Overview tab is the number its page shows", async () => {
   type Overview = {
@@ -262,6 +339,30 @@ test.each([
   expect(orders.ids.toSorted()).toEqual([...expected.orders]);
   expect(items.ids.toSorted()).toEqual([...expected.items]);
 });
+
+test.each([
+  { from: "2026-03-01", to: "2026-03-31", items: 5, spend: 40 },
+  { from: "2026-04-01", to: "2026-04-30", items: 4, spend: 40 },
+  { from: "2026-01-01", to: "2026-12-31", items: 9, spend: 80 },
+])(
+  "the Expenses Collection tab counts the items its links list from $from to $to",
+  async ({ from, to, items, spend }) => {
+    type Tab = {
+      readonly summary: { readonly spend: number };
+      readonly kpis: { readonly itemCount: number };
+      readonly breakdown: readonly { readonly count: number; readonly spend: number }[];
+    };
+    const tab = await read<Tab>(`expenses/collection?dateStart=${from}&dateEnd=${to}`, spender);
+    const linked = `expenseDateStart=${from}&expenseDateEnd=${to}`;
+    const every = await collectionPage(linked, spender);
+    const category = await collectionPage(`${linked}&category=Prepainted`, spender);
+
+    expect([tab.kpis.itemCount, tab.summary.spend]).toEqual([items, spend]);
+    expect(tab.breakdown).toMatchObject([{ count: items, spend }]);
+    expect([every.totalCount, every.totalValue]).toEqual([items, spend]);
+    expect([category.totalCount, category.totalValue]).toEqual([items, spend]);
+  },
+);
 
 test("an Item Entry is in the Collection exactly when Collection lists an item filtered by it", async () => {
   type ItemPage = {

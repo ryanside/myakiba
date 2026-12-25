@@ -7,7 +7,7 @@ const frameVariants = cva(
   [
     "relative flex flex-col gap-0 p-0 rounded-(--frame-radius)",
     "[--frame-radius:var(--radius-2xl)]",
-    "[--frame-panel-bg:transparent] [--frame-border-color:var(--color-border)]",
+    "[--frame-panel-bg:transparent]",
     "data-[spacing=sm]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-0.5",
     "data-[spacing=default]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-1",
     "data-[spacing=lg]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-2",
@@ -16,16 +16,14 @@ const frameVariants = cva(
     variants: {
       variant: {
         default: "-mx-(--frame-panel-p) rounded-none",
-        inverse:
-          "[--frame-panel-bg:color-mix(in_oklch,var(--color-muted)_40%,transparent)] border border-[var(--frame-border-color)] bg-background bg-clip-padding",
         ghost: "",
       },
       spacing: {
-        xs: "[--frame-panel-p:--spacing(2)] [--frame-panel-header-px:--spacing(2)] [--frame-panel-header-py:--spacing(1)] [--frame-panel-footer-px:--spacing(2)] [--frame-panel-footer-py:--spacing(1)]",
-        sm: "[--frame-panel-p:--spacing(3)] [--frame-panel-header-px:--spacing(3)] [--frame-panel-header-py:--spacing(2)] [--frame-panel-footer-px:--spacing(3)] [--frame-panel-footer-py:--spacing(2)]",
+        xs: "[--frame-panel-p:--spacing(2)] [--frame-panel-header-px:--spacing(2)] [--frame-panel-header-py:--spacing(1)]",
+        sm: "[--frame-panel-p:--spacing(3)] [--frame-panel-header-px:--spacing(3)] [--frame-panel-header-py:--spacing(2)]",
         default:
-          "[--frame-panel-p:--spacing(4)] [--frame-panel-header-px:--spacing(4)] [--frame-panel-header-py:--spacing(3)] [--frame-panel-footer-px:--spacing(4)] [--frame-panel-footer-py:--spacing(3)]",
-        lg: "[--frame-panel-p:--spacing(5)] [--frame-panel-header-px:--spacing(5)] [--frame-panel-header-py:--spacing(4)] [--frame-panel-footer-px:--spacing(5)] [--frame-panel-footer-py:--spacing(4)]",
+          "[--frame-panel-p:--spacing(4)] [--frame-panel-header-px:--spacing(4)] [--frame-panel-header-py:--spacing(3)]",
+        lg: "[--frame-panel-p:--spacing(5)] [--frame-panel-header-px:--spacing(5)] [--frame-panel-header-py:--spacing(4)]",
       },
     },
     defaultVariants: {
@@ -85,27 +83,4 @@ function FrameTitle({ className, children, ...props }: React.ComponentProps<"h2"
   );
 }
 
-function FrameDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("text-muted-foreground text-sm", className)}
-      data-slot="frame-panel-description"
-      {...props}
-    />
-  );
-}
-
-function FrameFooter({ className, ...props }: React.ComponentProps<"footer">) {
-  return (
-    <footer
-      className={cn(
-        "flex flex-col gap-1 px-(--frame-panel-footer-px) py-(--frame-panel-footer-py)",
-        className,
-      )}
-      data-slot="frame-panel-footer"
-      {...props}
-    />
-  );
-}
-
-export { Frame, FramePanel, FrameHeader, FrameTitle, FrameDescription, FrameFooter };
+export { Frame, FramePanel, FrameHeader, FrameTitle };

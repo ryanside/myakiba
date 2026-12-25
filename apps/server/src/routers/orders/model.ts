@@ -2,7 +2,7 @@ import * as z from "zod";
 import { ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import {
   createCommaSeparatedEnumArraySchema,
-  commaSeparatedStringArraySchema,
+  stringArraySchema,
 } from "@myakiba/contracts/search/query-params";
 import { searchSchema } from "@myakiba/contracts/orders/schema";
 import { orderSearchSortSchema } from "@myakiba/contracts/search/schema";
@@ -16,7 +16,7 @@ export const ordersQuerySchema = searchSchema
   .extend({
     sort: orderSearchSortSchema.default("manual"),
     order: sortDirectionSchema.default("desc"),
-    shop: commaSeparatedStringArraySchema,
+    shop: stringArraySchema.optional(),
     shipMethod: commaSeparatedShipMethodArray,
     status: commaSeparatedStatusArray,
     paid: z.stringbool().optional(),

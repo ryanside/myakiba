@@ -13,23 +13,12 @@ import "./collapse.css";
  */
 export function Collapse({
   open,
-  reveal = "clip",
-  from = "above",
   solid = false,
   children,
   className,
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
   open: boolean;
-  /**
-   * clip: the opening space uncovers the content, for rows and text. The
-   * content is faint while the edge passes it, so nothing is ever seen sliced.
-   * drop: the space opens and the content arrives whole, gliding into place.
-   * For cards and messages: a notification, a toast, a chat message.
-   */
-  reveal?: "clip" | "drop";
-  /** Where drop content comes from: 'above' (a notification), or 'below' (a chat message landing at the bottom of a feed). */
-  from?: "above" | "below";
   /**
    * Opaque throughout: the height opens and closes over the content without
    * fading it. For a surface unlike the ground (a dark log panel on a light
@@ -62,9 +51,8 @@ export function Collapse({
       {...rest}
       className={`ss-collapse${className ? ` ${className}` : ""}`}
       data-open={open || undefined}
-      data-reveal={reveal}
+      data-reveal="clip"
       data-solid={solid || undefined}
-      data-from={reveal === "drop" ? from : undefined}
       data-moving={moving || undefined}
       data-tall={tall || undefined}
       onTransitionEnd={(e) => {
@@ -73,7 +61,7 @@ export function Collapse({
         rest.onTransitionEnd?.(e);
       }}
     >
-      <div ref={inner} className="ss-collapse__inner" data-crop={reveal === "clip" || undefined}>
+      <div ref={inner} className="ss-collapse__inner" data-crop>
         {children}
       </div>
     </div>

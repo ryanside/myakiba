@@ -144,7 +144,6 @@
 
 .home-section {
   padding-top: 5rem;
-  scroll-margin-top: 0;
 }
 
 @media (width >= 1024px) {

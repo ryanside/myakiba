@@ -1,12 +1,11 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { SQL } from "bun";
-import type { Query } from "drizzle-orm";
-import type { PgSession } from "drizzle-orm/pg-core";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import { recordStatements } from "../../../test/statements";
 
 initLogger({ enabled: false });
 
@@ -20,23 +19,7 @@ await mock.module("@myakiba/auth/server", () => ({
 }));
 
 const db = await createTestDatabase();
-
-// Records the SQL of every statement a route runs, so before the routers prepare theirs.
-type Prepared = { execute: <T>(...values: never[]) => Promise<T> };
-type Prepare = (this: PgSession, query: Query, ...rest: never[]) => Prepared;
-const sessions: { prepareQuery: Prepare } = Object.getPrototypeOf(db._.session);
-const prepareQuery = sessions.prepareQuery;
-const statements = new Set<string>();
-sessions.prepareQuery = function (query, ...rest) {
-  const prepared = prepareQuery.call(this, query, ...rest);
-  const execute = prepared.execute.bind(prepared);
-  prepared.execute = <T>(...values: never[]): Promise<T> => {
-    statements.add(query.sql);
-    return execute<T>(...values);
-  };
-  return prepared;
-};
-
+const statements = recordStatements(db);
 const { default: searchRouter } = await import("./index");
 const { default: analyticsRouter } = await import("../analytics/index");
 const app = new Elysia({ prefix: "/api" }).use(searchRouter).use(analyticsRouter);
@@ -89,14 +72,12 @@ beforeAll(async () => {
 
 /** What a route answers, and the plan Postgres keeps for each of its statements once a connection has run it a few times. */
 const planned = async (path: string) => {
-  statements.clear();
+  statements.length = 0;
   const response = await app.handle(new Request(`http://localhost/api${path}`));
   const body = await response.text();
   const plans: string[] = [];
-  for (const statement of statements) {
-    const lines: Record<string, string>[] = await planner.unsafe(
-      `EXPLAIN (GENERIC_PLAN) ${statement}`,
-    );
+  for (const { sql } of statements) {
+    const lines: Record<string, string>[] = await planner.unsafe(`EXPLAIN (GENERIC_PLAN) ${sql}`);
     plans.push(lines.map((line) => line["QUERY PLAN"]).join("\n"));
   }
   return { status: response.status, body, plan: plans.join("\n\n") };

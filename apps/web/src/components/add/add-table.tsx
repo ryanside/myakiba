@@ -597,7 +597,7 @@ export function AddItems({ controller: c }: { readonly controller: AddController
           }}
         >
           <DataGridContainer>
-            <ScrollArea horizontal>
+            <ScrollArea>
               <DataGridTable />
             </ScrollArea>
             <SearchRow controller={c} />

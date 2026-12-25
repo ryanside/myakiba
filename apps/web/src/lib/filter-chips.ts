@@ -5,6 +5,7 @@ import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
 import { RELEASE_MONTH_LABELS } from "@/lib/release-month";
+import { shopName } from "@/lib/shop-name";
 
 type WithoutChip = "sort" | "order" | "search";
 
@@ -117,7 +118,7 @@ const FILTER_CHIPS = {
   ...chip(["overdue"], ({ overdue }) => (overdue ? "Overdue" : undefined)),
   ...values("category", "Category"),
   ...values("entries", "Entries", (id, { entryName }) => entryName(id)),
-  ...values("shop", "Shop"),
+  ...values("shop", "Shop", shopName),
   ...values("scale", "Scale"),
   ...values("tags", "Tags"),
   ...values("condition", "Condition"),

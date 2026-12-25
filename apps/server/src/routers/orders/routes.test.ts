@@ -230,6 +230,23 @@ describe("each orders route answers as before", () => {
     expect(await call("GET", "/ids?shop=HLJ")).toMatchObject({ body: { totalCount: 0 } });
   });
 
+  test("a Shop filter with a comma lists that Shop alone, picked by itself or with another", async () => {
+    await db.insert(order).values([
+      { id: "comma", userId, title: "Comma", shop: "Foo, Inc." },
+      { id: "part", userId, title: "Part", shop: "Foo" },
+      { id: "bar", userId, title: "Bar", shop: "Bar" },
+    ]);
+    const listed = async (query: string) => {
+      const { body } = (await call("GET", `/ids?${query}&sort=title&order=asc`)) as {
+        readonly body: OrderedOrders;
+      };
+      return body.ids;
+    };
+
+    expect(await listed("shop=Foo%2C%20Inc.")).toEqual(["comma"]);
+    expect(await listed("shop=Foo%2C%20Inc.&shop=Bar")).toEqual(["bar", "comma"]);
+  });
+
   test("get", async () => {
     expect(await call("GET", "/order-1")).toMatchObject({
       status: 200,

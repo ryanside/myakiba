@@ -219,11 +219,11 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
           className="sm:max-w-xl gap-0 overflow-hidden p-0 bg-background/80 backdrop-blur-sm"
           showCloseButton={false}
         >
-          <Stepper value={currentStep} onValueChange={setCurrentStep}>
+          <Stepper value={currentStep}>
             <StepperNav className="flex gap-1.5 px-6 pt-5">
               {STEPS.map((meta) => (
                 <StepperItem key={meta.id} step={meta.step} className="flex-1 overflow-hidden">
-                  <StepperTrigger className="w-full" asChild>
+                  <StepperTrigger className="w-full">
                     <StepperIndicator
                       className={cn(
                         "h-1 w-full rounded-full! bg-muted",

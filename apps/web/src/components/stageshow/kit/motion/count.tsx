@@ -9,24 +9,21 @@ export interface CountProps extends HTMLAttributes<HTMLSpanElement> {
   format?: (n: number) => string;
   /** ms for a digit to roll from the old figure to the new one. */
   duration?: number;
-  /** ms between one digit starting and the next, from the right. */
-  stagger?: number;
 }
 
 // Three decades of figures, so a digit can roll on past 9 into 0 (or back
 // past 0 into 9) without ever running off the end of the strip
 const STRIP = [..."012345678901234567890123456789"];
 const MIDDLE = 10;
+// ms between one digit starting and the next, from the right
+const STAGGER = 45;
 
-// A unit after the figure ("21°", "240ms", "40%", "12 min"): the run of
-// letters or signs that ends the text, after its last digit. It gets a box of
-// its own, a hair from the digits (a word space when the format writes one),
+// A unit after the figure ("21°", "240ms", "40%"): the run of letters or signs
+// right after the last digit. It gets a box of its own, a hair from the digits,
 // so the pair reads as one figure without the unit sitting on the last digit
 const unitOf = (text: string) => {
-  const m = /^(.*\d)(\s*)([^\d\s.,]+)$/.exec(text);
-  if (!m) return { head: text, space: false, unit: "" };
-  const [, head = text, gap = "", unit = ""] = m;
-  return { head, space: gap.length > 0, unit };
+  const [, head = text, unit = ""] = /^(.*\d)([^\d\s.,]+)$/.exec(text) ?? [];
+  return { head, unit };
 };
 
 const digitsFromRight = (text: string) => {
@@ -46,9 +43,8 @@ const digitsFromRight = (text: string) => {
  * spinning back. Unchanged digits and the punctuation hold still. Tabular
  * figures keep every column the same width. A unit the format writes after
  * the figure ("21°", "240ms", "40%") sits in a box of its own
- * (`.ss-count__unit`), a hair from the last digit, or a word space when the
- * format has one ("12 min"); restyle it there for a smaller or lighter unit,
- * and set `--ss-count-unit-gap` to widen the hair. Inside an `act.snap` or an
+ * (`.ss-count__unit`), a hair from the last digit; restyle it there for a
+ * smaller or lighter unit, and set `--ss-count-unit-gap` to widen the hair. Inside an `act.snap` or an
  * offscreen reset it jumps to the value, so unseen resets stay unseen.
  */
 const wholeNumber = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -61,7 +57,6 @@ export function Count({
   value,
   format = wholeNumber,
   duration = 700,
-  stagger = 45,
   className,
   style,
   ...rest
@@ -69,7 +64,7 @@ export function Count({
   const reduced = useReducedMotion();
   const el = useRef<HTMLSpanElement>(null);
   const text = format(value);
-  const { head, space, unit } = unitOf(text);
+  const { head, unit } = unitOf(text);
   const chars = [...head];
   const digits = digitsFromRight(text);
   // Starts in the middle decade; a change moves each strip by the shortest
@@ -110,7 +105,7 @@ export function Count({
 
   // Once every digit has landed, put the strips back in the middle decade
   // without a transition, and drop the rolling mark a still waits on
-  const landed = useEffectEvent(() => duration + stagger * digits.length + 60);
+  const landed = useEffectEvent(() => duration + STAGGER * digits.length + 60);
   const goHome = useEffectEvent((node: HTMLSpanElement) => {
     node.dataset.snap = "";
     const home = digits.map((d) => MIDDLE + d);
@@ -163,7 +158,7 @@ export function Count({
               style={{
                 transform: `translateY(${-at}em)`,
                 transitionDuration: `${duration}ms`,
-                transitionDelay: `${column * stagger}ms`,
+                transitionDelay: `${column * STAGGER}ms`,
               }}
             >
               {STRIP.map((n, k) => (
@@ -174,7 +169,7 @@ export function Count({
         );
       })}
       {unit && (
-        <span className="ss-count__unit" data-space={space || undefined} aria-hidden>
+        <span className="ss-count__unit" aria-hidden>
           {unit}
         </span>
       )}

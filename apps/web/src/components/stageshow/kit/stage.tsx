@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import "./stage.css";
 import { checkSeam, createAct, StoppedError } from "./act";
 import type { Script } from "./act";
-import { Cursor, ripple as spawnRipple } from "./cursor";
+import { Cursor } from "./cursor";
 import type { CursorKind, CursorStyle } from "./cursor";
 import { Keycaps } from "./keys";
 import type { Keys, KeysAt } from "./keys";
-import { LookContext } from "./looks";
-import type { Fidelity, Layout, Palette, Theme } from "./looks";
+import type { Layout, Theme } from "./looks";
 import {
   EMPTY,
   isAnchor,
@@ -21,7 +20,7 @@ import {
 } from "./measure";
 import type { Point, Rect, Target } from "./measure";
 import { StillContext, useReducedMotion } from "./reduced-motion";
-import { clamp, easeInOutCubic, isDev, warn } from "./util";
+import { isDev, warn } from "./util";
 
 declare global {
   interface Window {
@@ -32,17 +31,13 @@ declare global {
 
 // The stage: fits a design-size scene into its container, runs the script
 // while it is on screen, and draws the cursor and keycaps over the scene.
-// The script API is act.ts, the cursor cursor.tsx, measuring measure.ts and
-// the look context looks.ts.
+// The script API is act.ts, the cursor cursor.tsx and measuring measure.ts.
 
-/** loop: repeats while on screen. once: plays when first seen, then holds the end. hover: plays while the pointer is over it, settles back when it leaves; on a screen with no hover (a phone) it plays once. */
-type Play = "loop" | "once" | "hover";
-
-/** Design tokens for a look: `--ss-accent`, `--ss-radius-md`, `--ss-font` and the rest. */
-type LookTokens = { [token: `--ss-${string}`]: string };
+/** loop: repeats while on screen. once: plays when first seen, then holds the end. */
+type Play = "loop" | "once";
 
 export interface StageProps<S> {
-  /** Design size. The stage scales down to fit its container, and only grows past it with `fill`. */
+  /** Design size. The stage scales down to fit its container. Inside a host marked data-ss-fill it also grows past it (up to 2x). */
   width: number;
   height: number;
   /** Scene state at the start of each loop. Statics can leave it out. */
@@ -54,63 +49,27 @@ export interface StageProps<S> {
   /**
    * Where the cursor rests at the start of each loop, or where it sits in a
    * still. Leave out to hide it. Animated demos hide it in their reduced-motion
-   * poster unless `still` is true. `ripple` sends a soft ring out from each
-   * click, for demos where clicks need to read at a glance (small stages, the
-   * arrow and circle styles). `idle` is how long (ms) the cursor may rest
-   * after it has acted before it fades out (4000 by default); it fades back
-   * in as it next moves, and never fades while it presses or hovers. Before
-   * its first move each loop it waits out of shot instead, coming back just
-   * before it moves. false keeps it on screen throughout. `at` can differ by
-   * layout: { wide: ..., compact: ... }, for a stage with a compact design.
+   * poster. `at` can differ by layout: { wide: ..., compact: ... }, for a stage
+   * with a compact design.
    */
   cursor?: {
     at: Target | { wide: Target; compact: Target };
-    kind?: CursorKind;
     style?: CursorStyle;
-    still?: boolean;
-    ripple?: boolean;
-    idle?: number | false;
   };
   play?: Play;
   /**
    * A second, smaller design for narrow containers. Below `below` px of
    * container width the stage uses this size, the render's `layout` argument
-   * (and `useLook().layout` inside the stage) and data-layout become 'compact', and the script restarts. Build the
+   * and data-layout become 'compact', and the script restarts. Build the
    * compact scene as a tighter crop around the story, never the wide scene
    * shrunk.
    */
   compact?: { below: number; width: number; height: number };
   /** Where keycaps from act.key appear. */
-  keys?: KeysAt | { wide: KeysAt; compact: KeysAt };
-  /** Targets shown hovered in a still, since no script is there to hover them. */
-  hover?: string[];
+  keys?: KeysAt;
   theme?: Theme;
-  palette?: Palette;
-  fidelity?: Fidelity;
-  /** The grays' temperature. `warm` (the default) is a warm canvas and well;
-   * `cool` swaps them for cool ones, for a macOS scene or a blue ground, so
-   * every gray shares one temperature. Light theme only. */
-  greys?: "warm" | "cool";
-  /** A look as values: any `--ss-*` tokens (color, type, shape, density),
-   * set on the stage over its theme's. See `references/looks.md`. */
-  tokens?: LookTokens;
-  /** Grow past the design size to fill the container (up to 2x), for a hero or a docs plate. A host page can set data-ss-fill on any wrapper instead. */
-  fill?: boolean;
-  /** The accent color for this stage (any CSS color). Sets --ss-accent, its soft fill and the gradient's second stop together. */
-  accent?: string;
-  /** What the scene sits on. `orbs`: a pale tile lit by a few huge, soft
-   * color orbs behind the UI, so glass has color to take and white cards
-   * lift off it. Pass two or three colors to choose them (lavender and
-   * orange by default). Leave it out for the plain ground. */
-  ground?: "orbs" | [string, string] | [string, string, string];
-  /** Plays the script faster (above 1) or slower (below 1). Waits and tweens divide by it. */
-  speed?: number;
   className?: string;
-  /** A specimen sheet of parts (the kit's chrome, controls, phones sheets), not a product frame: film's composition checks (framing, ladders, voids) stand down. */
-  specimen?: boolean;
-  /** No framing, when the developer asks for it: no ground, and the product sits whole with room around it, floating on their page. Film's bleed and floating checks stand down; everything else still applies. */
-  unframed?: boolean;
-  /** `layout` is 'wide' or 'compact' (see `compact`); useLook() also has it, but only in components rendered inside the stage. */
+  /** `layout` is 'wide' or 'compact' (see `compact`). */
   children: (s: S, rect: (name: string) => Rect, layout: Layout) => ReactNode;
 }
 
@@ -153,28 +112,13 @@ export function Stage<S extends object>({
   script,
   poster,
   cursor,
-  hover,
-  play: playProp = "loop",
+  play = "loop",
   compact,
   keys: keysAt = "bottom",
-  palette = "accent",
-  greys,
-  fidelity = "standard",
-  specimen,
-  unframed,
-  speed: speedProp = 1,
-  accent,
-  tokens,
-  ground,
-  fill: fillProp = false,
   theme: themeProp = "light",
   className,
   children,
 }: StageProps<S>) {
-  // Hover scripts can hold their ending without returning to the start.
-  // On touch, play once rather than assuming the script has a loop seam.
-  const play: Play =
-    playProp === "hover" && window.matchMedia("(hover: none)").matches ? "once" : playProp;
   const [layout, setLayout] = useState<Layout>("wide");
   const layoutRef = useRef(layout);
   const [grows, setGrows] = useState(false);
@@ -192,18 +136,9 @@ export function Stage<S extends object>({
   const [scale, setScale] = useState(1);
   const scaleRef = useRef(1);
   const film = window.__stageshow ?? {};
-  const speed = speedProp / (film.slow ?? 1);
+  const speed = 1 / (film.slow ?? 1);
   const theme = film.theme ?? themeProp;
-  const [kind, setKind] = useState<CursorKind>(cursor?.kind ?? "pointer");
-  // A ring that spreads from the click point and fades, drawn under the cursor
-  const ripple = useCallback(
-    (at: Point) => {
-      const root = rootRef.current;
-      if (!root || reduced) return;
-      spawnRipple(root, at);
-    },
-    [reduced],
-  );
+  const [kind, setKind] = useState<CursorKind>("pointer");
   const kindRef = useRef(kind);
   const [keys, setKeys] = useState<Keys>({ id: 0, caps: [], show: false, down: false });
   const [lastKeys, setLastKeys] = useState<Keys | null>(null);
@@ -246,8 +181,8 @@ export function Stage<S extends object>({
       const narrow = compactBelow !== undefined && w < compactBelow;
       const next: Layout = narrow ? "compact" : "wide";
       setLayout(next);
-      // fill (or a host wrapper marked data-ss-fill) lets the stage grow past its design size, within reason
-      const grow = fillProp || !!fit.parentElement?.closest("[data-ss-fill]");
+      // A host wrapper marked data-ss-fill lets the stage grow past its design size, within reason
+      const grow = !!fit.parentElement?.closest("[data-ss-fill]");
       setGrows(grow);
       const dw = narrow ? (compactWidth ?? width) : width;
       const s = Math.min(grow ? 2 : 1, w / dw);
@@ -259,17 +194,8 @@ export function Stage<S extends object>({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(fit);
-    // Hosts can switch fill policy without changing this box's width.
-    // Observe only that attribute on its ancestors, not the scene.
-    const hosts = new MutationObserver(measure);
-    for (let host = fit.parentElement; host; host = host.parentElement) {
-      hosts.observe(host, { attributes: true, attributeFilter: ["data-ss-fill"] });
-    }
-    return () => {
-      ro.disconnect();
-      hosts.disconnect();
-    };
-  }, [width, compactBelow, compactWidth, fillProp]);
+    return () => ro.disconnect();
+  }, [width, compactBelow, compactWidth]);
 
   // Rects of every data-target, in stage pixels, refreshed after each commit.
   const [rects, setRects] = useState<Record<string, Rect>>({});
@@ -359,7 +285,7 @@ export function Stage<S extends object>({
   }, [layout]);
 
   // When the cursor last did something; while a script plays, a cursor that
-  // has sat still for longer than `idle` fades out until its next move
+  // has sat still for longer than IDLE fades out until its next move
   const active = useRef(0);
   // Each loop: when it began, whether the cursor has moved yet, and (learned
   // from the first run) how long it waits before its first move
@@ -389,16 +315,6 @@ export function Stage<S extends object>({
     [],
   );
 
-  // Stills have no script to hover things, so mark them here.
-  useLayoutEffect(() => {
-    if (!still || !hover) return;
-    const root = rootRef.current;
-    for (const name of hover) {
-      const el = root?.querySelector<HTMLElement>(`[data-target="${name}"]`);
-      if (el) el.dataset.hover = "";
-    }
-  });
-
   // Rest the cursor at its start point, unless a script is running: then the
   // cursor is mid-story, and a resize must not send it back to rest
   useLayoutEffect(() => {
@@ -407,68 +323,36 @@ export function Stage<S extends object>({
       place(aimAt(rootRef.current, rest, layout, scale, pos.current));
   }, [scale, layout, place]);
 
-  // Back to the start. `glide` (a hover stage settling as the pointer leaves)
-  // lets the scene's own transitions carry it back and walks the cursor home;
-  // otherwise everything jumps, since nobody is watching.
-  const glideId = useRef(0);
+  // Back to the start. Everything jumps, since nobody is watching.
   const resetFrame = useRef(0);
   const cancelReset = useCallback(() => {
-    ++glideId.current;
     cancelAnimationFrame(resetFrame.current);
     resetFrame.current = 0;
-    const root = rootRef.current;
-    if (root) delete root.dataset.settling;
   }, []);
-  const reset = useCallback(
-    (glide = false) => {
-      cancelReset();
-      const id = glideId.current;
-      const { cursor: rest, initial: start } = live.current;
-      dragging.current = false;
-      setState(start);
-      setKind(rest?.kind ?? "pointer");
-      setKeys((k) => ({ ...k, show: false, down: false }));
-      setLastKeys(null);
-      const root = rootRef.current;
-      root?.querySelectorAll<HTMLElement>("[data-hover],[data-pressed]").forEach((el) => {
-        delete el.dataset.hover;
-        delete el.dataset.pressed;
-      });
-      if (root) delete root.dataset.mark;
-      const cursorEl = cursorRef.current;
-      if (cursorEl) delete cursorEl.dataset.pressed;
-      hovered.current = null;
-      if (!rest) return;
-      if (!glide) {
-        resetFrame.current = requestAnimationFrame(() => {
-          resetFrame.current = 0;
-          place(resolve(rest.at));
-          autoRef.current?.(pos.current);
-        });
-        return;
-      }
-      if (root) root.dataset.settling = "";
-      resetFrame.current = requestAnimationFrame(() => {
-        const from = { ...pos.current };
-        const end = resolve(rest.at);
-        const ms = clamp(320 + Math.hypot(end.x - from.x, end.y - from.y) * 0.7, 380, 700);
-        const t0 = performance.now();
-        const step = () => {
-          if (glideId.current !== id) return;
-          const t = Math.min(1, (performance.now() - t0) / ms);
-          const e = easeInOutCubic(t);
-          place({ x: from.x + (end.x - from.x) * e, y: from.y + (end.y - from.y) * e });
-          if (t < 1) resetFrame.current = requestAnimationFrame(step);
-          else {
-            resetFrame.current = 0;
-            if (root) delete root.dataset.settling;
-          }
-        };
-        step();
-      });
-    },
-    [cancelReset, place, resolve],
-  );
+  const reset = useCallback(() => {
+    cancelReset();
+    const { cursor: rest, initial: start } = live.current;
+    dragging.current = false;
+    setState(start);
+    setKind("pointer");
+    setKeys((k) => ({ ...k, show: false, down: false }));
+    setLastKeys(null);
+    const root = rootRef.current;
+    root?.querySelectorAll<HTMLElement>("[data-hover],[data-pressed]").forEach((el) => {
+      delete el.dataset.hover;
+      delete el.dataset.pressed;
+    });
+    if (root) delete root.dataset.mark;
+    const cursorEl = cursorRef.current;
+    if (cursorEl) delete cursorEl.dataset.pressed;
+    hovered.current = null;
+    if (!rest) return;
+    resetFrame.current = requestAnimationFrame(() => {
+      resetFrame.current = 0;
+      place(resolve(rest.at));
+      autoRef.current?.(pos.current);
+    });
+  }, [cancelReset, place, resolve]);
 
   // Run the loop only while the stage is on screen and the tab is visible.
   useEffect(() => {
@@ -485,20 +369,19 @@ export function Stage<S extends object>({
     reset();
     let ctrl: AbortController | null = null;
     let onScreen = false;
-    let hovering = false;
     let done = false;
 
     // Idle: a cursor waiting to start reads as a stuck one, so before its
     // first move it steps out of the shot. Once it has acted, resting to
     // watch the result is part of the story: only a long stillness fades it,
     // and never while it holds a press or rests on what it hovers.
-    const idle = live.current.cursor?.idle ?? 4000;
+    const IDLE = 4000;
     const LEAD = 1200;
     let idleTimer = 0;
     let revealTimer = 0;
     const watchIdle = () => {
       window.clearInterval(idleTimer);
-      if (!live.current.cursor || idle === false) return;
+      if (!live.current.cursor) return;
       active.current = performance.now();
       idleTimer = window.setInterval(() => {
         const el = cursorRef.current;
@@ -511,7 +394,7 @@ export function Stage<S extends object>({
         }
         if ("pressed" in el.dataset || rootRef.current?.querySelector("[data-hover]"))
           active.current = now;
-        else if (now - active.current > idle) el.dataset.idle = "";
+        else if (now - active.current > IDLE) el.dataset.idle = "";
       }, 150);
     };
     const beginLoop = () => {
@@ -520,7 +403,7 @@ export function Stage<S extends object>({
       window.clearTimeout(revealTimer);
       const el = cursorRef.current;
       const wait = firstMove.current;
-      if (idle === false || !el || wait === null || wait <= LEAD) return;
+      if (!el || wait === null || wait <= LEAD) return;
       // A long opening wait: out now, back in just before the first move
       el.dataset.idle = "";
       revealTimer = window.setTimeout(() => delete el.dataset.idle, wait - 400);
@@ -540,8 +423,8 @@ export function Stage<S extends object>({
       // There is no reason to poll the held ending forever.
       const el = cursorRef.current;
       const held = () => (el && "pressed" in el.dataset) || stage.querySelector("[data-hover]");
-      if (!live.current.cursor || idle === false || !el || "idle" in el.dataset || held()) return;
-      const delay = (moved.current ? idle : LEAD) - (performance.now() - active.current);
+      if (!live.current.cursor || !el || "idle" in el.dataset || held()) return;
+      const delay = (moved.current ? IDLE : LEAD) - (performance.now() - active.current);
       revealTimer = window.setTimeout(
         () => {
           if (!held()) el.dataset.idle = "";
@@ -552,7 +435,6 @@ export function Stage<S extends object>({
 
     const start = () => {
       if (ctrl || done || !onScreen || document.hidden) return;
-      if (play === "hover" && !hovering) return;
       cancelReset();
       const { cursor: rest } = live.current;
       if (rest) place(resolve(rest.at));
@@ -574,10 +456,8 @@ export function Stage<S extends object>({
         scaleRef,
         speed,
         layout,
-        cursor: rest,
         resolve,
         place,
-        ripple,
         setState,
         setKind,
         setKeys,
@@ -605,7 +485,7 @@ export function Stage<S extends object>({
           }
           if (signal.aborted) break;
         }
-        // Once holds its end state for good; hover holds it until the pointer leaves.
+        // Once holds its end state for good
         if (play === "once" && !signal.aborted) {
           done = true;
           finishIdle();
@@ -613,12 +493,12 @@ export function Stage<S extends object>({
       };
       void run();
     };
-    const stop = (glide = false) => {
+    const stop = () => {
       unwatchIdle();
       if (!ctrl) return;
       ctrl.abort();
       ctrl = null;
-      if (!done) reset(glide);
+      if (!done) reset();
     };
 
     const markOffscreen = () => {
@@ -645,31 +525,17 @@ export function Stage<S extends object>({
       else start();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    const enter = () => {
-      hovering = true;
-      start();
-    };
-    const leave = () => {
-      hovering = false;
-      stop(true);
-    };
-    if (play === "hover") {
-      root.addEventListener("pointerenter", enter);
-      root.addEventListener("pointerleave", leave);
-    }
     return () => {
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
-      root.removeEventListener("pointerenter", enter);
-      root.removeEventListener("pointerleave", leave);
       unwatchIdle();
       ctrl?.abort();
       ctrl = null;
       autoRef.current = null;
       cancelReset();
     };
-  }, [still, script, play, layout, speed, reset, cancelReset, place, resolve, ripple]);
+  }, [still, script, play, layout, speed, reset, cancelReset, place, resolve]);
 
   // After a commit with new scene state, the cursor's kind follows what is
   // under it now
@@ -680,10 +546,6 @@ export function Stage<S extends object>({
     if (live.current.cursor && !still && !dragging.current) autoRef.current?.(pos.current);
   });
 
-  const look = useMemo(
-    () => ({ theme, palette, fidelity, layout }),
-    [theme, palette, fidelity, layout],
-  );
   // A still shows its poster; a script plays the scene state
   const scene = still ? (poster ?? initial) : state;
 
@@ -696,54 +558,22 @@ export function Stage<S extends object>({
       <div
         ref={rootRef}
         className="ss-stage"
-        data-specimen={specimen || undefined}
-        data-unframed={unframed || undefined}
         data-still={still || undefined}
         data-placing={settling || undefined}
         data-theme={theme}
-        data-palette={palette}
-        data-greys={greys === "cool" ? "cool" : undefined}
-        data-fidelity={fidelity}
         data-layout={layout}
         style={{
           width: designW,
           height: designH,
           marginLeft: inset || undefined,
           transform: `scale(${scale})`,
-          ...tokens,
-          ...(accent
-            ? {
-                ["--ss-accent" as string]: accent,
-                ["--ss-accent-2" as string]: accent,
-                ["--ss-accent-soft" as string]: `color-mix(in srgb, ${accent} 14%, transparent)`,
-              }
-            : null),
         }}
       >
-        {ground && (
-          <div
-            className="ss-ground"
-            aria-hidden
-            style={
-              Array.isArray(ground)
-                ? ({
-                    ["--ss-orb-1" as string]: ground[0],
-                    ["--ss-orb-2" as string]: ground[1],
-                    ...(ground[2] ? { ["--ss-orb-3" as string]: ground[2] } : null),
-                  } as CSSProperties)
-                : undefined
-            }
-          />
-        )}
         <StillContext.Provider value={still}>
-          <LookContext.Provider value={look}>
-            {children(scene, rectFor, layout)}
-          </LookContext.Provider>
+          {children(scene, rectFor, layout)}
         </StillContext.Provider>
-        {script && (
-          <Keycaps rows={[lastKeys, keys]} at={isPerLayout(keysAt) ? keysAt[layout] : keysAt} />
-        )}
-        {cursor && (!script || !still || cursor.still) && (
+        {script && <Keycaps rows={[lastKeys, keys]} at={keysAt} />}
+        {cursor && (!script || !still) && (
           <Cursor cursorRef={cursorRef} style={cursor.style} kind={kind} />
         )}
       </div>

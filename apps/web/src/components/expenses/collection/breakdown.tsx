@@ -55,8 +55,8 @@ export function Breakdown({
             search={{
               category: [item.category],
               shop: filters.shop,
-              payDateStart: filters.dateStart,
-              payDateEnd: filters.dateEnd,
+              expenseDateStart: filters.dateStart,
+              expenseDateEnd: filters.dateEnd,
             }}
             {...rowProps}
           >

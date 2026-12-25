@@ -15,10 +15,11 @@ import { WriteFailed } from "@/lib/errors/write-failed";
 type Answered = Awaited<Saving>;
 
 const realSearch = await import("@/queries/search");
-const targets = { orderIdsAndTitles: [{ id: "od-target", title: "Target Order", images: [] }] };
+const target = { id: "od-target", title: "Target Order", images: [] };
 await mock.module("@/queries/search", () => ({
   ...realSearch,
-  searchOrders: async () => Result.ok(targets),
+  searchOrders: async ({ title }: { readonly title: string }) =>
+    Result.ok({ orderIdsAndTitles: target.title.includes(title) ? [target] : [] }),
 }));
 
 const mergeDraft: OrderDraft = {
@@ -640,6 +641,50 @@ describe("the merge dialog", () => {
       }
     }),
   );
+});
+
+test.each([
+  ["another search", "zzz"],
+  ["a cleared search", "{Backspace}"],
+])("the picker keeps showing the chosen Order after %s", async (_case, typed) => {
+  const queryClient = new QueryClient();
+  const moves: string[] = [];
+  render(
+    <QueryClientProvider client={queryClient}>
+      <UnifiedItemMoveForm
+        renderTrigger={trigger}
+        selectedItems={{ collectionIds: ids, orderIds: new Set(["od-alpha"]) }}
+        onMoveToExisting={async (orderId) => {
+          moves.push(orderId);
+          return Result.ok();
+        }}
+        onMoveToNew={async () => Result.ok()}
+        currency="USD"
+      />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  const picker = () => screen.getByRole("combobox", { expanded: false });
+  await user.click(screen.getByRole("button", { name: "Open" }));
+  await user.click(picker());
+  await user.type(screen.getByPlaceholderText("Search orders by title..."), "Target");
+  await user.click(await screen.findByRole("option", { name: "Target Order" }));
+  expect(picker().textContent).toBe("Target Order");
+
+  await user.click(picker());
+  const search = screen.getByPlaceholderText<HTMLInputElement>("Search orders by title...");
+  search.select();
+  await user.keyboard(typed);
+  await waitFor(() =>
+    expect(screen.queryByRole("option", { name: "Target Order" }) === null).toBe(true),
+  );
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(picker().textContent).toBe("Target Order"));
+
+  await user.click(screen.getByRole("button", { name: "Move Items" }));
+  await waitFor(() => expect(moves).toEqual(["od-target"]));
+  cleanup();
+  queryClient.clear();
 });
 
 test("moving items to a new order offers no Cascade to Items choice", () => {

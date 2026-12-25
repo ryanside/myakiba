@@ -4,8 +4,7 @@ import * as RechartsPrimitive from "recharts";
 import * as z from "zod";
 import { cn } from "@/lib/utils";
 import * as React from "react";
-import type { Payload as TooltipPayload } from "recharts/types/component/DefaultTooltipContent";
-import type { LegendPayload } from "recharts/types/component/DefaultLegendContent";
+import type { Payload as RechartsPayload } from "recharts/types/component/DefaultTooltipContent";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -21,36 +20,18 @@ type AtLeastOneThemeColor = {
 
 const VALID_THEME_KEYS = Object.keys(THEMES) as ThemeKey[];
 
-function validateChartConfigColors(config: ChartConfig): void {
-  for (const [key, value] of Object.entries(config)) {
-    if (value.colors) {
-      const hasValidThemeKey = VALID_THEME_KEYS.some(
-        (themeKey) => value.colors?.[themeKey] !== undefined,
-      );
-
-      if (!hasValidThemeKey) {
-        throw new Error(
-          `[EvilCharts] Invalid chart config for "${key}": colors object must have at least one theme key (${VALID_THEME_KEYS.join(", ")}). Received empty object or invalid keys.`,
-        );
-      }
-    }
-  }
-}
-
 export type ChartConfig = Record<
   string,
   {
     label?: React.ReactNode;
-    icon?: React.ComponentType;
     colors?: AtLeastOneThemeColor;
   }
 >;
 
-export type ChartDataValue = string | number | null | undefined;
+type ChartDataValue = string | number | null | undefined;
 
 export type ChartDataRow = Record<string, ChartDataValue>;
 
-type RechartsPayload = TooltipPayload | LegendPayload;
 const payloadKeySchema = z.union([z.string(), z.number()]);
 const payloadRecordSchema = z.looseObject({});
 
@@ -83,52 +64,15 @@ export function useChart() {
   return context;
 }
 
-interface ChartContainerProps
-  extends
-    Omit<React.ComponentProps<"div">, "children">,
-    Pick<
-      React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>,
-      | "initialDimension"
-      | "aspect"
-      | "debounce"
-      | "minHeight"
-      | "minWidth"
-      | "maxHeight"
-      | "height"
-      | "width"
-      | "onResize"
-      | "children"
-    > {
+interface ChartContainerProps {
   config: ChartConfig;
-  innerResponsiveContainerStyle?: React.ComponentProps<
-    typeof RechartsPrimitive.ResponsiveContainer
-  >["style"];
-  footer?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
 }
 
-function ChartContainer({
-  id,
-  config,
-  initialDimension = DEFAULT_INITIAL_DIMENSION,
-  className,
-  children,
-  footer,
-  innerResponsiveContainerStyle,
-  aspect,
-  debounce,
-  minHeight,
-  minWidth,
-  maxHeight,
-  height,
-  width,
-  onResize,
-  ...divProps
-}: Readonly<ChartContainerProps>) {
-  const uniqueId = React.useId();
-  const chartId = `chart-${id ?? uniqueId}`;
+function ChartContainer({ config, className, children }: Readonly<ChartContainerProps>) {
+  const chartId = `chart-${React.useId()}`;
   const contextValue = React.useMemo(() => ({ config }), [config]);
-
-  validateChartConfigColors(config);
 
   return (
     <ChartContext.Provider value={contextValue}>
@@ -138,28 +82,17 @@ function ChartContainer({
         className={cn(
           "min-h-0 w-full flex-1",
           "[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border relative flex flex-col justify-center text-xs [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_[class*=recharts-zIndex-layer]]:outline-hidden",
-          !footer && "aspect-video",
+          "aspect-video",
           className,
         )}
-        {...divProps}
       >
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer
           className="min-h-0 w-full flex-1"
-          initialDimension={initialDimension}
-          style={innerResponsiveContainerStyle}
-          aspect={aspect}
-          debounce={debounce}
-          minHeight={minHeight}
-          minWidth={minWidth}
-          maxHeight={maxHeight}
-          height={height}
-          width={width}
-          onResize={onResize}
+          initialDimension={DEFAULT_INITIAL_DIMENSION}
         >
           {children}
         </RechartsPrimitive.ResponsiveContainer>
-        {footer}
       </div>
     </ChartContext.Provider>
   );
@@ -180,32 +113,6 @@ function LoadingIndicator({ isLoading }: { isLoading: boolean }) {
   );
 }
 
-// Distribute colors evenly across slots, extra slots go to last color(s)
-// Example: 2 colors for 4 slots → [red, red, pink, pink]
-// Example: 3 colors for 4 slots → [red, pink, blue, blue]
-function distributeColors(colorsArray: string[], maxCount: number): string[] {
-  const availableCount = colorsArray.length;
-  if (availableCount >= maxCount) {
-    return colorsArray.slice(0, maxCount);
-  }
-
-  const result: string[] = [];
-  const baseSlots = Math.floor(maxCount / availableCount);
-  const extraSlots = maxCount % availableCount;
-
-  // First (availableCount - extraSlots) colors get baseSlots each
-  // Last extraSlots colors get (baseSlots + 1) each
-  for (const [colorIdx, color] of colorsArray.entries()) {
-    const isExtraColor = colorIdx >= availableCount - extraSlots;
-    const slotsForThisColor = baseSlots + (isExtraColor ? 1 : 0);
-    for (let j = 0; j < slotsForThisColor; j++) {
-      result.push(color);
-    }
-  }
-
-  return result;
-}
-
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([, itemConfig]) => itemConfig.colors);
 
@@ -221,11 +128,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
           return [];
         }
 
-        const maxCount = getColorsCount(itemConfig);
-
-        const distributedColors = distributeColors(colorsArray, maxCount);
-
-        return distributedColors.map((color, index) => `  --color-${key}-${index}: ${color};`);
+        return colorsArray.map((color, index) => `  --color-${key}-${index}: ${color};`);
       })
       .filter(Boolean)
       .join("\n");
@@ -251,10 +154,6 @@ export function getPayloadConfigFromPayload(
   return resolvedKey in config ? config[resolvedKey] : config[key];
 }
 
-function axisValueToPercentFormatter(value: number) {
-  return `${Math.round(value * 100).toFixed(0)}%`;
-}
-
 function getColorsCount(config: ChartConfig[string]): number {
   if (!config.colors) return 1;
   const counts = VALID_THEME_KEYS.map((theme) => config.colors?.[theme]?.length ?? 0);
@@ -268,10 +167,4 @@ export const getLoadingData = (points = 10, min = 0, max = 70) => {
   }));
 };
 
-export {
-  ChartContainer,
-  ChartStyle,
-  axisValueToPercentFormatter,
-  LoadingIndicator,
-  getColorsCount,
-};
+export { ChartContainer, LoadingIndicator, getColorsCount };

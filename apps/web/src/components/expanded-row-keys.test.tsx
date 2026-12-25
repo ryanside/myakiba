@@ -130,3 +130,17 @@ test("Escape in an open menu inside an expanded row closes it first, and only th
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
 });
+
+test("Escape in an open Price editor inside an expanded row closes it first, and only then the selection", async () => {
+  const user = await renderExpandedOrder();
+  await user.click(rowOf("Miku").getByRole("checkbox", { name: "Select row" }));
+  await screen.findByRole("toolbar");
+
+  await user.click(rowOf("Miku").getByRole("button", { name: /edit Price$/ }));
+  await user.keyboard("{Escape}");
+  await rowOf("Miku").findByRole("button", { name: /edit Price$/ });
+  expect(screen.getByRole("toolbar").textContent).toContain("1 item selected");
+
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+});

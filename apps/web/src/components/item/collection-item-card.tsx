@@ -16,7 +16,7 @@ import { RecordLink } from "@/components/record-link";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
-import { Badge, ThemedBadge } from "@/components/reui/badge";
+import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NavigateIcon } from "@/lib/icons";
@@ -135,12 +135,12 @@ export function CollectionItemCard({
                   )}
                 </EditedField>
               ) : (
-                <ThemedBadge
+                <Badge
                   variant={getStatusVariant(collectionItem.status)}
                   className="my-1 animate-data-in"
                 >
                   {collectionItem.status}
-                </ThemedBadge>
+                </Badge>
               )}
               {relatedOrder ? (
                 <Badge
