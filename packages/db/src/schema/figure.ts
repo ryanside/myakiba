@@ -16,7 +16,7 @@ import {
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
-import { createId } from "@paralleldrive/cuid2";
+import { createId } from "../create-id";
 import {
   CATEGORIES,
   COLLECTION_STATUSES,
