@@ -34,8 +34,16 @@ jobs:
       - name: Check deploy config
         run: bun scripts/check-deploy-config.ts
 
+      # A new advisory about a package this PR does not touch is the daily audit's to report, in audit.yml.
       - name: Audit dependencies
-        run: bun run audit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- bun.lock package.json 'apps/*/package.json' 'packages/*/package.json' patches; then
+            echo "This PR changes no dependency."
+          else
+            bun run audit
+          fi
 
       - name: Check formatting
         run: bunx oxfmt --check .
