@@ -30,10 +30,11 @@ import { localeFormats } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { ExtensionStep } from "@/components/onboarding/extension-step";
 import {
-  MissingExtensionNotice,
+  ExtensionNotice,
   pickExtensionCopy,
   pickHowTo,
 } from "@/components/extension/extension-notice";
+import { extensionAvailability } from "@/lib/extension-availability";
 import { useExtensionStatus } from "@/lib/extension-gate";
 import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import { isGeneratedUsername } from "@myakiba/contracts/shared/generated-username";
@@ -384,7 +385,7 @@ function NextAction() {
     case "checking":
       return null;
     case "absent":
-      return <MissingExtensionNotice copyOf={pickExtensionCopy} />;
+      return <ExtensionNotice copy={pickExtensionCopy(extensionAvailability())} />;
     case "outdated":
       return <ExtensionStep />;
     case "ready":

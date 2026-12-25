@@ -136,7 +136,6 @@ export function useSortableItems<T extends SortableRecord>({
     keyboardDrag.current = false;
     stop();
   }, [stop]);
-  const finishEntranceAnimation = useCallback(() => setEntranceAnimationActive(false), []);
   // Every tile enters together, so the last one's animation ending finishes the entrance.
   const finishEntranceOnLastTile = useCallback((event: AnimationEvent<HTMLElement>): void => {
     if (event.target === event.currentTarget && event.animationName === "data-in") {
@@ -148,7 +147,6 @@ export function useSortableItems<T extends SortableRecord>({
   return {
     itemIds,
     entranceAnimationActive,
-    finishEntranceAnimation,
     entranceAnimationEnd: (id: string) =>
       id === lastItemId ? finishEntranceOnLastTile : undefined,
     dndEpoch,

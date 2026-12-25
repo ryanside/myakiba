@@ -69,7 +69,6 @@
     "apps/web/src/components/reui/stepper.tsx StepperContentProps",
     "apps/web/src/components/reui/stepper.tsx StepperItemProps",
     "apps/web/src/components/reui/stepper.tsx StepperProps",
-    "apps/web/src/components/ui/form-section.tsx FormSectionProps",
     "apps/web/src/components/ui/mask-input.tsx MaskInputProps",
     "apps/web/src/components/ui/mask-input.tsx MaskPattern",
     "apps/web/src/lib/changelog-content.ts ChangelogFrontmatter",

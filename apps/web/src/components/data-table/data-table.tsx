@@ -218,17 +218,10 @@ function TableBody<TData extends RowData>({
   );
 }
 
-export function DataTableEmpty({
-  title,
-  description,
-}: {
-  readonly title: string;
-  readonly description?: string;
-}): ReactNode {
+export function DataTableEmpty({ title }: { readonly title: string }): ReactNode {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
       <p className="text-sm">{title}</p>
-      {description ? <p className="mt-1 text-xs">{description}</p> : null}
     </div>
   );
 }
