@@ -8,6 +8,7 @@ const scraperCode = ["components/sync/", "components/settings/data-transfer/"];
 const mapped = new Set<unknown>(Object.values(icons));
 const glyphs = new Map<string, unknown>(Object.entries(hugeicons));
 const iconFile = /from\s*"@hugeicons\/core-free-icons\/(\w+)"/g;
+const iconFiles = path.dirname(Bun.resolveSync("@hugeicons/core-free-icons", import.meta.dir));
 const wholePackage = /"@hugeicons\/core-free-icons"/;
 const directionName =
   /^(Circle|Square)?(Fading)?(Arrows?|Chevrons?|Move)(Big|Move|Out)?(Up|Down|Left|Right|Top|Bottom)|^(Circle|Square)?(Arrows?|Chevrons?)(Diagonal|Horizontal|Vertical|First|Last|AllDirection)|^Curvy(Left|Right|Up|Down)/;
@@ -31,7 +32,8 @@ test("imports each icon from its own file, and only from files the package has",
     const source = await Bun.file(path.join(src, file)).text();
     if (wholePackage.test(source)) wrong.push(`${file} imports the whole package`);
     for (const [, name = ""] of source.matchAll(iconFile))
-      if (!glyphs.has(name)) wrong.push(`${file} imports ${name}`);
+      if (!(await Bun.file(path.join(iconFiles, `${name}.js`)).exists()))
+        wrong.push(`${file} imports ${name}`);
   }
   expect(wrong).toEqual([]);
 });
