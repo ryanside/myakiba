@@ -234,15 +234,7 @@ type OpenAPIPaths = Record<string, Record<string, OpenAPIOperation>>;
 type OpenAPIComponents = NonNullable<OpenAPISchema["components"]>;
 
 let schemaPromise: ReturnType<typeof auth.api.generateOpenAPISchema> | undefined;
-const getSchema = async (): Promise<OpenAPISchema> => {
-  schemaPromise ??= auth.api.generateOpenAPISchema();
-  try {
-    return await schemaPromise;
-  } catch (error) {
-    schemaPromise = undefined;
-    throw error;
-  }
-};
+const getSchema = () => (schemaPromise ??= auth.api.generateOpenAPISchema());
 
 export const OpenAPI = {
   getPaths: async (prefix = "/auth/api"): Promise<OpenAPIPaths> => {

@@ -2201,8 +2201,7 @@
       "test": "packages/auth/src/openapi.test.ts",
       "fixed": [
         "importing auth does not generate OpenAPI",
-        "OpenAPI generation failures reach the requesting caller",
-        "OpenAPI requests retry failed generation and share the successful schema"
+        "OpenAPI requests share one generated schema"
       ]
     },
     {
