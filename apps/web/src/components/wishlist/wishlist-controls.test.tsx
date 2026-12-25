@@ -19,8 +19,6 @@ const item = {
   title: "Hatsune Miku",
   image: null,
   category: "Prepainted",
-  position: 0,
-  createdAt: "2026-01-01T00:00:00.000Z",
   latestRelease: null,
 } satisfies ComponentProps<typeof WishlistItemGrid>["items"][number];
 

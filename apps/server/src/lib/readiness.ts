@@ -1,13 +1,13 @@
 import { Result } from "better-result";
 import { log } from "evlog";
-import { DependencyUnavailable } from "@/lib/errors/dependency-unavailable";
 
 export type Dependency = {
   readonly name: string;
   readonly ping: () => Promise<void>;
 };
 
-type Ping = Result<void, DependencyUnavailable>;
+/** An Err holds the reason the ping failed. */
+type Ping = Result<void, string>;
 type Waiter = (answer: Ping) => void;
 
 export const readinessCheck = (
@@ -21,8 +21,7 @@ export const readinessCheck = (
       try: () => ping(),
       catch: (error) => {
         const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
-        const reason = cause instanceof Error ? cause.message : String(cause);
-        return new DependencyUnavailable({ dependency: name, reason });
+        return cause instanceof Error ? cause.message : String(cause);
       },
     });
     waitersByName.delete(name);
@@ -35,14 +34,7 @@ export const readinessCheck = (
       const waiters = pending ?? new Set<Waiter>();
       const timer = setTimeout(() => {
         waiters.delete(settle);
-        resolve(
-          Result.err(
-            new DependencyUnavailable({
-              dependency: dependency.name,
-              reason: `no answer within ${timeoutMs} ms`,
-            }),
-          ),
-        );
+        resolve(Result.err(`no answer within ${timeoutMs} ms`));
       }, timeoutMs);
       const settle: Waiter = (answer) => {
         clearTimeout(timer);
@@ -60,7 +52,7 @@ export const readinessCheck = (
     log.error({
       msg: "health check failed",
       dependency: dependency.name,
-      reason: answer.error.reason,
+      reason: answer.error,
     });
     return dependency.name;
   };

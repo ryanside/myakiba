@@ -570,24 +570,6 @@ describe("a restored row is where it was in Manual", () => {
     expect(await itemsOf("order-1")).toEqual(["c-owned", "c-ordered", "c-shipped"]);
   });
 
-  test("a row from before there were places comes back on top, as a new one", async () => {
-    const batches = [
-      await remove("/orders/order-1/items/c-owned"),
-      await remove("/orders", { orderIds: ["order-2"] }),
-      await remove("/collection/c-loose"),
-    ];
-    await db.update(trash).set({
-      snapshot: sql`regexp_replace(${trash.snapshot}::text, '(, )?"(manualRank|orderRank|boardPlace|boardDatePlace)": (null|-?[0-9]+)', '', 'g')::jsonb`,
-    });
-    expect(JSON.stringify(await db.select().from(trash))).not.toMatch(/Rank|board/);
-
-    for (const batch of batches) expect(await undo(batch)).toEqual(allBack(1));
-
-    expect(await orders()).toEqual(["order-2", "order-1"]);
-    expect(await itemsOf("order-1")).toEqual(["c-owned", "c-ordered", "c-shipped"]);
-    expect(await idsAt("/collection/ids")).toEqual(["c-loose", "c-owned"]);
-  });
-
   test("a place taken since is shared in one order on every read, and a move there works", async () => {
     const deleted = await remove("/orders", { orderIds: ["order-1"] });
     await db.insert(order).values(

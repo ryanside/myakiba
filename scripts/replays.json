@@ -7120,7 +7120,9 @@
         "a write that could reach a status needs the collector's today > a Collection fill without it answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection fill on a day that is no date answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit without it answers 422 and writes nothing"
-      ]
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
       "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
@@ -7145,7 +7147,9 @@
         "a write that could reach a status needs the collector's today > an Order fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
-      ]
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
       "fix": "6961843293a9e7a9c44bba488337da635617b4b9",

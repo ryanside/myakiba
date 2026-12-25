@@ -54,6 +54,7 @@ export const item = pgTable(
     height: integer("height"),
     width: integer("width"),
     depth: integer("depth"),
+    // Unused. Removing it needs a DROP COLUMN step, because push stops to ask about lost data.
     mfcMetadataVersion: integer("mfc_metadata_version").notNull().default(0),
     contentLabel: text("content_label", { enum: CONTENT_LABELS }),
     mfcRatingId: integer("mfc_rating_id"),

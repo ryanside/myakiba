@@ -189,7 +189,6 @@ const orderItemSortBy = {
 const orderItemTiebreak = [collection.createdAt, collection.id] as const;
 
 async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
-  if (ids.length === 0) return [];
   const found = await tx
     .select(orderRow)
     .from(order)

@@ -170,26 +170,6 @@ const NEW_ORDER = {
 
 type CollectionRow = typeof collection.$inferSelect;
 
-/** A valid Collection edit that keeps every field of `row`, with `releaseId` changed. */
-function collectionEdit(row: CollectionRow, releaseId: string | null) {
-  return {
-    status: row.status,
-    count: row.count,
-    score: row.score,
-    price: row.price,
-    shop: row.shop,
-    orderDate: row.orderDate,
-    paymentDate: row.paymentDate,
-    shippingDate: row.shippingDate,
-    collectionDate: row.collectionDate,
-    shippingMethod: row.shippingMethod,
-    tags: row.tags,
-    notes: "",
-    releaseId,
-    condition: row.condition,
-  };
-}
-
 async function onlyCollectionItemOf(userId: string): Promise<CollectionRow> {
   const [row] = await db.select().from(collection).where(eq(collection.userId, userId));
   if (!row) throw new Error(`${userId} has no Collection Item`);
@@ -467,13 +447,10 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     ],
     [
       "an edit of her Collection Item",
-      async (held) =>
-        call(
-          BOB,
-          "PUT",
-          `/collection/${held.collectionId}?today=2026-06-15`,
-          collectionEdit(await onlyCollectionItemOf(ALICE), null),
-        ),
+      (held) =>
+        call(BOB, "PUT", `/collection/${held.collectionId}?today=2026-06-15`, {
+          notes: "Bob's now",
+        }),
       COLLECTION_ITEM_NOT_FOUND,
     ],
     [
@@ -628,7 +605,6 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         call(BOB, "POST", "/orders/merge", {
           orderIds: [held.orderId],
           newOrder: NEW_ORDER,
-          cascadeOptions: [],
         }),
       { status: 404, body: "One or more orders not found" },
     ],
@@ -638,7 +614,6 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         call(BOB, "POST", "/orders/split", {
           collectionIds: [held.collectionId],
           newOrder: NEW_ORDER,
-          cascadeOptions: [],
         }),
       ORDER_ITEMS_NOT_FOUND,
     ],
@@ -859,7 +834,6 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
         call(BOB, "POST", "/orders/merge", {
           orderIds: [bobs.orderId, held.orderId],
           newOrder: NEW_ORDER,
-          cascadeOptions: [],
         }),
       { status: 404, body: "One or more orders not found" },
     ],
@@ -903,24 +877,10 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
     expect(await call(BOB, "POST", "/add/commit", addCommit([{ itemId }]))).toMatchObject({
       status: 200,
     });
-    const [own] = await db.select().from(collection).where(eq(collection.userId, BOB));
-    if (!own) throw new Error("Bob's commit wrote no Collection Item");
+    const own = await onlyCollectionItemOf(BOB);
 
     const edited = await call(BOB, "PUT", `/collection/${own.id}?today=2026-06-15`, {
-      status: own.status,
-      count: own.count,
-      score: own.score,
-      price: own.price,
-      shop: own.shop,
-      orderDate: own.orderDate,
-      paymentDate: own.paymentDate,
-      shippingDate: own.shippingDate,
-      collectionDate: own.collectionDate,
-      shippingMethod: own.shippingMethod,
-      tags: own.tags,
-      notes: "",
       releaseId: held.releaseId,
-      condition: own.condition,
     });
 
     expect(edited).toEqual(NOT_A_RELEASE);

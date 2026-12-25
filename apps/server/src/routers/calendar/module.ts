@@ -92,20 +92,7 @@ export const Calendar = {
         .from(order)
         .leftJoin(collection, eq(order.id, collection.orderId))
         .where(ordersReleasingIn(scope.viewer.userId, input))
-        .groupBy(
-          order.id,
-          order.title,
-          order.shop,
-          order.status,
-          order.paid,
-          order.releaseDate,
-          order.releaseDatePrecision,
-          order.shippingFee,
-          order.taxes,
-          order.duties,
-          order.tariffs,
-          order.miscFees,
-        )
+        .groupBy(order.id)
         .orderBy(asc(order.releaseDate), asc(order.title), asc(order.id));
 
       const orders = rows.map((row) => ({ ...row, images: row.images.slice(0, 4) }));

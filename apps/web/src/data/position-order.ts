@@ -14,7 +14,6 @@ type OrderedPages = InfiniteData<
   {
     readonly items: { readonly id: string }[];
     readonly totalCount: number;
-    readonly limit: number;
     readonly offset: number;
   },
   number

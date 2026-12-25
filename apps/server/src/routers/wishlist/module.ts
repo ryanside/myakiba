@@ -45,8 +45,6 @@ export const Wishlist = {
             title: item.title,
             image: itemImageSql().as("image"),
             category: item.category,
-            position: wishlistItem.position,
-            createdAt: wishlistItem.createdAt,
             releaseDate: latestRelease.released,
             releasePrice: latestRelease.price,
             releasePriceCurrency: latestRelease.priceCurrency,
@@ -76,8 +74,6 @@ export const Wishlist = {
           title: row.title,
           image: row.image,
           category: row.category,
-          position: row.position,
-          createdAt: row.createdAt.toISOString(),
           latestRelease: row.releaseDate
             ? {
                 date: row.releaseDate,
@@ -87,7 +83,6 @@ export const Wishlist = {
             : null,
         })),
         totalCount,
-        limit,
         offset,
       });
     },

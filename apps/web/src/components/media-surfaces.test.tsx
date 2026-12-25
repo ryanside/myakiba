@@ -66,8 +66,6 @@ const wishlistItem = {
   title: "Hatsune Miku",
   image,
   category: "Prepainted",
-  position: 0,
-  createdAt: "2026-01-01T00:00:00.000Z",
   latestRelease: {
     date: { start: "2026-01-02", precision: "day" },
     price: 12_000,
@@ -78,7 +76,6 @@ const wishlistItem = {
 const members = [
   {
     id: "member-item",
-    position: 0,
     type: "item",
     targetId: "item-1",
     title: "Hatsune Miku",
@@ -87,7 +84,6 @@ const members = [
   },
   {
     id: "member-order",
-    position: 1,
     type: "order",
     targetId: "order-1",
     title: "Miku order",
