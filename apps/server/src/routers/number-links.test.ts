@@ -190,18 +190,44 @@ beforeAll(async () => {
       shop,
       status: "Owned" as const,
       paid: true,
+      paymentDate: "2026-03-01",
       shippingFee: 100,
     })),
   );
+  await db
+    .insert(order)
+    .values(
+      shops.map((shop) => ({ id: `unpaid-of-${shop}`, userId: spender, title: "Unpaid", shop })),
+    );
+  await db.insert(order).values({
+    id: "unpaid-order",
+    userId: spender,
+    title: "Unpaid",
+    shop: "HLJ",
+    orderDate: "2026-03-05",
+  });
   await db.insert(collection).values(
     shops.flatMap((shop) => {
       const owned = { userId: spender, itemId: "spent-miku", shop, price: 10 };
       return [
-        { ...owned, id: `item-of-${shop}`, orderId: `order-of-${shop}` },
-        { ...owned, id: `loose-of-${shop}` },
+        {
+          ...owned,
+          id: `item-of-${shop}`,
+          orderId: `order-of-${shop}`,
+          paymentDate: "2026-04-15",
+        },
+        { ...owned, id: `loose-of-${shop}`, collectionDate: "2026-04-01" },
       ];
     }),
   );
+  await db.insert(collection).values({
+    id: "unpaid-item",
+    userId: spender,
+    itemId: "spent-miku",
+    orderId: "unpaid-order",
+    shop: "HLJ",
+    price: 1000,
+  });
 });
 
 test.each(["", "Foo, Inc.", "Foo", "Unassigned"])(
@@ -219,7 +245,7 @@ test.each(["", "Foo, Inc.", "Foo", "Unassigned"])(
       return items.find((found) => found.shop === shop);
     };
     const linked = `shop=${encodeURIComponent(shop)}`;
-    const { ids: orderIds } = await ordersPage(linked, spender);
+    const { ids: orderIds } = await ordersPage(`${linked}&paid=true`, spender);
     const { ids: itemIds } = await collectionPage(linked, spender);
 
     expect(await row("collection")).toMatchObject({ itemCount: 2 });
@@ -313,6 +339,30 @@ test.each([
   expect(orders.ids.toSorted()).toEqual([...expected.orders]);
   expect(items.ids.toSorted()).toEqual([...expected.items]);
 });
+
+test.each([
+  { from: "2026-03-01", to: "2026-03-31", items: 5, spend: 40 },
+  { from: "2026-04-01", to: "2026-04-30", items: 4, spend: 40 },
+  { from: "2026-01-01", to: "2026-12-31", items: 9, spend: 80 },
+])(
+  "the Expenses Collection tab counts the items its links list from $from to $to",
+  async ({ from, to, items, spend }) => {
+    type Tab = {
+      readonly summary: { readonly spend: number };
+      readonly kpis: { readonly itemCount: number };
+      readonly breakdown: readonly { readonly count: number; readonly spend: number }[];
+    };
+    const tab = await read<Tab>(`expenses/collection?dateStart=${from}&dateEnd=${to}`, spender);
+    const linked = `expenseDateStart=${from}&expenseDateEnd=${to}`;
+    const every = await collectionPage(linked, spender);
+    const category = await collectionPage(`${linked}&category=Prepainted`, spender);
+
+    expect([tab.kpis.itemCount, tab.summary.spend]).toEqual([items, spend]);
+    expect(tab.breakdown).toMatchObject([{ count: items, spend }]);
+    expect([every.totalCount, every.totalValue]).toEqual([items, spend]);
+    expect([category.totalCount, category.totalValue]).toEqual([items, spend]);
+  },
+);
 
 test("an Item Entry is in the Collection exactly when Collection lists an item filtered by it", async () => {
   type ItemPage = {

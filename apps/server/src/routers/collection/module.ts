@@ -45,7 +45,7 @@ import type { CollectionQuery } from "./model";
 import { isAnyOf } from "@/lib/is-any-of";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
-import { ownItemDate } from "@/lib/realized-date";
+import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
@@ -138,6 +138,8 @@ export const Collection = {
         input.paidMax === undefined ? undefined : lte(collection.price, input.paidMax),
         input.payDateStart ? gte(collection.paymentDate, input.payDateStart) : undefined,
         input.payDateEnd ? lte(collection.paymentDate, input.payDateEnd) : undefined,
+        input.expenseDateStart ? gte(realizedItemDate, input.expenseDateStart) : undefined,
+        input.expenseDateEnd ? lte(realizedItemDate, input.expenseDateEnd) : undefined,
         input.shipDateStart ? gte(collection.shippingDate, input.shipDateStart) : undefined,
         input.shipDateEnd ? lte(collection.shippingDate, input.shipDateEnd) : undefined,
         input.colDateStart ? gte(collection.collectionDate, input.colDateStart) : undefined,

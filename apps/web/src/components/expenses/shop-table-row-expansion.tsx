@@ -186,8 +186,8 @@ function CollectionExpansionPanel({
               to="/collection"
               search={{
                 shop: [row.shop],
-                payDateStart: filters.dateStart,
-                payDateEnd: filters.dateEnd,
+                expenseDateStart: filters.dateStart,
+                expenseDateEnd: filters.dateEnd,
               }}
             />
           }
@@ -342,6 +342,7 @@ function TopOrdersPanel({
               to="/orders"
               search={{
                 shop: [row.shop],
+                paid: true,
                 expenseDateStart: filters.dateStart,
                 expenseDateEnd: filters.dateEnd,
               }}

@@ -19,6 +19,7 @@ import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import { signedInSession } from "../../test/session";
 import { MonthlyTab } from "./dashboard/monthly-tab";
 import { OverviewTab } from "./dashboard/overview-tab";
+import CollectionTab from "./expenses/collection/collection-tab";
 import { SpendHeadline } from "./expenses/dashboard-shell";
 import { ShopTableRowExpansion } from "./expenses/shop-table-row-expansion";
 import { ItemDetails } from "./item/item-details";
@@ -260,12 +261,59 @@ test.each([
   async ({ scope, shop }) => {
     await renderExpandedShop(scope, shop, {});
 
-    expect(opened("View all", "button")).toEqual({
+    expect(opened("View all", "button")).toMatchObject({
       page: expandedShop[scope].page,
       search: { shop: [shop] },
     });
   },
 );
+
+test.each(["orders", "shipping"] as const)(
+  "View all in the %s row leaves out the Unpaid Orders the row does not count",
+  async (scope) => {
+    await renderExpandedShop(scope, "HLJ", {});
+
+    expect(opened("View all", "button").search).toEqual({ shop: ["HLJ"], paid: true });
+  },
+);
+
+const in2026 = { dateStart: "2026-01-01", dateEnd: "2026-12-31" };
+const spentIn2026 = { expenseDateStart: "2026-01-01", expenseDateEnd: "2026-12-31" };
+
+test.each(["collection", "orders", "shipping"] as const)(
+  "View all in the %s row keeps the range by Realized Expense Date",
+  async (scope) => {
+    await renderExpandedShop(scope, "HLJ", in2026);
+
+    expect(opened("View all", "button").search).toMatchObject({ shop: ["HLJ"], ...spentIn2026 });
+  },
+);
+
+test("each number on the Expenses Collection tab opens the items spent in its range", async () => {
+  await renderInApp(
+    <CollectionTab
+      {...shown}
+      data={{
+        headline: { spend: 0, undatedSpend: { orders: 0, items: 0 } },
+        summary: { spend: 1200 },
+        kpis: { itemCount: 5, averageItemCost: 300, shopCount: 2 },
+        breakdown: [{ category: "Prepainted", count: 4, spend: 1000, percentage: 100 }],
+        months: [],
+      }}
+      filters={{ ...in2026, shop: ["HLJ"] }}
+      onOpenYear={() => {}}
+    />,
+  );
+
+  const counted = { shop: ["HLJ"], ...spentIn2026 };
+  for (const number of ["5", "$3.00", "2"]) {
+    expect(opened(number)).toEqual({ page: "/collection", search: counted });
+  }
+  expect(opened(/^Prepainted/)).toEqual({
+    page: "/collection",
+    search: { category: ["Prepainted"], ...counted },
+  });
+});
 
 const entry = (fields: Partial<ItemDetail["entries"][number]>): ItemDetail["entries"][number] => ({
   id: "entry-miku",
