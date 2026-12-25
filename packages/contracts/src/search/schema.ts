@@ -162,8 +162,6 @@ export const searchOrdersResponseSchema = z.object({
   orderIdsAndTitles: z.array(searchOrderIdAndTitleSchema),
 });
 
-export type OrderSearchSort = z.infer<typeof orderSearchSortSchema>;
-export type CollectionSearchSort = z.infer<typeof collectionSearchSortSchema>;
 export type SearchCommandData = z.infer<typeof searchCommandDataSchema>;
 export type ItemDatabaseSearch = z.infer<typeof itemDatabaseSearchSchema>;
 export type ItemDatabaseItem = z.infer<typeof itemDatabaseItemSchema>;

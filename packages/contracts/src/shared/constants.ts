@@ -129,7 +129,6 @@ export const ANALYTICS_SECTIONS = [
   "scales",
 ] as const;
 
-export const DEFAULT_PAGE_INDEX = 0;
 export const DEFAULT_PAGE_SIZE = 24;
 export const DEFAULT_LIMIT = 24;
 export const MAX_LIMIT = 100;

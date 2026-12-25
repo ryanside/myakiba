@@ -6,7 +6,6 @@ export const MAX_PICK_TITLE = 300;
 
 const MFC_ORIGIN = "https://myfigurecollection.net";
 
-export const MFC_SIGN_IN_URL = `${MFC_ORIGIN}/session/signin/`;
 export const mfcSearchUrl = (query: string) =>
   `${MFC_ORIGIN}/?_tb=item&keywords=${encodeURIComponent(query)}`;
 export const mfcItemUrl = (id: number) => `${MFC_ORIGIN}/item/${id}`;
