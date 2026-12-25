@@ -10,41 +10,19 @@ import { buttonVariants } from "@/components/ui/button";
 import { getPageBackground } from "@/lib/page-background";
 import { cn } from "@/lib/utils";
 
-type NavItem = { readonly title: string; readonly url: string; readonly prefix?: true };
-
 // The app sidebar's links, as `components/sidebar/app-sidebar.tsx` lists them.
-const NAV_GROUPS: readonly { readonly label: string; readonly items: readonly NavItem[] }[] = [
-  {
-    label: "Overview",
-    items: [
-      { title: "Dashboard", url: "/dashboard" },
-      { title: "Calendar", url: "/calendar" },
-      { title: "Analytics", url: "/analytics", prefix: true },
-      { title: "Expenses", url: "/expenses", prefix: true },
-    ],
-  },
-  {
-    label: "Library",
-    items: [
-      { title: "Collection", url: "/collection" },
-      { title: "Orders", url: "/orders", prefix: true },
-      { title: "Wishlist", url: "/wishlist" },
-      { title: "Lists", url: "/lists", prefix: true },
-      { title: "Item Database", url: "/items" },
-    ],
-  },
-  {
-    label: "Account",
-    items: [{ title: "Settings", url: "/settings" }],
-  },
-];
+const NAV_GROUPS = [
+  { label: "Overview", items: ["Dashboard", "Calendar", "Analytics", "Expenses"] },
+  { label: "Library", items: ["Collection", "Orders", "Wishlist", "Lists", "Item Database"] },
+  { label: "Account", items: ["Settings"] },
+] as const;
 
 const FOOTER_LINKS = ["Changelog", "Discord", "GitHub"] as const;
 
 const MENU_BUTTON =
   "flex w-full items-center gap-2 overflow-hidden rounded-md text-left [&>span:last-child]:truncate";
 
-function Sidebar({ path }: { readonly path: string }) {
+function Sidebar() {
   return (
     <div className="flex h-full w-56 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex flex-col gap-2 px-3 pt-4 pb-2">
@@ -56,18 +34,18 @@ function Sidebar({ path }: { readonly path: string }) {
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="flex w-full min-w-0 flex-col py-2">
             <div className="group-label flex h-6 shrink-0 items-center px-2">{group.label}</div>
-            {group.items.map((item) => {
-              const active = item.prefix ? path.startsWith(item.url) : path === item.url;
+            {group.items.map((title) => {
+              const active = title === "Dashboard";
               return (
                 <div
-                  key={item.url}
+                  key={title}
                   className={cn(
                     MENU_BUTTON,
                     "h-8 px-2 py-2 text-sm text-muted-foreground",
                     active && "font-medium text-foreground",
                   )}
                 >
-                  <span>{item.title}</span>
+                  <span>{title}</span>
                   {active ? <ActiveDot /> : null}
                 </div>
               );
@@ -122,28 +100,18 @@ function Header() {
 }
 
 /**
- * The app's frame around a page, as it shows on a desktop window with the sidebar open:
- * sidebar, header and the page's background picture. `path` is the address the page lives at,
- * which picks the active sidebar link and the background, as the app does.
+ * The app's frame around the Dashboard, as it shows on a desktop window with the sidebar open:
+ * sidebar, header and the page's background picture.
  */
-export function AppShell({
-  path,
-  children,
-}: {
-  readonly path: string;
-  readonly children: ReactNode;
-}) {
-  const background = getPageBackground(path);
+export function AppShell({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex h-full w-full">
-      <Sidebar path={path} />
+      <Sidebar />
       <div className="page-background-surface relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        {background ? (
-          // Pinned at its desktop height: the class alone grows on a narrow page.
-          <div className="page-background" data-preset="panorama" style={{ height: 120 }}>
-            <img src={background} alt="" />
-          </div>
-        ) : null}
+        {/* Pinned at its desktop height: the class alone grows on a narrow page. */}
+        <div className="page-background" style={{ height: 120 }}>
+          <img src={getPageBackground("/dashboard")} alt="" />
+        </div>
         <Header />
         <div className="w-full min-w-0 px-8 pt-4 pb-12">{children}</div>
       </div>

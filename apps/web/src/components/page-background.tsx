@@ -2,9 +2,7 @@ import { useMatches } from "@tanstack/react-router";
 import { usePageBackgrounds } from "@/hooks/use-appearance";
 import { getPageBackground } from "@/lib/page-background";
 
-type BackgroundPreset = "panorama" | "canopy" | "vignette";
-
-export function PageBackground({ preset = "panorama" }: { preset?: BackgroundPreset }) {
+export function PageBackground() {
   const pathname = useMatches({
     select: (matches) => {
       const match = matches.at(-1);
@@ -16,7 +14,7 @@ export function PageBackground({ preset = "panorama" }: { preset?: BackgroundPre
   if (!image || !showBackgrounds) return null;
 
   return (
-    <div className="page-background" data-preset={preset} aria-hidden="true">
+    <div className="page-background" aria-hidden="true">
       <img src={image} alt="" />
     </div>
   );
