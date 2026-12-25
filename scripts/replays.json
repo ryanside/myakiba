@@ -3461,6 +3461,8 @@
       "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
       "bug": "Cleanup faults replaced primary exit codes and pending errors, leaked signal handlers, and the runner unnecessarily required Git on its PATH.",
       "test": "scripts/test-run-lifecycle.test.ts",
+      "testAt": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
+      "reason": "This fix's parent reads Git and imports check-replay-coverage.ts, so its run needs the fixture that set both up.",
       "fixed": [
         "the runner resolves project turbo outside bun run",
         "cleanup faults preserve success and remove signal handlers",

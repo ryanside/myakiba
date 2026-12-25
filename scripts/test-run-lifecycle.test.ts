@@ -33,16 +33,8 @@ async function fixture(action: string, check: (root: string) => Promise<void>) {
       path.join(root, ".gitignore"),
       "node_modules\n.turbo\n.test-results/\ntest-results.xml\n",
     );
-    // The a47b2ec2 replay needs its parent's checker import and committed Git fingerprint fixture.
-    for (const file of [
-      "test-run.ts",
-      "run-tests.ts",
-      "replay-reports.ts",
-      "check-replay-coverage.ts",
-    ]) {
-      const source = Bun.file(path.join(import.meta.dir, file));
-      if (await source.exists()) await Bun.write(path.join(root, "scripts", file), source);
-    }
+    for (const file of ["test-run.ts", "run-tests.ts", "replay-reports.ts"])
+      await Bun.write(path.join(root, "scripts", file), Bun.file(path.join(import.meta.dir, file)));
     await Bun.write(
       path.join(root, "scripts/tooling.test.ts"),
       'import {test} from "bun:test"; test("tooling",()=>{});',
@@ -61,10 +53,6 @@ async function fixture(action: string, check: (root: string) => Promise<void>) {
       test("package",async()=>{${action}},20_000);
     `,
     );
-    // Keep Git setup and the commit for the a47b2ec2 parent fingerprint.
-    await $`git init --quiet`.cwd(root).quiet();
-    await $`git config user.name Test`.cwd(root).quiet();
-    await $`git config user.email test@example.invalid`.cwd(root).quiet();
     await $`bun install --ignore-scripts`.cwd(root).quiet();
     const bin = path.join(root, "node_modules/isolated-bin");
     await mkdir(bin);
@@ -72,8 +60,6 @@ async function fixture(action: string, check: (root: string) => Promise<void>) {
     if (!node) throw new Error("Node is required to run project Turbo");
     await symlink(process.execPath, path.join(bin, "bun"));
     await symlink(node, path.join(bin, "node"));
-    await $`git add .`.cwd(root).quiet();
-    await $`git -c core.hooksPath=/dev/null commit --quiet -m fixture`.cwd(root).quiet();
     return await check(root);
   } finally {
     await rm(root, { recursive: true, force: true });
