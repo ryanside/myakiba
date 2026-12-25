@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
-import { snapshot, testDatabases } from "../../test/database";
+import { DATABASE_HOOK_TIMEOUT, snapshot, testDatabases } from "../../test/database";
 import { ownershipMismatches } from "../../test/ownership";
 import { MIGRATION_STEPS, migrateItemOwnership } from "./migrate";
 import { seedScaledSharedItems, seedSharedItems } from "./seed";
@@ -25,7 +25,7 @@ beforeAll(async () => {
   const { sql } = await databases.create(seeded);
   await migrateItemOwnership(sql);
   cleanRun = await snapshot(sql);
-});
+}, DATABASE_HOOK_TIMEOUT);
 
 async function migrated() {
   const database = await databases.create(seeded);
@@ -393,6 +393,10 @@ describe("table locks", () => {
     const holding = Promise.withResolvers<true>();
     const migrationWaits = Promise.withResolvers<true>();
     const crossing = sql.begin(async (tx) => {
+      // Postgres aborts whichever side's deadlock check runs first, so leave that to the migration.
+      // Only a superuser may set the timeout by default, and any role that creates databases runs this.
+      await tx`SELECT set_config('deadlock_timeout', '1min', true)
+        WHERE has_parameter_privilege('deadlock_timeout', 'SET')`;
       await tx.unsafe(`LOCK TABLE ${first}`);
       holding.resolve(true);
       await migrationWaits.promise;

@@ -5,6 +5,9 @@ import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { installOwnerGuards } from "@myakiba/db/owner-guards";
 
+// DROP DATABASE waits for a checkpoint, which takes seconds on a busy machine.
+const DROP_TIMEOUT = 60_000;
+
 /** Creates a fresh database with the app schema, points DATABASE_URL at it and drops it after the file. */
 export async function createTestDatabase() {
   const serverUrl = process.env.TEST_DATABASE_URL;
@@ -14,7 +17,9 @@ export async function createTestDatabase() {
     );
   }
   const databaseName = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-  const server = new SQL({ url: serverUrl });
+  // Bun opens all of a pool's connections at once, ten by default. Four of these files run beside
+  // three of packages/db's on a server that takes 100, so this pool opens only the one it needs.
+  const server = new SQL({ url: serverUrl, max: 1 });
   await server.unsafe(`CREATE DATABASE ${databaseName}`);
   const databaseUrl = new URL(serverUrl);
   databaseUrl.pathname = `/${databaseName}`;
@@ -33,7 +38,7 @@ export async function createTestDatabase() {
     await db.$client.close();
     await server.unsafe(`DROP DATABASE IF EXISTS ${databaseName} WITH (FORCE)`);
     await server.close();
-  });
+  }, DROP_TIMEOUT);
   return db;
 }
 

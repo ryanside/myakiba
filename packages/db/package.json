@@ -22,7 +22,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "bun test --isolate",
+    "test": "bun test --parallel=3",
     "pictures:reconcile": "bun src/scripts/reconcile-pictures.ts",
     "db:push": "bun src/scripts/push-schema.ts",
     "db:push:interactive": "drizzle-kit push --verbose",
