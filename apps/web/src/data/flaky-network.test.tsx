@@ -1,4 +1,10 @@
-import { cancelled, forgetCombinedSignals, nextRequests, seconds } from "../../test/flaky-network";
+import {
+  cancelled,
+  forgetCombinedSignals,
+  forgetPromiseResolvers,
+  nextRequests,
+  seconds,
+} from "../../test/flaky-network";
 import type { Fate } from "../../test/flaky-network";
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, renderHook } from "@testing-library/react";
@@ -82,6 +88,13 @@ test("a read whose answer stops part way shows its error after 30 seconds, in We
   expect(shown()).toBe("Loading");
   await seconds(2);
   expect(shown()).toBe("Failed to get the month's costs");
+});
+
+test("a late read still shows its answer in a Safari without Promise.withResolvers", async () => {
+  using _safari = forgetPromiseResolvers();
+  await openPage("silent", costs(4200));
+  await seconds(11);
+  expect(shown()).toBe('{"total":4200}');
 });
 
 test("a read cancelled after its answer was late takes nothing from the next read of the same data", async () => {

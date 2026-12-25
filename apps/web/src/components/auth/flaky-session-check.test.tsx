@@ -1,6 +1,7 @@
 import {
   cancelled,
   forgetCombinedSignals,
+  forgetPromiseResolvers,
   nextRequests,
   seconds,
 } from "../../../test/flaky-network";
@@ -106,6 +107,13 @@ test.each([12, 20, 28])(
     expect(requests).toHaveLength(2);
   },
 );
+
+test("a session check opens the page in a Safari without Promise.withResolvers", async () => {
+  using _safari = forgetPromiseResolvers();
+  await openPage("silent", signedIn());
+  await seconds(11);
+  expect(shown()).toBe("Dashboard");
+});
 
 test("a session check cancelled while both its asks are open ends both", async () => {
   const requests = nextRequests("silent");

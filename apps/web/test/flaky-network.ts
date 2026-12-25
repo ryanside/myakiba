@@ -73,6 +73,17 @@ function stoppedAnswer(signal: AbortSignal | null | undefined): Response {
 export const forgetCombinedSignals = () =>
   spyOn(AbortSignal, "any").mockImplementation(() => new AbortController().signal);
 
+/** Safari has `Promise.withResolvers` from 17.4 only, and a read must work before that. */
+export function forgetPromiseResolvers() {
+  const real = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  Reflect.deleteProperty(Promise, "withResolvers");
+  return {
+    [Symbol.dispose]: () => {
+      if (real) Object.defineProperty(Promise, "withResolvers", real);
+    },
+  };
+}
+
 let fates: Fate[] = [];
 let requests: string[] = [];
 let signals: (AbortSignal | null | undefined)[] = [];
@@ -112,17 +123,20 @@ globalThis.fetch = Object.assign(
     const { pathname, search } = new URL(input instanceof Request ? input.url : input);
     const request = `${init?.method} ${pathname}${search}`;
     const holder = init?.cache === "no-store" ? undefined : unanswered.get(request);
-    const ended = Promise.withResolvers<null>();
+    let end: (value: null) => void = () => {};
+    const ended = new Promise<null>((resolve) => {
+      end = resolve;
+    });
     requests.push(request);
     signals.push(init?.signal);
-    if (!unanswered.has(request)) unanswered.set(request, ended.promise);
+    if (!unanswered.has(request)) unanswered.set(request, ended);
     const fate = fates.length > 1 ? fates.shift() : fates[0];
     try {
       if (holder) await Promise.race([holder, wait(CACHE_LOCK_SECONDS, init?.signal)]);
       return await answer(fate, init?.signal);
     } finally {
-      ended.resolve(null);
-      if (unanswered.get(request) === ended.promise) unanswered.delete(request);
+      end(null);
+      if (unanswered.get(request) === ended) unanswered.delete(request);
     }
   },
   { preconnect: realFetch.preconnect },
