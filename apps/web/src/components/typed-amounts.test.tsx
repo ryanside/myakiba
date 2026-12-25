@@ -5,6 +5,7 @@ import { useForm } from "@tanstack/react-form";
 import { Result } from "better-result";
 import { CURRENCIES } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
+import { currencyFractionDigits } from "@myakiba/utils/currency";
 import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
 import { MoneyField } from "@/components/money-field";
 import { formSubmitHandler } from "@/lib/form-submit";
@@ -130,7 +131,11 @@ for (const [currency, keys, text, amount] of [
   ["EUR", "12.50", "12,50 €", 1250],
   ["EUR", "1.234", "1.234 €", 123_400],
   ["EUR", "1.234.567,89", "1.234.567,89 €", 123_456_789],
-  ["EUR", "12,999", "12,99 €", 1299],
+  ["EUR", "12,999", "12.999 €", 1_299_900],
+  ["EUR", "0,999", "0,99 €", 99],
+  ["EUR", "1,234.50", "1.234,50 €", 123_450],
+  ["EUR", "1,234,567.89", "1.234.567,89 €", 123_456_789],
+  ["ZAR", "1,234.50", "R 1 234,50", 123_450],
   ["DKK", "12", "12 kr.", 1200],
   ["DKK", "12,", "12, kr.", 1200],
   ["DKK", "12,50", "12,50 kr.", 1250],
@@ -349,19 +354,15 @@ test("an amount set from outside while an input method composes wins", async () 
   expect(await saved()).toBe(500_000);
 });
 
-/** Written with whole amounts, though some browsers' Intl gives COP, HUF and IDR two decimals. */
-const WHOLE_CURRENCIES = new Set<Currency>(["CLP", "COP", "HUF", "IDR", "JPY", "KRW", "VND"]);
 const GROUPED = [
   ["50,000", 5_000_000],
   ["50.000", 5_000_000],
   ["1,250,000", 125_000_000],
   ["1.250.000", 125_000_000],
 ] as const;
-/** What GROUPED saves where its separator starts the decimals and a third digit is ignored. */
+/** What the amounts grouped with a dot save where a dot starts the decimals for sure. */
 const CUT_TO_CENTS = new Map<string, number>([
-  ["50,000", 5000],
   ["50.000", 5000],
-  ["1,250,000", 125],
   ["1.250.000", 125],
 ]);
 
@@ -383,7 +384,7 @@ test.each([...CURRENCIES])(
 test.each([...CURRENCIES])(
   "%s saves a grouped amount typed with either separator",
   async (currency) => {
-    const own = ownDecimal(currency);
+    const isDotCertain = ownDecimal(currency) === "." && currencyFractionDigits(currency) > 0;
     const { user, input, saved } = openForm(currency);
     await user.click(input);
     const amounts: unknown[] = [];
@@ -392,11 +393,10 @@ test.each([...CURRENCIES])(
       await user.keyboard(text);
       amounts.push([text, await saved()]);
     }
-    const typesDecimals = (text: string) => !WHOLE_CURRENCIES.has(currency) && text.includes(own);
     expect(amounts).toEqual(
       GROUPED.map(([text, amount]) => [
         text,
-        typesDecimals(text) ? CUT_TO_CENTS.get(text) : amount,
+        (isDotCertain ? CUT_TO_CENTS.get(text) : undefined) ?? amount,
       ]),
     );
   },
