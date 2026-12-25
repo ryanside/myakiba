@@ -2,6 +2,8 @@ export interface MoneyStyle {
   readonly symbol: string;
   readonly decimal: string;
   readonly hasDecimals: boolean;
+  /** Whether a typed `decimal` starts decimals for sure, whatever number of digits follows it. */
+  readonly isDecimalCertain: boolean;
 }
 
 /** `inserted` takes the place of `shown` from `start` to `end`, where `shown` is what the field wrote. */
@@ -48,19 +50,19 @@ function readNumber(text: string, before: string, { decimal, hasDecimals }: Mone
   const found = /[.,]?\d+(?:[\s'’]\d{3}(?!\d)|[.,]\d+)*/.exec(withoutAbbreviations);
   if (!found) return "";
   const number = found[0].replaceAll(/[\s'’]/g, "");
-  const splitAt = hasDecimals ? number.search(/[.,]\d+$/) : number.indexOf(decimal);
-  if (splitAt === -1) return number.replaceAll(/[.,]/g, "");
+  const splitAt = number.search(/[.,]\d+$/);
+  if (splitAt === -1) return number;
 
   const separator = number.charAt(splitAt);
   const whole = number.slice(0, splitAt);
   const decimals = number.slice(splitAt + 1);
-  const isRepeated = number.indexOf(separator) !== number.lastIndexOf(separator);
+  const isOnlySeparator = !/[.,]/.test(whole);
   const looksGrouped =
-    separator !== decimal &&
-    !/[.,]/.test(whole) &&
-    decimals.length === 3 &&
-    hasWholeAmount(before + whole);
-  return isRepeated || looksGrouped ? digitsOf(number) : `${digitsOf(whole)}.${digitsOf(decimals)}`;
+    (decimals.length === 3 && hasWholeAmount(before + whole)) ||
+    (separator !== decimal && !hasDecimals);
+  return whole.includes(separator) || (isOnlySeparator && looksGrouped)
+    ? digitsOf(number)
+    : `${digitsOf(whole)}.${decimals}`;
 }
 
 function cutDecimals(text: string): string {
@@ -85,8 +87,7 @@ function toReading(
 
 /**
  * The amount a money field holds after an edit. In the text the field wrote, separators mean what
- * its currency's locale says. Only what the user inserted can be ambiguous, and only by the
- * separator that is not the currency's own.
+ * its currency's locale says. Only what the user inserted can be ambiguous.
  */
 export function readMoneyEdit(
   {
@@ -110,8 +111,9 @@ export function readMoneyEdit(
     if (!isOwn && !style.hasDecimals) return toReading(before, after, style);
     if (after.startsWith(".")) return toReading(`${before}.`, after.slice(1), style);
     if ((grouped + after).includes(".")) return toReading(before, after, style);
-    if (!isOwn && after.length >= 3) return toReading(grouped, after, style);
-    return toReading(`${grouped}.`, after, style, !isOwn && hasWholeAmount(grouped));
+    const isCertain = isOwn && style.isDecimalCertain;
+    if (!isCertain && after.length >= 3) return toReading(grouped, after, style);
+    return toReading(`${grouped}.`, after, style, !isCertain && hasWholeAmount(grouped));
   }
 
   const number = readNumber(text, before, style);
