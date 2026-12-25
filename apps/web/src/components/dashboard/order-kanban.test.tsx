@@ -340,13 +340,6 @@ async function holdOverNextColumn(orderId: string) {
   await waitFor(() => expect(cardsIn("Ordered")).not.toContain(orderId));
 }
 
-/** dnd-kit gives the focus back in an animation frame, which a busy machine runs late. */
-async function endHold(code: "Space" | "Escape") {
-  await pressKey(document, code);
-  await waitFor(() => expect(focusedCard()).not.toBe("nothing"));
-  await frame();
-}
-
 async function settleAsInBrowser(write: Write | undefined) {
   if (!write) throw new Error("no write in flight");
   server = server.map((candidate) =>
@@ -578,7 +571,7 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
     await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
 
     await holdOverNextColumn("miku");
-    await endHold("Space");
+    await pressKey(document, "Space");
     const whileSaving = focusedCard();
     const stopWatching = watchColumnsOf("miku");
     await settleAsInBrowser(writes[0]);
@@ -595,7 +588,7 @@ describe("a dashboard kanban card keeps the user's change while its write is in 
 
     await holdOverNextColumn("miku");
     const inHand = board();
-    await endHold("Escape");
+    await pressKey(document, "Escape");
 
     expect({ inHand, focus: focusedCard(), sent: sentWrites() }).toEqual({
       inHand: { Ordered: [], Shipped: ["miku", "rin"], Owned: [] },
