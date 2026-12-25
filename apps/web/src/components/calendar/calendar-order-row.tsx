@@ -32,6 +32,7 @@ export function CalendarOrderRow({ order, currency, locale }: CalendarOrderRowPr
         title={order.title}
         fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4 text-muted-foreground" />}
         className="size-10 shrink-0 rounded-md"
+        loading="lazy"
         showRemainingCount
       />
       <div className="min-w-0">
