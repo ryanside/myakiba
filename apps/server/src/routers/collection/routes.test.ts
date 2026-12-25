@@ -408,6 +408,24 @@ describe("the ids and rows of the Collection", () => {
     expect(body.totalCount).toBe(2);
   });
 
+  test.each([
+    { filter: "shop=Foo%2C%20Inc.", lists: ["comma"] },
+    { filter: "shop=Foo%2C%20Inc.&shop=Bar", lists: ["bar", "comma"] },
+    { filter: "tags=big%2C%20heavy", lists: ["comma"] },
+    { filter: "tags=big%2C%20heavy&tags=shelf", lists: ["comma"] },
+  ])("$filter lists only what has the whole name", async ({ filter, lists }) => {
+    const mine = { userId, itemId: "item-1", status: "Owned" } as const;
+    await db.insert(collection).values([
+      { ...mine, id: "comma", shop: "Foo, Inc.", tags: ["big, heavy", "shelf"] },
+      { ...mine, id: "part", shop: "Foo", tags: ["big", "heavy", "shelf"] },
+      { ...mine, id: "bar", shop: "Bar" },
+    ]);
+
+    const { body } = await readIds(filter);
+
+    expect(body.ids.toSorted()).toEqual([...lists]);
+  });
+
   test("ids answers every match in order and the rows of the first 50", async () => {
     await db.insert(collection).values(
       Array.from({ length: 120 }, (_, i) => ({

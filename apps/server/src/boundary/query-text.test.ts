@@ -1,7 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 import { initLogger } from "evlog";
 import * as z from "zod";
-import { commaSeparatedStringArraySchema } from "@myakiba/contracts/search/query-params";
+import {
+  commaSeparatedStringArraySchema,
+  stringArraySchema,
+} from "@myakiba/contracts/search/query-params";
 
 initLogger({ enabled: false });
 
@@ -19,7 +22,8 @@ const { privateApi } = await import("./private-api");
 const app = privateApi("/probe").get("/", ({ query }) => query, {
   query: z.object({
     search: z.string().optional(),
-    shop: commaSeparatedStringArraySchema,
+    shop: stringArraySchema.optional(),
+    ids: commaSeparatedStringArraySchema,
   }),
 });
 
@@ -43,10 +47,11 @@ describe("a free-text query value reaches the route as the text the client sent"
 
 describe("an array query value still arrives as a list", () => {
   test.each([
-    ["shop=a", ["a"]],
-    ["shop=a,b", ["a", "b"]],
-    ["shop=a&shop=b", ["a", "b"]],
-  ])("%s", async (queryString, shop) => {
-    expect(await probe(queryString)).toEqual({ status: 200, body: { shop } });
+    ["shop=a", { shop: ["a"] }],
+    ["shop=a,b", { shop: ["a,b"] }],
+    ["shop=a&shop=b", { shop: ["a", "b"] }],
+    ["ids=a,b", { ids: ["a", "b"] }],
+  ])("%s", async (queryString, body) => {
+    expect(await probe(queryString)).toEqual({ status: 200, body });
   });
 });
