@@ -13,11 +13,13 @@ const JUNE = { month: 6, year: 2026 };
 const costs = (total: number) => Response.json({ total });
 
 let queryClient = createQueryClient();
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   onlineManager.setOnline(true);
   queryClient.clear();
   queryClient = createQueryClient();
+  // What the test left open ends here, not in the next test.
+  await seconds(40);
 });
 
 const inApp = ({ children }: { readonly children: ReactNode }) => (

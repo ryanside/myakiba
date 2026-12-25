@@ -40,8 +40,8 @@ const setOnline = (onLine: boolean) => {
 
 afterEach(async () => {
   cleanup();
-  // The store forgets its last check a second after its last reader leaves.
-  await seconds(1);
+  // The store forgets its last check a second after its last reader leaves, and a check left open ends too.
+  await seconds(40);
   sessionStore?.set(unchecked);
   if (realOnLine) Object.defineProperty(navigator, "onLine", realOnLine);
   else Reflect.deleteProperty(navigator, "onLine");
