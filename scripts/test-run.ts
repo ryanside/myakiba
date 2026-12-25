@@ -209,7 +209,9 @@ export async function webShard(root: string, index: number, count: number): Prom
     (pattern) => new Bun.Glob(pattern),
   );
   const files = [
-    ...new Bun.Glob("**/*{.test,_test,.spec,_spec}.{ts,tsx,js,jsx}").scanSync({ cwd: web }),
+    ...new Bun.Glob("**/*{.test,_test,.spec,_spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}").scanSync({
+      cwd: web,
+    }),
   ].filter((file) => !ignored.some((glob) => glob.match(file)));
   const { files: timings }: { files: Record<string, number> } = await Bun.file(
     path.join(web, SLOW_FILES),

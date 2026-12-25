@@ -11,7 +11,10 @@ test("the shards run every web test file that git tracks, each once", async () =
   const tracked = listed.stdout
     .toString()
     .split("\n")
-    .filter((file) => /\.test\.tsx?$/.test(file) && !file.startsWith("apps/web/e2e/"))
+    .filter(
+      (file) =>
+        /[._](test|spec)\.([cm]?[jt]s|[jt]sx)$/.test(file) && !file.startsWith("apps/web/e2e/"),
+    )
     .map((file) => path.join(root, file));
   expect(tracked.length).toBeGreaterThan(200);
   expect(run).toEqual(expect.arrayContaining(tracked));
