@@ -6085,7 +6085,17 @@
         "a sign-up Username corrected after leaving the field clears its error, and Enter submits",
         "a sign-up Email corrected after leaving the field clears its error, and Enter submits",
         "a sign-up Password corrected after leaving the field clears its error, and Enter submits",
-        "a password refused on Enter keeps its error until it is long enough"
+        "a password refused on Enter keeps its error until it is long enough",
+        "after a refused submit, a valid field typed wrong shows no error until it loses focus"
+      ]
+    },
+    {
+      "fix": "ee7d5f38e17a2b55174d4c8a77530136b7628ac2",
+      "bug": "A sign-up field made invalid while submit waited for the username check was sent to the server without an error on the page.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username made invalid while submit waits for the username check sends nothing",
+        "a sign-up Password made invalid while submit waits for the username check sends nothing"
       ]
     },
     {
