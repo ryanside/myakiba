@@ -34,11 +34,7 @@ type TestRun = {
 type Worktree = { dir: string; installedManifests: string };
 
 const root = path.resolve(import.meta.dir, "..");
-/**
- * Test runs at the same time, the HEAD run included: all three of a single entry. Each uses one
- * to two cores, and a server test file holds 20 of the 100 connections Postgres allows by default,
- * so this leaves room for the other work on the machine.
- */
+/** Enough for all three runs of one entry, HEAD included, with room left for other work on the machine. */
 const MAX_TEST_RUNS = 3;
 const ROOT_TEST_COMMAND = "bun test";
 const oxlint = path.join(root, "node_modules/.bin/oxlint");
@@ -460,7 +456,6 @@ async function runJobs(jobs: Job[], checkout: Worktree) {
   for (let job = jobs.shift(); job; job = jobs.shift()) await job(checkout);
 }
 
-/** Queues a test run. The returned function waits for it, and throws its error only then. */
 function queueRun(jobs: Job[], start: (checkout: Worktree) => Promise<TestRun>) {
   const { promise, resolve } = Promise.withResolvers<PromiseSettledResult<TestRun>>();
   jobs.push(async (checkout) => {
