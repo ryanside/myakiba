@@ -4,8 +4,7 @@ import * as RechartsPrimitive from "recharts";
 import * as z from "zod";
 import { cn } from "@/lib/utils";
 import * as React from "react";
-import type { Payload as TooltipPayload } from "recharts/types/component/DefaultTooltipContent";
-import type { LegendPayload } from "recharts/types/component/DefaultLegendContent";
+import type { Payload as RechartsPayload } from "recharts/types/component/DefaultTooltipContent";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -46,11 +45,10 @@ export type ChartConfig = Record<
   }
 >;
 
-export type ChartDataValue = string | number | null | undefined;
+type ChartDataValue = string | number | null | undefined;
 
 export type ChartDataRow = Record<string, ChartDataValue>;
 
-type RechartsPayload = TooltipPayload | LegendPayload;
 const payloadKeySchema = z.union([z.string(), z.number()]);
 const payloadRecordSchema = z.looseObject({});
 
@@ -103,7 +101,6 @@ interface ChartContainerProps
   innerResponsiveContainerStyle?: React.ComponentProps<
     typeof RechartsPrimitive.ResponsiveContainer
   >["style"];
-  footer?: React.ReactNode;
 }
 
 function ChartContainer({
@@ -112,7 +109,6 @@ function ChartContainer({
   initialDimension = DEFAULT_INITIAL_DIMENSION,
   className,
   children,
-  footer,
   innerResponsiveContainerStyle,
   aspect,
   debounce,
@@ -138,7 +134,7 @@ function ChartContainer({
         className={cn(
           "min-h-0 w-full flex-1",
           "[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border relative flex flex-col justify-center text-xs [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_[class*=recharts-zIndex-layer]]:outline-hidden",
-          !footer && "aspect-video",
+          "aspect-video",
           className,
         )}
         {...divProps}
@@ -159,7 +155,6 @@ function ChartContainer({
         >
           {children}
         </RechartsPrimitive.ResponsiveContainer>
-        {footer}
       </div>
     </ChartContext.Provider>
   );
@@ -264,4 +259,4 @@ export const getLoadingData = (points = 10, min = 0, max = 70) => {
   }));
 };
 
-export { ChartContainer, ChartStyle, LoadingIndicator, getColorsCount };
+export { ChartContainer, LoadingIndicator, getColorsCount };

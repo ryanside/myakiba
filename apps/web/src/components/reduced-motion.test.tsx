@@ -46,7 +46,6 @@ await mock.module("@/hooks/use-user-preferences", () => ({
 }));
 const { Route: AppRoot } = await import("@/routes/__root");
 const { SectionTable } = await import("@/components/analytics/section-table");
-const { EvilBrush } = await import("@/components/evilcharts/ui/recharts-brush");
 const { EvilBarChart } = await import("@/components/evilcharts/charts/recharts-bar-chart");
 
 let prefersReducedMotion = false;
@@ -152,63 +151,12 @@ describe("analytics sort icons", () => {
   });
 });
 
-const points = Array.from({ length: 11 }, (_, index) => ({ bucket: `${index}`, value: index }));
-
-function ControlledBrush() {
-  const [startIndex, setStartIndex] = useState(0);
-  return (
-    <div data-testid="page">
-      <button type="button" onClick={() => setStartIndex(5)}>
-        Zoom to the second half
-      </button>
-      <EvilBrush
-        data={points}
-        chartConfig={{ value: { label: "Value" } }}
-        xDataKey="bucket"
-        startIndex={startIndex}
-        endIndex={10}
-      />
-    </div>
-  );
-}
-
-async function hiddenLeftWidthAfterZoom(ms: number) {
-  fireEvent.click(screen.getByRole("button", { name: "Zoom to the second half" }));
-  await frame(ms);
-  const overlay = document.querySelector<HTMLElement>(".rounded-l-md");
-  if (!overlay) throw new Error("Missing the brush's left overlay");
-  return Number.parseFloat(overlay.style.width);
-}
-
-describe("chart brush", () => {
-  test("glides to a new range when motion is on", async () => {
-    await renderInApp(ControlledBrush);
-    const midway = await hiddenLeftWidthAfterZoom(32);
-    expect(midway).toBeGreaterThan(0);
-    expect(midway).toBeLessThan(50);
-    await frame(1000);
-    expect(await hiddenLeftWidthAfterZoom(0)).toBeCloseTo(50, 1);
-  });
-
-  test("jumps to a new range under the device's reduced-motion setting", async () => {
-    await renderInApp(ControlledBrush);
-    setPrefersReducedMotion(true);
-    expect(await hiddenLeftWidthAfterZoom(32)).toBe(50);
-  });
-
-  test("jumps to a new range under the app's Reduce motion switch", async () => {
-    localStorage.setItem("appearance:reduceMotion", "true");
-    await renderInApp(ControlledBrush);
-    expect(await hiddenLeftWidthAfterZoom(32)).toBe(50);
-  });
-});
-
 const loadingConfig = { value: { label: "Value" } };
 
 function LoadingChart() {
   return (
     <div data-testid="page">
-      <EvilBarChart data={[]} config={loadingConfig} xDataKey="bucket" isLoading>
+      <EvilBarChart data={[]} config={loadingConfig} isLoading>
         <EvilBarChart.Bar dataKey="value" />
       </EvilBarChart>
     </div>

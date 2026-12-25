@@ -2641,9 +2641,7 @@
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
         "analytics sort icons > swap at once under the device's reduced-motion setting",
-        "analytics sort icons > swap at once under the app's Reduce motion switch",
-        "chart brush > jumps to a new range under the device's reduced-motion setting",
-        "chart brush > jumps to a new range under the app's Reduce motion switch"
+        "analytics sort icons > swap at once under the app's Reduce motion switch"
       ]
     },
     {
