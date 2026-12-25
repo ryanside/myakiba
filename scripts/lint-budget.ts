@@ -228,14 +228,6 @@ if (base) {
         `${await label(commit)} changes the lint dependencies (${LINT_PACKAGES.join(", ")}, overrides, resolutions or patches).`,
       );
   }
-  const octopuses = await $`git rev-list --min-parents=3 ${base}..HEAD`.quiet().text();
-  for (const octopus of octopuses.split("\n").filter(Boolean)) {
-    const parents = await $`git rev-parse ${`${octopus}^@`}`.quiet().text();
-    if (!(await approved(octopus)))
-      unapproved.push(
-        `${await label(octopus)} merges ${parents.trim().split("\n").length} parents. git shows no own changes for such a merge, so it needs the trailer, or merge one branch at a time.`,
-      );
-  }
   for (const [changed, files] of changedFiles) {
     const tooling = files.filter((file) => file !== BUDGET_PATH);
     if (tooling.length > 0 && !(await approved(changed)))

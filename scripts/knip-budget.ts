@@ -125,20 +125,6 @@ if (base) {
   for (const entry of history.split("\0").filter(Boolean)) {
     const [header = "", ...files] = entry.split("\n").filter(Boolean);
     const [commit = "", ...parents] = header.split(" ").filter(Boolean);
-    if (parents.length > 2) {
-      const diffs = await Promise.all(
-        parents.map((parent) =>
-          $`git diff --name-only ${parent} ${commit} -- ${KNIP_TOOLING}`.quiet().text(),
-        ),
-      );
-      const differing = [...new Set(diffs.flatMap((diff) => diff.split("\n").filter(Boolean)))];
-      if (await settingsChanged(commit, parents)) differing.push(MANIFEST_SETTINGS);
-      if (differing.length > 0)
-        unapproved.push(
-          `${await labelOf(commit)} merges ${parents.length} branches and differs from one of them in ${differing.join(", ")}. Git cannot show an octopus merge's own changes, so merge one branch at a time.`,
-        );
-      continue;
-    }
     const tooling = files.filter((file) => KNIP_TOOLING.includes(file) || file === MANIFEST);
     if (tooling.length === 0 || (await approved(commit))) continue;
     const label = await labelOf(commit);

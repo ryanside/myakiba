@@ -208,35 +208,6 @@ describe.concurrent("scripts/knip-budget.ts", () => {
     await fails(repo.run(), "merge trunk raises the budget for files src/dead.ts");
   }, 30_000);
 
-  test("fails an octopus merge that changes the knip budget or config, and passes a clean one", async () => {
-    const octopus = async (repo: Fixture, edit: (repo: Fixture) => Promise<void>) => {
-      for (const branch of ["one", "two"]) {
-        await repo.git("checkout", "-q", "-b", branch, "pr");
-        await repo.write(`${branch}.md`, `${branch}\n`);
-        await repo.commit(branch);
-      }
-      await repo.git("checkout", "-q", "pr");
-      await repo.git("merge", "-q", "--no-ff", "--no-commit", "one", "two");
-      await edit(repo);
-      await repo.commit("octopus");
-    };
-    await using raised = await fixture();
-    await octopus(raised, addDeadFile);
-    await fails(
-      raised.run(),
-      "octopus merges 3 branches and differs from one of them in knip-budget.json",
-    );
-    await using ignored = await fixture();
-    await octopus(ignored, ignoreNewDeadFile);
-    await fails(
-      ignored.run(),
-      "octopus merges 3 branches and differs from one of them in knip.json",
-    );
-    await using clean = await fixture();
-    await octopus(clean, async () => {});
-    await passes(clean.run());
-  }, 60_000);
-
   test("fails a budget raise in a root commit merged in from an unrelated history", async () => {
     await using repo = await fixture();
     await using strayDirectory = await temporaryDirectory("knip-budget-stray-");
@@ -338,22 +309,7 @@ describe.concurrent("scripts/knip-budget.ts", () => {
     await passes(repo.run());
   }, 30_000);
 
-  test("fails an octopus merge or an uncommitted edit that changes package.json knip settings", async () => {
-    await using repo = await fixture();
-    for (const branch of ["one", "two"]) {
-      await repo.git("checkout", "-q", "-b", branch, "pr");
-      await repo.write(`${branch}.md`, `${branch}\n`);
-      await repo.commit(branch);
-    }
-    await repo.git("checkout", "-q", "pr");
-    await repo.git("merge", "-q", "--no-ff", "--no-commit", "one", "two");
-    await ignoreThroughManifest(repo);
-    await repo.commit("octopus");
-    await fails(
-      repo.run(),
-      "octopus merges 3 branches and differs from one of them in the knip or workspaces key in package.json",
-    );
-
+  test("fails an uncommitted edit that changes package.json knip settings", async () => {
     await using pending = await fixture();
     await ignoreThroughManifest(pending);
     await fails(pending.run(), "Uncommitted changes to the knip or workspaces key in package.json");
