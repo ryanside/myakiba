@@ -20,11 +20,11 @@ export function roundedRect(
   target.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
 }
 
-export function starOutline(points: number, outer: number, inner: number, turn = 0): Outline {
+export function starOutline(points: number, outer: number, inner: number): Outline {
   const outline = new Outline();
   for (let i = 0; i < points * 2; i++) {
     const r = i % 2 === 0 ? outer : inner;
-    const a = (i / (points * 2)) * Math.PI * 2 + Math.PI / 2 + turn;
+    const a = (i / (points * 2)) * Math.PI * 2 + Math.PI / 2;
     if (i === 0) outline.moveTo(Math.cos(a) * r, Math.sin(a) * r);
     else outline.lineTo(Math.cos(a) * r, Math.sin(a) * r);
   }

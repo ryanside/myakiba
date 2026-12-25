@@ -123,7 +123,6 @@ export function makeParcels(paint: Painter, cast: Cast): Group {
   const small = carton(paint, 0.46, 0.27, 0.34, "#f0b978", "#ff2f55");
   small.position.set(-0.36, 0.526, 0);
   small.rotation.y = -0.24;
-  small.name = "lid";
   group.add(small);
 
   const tall = makeFigureBox(paint, cast);
@@ -162,7 +161,6 @@ export function makeCalendar(paint: Painter, now: Date): Group {
     pen.letterSpacing = "-22px";
     pen.fillText(String(now.getDate()), w / 2 - 11, h * 0.86);
   });
-  page.name = "page";
   put(lean, page, [0, 0.314, 0.051]);
   for (const x of [-0.15, 0.15]) {
     put(
@@ -276,16 +274,9 @@ export function makePig(paint: Painter): Group {
     ),
   );
   const coin = new Group();
-  coin.name = "coin";
   coin.position.set(0, 0.63, -0.02);
   turn.add(coin);
-  const edge = put(
-    coin,
-    paint.mesh(disc(0.135, 0.034, 48), "#ffb300"),
-    [0, 0, 0],
-    [0, 0, Math.PI / 2],
-  );
-  edge.name = "edge";
+  put(coin, paint.mesh(disc(0.135, 0.034, 48), "#ffb300"), [0, 0, 0], [0, 0, Math.PI / 2]);
   const yen = drawn(640, 640, (pen) => {
     pen.strokeStyle = "#a35a00";
     pen.lineWidth = 62;
@@ -370,10 +361,8 @@ export function makePodium(paint: Painter): Group {
         side,
         hex,
         (pen, w, tall) => {
-          pen.clearRect(0, 0, w, tall);
           pen.fillStyle = ink;
           pen.textAlign = "center";
-          pen.textBaseline = "alphabetic";
           pen.font = `760 620px ${FONT}`;
           pen.fillText(digit, w / 2, tall * 0.86);
         },
@@ -387,7 +376,6 @@ export function makePodium(paint: Painter): Group {
   step(0.51, 0.23, "#ffffff", "3", "#16181d");
 
   const cup = new Group();
-  cup.name = "cup";
   cup.position.set(0, 0.4, 0);
   group.add(cup);
   const GOLD = "#ffc21a";
@@ -443,11 +431,9 @@ export function makePodium(paint: Painter): Group {
 
   const blue = slime(paint, "#2f8dff", 0.145);
   blue.position.set(-0.51, 0.3, 0);
-  blue.name = "second";
   group.add(blue);
   const rose = slime(paint, "#ff4fa0", 0.13);
   rose.position.set(0.51, 0.23, 0);
-  rose.name = "third";
   group.add(rose);
   return group;
 }
@@ -489,7 +475,6 @@ export function makeBooks(paint: Painter): Group {
   book(0.112, 0.58, 0.085, "#ffd21f", "#e8262a", -0.1, 0.01);
   book(0.199, 0.6, 0.12, "#ff4fa0", "#ffffff", 0.16, -0.01);
   const stand = new Group();
-  stand.name = "stand";
   stand.position.set(0.02, 0.322, -0.03);
   stand.rotation.set(-0.12, -0.18, 0);
   group.add(stand);
@@ -543,7 +528,6 @@ function keycap(paint: Painter, hex: string, face: string, label: string, ink: s
     0.24,
     face,
     (pen, w, h) => {
-      pen.clearRect(0, 0, w, h);
       pen.fillStyle = ink;
       pen.textAlign = "center";
       pen.font = `650 ${label === "K" ? 540 : 500}px ${FONT}`;
@@ -646,7 +630,6 @@ export function makeBlindBox(paint: Painter): Group {
   const star = paint.mesh(plate(starOutline(5, 0.17, 0.082), 0.012, 0.002), "#ffffff");
   put(turn, star, [0, 0.576, 0], [-Math.PI / 2, 0, 0]);
   const mark = (pen: CanvasRenderingContext2D, w: number, h: number) => {
-    pen.clearRect(0, 0, w, h);
     pen.fillStyle = "#16181d";
     pen.textAlign = "center";
     pen.font = `780 660px ${FONT}`;
