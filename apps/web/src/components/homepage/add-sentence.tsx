@@ -232,7 +232,7 @@ export function AddSentence({ onAdd }: { readonly onAdd?: (cube: CubeName) => vo
   const box = cn(
     "relative grid overflow-x-clip",
     glides && "transition-[width] duration-[240ms]",
-    "ease-out",
+    "ease-out motion-reduce:transition-none",
   );
   const motion = (i: number): Motion => {
     const leaving = swapping && i === previous;
