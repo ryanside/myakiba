@@ -1,4 +1,4 @@
-import { forgetCombinedSignals, nextRequests, seconds } from "../../test/flaky-network";
+import { cancelled, forgetCombinedSignals, nextRequests, seconds } from "../../test/flaky-network";
 import type { Fate } from "../../test/flaky-network";
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, renderHook } from "@testing-library/react";
@@ -92,12 +92,103 @@ test("a read cancelled after its answer was late takes nothing from the next rea
   expect(shown()).toBe('{"total":4200}');
 });
 
-test("a late read whose second ask gets a proxy's 522 shows its error then, and is not asked again", async () => {
-  const requests = await openPage("silent", new Response(null, { status: 522 }));
-  await seconds(11);
+test("an answer the server needs 12 seconds for shows after 12 seconds", async () => {
+  await openPage({ starts: 12, gives: costs(4200) });
+  await seconds(11.5);
+  expect(shown()).toBe("Loading");
+  await seconds(0.5);
+  expect(shown()).toBe('{"total":4200}');
+});
+
+test.each([20, 28])(
+  "an answer the server needs %i seconds for still shows, and is asked for twice at most",
+  async (starts) => {
+    const requests = await openPage({ starts, gives: costs(4200) });
+    await seconds(starts);
+    expect(shown()).toBe('{"total":4200}');
+    expect(requests).toHaveLength(2);
+  },
+);
+
+const badGateway = () => new Response(null, { status: 522 });
+
+test.each<[string, "lost" | Response]>([
+  ["is lost", "lost"],
+  ["gets a proxy's 522", badGateway()],
+])("a late read whose first ask %s waits for the second", async (_name, gives) => {
+  const requests = await openPage({ starts: 12, gives }, { starts: 5, gives: costs(4200) });
+  await seconds(13);
+  expect(shown()).toBe("Loading");
+  await seconds(3);
+  expect(shown()).toBe('{"total":4200}');
+  expect(requests).toHaveLength(2);
+});
+
+test.each<[string, "lost" | Response]>([
+  ["is lost", "lost"],
+  ["gets a proxy's 522", badGateway()],
+])("a late read whose second ask %s waits for the first", async (_name, gives) => {
+  const requests = await openPage({ starts: 20, gives: costs(4200) }, gives);
+  await seconds(19);
+  expect(shown()).toBe("Loading");
+  await seconds(1);
+  expect(shown()).toBe('{"total":4200}');
+  expect(requests).toHaveLength(2);
+});
+
+test("a late read whose asks both fail shows its error then, and is not asked again", async () => {
+  const requests = await openPage({ starts: 14, gives: "lost" }, badGateway());
+  await seconds(13);
+  expect(shown()).toBe("Loading");
+  await seconds(1);
   expect(shown()).toBe("Failed to get the month's costs");
   await seconds(60);
   expect(requests).toHaveLength(2);
+});
+
+test("a first ask that answers late cancels the second and keeps its own body", async () => {
+  await openPage({ starts: 12, gives: costs(4200), takes: 5 }, "silent");
+  await seconds(13);
+  expect(cancelled()).toEqual([false, true]);
+  expect(shown()).toBe("Loading");
+  await seconds(4);
+  expect(shown()).toBe('{"total":4200}');
+});
+
+test("a second ask that answers cancels the first and keeps its own body", async () => {
+  await openPage("silent", { starts: 1, gives: costs(4200), takes: 5 });
+  await seconds(13);
+  expect(cancelled()).toEqual([true, false]);
+  expect(shown()).toBe("Loading");
+  await seconds(4);
+  expect(shown()).toBe('{"total":4200}');
+});
+
+test("two asks answered at the same moment do not cancel each other", async () => {
+  const both = Promise.withResolvers<null>();
+  await openPage({ starts: both.promise, gives: costs(4200), takes: 5 });
+  await seconds(12);
+  both.resolve(null);
+  await seconds(1);
+  expect(cancelled()).toEqual([false, true]);
+  await seconds(5);
+  expect(shown()).toBe('{"total":4200}');
+});
+
+test("two asks that get no answer both end after 30 seconds", async () => {
+  await openPage("silent");
+  await seconds(29);
+  expect(cancelled()).toEqual([false, false]);
+  await seconds(1);
+  expect(cancelled()).toEqual([true, true]);
+  expect(shown()).toBe("Failed to get the month's costs");
+});
+
+test("a read sends 6 requests at most, when every answer is late and then cut", async () => {
+  const requests = await openPage("silent", "cut", "silent", "cut", "silent", "cut");
+  await seconds(120);
+  expect(shown()).toBe("Failed to get the month's costs");
+  expect(requests).toHaveLength(6);
 });
 
 test("a read that fails for good shows the same error as before, within 3 seconds and after 2 more asks", async () => {

@@ -1,4 +1,9 @@
-import { forgetCombinedSignals, nextRequests, seconds } from "../../../test/flaky-network";
+import {
+  cancelled,
+  forgetCombinedSignals,
+  nextRequests,
+  seconds,
+} from "../../../test/flaky-network";
 import type { Fate } from "../../../test/flaky-network";
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
@@ -87,6 +92,31 @@ test("a session check that never answers does not leave the page blank", async (
   const requests = await openPage("silent", signedIn());
   await seconds(11);
   expect(shown()).toBe("Dashboard");
+  expect(requests).toHaveLength(2);
+});
+
+test.each([12, 20, 28])(
+  "a session check the server needs %i seconds for opens the page then",
+  async (starts) => {
+    const requests = await openPage({ starts, gives: signedIn() });
+    await seconds(starts - 0.8);
+    expect(shown()).toBe("");
+    await seconds(0.8);
+    expect(shown()).toBe("Dashboard");
+    expect(requests).toHaveLength(2);
+  },
+);
+
+test("a session check cancelled while both its asks are open ends both", async () => {
+  const requests = nextRequests("silent");
+  const leaving = new AbortController();
+  const check = authClient.getSession({ fetchOptions: { signal: leaving.signal } }).catch(() => {});
+  await seconds(12);
+  expect(cancelled()).toEqual([false, false]);
+  leaving.abort();
+  await check;
+  expect(cancelled()).toEqual([true, true]);
+  await seconds(60);
   expect(requests).toHaveLength(2);
 });
 
