@@ -5,7 +5,7 @@ import path from "node:path";
 
 const identity = Symbol("full test run");
 /** A suite is one named part of the full test run. */
-export const suites = ["web", "packages", "tooling"] as const;
+export const suites = ["web", "server", "db", "packages", "tooling"] as const;
 export type Suite = (typeof suites)[number];
 export interface TestRun {
   readonly reportFile: string;
@@ -23,11 +23,16 @@ const active = new WeakMap<TestRun, State>();
 const runFirst =
   "No active full test run. Run bun run test to generate and verify current reports.";
 
-/** The root runs the tooling tests, the web app runs its own, and every other package runs in packages. */
+/** Workspace packages whose tests are a suite of their own. */
+export const packageSuites = { web: "web", server: "server", db: "@myakiba/db" } as const;
+
+/** The root runs the tooling tests, and a package without a suite of its own runs in packages. */
 export async function suiteOf(root: string, directory: string): Promise<Suite> {
   if (directory === root) return "tooling";
   const { name }: { name?: string } = await Bun.file(path.join(directory, "package.json")).json();
-  return name === "web" ? "web" : "packages";
+  for (const suite of ["web", "server", "db"] as const)
+    if (packageSuites[suite] === name) return suite;
+  return "packages";
 }
 
 async function realDirectory(directory: string) {
