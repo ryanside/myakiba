@@ -14,6 +14,7 @@ import { MyAkibaLogo } from "../myakiba-logo";
 import { PasswordInput } from "@/components/auth/password-input";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { recheckShownErrors } from "@/lib/recheck-shown-errors";
 
 export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?: string }) {
   const navigate = useNavigate();
@@ -66,16 +67,9 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         search: { view: "verify-email", email: value.email, redirect: redirectTo },
       });
     },
-    validators: {
-      onSubmit: z.object({
-        username: z
-          .string()
-          .min(3, "Username must be at least 3 characters")
-          .max(30, "Username must be less than 30 characters"),
-        email: z.email({ error: "Invalid email address" }),
-        password: z.string().min(8, "Password must be at least 8 characters"),
-      }),
-    },
+    validationLogic: recheckShownErrors,
+    // A username check still waiting would block submit, which runs that check itself.
+    canSubmitWhenInvalid: true,
   });
 
   return (
@@ -135,7 +129,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
                 return "Username is already taken";
               }
             },
-            onBlur: z
+            onDynamic: z
               .string()
               .min(3, "Username must be at least 3 characters")
               .max(30, "Username must be less than 30 characters"),
@@ -161,7 +155,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         <form.Field
           name="email"
           validators={{
-            onBlur: z.email({ error: "Invalid email address" }),
+            onDynamic: z.email({ error: "Invalid email address" }),
           }}
         >
           {(field) => (
@@ -189,7 +183,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         <form.Field
           name="password"
           validators={{
-            onBlur: z.string().min(8, "Password must be at least 8 characters"),
+            onDynamic: z.string().min(8, "Password must be at least 8 characters"),
           }}
         >
           {(field) => (
@@ -221,7 +215,6 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
               size="lg"
               className="w-full"
               status={formSubmitStatus(status, state.isSubmitting)}
-              disabled={!state.canSubmit}
             >
               Register
             </StatusButton>
