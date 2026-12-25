@@ -27,6 +27,7 @@ const CASES: readonly [ChipFilters, string][] = [
   [{ category: ["Prepainted", "Plushes"] }, "Category: Prepainted, Plushes"],
   [{ entries: ["entry-miku", "entry-gsc"] }, "Entries: Hatsune Miku, Good Smile Company"],
   [{ shop: ["AmiAmi"] }, "Shop: AmiAmi"],
+  [{ shop: ["", "AmiAmi"] }, "Shop: Unassigned, AmiAmi"],
   [{ scale: ["1/7"] }, "Scale: 1/7"],
   [{ tags: ["Favorite", "Grail"] }, "Tags: Favorite, Grail"],
   [{ condition: ["New"] }, "Condition: New"],
