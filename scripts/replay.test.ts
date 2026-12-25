@@ -303,8 +303,11 @@ test.each([
 
     const worktrees = await repo.git("worktree", "list", "--porcelain");
     expect(worktrees.text().match(/^worktree /gm)).toHaveLength(1);
-    const directories = await readdir(path.join(tmpdir(), "myakiba-replay"));
-    expect(directories.filter((name) => name.startsWith(`${replay.pid}-`))).toEqual([]);
+    const leftover = async () => {
+      const directories = await readdir(path.join(tmpdir(), "myakiba-replay"));
+      return directories.some((name) => name.includes(`${replay.pid}-`));
+    };
+    while (await leftover()) await Bun.sleep(10);
     for (const pid of testPids) expect(() => process.kill(Number(pid), 0)).toThrow("ESRCH");
   },
   30_000,

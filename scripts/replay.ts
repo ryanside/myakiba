@@ -1,5 +1,5 @@
 import { $ } from "bun";
-import { rmSync } from "node:fs";
+import { existsSync, renameSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -357,10 +357,21 @@ const cleanUp = () => {
     Bun.sleepSync(200);
     signalRunning("SIGKILL");
   }
-  const remove = `for dir; do git -C "$0" worktree remove --force "$dir" & done; wait`;
-  Bun.spawnSync(["sh", "-c", remove, root, ...worktrees.map(({ dir }) => dir)]);
-  // Git leaves a directory it had not registered yet when the signal came.
-  for (const { dir } of worktrees) rmSync(dir, { recursive: true, force: true });
+  // Deleting takes seconds, so it starts when this process ends and closes the pipe. A moved
+  // worktree is named after the process that deletes it, so a later replay removes it if that dies.
+  const deleter = Bun.spawn(["sh", "-c", 'read -r _; exec /bin/rm -rf "$0/$$-"*', replayDir], {
+    detached: true,
+    stdin: "pipe",
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+  deleter.unref();
+  for (const { dir } of worktrees) {
+    // A stopped git worktree add removes its own directory.
+    if (!existsSync(dir)) continue;
+    renameSync(dir, path.join(replayDir, `${deleter.pid}-${path.basename(dir)}`));
+    Bun.spawnSync(["git", "-C", root, "worktree", "remove", "--force", dir]);
+  }
 };
 for (const [signal, exitCode] of [
   ["SIGHUP", 129],
