@@ -14,9 +14,12 @@ import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
 
 afterEach(cleanup);
 
-/** Intl puts a no-break space beside some symbols, and some ICU builds write a full-width yen sign. */
+/** ICU builds differ: no-break spaces, a full-width yen sign, and a curly apostrophe in Swiss francs. */
 const plain = (text: string) =>
-  text.replaceAll(/[\u00A0\u202F]/g, " ").replaceAll("\uFFE5", "\u00A5");
+  text
+    .replaceAll(/[\u00A0\u202F]/g, " ")
+    .replaceAll("\uFFE5", "\u00A5")
+    .replaceAll("\u2019", "'");
 const shown = (input: HTMLInputElement) => plain(input.value);
 
 /** An open Price cell that holds 50, or nothing when `value` is 0. */
