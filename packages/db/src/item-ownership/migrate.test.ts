@@ -392,6 +392,8 @@ describe("table locks", () => {
     const holding = Promise.withResolvers<true>();
     const migrationWaits = Promise.withResolvers<true>();
     const crossing = sql.begin(async (tx) => {
+      // Postgres aborts whichever side's deadlock check runs first, so leave that to the migration.
+      await tx`SET LOCAL deadlock_timeout = '1min'`;
       await tx.unsafe(`LOCK TABLE ${first}`);
       holding.resolve(true);
       await migrationWaits.promise;
