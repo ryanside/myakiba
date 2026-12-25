@@ -234,6 +234,7 @@ function CalendarDayThumbStack({
               title={thumb.title}
               fallbackIcon={null}
               className={cn("rounded-md shadow-sm border border-border", THUMB_STACK_SIZE)}
+              loading="lazy"
               showRemainingCount
             />
             {thumb.wishlisted && (
