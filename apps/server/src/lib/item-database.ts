@@ -216,7 +216,6 @@ async function lockItem(tx: Tx, ownerId: string, itemId: string) {
       height: item.height,
       width: item.width,
       depth: item.depth,
-      mfcMetadataVersion: item.mfcMetadataVersion,
       contentLabel: item.contentLabel,
       mfcRatingId: item.mfcRatingId,
       legacyImageUrl: item.legacyImageUrl,
