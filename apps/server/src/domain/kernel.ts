@@ -5,7 +5,7 @@ import type { RequestLogger } from "evlog";
 import { SQL, asc, desc, is, sql } from "drizzle-orm";
 import type { AnyColumn } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
-import { Panic, Result, UnhandledException, panic } from "better-result";
+import { Result, panic } from "better-result";
 import type { AnyTaggedError, Err } from "better-result";
 import { db } from "@myakiba/db/client";
 import type { ReadTx } from "@myakiba/db/tx";
@@ -20,7 +20,6 @@ import {
   bodies,
   poolBodies,
   befores,
-  operationals,
   reservations,
   SNAPSHOT,
   snapshots,
@@ -95,26 +94,11 @@ class Stop {
   }
 }
 
-/** How an operation ended, before `run` turns it into a Result or a throw. */
-type Settled =
-  | { readonly kind: "answer"; readonly result: Result<unknown, AnyFailure> }
-  /** A deliberate `panic` or `unwrap`. */
-  | { readonly kind: "defect"; readonly panic: Panic }
-  /** An internal Err or a thrown value. */
-  | { readonly kind: "left"; readonly error: AnyTaggedError };
-
-function classify(cause: unknown): Exclude<Settled, { readonly kind: "answer" }> {
-  if (Panic.is(cause)) return { kind: "defect", panic: cause };
-  if (UnhandledException.is(cause)) return { kind: "left", error: cause };
-  return { kind: "left", error: new UnhandledException({ cause }) };
-}
-
-/** Sorts what a body or `before` returned. A returned Panic is a defect. */
-function settle(result: AnyResult): Settled {
-  if (result.isOk()) return { kind: "answer", result: Result.ok(result.value) };
-  if (Panic.is(result.error)) return { kind: "defect", panic: result.error };
-  if (isFailure(result.error)) return { kind: "answer", result: Result.err(result.error) };
-  return { kind: "left", error: result.error };
+/** What a body or `before` answers: its value or its Failure. Any other Err ends like a throw. */
+function settle(result: AnyResult): Result<unknown, AnyFailure> {
+  if (result.isOk()) return Result.ok(result.value);
+  if (isFailure(result.error)) return Result.err(result.error);
+  throw result.error;
 }
 
 function bodyOf(op: AnyOp) {
@@ -127,11 +111,7 @@ function bodyOf(op: AnyOp) {
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
-  try {
-    return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
-  } catch (error) {
-    return classify(error);
-  }
+  return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
 }
 
 /** Runs `before`, then `reserve` and `store`, each if declared, then the body in one transaction. */
@@ -140,39 +120,29 @@ async function runInTransaction(
   viewer: Viewer,
   input: never,
   log: RequestLogger,
-): Promise<Settled> {
+): Promise<Result<unknown, AnyFailure>> {
   let handoff: unknown = input;
   const before = befores.get(op);
   if (before) {
-    let first: AnyResult;
-    try {
-      first = await before(
-        {
-          viewer,
-          tx: pool,
-          read: readPrepared,
-          log,
-          proceed: (value) => Result.ok(proceeding(value)),
-        },
-        input,
-      );
-    } catch (error) {
-      return classify(error);
-    }
+    const first = await before(
+      {
+        viewer,
+        tx: pool,
+        read: readPrepared,
+        log,
+        proceed: (value) => Result.ok(proceeding(value)),
+      },
+      input,
+    );
     if (!isProceed(first)) return settle(first);
     handoff = first.value["~proceed"];
   }
   const reservation = reservations.get(op);
   if (reservation) {
-    let stored: AnyResult;
-    try {
-      const reserved = await db.transaction((tx) =>
-        reservation.reserve(tx, viewer, handoff as never),
-      );
-      stored = await reservation.store(reserved as never);
-    } catch (error) {
-      return classify(error);
-    }
+    const reserved = await db.transaction((tx) =>
+      reservation.reserve(tx, viewer, handoff as never),
+    );
+    const stored = await reservation.store(reserved as never);
     if (stored.isErr()) return settle(stored);
     handoff = stored.value;
   }
@@ -189,47 +159,16 @@ async function runInTransaction(
     );
     return settle(result);
   } catch (error) {
-    return error instanceof Stop ? settle(error.result) : classify(error);
+    if (error instanceof Stop) return settle(error.result);
+    throw error;
   }
-}
-
-async function evaluate(
-  op: AnyOp,
-  viewer: Viewer,
-  input: never,
-  log: RequestLogger,
-): Promise<Settled> {
-  const settled = poolBodies.has(op)
-    ? await readPool(op, viewer, input, log)
-    : await runInTransaction(op, viewer, input, log);
-  if (
-    settled.kind === "left" &&
-    !UnhandledException.is(settled.error) &&
-    !operationals.get(op)?.some((declared) => settled.error instanceof declared)
-  ) {
-    return {
-      kind: "defect",
-      panic: new Panic({
-        message: `${op.action} answered an internal error it does not list in operational; only a public failure may reach serve`,
-        cause: settled.error,
-      }),
-    };
-  }
-  return settled;
-}
-
-function answer(settled: Settled): Result<unknown, AnyFailure> {
-  if (settled.kind === "answer") return settled.result;
-  if (settled.kind === "defect") throw settled.panic;
-  if (UnhandledException.is(settled.error)) throw settled.error.cause;
-  throw settled.error;
 }
 
 /**
  * Runs `op` and returns its Result. Routes call `serve`; tests call this.
  *
- * Expected failures come back as Err. A defect throws its Panic, a throw throws the
- * value originally thrown, and an operational error throws itself.
+ * Expected failures come back as Err. A defect throws its Panic, and an operational error
+ * throws itself.
  */
 export async function run<I, T, F extends AnyFailure, M extends string>(
   viewer: Viewer,
@@ -237,7 +176,10 @@ export async function run<I, T, F extends AnyFailure, M extends string>(
   input: NoInfer<I>,
   log: RequestLogger,
 ): Promise<Result<T, F>> {
-  return answer(await evaluate(op as AnyOp, viewer, input as never, log)) as Result<T, F>;
+  const settled = poolBodies.has(op as AnyOp)
+    ? await readPool(op as AnyOp, viewer, input as never, log)
+    : await runInTransaction(op as AnyOp, viewer, input as never, log);
+  return settled as Result<T, F>;
 }
 
 const loggedCauseSchema = z.object({
