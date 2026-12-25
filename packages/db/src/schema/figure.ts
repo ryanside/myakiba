@@ -171,7 +171,6 @@ export const entry_to_item = pgTable(
     ),
     // Drizzle Kit 0.31 repeatedly rebuilds composite primary keys during push.
     uniqueIndex("entry_to_item_entry_id_item_id_idx").on(t.entryId, t.itemId),
-    index("entry_to_item_item_id_idx").on(t.itemId),
     index("entry_to_item_item_id_entry_id_idx").on(t.itemId, t.entryId),
   ],
 );
