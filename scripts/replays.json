@@ -3911,6 +3911,15 @@
       ]
     },
     {
+      "fix": "2d4f2b146",
+      "bug": "Every link on the Expenses Collection tab filtered Collection by each item's own Payment Date, so items counted by another date were left out.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the collection row keeps the range by Realized Expense Date",
+        "each number on the Expenses Collection tab opens the items spent in its range"
+      ]
+    },
+    {
       "fix": "63f521dd5",
       "bug": "Orders and Collection filtered to records with no Shop showed a chip with no Shop name.",
       "test": "apps/web/src/components/filter-chips.test.tsx",
@@ -6368,6 +6377,15 @@
           ],
           "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head."
         }
+      ]
+    },
+    {
+      "fix": "2d4f2b146",
+      "bug": "The Expenses Collection tab counts items by Realized Expense Date, but Collection had no such filter, so no link could list the items it counted.",
+      "test": "apps/server/src/routers/number-links.test.ts",
+      "fixed": [
+        "the Expenses Collection tab counts the items its links list from 2026-03-01 to 2026-03-31",
+        "the Expenses Collection tab counts the items its links list from 2026-04-01 to 2026-04-30"
       ]
     },
     {
