@@ -4,7 +4,6 @@
   "exports": [
     "apps/server/src/routers/calendar/model.ts CALENDAR_VIEWS",
     "apps/server/src/routers/item/model.ts entriesWithRolesSchema",
-    "apps/web/src/components/evilcharts/charts/recharts-area-chart.tsx useLoadingData",
     "apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx useLoadingData",
     "apps/web/src/components/evilcharts/ui/recharts-chart.tsx ChartStyle",
     "apps/web/src/components/reui/badge.tsx badgeVariants",

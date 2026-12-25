@@ -251,10 +251,6 @@ export function getPayloadConfigFromPayload(
   return resolvedKey in config ? config[resolvedKey] : config[key];
 }
 
-function axisValueToPercentFormatter(value: number) {
-  return `${Math.round(value * 100).toFixed(0)}%`;
-}
-
 function getColorsCount(config: ChartConfig[string]): number {
   if (!config.colors) return 1;
   const counts = VALID_THEME_KEYS.map((theme) => config.colors?.[theme]?.length ?? 0);
@@ -268,10 +264,4 @@ export const getLoadingData = (points = 10, min = 0, max = 70) => {
   }));
 };
 
-export {
-  ChartContainer,
-  ChartStyle,
-  axisValueToPercentFormatter,
-  LoadingIndicator,
-  getColorsCount,
-};
+export { ChartContainer, ChartStyle, LoadingIndicator, getColorsCount };
