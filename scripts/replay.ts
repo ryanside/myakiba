@@ -1,4 +1,5 @@
 import { $ } from "bun";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -30,7 +31,14 @@ type TestRun = {
   output: string;
 };
 
+type Worktree = { dir: string; installedManifests: string };
+
 const root = path.resolve(import.meta.dir, "..");
+/**
+ * Test runs at the same time, the HEAD run included. A server test file holds about 20 of the
+ * 100 connections Postgres allows by default.
+ */
+const MAX_TEST_RUNS = 4;
 const ROOT_TEST_COMMAND = "bun test";
 const oxlint = path.join(root, "node_modules/.bin/oxlint");
 const {
@@ -87,14 +95,35 @@ const builtinRule = (rule: string) => {
 
 // bun test prints passing tests only when AGENT, CLAUDECODE and REPL_ID are unset.
 // A past revision has no oxlint-tsgolint, so type-aware rules run on the head's.
-$.env({
+const env = {
   ...process.env,
   AGENT: undefined,
   CLAUDECODE: undefined,
   REPL_ID: undefined,
   HUSKY: "0",
   OXLINT_TSGOLINT_PATH: path.join(root, "node_modules/.bin/tsgolint"),
-});
+};
+$.env(env);
+
+const running = new Set<number>();
+/** Runs a command in a process group of its own, so an interrupt can stop all of it. */
+async function runCommand(command: string[], cwd: string) {
+  const child = Bun.spawn(command, { cwd, env, detached: true, stdout: "pipe", stderr: "pipe" });
+  running.add(child.pid);
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  running.delete(child.pid);
+  return { exitCode, output: `${stdout}${stderr}` };
+}
+
+async function runOrThrow(command: string[], cwd: string) {
+  const { exitCode, output } = await runCommand(command, cwd);
+  if (exitCode !== 0)
+    throw new Error(`${command.join(" ")} failed with exit code ${exitCode} in ${cwd}\n${output}`);
+}
 
 const readPackage = (dir: string) => Bun.file(path.join(dir, "package.json")).json();
 
@@ -119,12 +148,10 @@ async function runTest(checkout: string, testFile: string): Promise<TestRun> {
   const packageDir = await packageDirOf(testFile);
   const { scripts } = await readPackage(path.join(root, packageDir));
   const command = packageDir === "." ? ROOT_TEST_COMMAND : scripts.test;
-  const { exitCode, stdout, stderr } =
-    await $`sh -c ${`${command} "$@"`} sh ${`./${path.relative(packageDir, testFile)}`}`
-      .cwd(path.join(checkout, packageDir))
-      .nothrow()
-      .quiet();
-  const output = `${stdout}${stderr}`;
+  const { exitCode, output } = await runCommand(
+    ["sh", "-c", `${command} "$@"`, "sh", `./${path.relative(packageDir, testFile)}`],
+    path.join(checkout, packageDir),
+  );
   const results = [...output.matchAll(/^\((pass|fail|skip|todo)\) (.+?)(?: \[[\d.]+m?s\])?$/gm)];
   const named = (result: string) => [
     ...new Set(results.filter((match) => match[1] === result).map((match) => match[2] ?? "")),
@@ -280,29 +307,6 @@ const difference = (left: string[], right: string[]) => {
   });
 };
 
-for (const testFile of new Set(
-  selected.flatMap((replay) => replay.head?.map((head) => head.test) ?? [replay.test]),
-)) {
-  const run = await runTest(root, testFile);
-  const required = selected.flatMap((replay) => {
-    if (replay.head)
-      return replay.head.flatMap((head) => (head.test === testFile ? head.fixed : []));
-    return replay.test === testFile && replay.testAt !== undefined ? replay.atHead : [];
-  });
-  const notPassed = [...new Set(required)].filter((name) => !run.passed.includes(name));
-  const pass =
-    run.exitCode === 0 &&
-    run.failed.length === 0 &&
-    run.skipped.length === 0 &&
-    run.passed.length > 0 &&
-    notPassed.length === 0;
-  report(
-    pass,
-    `head  ${testFile}`,
-    pass ? [] : [...notPassed.map((name) => `      not passed at head: ${name}`), tail(run.output)],
-  );
-}
-
 if (knipMode) {
   const run = await runKnip(root);
   report(run.exitCode === 0, "head  knip", run.exitCode === 0 ? [] : [tail(run.output)]);
@@ -336,36 +340,53 @@ for (const name of await readdir(replayDir)) {
   );
 }
 
-const worktree = await mkdtemp(path.join(replayDir, `${process.pid}-`));
-const removeWorktree = () =>
-  Bun.spawnSync(["git", "-C", root, "worktree", "remove", "--force", worktree]);
+const worktrees: Worktree[] = [];
+const signalRunning = (signal: "SIGTERM" | "SIGKILL") => {
+  for (const pid of running) {
+    try {
+      process.kill(-pid, signal);
+    } catch {
+      // The group is gone, or on macOS (EPERM) has exited and waits to be reaped.
+    }
+  }
+};
+/** Synchronous, so no other replay step runs between the stop and the exit and writes a worktree back. */
+const cleanUp = () => {
+  if (running.size > 0) {
+    signalRunning("SIGTERM");
+    Bun.sleepSync(200);
+    signalRunning("SIGKILL");
+  }
+  const remove = `for dir; do git -C "$0" worktree remove --force "$dir" & done; wait`;
+  Bun.spawnSync(["sh", "-c", remove, root, ...worktrees.map(({ dir }) => dir)]);
+  // Git leaves a directory it had not registered yet when the signal came.
+  for (const { dir } of worktrees) rmSync(dir, { recursive: true, force: true });
+};
 for (const [signal, exitCode] of [
   ["SIGHUP", 129],
   ["SIGINT", 130],
   ["SIGTERM", 143],
 ] as const) {
   process.on(signal, () => {
-    removeWorktree();
+    cleanUp();
     process.exit(exitCode);
   });
 }
-await $`git -C ${root} worktree add --detach --no-checkout ${worktree}`.quiet();
 
-let installedManifests = "";
 /**
  * Installs once per set of manifests. The key covers every package.json as well as bun.lock,
  * because a commit can declare a dependency without touching the lockfile, and reusing the
  * last revision's node_modules would then leave that dependency unlinked.
  */
-async function install(revision: string) {
-  const tree = await $`git ls-tree -r ${revision}`.cwd(worktree).text();
+async function install(worktree: Worktree, revision: string) {
+  const tree = await $`git ls-tree -r ${revision}`.cwd(worktree.dir).text();
   const manifests = tree
     .split("\n")
     .filter((line) => /\t(?:bun\.lock|(?:.*\/)?package\.json)$/.test(line))
     .join("\n");
-  if (manifests !== installedManifests) {
-    await $`bun install --frozen-lockfile`.cwd(worktree).quiet();
-    installedManifests = manifests;
+  if (manifests !== worktree.installedManifests) {
+    await runOrThrow(["bun", "install", "--frozen-lockfile"], worktree.dir);
+    worktree.installedManifests = manifests;
   }
 }
 
@@ -385,22 +406,23 @@ async function harnessOf(testFile: string, at?: string): Promise<Harness> {
   return { packageDir, files: files.split("\n").filter(Boolean), at };
 }
 
-async function checkOut(revision: string, harness?: Harness) {
-  await $`git checkout --quiet --detach --force ${revision} && git clean -fdq`.cwd(worktree);
+async function checkOut(worktree: Worktree, revision: string, harness?: Harness) {
+  await runOrThrow(["git", "checkout", "--quiet", "--detach", "--force", revision], worktree.dir);
+  await runOrThrow(["git", "clean", "-fdq"], worktree.dir);
   if (harness === undefined) return;
-  await install(revision);
+  await install(worktree, revision);
 
   const { packageDir, files, at } = harness;
   for (const file of files)
     await Bun.write(
-      path.join(worktree, file),
+      path.join(worktree.dir, file),
       at
         ? await $`git show ${`${at}:${file}`}`.cwd(root).arrayBuffer()
         : Bun.file(path.join(root, file)),
     );
 
   const head = await readPackage(path.join(root, packageDir));
-  const atRevision = await readPackage(path.join(worktree, packageDir));
+  const atRevision = await readPackage(path.join(worktree.dir, packageDir));
   const declared = { ...atRevision.dependencies, ...atRevision.devDependencies };
   const missing = Object.keys(head.devDependencies ?? {}).filter((name) => !(name in declared));
   if (missing.length > 0) {
@@ -413,20 +435,52 @@ async function checkOut(revision: string, harness?: Harness) {
         return `${name}@${version}`;
       }),
     );
-    await $`bun add --dev --no-save ${specs}`.cwd(path.join(worktree, packageDir)).quiet();
+    await runOrThrow(
+      ["bun", "add", "--dev", "--no-save", ...specs],
+      path.join(worktree.dir, packageDir),
+    );
   }
 }
 
+type Job = (checkout: Worktree) => Promise<void>;
+
+async function runJobs(jobs: Job[], checkout: Worktree) {
+  for (let job = jobs.shift(); job; job = jobs.shift()) await job(checkout);
+}
+
+/** Queues a test run. The returned function waits for it, and throws its error only then. */
+function queueRun(jobs: Job[], start: (checkout: Worktree) => Promise<TestRun>) {
+  const { promise, resolve } = Promise.withResolvers<PromiseSettledResult<TestRun>>();
+  jobs.push(async (checkout) => {
+    const [result] = await Promise.allSettled([start(checkout)]);
+    resolve(result);
+  });
+  return async () => {
+    const result = await promise;
+    if (result.status === "rejected") throw result.reason;
+    return result.value;
+  };
+}
+
 try {
+  const worktreeCount = Math.max(1, Math.min(MAX_TEST_RUNS, 2 * selected.length));
+  // One at a time: git worktree add reads the records of the other worktrees, even half-written ones.
+  for (let count = 0; count < worktreeCount; count++) {
+    const dir = await mkdtemp(path.join(replayDir, `${process.pid}-`));
+    worktrees.push({ dir, installedManifests: "" });
+    await runOrThrow(["git", "worktree", "add", "--detach", "--no-checkout", dir], root);
+  }
+  const [worktree] = worktrees;
+
   for (const replay of selectedLint) {
     const typeAware = builtinRule(replay.rule)?.type_aware ?? false;
-    await checkOut(`${replay.fix}^`);
-    if (typeAware) await install(`${replay.fix}^`);
+    await checkOut(worktree, `${replay.fix}^`);
+    if (typeAware) await install(worktree, `${replay.fix}^`);
     const changed = await changedLines(replay.fix);
-    const atParent = await lintHits(worktree, replay.rule, changed.atParent);
-    await checkOut(replay.fix);
-    if (typeAware) await install(replay.fix);
-    const atFix = await lintHits(worktree, replay.rule, changed.atFix);
+    const atParent = await lintHits(worktree.dir, replay.rule, changed.atParent);
+    await checkOut(worktree, replay.fix);
+    if (typeAware) await install(worktree, replay.fix);
+    const atFix = await lintHits(worktree.dir, replay.rule, changed.atFix);
     const details = [
       ...difference(replay.atParent, atParent).map(
         (hit) => `      not flagged at the parent: ${hit}`,
@@ -444,17 +498,63 @@ try {
     );
   }
 
-  let worktreeSnapshot: Promise<string> | undefined;
-  for (const replay of selected) {
-    const harness = await harnessOf(replay.test, replay.testAt);
-    const fix =
-      replay.fix === "WORKTREE"
-        ? await (worktreeSnapshot ??= snapshotWorkingTree(root))
-        : replay.fix;
-    await checkOut(replay.base, harness);
-    const before = await runTest(worktree, replay.test);
-    await checkOut(fix, harness);
-    const after = await runTest(worktree, replay.test);
+  const snapshot = selected.some((replay) => replay.fix === "WORKTREE")
+    ? await snapshotWorkingTree(root)
+    : undefined;
+  const headTests = new Set(
+    selected.flatMap((replay) => replay.head?.map((head) => head.test) ?? [replay.test]),
+  );
+  const headJobs: Job[] = [];
+  const headRuns = [...headTests].map((testFile) => ({
+    testFile,
+    result: queueRun(headJobs, ({ dir }) => runTest(dir, testFile)),
+  }));
+  const jobs: Job[] = [];
+  const testRuns = selected.map((replay) => {
+    const runAt = (revision: string) =>
+      queueRun(jobs, async (checkout) => {
+        await checkOut(checkout, revision, await harnessOf(replay.test, replay.testAt));
+        return runTest(checkout.dir, replay.test);
+      });
+    return {
+      replay,
+      beforeResult: runAt(replay.base),
+      afterResult: runAt(replay.fix === "WORKTREE" && snapshot ? snapshot : replay.fix),
+    };
+  });
+  // The HEAD runs share this checkout, so they go one after another and take one of the test runs.
+  const headDone = runJobs(headJobs, { dir: root, installedManifests: "" });
+  const lanes = worktrees.map(async (lane, index) => {
+    if (index === MAX_TEST_RUNS - 1) await headDone;
+    await runJobs(jobs, lane);
+  });
+
+  for (const { testFile, result } of headRuns) {
+    const run = await result();
+    const required = selected.flatMap((replay) => {
+      if (replay.head)
+        return replay.head.flatMap((head) => (head.test === testFile ? head.fixed : []));
+      return replay.test === testFile && replay.testAt !== undefined ? replay.atHead : [];
+    });
+    const notPassed = [...new Set(required)].filter((name) => !run.passed.includes(name));
+    const pass =
+      run.exitCode === 0 &&
+      run.failed.length === 0 &&
+      run.skipped.length === 0 &&
+      run.passed.length > 0 &&
+      notPassed.length === 0;
+    report(
+      pass,
+      `head  ${testFile}`,
+      pass
+        ? []
+        : [...notPassed.map((name) => `      not passed at head: ${name}`), tail(run.output)],
+    );
+  }
+
+  for (const { replay, beforeResult, afterResult } of testRuns) {
+    const before = await beforeResult();
+    const after = await afterResult();
 
     const flipped = before.failed.filter((name) => after.passed.includes(name));
     const didNotFlip = replay.fixed.filter((name) => !flipped.includes(name));
@@ -472,14 +572,16 @@ try {
       ...(after.errorOutsideTests || didNotFlip.length > 0 ? [tail(after.output)] : []),
     ]);
   }
+  await Promise.all(lanes);
+
   for (const replay of selectedKnip) {
     const parent = `${replay.fix}^`;
-    await checkOut(parent, {
+    await checkOut(worktree, parent, {
       packageDir: ".",
       files: ["knip.json", "knip-budget.json", "scripts/knip-budget.ts"],
     });
 
-    const run = await runKnip(worktree);
+    const run = await runKnip(worktree.dir);
     const lines = run.output.split("\n");
     const notReported = replay.reports.filter(
       (expected) => !lines.some((line) => line.startsWith(`${expected}.`)),
@@ -493,13 +595,13 @@ try {
 
   for (const replay of selectedTypes) {
     const parent = `${replay.fix}^`;
-    await checkOut(parent, {
+    await checkOut(worktree, parent, {
       packageDir: replay.package,
       files: replay.config,
       at: replay.configAt,
     });
 
-    const run = await checkTypes(worktree, replay.package);
+    const run = await checkTypes(worktree.dir, replay.package);
     const diagnostics = run.output.split("\n").filter((line) => tsDiagnostic.test(line));
     const malformed = replay.errors.filter((error) => !tsDiagnostic.test(error));
     const notReported = replay.errors.filter(
@@ -523,14 +625,14 @@ try {
   const headOutput = await $`git rev-parse HEAD`.cwd(root).text();
   const head = headOutput.trim();
   for (const fixture of selectedFixtures) {
-    await checkOut(head, { packageDir: fixture.package, files: [] });
-    const file = path.join(worktree, fixture.file);
+    await checkOut(worktree, head, { packageDir: fixture.package, files: [] });
+    const file = path.join(worktree.dir, fixture.file);
     const source = await Bun.file(file).text();
     const directive = /^(\s*)\/\/ @ts-expect-error\b.*$/gm;
     const directives = source.match(directive)?.length ?? 0;
     await Bun.write(file, source.replace(directive, "$1//"));
 
-    const run = await checkTypes(worktree, fixture.package, ["--noEmit"]);
+    const run = await checkTypes(worktree.dir, fixture.package, ["--noEmit"]);
     const diagnostics = run.output.split("\n").filter((line) => tsDiagnostic.test(line));
     const expected = (line: string) => fixture.errors.some((error) => line.startsWith(`${error}:`));
     const notReported = fixture.errors.filter(
@@ -547,7 +649,7 @@ try {
     );
   }
 } finally {
-  removeWorktree();
+  cleanUp();
 }
 
 console.log(`\n${mismatches === 0 ? "every replay matched" : `${mismatches} mismatched`}`);
