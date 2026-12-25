@@ -4,7 +4,11 @@ import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { query } from "@/domain/kernel";
-import type { CalendarMoneyQuery, CalendarMonth, CalendarQuery } from "./model";
+import type {
+  CalendarMoneyQuery,
+  CalendarMonth,
+  CalendarQuery,
+} from "@myakiba/contracts/calendar/schema";
 import { itemImageSql } from "@/lib/item-image-url";
 import { latestRelease } from "@/lib/latest-release";
 import { itemIsPaid, itemOrderJoin, orderTotal, selectOrderTotals } from "@/lib/order-money";

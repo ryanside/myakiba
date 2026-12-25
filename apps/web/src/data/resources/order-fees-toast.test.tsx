@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { toast } from "@/components/ui/toast";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
@@ -13,7 +13,7 @@ afterEach(cleanup);
 const FILTERED_LIST = "/orders?order=asc";
 
 const pages = [
-  { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
+  { path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema },
 ] as const;
 
 async function renderOrdersGrid(queryClient: QueryClient) {

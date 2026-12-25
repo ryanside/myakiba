@@ -12,7 +12,6 @@ export type EntriesWithRoles = {
   id: string;
   category: string;
   name: string;
-  role: string | null;
   roles: string[];
   sourceLabel: string | null;
   materialPercentage: number | null;

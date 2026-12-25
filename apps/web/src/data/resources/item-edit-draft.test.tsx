@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { useMemo } from "react";
 import { act, cleanup, configure, fireEvent, screen, waitFor } from "@testing-library/react/pure";
 import { QueryClient } from "@tanstack/react-query";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { answerCollection } from "../../../test/collection-list";
@@ -53,7 +53,7 @@ const item = collectionItem({
 });
 
 const pages = [
-  { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
+  { path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema },
   { path: "/collection", component: CollectionDataGrid, validateSearch: collectionSearchSchema },
 ] as const;
 

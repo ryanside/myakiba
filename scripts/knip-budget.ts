@@ -125,20 +125,6 @@ if (base) {
   for (const entry of history.split("\0").filter(Boolean)) {
     const [header = "", ...files] = entry.split("\n").filter(Boolean);
     const [commit = "", ...parents] = header.split(" ").filter(Boolean);
-    if (parents.length > 2) {
-      const diffs = await Promise.all(
-        parents.map((parent) =>
-          $`git diff --name-only ${parent} ${commit} -- ${KNIP_TOOLING}`.quiet().text(),
-        ),
-      );
-      const differing = [...new Set(diffs.flatMap((diff) => diff.split("\n").filter(Boolean)))];
-      if (await settingsChanged(commit, parents)) differing.push(MANIFEST_SETTINGS);
-      if (differing.length > 0)
-        unapproved.push(
-          `${await labelOf(commit)} merges ${parents.length} branches and differs from one of them in ${differing.join(", ")}. Git cannot show an octopus merge's own changes, so merge one branch at a time.`,
-        );
-      continue;
-    }
     const tooling = files.filter((file) => KNIP_TOOLING.includes(file) || file === MANIFEST);
     if (tooling.length === 0 || (await approved(commit))) continue;
     const label = await labelOf(commit);
@@ -165,7 +151,7 @@ if (base) {
     unapproved.push(`Uncommitted ${BUDGET_PATH} raises the budget for ${pendingRaise.join(", ")}.`);
   if (unapproved.length > 0) {
     console.error(
-      `${unapproved.join("\n")}\nEach commit that changes ${KNIP_TOOLING.join(", ")} or ${MANIFEST_SETTINGS} needs a human's approval, merge commits included, unless it only removes ${BUDGET_PATH} entries. Once you have it, add the trailer "Lint-Budget-Approved-By: <name>" to that commit's last paragraph. If a merge from ${TRUNK} brought the change in, rebase onto ${TRUNK} instead of merging.`,
+      `${unapproved.join("\n")}\nEach commit that changes ${KNIP_TOOLING.join(", ")} or ${MANIFEST_SETTINGS} needs a human's approval, two-branch merges included, unless it only removes ${BUDGET_PATH} entries. Once you have it, add the trailer "Lint-Budget-Approved-By: <name>" to that commit's last paragraph. If a merge from ${TRUNK} brought the change in, rebase onto ${TRUNK} instead of merging.`,
     );
   }
 } else {

@@ -2,8 +2,8 @@ import { status } from "elysia";
 import type { ElysiaCustomStatusResponse } from "elysia";
 import * as z from "zod";
 import type { RequestLogger } from "evlog";
-import { SQL, asc, desc, is, sql } from "drizzle-orm";
-import type { AnyColumn } from "drizzle-orm";
+import { asc, desc, sql } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { Result, panic } from "better-result";
 import type { AnyTaggedError, Err } from "better-result";
@@ -290,55 +290,26 @@ function windowTotal(total: Total): SQL<number> {
   return sql<number>`COALESCE(SUM(${total.sum})${filter} OVER (), 0)`.mapWith(Number);
 }
 
-/** Fields renamed by `named`, as a CTE selects them. */
-type NamedFields = Readonly<Record<string, SQL.Aliased>>;
+const valuesOf = <T>(row: Readonly<Record<string, T>>, names: readonly string[]) =>
+  Object.fromEntries(names.map((name) => [name, row[name]]));
 
-/** A subquery's aliased field, which renders as a reference to its alias. */
-const isSubqueryField = (field: SQL.Aliased) =>
-  "isSelectionField" in field && field.isSelectionField === true;
-
-/** Names a field, so rows read through a CTE decode by name. */
-function named(field: SortColumn, name: string): SQL.Aliased {
-  if (is(field, SQL.Aliased)) {
-    if (field.fieldAlias === name) return field;
-    return isSubqueryField(field) ? sql`${field}`.as(name) : field.sql.as(name);
-  }
-  if (is(field, SQL)) return field.as(name);
-  return sql`${field}`.mapWith(field).as(name);
-}
-
-/** Reads a named field of a CTE, which keeps the field's decoder. */
-function fieldOf(source: NamedFields, name: string): SQL.Aliased {
-  const field = source[name];
-  if (!field) panic(`paginateBy read ${name} from a CTE that does not name it`);
-  return field;
-}
-
-const fieldsOf = (source: NamedFields, names: readonly string[]): NamedFields =>
-  Object.fromEntries(names.map((name) => [name, fieldOf(source, name)]));
-
-const valuesOf = <T>(row: Readonly<Record<string, T>>, names: readonly string[], prefix = "") =>
-  Object.fromEntries(names.map((name) => [name, row[`${prefix}${name}`]]));
-
-/** Names the kernel gives the totals, sort keys and page marker it adds to a list's own fields. */
-const RESERVED_NAME = /^(?:sort_\d+|total_|on_page$)/u;
+/** Prefix the kernel gives the totals it adds to a list's own fields. */
+const RESERVED_NAME = /^total_/u;
 
 /**
  * Cuts one page of `rows` in `orderBy` order, with `totalCount` and `totals`
  * over the whole filtered set. One statement reads the page with each total as
  * a window over the filtered rows, so the page and its totals share a snapshot.
  * A page with no rows reads nothing more at offset 0, where the filtered set is
- * empty. Past the end, one more statement reads the totals, and only when rows
- * have arrived up to the offset does one statement read the totals and the page
- * together. `orderBy` must end in a key that is unique within `rows`. A list
- * the user sorts goes through `paginate`.
+ * empty. Past the end, one more statement reads the totals, and when rows have
+ * arrived up to the offset the page is read again. `orderBy` must end in a key
+ * that is unique within `rows`. A list the user sorts goes through `paginate`.
  */
 export async function paginateBy<
   TFields extends Fields,
   TRows extends PgSelect,
   TTotals extends Totals = Record<never, never>,
 >(
-  scope: { readonly tx: ReadTx },
   window: { readonly limit: number; readonly offset: number },
   source: PageSource<TFields, TRows, TTotals> & {
     readonly orderBy: readonly (readonly [SortColumn, Direction])[];
@@ -378,49 +349,8 @@ export async function paginateBy<
   const [head] = await cut(1, 0);
   if (!head) return pageOf([], {});
   if (Number(head["total_totalCount"]) <= window.offset) return pageOf([], head);
-  // Rows arrived, so one statement reads the totals and the page from one snapshot.
-  const sorts = source.orderBy.map(([by], index) => [`sort_${index}`, by] as const);
-  const pageSelection: NamedFields = Object.fromEntries([
-    ...Object.entries(source.select).map(([key, field]) => [key, named(field, key)]),
-    ...sorts.map(([name, by]) => [name, named(by, name)]),
-    ["on_page", sql<boolean>`true`.as("on_page")],
-  ]);
-  const totalsSelection: NamedFields = Object.fromEntries(
-    Object.entries(totalFields).map(([key, total]) => [key, total.as(key)]),
-  );
-  const pageRows = scope.tx.$with("page_rows", pageSelection).as(
-    source
-      .rows(pageSelection as TFields)
-      .orderBy(...orderBy)
-      .limit(window.limit)
-      .offset(window.offset)
-      .getSQL(),
-  );
-  const pageTotals = scope.tx.$with("page_totals", totalsSelection).as(
-    source
-      .rows(totalsSelection as TFields)
-      .limit(1)
-      .getSQL(),
-  );
-  const together = await scope.tx
-    .with(pageRows, pageTotals)
-    .select({
-      ...fieldsOf(pageRows, [...keys, "on_page"]),
-      ...fieldsOf(pageTotals, Object.keys(totalsSelection)),
-    })
-    .from(pageTotals)
-    .leftJoin(pageRows, sql`true`)
-    .orderBy(
-      ...source.orderBy.map(([, direction], index) =>
-        (direction === "asc" ? asc : desc)(fieldOf(pageRows, `sort_${index}`)),
-      ),
-    );
-  const [latest] = together;
-  if (!latest) return pageOf([], {});
-  return pageOf(
-    together.filter((row) => row["on_page"]),
-    latest,
-  );
+  // Rows arrived, so read again: each page statement carries its own totals.
+  return paginateBy(window, source);
 
   function pageOf<T>(
     items: readonly Readonly<Record<string, T>>[],
@@ -448,7 +378,6 @@ export function paginate<
   TRows extends PgSelect,
   TTotals extends Totals = Record<never, never>,
 >(
-  scope: { readonly tx: ReadTx },
   request: PageRequest<TSort>,
   source: PageSource<TFields, TRows, TTotals> & {
     readonly sortBy: { readonly [K in TSort]: SortColumn };
@@ -470,7 +399,7 @@ export function paginate<
         ]),
       )
     : source.select;
-  return paginateBy(scope, request, {
+  return paginateBy(request, {
     select: select as TFields,
     rows: source.rows,
     orderBy: columns.map((column) => [column, request.order] as const),

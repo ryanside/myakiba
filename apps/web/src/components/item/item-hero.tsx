@@ -72,7 +72,6 @@ export function ItemHero({
             itemId={item?.id}
             itemExternalId={externalId}
             isWishlisted={isWishlisted}
-            disabled={isLoading}
           />
           <AddToListsDialog
             targets={item ? [{ type: "item", id: item.id }] : []}

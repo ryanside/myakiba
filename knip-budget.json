@@ -1,8 +1,7 @@
 {
   "dependencies": ["apps/server/package.json web"],
-  "duplicates": ["packages/contracts/src/orders/schema.ts orderFiltersSchema|searchSchema"],
+  "duplicates": [],
   "exports": [
-    "apps/server/src/routers/calendar/model.ts CALENDAR_VIEWS",
     "apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx useLoadingData",
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableBodyRowCell",
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableBodyRowSkeleton",
@@ -39,7 +38,6 @@
     "packages/contracts/src/lists/schema.ts listTargetTypeSchema",
     "packages/contracts/src/orders/schema.ts cascadeOptionSchema",
     "packages/contracts/src/orders/schema.ts editedOrderSchema",
-    "packages/contracts/src/orders/schema.ts orderFiltersSchema",
     "packages/contracts/src/search/schema.ts itemDatabaseItemSchema",
     "packages/contracts/src/search/schema.ts searchEntryResultSchema",
     "packages/contracts/src/search/schema.ts searchOrderIdAndTitleSchema",
@@ -53,7 +51,6 @@
     "apps/server/src/routers/analytics/model.ts RankedAnalytics",
     "apps/server/src/routers/analytics/model.ts ScaleLeaderboardRow",
     "apps/server/src/routers/analytics/model.ts ShopLeaderboardRow",
-    "apps/server/src/routers/calendar/model.ts CalendarView",
     "apps/web/src/components/reui/data-grid/data-grid-column-header.tsx DataGridColumnHeaderProps",
     "apps/web/src/components/reui/data-grid/data-grid-pagination.tsx DataGridPaginationProps",
     "apps/web/src/components/reui/data-grid/data-grid.tsx DataGridContextProps",
@@ -71,8 +68,6 @@
     "apps/web/src/components/reui/stepper.tsx StepperProps",
     "apps/web/src/components/ui/mask-input.tsx MaskInputProps",
     "apps/web/src/components/ui/mask-input.tsx MaskPattern",
-    "apps/web/src/lib/changelog-content.ts ChangelogFrontmatter",
-    "apps/web/src/lib/utils.ts ClassValue",
     "apps/web/src/queries/calendar.ts CalendarItemsResponse",
     "apps/web/src/queries/calendar.ts CalendarOrdersResponse"
   ]

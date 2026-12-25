@@ -58,9 +58,9 @@ query(config, async (scope, input: PageRequest<"title" | "shop">) => {
   const sortBy = { title: order.title, shop: order.shop };
 
   // @ts-expect-error a1f6ff78: pages ordered by a non-unique key repeated rows; end on a primary key
-  void paginate(scope, input, { select, rows, sortBy, tiebreak: [order.createdAt] });
+  void paginate(input, { select, rows, sortBy, tiebreak: [order.createdAt] });
 
-  void paginate(scope, input, {
+  void paginate(input, {
     select,
     rows,
     // @ts-expect-error a sort key without a column fell back to createdAt; sortBy names every key
@@ -69,7 +69,7 @@ query(config, async (scope, input: PageRequest<"title" | "shop">) => {
   });
 
   return Result.ok(
-    await paginate(scope, input, { select, rows, sortBy, tiebreak: [order.createdAt, order.id] }),
+    await paginate(input, { select, rows, sortBy, tiebreak: [order.createdAt, order.id] }),
   );
 });
 

@@ -340,7 +340,6 @@ describe("an Add commit", () => {
     expect(toastAdd).toHaveBeenCalledWith({
       type: "error",
       title: "Failed to add the items",
-      timeout: 0,
       description,
     });
   });
@@ -675,7 +674,6 @@ describe("an account's limits", () => {
       type: "error",
       title: "Your Item Database is full",
       description: "One account can hold 20,000 Items. Your picks stay in the extension.",
-      timeout: 0,
     });
   });
 });
@@ -790,7 +788,7 @@ describe("pick failure copy", () => {
   });
 
   test.each([
-    ["unverified", "Verify your email to add these.", [{ kind: "resend-verification" }]],
+    ["unverified", "Verify your email to add these.", []],
     [
       "busy",
       "You've added a lot of items this hour. Try again in a few minutes.",

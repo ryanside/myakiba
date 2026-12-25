@@ -14,7 +14,7 @@ import {
   selectUnpaidCosts,
 } from "@/lib/order-money";
 import { ownItemDate, realizedItemDate, realizedOrderDate } from "@/lib/realized-date";
-import type { ExpenseFilters } from "../model";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 
 export interface SpendRow {
   readonly spend: number;
@@ -171,7 +171,7 @@ export function collectionWhere(
   );
 }
 
-function matchingOrderWhere(
+export function paidOrderWhere(
   userId: string,
   filters: ExpenseFilters,
   mode: DateMode,
@@ -180,15 +180,8 @@ function matchingOrderWhere(
     eq(order.userId, userId),
     shopWhere(filters.shop),
     dateWhere(realizedOrderDate, filters, mode),
+    orderIsPaid,
   );
-}
-
-export function paidOrderWhere(
-  userId: string,
-  filters: ExpenseFilters,
-  mode: DateMode,
-): SQL | undefined {
-  return and(matchingOrderWhere(userId, filters, mode), orderIsPaid);
 }
 
 export function createOrderItemSpendByOrder(tx: ReadTx, userId: string, filters: ExpenseFilters) {
@@ -202,15 +195,13 @@ export function createOrderItemSpendByOrder(tx: ReadTx, userId: string, filters:
     })
     .from(collection)
     .innerJoin(order, eq(collection.orderId, order.id))
-    .where(
-      and(eq(collection.userId, userId), matchingOrderWhere(userId, filters, "total"), orderIsPaid),
-    )
+    .where(and(eq(collection.userId, userId), paidOrderWhere(userId, filters, "total")))
     .groupBy(collection.orderId)
     .as("order_items");
 }
 
 function feeSpend(fee: SQL | AnyColumn): SQL<number> {
-  return sql<number>`COALESCE(SUM(${fee}) FILTER (WHERE ${orderIsPaid}), 0)::double precision`;
+  return sql<number>`COALESCE(SUM(${fee}), 0)::double precision`;
 }
 
 export function orderSpendSums(orderItems: ReturnType<typeof createOrderItemSpendByOrder>) {
@@ -221,7 +212,7 @@ export function orderSpendSums(orderItems: ReturnType<typeof createOrderItemSpen
     orderItemCount: sql<number>`COALESCE(${sum(sql`COALESCE(${orderItems.itemCount}, 0)`)}, 0)::integer`,
     fees,
     orderSpend: sql<number>`${orderItemSpend} + ${fees}`,
-    paidOrderCount: sql<number>`(COUNT(*) FILTER (WHERE ${orderIsPaid}))::integer`,
+    paidOrderCount: sql<number>`COUNT(*)::integer`,
   };
 }
 

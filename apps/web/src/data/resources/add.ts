@@ -56,8 +56,6 @@ const commitAddCommand = defineCommand({
     }),
   failureToast: (_commit, failure) => ({
     title: "Failed to add the items",
-    // The rows wait on this page for a retry, so what went wrong stays until it's dismissed.
-    timeout: 0,
     ...(failure && { description: commitFailureText(failure) }),
   }),
 });
@@ -142,7 +140,6 @@ const savePickCommand = defineCommand({
       ? {
           title: "Your Item Database is full",
           description: "One account can hold 20,000 Items. Your picks stay in the extension.",
-          timeout: 0,
         }
       : undefined,
 });

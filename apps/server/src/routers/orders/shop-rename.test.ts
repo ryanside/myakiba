@@ -125,7 +125,6 @@ const mergeOf = (orderIds: string[]) =>
       miscFees: 0,
       notes: "",
     },
-    cascadeOptions: [],
   });
 
 test.each([

@@ -319,7 +319,6 @@ const entry = (fields: Partial<ItemDetail["entries"][number]>): ItemDetail["entr
   id: "entry-miku",
   category: "Characters",
   name: "Hatsune Miku",
-  role: null,
   roles: [],
   sourceLabel: null,
   materialPercentage: null,

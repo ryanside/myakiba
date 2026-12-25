@@ -187,7 +187,6 @@ export const Search = {
         ...itemSummaryColumns(scope.tx, scope.viewer.userId),
       };
       const { items, totalCount } = await paginateBy(
-        scope,
         { limit: input.pageSize, offset },
         {
           select,

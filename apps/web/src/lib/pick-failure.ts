@@ -12,8 +12,7 @@ export type PickFailure =
 
 type PickAction =
   | { readonly kind: "retry" }
-  | { readonly kind: "open"; readonly label: string; readonly href: string }
-  | { readonly kind: "resend-verification" };
+  | { readonly kind: "open"; readonly label: string; readonly href: string };
 
 /** What a failed pick upload means for the pick. A 400 is the server's reason the page cannot be read. */
 export function pickFailureOf(cause: unknown): PickFailure {
@@ -41,10 +40,7 @@ export function pickFailureCopy(failure: PickFailure, mfcItemId: number): PickFa
         actions: [RETRY, { kind: "open", label: "Open on MFC", href: mfcItemUrl(mfcItemId) }],
       };
     case "unverified":
-      return {
-        text: "Verify your email to add these.",
-        actions: [{ kind: "resend-verification" }],
-      };
+      return { text: "Verify your email to add these.", actions: [] };
     case "busy":
       return {
         text: "You've added a lot of items this hour. Try again in a few minutes.",

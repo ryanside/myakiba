@@ -2,7 +2,7 @@ import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, configure, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
-import { searchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
@@ -26,7 +26,7 @@ test("a saved layout that hid the Title column still shows it, with its link, an
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await renderAppRoute(
     "/orders",
-    [{ path: "/orders", component: OrdersDataGrid, validateSearch: searchSchema }],
+    [{ path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema }],
     queryClient,
   );
   const user = userEvent.setup({ delay: null });

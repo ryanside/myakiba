@@ -8,7 +8,7 @@ import type {
   ExpenseShopFilters,
   ExpenseShopsResponse,
   ShopExpansionResponse,
-} from "../model";
+} from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
 import {
   collectionWhere,
@@ -18,13 +18,7 @@ import {
   paidOrderWhere,
   realizedOrderDateWithPrecisionSql,
 } from "./expense-queries";
-import {
-  itemOrderJoin,
-  orderFees,
-  orderIsPaid,
-  paidItemCount,
-  paidItemPrice,
-} from "@/lib/order-money";
+import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
 
 const EMPTY_FEE_BREAKDOWN = {
@@ -93,7 +87,6 @@ async function getCollectionShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -174,7 +167,6 @@ async function getOrdersShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -251,7 +243,6 @@ async function getShippingShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -379,7 +370,7 @@ async function loadTopOrders(
   scope: "orders" | "shipping",
 ) {
   const orderItems = createOrderItemSpendByOrder(tx, userId, filters);
-  const orderFeeSpend = sql<number>`(CASE WHEN ${orderIsPaid} THEN ${orderFees} ELSE 0 END)::double precision`;
+  const orderFeeSpend = sql<number>`${orderFees}::double precision`;
   const rows = await tx
     .select({
       orderId: order.id,

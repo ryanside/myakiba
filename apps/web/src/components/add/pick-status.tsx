@@ -56,21 +56,17 @@ export function PickStatus({
                 </Button>
               );
             }
-            if (action.kind === "open") {
-              return (
-                <a
-                  key={action.href}
-                  href={action.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: "link", size: "xs" })}
-                >
-                  {action.label}
-                </a>
-              );
-            }
-            // The verify email notice holds the one resend button.
-            return null;
+            return (
+              <a
+                key={action.href}
+                href={action.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: "link", size: "xs" })}
+              >
+                {action.label}
+              </a>
+            );
           })}
           <Button
             type="button"

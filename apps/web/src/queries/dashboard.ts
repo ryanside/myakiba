@@ -43,6 +43,5 @@ export function getReleaseCalendar(
   return call(app.api.dashboard["release-calendar"].get({ query: { month, year } }), {
     fallback: "Failed to get release calendar",
     empty: "Failed to get release calendar",
-    invalid: "Invalid month or year",
   });
 }

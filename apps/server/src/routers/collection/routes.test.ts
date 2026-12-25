@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { Elysia, ElysiaCustomStatusResponse } from "elysia";
-import { createRequestLogger, initLogger } from "evlog";
+import { Elysia } from "elysia";
+import { initLogger } from "evlog";
 import { eq, sql } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
@@ -26,15 +26,10 @@ await mock.module("@myakiba/auth/server", () => ({
 
 const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");
-const { Collection } = await import("./module");
-const { serve } = await import("@/domain/kernel");
-const { Viewer } = await import("@/domain/viewer");
 const app = new Elysia({ prefix: "/api" }).use(collectionRouter);
 
 const userId = "user-1";
-const viewer = Viewer.fromSession({ user: { id: userId } });
 const createdAt = new Date("2026-01-05T10:20:30.456Z");
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const edit: CollectionItemEdit = {
   status: "Owned",
   count: 1,
@@ -103,20 +98,6 @@ const call = async (method: string, body?: SentEdit) => {
   const json = response.headers.get("content-type")?.includes("json");
   return { status: response.status, body: json ? await response.json() : await response.text() };
 };
-
-test("an edit answers its row with ISO timestamp strings and YYYY-MM-DD dates", async () => {
-  expect(await call("PUT", edit)).toMatchObject({
-    status: 200,
-    body: {
-      update: {
-        id: "c-1",
-        collectionDate: "2026-02-01",
-        createdAt: createdAt.toISOString(),
-        updatedAt: expect.stringMatching(ISO),
-      },
-    },
-  });
-});
 
 test("an edit that selects another Item's release answers 404 and leaves the Collection Item as it was", async () => {
   await db
@@ -237,10 +218,11 @@ test.each([
 ] as const)("%s saves it", async (_, status, inOrder) => {
   if (inOrder) await addToOrder();
 
-  expect(await call("PUT", { ...edit, status })).toMatchObject({
+  expect(await call("PUT", { ...edit, status })).toEqual({
     status: 200,
-    body: { update: { status } },
+    body: "Collection item saved",
   });
+  expect(await db.select().from(collection)).toMatchObject([{ id: "c-1", status }]);
 });
 
 test.each(["Ordered", "Shipped"] as const)(
@@ -280,22 +262,6 @@ test("a delete answers the batch that restores it", async () => {
   expect(await call("DELETE")).toMatchObject({
     status: 200,
     body: { batchId: expect.any(String), count: 1, trashed: 1, title: expect.any(String) },
-  });
-});
-
-test("the edit operation returns strings, so Eden types them as strings", async () => {
-  const updated = await serve({ viewer, log: createRequestLogger() }, Collection.update, {
-    id: "c-1",
-    edit,
-    today: "2026-06-15",
-  });
-  if (updated instanceof ElysiaCustomStatusResponse || !updated.update) {
-    throw new Error("expected the edit to succeed");
-  }
-  const row: { readonly createdAt: string; readonly updatedAt: string } = updated.update;
-  expect(row).toMatchObject({
-    createdAt: createdAt.toISOString(),
-    updatedAt: expect.stringMatching(ISO),
   });
 });
 

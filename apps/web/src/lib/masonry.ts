@@ -45,10 +45,6 @@ export class Masonry {
     this.#startAt(0, 0);
   }
 
-  get isPlaced(): boolean {
-    return this.#last >= this.#first;
-  }
-
   get height(): number {
     if (this.#ids.length === 0) return 0;
     const isEndPlaced = this.#last === this.#ids.length - 1;

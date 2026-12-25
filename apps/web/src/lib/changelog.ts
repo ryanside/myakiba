@@ -1,21 +1,36 @@
 import type { MDXContent } from "mdx/types";
+import { z } from "zod";
 import { parseDateOnly } from "@myakiba/utils/date-only";
-import { buildChangelogSources } from "@/lib/changelog-content";
-import type { ChangelogEntryMetadata } from "@/lib/changelog-content";
 
-type ChangelogMdxModule = Readonly<{
-  default: MDXContent;
-  frontmatter: unknown;
-}>;
-
-const changelogModules = import.meta.glob<ChangelogMdxModule>("../content/changelog/*.mdx", {
-  eager: true,
+const coverSchema = z.strictObject({
+  src: z.string().trim().min(1),
+  alt: z.string().trim().min(1),
 });
-const sources = buildChangelogSources(changelogModules);
-const sourceBySlug = new Map(sources.map((source) => [source.metadata.slug, source]));
-export const changelogEntries: readonly ChangelogEntryMetadata[] = sources.map(
-  (source) => source.metadata,
-);
+
+const changelogFrontmatterSchema = z.strictObject({
+  title: z.string().trim().min(1),
+  date: z.iso.date(),
+  summary: z.string().trim().min(1),
+  cover: coverSchema.optional(),
+});
+
+const loadedEntries = Object.entries(
+  import.meta.glob<{ readonly default: MDXContent; readonly frontmatter: unknown }>(
+    "../content/changelog/*.mdx",
+    { eager: true },
+  ),
+)
+  .map(([path, module]) => {
+    const parsed = changelogFrontmatterSchema.safeParse(module.frontmatter);
+    if (!parsed.success) {
+      throw new Error(`Invalid changelog frontmatter in ${path}: ${parsed.error.message}`);
+    }
+    const slug = path.slice(path.lastIndexOf("/") + 1, -".mdx".length);
+    return { Content: module.default, metadata: { ...parsed.data, slug } };
+  })
+  .toSorted((left, right) => right.metadata.date.localeCompare(left.metadata.date));
+
+export const changelogEntries = loadedEntries.map((entry) => entry.metadata);
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
@@ -23,22 +38,11 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-export type LoadedChangelogEntry = Readonly<{
-  Content: MDXContent;
-  metadata: ChangelogEntryMetadata;
-}>;
-
 export function formatChangelogDate(value: string): string {
   const date = parseDateOnly(value);
   return date ? dateFormatter.format(date) : value;
 }
 
-export function loadChangelogEntry(slug: string): LoadedChangelogEntry | null {
-  const source = sourceBySlug.get(slug);
-  if (!source) return null;
-
-  const module = changelogModules[source.sourcePath];
-  if (!module) return null;
-
-  return { Content: module.default, metadata: source.metadata };
+export function loadChangelogEntry(slug: string) {
+  return loadedEntries.find((entry) => entry.metadata.slug === slug) ?? null;
 }

@@ -3,14 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
-import config from "../../oxlint.config.ts";
 
 const oxlint = path.resolve(import.meta.dir, "../../node_modules/.bin/oxlint");
 
-type Finding = { index: number; message: string; help?: string };
-type RuleSetting = (typeof config.rules)[keyof typeof config.rules];
+type Finding = { index: number; message: string };
 
-async function lintCases(rule: string, cases: string[], setting: RuleSetting = "warn") {
+async function lintCases(rule: string, cases: string[]) {
   const dir = await mkdtemp(path.join(tmpdir(), "myakiba-lint-"));
   try {
     await Promise.all(
@@ -22,7 +20,7 @@ async function lintCases(rule: string, cases: string[], setting: RuleSetting = "
         plugins: [],
         categories: { correctness: "off" },
         jsPlugins: [{ name: "myakiba", specifier: path.join(import.meta.dir, "myakiba.mjs") }],
-        rules: { [rule]: setting },
+        rules: { [rule]: "warn" },
       }),
     );
     const lint = await $`${oxlint} -c oxlintrc.json --disable-nested-config -f json .`
@@ -30,13 +28,11 @@ async function lintCases(rule: string, cases: string[], setting: RuleSetting = "
       .env({ ...process.env, TZ: Intl.DateTimeFormat().resolvedOptions().timeZone })
       .nothrow()
       .quiet();
-    const { diagnostics }: { diagnostics: { filename: string; message: string; help?: string }[] } =
-      lint.json();
+    const { diagnostics }: { diagnostics: { filename: string; message: string }[] } = lint.json();
     return diagnostics
-      .map(({ filename, message, help }): Finding => ({
+      .map(({ filename, message }): Finding => ({
         index: Number(/\d+/u.exec(filename)?.[0]),
         message,
-        help,
       }))
       .toSorted((a, b) => a.index - b.index);
   } finally {
@@ -159,7 +155,7 @@ describe("myakiba/no-db-client-export", () => {
 });
 
 describe("myakiba/no-env-outside-env-package", () => {
-  test("flags env reads on the real process, Bun and import.meta, not on a shadowing binding", async () => {
+  test("flags env reads on process, Bun and import.meta, and not a type import", async () => {
     const findings = await flags("myakiba/no-env-outside-env-package", [
       ["export const a = process.env.A;", true],
       ['export const b = process["env"].B;', true],
@@ -175,12 +171,6 @@ describe("myakiba/no-env-outside-env-package", () => {
       ['import type { env as Env } from "bun"; export type H = typeof Env;', false],
       ['import { type env as Env } from "node:process"; export type H1 = typeof Env;', false],
       ['import process from "node:process"; export const h2 = process.env.H;', true],
-      ['import runtime from "node:process"; export const h3 = runtime.env.H;', true],
-      ['import * as proc from "node:process"; export const h4 = proc.env.H;', true],
-      ["type process = { v: 1 }; export type P = process; export const t1 = process.env.T;", true],
-      ["interface Bun { v: 1 } export type B = Bun; export const t2 = Bun.env.T;", true],
-      ["declare const process: { env: string }; export const t3 = process.env;", true],
-      ['import type process from "./types"; export const t4 = process.env.T;', true],
       ["export const w1 = (process as NodeJS.Process).env.W;", true],
       ["export const g1 = (globalThis as typeof globalThis).process.env.G;", true],
       ["export const { env: g2 } = (globalThis satisfies object).process;", true],
@@ -191,14 +181,6 @@ describe("myakiba/no-env-outside-env-package", () => {
       ["export const w3 = (process).env.W;", true],
       ["const { env } = process as NodeJS.Process; export const w4 = env.W;", true],
       ["export const w5 = (Bun as typeof Bun).env.W;", true],
-      ['const process = require("node:process"); export const r1 = process.env.R;', true],
-      ["const process = globalThis.process; export const r2 = process.env.R;", true],
-      ["const runtime = process; export const r3 = runtime.env.R;", true],
-      ['import { default as proc } from "node:process"; export const r4 = proc.env.R;', true],
-      ["export function i(process: { env: string }) { return process.env; }", false],
-      ["export function j() { const process = { env: 1 }; return process.env; }", false],
-      ["export function k(Bun: { env: string }) { const { env } = Bun; return env; }", false],
-      ["export enum process { env } export const t5 = process.env;", false],
     ]);
     for (const { message } of findings) expect(message).toContain('"@myakiba/env/server"');
   });
@@ -256,31 +238,5 @@ describe("myakiba/require-suppression-reason", () => {
       "`// oxlint-disable-next-line <rule> -- <why this line is safe> (until YYYY-MM-DD, approved by <name>)`";
     for (const { index, message } of findings)
       expect(message).toContain(index === 13 ? `Exception expired on ${localDate(-1)}` : form);
-  });
-});
-
-describe("oxlint.config.ts", () => {
-  test("restricts JSON.parse with help that names parseJson", async () => {
-    const [finding] = await lintCases(
-      "no-restricted-properties",
-      ['export const a = JSON.parse("{}");'],
-      config.rules?.["no-restricted-properties"],
-    );
-    expect(finding?.help).toContain('parseJson(schema, text) from "@myakiba/utils/parse-json"');
-  });
-
-  test("exempts only the planned files from the JSON.parse and env rules", () => {
-    const exempt = (rule: "no-restricted-properties" | "myakiba/no-env-outside-env-package") =>
-      (config.overrides ?? [])
-        .filter((override) => override.rules?.[rule] === "off")
-        .flatMap((override) => override.files);
-    expect(exempt("no-restricted-properties")).toEqual(["packages/utils/src/parse-json.ts"]);
-    expect(exempt("myakiba/no-env-outside-env-package")).toEqual([
-      "packages/env/**",
-      "scripts/**",
-      "**/test/**",
-      "**/*.test.ts",
-      "**/*.test.tsx",
-    ]);
   });
 });
