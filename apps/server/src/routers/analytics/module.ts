@@ -377,6 +377,7 @@ async function getSectionAnalytics(
         and(
           eq(collection.userId, userId),
           eq(collection.status, "Owned"),
+          eq(item.ownerId, userId),
           eq(item.category, "Prepainted"),
           trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
         ),
@@ -422,12 +423,10 @@ async function getSectionAnalytics(
     const entryFilters = and(
       eq(collection.userId, userId),
       eq(collection.status, "Owned"),
+      eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
       trimmedSearch
-        ? and(
-            eq(entry.ownerId, userId),
-            ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`),
-          )
+        ? ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`)
         : undefined,
     );
 

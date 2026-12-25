@@ -274,8 +274,4 @@
     border-color: var(--ss-text-strong);
     background: transparent;
   }
-
-  .ss-stage[data-hit] :is(.ss-cursor, .ss-cursor *) {
-    pointer-events: none !important;
-  }
 }

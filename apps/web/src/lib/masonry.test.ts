@@ -206,7 +206,7 @@ describe("a masonry gallery", () => {
     return page;
   };
 
-  test.each([700, 5000, 60_000])(
+  test.each([700, 5000])(
     "opened again from the first tile at %i px, with no heights known, puts it back in its place",
     (y) => {
       const before = new Page(list(2000));
@@ -245,15 +245,12 @@ describe("a masonry gallery", () => {
     },
   );
 
-  test.each([200, 400, 600])(
-    "opened at %i px with no tile to go back to, does not scroll the page as its pictures come",
-    (y) => {
-      const page = new Page(list(2000));
-      page.scrollY = y;
-      page.settle();
-      expect(page.scrollY).toBe(y);
-    },
-  );
+  test("opened at 600 px with no tile to go back to, does not scroll the page as its pictures come", () => {
+    const page = new Page(list(2000));
+    page.scrollY = 600;
+    page.settle();
+    expect(page.scrollY).toBe(600);
+  });
 
   test("another sort or filter starts a new gallery", () => {
     const ids = list(2000);

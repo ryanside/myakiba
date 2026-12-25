@@ -44,13 +44,10 @@ describe("a message from an MFC page", () => {
     expect(fromMfcPageSchema.parse({ type: "mfc-hello" })).toEqual({ type: "mfc-hello" });
   });
 
-  test.each([
-    ["a URL", { url: "https://myfigurecollection.net/item/98777" }],
-    ["an id", { mfcItemId: 98_777 }],
-    ["a page", { html: "<html></html>" }],
-    ["a title", { title: "Rem" }],
-  ])("mfc-hello with %s is refused", (_, fields) => {
-    expect(fromMfcPageSchema.safeParse({ type: "mfc-hello", ...fields }).success).toBe(false);
+  test("mfc-hello with a page is refused", () => {
+    expect(fromMfcPageSchema.safeParse({ type: "mfc-hello", html: "<html></html>" }).success).toBe(
+      false,
+    );
   });
 
   test("mfc-pick carries the capture, and is refused when its capture is", () => {

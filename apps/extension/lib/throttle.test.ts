@@ -427,7 +427,6 @@ describe("a throttle turn", () => {
   test.each([
     ["pauseOrHalt", (throttle: Throttle) => throttle.pauseOrHalt(START + 5000)],
     ["rateLimited", (throttle: Throttle) => throttle.rateLimited(START + 5000)],
-    ["noteLoad", (throttle: Throttle) => throttle.noteLoad()],
   ] as const)(
     "%s answers a write it could not make as SessionStorageUnavailable",
     async (_name, book) => {

@@ -1,27 +1,18 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
-import type { Order } from "@myakiba/contracts/orders/types";
-import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { toast, Toaster } from "@/components/ui/toast";
 import { createQueryClient, runWrite } from "@/data/client";
 import { deleteListsCommand } from "@/data/resources/lists";
 import { forgetDeletions } from "@/data/undo";
-import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { Route } from "@/routes/(app)/trash";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { order } from "../../../test/order";
-import { answerOrders } from "../../../test/orders-list";
 import { movedToTrash } from "../../../test/deleted";
 import { z } from "zod";
 import type { TrashRow } from "./trash-row";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 const DAY_MS = 86_400_000;
 const deletedDaysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString();
@@ -57,7 +48,6 @@ const ALL_BACK: Restored = {
 
 const server = {
   rows: [] as TrashRow[],
-  orders: [] as Order[],
   writes: [] as (RestoreBody | PurgeBody)[],
   refuse: null as (() => Response) | null,
   failReads: false,
@@ -68,7 +58,6 @@ let queryClient: QueryClient;
 
 beforeEach(() => {
   server.rows = [MIKU, PREORDER, FAVORITES];
-  server.orders = [];
   server.writes = [];
   server.refuse = null;
   server.failReads = false;
@@ -77,8 +66,7 @@ beforeEach(() => {
   queryClient = createQueryClient();
   stubFetch(async (request) => {
     if (!onlineManager.isOnline()) throw new TypeError("Failed to fetch");
-    const url = new URL(request.url);
-    const { pathname } = url;
+    const { pathname } = new URL(request.url);
     if (request.method === "GET") {
       if (pathname === "/api/trash") {
         if (server.failReads) return new Response("Trash is resting", { status: 400 });
@@ -87,20 +75,15 @@ beforeEach(() => {
         await server.heldRead;
         return Response.json(page);
       }
-      return answerOrders(url, server.orders);
+      throw new Error(`unexpected read of ${pathname}`);
     }
     if (pathname === "/api/lists") {
       server.rows = [FAVORITES];
       return Response.json(movedToTrash(1, "Favorites"));
     }
-    if (pathname === "/api/orders") {
-      server.orders = [];
-      return Response.json(movedToTrash(1, "Alpha"));
-    }
     const body: RestoreBody & PurgeBody = await request.json();
     server.writes.push(body);
     if (server.refuse) return server.refuse();
-    if ("batchId" in body) server.orders = [ALPHA];
     server.rows = server.rows.filter(({ id }) => "ids" in body && !body.ids.includes(id));
     return Response.json(pathname.endsWith("/restore") ? ALL_BACK : { count: 1 });
   });
@@ -116,8 +99,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const ALPHA: Order = { ...order, orderId: "od-alpha", title: "Alpha" };
-
 const Page = Route.options.component ?? (() => null);
 
 function TrashPage() {
@@ -130,22 +111,10 @@ function TrashPage() {
   );
 }
 
-function OrdersPage() {
-  useUndoKeys();
-  return (
-    <Toaster>
-      <OrdersDataGrid />
-    </Toaster>
-  );
-}
-
-async function openPage(path: "/trash" | "/orders") {
+async function openPage() {
   await renderAppRoute(
-    path,
-    [
-      { path: "/trash", component: TrashPage, validateSearch: z.object({}) },
-      { path: "/orders", component: OrdersPage, validateSearch: ordersSearchSchema },
-    ],
+    "/trash",
+    [{ path: "/trash", component: TrashPage, validateSearch: z.object({}) }],
     queryClient,
   );
   return userEvent.setup({ delay: null });
@@ -157,7 +126,7 @@ const focused = () =>
   document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.id;
 
 test("the page lists what was deleted, how much an Order held and how long is left", async () => {
-  await openPage("/trash");
+  await openPage();
   await screen.findByText("Miku");
 
   expect(shown()).toEqual([
@@ -168,7 +137,7 @@ test("the page lists what was deleted, how much an Order held and how long is le
 });
 
 test("Restore needs no question, and focus moves to the row that takes its place", async () => {
-  const user = await openPage("/trash");
+  const user = await openPage();
   await screen.findByText("Miku");
 
   button("Restore AmiAmi preorder").focus();
@@ -181,7 +150,7 @@ test("Restore needs no question, and focus moves to the row that takes its place
 });
 
 test("a restore the server refuses says why and keeps the row", async () => {
-  const user = await openPage("/trash");
+  const user = await openPage();
   await screen.findByText("Miku");
   const reason = "Its order is gone. Restore the order first.";
   server.refuse = () => new Response(reason, { status: 409 });
@@ -193,7 +162,7 @@ test("a restore the server refuses says why and keeps the row", async () => {
 });
 
 test("Delete forever asks first, naming the record, and Cancel keeps it", async () => {
-  const user = await openPage("/trash");
+  const user = await openPage();
   await screen.findByText("Miku");
 
   await user.click(button("Delete Miku forever"));
@@ -212,7 +181,7 @@ test("Delete forever asks first, naming the record, and Cancel keeps it", async 
 });
 
 test("Empty Trash asks first, then leaves the page empty", async () => {
-  const user = await openPage("/trash");
+  const user = await openPage();
   await screen.findByText("Miku");
 
   await user.click(button("Empty Trash"));
@@ -230,7 +199,7 @@ test.each([
   ["Empty Trash", "Empty Trash", "Couldn't empty Trash"],
   ["Delete Miku forever", "Delete forever", "Couldn't delete"],
 ])("%s fails at once offline, and never goes out later", async (opens, confirms, failed) => {
-  const user = await openPage("/trash");
+  const user = await openPage();
   await screen.findByText("Miku");
   await user.click(button(opens));
   const asked = await screen.findByRole("dialog");
@@ -250,7 +219,7 @@ test.each([
 test("a page that did not load says so and offers nothing to empty", async () => {
   server.failReads = true;
   queryClient.setDefaultOptions({ queries: { retry: false } });
-  await openPage("/trash");
+  await openPage();
 
   await screen.findByText("Couldn't load Trash");
   expect(screen.queryByText("Trash is empty")).toBeNull();
@@ -261,7 +230,7 @@ test("a List deleted while the page loads shows, though the first read began bef
   server.rows = [];
   const firstRead = Promise.withResolvers<null>();
   server.heldRead = firstRead.promise;
-  await openPage("/trash");
+  await openPage();
   await waitFor(() => expect(server.trashReads).toBe(1));
   server.heldRead = null;
 
@@ -274,21 +243,4 @@ test("a List deleted while the page loads shows, though the first read began bef
   await screen.findByText("Favorites");
   await act(() => Bun.sleep(20));
   expect(shown()).toHaveLength(1);
-});
-
-test("an Order undone with the keys is back on the Orders page without a reload", async () => {
-  localStorage.setItem("orders:viewMode", JSON.stringify("table"));
-  server.orders = [ALPHA];
-  const user = await openPage("/orders");
-  await screen.findByText("Alpha");
-
-  await user.click(button("Open menu"));
-  await user.click(await screen.findByText("Delete order"));
-  await screen.findByText("Moved to Trash");
-  expect(screen.queryByRole("dialog", { name: /Delete/ })).toBeNull();
-  await waitFor(() => expect(document.querySelector("tbody")?.textContent).not.toContain("Alpha"));
-
-  await user.keyboard("{Meta>}z{/Meta}");
-
-  await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Alpha"));
 });

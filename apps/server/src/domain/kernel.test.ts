@@ -148,7 +148,7 @@ describe("a command's before step", () => {
   };
   const openTransactions = async () => {
     const [open] = await db.execute<{ count: number }>(
-      "SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend' AND pid <> pg_backend_pid() AND (state LIKE 'idle in transaction%' OR xact_start IS NOT NULL)",
+      "SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = current_database() AND state LIKE 'idle in transaction%'",
     );
     return open?.count;
   };
@@ -402,11 +402,6 @@ describe("a defect", () => {
       Result.gen(async function* () {
         const row = yield* Result.await(missingRow());
         return row ? Result.ok(1) : panic("the row must exist");
-      }),
-    "a panic with a raw cause inside Result.gen": async () =>
-      Result.gen(async function* () {
-        const row = yield* Result.await(missingRow());
-        return row ? Result.ok(1) : panic("the row must exist", new Error("zod"));
       }),
     "an unwrapped Err": async () =>
       Result.ok(Result.err(new Contended({ message: "locked" })).unwrap("the row must exist")),

@@ -201,9 +201,6 @@ describe.each<[string, BrowserType]>([
   ["WebKit", webkit],
 ])("in %s", (_name, type) => {
   const test = testIn(type, 60_000);
-  // In Firefox, about one label in 70 lands 15 px off beside other tests, and none of 208 did alone.
-  // In WebKit, about one in 50 does even alone.
-  const labelTest = testIn(type, 60_000, { alone: true });
 
   test.each<[string, List]>(EVERY_LIST)(
     "a mouse drags the first row of %s far past the first screen",
@@ -320,7 +317,7 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  labelTest.each<[string, List]>(EVERY_LIST)(
+  test.each<[string, List]>(EVERY_LIST)(
     "at 360 px the whole label of a drag of %s stays on screen, by the pointer",
     async (browser, _place, list) => {
       const titleEnd = " Laboratory Member Ver.";
@@ -341,6 +338,30 @@ describe.each<[string, BrowserType]>([
       await page.close();
     },
   );
+
+  test("the label stays by a pointer that moves on before the page draws the label", async (browser) => {
+    const list = ordersIn("table");
+    const page = await open(browser, list, { width: 360 });
+    await handle(page, list.title).scrollIntoViewIfNeeded();
+    const { x, y } = await centreOf(page, list.title);
+    await page.mouse.move(x, y);
+    await handle(page, list.title).evaluate(
+      (element, { clientX, clientY }) => {
+        const at = (event: string, movedBy: number) =>
+          new MouseEvent(event, { bubbles: true, clientX, clientY: clientY + movedBy });
+        element.dispatchEvent(at("mousedown", 0));
+        document.dispatchEvent(at("mousemove", 10));
+        document.dispatchEvent(at("mousemove", 25));
+      },
+      { clientX: x, clientY: y },
+    );
+    const label = page.locator("[aria-hidden].bg-popover", { hasText: list.title });
+    await label.waitFor();
+    await page.mouse.move(180, 400, { steps: 4 });
+    expect(await labelOffBy(page, label, { x: 180, y: 400 })).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await page.close();
+  });
 
   test.each<[string, List, string, number]>([
     ["the Orders table", ordersIn("table"), "ArrowDown", 25],

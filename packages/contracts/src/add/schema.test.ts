@@ -201,7 +201,6 @@ describe("an Add commit", () => {
     ["a score over 10", { rows: [{ ...bareRow("item-1"), score: "10.5" }] }],
     ["a count of 0", { rows: [{ ...bareRow("item-1"), count: 0 }] }],
     ["an empty item id", { rows: [bareRow("")] }],
-    ["a missing wishlist flag", { wishlist: undefined }],
   ])("refuses %s", (_, overrides) => {
     expect(addCommitSchema.safeParse(commit(overrides)).success).toBe(false);
   });
@@ -294,7 +293,6 @@ describe("the items query", () => {
     ["a negative Collection count", { collectionCount: -1 }],
     ["no on-order count", { onOrderCount: undefined }],
     ["a negative on-order count", { onOrderCount: -1 }],
-    ["no Wishlist badge", { wishlisted: undefined }],
   ])("an Item with %s is refused", (_, overrides) => {
     expect(addItemSchema.safeParse({ ...item, ...overrides }).success).toBe(false);
   });

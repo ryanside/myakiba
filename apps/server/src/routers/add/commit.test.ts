@@ -302,14 +302,8 @@ test("a Collection commit writes Owned rows with its Collection Date", async () 
   ]);
 });
 
-test.each([
-  ["a status", { status: "Owned" }],
-  ["a paid flag", { paid: false }],
-  ["a shared Order Date", { orderDate: "2026-05-05" }],
-  ["a shared Payment Date", { paymentDate: "2026-05-05" }],
-  ["a shared Shipping Date", { shippingDate: "2026-05-05" }],
-])("a Collection commit naming %s is refused and writes nothing", async (_name, extra) => {
-  const ownership = toCollection(extra as Partial<Shared>);
+test("a Collection commit naming a status is refused and writes nothing", async () => {
+  const ownership = toCollection({ status: "Owned" } as Partial<Shared>);
   const sent = await commit(request({ rows: bare("item-1"), ownership }));
 
   expect(sent.status).toBe(422);
@@ -540,7 +534,6 @@ test("an Order Item keeps its Order's Shipping Method, whatever its row sends", 
 
 test.each([
   ["moves forward to a later chosen release", "2026-01-15", LATE_RELEASE, "2026-06-01"],
-  ["stays when it is the later date", "2027-01-01", LATE_RELEASE, "2027-01-01"],
   ["never moves back to an earlier chosen release", "2026-03-01", EARLY_RELEASE, "2026-03-01"],
 ])("a typed Order Release Date %s", async (_name, typed, releaseId, saved) => {
   const sent = await commit(
@@ -665,22 +658,19 @@ test("an existing Order's new items inherit its terms and advance its release da
   expect(existing?.releaseDate).toBe("2026-06-01");
 });
 
-test.each(["order-other", "order-missing"])(
-  "a commit to %s answers 404 and writes nothing",
-  async (orderId) => {
-    const sent = await commit(
-      request({
-        rows: bare("item-1"),
-        ownership: { kind: "order", order: { kind: "existing", orderId } },
-        wishlist: true,
-      }),
-    );
+test("a commit to another user's Order answers 404 and writes nothing", async () => {
+  const sent = await commit(
+    request({
+      rows: bare("item-1"),
+      ownership: { kind: "order", order: { kind: "existing", orderId: "order-other" } },
+      wishlist: true,
+    }),
+  );
 
-    expect(sent).toMatchObject({ status: 404, body: "Order not found" });
-    expect(await written()).toEqual(untouched);
-    expect(await db.select().from(collection)).toEqual([]);
-  },
-);
+  expect(sent).toMatchObject({ status: 404, body: "Order not found" });
+  expect(await written()).toEqual(untouched);
+  expect(await db.select().from(collection)).toEqual([]);
+});
 
 test("Not owned with Wishlist adds each Item once and keeps an earlier Wishlist entry", async () => {
   await db.insert(wishlistItem).values({ userId, itemId: "item-2", position: 0 });

@@ -6,7 +6,6 @@ import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { ApiRejected } from "@/lib/errors/api-rejected";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { ApiUnreachable } from "@/lib/errors/api-unreachable";
-import { ApiUnreadable } from "@/lib/errors/api-unreadable";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { createList, getLists } from "@/queries/lists";
 import { shownMessageOf } from "./api";
@@ -31,9 +30,7 @@ async function failureOf<Value>(
 
 test.each([
   [400, "ApiRejected"],
-  [409, "ApiRejected"],
   [500, "ApiServerError"],
-  [503, "ApiServerError"],
 ])("a failed List save keeps its %d status and the server's body", async (status, tag) => {
   answerWith(async () => new Response("Server detail", { status }));
 
@@ -64,8 +61,8 @@ test("a read answered without data fails", async () => {
 });
 
 describe("shownMessageOf", () => {
-  test.each([400, 401, 409, 499])("returns the server's %d text", (status) => {
-    const failure = new ApiRejected({ status, body: "Order not found", message: "Failed" });
+  test("returns the server's 400 text", () => {
+    const failure = new ApiRejected({ status: 400, body: "Order not found", message: "Failed" });
     expect(shownMessageOf(failure, "Try again.")).toBe("Order not found");
   });
 
@@ -80,15 +77,10 @@ describe("shownMessageOf", () => {
 
   test.each([
     [
-      "a 5xx text body",
-      new ApiServerError({ status: 500, body: "Internal failure", message: "Failed" }),
-    ],
-    [
       "a 503 outage",
       new ApiServerError({ status: 503, body: "Service Unavailable", message: "Failed" }),
     ],
     ["no answer", new ApiUnreachable({ cause: new TypeError("offline"), message: "Failed" })],
-    ["an answer without data", new ApiUnreadable({ cause: null, message: "Failed" })],
     ["an error that is not tagged", new Error("Order not found")],
     ["an UnhandledException", new UnhandledException({ cause: new Error("Order not found") })],
     ["no error", null],

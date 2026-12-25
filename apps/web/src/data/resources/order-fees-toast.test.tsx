@@ -10,14 +10,14 @@ import { answerOrders } from "../../../test/orders-list";
 
 afterEach(cleanup);
 
-const lists = { unfiltered: "/orders", filtered: "/orders?order=asc" } as const;
+const FILTERED_LIST = "/orders?order=asc";
 
 const pages = [
   { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
 ] as const;
 
-async function renderOrdersGrid(url: string, queryClient: QueryClient) {
-  await renderAppRoute(url, pages, queryClient);
+async function renderOrdersGrid(queryClient: QueryClient) {
+  await renderAppRoute(FILTERED_LIST, pages, queryClient);
   await screen.findByRole("button", { name: "$10.00" });
 }
 
@@ -54,11 +54,7 @@ const surfaces = [
 
 type Surface = (typeof surfaces)[number];
 
-async function saveAndReadToasts(
-  surface: Surface,
-  url: string,
-  respondToEdit: () => Promise<Response>,
-) {
+async function saveAndReadToasts(surface: Surface, respondToEdit: () => Promise<Response>) {
   stubFetch((request) =>
     request.method === "PUT" ? respondToEdit() : answerOrders(new URL(request.url), [order]),
   );
@@ -67,7 +63,7 @@ async function saveAndReadToasts(
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   try {
-    await renderOrdersGrid(url, queryClient);
+    await renderOrdersGrid(queryClient);
     await surface.edit();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: surface.submitLabel }));
@@ -82,45 +78,35 @@ async function saveAndReadToasts(
   }
 }
 
-async function toastsPerList(surface: Surface, respondToEdit: () => Promise<Response>) {
-  return {
-    unfiltered: await saveAndReadToasts(surface, lists.unfiltered, respondToEdit),
-    filtered: await saveAndReadToasts(surface, lists.filtered, respondToEdit),
-  };
-}
-
 describe.each(surfaces)("a failed order edit from $name", (surface) => {
   test("shows the server's message when the order no longer exists", async () => {
-    const toasts = await toastsPerList(
+    const toasts = await saveAndReadToasts(
       surface,
       async () => new Response("Order not found", { status: 404 }),
     );
 
-    const shown = [{ type: "error", title: "Order not found" }];
-    expect(toasts).toEqual({ unfiltered: shown, filtered: shown });
+    expect(toasts).toEqual([{ type: "error", title: "Order not found" }]);
   });
 
   test("keeps the fallback when the server answers 503", async () => {
-    const toasts = await toastsPerList(
+    const toasts = await saveAndReadToasts(
       surface,
       async () => new Response("Internal failure", { status: 503 }),
     );
 
-    const shown = [{ type: "error", title: "Failed to update order. Please try again." }];
-    expect(toasts).toEqual({ unfiltered: shown, filtered: shown });
+    expect(toasts).toEqual([{ type: "error", title: "Failed to update order. Please try again." }]);
   });
 
   test("keeps the fallback when the server cannot be reached", async () => {
-    const toasts = await toastsPerList(surface, async () => {
+    const toasts = await saveAndReadToasts(surface, async () => {
       throw new TypeError("Failed to fetch");
     });
 
-    const shown = [{ type: "error", title: "Failed to update order. Please try again." }];
-    expect(toasts).toEqual({ unfiltered: shown, filtered: shown });
+    expect(toasts).toEqual([{ type: "error", title: "Failed to update order. Please try again." }]);
   });
 });
 
-describe.each(Object.entries(lists))("the edit order sheet on the %s list", (_name, url) => {
+describe("the edit order sheet on the filtered list", () => {
   for (const status of [404, 503]) {
     test(`keeps the draft after a ${status} response`, async () => {
       const response = Promise.withResolvers<Response>();
@@ -136,7 +122,7 @@ describe.each(Object.entries(lists))("the edit order sheet on the %s list", (_na
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
       });
       try {
-        await renderOrdersGrid(url, queryClient);
+        await renderOrdersGrid(queryClient);
         fireEvent.click(screen.getByRole("button", { name: "Edit order" }));
         fireEvent.change(await screen.findByLabelText("Title"), {
           target: { value: "My unsaved order title" },

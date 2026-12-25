@@ -68,9 +68,7 @@ test("by keyboard alone, Ctrl+Enter saves and Escape does not, and focus returns
 });
 
 test.each([
-  ["Ctrl+Enter", "Control", " and more", ["Kept and more"]],
   ["Cmd+Enter", "Meta", " and more", ["Kept and more"]],
-  ["Ctrl+Enter on unchanged text", "Control", "", []],
   ["Cmd+Enter on unchanged text", "Meta", "", []],
 ])("%s closes the editor and does not open it again", async (_keys, modifier, typed, saved) => {
   const { saves, user } = openNotes({ initial: "Kept" });

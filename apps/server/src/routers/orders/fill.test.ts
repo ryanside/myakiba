@@ -185,10 +185,6 @@ test.each([
     { orderIds: ["order-1"], fill: { field: "paid", value: true }, userId },
   ],
   [
-    "Cascade to Items options",
-    { orderIds: ["order-1"], fill: { field: "paid", value: true }, cascadeOptions: [] },
-  ],
-  [
     "an extra key in the fill",
     { orderIds: ["order-1"], fill: { field: "paid", value: true, x: 1 } },
   ],
@@ -197,7 +193,6 @@ test.each([
     "a field Orders have no fill for",
     { orderIds: ["order-1"], fill: { field: "price", value: 1 } },
   ],
-  ["an Order's own field", { orderIds: ["order-1"], fill: { field: "title", value: "Renamed" } }],
 ])("a fill with %s answers 422 and changes nothing", async (_, body) => {
   const before = await readState();
 

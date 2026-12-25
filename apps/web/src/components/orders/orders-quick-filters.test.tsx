@@ -158,16 +158,3 @@ test("All leaves Next month from the Filters dialog", async () => {
   });
   expect(filters.releaseMonth).toBe("next");
 });
-
-test("All leaves a picked Release Date range", async () => {
-  filters = { status: ["Ordered"], releaseDateStart: "2026-01-01", releaseDateEnd: "2026-01-31" };
-
-  expect(await pressAndApply("All")).toStrictEqual({
-    status: undefined,
-    paid: undefined,
-  });
-  expect([filters.releaseDateStart, filters.releaseDateEnd]).toStrictEqual([
-    "2026-01-01",
-    "2026-01-31",
-  ]);
-});

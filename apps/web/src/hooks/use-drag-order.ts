@@ -54,6 +54,22 @@ export const centerKeyboardCoordinates: KeyboardCoordinateGetter = (
   };
 };
 
+/**
+ * Where the label lies without the drag's own move. dnd-kit measures the label's place once, at its
+ * first render. A pointer that moved again before that has already moved the label, and dnd-kit
+ * would keep it that far off for the whole drag.
+ */
+function measureLabel(label: HTMLElement): ClientRect {
+  const { left, top, width, height } = label.getBoundingClientRect();
+  const overlay = label.parentElement;
+  const moved = new DOMMatrixReadOnly(overlay ? getComputedStyle(overlay).transform : "none");
+  const x = left - moved.m41;
+  const y = top - moved.m42;
+  return { left: x, top: y, right: x + width, bottom: y + height, width, height };
+}
+
+const MEASURING = { dragOverlay: { measure: measureLabel } };
+
 export function useDragOrder({
   ids,
   totalCount,
@@ -146,6 +162,7 @@ export function useDragOrder({
     dndContextProps: {
       accessibility: { announcements, screenReaderInstructions },
       collisionDetection: closestCenter,
+      measuring: MEASURING,
       onDragStart: start,
       onDragOver: moveOver,
       onDragEnd: drop,

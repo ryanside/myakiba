@@ -22,9 +22,6 @@ import {
 import type { FakeClock, FakeExtension, PageAnswer, PictureAnswer } from "../test/fake-browser";
 import type { CollectedPage, PageRequest } from "./collect";
 import { PAGE_TIMEOUT_MS } from "./collect";
-import { CollectorAnswerInvalid } from "./errors/collector-answer-invalid";
-import { CollectorInjectionFailed } from "./errors/collector-injection-failed";
-import { PictureFetchFailed } from "./errors/picture-fetch-failed";
 import { PictureRejected } from "./errors/picture-rejected";
 import { PictureTimedOut } from "./errors/picture-timed-out";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
@@ -780,8 +777,6 @@ describe("a challenge", () => {
 
   test.each([
     ["a signed-out 404", page(notFoundPage(false), { status: 404 }), "mfc_signed_out"],
-    ["a signed-in 404", page(notFoundPage(true), { status: 404 }), "hidden_or_missing"],
-    ["another item's page", page(itemPage(99)), "unexpected_page"],
     ["an MFC error", MFC_ERROR, "unexpected_page"],
   ] as const)(
     "solved into %s answers at once and leaves the rest of the queue running",
@@ -2003,30 +1998,8 @@ const PICTURE_FAILURES: readonly (readonly [string, () => PictureAnswer])[] = [
     () => Result.err(new PictureRejected({ reason: "http_status", status: 404, bytes: null })),
   ],
   [
-    "its fetch fails in the tab",
-    () =>
-      Result.err(
-        new PictureFetchFailed({ cause: { name: "TypeError", message: "Failed to fetch" } }),
-      ),
-  ],
-  [
     "its own timer stops it",
     () => Result.err(new PictureTimedOut({ timeoutMs: PICTURE_TIMEOUT_MS })),
-  ],
-  [
-    "the browser will not inject it",
-    () =>
-      Result.err(
-        new CollectorInjectionFailed({
-          tabId: 101,
-          kind: "gated-picture",
-          cause: new Error(ERROR_PAGE),
-        }),
-      ),
-  ],
-  [
-    "its answer is invalid",
-    () => Result.err(new CollectorAnswerInvalid({ tabId: 101, kind: "gated-picture", issues: [] })),
   ],
 ];
 

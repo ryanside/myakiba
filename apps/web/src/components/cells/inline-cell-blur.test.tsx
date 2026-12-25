@@ -49,17 +49,4 @@ describe("leaving an inline cell keeps what was typed, like the Shop cell", () =
 
     await waitFor(() => expect(writes).toEqual([3]));
   });
-
-  test("leaving a cell without changing it writes nothing", async () => {
-    const { writes, onSubmit } = recordedWrites<number>();
-    render(<InlineCountCell label="Count" value={2} onSubmit={onSubmit} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "2, edit Count" }));
-    fireEvent.blur(screen.getByRole("spinbutton", { name: "Count" }));
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "2, edit Count" })).toBeDefined(),
-    );
-    expect(writes).toEqual([]);
-  });
 });

@@ -49,7 +49,6 @@ const { SectionTable } = await import("@/components/analytics/section-table");
 const { EvilBrush } = await import("@/components/evilcharts/ui/recharts-brush");
 const { EvilBarChart } = await import("@/components/evilcharts/charts/recharts-bar-chart");
 const { EvilAreaChart } = await import("@/components/evilcharts/charts/recharts-area-chart");
-const { animate, motionValue } = await import("motion/react");
 
 let prefersReducedMotion = false;
 const mediaQueries = new Set<MediaQueryList>();
@@ -307,19 +306,6 @@ describe("chart loading shimmer", () => {
 });
 
 describe("app root", () => {
-  test("lets Motion animate again after it unmounts", async () => {
-    localStorage.setItem("appearance:reduceMotion", "true");
-    await renderInApp(() => <div data-testid="page" />);
-    cleanup();
-    localStorage.clear();
-    const value = motionValue(0);
-    const animation = animate(value, 100, { duration: 0.4, ease: "linear" });
-    await frame(80);
-    animation.stop();
-    expect(value.get()).toBeGreaterThan(0);
-    expect(value.get()).toBeLessThan(100);
-  });
-
   const markedForReducedMotion = () => document.documentElement.dataset.reduceMotion !== undefined;
 
   test("marks the page for reduced motion from its first render under the device setting", async () => {

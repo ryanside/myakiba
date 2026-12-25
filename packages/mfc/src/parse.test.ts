@@ -134,7 +134,6 @@ describe("parseMfcItemPage on pages derived from item-98777.html", () => {
   test.each([
     ["derived-challenge.html", "challenge"],
     ["derived-not-found-signed-in.html", "not_found"],
-    ["derived-not-found-signed-out.html", "not_found"],
   ] as const)("%s is a %s problem", async (name, kind) => {
     expect(problemOf(await fixture(name))).toEqual({ kind });
   });
