@@ -342,6 +342,7 @@ function TopOrdersPanel({
               to="/orders"
               search={{
                 shop: [row.shop],
+                paid: true,
                 expenseDateStart: filters.dateStart,
                 expenseDateEnd: filters.dateEnd,
               }}
