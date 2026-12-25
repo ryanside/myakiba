@@ -60,9 +60,7 @@ async function launch(options: { backForwardCache?: boolean } = {}): Promise<Wor
 }
 
 async function axNodes(session: CDPSession): Promise<readonly AxNode[]> {
-  const { nodes } = (await session.send("Accessibility.getFullAXTree")) as {
-    nodes: readonly AxNode[];
-  };
+  const { nodes } = await session.send("Accessibility.getFullAXTree");
   return nodes.filter((node) => !node.ignored);
 }
 
@@ -120,9 +118,7 @@ async function waitForNode(session: CDPSession, role: string, name: RegExp): Pro
 }
 
 async function clickNode(page: Page, session: CDPSession, node: AxNode): Promise<void> {
-  const { model } = (await session.send("DOM.getBoxModel", {
-    backendNodeId: node.backendDOMNodeId,
-  })) as { model: { content: readonly number[] } };
+  const { model } = await session.send("DOM.getBoxModel", { backendNodeId: node.backendDOMNodeId });
   const between = (from: number, to: number) =>
     ((model.content[from] ?? 0) + (model.content[to] ?? 0)) / 2;
   await page.mouse.click(between(0, 4), between(1, 5));
