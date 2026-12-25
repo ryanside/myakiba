@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import * as z from "zod";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { searchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { Layout } from "@/components/settings/layout";
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 const PAGES = [
-  { path: "/orders", component: OrdersDataGrid, validateSearch: searchSchema },
+  { path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema },
   { path: "/collection", component: CollectionDataGrid, validateSearch: collectionSearchSchema },
   { path: "/settings", component: Layout, validateSearch: z.object({}) },
 ] as const;

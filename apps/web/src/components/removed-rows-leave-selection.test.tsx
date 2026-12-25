@@ -5,7 +5,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { z } from "zod";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
@@ -73,7 +73,7 @@ async function renderPage(url: string) {
         component: CollectionDataGrid,
         validateSearch: collectionSearchSchema,
       },
-      { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
+      { path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema },
     ],
     queryClient,
   );

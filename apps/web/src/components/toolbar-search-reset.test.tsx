@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-router";
 import type { NavigateOptions } from "@tanstack/react-router";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import { CollectionToolbar } from "./collection/collection-toolbar";
 import { OrdersToolbar } from "./orders/orders-toolbar";
 import { toast } from "./ui/toast";
@@ -48,7 +48,7 @@ async function renderToolbar(url: string) {
     getParentRoute: () => app,
     path: "/orders",
     component: OrdersToolbar,
-    validateSearch: ordersSearchSchema,
+    validateSearch: orderFiltersSchema,
   });
   const collection = createRoute({
     getParentRoute: () => app,
