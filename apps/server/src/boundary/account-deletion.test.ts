@@ -140,7 +140,11 @@ async function whileCancelledAt(lock: string, request: () => Promise<Response>) 
       const cancelled = await tx.execute(sql`SELECT pg_cancel_backend(pid) FROM pg_stat_activity
         WHERE datname = current_database() AND wait_event_type = 'Lock'`);
       if (cancelled.length > 0) return pending;
-      await Bun.sleep(5);
+      const early = await Promise.race([pending, Bun.sleep(5)]);
+      if (early) {
+        const body = await early.text();
+        throw new Error(`The request ended before it reached the lock: ${early.status} ${body}`);
+      }
     }
   });
 }
