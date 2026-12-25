@@ -1,4 +1,4 @@
-import { expect, mock, spyOn, test } from "bun:test";
+import { beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { SQL } from "bun";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
@@ -6,7 +6,7 @@ import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
 
-const { collection, item, item_release, order } = figureSchema;
+const { collection, item, item_release, list, listMember, order, wishlistItem } = figureSchema;
 
 initLogger({ enabled: false });
 
@@ -25,10 +25,23 @@ await mock.module("@myakiba/auth/server", () => ({
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./orders/index");
 const { default: collectionRouter } = await import("./collection/index");
-const app = new Elysia({ prefix: "/api" }).use(ordersRouter).use(collectionRouter);
+const { default: listsRouter } = await import("./lists/index");
+const { default: wishlistRouter } = await import("./wishlist/index");
+const app = new Elysia({ prefix: "/api" })
+  .use(ordersRouter)
+  .use(collectionRouter)
+  .use(listsRouter)
+  .use(wishlistRouter);
 
 const userId = "user-1";
 const pauseLock = 984_149;
+/** Every read of the table then waits for the pause lock, after its statement took a snapshot. */
+const pauseReadsOf = async (table: string) => {
+  await db.execute(`ALTER TABLE ${table} RENAME TO ${table}_rows`);
+  await db.execute(
+    `CREATE VIEW ${table} AS SELECT * FROM ${table}_rows WHERE pg_advisory_xact_lock_shared(${pauseLock})::text = ''`,
+  );
+};
 
 test("a delete committed while a page is read leaves its rows and totals in agreement", async () => {
   await db.insert(authSchema.user).values({
@@ -52,11 +65,7 @@ test("a delete committed while a page is read leaves its rows and totals in agre
     orderId: "order-1",
     releaseId: "00000000-0000-4000-8000-000000000001",
   });
-  // Every read of item_release now waits for the pause lock, after its statement took a snapshot.
-  await db.execute("ALTER TABLE item_release RENAME TO item_release_rows");
-  await db.execute(
-    `CREATE VIEW item_release AS SELECT * FROM item_release_rows WHERE pg_advisory_xact_lock_shared(${pauseLock})::text = ''`,
-  );
+  await pauseReadsOf("item_release");
 
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
   // The pool keeps one free connection, so a second statement of the request queues behind the first.
@@ -202,3 +211,67 @@ test.each([
   },
   15_000,
 );
+
+describe("the rows and the total of one moment while another tab adds a row", () => {
+  beforeAll(async () => {
+    await db.insert(item).values({ id: "item-2", ownerId: userId, externalId: 102, title: "Rin" });
+    await db.insert(wishlistItem).values({ id: "w-1", userId, itemId: "item-1", position: 0 });
+    await db.insert(list).values({ id: "list-1", userId, title: "Favorites", position: 0 });
+    await db
+      .insert(listMember)
+      .values({ id: "m-1", listId: "list-1", userId, itemId: "item-1", position: 0 });
+    await pauseReadsOf("list_member");
+  });
+
+  test.each([
+    {
+      path: "/api/wishlist?limit=50&offset=0&today=2026-01-01",
+      write: `insert into wishlist_item (id, user_id, item_id, position) values ('w-2', '${userId}', 'item-2', 1)`,
+      id: "w-1",
+    },
+    {
+      path: "/api/lists?limit=50&offset=0",
+      write: `insert into list (id, user_id, title, position) values ('list-2', '${userId}', 'Grails', 1)`,
+      id: "list-1",
+    },
+  ])(
+    "$path",
+    async ({ path, write, id }) => {
+      const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
+      // The pool keeps one free connection, so a second statement of the request queues behind the first.
+      const held = await Promise.all(
+        Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
+      );
+      await controller`select pg_advisory_lock(${pauseLock})`;
+      try {
+        const response = app.handle(
+          new Request(`http://localhost${path}`, {
+            headers: { "x-test-user": userId },
+          }),
+        );
+        let paused = false;
+        for (let attempt = 0; attempt < 100 && !paused; attempt++) {
+          const waiting =
+            await controller`select pid from pg_stat_activity where datname = current_database() and wait_event = 'advisory'`;
+          paused = waiting.length > 0;
+          if (!paused) await Bun.sleep(20);
+        }
+        expect(paused).toBe(true);
+        await controller.unsafe(write);
+        await controller`select pg_advisory_unlock(${pauseLock})`;
+
+        const answered = await response;
+        const body = (await answered.json()) as { items: { id: string }[]; totalCount: number };
+        expect({ ids: body.items.map((row) => row.id), totalCount: body.totalCount }).toEqual({
+          ids: [id],
+          totalCount: 1,
+        });
+      } finally {
+        await controller`select pg_advisory_unlock_all()`;
+        await Promise.all(held.map((connection) => connection.release()));
+        await controller.close();
+      }
+    },
+    15_000,
+  );
+});
