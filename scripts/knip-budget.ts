@@ -151,7 +151,7 @@ if (base) {
     unapproved.push(`Uncommitted ${BUDGET_PATH} raises the budget for ${pendingRaise.join(", ")}.`);
   if (unapproved.length > 0) {
     console.error(
-      `${unapproved.join("\n")}\nEach commit that changes ${KNIP_TOOLING.join(", ")} or ${MANIFEST_SETTINGS} needs a human's approval, merge commits included, unless it only removes ${BUDGET_PATH} entries. Once you have it, add the trailer "Lint-Budget-Approved-By: <name>" to that commit's last paragraph. If a merge from ${TRUNK} brought the change in, rebase onto ${TRUNK} instead of merging.`,
+      `${unapproved.join("\n")}\nEach commit that changes ${KNIP_TOOLING.join(", ")} or ${MANIFEST_SETTINGS} needs a human's approval, two-branch merges included, unless it only removes ${BUDGET_PATH} entries. Once you have it, add the trailer "Lint-Budget-Approved-By: <name>" to that commit's last paragraph. If a merge from ${TRUNK} brought the change in, rebase onto ${TRUNK} instead of merging.`,
     );
   }
 } else {

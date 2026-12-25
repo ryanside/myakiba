@@ -38,9 +38,13 @@ async function lint(file: string, source: string) {
 
 const imports = {
   hook: 'import { useQuery } from "@tanstack/react-query";',
+  mutationHook: 'import { useMutation } from "@tanstack/react-query";',
+  clientHook: 'import { useQueryClient } from "@tanstack/react-query";',
   newHook: 'import { useNewHook } from "@tanstack/react-query";',
   observer: 'import { QueryObserver } from "@tanstack/react-query";',
+  mutationObserver: 'import { MutationObserver } from "@tanstack/react-query";',
   options: 'import { queryOptions } from "@tanstack/react-query";',
+  infiniteOptions: 'import { infiniteQueryOptions } from "@tanstack/react-query";',
   dbClient: 'import { db } from "@myakiba/db/client";',
   dbPackagePath: 'import { item } from "@myakiba/db/src/schema/figure";',
   dbRelativePath: 'import { client } from "../../../../../packages/db/src/client";',
@@ -57,7 +61,16 @@ async function flagged(file: string) {
 }
 
 test("only the data folder and replayed tests import hooks, and every web file keeps the db-client lock", async () => {
-  const hookBan: ImportCase[] = ["hook", "newHook", "observer", "options"];
+  const hookBan: ImportCase[] = [
+    "hook",
+    "mutationHook",
+    "clientHook",
+    "newHook",
+    "observer",
+    "mutationObserver",
+    "options",
+    "infiniteOptions",
+  ];
   const dbLock: ImportCase[] = ["dbClient", "dbPackagePath", "dbRelativePath"];
   expect({
     screen: await flagged("apps/web/src/components/screen.tsx"),

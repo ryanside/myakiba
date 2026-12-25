@@ -185,6 +185,29 @@ describe.concurrent("scripts/lint-budget.ts", () => {
     await passes(repo.run());
   }, 30_000);
 
+  test("reads files that git treats as binary, so .gitattributes and NUL bytes hide nothing", async () => {
+    const cases: [file: string, text: string, reason: string][] = [
+      ["src/marked.ts", "/* oxlint-disable */\nexport const marked = 1;\n", "names no rule"],
+      [
+        "src/nul-directive.ts",
+        'export const nul = "\u0000";\n/* oxlint-disable */\n',
+        "names no rule",
+      ],
+      [
+        "src/nul-hit.ts",
+        'export const nul = "\u0000";\nexport const parsed = JSON.parse("{}");\n',
+        "1 hits in src/nul-hit.ts, over its budget of 0 there",
+      ],
+    ];
+    for (const [file, text, reason] of cases) {
+      await using repo = await fixture();
+      await repo.write(".gitattributes", "src/*.ts -diff binary\n");
+      await repo.write(file, text);
+      await repo.commit(`add ${file}`);
+      await fails(repo.run(), reason);
+    }
+  }, 60_000);
+
   test("fails an unapproved commit to each lint tooling path, and passes it approved", async () => {
     const edits: [file: string, text: (current: string) => string][] = [
       [
