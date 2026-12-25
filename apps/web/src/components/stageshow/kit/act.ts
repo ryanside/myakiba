@@ -22,6 +22,7 @@ const fingerGone = (el: HTMLElement | null | undefined) => {
 type Patch<S> = Partial<S> | ((s: S) => Partial<S>);
 
 const CURSOR_READ_MS = 80;
+const HIT_SLACK = 4;
 
 const isUpdater = <S>(patch: Patch<S>): patch is (s: S) => Partial<S> =>
   typeof patch === "function";
@@ -165,6 +166,16 @@ export interface ActEnv<S> {
 const CONTROL =
   '[data-cursor], button, a[href], [role="button"], [role="menuitem"], [role="option"], [role="tab"]';
 
+const isNear = (el: Element, x: number, y: number) => {
+  const { left, right, top, bottom } = el.getBoundingClientRect();
+  return (
+    x >= left - HIT_SLACK &&
+    x <= right + HIT_SLACK &&
+    y >= top - HIT_SLACK &&
+    y <= bottom + HIT_SLACK
+  );
+};
+
 // Gathers speed over the first quarter, then one speed to the lift,
 // still moving when it leaves so the throw carries straight on
 const RAMP = 0.25;
@@ -275,16 +286,34 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     // base kind (a launch film keeps the hand throughout)
     const base = (root.dataset.cursorBase as CursorKind | undefined) ?? "pointer";
     let next: CursorKind = base;
+    const windowX = box.left + p.x * s;
+    const windowY = box.top + p.y * s;
+    // Only a marked element, or something in it, can give another kind, so
+    // away from all their boxes the hit test below, which restyles part of
+    // the stage twice, is skipped. A child counts too, since it can stick out
+    // of the marked box. The slack is for the browser, which rounds a box to
+    // whole pixels before the stage and the demo scale it up.
+    const near = [...root.querySelectorAll("[data-cursor], [data-cursor] *")].some((n) =>
+      isNear(n, windowX, windowY),
+    );
+    if (!near) {
+      if (base !== kindRef.current) setKind(base);
+      return;
+    }
     // What is actually on top under the point decides, as a real pointer
     // works: a button in a popover over a text area is not text. Walk up
     // from the topmost element to the nearest marked one.
-    // Every layer, with pointer-events forced on for the test: demos turn
+    // Every layer, with pointer-events switched on for the test: demos turn
     // them off on overlays (a menu, margin buttons), and the cursor must
     // still read what is visibly on top, not the text beneath it. Layers
-    // that are see-through (faded out) are skipped.
-    root.dataset.hit = "";
-    const stack = document.elementsFromPoint(box.left + p.x * s, box.top + p.y * s);
-    delete root.dataset.hit;
+    // that are see-through (faded out) are skipped. Only the elements that
+    // have them off are marked, so the rest of the stage is not restyled.
+    const off = [...root.querySelectorAll<HTMLElement>(":not(.ss-cursor, .ss-cursor *)")].filter(
+      (el) => getComputedStyle(el).pointerEvents === "none",
+    );
+    for (const el of off) el.dataset.hit = "";
+    const stack = document.elementsFromPoint(windowX, windowY);
+    for (const el of off) delete el.dataset.hit;
     const top = stack.find((el) => {
       if (!root.contains(el) || el.closest(".ss-cursor, .ss-keys, .ss-ripple")) return false;
       // A layer that turned pointer-events off counts only where it is a

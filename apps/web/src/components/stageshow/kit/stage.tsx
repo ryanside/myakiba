@@ -613,6 +613,13 @@ export function Stage<S extends object>({
       if (!done) reset(glide);
     };
 
+    // More than half a window away, the stage gives up its layers (stage.css).
+    // A scroll event runs before the scrolled frame paints, so even a jump
+    // lands on a stage that has them back.
+    const markFar = () => {
+      const { top, bottom } = root.getBoundingClientRect();
+      stage.toggleAttribute("data-far", bottom < -innerHeight / 2 || top > 1.5 * innerHeight);
+    };
     const markOffscreen = () => {
       if (!onScreen || document.hidden) stage.dataset.offscreen = "";
       else delete stage.dataset.offscreen;
@@ -627,6 +634,8 @@ export function Stage<S extends object>({
       else stop();
     });
     io.observe(root);
+    markFar();
+    window.addEventListener("scroll", markFar, { passive: true });
     const onVisibility = () => {
       markOffscreen();
       if (document.hidden) stop();
@@ -647,6 +656,7 @@ export function Stage<S extends object>({
     }
     return () => {
       io.disconnect();
+      window.removeEventListener("scroll", markFar);
       document.removeEventListener("visibilitychange", onVisibility);
       root.removeEventListener("pointerenter", enter);
       root.removeEventListener("pointerleave", leave);
