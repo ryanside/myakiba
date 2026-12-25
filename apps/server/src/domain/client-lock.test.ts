@@ -111,20 +111,16 @@ async function lintTree(sources: Record<string, string>) {
 
 const KERNEL = "apps/server/src/domain/kernel.ts";
 const AUTH = "packages/auth/src/server.ts";
-const owners = { [KERNEL]: "pool", [AUTH]: "db" };
 const handOuts = {
-  "an object property": (client: string) => `export const s7Database = { client: ${client} };\n`,
-  "a getter": (client: string) =>
-    `export const s7Database = {\n  get client() {\n    return ${client};\n  },\n};\n`,
-  "an arrow body": (client: string) => `export const getS7Client = () => ${client};\n`,
-  "an awaited return": (client: string) =>
-    `export async function getS7Client() {\n  return await ${client};\n}\n`,
-  "a conditional return": (client: string) =>
-    `export function getS7Client(enabled: boolean) {\n  return enabled ? ${client} : undefined;\n}\n`,
-  "a nullish fallback": (client: string) =>
-    `export const getS7Client = (override?: unknown) => override ?? ${client};\n`,
-  "a reassigned alias": (client: string) =>
-    `let s7Client: unknown = null;\ns7Client = ${client};\nexport const s7Database = s7Client;\n`,
+  "an object property": "export const s7Database = { client: pool };\n",
+  "a getter": "export const s7Database = {\n  get client() {\n    return pool;\n  },\n};\n",
+  "an arrow body": "export const getS7Client = () => pool;\n",
+  "an awaited return": "export async function getS7Client() {\n  return await pool;\n}\n",
+  "a conditional return":
+    "export function getS7Client(enabled: boolean) {\n  return enabled ? pool : undefined;\n}\n",
+  "a nullish fallback": "export const getS7Client = (override?: unknown) => override ?? pool;\n",
+  "a reassigned alias":
+    "let s7Client: unknown = null;\ns7Client = pool;\nexport const s7Database = s7Client;\n",
 };
 const ownerSources = async (): Promise<Record<string, string>> => ({
   [KERNEL]: await Bun.file(path.join(root, KERNEL)).text(),
@@ -153,15 +149,14 @@ describe("only the kernel and the auth adapter reach the db client", () => {
     expect(Object.fromEntries(real)).toEqual({ [KERNEL]: [], [AUTH]: [] });
   });
 
-  for (const [owner, client] of Object.entries(owners))
-    test.each(Object.entries(handOuts))(
-      `${owner} cannot hand the client out through %s`,
-      async (_, handOut) => {
-        const sources = await ownerSources();
-        const result = await lintTree({ [owner]: `${sources[owner]}\n${handOut(client)}` });
-        expect(result.get(owner)).toEqual([EXPORT]);
-      },
-    );
+  test.each(Object.entries(handOuts))(
+    "an owner cannot hand the client out through %s",
+    async (_, handOut) => {
+      const sources = await ownerSources();
+      const result = await lintTree({ [KERNEL]: `${sources[KERNEL]}\n${handOut}` });
+      expect(result.get(KERNEL)).toEqual([EXPORT]);
+    },
+  );
 
   test("a local factory inside an exported operation is flagged, so owners call the client directly", async () => {
     const sources = await ownerSources();

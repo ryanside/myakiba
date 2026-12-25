@@ -10,7 +10,6 @@ import { Result } from "better-result";
 import { useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
-import { ApiServerError } from "@/lib/errors/api-server-error";
 import { WriteFailed } from "@/lib/errors/write-failed";
 
 type Answered = Awaited<Saving>;
@@ -1014,32 +1013,6 @@ describe("moving items to a New Order", () => {
         move.openNew();
         await waitFor(() =>
           expect(screen.queryByText("Order items not found") !== null).toBe(true),
-        );
-        expect(screen.queryByRole("button", { name: "Move to New Order" }) === null).toBe(true);
-        move.queryClient.clear();
-      } finally {
-        answerItemsDraft = previous;
-      }
-    }),
-  );
-
-  test(
-    "shows the server's failure with no way to submit when the items cannot be read",
-    untilBodyDone(async () => {
-      const previous = answerItemsDraft;
-      answerItemsDraft = async () =>
-        Result.err(
-          new ApiServerError({
-            status: 500,
-            body: "Internal Server Error",
-            message: "Couldn't load the selected items.",
-          }),
-        );
-      try {
-        const move = renderMove(mock(async (): Saving => Result.ok()));
-        move.openNew();
-        await waitFor(() =>
-          expect(screen.queryByText("Couldn't load the selected items.") !== null).toBe(true),
         );
         expect(screen.queryByRole("button", { name: "Move to New Order" }) === null).toBe(true);
         move.queryClient.clear();

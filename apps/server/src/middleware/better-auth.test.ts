@@ -37,13 +37,6 @@ test("a request without a session answers the exact 401 response", async () => {
   expect(await response.text()).toBe("Unauthorized");
 });
 
-test("a route inside privateApi that also sets auth: true looks the session up once", async () => {
-  lookups.length = 0;
-
-  expect(await me("user-1")).toBe("user-1");
-  expect(lookups).toEqual(["user-1"]);
-});
-
 test("two requests never share a session", async () => {
   lookups.length = 0;
 

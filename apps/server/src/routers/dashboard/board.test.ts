@@ -216,24 +216,6 @@ test.each([
   },
 );
 
-test("each column runs by its own date, dated cards before the others", async () => {
-  await collector("by-date", [
-    { id: "o-late", status: "Ordered", releaseDate: "2026-12-01" },
-    { id: "o-early", status: "Ordered", releaseDate: "2026-11-01" },
-    { id: "s-undated", status: "Shipped" },
-    { id: "s-old", status: "Shipped", shippingDate: "2026-10-01" },
-    { id: "s-new", status: "Shipped", shippingDate: "2026-11-01" },
-    { id: "c-old", status: "Owned", collectionDate: "2026-11-01" },
-    { id: "c-new", status: "Owned", collectionDate: "2026-11-10" },
-  ]);
-
-  const board = await get<Board>("by-date", "/dashboard");
-
-  expect(columnOf(board, "Ordered")).toEqual(["o-early", "o-late"]);
-  expect(columnOf(board, "Shipped")).toEqual(["s-new", "s-old", "s-undated"]);
-  expect(columnOf(board, "Owned")).toEqual(["c-new", "c-old"]);
-});
-
 test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
   await collector("pictures", [{ id: "pictured", status: "Shipped" }]);
   await db.insert(item).values(

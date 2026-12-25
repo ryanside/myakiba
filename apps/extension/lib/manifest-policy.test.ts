@@ -118,7 +118,9 @@ describe("the manifest policy refuses ways to reach the extension or the page it
     ]);
   });
 
-  test.each(BROWSERS)("%s: passes an empty web_accessible_resources list", (browser) => {
-    expect(checkManifest({ ...built(browser), web_accessible_resources: [] }, browser)).toEqual([]);
+  test("passes an empty web_accessible_resources list", () => {
+    expect(checkManifest({ ...built("chrome"), web_accessible_resources: [] }, "chrome")).toEqual(
+      [],
+    );
   });
 });

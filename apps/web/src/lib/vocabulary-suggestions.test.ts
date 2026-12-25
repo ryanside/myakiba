@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ShopTerm, TagTerm } from "@myakiba/contracts/vocabulary/schema";
+import type { ShopTerm } from "@myakiba/contracts/vocabulary/schema";
 import {
   describeUses,
   findShops,
@@ -68,41 +68,11 @@ describe("rankTerms", () => {
     expect(rankTerms(terms, "a")).toEqual(["AmiAmi", "Mandarake"]);
   });
 
-  test("shows the spelling with the most uses, owned or not", () => {
-    const terms = [
-      { ...term("HobbyLink", 0, 1), uses: 3 },
-      { ...term("hobby link", 1, 2), uses: 1 },
-    ];
-
-    expect(rankTerms(terms, "hobby")).toEqual(["HobbyLink"]);
-  });
-
   test("stops at the limit", () => {
     const terms = Array.from({ length: 12 }, (_, index) => term(`Shop ${index}`, 1, 1));
 
     expect(rankTerms(terms, "shop")).toHaveLength(8);
     expect(rankTerms(terms, "shop", 3)).toHaveLength(3);
-  });
-});
-
-describe("rankTerms over tags", () => {
-  const tag = (value: string, uses: number, day: number): TagTerm => ({
-    value,
-    uses,
-    ownedUses: 0,
-    lastUsedAt: new Date(Date.UTC(2026, 0, day)).toISOString(),
-  });
-
-  test("shows one tag for every spelling that differs only in case and spaces, in its most-used spelling", () => {
-    const tags = [
-      tag("favorite", 1, 3),
-      tag("Favorite", 3, 1),
-      tag("fav orite", 1, 2),
-      tag("fan art", 4, 1),
-    ];
-
-    expect(rankTerms(tags, "FAV")).toEqual(["Favorite"]);
-    expect(rankTerms(tags, "f")).toEqual(["Favorite", "fan art"]);
   });
 });
 

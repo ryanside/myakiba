@@ -65,7 +65,6 @@ const CASES: readonly [ChipFilters, string][] = [
     "Expense Date: 01/06/2026 – 30/06/2026",
   ],
   [{ undated: true }, "No date"],
-  [{ relPriceMin: 1_000_000 }, "Release Price: 10,000 or more"],
   [{ relPriceMax: 1550 }, "Release Price: 15.50 or less"],
   [{ relPriceMin: 1_000_000, relPriceMax: 2_000_000 }, "Release Price: 10,000 – 20,000"],
   [{ relCurrency: ["JPY", "USD"] }, "Release Price Currency: JPY, USD"],

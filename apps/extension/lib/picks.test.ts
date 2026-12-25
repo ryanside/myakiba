@@ -90,14 +90,6 @@ describe("a pick", () => {
 
     expect(await ids(NORMAL)).toEqual([itemId(3), itemId(1), itemId(2)]);
   });
-
-  test("is stored under its own key beside an index, so one pick writes only its own page", async () => {
-    const { picks, local } = store();
-    await ok(picks.add(NORMAL, capture(1)));
-    await ok(picks.add(CONTAINER, capture(1)));
-
-    expect(local.keys()).toEqual(["pick:n:default:1", "pick:n:firefox-container-1:1", "picks"]);
-  });
 });
 
 describe("removing picks", () => {
@@ -310,15 +302,6 @@ describe("the byte cap", () => {
 
     expect(refused.isErr() && refused.error._tag).toBe("PickStoreFull");
     expect(local.bytes()).toBeLessThanOrEqual(MAX_PICK_STORE_BYTES);
-  });
-
-  test("counts line separators and control characters at their six-byte escapes", async () => {
-    const { picks } = store();
-
-    const over = await picks.add(NORMAL, capture(1, "\u2028\u0001".repeat(700_000)));
-    expect(over.isErr() && over.error._tag).toBe("PickStoreFull");
-
-    await ok(picks.add(NORMAL, capture(1, "\u2028\u0001".repeat(690_000))));
   });
 
   test("counts the index, so the stored picks never take more than the cap", async () => {

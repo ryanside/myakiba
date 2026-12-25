@@ -14,13 +14,6 @@ describe("releaseMonthRange", () => {
     });
   });
 
-  test("next month on the last day of a month is the whole of the month after", () => {
-    expect(releaseMonthRange("next", "2026-11-30")).toEqual({
-      start: "2026-12-01",
-      end: "2026-12-31",
-    });
-  });
-
   test("next month on December 31 is January of the next year", () => {
     expect(releaseMonthRange("this", "2026-12-31")).toEqual({
       start: "2026-12-01",

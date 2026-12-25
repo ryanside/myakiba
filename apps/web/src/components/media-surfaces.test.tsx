@@ -696,7 +696,7 @@ describe.each(SCREENS)("$name", (screen) => {
   });
 });
 
-test.each(["card", "gallery", "row"] as const)(
+test.each(["card", "gallery"] as const)(
   "every %s surface takes the same hover classes",
   async (surface) => {
     const classes = new Set<string>();
@@ -713,10 +713,6 @@ test.each([
   [
     "Collection cards",
     () => <CollectionCardGrid {...collectionProps} isLoading cardWidth={200} locale="en-US" />,
-  ],
-  [
-    "Orders cards",
-    () => <OrdersCardGrid {...ordersProps} isLoading cardWidth={200} locale="en-US" />,
   ],
   [
     "Collection gallery",

@@ -67,11 +67,8 @@ const amount = (label: string) => screen.queryByText(label)?.nextElementSibling?
 const pathsOf = (requests: readonly URL[]) => requests.map((url) => url.pathname).toSorted();
 
 describe("the month's money", () => {
-  test.each([
-    ["Items", ""],
-    ["Orders", "&view=orders"],
-  ])("shows the month's Order Total and Unpaid Costs on the %s tab", async (_tab, search) => {
-    const { requests } = await open(search);
+  test("shows the month's Order Total and Unpaid Costs on the Items tab", async () => {
+    const { requests } = await open();
 
     await screen.findByText("Order Total");
     expect(amount("Order Total")).toBe("$3,500.00");

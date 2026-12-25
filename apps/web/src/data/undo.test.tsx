@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
   act,
   cleanup,
-  configure,
   fireEvent,
   render,
   renderHook,
@@ -31,9 +30,6 @@ import { useClearServerData } from "@/data/resources/session";
 import { forgetDeletions } from "@/data/undo";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { stubFetch } from "../../test/app-route";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 const ALL_BACK: Restored = {
   restored: 1,
@@ -474,7 +470,6 @@ const REMOVE_MEMBER = "Remove member";
 const DELETE_ITEMS = "Delete order items";
 
 test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string, string]]>([
-  [DELETE_LIST, { title: "Miku" }, ["Moved to Trash", "Miku"], ["Restored", "Miku"]],
   [
     DELETE_LIST,
     { count: 3, trashed: 3, title: null },

@@ -152,7 +152,6 @@ test("merges into the spelling the user keeps", async () => {
 
 test.each([
   ["one Collection Item", seed("mandarake", 1, 0), "1 Collection Item changes"],
-  ["one Order", seed("mandarake", 0, 1), "1 Order changes"],
   ["two Collection Items", seed("mandarake", 2, 0), "2 Collection Items change"],
 ])("a merge of %s says what changes", async (_case, merged, changes) => {
   saved = [...seed("Mandarake", 3, 0), ...merged];

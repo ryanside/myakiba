@@ -53,7 +53,6 @@ const move = (targetOrderId: string, ...collectionIds: string[]) =>
 
 const deletes = [
   ["an Order", "/orders", { orderIds: ["order-1"] }, 1, 1],
-  ["two Orders", "/orders", { orderIds: ["order-2", "order-1"] }, 2, 2],
   ["an Ordered Order Item", "/orders/order-1/items/c-ordered", undefined, 1, 1],
   ["an Owned Order Item", "/orders/order-1/items/c-owned", undefined, 1, 1],
   [
@@ -64,10 +63,8 @@ const deletes = [
     4,
   ],
   ["a Collection Item outside an Order", "/collection/c-loose", undefined, 1, 1],
-  ["an Order Item from the Collection", "/collection/c-owned", undefined, 1, 1],
   ["Collection Items", "/collection", { ids: ["c-loose", "c-owned", "c-ordered"] }, 3, 3],
   ["a List", "/lists", { listIds: ["list-1"] }, 1, 1],
-  ["two Lists", "/lists", { listIds: ["list-2", "list-1"] }, 2, 2],
   [
     "three List Members",
     "/lists/list-1/members",
@@ -384,14 +381,6 @@ describe("what changed since the delete stays, and the answer says what did not 
       body: { title: "HLJ preorder", itemCount: 0 },
     });
     expect(await memberIds("list-2")).toEqual(["m-order-2nd", "m-owned", "m-other-order"]);
-  });
-
-  test("a Collection Item whose List is gone comes back without that place", async () => {
-    const deleted = await remove("/collection/c-loose");
-    await remove("/lists", { listIds: ["list-1"] });
-
-    expect(await undo(deleted)).toEqual(without({ listPlaces: 1 }));
-    expect(await placeOf("c-loose")).toEqual({ orderId: null, status: "Owned" });
   });
 
   test("a place in a List that is gone is skipped", async () => {

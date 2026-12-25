@@ -657,6 +657,18 @@
         "every API route requires a session unless it is listed as public > GET /api/item/:externalId",
         "every API route requires a session unless it is listed as public > GET /api/search/releases",
         "every API route requires a session unless it is listed as public > GET /api/search/entries"
+      ],
+      "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
+      "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
+      "head": [
+        {
+          "test": "apps/server/src/boundary/private-api.test.ts",
+          "fixed": [
+            "every route outside public-routes.ts needs a session > GET /api/item/:id",
+            "every route outside public-routes.ts needs a session > GET /api/search/entries"
+          ],
+          "reason": "It sends every route of the composed app a request without a session. The item route's parameter was renamed and the release search is gone."
+        }
       ]
     },
     {
@@ -665,6 +677,17 @@
       "test": "apps/server/src/route-auth.test.ts",
       "fixed": [
         "every API route requires a session unless it is listed as public > GET /api/items/:itemId/resync-status"
+      ],
+      "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
+      "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
+      "head": [
+        {
+          "test": "apps/server/src/boundary/private-api.test.ts",
+          "fixed": [
+            "every route outside public-routes.ts needs a session > a privateApi handler that never reads the user still needs a session"
+          ],
+          "reason": "The route is gone, so the case for any handler that forgets its session check stands in for it."
+        }
       ]
     },
     {

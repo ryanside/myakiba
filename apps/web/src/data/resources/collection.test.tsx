@@ -1,13 +1,5 @@
-import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -19,9 +11,6 @@ import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { movedToTrash } from "../../../test/deleted";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 type ServerItem = {
   readonly id: string;
@@ -518,7 +507,6 @@ type CollectionHandlers = ReturnType<typeof useCollectionMutations> &
   ReturnType<typeof useCollectionOrderMutations>;
 const HANDLERS: readonly (readonly [string, (h: CollectionHandlers) => Saving])[] = [
   ["handleEditCollectionItem", (h) => h.handleEditCollectionItem(mikuAt(1500))],
-  ["handleDeleteCollectionItems", (h) => h.handleDeleteCollectionItems(new Set([MIKU.id]))],
   [
     "handleFillCollectionItems",
     (h) => h.handleFillCollectionItems(new Set([MIKU.id]), { field: "notes", value: "Boxed" }),

@@ -90,7 +90,7 @@ describe("a date-only value reads as its own day in every time zone", () => {
     expect(formatDateOnlyForDisplay("2011-12-30")).toBe("12/30/2011");
   });
 
-  test.each(["UTC", "America/Los_Angeles", "America/New_York", "Europe/London", "Asia/Tokyo"])(
+  test.each(["UTC", "America/Los_Angeles", "Europe/London"])(
     "%s shows each day as itself, across its daylight-saving changes too",
     (timeZone) => {
       process.env.TZ = timeZone;

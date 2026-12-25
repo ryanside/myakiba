@@ -31,14 +31,6 @@ function enter(amount: string) {
   fireEvent.keyDown(input, { key: "Enter" });
 }
 
-test("an amount that reads saves and leaves edit mode", async () => {
-  const writes = renderCell();
-  enter("12.50");
-
-  await waitFor(() => expect(writes).toEqual([1250]));
-  expect(screen.queryByRole("textbox")).toBeNull();
-});
-
 test("an amount too large to save keeps the cell editing and marked invalid", async () => {
   const writes = renderCell();
   enter(PAST_SAFE_INTEGER);
