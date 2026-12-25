@@ -2,6 +2,7 @@ import * as z from "zod";
 import { releaseDateSchema } from "../shared/release-date";
 import { CATEGORIES, SHIPPING_METHODS } from "../shared/constants";
 import { paginationLimitSchema, paginationOffsetSchema } from "../shared/pagination";
+import { stringArraySchema } from "../search/query-params";
 
 export const EXPENSE_SCOPES = ["collection", "orders", "shipping"] as const;
 const EXPENSE_BREAKDOWN_KEYS = [
@@ -12,10 +13,6 @@ const EXPENSE_BREAKDOWN_KEYS = [
   "tariffs",
   "misc",
 ] as const;
-
-const stringArraySchema = z
-  .union([z.array(z.string()), z.string()])
-  .transform((value) => (Array.isArray(value) ? value : [value]));
 
 export const expenseFiltersSchema = z.object({
   dateStart: z.iso.date().optional(),

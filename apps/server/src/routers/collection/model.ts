@@ -9,6 +9,7 @@ import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limi
 import {
   commaSeparatedStringArraySchema,
   createCommaSeparatedEnumArraySchema,
+  stringArraySchema,
 } from "@myakiba/contracts/search/query-params";
 
 const commaSeparatedShipMethodArray = createCommaSeparatedEnumArraySchema(SHIPPING_METHODS);
@@ -18,13 +19,13 @@ const commaSeparatedCategoryArray = createCommaSeparatedEnumArraySchema(CATEGORI
 export const collectionQuerySchema = collectionSearchSchema.extend({
   sort: collectionSearchSortSchema.default("manual"),
   order: sortDirectionSchema.default("desc"),
-  shop: commaSeparatedStringArraySchema,
+  shop: stringArraySchema.optional(),
   shipMethod: commaSeparatedShipMethodArray,
   relCurrency: commaSeparatedStringArraySchema,
   category: commaSeparatedCategoryArray,
   entries: commaSeparatedStringArraySchema,
   scale: commaSeparatedStringArraySchema,
-  tags: commaSeparatedStringArraySchema,
+  tags: stringArraySchema.optional(),
   condition: commaSeparatedConditionArray,
   undated: z.stringbool().optional(),
   ids: commaSeparatedStringArraySchema.pipe(z.array(itemIdField).max(MAX_ADD_ROWS).optional()),
