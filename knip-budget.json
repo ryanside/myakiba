@@ -43,8 +43,7 @@
     "packages/contracts/src/search/schema.ts itemDatabaseItemSchema",
     "packages/contracts/src/search/schema.ts searchEntryResultSchema",
     "packages/contracts/src/search/schema.ts searchOrderIdAndTitleSchema",
-    "packages/contracts/src/search/schema.ts searchOrdersResponseSchema",
-    "packages/contracts/src/shared/constants.ts DEFAULT_PAGE_INDEX"
+    "packages/contracts/src/search/schema.ts searchOrdersResponseSchema"
   ],
   "files": [],
   "types": [
@@ -76,9 +75,6 @@
     "apps/web/src/lib/changelog-content.ts ChangelogFrontmatter",
     "apps/web/src/lib/utils.ts ClassValue",
     "apps/web/src/queries/calendar.ts CalendarItemsResponse",
-    "apps/web/src/queries/calendar.ts CalendarOrdersResponse",
-    "packages/contracts/src/collection/types.ts CollectionStats",
-    "packages/contracts/src/search/schema.ts CollectionSearchSort",
-    "packages/contracts/src/search/schema.ts OrderSearchSort"
+    "apps/web/src/queries/calendar.ts CalendarOrdersResponse"
   ]
 }

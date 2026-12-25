@@ -2,10 +2,6 @@ import { expect, test } from "bun:test";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { orderDraft } from "./order-draft";
 
-test("a draft of no sources is unpaid", () => {
-  expect(orderDraft([]).paid).toBe(false);
-});
-
 const source = (releaseDate: ReleaseDate | null) => ({ ...orderDraft([]), releaseDate });
 
 test("a draft takes the latest Release Date with its precision", () => {

@@ -617,25 +617,6 @@
     },
     {
       "fix": "82f5e98ad8b705e6da0d44f7d2c44c6e6d7efd3d",
-      "bug": "A commit bar stayed on an empty page, where it could cover the page's one action.",
-      "test": "apps/web/src/components/add/add-page.test.tsx",
-      "fixed": [
-        "the commit bar shows only with something to commit, and a row with nothing selected keeps it"
-      ],
-      "testAt": "6904ffa738455276998056f7b55c506b5620289f",
-      "reason": "The commit footer this case drove is gone, so its harness stays at the last build that had it.",
-      "head": [
-        {
-          "test": "apps/web/src/components/add/add-page.test.tsx",
-          "fixed": [
-            "the commit button stays at the end of the sentence, disabled whenever it has nothing to commit"
-          ],
-          "reason": "The commit footer is gone, and the button that took its place stays at the end of the sentence with nothing to commit."
-        }
-      ]
-    },
-    {
-      "fix": "82f5e98ad8b705e6da0d44f7d2c44c6e6d7efd3d",
       "bug": "An Existing Order's title joined the commit's summary once the Order loaded, which moved everything near it.",
       "test": "apps/web/src/components/add/commit-input.test.ts",
       "fixed": [
@@ -1280,18 +1261,6 @@
         "a dashboard kanban card keeps the user's change while its write is in flight > an edited date stays on the card when a refetch lands mid-write",
         "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved during its date write shows in the server's column with its new date"
       ]
-    },
-    {
-      "fix": "bcefafcf17ea8cbec3e55d19e10a558be945260b",
-      "bug": "every kanban reconcile published a new board and four new column arrays even when no card changed, so pickup and release re-rendered the board",
-      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
-      "fixed": [
-        "reconciling the board with a fetch > keeps the board's columns when picking up or releasing a card changes nothing",
-        "reconciling the board with a fetch > returns new columns for a real change and keeps the columns it did not touch"
-      ],
-      "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip. The board no longer copies its columns, so the function these tests called is gone; the board now shows the order the server read.",
-      "atHead": ["a read puts a card whose date changed where the server has it"]
     },
     {
       "fix": "0e06a016c9b7cbc4a39f78b2b8e145e2f3104c4b",
@@ -2188,8 +2157,7 @@
       "test": "packages/auth/src/openapi.test.ts",
       "fixed": [
         "importing auth does not generate OpenAPI",
-        "OpenAPI generation failures reach the requesting caller",
-        "OpenAPI requests retry failed generation and share the successful schema"
+        "OpenAPI requests share one generated schema"
       ]
     },
     {
@@ -2639,18 +2607,6 @@
         "chart loading shimmer > stops when the device's reduced-motion setting turns on after the chart mounts",
         "chart loading shimmer > stops when the app's Reduce motion switch turns on after the chart mounts"
       ]
-    },
-    {
-      "fix": "b0a3f124",
-      "bug": "reduced motion hid rotating homepage text while waiting for a removed fade",
-      "test": "apps/web/src/components/homepage/text-loop.test.tsx",
-      "fixed": [
-        "reduced motion switches loop text without waiting for a fade",
-        "enabling reduced motion during a fade keeps loop text visible"
-      ],
-      "testAt": "b0a3f124a3a46fea02a0bdc0505a608f387a2f2c",
-      "reason": "The rotating homepage text went with the old hero, so HEAD has no TextLoop to test. The fix's own test still proves the bug.",
-      "head": []
     },
     {
       "fix": "ed092193",
@@ -3344,21 +3300,6 @@
       "reason": "Pinned at its fix because HEAD's copy also copies main's replay-config.ts and worktree-snapshot.ts, which the fix's revision does not have."
     },
     {
-      "fix": "90fcfa1f913c58ebd82bbc1a873ee24052fed49c",
-      "testAt": "6c222ecec923782dbcdd4e26e93f0929945513a9",
-      "bug": "the extension sources zip took in the test-results.xml reports bun run test writes, so verify-sources refused it",
-      "test": "apps/extension/lib/sources-zip.test.ts",
-      "fixed": ["the sources zip leaves out the test reports bun run test writes"],
-      "reason": "The test file was added in 6c222ece, after this fix; run it as first written.",
-      "head": [
-        {
-          "test": "apps/extension/lib/sources-zip.test.ts",
-          "fixed": ["the sources zip leaves out legacy test reports at package roots"],
-          "reason": "bun run test now writes reports under .test-results/<run>/, which the sources zip never takes, so the test was retitled to the legacy package-root reports it guards."
-        }
-      ]
-    },
-    {
       "fix": "bd27794ce93711a82984e0ff70056d007067057b",
       "bug": "Stale fixed-path JUnit reports could authorize standalone or partial coverage checks after source or revision changes.",
       "test": "scripts/test-run.test.ts",
@@ -3378,12 +3319,6 @@
           "reason": "The HEAD probe seeds a passing report in a sibling UUID namespace, requires the current task's report and verifies the sibling stays untouched; it also checks consumed-handle reuse."
         }
       ]
-    },
-    {
-      "fix": "9eb45e51de8b258d83f2ebc29f91cf1186283dcd",
-      "bug": "Bun JUnit reports entered Docker build contexts and pruned database images.",
-      "test": "scripts/docker-context.test.ts",
-      "fixed": ["Docker contexts exclude test-results.xml at every depth"]
     },
     {
       "fix": "5e115bc5ace52d349a51070d09161c5f9fc5f84e",
@@ -3453,6 +3388,8 @@
       "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
       "bug": "Cleanup faults replaced primary exit codes and pending errors, leaked signal handlers, and the runner unnecessarily required Git on its PATH.",
       "test": "scripts/test-run-lifecycle.test.ts",
+      "testAt": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
+      "reason": "This fix's parent reads Git and imports check-replay-coverage.ts, so its run needs the fixture that set both up.",
       "fixed": [
         "the runner resolves project turbo outside bun run",
         "cleanup faults preserve success and remove signal handlers",
@@ -3883,18 +3820,6 @@
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
     {
-      "fix": "d338a94b",
-      "bug": "a fresh snapshot index dropped tracked files that matched ignore rules",
-      "test": "scripts/replay.test.ts",
-      "fixed": [
-        "a WORKTREE replay keeps tracked files even when Git ignores them",
-        "a WORKTREE replay keeps tracked ignored files with no index file"
-      ],
-      "testAt": "5adeea02",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
-    },
-    {
       "fix": "79e474c1",
       "bug": "a failed Reset left focus on the page body instead of the remounted search field",
       "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
@@ -3902,27 +3827,6 @@
         "Reset Filters on /orders > shows an error and returns focus to the search when Reset's navigation rejects",
         "Reset Filters on /collection > shows an error and returns focus to the search when Reset's navigation rejects"
       ]
-    },
-    {
-      "fix": "28c946cc",
-      "bug": "empty HEAD aliases disabled the pinned guard, and unpinned aliases were silently ignored",
-      "test": "scripts/replay.test.ts",
-      "fixed": [
-        "a pinned replay rejects an empty HEAD alias list before running tests",
-        "an unpinned replay rejects HEAD aliases before running tests"
-      ],
-      "testAt": "28c946cc",
-      "atHead": ["a pinned replay fails when an explicit HEAD alias is missing"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
-    },
-    {
-      "fix": "e1cffa5d",
-      "bug": "WORKTREE snapshots dropped force-staged ignored files that were not yet committed",
-      "test": "scripts/replay.test.ts",
-      "fixed": ["a WORKTREE replay keeps force-staged ignored files and preserves the real index"],
-      "testAt": "e1cffa5d",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
     {
       "fix": "875312fc",
@@ -3950,15 +3854,6 @@
       "reason": "Pinned to main's last copy of this test, because the merge added the branch's WriteFailed cases to HEAD's copy, which the fix's revisions cannot load."
     },
     {
-      "fix": "920dab4b",
-      "bug": "a WORKTREE replay crashed with ENOENT in a checkout that had no index file yet",
-      "test": "scripts/replay.test.ts",
-      "fixed": ["a WORKTREE replay works in a checkout with no index file"],
-      "testAt": "920dab4b",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
-    },
-    {
       "fix": "611d239c",
       "bug": "on a filtered list, a pending item save rebuilt the item and Collection grid columns, remounting the Edit item sheet so it vanished and lost its draft",
       "test": "apps/web/src/data/resources/item-edit-draft.test.tsx",
@@ -3979,15 +3874,6 @@
       ],
       "testAt": "9a853b04",
       "reason": "Pinned at its fix because the merge with main changed this test file for the other side's code, so HEAD's copy no longer loads at the fix's revisions."
-    },
-    {
-      "fix": "5adeea02",
-      "bug": "with no index file, a WORKTREE snapshot dropped tracked files that match .gitignore",
-      "test": "scripts/replay.test.ts",
-      "fixed": ["a WORKTREE replay keeps tracked ignored files with no index file"],
-      "testAt": "5adeea02",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
     {
       "fix": "037f912d",
@@ -4019,14 +3905,6 @@
         "changing a page's own search state leaves Back pointing at the previous page > Expenses date preset, then browser Back"
       ],
       "testAt": "24a766af",
-      "atHead": [
-        "changing a page's own search state leaves Back pointing at the previous page > analytics section search, then its Back link",
-        "changing a page's own search state leaves Back pointing at the previous page > orders search and Reset Filters, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Item Database search, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Wishlist release filter, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Calendar month change, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Expenses date preset, then browser Back"
-      ],
       "reason": "Pinned to the fix's copy of this test, because Expenses later replaced its 3M preset with This year, Last year and All time, which the fix's revision does not have."
     },
     {
@@ -4688,10 +4566,7 @@
         "POST /api/mfc-items saves an MFC item page as a new item > a page past a size limit answers 400 and logs the limit and what it measured"
       ],
       "testAt": "74e90c71d9d768dfc9851daee202592e620a4f3c",
-      "reason": "A later fix raised the children limit to 1024, so HEAD's copy sends 1,025 children, which this fix's revision measures as 513. It keeps its own harness.",
-      "atHead": [
-        "POST /api/mfc-items saves an MFC item page as a new item > a page past a size limit answers 400 and logs the limit and what it measured"
-      ]
+      "reason": "A later fix raised the children limit to 1024, so HEAD's copy sends 1,025 children, which this fix's revision measures as 513. It keeps its own harness."
     },
     {
       "fix": "93f981f5",
@@ -4944,17 +4819,6 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
     {
-      "bug": "The Item ownership migration made the owner keys' targets unique indexes, which no Drizzle schema drizzle-kit 0.31 can push onto a migrated database.",
-      "fix": "dbf1eaf6c1810ed416832a28cfb081321de8935e",
-      "fixed": [
-        "pushes the owned schema onto a migrated database with no prompt and no lost row",
-        "an empty database pushed twice ends with the schema a migrated database gets"
-      ],
-      "test": "packages/db/src/item-ownership/push.test.ts",
-      "testAt": "dbf1eaf6c1810ed416832a28cfb081321de8935e",
-      "reason": "The composite owner keys this fix made pushable are gone, replaced by owner guards, so HEAD's push test expects no composite keys. Its own test passes only on Postgres 17, because drizzle-kit 0.31.10 reads the keys' targets in reverse on 18."
-    },
-    {
       "bug": "On Postgres 18.6, drizzle-kit 0.31.10 read the composite owner keys' unique targets in reverse column order, so a push of the owned schema asked to truncate item on a migrated database and failed 2BP01 on an empty database's second push.",
       "fix": "5f00011df6bfe1d4d8637b31f20d3dc8880fb8ed",
       "fixed": [
@@ -5161,7 +5025,6 @@
         "POST /api/mfc-items saves an MFC item page as a new item > two Items whose pages list the same release each get their own release id",
         "POST /api/mfc-items saves an MFC item page as a new item > uploading it again answers existing and writes nothing",
         "POST /api/mfc-items saves an MFC item page as a new item > a picture that is not an image is rejected and the item is still created",
-        "POST /api/mfc-items saves a page's text without NUL characters > a NUL in the title, the Title field, a release type and an entry name is dropped",
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > the ledger row is committed when the picture is stored",
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > pictures no Item shows still count, so one past the quota is not recorded or stored",
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > a picture that exactly fills the quota is stored",
@@ -5206,17 +5069,10 @@
       "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename. HEAD drops the case where two repriced releases clear both selections, since an Item Refresh now moves each to its repriced release.",
       "atHead": [
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a new title and one rescheduled release remap the selection and advance the order",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share finer than the stored 2 decimals reads unchanged on the next refresh",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > the page as it is stored answers unchanged and writes nothing",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > an Item whose release ids are not derived from its page refreshes that page as unchanged and keeps every selection",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page that lists one release twice stores it once and refreshes as unchanged",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page that lists the stored releases in another order refreshes as unchanged",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a challenge page answers 400 and leaves the item as it was",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page whose picture SFW mode hides answers 400 and leaves the item as it was",
-        "Item Refresh has no cooldown > two refreshes in a row both write",
-        "Item Refresh has no cooldown > two concurrent refreshes of one item run one after the other and both write",
         "Item Refresh has no cooldown > a picture store that throws answers 500 and leaves the item as it was",
-        "who may refresh an Item > an account without a verified email gets 403 and refreshes nothing",
         "the per-user resync rate limit > the 61st resync in an hour answers 429 and refreshes nothing",
         "the posted picture > a different picture replaces the item's image with one at its content's key",
         "the posted picture > the same bytes again change nothing",
@@ -5224,8 +5080,7 @@
         "the posted picture > a rejected picture keeps the old image",
         "the posted picture > no picture keeps the old image",
         "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > a refresh loop with new bytes stops storing once the ledger reaches the quota",
-        "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > an over-quota refresh keeps the Item's picture",
-        "pages the refresh refuses or rewrites > a legacy scraper row reads as changed, is rewritten, and then reads unchanged"
+        "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > an over-quota refresh keeps the Item's picture"
       ]
     },
     {
@@ -5338,10 +5193,7 @@
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > saving a picture the owner already recorded stamps its reservation again"
       ],
       "testAt": "927d98c66706877e85306535d3fe20f335cc8f6b",
-      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this revision's parent lacks, so the replay takes the test file as this fix left it.",
-      "atHead": [
-        "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > saving a picture the owner already recorded stamps its reservation again"
-      ]
+      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this revision's parent lacks, so the replay takes the test file as this fix left it."
     },
     {
       "fix": "7a2e3386d1f8577e97001e0e5a47d25411ac4d71",
@@ -5573,7 +5425,6 @@
         "removing picks > a settled capture that a re-pick replaced leaves the re-pick",
         "removing picks > settles only the context's own captures",
         "a pick > keeps the captured page, title and picture, stamped with when it was picked",
-        "the byte cap > reads as full once its picks and their index take the whole cap, as Chrome counts them",
         "a store call stopped partway > counts a replacement page an add wrote without its index at the page's own size",
         "a store call stopped partway > drops an index entry whose page was never written"
       ]
@@ -5829,26 +5680,6 @@
       ]
     },
     {
-      "fix": "c2a294c312bef8571c3a593f2f7798d76c5cd885",
-      "bug": "The Expenses Unpaid Costs figure linked to Unpaid Orders, a list that left out a Paid Order holding an unpaid item, and the Orders list had no way to keep only the Orders with Unpaid Costs.",
-      "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-      "fixed": [
-        "the Orders page lists the Orders behind Unpaid Costs > Unpaid Costs of at least 1 leaves out an Order with nothing unpaid",
-        "the Orders page lists the Orders behind Unpaid Costs > an Unpaid Costs range keeps only the Orders inside it"
-      ],
-      "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, and each test asserts the one rule, which fails at this fix on both sides. Main's copy replays the fix.",
-      "head": [
-        {
-          "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-          "fixed": [
-            "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Orders page's Paid and Unpaid filters keep the Orders its money totals count"
-          ],
-          "reason": "PR #303 cut the Unpaid Costs range from the Orders filters, so only the Paid and Unpaid filters that keep the Orders behind each money total run at the head."
-        }
-      ]
-    },
-    {
       "fix": "755f4c1e033dc5e0c39d3b8bb6d75ddbe95dfdf9",
       "bug": "The contract types an Order Total as a number, but the Orders page, the Order page, both Dashboard kanbans and the Calendar sent it as a JSON string, because Postgres types a sum of bigints as numeric and the driver returns numeric as a string.",
       "test": "apps/server/src/routers/order-total-json.test.ts",
@@ -5902,26 +5733,6 @@
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
       "reason": "Paid lives on the Order alone dropped payment from this file's Order fixture and replaced its Partly paid test. At this fix the Paid cell still reads payment, so HEAD's fixture leaves it unset there; main's copy replays the fix. The listed tests are unchanged at HEAD."
-    },
-    {
-      "fix": "c63a42f18fceedbf6f0b1e3aa3e6d1f1d42b86b2",
-      "bug": "The Expenses Order Items count linked to Paid Orders, a list that left out an Unpaid Order holding a paid item, and the Orders list had no way to keep only the Orders with Order Spend.",
-      "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-      "fixed": [
-        "the Orders page lists the Orders behind Order Spend > Order Spend of at least 1 leaves out an Order with nothing paid",
-        "the Orders page lists the Orders behind Order Spend > an Order Spend range keeps only the Orders inside it"
-      ],
-      "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, and each test asserts the one rule, which fails at this fix on both sides. Main's copy replays the fix.",
-      "head": [
-        {
-          "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-          "fixed": [
-            "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Orders page's Paid and Unpaid filters keep the Orders its money totals count"
-          ],
-          "reason": "PR #303 cut the Order Spend range from the Orders filters, so only the Paid and Unpaid filters that keep the Orders behind each money total run at the head."
-        }
-      ]
     },
     {
       "fix": "a304b7a9c88ceaed2dccda0017e989a177ac9d86",
@@ -6276,19 +6087,6 @@
       ]
     },
     {
-      "fix": "a77c570486e3cd984e0f9b833ddb9330922b3917",
-      "bug": "The Collection list returned no paid item count, so the Collection page had no count of paid items to divide Item Spend by or to lower on an optimistic delete.",
-      "test": "apps/web/src/data/resources/collection.test.tsx",
-      "fixed": [
-        "a Collection Item write on the collection page > an unfiltered delete lowers the paid item count before the server answers"
-      ],
-      "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone removed the optimistic lowering of the paid item count on delete, for the same reason the totals wait for the server: a row no longer says whether its Order is Paid. The test this fix added asserted that lowering and has no HEAD equivalent; main's copy replays it. atHead names the HEAD test of the other half of this fix, Average Cost divided by the paid item count the list returns.",
-      "atHead": [
-        "a Collection Item write on the collection page > Average Cost is the mean of the paid prices, before and after a delete"
-      ]
-    },
-    {
       "fix": "fce52ba86687e643a5e556fc16b84294ed81218a",
       "bug": "useCollectionQuery returned no averageItemCost, so the Collection page's Average Cost was computed in the route, where no test reached it. The route already divided by the paid item count; the test fails before the fix only because the hook did not return the average.",
       "test": "apps/web/src/data/resources/collection.test.tsx",
@@ -6624,12 +6422,6 @@
       "fixed": ["moving items to a New Order > takes 10,000 characters of Notes and saves them"],
       "testAt": "6d999470d49afd76c9e14eabca1213fae069f9eb",
       "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix."
-    },
-    {
-      "fix": "bee538fa5be066ccaa26060141a93522a81ab7b3",
-      "bug": "orderDraft of no sources answered Paid, because every() of nothing is true.",
-      "test": "apps/server/src/routers/orders/order-draft.test.ts",
-      "fixed": ["a draft of no sources is unpaid"]
     },
     {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",

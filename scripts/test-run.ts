@@ -84,7 +84,6 @@ export async function beginTestRun(
   try {
     for (const directory of directories) {
       if (!selected.includes(await suiteOf(root, directory))) continue;
-      await rm(path.join(directory, "test-results.xml"), { force: true });
       const parent = path.join(directory, ".test-results");
       try {
         await mkdir(parent);

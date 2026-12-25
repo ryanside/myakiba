@@ -14,10 +14,6 @@
       "cache": false,
       "passThroughEnv": ["TEST_DATABASE_URL", "TEST_REDIS_URL", "TEST_S3_URL", "CI"]
     },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
     "web#dev": {
       "dependsOn": ["@myakiba/db#db:start", "@myakiba/redis#redis:start"],
       "with": ["@myakiba/db#db:studio"],
@@ -30,9 +26,6 @@
       "cache": false,
       "persistent": true
     },
-    "stop": {
-      "cache": false
-    },
     "db:push": {
       "cache": false,
       "env": ["DATABASE_URL"]
@@ -42,21 +35,10 @@
       "env": ["DATABASE_URL"],
       "persistent": true
     },
-    "db:studio": {
-      "cache": false,
-      "persistent": true
-    },
     "@myakiba/db#db:studio": {
       "dependsOn": ["@myakiba/db#db:start"],
       "cache": false,
       "persistent": true
-    },
-    "db:generate": {
-      "cache": false
-    },
-    "db:migrate": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
     },
     "db:start": {
       "cache": false,

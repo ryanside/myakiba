@@ -56,12 +56,7 @@ export function remembered<T>(value: SessionValue<T>, fallback: T): Remembered<T
   let loading: Promise<void> | null = null;
 
   async function load(): Promise<void> {
-    let read: Result<T | undefined, SessionStorageUnavailable>;
-    try {
-      read = await value.load();
-    } catch (error) {
-      panic("A session value threw while it read storage, instead of answering a Result.", error);
-    }
+    const read = await value.load();
     current ??= {
       value: read.match({
         ok: (stored) => stored ?? fallback,
@@ -74,33 +69,16 @@ export function remembered<T>(value: SessionValue<T>, fallback: T): Remembered<T
   }
 
   return {
-    /** A read that throws is a defect, and the next call reads again. */
-    async ready() {
-      loading ??= load();
-      const reading = loading;
-      try {
-        await reading;
-      } catch (error) {
-        if (loading === reading) loading = null;
-        throw error;
-      }
-    },
+    ready: () => (loading ??= load()),
     get() {
       return (
         current ??
         panic("A session value was read before it was ready, so its stored value is unknown.")
       ).value;
     },
-    async set(next) {
+    set(next) {
       current = { value: next };
-      try {
-        return await value.save(next);
-      } catch (error) {
-        panic(
-          "A session value threw while it wrote storage, instead of answering a Result.",
-          error,
-        );
-      }
+      return value.save(next);
     },
   };
 }

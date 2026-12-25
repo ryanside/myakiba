@@ -19,55 +19,17 @@ const YEAR_ONLY_PATTERN = /^\d{4}$/;
 const MONTH_YEAR_PATTERN = /^(\d{1,2})\/(\d{4})$/;
 const MONTH_DAY_YEAR_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 
-function extractDateOnlyParts(value: string | Date): DateOnlyParts | null {
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) return null;
-
-    return {
-      year: value.getUTCFullYear(),
-      month: value.getUTCMonth() + 1,
-      day: value.getUTCDate(),
-    };
-  }
-
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  const datePart = trimmed.split("T")[0] ?? "";
-  const result = DATE_ONLY_SCHEMA.safeParse(datePart);
-  return result.success ? result.data : null;
+/** Reads a YYYY-MM-DD value, or the date part of an ISO time. */
+export function getValidDateOnlyParts(value: string): DateOnlyParts | null {
+  return DATE_ONLY_SCHEMA.safeParse(value.trim().split("T")[0]).data ?? null;
 }
 
-export function getValidDateOnlyParts(value: string | Date): DateOnlyParts | null {
-  const parts = extractDateOnlyParts(value);
-  if (!parts) return null;
-  const isoDate = `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
-  return DATE_ONLY_SCHEMA.safeParse(isoDate).success ? parts : null;
-}
-
-/**
- * Converts a Date object (from Eden's auto-parsing) back to YYYY-MM-DD string.
- * Eden Treaty automatically converts ISO-compatible strings to Date objects,
- * so we normalize them back to a date-only string before storing or validating.
- */
-export function toDateOnlyString(value: Date | string | null | undefined): string | null {
-  if (!value) return null;
-
-  if (value instanceof Date) {
-    const parts = extractDateOnlyParts(value);
-    return parts
-      ? `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`
-      : null;
-  }
-
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  const datePart = trimmed.split("T")[0] ?? trimmed;
-  const result = DATE_ONLY_SCHEMA.safeParse(datePart);
-  return result.success
-    ? `${String(result.data.year).padStart(4, "0")}-${String(result.data.month).padStart(2, "0")}-${String(result.data.day).padStart(2, "0")}`
-    : datePart;
+/** Writes the UTC day of a Date as YYYY-MM-DD. */
+export function toDateOnlyString(value: Date): string {
+  const year = String(value.getUTCFullYear()).padStart(4, "0");
+  const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(value.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 /** Returns inclusive YYYY-MM-DD bounds for a calendar month. */
@@ -142,9 +104,7 @@ function mfcDate(
 /**
  * Parses a date-only value into a local-midnight Date for date-picker components.
  */
-export function parseDateOnly(value: string | Date | null | undefined): Date | undefined {
-  if (!value) return undefined;
-
+export function parseDateOnly(value: string): Date | undefined {
   const parts = getValidDateOnlyParts(value);
   if (!parts) return undefined;
 

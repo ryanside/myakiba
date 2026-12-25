@@ -3,7 +3,6 @@ import {
   MAX_ADD_ROWS,
   MAX_COMMIT_LISTS,
   MAX_PICK_STORE_BYTES,
-  MFC_SIGN_IN_URL,
   PICK_TTL_MS,
   mfcItemUrl,
   mfcPictureUrl,
@@ -341,7 +340,6 @@ describe("MyFigureCollection links", () => {
     expect(mfcPictureUrl(98_777)).toBe(
       "https://myfigurecollection.net/?_tb=commit&commit=nsp&objectType=item&objectId=98777&size=1",
     );
-    expect(MFC_SIGN_IN_URL).toBe("https://myfigurecollection.net/session/signin/");
   });
 });
 

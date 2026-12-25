@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { snapshot, testDatabases } from "../../test/database";
 import {
   COLLECTION_KEY_INDEXES,
+  COVERED_LINK_INDEX,
   MANUAL_ORDER,
   PICTURE_LEDGER,
   PUSH_TIMEOUT,
@@ -56,6 +57,7 @@ test(
         ...TRASH,
         ...MANUAL_ORDER,
         ...COLLECTION_KEY_INDEXES,
+        ...COVERED_LINK_INDEX,
       ].toSorted(),
     });
     const after = await snapshot(sql);
