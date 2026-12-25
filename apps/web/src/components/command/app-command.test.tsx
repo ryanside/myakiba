@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import {
 import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import * as z from "zod";
+import { stopFakeTime } from "../../../test/fake-time";
 
 const LISTS = [
   { listId: "list-themed", listTitle: "Themed displays" },
@@ -73,6 +74,7 @@ type Answer =
 let answerSearch: (search: string) => Promise<Answer>;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   answerSearch = async (search) => ({
     data: {
       searchData: {
@@ -106,6 +108,7 @@ const { AppCommand } = await import("./app-command");
 
 afterEach(() => {
   cleanup();
+  stopFakeTime();
   onlineManager.setOnline(true);
 });
 
@@ -144,7 +147,7 @@ function renderPalette() {
 }
 
 async function searchFor(text: string) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = renderPalette();
   await user.click(await screen.findByRole("button", { name: "Search" }));
   await user.type(await screen.findByRole("combobox"), text);

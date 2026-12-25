@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -12,6 +12,7 @@ import {
 import { addDays, format } from "date-fns";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { User } from "@/lib/auth-client";
+import { stopFakeTime } from "../../../test/fake-time";
 import { signedInSession } from "../../../test/session";
 import { DEFAULT_SUCCESS_DURATION } from "@/components/ui/status-button";
 
@@ -61,8 +62,12 @@ function sessionCatchesUp() {
 
 const { Preferences } = await import("./preferences");
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  stopFakeTime();
   server = { ...SAVED };
   savedChanges.length = 0;
   holdNextSave = false;
@@ -219,6 +224,7 @@ test("the formats refuse edits while a save is in flight", async () => {
   expect(pressed("DD/MM/YYYY")).toBeTrue();
   expect(screen.getByRole("button", { name: "Currency" }).hasAttribute("disabled")).toBeTrue();
 
+  await waitFor(() => expect(savedChanges).toHaveLength(1));
   act(() => releaseHeldSave());
   await saveSettles();
   sessionCatchesUp();
@@ -245,6 +251,7 @@ test("a save still in flight after leaving Settings and coming back blocks a sec
   fireEvent.click(screen.getByRole("button", { name: "YYYY/MM/DD" }));
   fireEvent.click(screen.getByRole("button", { busy: true }));
 
+  await waitFor(() => expect(savedChanges).toHaveLength(1));
   act(() => releaseHeldSave());
   await saveSettles();
   sessionCatchesUp();

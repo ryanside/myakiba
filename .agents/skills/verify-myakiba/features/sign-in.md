@@ -43,5 +43,5 @@ Preconditions:
 - The Preferences step's `Continue` saves the username, currency and date format that differ from the account's.
 - The account menu also holds `Settings`.
 - The default preview profile keeps the session cookie for this run's origin across tabs. Open an `incognito` profile tab for a clean signed-out start.
-- Cookies ignore the port, and every run uses the same cookie names. A sign-in on another run in the same profile replaces this run's cookie, so this run's tab is signed out and `/api/auth/get-session` answers `null`. Drive one signed-in run at a time in a profile, and sign in again when that happens.
+- Every run has its own host, so a sign-in on one run leaves the others signed in, in the same profile. Cookies ignore the port, so a page opened on `localhost:<port>` instead of the run's `url` shares its cookies with every other `localhost` page.
 - Sign-in calls Cloudflare Turnstile. Without internet access, sign-in and `seed-user` fail on the captcha.

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, setDefaultTimeout, test } from "bun:test";
 import {
   act,
   cleanup,
@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeExtension } from "../../../test/fake-extension";
+import { elapse, elapseDuring, stopFakeTime } from "../../../test/fake-time";
 import {
   LISTING_URLS,
   SAFARI,
@@ -32,10 +33,14 @@ const { ItemRefreshButton } = await import("@/components/item/item-refresh-butto
 const [CHROME] = SUPPORTED_BROWSERS;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   browseWith(CHROME.userAgent);
   listIn(CHROME.store);
 });
-afterEach(resetEntryPoints);
+afterEach(() => {
+  resetEntryPoints();
+  stopFakeTime();
+});
 
 function renderRefreshButton() {
   let calls = 0;
@@ -57,7 +62,7 @@ describe("the item page's resync button", () => {
   test("goes ahead when the extension is ready, even while no store lists it", async () => {
     listIn();
     loadExtension({ installed: true });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { calls } = renderRefreshButton();
 
     await click("Refresh item details")(user);
@@ -68,7 +73,7 @@ describe("the item page's resync button", () => {
 
   test("links to the store listing instead when the extension is not installed", async () => {
     loadExtension({ installed: false });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { calls } = renderRefreshButton();
 
     await click("Refresh item details")(user);
@@ -84,7 +89,7 @@ describe("the item page's resync button", () => {
 
   test("asks for an update when the extension is too old", async () => {
     loadExtension({ protocols: { min: 0, max: 0 } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { calls } = renderRefreshButton();
 
     await click("Refresh item details")(user);
@@ -108,7 +113,7 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
       for (const stores of [[], [browser.store]] as const) {
         listIn(...stores);
         loadExtension({ installed: true });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
         const { calls } = renderRefreshButton();
 
         await click("Refresh item details")(user);
@@ -122,7 +127,7 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
     test("a missing extension links to this browser's store listing", async () => {
       listIn(browser.store);
       loadExtension({ installed: false });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { calls } = renderRefreshButton();
 
       await click("Refresh item details")(user);
@@ -142,7 +147,7 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
     test("a missing extension is under review while no store lists it", async () => {
       listIn();
       loadExtension({ installed: false });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { calls } = renderRefreshButton();
 
       await click("Refresh item details")(user);
@@ -160,7 +165,7 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
       if (other === undefined) throw new Error("two supported browsers");
       listIn(other.store);
       loadExtension({ installed: false });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { calls } = renderRefreshButton();
 
       await click("Refresh item details")(user);
@@ -180,7 +185,7 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
     test("an outdated extension asks for an update", async () => {
       listIn();
       loadExtension({ protocols: { min: 0, max: 0 } });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { calls } = renderRefreshButton();
 
       await click("Refresh item details")(user);
@@ -195,7 +200,7 @@ test("another browser is told the extension needs desktop Chrome or Firefox", as
   browseWith(SAFARI);
   listIn(...SUPPORTED_BROWSERS.map(({ store }) => store));
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const { calls } = renderRefreshButton();
 
   await click("Refresh item details")(user);
@@ -214,7 +219,7 @@ test("an extension that answers ready in another browser still starts the refres
   browseWith(SAFARI);
   listIn();
   loadExtension({ installed: true });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const { calls } = renderRefreshButton();
 
   await click("Refresh item details")(user);
@@ -224,7 +229,7 @@ test("an extension that answers ready in another browser still starts the refres
 
 test("the dialog closes, and the next try probes again", async () => {
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   let calls = 0;
   render(
     <>
@@ -251,7 +256,7 @@ test("the dialog closes, and the next try probes again", async () => {
 
 test("closing the dialog keeps its copy while it closes and returns focus to the button", async () => {
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   render(
     <>
       <ItemRefreshButton isPending={false} onRequest={noop} />
@@ -300,9 +305,7 @@ test("a gated button shows it is checking and ignores a second click until the c
   fireEvent.click(button);
   fireEvent.click(button);
   await waitFor(() => expect(calls).toBe(1));
-  await new Promise((resolve) => {
-    setTimeout(resolve, 50);
-  });
+  await elapse(50);
   expect(calls).toBe(1);
 });
 
@@ -320,9 +323,7 @@ test("a gate whose check throws stops checking and can check again", async () =>
   });
   expect(result.current.checking).toBe(false);
   useBridge(ready);
-  await act(async () => {
-    await result.current.gate(proceed);
-  });
+  await elapseDuring(100, () => result.current.gate(proceed));
 
   expect(proceeded).toBe(1);
 });
