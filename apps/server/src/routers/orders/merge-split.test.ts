@@ -1,13 +1,14 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { SQL } from "bun";
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
-import { eq } from "drizzle-orm";
+import { eq, notInArray } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import * as z from "zod";
 import { newOrderSchema } from "@myakiba/contracts/orders/schema";
+import type { NewOrder } from "@myakiba/contracts/orders/schema";
 
 const { collection, item, item_release, order } = figureSchema;
 
@@ -102,7 +103,7 @@ const rejectedFields = {
   unknownField: "x",
 } as const;
 
-type NewOrderBody = typeof newOrder & Partial<Record<keyof typeof rejectedFields, string>>;
+type NewOrderBody = NewOrder & Partial<Record<keyof typeof rejectedFields, string>>;
 
 const writes = {
   merge: (body: NewOrderBody) => ({
@@ -394,6 +395,38 @@ describe("a merge starts from its source Orders", () => {
       status: 422,
     });
     expect({ orders: await readOrders(), items: await itemsWithoutOrder() }).toEqual(before);
+  });
+
+  test.each([
+    ["two Orders without items", []],
+    ["an Order without items and one with an item", ["collection-2"]],
+  ])("merging %s keeps their fees, notes and items", async (_, kept) => {
+    await db.delete(collection).where(notInArray(collection.id, kept));
+    const { body } = await draftOf(["order-1", "order-2"]);
+    const draft = newOrderSchema.omit({ title: true }).parse(body);
+
+    const response = await post("merge", { ...draft, title: "Combined shipment" });
+
+    expect({ status: response.status, body: await response.text() }).toEqual({
+      status: 200,
+      body: "Orders merged successfully",
+    });
+    const [merged, ...others] = await readOrders();
+    expect(others).toEqual([]);
+    expect(merged).toMatchObject({
+      title: "Combined shipment",
+      shippingFee: 2000,
+      taxes: 300,
+      duties: 30,
+      tariffs: 50,
+      miscFees: 10,
+      notes: "Box 1",
+      releaseDate: "2026-04-01",
+    });
+    const items = await db.select().from(collection);
+    expect(items.map(({ id, orderId }) => ({ id, orderId }))).toEqual(
+      kept.map((id) => ({ id, orderId: merged?.id ?? "" })),
+    );
   });
 
   test("merging with the draft keeps the source fees and every item's own values", async () => {
