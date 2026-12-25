@@ -7992,7 +7992,8 @@
         "Removing from a List > the row is gone and the count is down before the server answers, and one press removes one row",
         "Removing from a List > a failed removal puts its rows back at their places, on each page, before the List is read again",
         "Removing from a List > the last row leaves an empty List at once, and a failure brings it back",
-        "Removing from a List > the only row of the last page leaves at once, and stays gone"
+        "Removing from a List > the only row of the last page leaves at once, and stays gone",
+        "Removing from a List > two removals that both fail, the last one first, put every row back at its place, across a page's edge"
       ]
     },
     {
@@ -8001,6 +8002,16 @@
       "test": "apps/web/src/data/position-order.test.ts",
       "fixed": [
         "position order moves > a move keeps every row on screen after a row was taken off an earlier page"
+      ]
+    },
+    {
+      "fix": "9d49764aca727fcf1b8139eb95af6d335641e812",
+      "bug": "A row whose removal from a List failed came back at its old index, below its neighbour when a later removal had taken out a row above it, and a read during a removal showed the row again.",
+      "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
+      "fixed": [
+        "Removing from a List > a removal that fails while a later one is still out puts its row back between its neighbours",
+        "Removing from a List > two removals that both fail, the first one first, put every row back at its place, across a page's edge",
+        "Removing from a List > a row moved while a removal is out keeps its new place when the removal fails"
       ]
     }
   ],
