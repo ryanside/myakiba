@@ -7,6 +7,9 @@
     "./client": {
       "default": "./src/client.ts"
     },
+    "./create-id": {
+      "default": "./src/create-id.ts"
+    },
     "./owner-guards": {
       "default": "./src/item-ownership/guards.ts"
     },
@@ -37,7 +40,6 @@
   "dependencies": {
     "@myakiba/contracts": "workspace:*",
     "@myakiba/env": "workspace:*",
-    "@paralleldrive/cuid2": "catalog:",
     "dotenv": "catalog:",
     "drizzle-kit": "^0.31.9",
     "drizzle-orm": "catalog:",
