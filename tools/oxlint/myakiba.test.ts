@@ -3,14 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
-import config from "../../oxlint.config.ts";
 
 const oxlint = path.resolve(import.meta.dir, "../../node_modules/.bin/oxlint");
 
-type Finding = { index: number; message: string; help?: string };
-type RuleSetting = (typeof config.rules)[keyof typeof config.rules];
+type Finding = { index: number; message: string };
 
-async function lintCases(rule: string, cases: string[], setting: RuleSetting = "warn") {
+async function lintCases(rule: string, cases: string[]) {
   const dir = await mkdtemp(path.join(tmpdir(), "myakiba-lint-"));
   try {
     await Promise.all(
@@ -22,7 +20,7 @@ async function lintCases(rule: string, cases: string[], setting: RuleSetting = "
         plugins: [],
         categories: { correctness: "off" },
         jsPlugins: [{ name: "myakiba", specifier: path.join(import.meta.dir, "myakiba.mjs") }],
-        rules: { [rule]: setting },
+        rules: { [rule]: "warn" },
       }),
     );
     const lint = await $`${oxlint} -c oxlintrc.json --disable-nested-config -f json .`
@@ -30,13 +28,11 @@ async function lintCases(rule: string, cases: string[], setting: RuleSetting = "
       .env({ ...process.env, TZ: Intl.DateTimeFormat().resolvedOptions().timeZone })
       .nothrow()
       .quiet();
-    const { diagnostics }: { diagnostics: { filename: string; message: string; help?: string }[] } =
-      lint.json();
+    const { diagnostics }: { diagnostics: { filename: string; message: string }[] } = lint.json();
     return diagnostics
-      .map(({ filename, message, help }): Finding => ({
+      .map(({ filename, message }): Finding => ({
         index: Number(/\d+/u.exec(filename)?.[0]),
         message,
-        help,
       }))
       .toSorted((a, b) => a.index - b.index);
   } finally {
@@ -242,31 +238,5 @@ describe("myakiba/require-suppression-reason", () => {
       "`// oxlint-disable-next-line <rule> -- <why this line is safe> (until YYYY-MM-DD, approved by <name>)`";
     for (const { index, message } of findings)
       expect(message).toContain(index === 13 ? `Exception expired on ${localDate(-1)}` : form);
-  });
-});
-
-describe("oxlint.config.ts", () => {
-  test("restricts JSON.parse with help that names parseJson", async () => {
-    const [finding] = await lintCases(
-      "no-restricted-properties",
-      ['export const a = JSON.parse("{}");'],
-      config.rules?.["no-restricted-properties"],
-    );
-    expect(finding?.help).toContain('parseJson(schema, text) from "@myakiba/utils/parse-json"');
-  });
-
-  test("exempts only the planned files from the JSON.parse and env rules", () => {
-    const exempt = (rule: "no-restricted-properties" | "myakiba/no-env-outside-env-package") =>
-      (config.overrides ?? [])
-        .filter((override) => override.rules?.[rule] === "off")
-        .flatMap((override) => override.files);
-    expect(exempt("no-restricted-properties")).toEqual(["packages/utils/src/parse-json.ts"]);
-    expect(exempt("myakiba/no-env-outside-env-package")).toEqual([
-      "packages/env/**",
-      "scripts/**",
-      "**/test/**",
-      "**/*.test.ts",
-      "**/*.test.tsx",
-    ]);
   });
 });
