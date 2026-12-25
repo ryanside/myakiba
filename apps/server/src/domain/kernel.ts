@@ -416,8 +416,8 @@ export async function paginateBy<
   const orderBy = source.orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by));
   const fields = { ...source.select, ...totalFields } satisfies Fields;
   const rows = source.rows(fields as TFields);
-  // Postgres computes windows before DISTINCT, so a distinct source is paged as a CTE of its rows.
-  if (rows["config"].distinct) return paginateDistinct(scope, window, source);
+  // Postgres computes windows before DISTINCT, so the totals would count duplicates.
+  if (rows["config"].distinct) panic("paginateBy cannot page a DISTINCT source; page a subquery");
   const cut = (limit: number, offset: number) =>
     source
       .rows(fields as TFields)
@@ -491,39 +491,6 @@ export async function paginateBy<
     };
     return result as PageOf<TRows, TTotals>;
   }
-}
-
-/**
- * Pages a DISTINCT source through a CTE of its distinct rows, so the window
- * totals count rows after DISTINCT removes duplicates. A total other than the
- * count would read the source's own columns, which the CTE no longer exposes.
- */
-function paginateDistinct<TFields extends Fields, TRows extends PgSelect, TTotals extends Totals>(
-  scope: { readonly tx: ReadTx },
-  window: { readonly limit: number; readonly offset: number },
-  source: PageSource<TFields, TRows, TTotals> & {
-    readonly orderBy: readonly (readonly [SortColumn, Direction])[];
-  },
-): Promise<PageOf<TRows, TTotals>> {
-  if (Object.keys(source.totals ?? {}).length > 0) {
-    panic("paginateBy counts a DISTINCT source but cannot total its columns");
-  }
-  const keys = Object.keys(source.select);
-  const selection: NamedFields = Object.fromEntries([
-    ...Object.entries(source.select).map(([key, field]) => [key, named(field, key)]),
-    ...source.orderBy.map(([by], index) => [`sort_${index}`, named(by, `sort_${index}`)]),
-  ]);
-  const distinctRows = scope.tx
-    .$with("distinct_rows", selection)
-    .as(source.rows(selection as TFields).getSQL());
-  const page: Promise<Page<unknown>> = paginateBy(scope, window, {
-    select: fieldsOf(distinctRows, keys),
-    rows: (fields) => scope.tx.with(distinctRows).select(fields).from(distinctRows).$dynamic(),
-    orderBy: source.orderBy.map(
-      ([, direction], index) => [fieldOf(distinctRows, `sort_${index}`), direction] as const,
-    ),
-  });
-  return page as Promise<PageOf<TRows, TTotals>>;
 }
 
 /**
