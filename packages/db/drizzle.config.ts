@@ -1,12 +1,11 @@
 import { defineConfig } from "drizzle-kit";
-import type { Config } from "drizzle-kit";
 import dotenv from "dotenv";
 
 dotenv.config({
   path: "../../apps/server/.env",
 });
 
-const config = defineConfig({
+export default defineConfig({
   schema: "./src/schema",
   out: "./src/migrations",
   dialect: "postgresql",
@@ -14,6 +13,4 @@ const config = defineConfig({
   dbCredentials: {
     url: process.env.DATABASE_URL || "",
   },
-}) satisfies Config;
-
-export default config;
+});
