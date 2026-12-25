@@ -66,6 +66,24 @@ test("a read whose answer does not start in 10 seconds is asked once more, and t
   expect(requests).toHaveLength(2);
 });
 
+test("a read cancelled after its answer was late takes nothing from the next read of the same data", async () => {
+  await openPage("silent");
+  await seconds(10);
+  await queryClient.cancelQueries();
+  nextRequests("silent", costs(4200));
+  void queryClient.refetchQueries();
+  await seconds(12);
+  expect(shown()).toBe('{"total":4200}');
+});
+
+test("a late read whose second ask gets a proxy's 522 shows its error then, and is not asked again", async () => {
+  const requests = await openPage("silent", new Response(null, { status: 522 }));
+  await seconds(11);
+  expect(shown()).toBe("Failed to get the month's costs");
+  await seconds(60);
+  expect(requests).toHaveLength(2);
+});
+
 test("a read that fails for good shows the same error as before, within 3 seconds and after 2 more asks", async () => {
   const requests = await openPage("lost");
   expect(shown()).toBe("Loading");
@@ -106,6 +124,17 @@ test("a read waiting to be asked again ends when another account signs in, and t
   await seconds(60);
   expect(shown()).toBe('{"total":77}');
   expect(requests).toHaveLength(2);
+});
+
+test("the second ask of a late read shows nothing once another account has signed in", async () => {
+  await openPage("silent");
+  await seconds(10);
+  const requests = nextRequests(costs(77), costs(4200));
+  const reset = renderHook(useResetServerData, { wrapper: inApp });
+  void reset.result.current();
+  await seconds(60);
+  expect(requests).toHaveLength(2);
+  expect(shown()).toBe('{"total":77}');
 });
 
 test("a read that fails while the browser is offline is asked again once it is back online", async () => {

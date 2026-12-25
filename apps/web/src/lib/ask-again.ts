@@ -30,36 +30,29 @@ export const isLostConnection = (cause: unknown): boolean => cause instanceof Ty
 export const isGatewayStatus = (status: number): boolean =>
   (status >= 502 && status <= 504) || (status >= 520 && status <= 524);
 
-/** Reads whose answer did not start in time. The next ask of one gets the rest of the time limit. */
-const late = new Set<string>();
-
-/** Sends one GET. If its answer does not start in time, it fails like a lost connection. */
+/**
+ * Sends one GET. If its answer does not start in time, the GET is sent once more, with the time its own signal
+ * has left. When that gets no answer either, the read has timed out and is not asked again.
+ */
 export async function fetchRead(
   input: string | URL | Request,
-  init?: RequestInit,
+  init: RequestInit,
   send: typeof fetch = fetch,
 ) {
-  const url = input instanceof Request ? input.url : String(input);
-  const wasLate = late.delete(url);
-  const start = new AbortController();
-  const giveUp = () => {
-    if (!wasLate) late.add(url);
-    start.abort(
-      wasLate
-        ? new DOMException("The read timed out", "TimeoutError")
-        : new TypeError("The answer did not start in time"),
-    );
-  };
-  const timer = setTimeout(
-    giveUp,
-    wasLate ? REQUEST_LIMIT_MS - ANSWER_STARTS_MS : ANSWER_STARTS_MS,
-  );
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), ANSWER_STARTS_MS);
   try {
-    const signals = init?.signal ? [init.signal, start.signal] : [start.signal];
+    const signals = init.signal ? [init.signal, late.signal] : [late.signal];
     return await send(input, { ...init, signal: AbortSignal.any(signals) });
+  } catch (error) {
+    if (!late.signal.aborted || init.signal?.aborted) throw error;
   } finally {
     clearTimeout(timer);
   }
+  await pause(askAgainDelay(0));
+  const answer = await send(input, init).catch(() => null);
+  if (answer && !isGatewayStatus(answer.status)) return answer;
+  throw new DOMException("The read timed out", "TimeoutError");
 }
 
 const heard = (target: EventTarget, type: string) =>
