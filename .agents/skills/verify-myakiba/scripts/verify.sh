@@ -53,6 +53,15 @@ free_port() {
   bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)'
 }
 
+# One build id gets one port while that port is free. The port is baked into the web bundle, so a second
+# boot of the same build finds every image layer in Docker's cache.
+build_port() {
+  bun -e 'const port = 20000 + Number(BigInt(Bun.hash(process.argv[1])) % 20000n);
+    const listen = (port) => Bun.listen({ hostname: "127.0.0.1", port, socket: { data() {} } });
+    let s; try { s = listen(port); } catch { s = listen(0); }
+    console.log(s.port); s.stop(true);' "$1"
+}
+
 up() {
   [ -f "$repo/apps/server/Dockerfile" ] || die "run up from inside a myakiba checkout."
   cd "$repo"
@@ -61,9 +70,9 @@ up() {
   run=vm-$(date +%Y%m%d-%H%M%S)-$RANDOM
   dir=$home/$run
   mkdir -p "$dir/evidence"
-  port=${VERIFY_PORT:-$(free_port)}
-  s3_port=$(free_port)
   build=$(build_id)
+  port=${VERIFY_PORT:-$(build_port "$build")}
+  s3_port=$(free_port)
   prefix=verify-$run
   url=http://localhost:$port
   [ "$port" = 80 ] && url=http://localhost
