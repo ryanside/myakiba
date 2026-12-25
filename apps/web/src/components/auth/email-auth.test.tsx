@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
@@ -213,6 +214,85 @@ test("a username check the server refuses shows its text while signing up", asyn
   type("Username", "bad name");
 
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
+});
+
+async function fillSignUp(values: { readonly [label: string]: string }) {
+  render(
+    <Toaster>
+      <SignUpForm />
+    </Toaster>,
+  );
+  const person = userEvent.setup();
+  const filled = { Username: "collector", Email: "c@example.com", Password: "12345678", ...values };
+  for (const [label, value] of Object.entries(filled)) {
+    await person.type(screen.getByLabelText(label), value);
+  }
+  return person;
+}
+
+test.each([
+  ["Username", "a".repeat(31), "Username must be less than 30 characters", "{Backspace}"],
+  ["Email", "bad", "Invalid email address", "@example.com"],
+  ["Password", "12345", "Password must be at least 8 characters", "678"],
+])(
+  "a sign-up %s corrected after leaving the field clears its error, and Enter submits",
+  async (label, wrong, error, correction) => {
+    const requests = serve(() => Response.json({ available: true }));
+    const person = await fillSignUp({ [label]: wrong });
+    await person.tab();
+    expect(screen.queryAllByText(error)).toHaveLength(1);
+
+    await person.type(screen.getByLabelText(label), correction);
+    expect(screen.queryAllByText(error)).toHaveLength(0);
+    await person.keyboard("{Enter}");
+
+    await waitFor(() => expect(sentPasswords(requests, "/sign-up/email")).toEqual(["12345678"]));
+  },
+);
+
+test("a password refused on Enter keeps its error until it is long enough", async () => {
+  const requests = serve(() => Response.json({ available: true }));
+  const person = await fillSignUp({ Password: "12345" });
+  await person.keyboard("{Enter}");
+  expect(await screen.findByText("Password must be at least 8 characters")).toBeTruthy();
+
+  await person.keyboard("67");
+  expect(screen.queryAllByText("Password must be at least 8 characters")).toHaveLength(1);
+  await person.keyboard("8");
+  expect(screen.queryAllByText("Password must be at least 8 characters")).toHaveLength(0);
+  await person.keyboard("{Enter}");
+
+  await waitFor(() => expect(sentPasswords(requests, "/sign-up/email")).toEqual(["12345678"]));
+});
+
+test("Enter right after correcting a taken username checks the new one and signs up", async () => {
+  const requests = serve(({ path, body }) =>
+    Response.json({
+      available: path !== "/is-username-available" || !Bun.deepEquals(body, { username: "taken" }),
+    }),
+  );
+  const person = await fillSignUp({ Username: "taken" });
+  expect(await screen.findByText("Username is already taken")).toBeTruthy();
+
+  await person.type(screen.getByLabelText("Username"), "-not{Enter}");
+
+  await waitFor(() => expect(sentPasswords(requests, "/sign-up/email")).toEqual(["12345678"]));
+  expect(
+    requests.filter(({ path }) => path === "/is-username-available").map(({ body }) => body),
+  ).toEqual([{ username: "taken" }, { username: "taken-not" }]);
+});
+
+test("no sign-up field shows an error while it is first typed", async () => {
+  render(<SignUpForm />);
+  const person = userEvent.setup();
+
+  for (const label of ["Username", "Email", "Password"]) {
+    const field = screen.getByLabelText(label);
+    await person.type(field, "ab");
+    expect(screen.queryAllByText(/must be|Invalid/)).toHaveLength(0);
+    await person.clear(field);
+    await person.type(field, label === "Email" ? "c@example.com" : "long enough");
+  }
 });
 
 test("a Google sign-up the server refuses shows its text", async () => {
