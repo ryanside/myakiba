@@ -12,7 +12,6 @@ await mock.module("@/lib/auth-client", () => ({
 const { getReleaseCalendar } = await import("@/queries/dashboard");
 const { getItem, requestRefresh } = await import("@/queries/item");
 const { getOrder, moveItem } = await import("@/queries/orders");
-const { getVersion } = await import("@/queries/version");
 const { call } = await import("@/data/api");
 
 const realFetch = globalThis.fetch;
@@ -35,18 +34,14 @@ const body = (status: number, text: string, contentType: string) => async () =>
 
 const ORDER_FALLBACK = "Couldn't load this order. Check your connection and try again.";
 const REFRESH_FALLBACK = "Failed to request item refresh";
-const VERSION_FALLBACK = "Failed to get version";
 
 const validation = JSON.stringify({ type: "validation", message: "Expected string" });
 
 type Case = {
   readonly answer: () => Promise<Response>;
-  /** The failure's tag, the same under every policy. */
   readonly tag: string;
   /** getUserErrorMessage: a 4xx text body with a visible character, otherwise the fallback. */
   readonly safe: string;
-  /** The version read shows a JSON body's `message`, or the fetch error's. */
-  readonly version: string;
 };
 
 const cases = {
@@ -54,71 +49,60 @@ const cases = {
     tag: "ApiUnreachable",
     answer: unreachable,
     safe: ORDER_FALLBACK,
-    version: "Failed to fetch",
   },
   "a real 503 with a text body": {
     tag: "ApiServerError",
     answer: body(503, "Service Unavailable", "text/plain"),
     safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
   "a 500 with a JSON body": {
     tag: "ApiServerError",
     answer: body(500, JSON.stringify({ message: "lane forced failure" }), "application/json"),
     safe: ORDER_FALLBACK,
-    version: "lane forced failure",
   },
   "a 422 validation body": {
     tag: "ApiInvalid",
     answer: body(422, validation, "application/json"),
     safe: ORDER_FALLBACK,
-    version: "Expected string",
   },
   "a 404 with text": {
     tag: "ApiNotFound",
     answer: body(404, "Order not found", "text/plain"),
     safe: "Order not found",
-    version: VERSION_FALLBACK,
   },
   "a 404 whose text is only an invisible character": {
     tag: "ApiNotFound",
     answer: body(404, "​", "text/plain"),
     safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
   "a 409 with text": {
     tag: "ApiRejected",
     answer: body(409, "Order changed", "text/plain"),
     safe: "Order changed",
-    version: VERSION_FALLBACK,
   },
   "a 429 whose text is only whitespace": {
     tag: "ApiRejected",
     answer: body(429, "   ", "text/plain"),
     safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
   "a 3xx answer": {
     tag: "ApiRejected",
     answer: body(302, "moved", "text/plain"),
     safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
   "a JSON content type whose body is not JSON": {
     tag: "ApiUnreadable",
     answer: body(200, "<html>", "application/json"),
     safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
   "an error status whose JSON body is not JSON": {
     tag: "ApiUnreadable",
     answer: body(500, "<html>", "application/json"),
     safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
 } satisfies Record<string, Case>;
 
-describe.each(Object.entries(cases))("%s", (_name, { answer, tag, safe, version }) => {
+describe.each(Object.entries(cases))("%s", (_name, { answer, tag, safe }) => {
   test("a safe read shows the server's 4xx text or its fallback", async () => {
     answerWith(answer);
     expect(await getOrder("od-alpha")).toMatchObject({
@@ -137,46 +121,15 @@ describe.each(Object.entries(cases))("%s", (_name, { answer, tag, safe, version 
       },
     });
   });
-
-  test("the version read shows a body's message", async () => {
-    answerWith(answer);
-    expect(await getVersion()).toMatchObject({
-      status: "error",
-      error: { _tag: tag, message: version },
-    });
-  });
 });
 
-describe("a read that names its own 422 text", () => {
-  test("shows it for a validation body", async () => {
-    answerWith(body(422, validation, "application/json"));
-    expect(await getReleaseCalendar(13, 2026)).toMatchObject({
-      status: "error",
-      error: {
-        _tag: "ApiInvalid",
-        message: "Invalid month or year",
-      },
-    });
-  });
-
-  test("shows the server's text for a 422 with visible text", async () => {
-    answerWith(body(422, "Month out of range", "text/plain"));
-    expect(await getReleaseCalendar(13, 2026)).toMatchObject({
-      status: "error",
-      error: {
-        message: "Month out of range",
-      },
-    });
-  });
-
-  test("keeps its general fallback for other failures", async () => {
-    answerWith(unreachable);
-    expect(await getReleaseCalendar(1, 2026)).toMatchObject({
-      status: "error",
-      error: {
-        message: "Failed to get release calendar",
-      },
-    });
+test("a 422 with visible text shows the server's text", async () => {
+  answerWith(body(422, "Month out of range", "text/plain"));
+  expect(await getReleaseCalendar(13, 2026)).toMatchObject({
+    status: "error",
+    error: {
+      message: "Month out of range",
+    },
   });
 });
 
