@@ -3,8 +3,8 @@ import "./keys.css";
 // Keystrokes shown as keycaps (act.key): the caps for a combo, and the rows
 // the stage draws them in.
 
-/** Where keycaps show. Give `{ wide, compact }` to place them per layout. */
-export type KeysAt = "bottom" | "top" | "bottom-left" | "bottom-right";
+/** Where keycaps show. */
+export type KeysAt = "bottom" | "top";
 
 // Each keystroke is its own row of caps, so one still fading out never
 // changes or recenters when the next arrives

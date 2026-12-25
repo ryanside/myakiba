@@ -11,10 +11,7 @@ const list: ComponentProps<typeof ListControls>["list"] = {
   id: "list-1",
   title: "Figures",
   description: "",
-  position: 0,
   images: [],
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
 function renderControls(

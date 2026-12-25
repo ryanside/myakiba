@@ -2,7 +2,6 @@ import type { ItemUpload } from "@myakiba/contracts/mfc-items/schema";
 import type { MfcItemId } from "@myakiba/mfc/page";
 import { Result, panic } from "better-result";
 import { command } from "@/domain/kernel";
-import { MfcItemNotPersisted } from "@/lib/errors/mfc-item-not-persisted";
 import { MfcPageRejected } from "@/lib/errors/mfc-page-rejected";
 import { StoreItemPictureFailed } from "@/lib/errors/store-item-picture-failed";
 import { ItemDatabaseFull } from "@/lib/errors/item-database-full";
@@ -40,8 +39,7 @@ export const MfcItems = {
     {
       action: "mfc_items.ingest",
       failure: "Failed to save item",
-      // Neither failure has a fallback, so each answers the logged 500.
-      operational: [StoreItemPictureFailed, MfcItemNotPersisted],
+      operational: [StoreItemPictureFailed],
       before: async (scope, input: ItemUpload) => {
         const id = input.mfcItemId as MfcItemId;
         const held = await findMfcItem(scope.tx, scope.viewer, id);
@@ -64,9 +62,7 @@ export const MfcItems = {
       const id = page.mfcItemId;
       const ensured = await addMfcItemIfMissing(scope.tx, scope.viewer, page, picture);
       if (ensured.isErr()) {
-        if (ensured.error._tag === "ItemDatabaseFull") {
-          scope.log.set({ mfc: { itemId: id, outcome: "database_full" } });
-        }
+        scope.log.set({ mfc: { itemId: id, outcome: "database_full" } });
         return ensured;
       }
       const { itemId } = ensured.value;

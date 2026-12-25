@@ -16,44 +16,22 @@ import { NextIcon, PreviousIcon } from "@/lib/icons";
 
 interface DataGridPaginationProps {
   sizes?: number[];
-  sizesInfo?: string;
-  sizesLabel?: string;
-  sizesDescription?: string;
-  more?: boolean;
-  moreLimit?: number;
-  info?: string;
   className?: string;
-  rowsPerPageLabel?: string;
-  previousPageLabel?: string;
-  nextPageLabel?: string;
-  ellipsisText?: string;
-  /** The first row's index, for callers whose offset need not start a page. */
-  offset?: number;
 }
 
-function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
+const PAGE_SIZES = [6, 12, 24, 48, 96];
+const PAGES_PER_GROUP = 5;
+
+function DataGridPagination({
+  sizes = PAGE_SIZES,
+  className,
+}: DataGridPaginationProps): React.JSX.Element {
   const { table, recordCount } = useDataGrid();
-
-  const defaultProps: Partial<DataGridPaginationProps> = {
-    sizes: [6, 12, 24, 48, 96],
-    sizesLabel: "Show",
-    sizesDescription: "per page",
-    moreLimit: 5,
-    more: false,
-    info: "{from} - {to} of {count}",
-    rowsPerPageLabel: "Rows per page",
-    previousPageLabel: "Go to previous page",
-    nextPageLabel: "Go to next page",
-    ellipsisText: "...",
-  };
-
-  const mergedProps: DataGridPaginationProps = { ...defaultProps, ...props };
-
   const btnBaseClasses = "size-7 p-0 text-sm";
   const btnArrowClasses = `${btnBaseClasses} rtl:transform rtl:rotate-180`;
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
-  const offset = props.offset ?? pageIndex * pageSize;
+  const offset = pageIndex * pageSize;
   const from = offset + 1;
   const to = Math.min(offset + pageSize, recordCount);
   const pageCount = table.getPageCount();
@@ -61,22 +39,16 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
   const isPastEnd = offset > 0 && offset >= recordCount;
   const previousPageIndex = isPastEnd ? lastPageIndex : Math.max(pageIndex - 1, 0);
 
-  const pageInfo = mergedProps?.info
-    ? mergedProps.info
-        .replace("{from}", from.toString())
-        .replace("{to}", to.toString())
-        .replace("{count}", recordCount.toString())
-    : `${from} - ${to} of ${recordCount}`;
-  const paginationInfo = from > recordCount ? `0 of ${recordCount}` : pageInfo;
+  const paginationInfo =
+    from > recordCount ? `0 of ${recordCount}` : `${from} - ${to} of ${recordCount}`;
 
-  const paginationMoreLimit = mergedProps?.moreLimit || 5;
-  const smallestPageSize = mergedProps.sizes?.length ? Math.min(...mergedProps.sizes) : pageSize;
+  const smallestPageSize = Math.min(...sizes);
   const hasOtherPages = pageCount > 1 || offset > 0;
   const fitsOnSmallestPage = recordCount > 0 && !hasOtherPages && recordCount <= smallestPageSize;
 
   const currentGroupStart =
-    Math.floor(Math.min(pageIndex, lastPageIndex) / paginationMoreLimit) * paginationMoreLimit;
-  const currentGroupEnd = Math.min(currentGroupStart + paginationMoreLimit, lastPageIndex + 1);
+    Math.floor(Math.min(pageIndex, lastPageIndex) / PAGES_PER_GROUP) * PAGES_PER_GROUP;
+  const currentGroupEnd = Math.min(currentGroupStart + PAGES_PER_GROUP, lastPageIndex + 1);
 
   const renderPageButtons = () => {
     const buttons = [];
@@ -87,10 +59,10 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
           size="icon-sm"
           variant="ghost"
           className={cn(btnBaseClasses, "text-muted-foreground", {
-            "bg-accent text-accent-foreground": offset === i * pageSize,
+            "bg-accent text-accent-foreground": pageIndex === i,
           })}
           onClick={() => {
-            if (offset !== i * pageSize) {
+            if (pageIndex !== i) {
               table.setPageIndex(i);
             }
           }}
@@ -111,7 +83,7 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
           variant="ghost"
           onClick={() => table.setPageIndex(currentGroupStart - 1)}
         >
-          {mergedProps.ellipsisText}
+          ...
         </Button>
       );
     }
@@ -127,7 +99,7 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
           size="icon-sm"
           onClick={() => table.setPageIndex(currentGroupEnd)}
         >
-          {mergedProps.ellipsisText}
+          ...
         </Button>
       );
     }
@@ -141,11 +113,11 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
       data-slot="data-grid-pagination"
       className={cn(
         "flex grow flex-col flex-wrap items-center justify-between gap-2.5 py-2.5 sm:flex-row sm:py-0",
-        mergedProps?.className,
+        className,
       )}
     >
       <div className="order-2 flex flex-wrap items-center space-x-2.5 pb-2.5 sm:order-1 sm:pb-0">
-        <div className="text-muted-foreground text-sm">{mergedProps.rowsPerPageLabel}</div>
+        <div className="text-muted-foreground text-sm">Rows per page</div>
         <Select
           value={`${pageSize}`}
           onValueChange={(value) => {
@@ -157,7 +129,7 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
             <SelectValue />
           </SelectTrigger>
           <SelectContent side="top" className="min-w-18">
-            {mergedProps?.sizes?.map((size: number) => (
+            {sizes.map((size: number) => (
               <SelectItem key={size} value={`${size}`}>
                 {size}
               </SelectItem>
@@ -178,7 +150,7 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
               onClick={() => table.setPageIndex(previousPageIndex)}
               disabled={offset === 0}
             >
-              <span className="sr-only">{mergedProps.previousPageLabel}</span>
+              <span className="sr-only">Go to previous page</span>
               <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-4" />
             </Button>
 
@@ -195,7 +167,7 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
             >
-              <span className="sr-only">{mergedProps.nextPageLabel}</span>
+              <span className="sr-only">Go to next page</span>
               <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-4" />
             </Button>
           </div>

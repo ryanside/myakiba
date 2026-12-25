@@ -146,6 +146,17 @@ test("the shop filter lists the shops its records use, with their counts, and ke
   expect(screen.queryByText("Gone Shop")).toBeNull();
 });
 
+test("the shop filter names a chosen blank Shop, and removes it", async () => {
+  renderWithVocabulary(<FilterField filter="collectionShops" initial={["", "AmiAmi"]} />, {
+    shops: SHOPS,
+  });
+  const user = userEvent.setup();
+
+  await user.click(screen.getByRole("button", { name: "Remove Unassigned" }));
+
+  expect(screen.getByLabelText("Chosen").textContent).toBe('["AmiAmi"]');
+});
+
 test("the tag filter lists each spelling on Owned Collection Items with its Owned count, and keeps a chosen tag no longer saved", async () => {
   renderWithVocabulary(<FilterField filter="collectionTags" initial={["gone"]} />, {
     tags: TAGS,

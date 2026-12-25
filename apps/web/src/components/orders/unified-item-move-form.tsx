@@ -148,11 +148,11 @@ function UnifiedItemMoveFormContent({
 
   const existingOrderForm = useForm({
     defaultValues: {
-      targetOrderId: "",
+      targetOrder: { id: "", title: "" },
     },
     onSubmit: async ({ value }) => {
       const moved = await run(
-        () => onMoveToExisting(value.targetOrderId, selectedItems.collectionIds, sourceOrderIds),
+        () => onMoveToExisting(value.targetOrder.id, selectedItems.collectionIds, sourceOrderIds),
         closesOnSuccess,
       );
       // A failed move already rolled back and said why, so the dialog stays open to retry.
@@ -199,9 +199,12 @@ function UnifiedItemMoveFormContent({
             <ScrollArea className="gap-4 py-4 mb-4 w-full overflow-auto">
               <div className="px-4">
                 <existingOrderForm.Field
-                  name="targetOrderId"
+                  name="targetOrder"
                   validators={{
-                    onChange: z.string().nonempty("Target order id is required"),
+                    onChange: z.object({
+                      id: z.string().nonempty("Target order id is required"),
+                      title: z.string(),
+                    }),
                   }}
                   children={(field) => (
                     <div className="grid gap-1.5">
@@ -217,10 +220,7 @@ function UnifiedItemMoveFormContent({
                               className="press-none w-full justify-between"
                               type="button"
                             >
-                              {field.state.value
-                                ? orderResults.find((order) => order.id === field.state.value)
-                                    ?.title || "Select target order"
-                                : "Select target order"}
+                              {field.state.value.title || "Select target order"}
                               <HugeiconsIcon
                                 icon={DisclosureIcon}
                                 data-icon="inline-end"
@@ -273,9 +273,9 @@ function UnifiedItemMoveFormContent({
                                       <CommandItem
                                         key={order.id}
                                         value={order.id}
-                                        data-checked={field.state.value === order.id}
+                                        data-checked={field.state.value.id === order.id}
                                         onSelect={() => {
-                                          field.handleChange(order.id);
+                                          field.handleChange({ id: order.id, title: order.title });
                                           setPopoverOpen(false);
                                         }}
                                       >

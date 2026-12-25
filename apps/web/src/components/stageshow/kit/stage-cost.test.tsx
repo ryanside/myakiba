@@ -74,9 +74,9 @@ afterAll(() => {
 
 /** A stage with one marked element, and a hand on its cursor. */
 async function renderStage() {
-  let place: (to: Point) => void = () => {};
+  let place: (to: Point) => Promise<void> = async () => {};
   const script: Script<{ readonly at: number }> = async (stage) => {
-    place = stage.place;
+    place = (to) => stage.moveCursor(to, { duration: 1 });
     await stage.wait(60_000);
   };
   const { container } = render(

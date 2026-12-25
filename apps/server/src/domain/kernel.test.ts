@@ -519,14 +519,4 @@ describe("an operational error the operation lists answers the 500 a throw answe
     await expect(run(viewer, operation, "operational-write", log)).rejects.toBe(outage);
     expect(await userExists("operational-write")).toBe(false);
   });
-
-  test("and an internal Err the operation does not list stays a defect", async () => {
-    const Unlisted = tagged("Unlisted");
-    const operation = query(
-      { ...readConfig, operational: [Unreachable] },
-      async () => Result.err(new Unlisted({ message: "not listed" })) as Result<number, never>,
-    );
-
-    await expect(run(viewer, operation, undefined, log)).rejects.toBeInstanceOf(Panic);
-  });
 });

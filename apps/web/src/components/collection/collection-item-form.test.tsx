@@ -183,12 +183,16 @@ test("the sheet has no Paid field, and an update sends no paid", async () => {
   expect(Object.keys(saves[0] ?? {}).includes("paid")).toBe(false);
 });
 
-async function openEdit(price: number, saves: CollectionItemChange[], score = ITEM.score) {
+async function openEdit(
+  price: number,
+  saves: CollectionItemChange[],
+  { score, count }: Pick<CollectionItemFormValues, "score" | "count"> = ITEM,
+) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CollectionItemForm
         renderTrigger={<Button>Edit</Button>}
-        itemData={{ ...ITEM, price, score }}
+        itemData={{ ...ITEM, price, score, count }}
         callbackFn={async (values) => {
           saves.push(values);
           return Result.ok();
@@ -227,9 +231,27 @@ test("clearing a price saves no price", async () => {
   expect(saves[0]?.price).toBe(0);
 });
 
+test.each([
+  ["typed again saves the new number", "5", "5", [{ id: ITEM.id, count: 5 }]],
+  ["left empty saves 1", "", "", [{ id: ITEM.id, count: 1 }]],
+  ["typed back saves nothing", "3", "3", []],
+])("a Count that is emptied and %s", async (_case, typed, shown, sent) => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+  const count = screen.getByLabelText<HTMLInputElement>("Count");
+
+  await user.click(count);
+  await user.keyboard(`{End}{Backspace}${typed}`);
+  expect(count.value).toBe(shown);
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual(sent);
+});
+
 test("a click on the star an item already has saves nothing", async () => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(1000, saves, "8.0");
+  const user = await openEdit(1000, saves, { ...ITEM, score: "8.0" });
 
   await user.click(screen.getByRole("button", { name: "8 stars" }));
   await user.click(screen.getByRole("button", { name: "Update" }));

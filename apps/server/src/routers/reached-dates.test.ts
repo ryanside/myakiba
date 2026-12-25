@@ -93,25 +93,7 @@ const readState = async () => ({
 });
 type State = Awaited<ReturnType<typeof readState>>;
 
-const itemEdit = (row: State["items"][number], changes: Readonly<Record<string, Json>>) => ({
-  status: row.status,
-  count: row.count,
-  score: row.score,
-  price: row.price,
-  shop: row.shop,
-  orderDate: row.orderDate,
-  paymentDate: row.paymentDate,
-  shippingDate: row.shippingDate,
-  collectionDate: row.collectionDate,
-  shippingMethod: row.shippingMethod,
-  tags: row.tags,
-  notes: row.notes,
-  releaseId: row.releaseId,
-  condition: row.condition,
-  ...changes,
-});
-const editItem = (row: State["items"][number], changes: Readonly<Record<string, Json>>) =>
-  put(`/collection/${row.id}`, itemEdit(row, changes));
+const editItem = (id: string, changes: Json) => put(`/collection/${id}`, changes);
 
 const withChanges = <Row extends { readonly id: string; readonly updatedAt: Date }>(
   rows: readonly Row[],
@@ -335,7 +317,7 @@ describe("a Collection Item edit that reaches Shipped or Owned", () => {
     async (status, date) => {
       const before = await readState();
 
-      expect(await editItem(itemOf(before, "i-ordered"), { status })).toBe(200);
+      expect(await editItem("i-ordered", { status, [date]: null })).toBe(200);
 
       await expectOnly(before, { items: { "i-ordered": { status, [date]: COLLECTORS_TODAY } } });
     },
@@ -345,15 +327,16 @@ describe("a Collection Item edit that reaches Shipped or Owned", () => {
     const before = await readState();
     const sent = { status, [date]: "2026-02-02" };
 
-    expect(await editItem(itemOf(before, "i-ordered"), sent)).toBe(200);
+    expect(await editItem("i-ordered", sent)).toBe(200);
 
     await expectOnly(before, { items: { "i-ordered": sent } });
   });
 
   test("an Order Item already Shipped is never dated, so a cleared date stays cleared", async () => {
     const before = await readState();
+    const resent = { status: "Shipped", shippingDate: null, notes: "Box dented" };
 
-    expect(await editItem(itemOf(before, "i-shipped"), { notes: "Box dented" })).toBe(200);
+    expect(await editItem("i-shipped", resent)).toBe(200);
 
     await expectOnly(before, { items: { "i-shipped": { notes: "Box dented" } } });
   });
@@ -400,6 +383,13 @@ describe("a write that could reach a status needs the collector's today", () => 
       ownedFill,
       "?today=tomorrow",
     ],
+    ["a Collection Item edit without it", "/collection/i-ordered", { status: "Shipped" }, ""],
+    [
+      "a Collection Item edit in year zero",
+      "/collection/i-ordered",
+      { status: "Shipped" },
+      YEAR_ZERO,
+    ],
     ["an Order edit in year zero", "/orders/o-ordered", shippedEdit, YEAR_ZERO],
     ["an Order fill in year zero", "/orders/fill", paidFill, YEAR_ZERO],
     ["a Collection fill in year zero", "/collection/fill", ownedFill, YEAR_ZERO],
@@ -409,18 +399,6 @@ describe("a write that could reach a status needs the collector's today", () => 
     const before = await readState();
 
     expect(await put(path, body, query)).toBe(422);
-
-    await expectOnly(before, {});
-  });
-
-  test.each([
-    ["without it", ""],
-    ["in year zero", YEAR_ZERO],
-  ])("a Collection Item edit %s answers 422 and writes nothing", async (_, query) => {
-    const before = await readState();
-    const body = itemEdit(itemOf(before, "i-ordered"), { status: "Shipped" });
-
-    expect(await put("/collection/i-ordered", body, query)).toBe(422);
 
     await expectOnly(before, {});
   });

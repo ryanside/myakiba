@@ -46,9 +46,7 @@ await mock.module("@/hooks/use-user-preferences", () => ({
 }));
 const { Route: AppRoot } = await import("@/routes/__root");
 const { SectionTable } = await import("@/components/analytics/section-table");
-const { EvilBrush } = await import("@/components/evilcharts/ui/recharts-brush");
 const { EvilBarChart } = await import("@/components/evilcharts/charts/recharts-bar-chart");
-const { EvilAreaChart } = await import("@/components/evilcharts/charts/recharts-area-chart");
 
 let prefersReducedMotion = false;
 const mediaQueries = new Set<MediaQueryList>();
@@ -153,77 +151,21 @@ describe("analytics sort icons", () => {
   });
 });
 
-const points = Array.from({ length: 11 }, (_, index) => ({ bucket: `${index}`, value: index }));
-
-function ControlledBrush() {
-  const [startIndex, setStartIndex] = useState(0);
-  return (
-    <div data-testid="page">
-      <button type="button" onClick={() => setStartIndex(5)}>
-        Zoom to the second half
-      </button>
-      <EvilBrush
-        data={points}
-        chartConfig={{ value: { label: "Value" } }}
-        xDataKey="bucket"
-        startIndex={startIndex}
-        endIndex={10}
-      />
-    </div>
-  );
-}
-
-async function hiddenLeftWidthAfterZoom(ms: number) {
-  fireEvent.click(screen.getByRole("button", { name: "Zoom to the second half" }));
-  await frame(ms);
-  const overlay = document.querySelector<HTMLElement>(".rounded-l-md");
-  if (!overlay) throw new Error("Missing the brush's left overlay");
-  return Number.parseFloat(overlay.style.width);
-}
-
-describe("chart brush", () => {
-  test("glides to a new range when motion is on", async () => {
-    await renderInApp(ControlledBrush);
-    const midway = await hiddenLeftWidthAfterZoom(32);
-    expect(midway).toBeGreaterThan(0);
-    expect(midway).toBeLessThan(50);
-    await frame(1000);
-    expect(await hiddenLeftWidthAfterZoom(0)).toBeCloseTo(50, 1);
-  });
-
-  test("jumps to a new range under the device's reduced-motion setting", async () => {
-    await renderInApp(ControlledBrush);
-    setPrefersReducedMotion(true);
-    expect(await hiddenLeftWidthAfterZoom(32)).toBe(50);
-  });
-
-  test("jumps to a new range under the app's Reduce motion switch", async () => {
-    localStorage.setItem("appearance:reduceMotion", "true");
-    await renderInApp(ControlledBrush);
-    expect(await hiddenLeftWidthAfterZoom(32)).toBe(50);
-  });
-});
-
 const loadingConfig = { value: { label: "Value" } };
 
-function LoadingCharts() {
+function LoadingChart() {
   return (
     <div data-testid="page">
-      <EvilBarChart data={[]} config={loadingConfig} xDataKey="bucket" isLoading>
+      <EvilBarChart data={[]} config={loadingConfig} isLoading>
         <EvilBarChart.Bar dataKey="value" />
       </EvilBarChart>
-      <EvilAreaChart data={[]} config={loadingConfig} xDataKey="bucket" isLoading>
-        <EvilAreaChart.Area dataKey="value" />
-      </EvilAreaChart>
     </div>
   );
 }
 
 function shimmerPositions() {
-  const patterns = document.querySelectorAll(
-    'pattern[id$="-loading-mask-pattern"], pattern[id$="-loading-pattern"]',
-  );
-  expect(patterns).toHaveLength(2);
+  const patterns = document.querySelectorAll('pattern[id$="-loading-mask-pattern"]');
+  expect(patterns).toHaveLength(1);
   return [...patterns].map((pattern) => {
     const rect = pattern.querySelector<SVGElement>("rect");
     return rect?.getAttribute("transform") ?? rect?.style.transform ?? "no shimmer";
@@ -238,10 +180,8 @@ async function shimmerMovesOver(ms: number) {
 }
 
 function expectVisibleSkeletonMasks() {
-  const patterns = document.querySelectorAll(
-    'pattern[id$="-loading-mask-pattern"], pattern[id$="-loading-pattern"]',
-  );
-  expect(patterns).toHaveLength(2);
+  const patterns = document.querySelectorAll('pattern[id$="-loading-mask-pattern"]');
+  expect(patterns).toHaveLength(1);
   for (const pattern of patterns) {
     const rect = pattern.querySelector("rect");
     expect(rect).not.toBeNull();
@@ -262,46 +202,46 @@ describe("chart loading shimmer", () => {
   });
   afterEach(() => chartSize.mockRestore());
 
-  test("keeps both skeletons visible and still when reduced motion is on at mount", async () => {
+  test("keeps the skeleton visible and still when reduced motion is on at mount", async () => {
     setPrefersReducedMotion(true);
-    await renderInApp(LoadingCharts);
+    await renderInApp(LoadingChart);
     expectVisibleSkeletonMasks();
-    expect(await shimmerMovesOver(500)).toEqual([false, false]);
+    expect(await shimmerMovesOver(500)).toEqual([false]);
     expectVisibleSkeletonMasks();
   });
 
-  test("keeps both skeletons visible and still when reduced motion turns on live", async () => {
-    await renderInApp(LoadingCharts);
+  test("keeps the skeleton visible and still when reduced motion turns on live", async () => {
+    await renderInApp(LoadingChart);
     await frame(200);
     setPrefersReducedMotion(true);
     await frame(16);
     expectVisibleSkeletonMasks();
-    expect(await shimmerMovesOver(500)).toEqual([false, false]);
+    expect(await shimmerMovesOver(500)).toEqual([false]);
     expectVisibleSkeletonMasks();
   });
 
-  test("sweeps across both charts when motion is on", async () => {
-    await renderInApp(LoadingCharts);
-    expect(await shimmerMovesOver(200)).toEqual([true, true]);
+  test("sweeps across the chart when motion is on", async () => {
+    await renderInApp(LoadingChart);
+    expect(await shimmerMovesOver(200)).toEqual([true]);
   });
 
-  test("stops when the device's reduced-motion setting turns on after the charts mount", async () => {
-    await renderInApp(LoadingCharts);
+  test("stops when the device's reduced-motion setting turns on after the chart mounts", async () => {
+    await renderInApp(LoadingChart);
     await frame(200);
     setPrefersReducedMotion(true);
     await frame(16);
-    expect(await shimmerMovesOver(500)).toEqual([false, false]);
+    expect(await shimmerMovesOver(500)).toEqual([false]);
   });
 
-  test("stops when the app's Reduce motion switch turns on after the charts mount", async () => {
-    await renderInApp(LoadingCharts);
+  test("stops when the app's Reduce motion switch turns on after the chart mounts", async () => {
+    await renderInApp(LoadingChart);
     await frame(200);
     act(() => {
       localStorage.setItem("appearance:reduceMotion", "true");
       window.dispatchEvent(new StorageEvent("storage", { key: "appearance:reduceMotion" }));
     });
     await frame(16);
-    expect(await shimmerMovesOver(500)).toEqual([false, false]);
+    expect(await shimmerMovesOver(500)).toEqual([false]);
   });
 });
 

@@ -12,6 +12,7 @@ import { FieldError } from "@/components/ui/field";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { recheckShownErrors } from "@/lib/recheck-shown-errors";
 
 export const Route = createFileRoute("/(auth)/reset-password")({
   component: RouteComponent,
@@ -37,12 +38,7 @@ function RouteComponent() {
       }
       await handleResetPassword(value.password);
     },
-    validators: {
-      onSubmit: z.object({
-        password: z.string().min(8, "Password must be at least 8 characters"),
-        confirm_password: z.string(),
-      }),
-    },
+    validationLogic: recheckShownErrors,
   });
 
   const handleResetPassword = async (password: string) => {
@@ -109,7 +105,7 @@ function RouteComponent() {
           <form.Field
             name="password"
             validators={{
-              onBlur: z.string().min(8, "Password must be at least 8 characters"),
+              onDynamic: z.string().min(8, "Password must be at least 8 characters"),
             }}
           >
             {(field) => (
@@ -138,12 +134,7 @@ function RouteComponent() {
             name="confirm_password"
             validators={{
               onChangeListenTo: ["password"],
-              onChange: ({ value, fieldApi }) => {
-                if (value !== fieldApi.form.getFieldValue("password")) {
-                  return "Passwords do not match";
-                }
-              },
-              onBlur: ({ value, fieldApi }) => {
+              onDynamic: ({ value, fieldApi }) => {
                 if (value !== fieldApi.form.getFieldValue("password")) {
                   return "Passwords do not match";
                 }

@@ -181,7 +181,6 @@ type Stages<V> = {
   readonly store: (reserved: V) => Promise<AnyResult>;
 };
 export const reservations = new WeakMap<AnyOp, Stages<unknown>>();
-export const operationals = new WeakMap<AnyOp, Operational>();
 
 export const SNAPSHOT = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 export const snapshots = new WeakSet<AnyOp>();
@@ -210,7 +209,6 @@ export function query<
   } else {
     poolBodies.set(op, body);
   }
-  if (config.operational) operationals.set(op, config.operational);
   return op;
 }
 
@@ -297,6 +295,5 @@ export function command<V>(
   if (config.reserve && config.store) {
     reservations.set(op, { reserve: config.reserve, store: config.store } as Stages<unknown>);
   }
-  if (config.operational) operationals.set(op, config.operational);
   return op;
 }

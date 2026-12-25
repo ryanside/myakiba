@@ -13,7 +13,7 @@ import {
   selectSpend,
   selectUnpaidCosts,
 } from "@/lib/order-money";
-import { ownItemDate, realizedOrderDate } from "@/lib/realized-date";
+import { ownItemDate, realizedItemDate, realizedOrderDate } from "@/lib/realized-date";
 import type { ExpenseFilters } from "../model";
 
 export interface SpendRow {
@@ -71,10 +71,6 @@ export function realizedOrderDateWithPrecisionSql() {
     WHEN ${order.releaseDate} IS NOT NULL
       THEN jsonb_build_object('start', ${order.releaseDate}, 'precision', ${order.releaseDatePrecision})
   END`;
-}
-
-function realizedItemDateSql(): SQL {
-  return sql`CASE WHEN ${collection.orderId} IS NULL THEN ${ownItemDate} ELSE ${realizedOrderDate} END`;
 }
 
 function inRange(day: SQL, filters: ExpenseFilters): SQL | undefined {
@@ -171,7 +167,7 @@ export function collectionWhere(
     eq(collection.userId, userId),
     eq(collection.status, "Owned"),
     collectionShopWhere(filters.shop),
-    dateWhere(realizedItemDateSql(), filters, mode),
+    dateWhere(realizedItemDate, filters, mode),
   );
 }
 
@@ -246,7 +242,7 @@ export function getOwnedItemMonths(
   userId: string,
   filters: ExpenseFilters,
 ): Promise<MonthRow[]> {
-  const month = monthSql(realizedItemDateSql());
+  const month = monthSql(realizedItemDate);
   return tx
     .select({ month, spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision` })
     .from(collection)

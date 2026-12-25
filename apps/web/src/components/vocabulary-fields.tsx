@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { useRead } from "@/data/client";
 import { vocabulary } from "@/data/resources/vocabulary";
+import { shopName } from "@/lib/shop-name";
 import { rankTerms } from "@/lib/vocabulary-suggestions";
 
 export const MAX_TAGS = 20;
@@ -93,10 +94,12 @@ const VOCABULARY_FILTERS = {
   collectionShops: {
     noun: "shops",
     terms: ({ shops }) => shops.map(({ value, ownedUses }) => ({ value, count: ownedUses })),
+    label: shopName,
   },
   orderShops: {
     noun: "shops",
     terms: ({ shops }) => shops.map(({ value, orderUses }) => ({ value, count: orderUses })),
+    label: shopName,
   },
   collectionTags: {
     noun: "tags",

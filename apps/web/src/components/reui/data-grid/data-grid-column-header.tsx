@@ -3,7 +3,7 @@
 import { memo, useMemo } from "react";
 import { columnTitle, useDataGrid } from "@/components/reui/data-grid/data-grid";
 import type { Column } from "@tanstack/react-table";
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { AnimatePresence, motion } from "motion/react";
 import { ICON_SWAP } from "@/lib/motion";
@@ -13,9 +13,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -38,19 +36,13 @@ import {
 
 const SORT_ICONS = { asc: SortAscendingIcon, desc: SortDescendingIcon } as const;
 
-interface DataGridColumnHeaderProps<TData, TValue> extends HTMLAttributes<HTMLDivElement> {
+interface DataGridColumnHeaderProps<TData, TValue> {
   column: Column<TData, TValue>;
-  icon?: ReactNode;
-  pinnable?: boolean;
-  filter?: ReactNode;
   visibility?: boolean;
 }
 
 function DataGridColumnHeaderInner<TData, TValue>({
   column,
-  icon,
-  className,
-  filter,
   visibility = false,
 }: DataGridColumnHeaderProps<TData, TValue>) {
   const { isLoading, table, props, recordCount } = useDataGrid();
@@ -78,15 +70,8 @@ function DataGridColumnHeaderInner<TData, TValue>({
     }
   };
 
-  const headerLabelClassName = cn(
-    "text-secondary-foreground/80 inline-flex h-full items-center gap-1.5 font-normal [&_svg]:opacity-60 text-[0.8125rem] leading-[calc(1.125/0.8125)] [&_svg]:size-3.5",
-    className,
-  );
-
-  const headerButtonClassName = cn(
-    "text-secondary-foreground/80 hover:bg-secondary data-open:bg-secondary hover:text-foreground data-open:text-foreground -ms-2 gap-1.5 px-2 text-sm font-normal rounded-lg focus-visible:ring-inset has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-    className,
-  );
+  const headerButtonClassName =
+    "text-secondary-foreground/80 hover:bg-secondary data-open:bg-secondary hover:text-foreground data-open:text-foreground -ms-2 gap-1.5 px-2 text-sm font-normal rounded-lg focus-visible:ring-inset has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2";
 
   const sortIcon = canSort ? (
     <AnimatePresence initial={false} mode="popLayout">
@@ -108,28 +93,14 @@ function DataGridColumnHeaderInner<TData, TValue>({
   const hasControls =
     props.tableLayout?.columnsMovable ||
     (props.tableLayout?.columnsVisibility && visibility) ||
-    (props.tableLayout?.columnsPinnable && canPin) ||
-    filter;
+    (props.tableLayout?.columnsPinnable && canPin);
 
   const menuItems = useMemo(() => {
     const items: ReactNode[] = [];
     let hasPreviousSection = false;
 
-    // Filter section
-    if (filter) {
-      items.push(
-        <DropdownMenuGroup key="group-filter">
-          <DropdownMenuLabel key="filter">{filter}</DropdownMenuLabel>
-        </DropdownMenuGroup>,
-      );
-      hasPreviousSection = true;
-    }
-
     // Sort section
     if (canSort) {
-      if (hasPreviousSection) {
-        items.push(<DropdownMenuSeparator key="sep-sort" />);
-      }
       items.push(
         <DropdownMenuItem
           key="sort-asc"
@@ -140,7 +111,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
               column.toggleSorting(false);
             }
           }}
-          disabled={!canSort}
         >
           <HugeiconsIcon icon={SortAscendingIcon} strokeWidth={2} className="size-3.5!" />
           <span className="grow">Asc</span>
@@ -161,7 +131,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
               column.toggleSorting(true);
             }
           }}
-          disabled={!canSort}
         >
           <HugeiconsIcon icon={SortDescendingIcon} strokeWidth={2} className="size-3.5!" />
           <span className="grow">Desc</span>
@@ -296,7 +265,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
                 <DropdownMenuCheckboxItem
                   key={col.id}
                   checked={columnVisibility[col.id] ?? col.getIsVisible()}
-                  onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => col.toggleVisibility(!!value)}
                   className="capitalize"
                 >
@@ -310,7 +278,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
 
     return items;
   }, [
-    filter,
     canSort,
     isSorted,
     column,
@@ -340,7 +307,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
                 className={headerButtonClassName}
                 disabled={isLoading || recordCount === 0}
               >
-                {icon}
                 {title}
                 {sortIcon}
               </Button>
@@ -381,7 +347,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
           disabled={isLoading || recordCount === 0}
           onClick={handleSort}
         >
-          {icon}
           {title}
           {sortIcon}
         </Button>
@@ -390,8 +355,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
   }
 
   return (
-    <div className={headerLabelClassName}>
-      {icon}
+    <div className="text-secondary-foreground/80 inline-flex h-full items-center gap-1.5 font-normal [&_svg]:opacity-60 text-[0.8125rem] leading-[calc(1.125/0.8125)] [&_svg]:size-3.5">
       {title}
     </div>
   );

@@ -35,11 +35,7 @@ function BarWithPopup() {
     <ActionBar open={open} onOpenChange={setOpen}>
       <ActionBarGroup>
         <Popover>
-          <PopoverTrigger
-            render={
-              <ActionBarItem onSelect={(event) => event.preventDefault()}>Fill</ActionBarItem>
-            }
-          />
+          <PopoverTrigger render={<ActionBarItem>Fill</ActionBarItem>} />
           <PopoverContent aria-label="Fill all">One value for every row</PopoverContent>
         </Popover>
       </ActionBarGroup>
@@ -83,11 +79,7 @@ test("an open bar leaves room to scroll the end of the page above it, and takes 
     fireEvent.scroll(window);
   };
   try {
-    const { rerender } = render(
-      <ActionBar open sideOffset={16}>
-        Three actions
-      </ActionBar>,
-    );
+    const { rerender } = render(<ActionBar open>Three actions</ActionBar>);
     Object.defineProperty(screen.getByRole("toolbar"), "offsetHeight", { value: 146 });
     resizeObserver.resize();
     expect(body.style.paddingBottom).toBe("162px");

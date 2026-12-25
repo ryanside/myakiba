@@ -26,7 +26,7 @@ export function LoadError({
   return (
     <Empty className={STATE_PANEL_CLASS_NAME}>
       <EmptyHeader>
-        <EmptyMedia variant="icon" className={cn(STATE_ICON_CLASS_NAME, "text-destructive")}>
+        <EmptyMedia className={cn(STATE_ICON_CLASS_NAME, "text-destructive")}>
           <HugeiconsIcon icon={Alert02Icon} className="size-5" aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>

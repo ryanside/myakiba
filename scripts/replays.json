@@ -1589,19 +1589,6 @@
     },
     {
       "fix": "abc05395f63485d3cf3852ae5b233397f1847d5c",
-      "bug": "the data grid read an offset that was not a page start as page 1, so an offset past the rows inside the last page hid the pager and printed rows the table did not show",
-      "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
-      "fixed": [
-        "DataGridPagination at an offset that is not a page start > an offset past the rows of the only page offers page 1, not marked current",
-        "DataGridPagination at an offset that is not a page start > an empty result at an offset inside page 1 offers page 1",
-        "DataGridPagination at an offset that is not a page start > previous from an offset past the rows of page 1 goes to page 1",
-        "DataGridPagination at an offset that is not a page start > an offset past the rows of the only page shows no rows of the total",
-        "DataGridPagination at an offset that is not a page start > an offset inside the rows names the rows from that offset",
-        "DataGridPagination at an offset that is not a page start > a short result at an offset past its first row names the rows from that offset"
-      ]
-    },
-    {
-      "fix": "abc05395f63485d3cf3852ae5b233397f1847d5c",
       "bug": "the item, expenses and analytics pager read an offset past the rows inside the last page as page 1, so it hid itself and left the user on an empty page",
       "test": "apps/web/src/components/data-table/data-table-pagination.test.tsx",
       "fixed": [
@@ -2609,9 +2596,7 @@
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
         "analytics sort icons > swap at once under the device's reduced-motion setting",
-        "analytics sort icons > swap at once under the app's Reduce motion switch",
-        "chart brush > jumps to a new range under the device's reduced-motion setting",
-        "chart brush > jumps to a new range under the app's Reduce motion switch"
+        "analytics sort icons > swap at once under the app's Reduce motion switch"
       ]
     },
     {
@@ -2619,8 +2604,8 @@
       "bug": "the chart loading shimmers kept looping when reduced motion turned on after they mounted",
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
-        "chart loading shimmer > stops when the device's reduced-motion setting turns on after the charts mount",
-        "chart loading shimmer > stops when the app's Reduce motion switch turns on after the charts mount"
+        "chart loading shimmer > stops when the device's reduced-motion setting turns on after the chart mounts",
+        "chart loading shimmer > stops when the app's Reduce motion switch turns on after the chart mounts"
       ]
     },
     {
@@ -2628,8 +2613,8 @@
       "bug": "reduced motion emptied chart skeleton masks instead of keeping the loading skeletons visible",
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
-        "chart loading shimmer > keeps both skeletons visible and still when reduced motion is on at mount",
-        "chart loading shimmer > keeps both skeletons visible and still when reduced motion turns on live"
+        "chart loading shimmer > keeps the skeleton visible and still when reduced motion is on at mount",
+        "chart loading shimmer > keeps the skeleton visible and still when reduced motion turns on live"
       ]
     },
     {
@@ -3336,6 +3321,12 @@
       ]
     },
     {
+      "fix": "5e115bc5ace52d349a51070d09161c5f9fc5f84e",
+      "bug": "The dev compose files published Postgres, Redis and RedisInsight on every network interface, so another host on the network could reach a developer's databases.",
+      "test": "scripts/compose-ports.test.ts",
+      "fixed": ["every compose file publishes its ports on loopback alone"]
+    },
+    {
       "fix": "e24d7c7a2d10a6471b7c5f0ecbbf259c59ad8f53",
       "bug": "Report runs retained namespaces on completion and interruption, rejected unchanged staging and scratch edits, depended on PATH, and omitted failed-step diagnostics.",
       "test": "scripts/test-run-lifecycle.test.ts",
@@ -3558,10 +3549,9 @@
     },
     {
       "fix": "09df27eb",
-      "bug": "the footer hid at a nonzero offset or when unsorted page sizes started with a larger size",
+      "bug": "the footer hid when unsorted page sizes started with a larger size",
       "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
       "fixed": [
-        "DataGridPagination at an offset that is not a page start > a short result at an offset past its first row names the rows from that offset",
         "DataGridPagination with page sizes in any order > a result larger than the smallest page size keeps its footer"
       ]
     },
@@ -3606,14 +3596,6 @@
       "bug": "a repeated error updated its toast in place and stayed hidden behind newer errors",
       "test": "apps/web/src/components/ui/toast.test.tsx",
       "fixed": ["a repeated error returns to the visible front after newer errors"]
-    },
-    {
-      "fix": "344abfc9",
-      "bug": "a short result at a nonzero offset kept its footer but offered no way back to the skipped rows",
-      "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
-      "fixed": [
-        "DataGridPagination at an offset that is not a page start > a short result at an offset can return to its first row"
-      ]
     },
     {
       "fix": "1760b4ea",
@@ -4030,6 +4012,43 @@
       "bug": "the section and shop tables sized columns from their content, so the headers moved when data loaded",
       "test": "apps/web/src/components/expenses/shop-table.test.tsx",
       "fixed": ["the Shops table holds each column to a fixed share of its width in every scope"]
+    },
+    {
+      "fix": "63f521dd5",
+      "bug": "View all in the Unassigned Shop row on Expenses opened the records of every Shop.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the collection row of Shop '' opens that Shop's records alone",
+        "View all in the orders row of Shop '' opens that Shop's records alone",
+        "View all in the shipping row of Shop '' opens that Shop's records alone"
+      ]
+    },
+    {
+      "fix": "2d4f2b146",
+      "bug": "Every link on the Expenses Collection tab filtered Collection by each item's own Payment Date, so items counted by another date were left out.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the collection row keeps the range by Realized Expense Date",
+        "each number on the Expenses Collection tab opens the items spent in its range"
+      ]
+    },
+    {
+      "fix": "689d21f34",
+      "bug": "View all in a Shop row on the Expenses Orders and Shipping tabs also listed the Shop's Unpaid Orders, which the row does not count.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the orders row leaves out the Unpaid Orders the row does not count",
+        "View all in the shipping row leaves out the Unpaid Orders the row does not count"
+      ]
+    },
+    {
+      "fix": "63f521dd5",
+      "bug": "Orders and Collection filtered to records with no Shop showed a chip with no Shop name.",
+      "test": "apps/web/src/components/filter-chips.test.tsx",
+      "fixed": [
+        "orders filtered by no Shop asks for those records under one chip, and its removal lists every Shop",
+        "collection filtered by no Shop asks for those records under one chip, and its removal lists every Shop"
+      ]
     },
     {
       "fix": "7ee19a9e",
@@ -5533,6 +5552,17 @@
       ]
     },
     {
+      "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
+      "bug": "A corrected reset password field kept its error until it lost focus, so Enter did nothing, and Confirm Password showed a mismatch from the first letter of New Password.",
+      "test": "apps/web/src/components/auth/password-reset.test.tsx",
+      "fixed": [
+        "a reset Confirm Password corrected from 12345678 and 1234567 clears its error, and Enter submits",
+        "a reset New Password corrected from 1234567 and 12345678 clears its error, and Enter submits",
+        "a reset New Password corrected from 12345 and 12345678 clears its error, and Enter submits",
+        "no reset field shows an error while it is first typed"
+      ]
+    },
+    {
       "fix": "5055a70e7525b16d1b6e4611ed7981665374ba08",
       "bug": "A Collection edit answered 200 to a count of 1.5, 0, -3 or 1000 and stored it, rounding 1.5 to 2.",
       "test": "apps/server/src/routers/collection/routes.test.ts",
@@ -5567,6 +5597,18 @@
         "a typed count of -3 saves as 1, inside what a Collection edit takes",
         "a typed count of 1500 saves as 999, inside what a Collection edit takes"
       ]
+    },
+    {
+      "fix": "8d54017e642aace67edd6d09083585954a2430ab",
+      "bug": "An emptied Count turned into 1 at once, in Edit Item and in the inline Count cell, so clearing a 3 and typing 5 saved 15.",
+      "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
+      "fixed": ["a count can be emptied and typed again"]
+    },
+    {
+      "fix": "8c3d6bb77c0254c578b5d05045106c83467ac08b",
+      "bug": "Text that is not a number, such as 2e, stayed on show in the inline Count cell while Enter saved 1.",
+      "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
+      "fixed": ["text that is not a number leaves the count on show as it was"]
     },
     {
       "fix": "c5a3c7e1eb6393b0f6e09d4ea3b52a88bd600db9",
@@ -5730,6 +5772,23 @@
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
       "reason": "Paid lives on the Order alone dropped paid from this file's edit body and expected row. At this fix the strict edit contract still requires paid, so HEAD's body answers 422 there; main's copy replays the fix. The listed tests are unchanged at HEAD."
+    },
+    {
+      "fix": "6c879341d",
+      "bug": "Filtering Collection by one Shop or tag with a comma in its name listed nothing, or the items of a Shop named by one part of it.",
+      "test": "apps/server/src/routers/collection/routes.test.ts",
+      "fixed": [
+        "the ids and rows of the Collection > shop=Foo%2C%20Inc. lists only what has the whole name",
+        "the ids and rows of the Collection > tags=big%2C%20heavy lists only what has the whole name"
+      ]
+    },
+    {
+      "fix": "6c879341d",
+      "bug": "Filtering Orders by one Shop with a comma in its name listed nothing, or the Orders of a Shop named by one part of it.",
+      "test": "apps/server/src/routers/orders/routes.test.ts",
+      "fixed": [
+        "each orders route answers as before > a Shop filter with a comma lists that Shop alone, picked by itself or with another"
+      ]
     },
     {
       "fix": "ffe35d1290d6e05827218619b708f8ed3397412b",
@@ -6118,10 +6177,37 @@
       "fixed": ["only sign-in offers Forgot password?"]
     },
     {
+      "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
+      "bug": "A corrected sign-up field kept its error until it lost focus, which disabled Register, so Enter did nothing. A username check still waiting disabled it too.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username corrected after leaving the field clears its error, and Enter submits",
+        "a sign-up Email corrected after leaving the field clears its error, and Enter submits",
+        "a sign-up Password corrected after leaving the field clears its error, and Enter submits",
+        "a password refused on Enter keeps its error until it is long enough",
+        "after a refused submit, a valid field typed wrong shows no error until it loses focus"
+      ]
+    },
+    {
+      "fix": "ee7d5f38e17a2b55174d4c8a77530136b7628ac2",
+      "bug": "A sign-up field made invalid while submit waited for the username check was sent to the server without an error on the page.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username made invalid while submit waits for the username check sends nothing",
+        "a sign-up Password made invalid while submit waits for the username check sends nothing"
+      ]
+    },
+    {
       "fix": "f17b75d1f09432f1141ae526821e7a92afb52e81",
       "bug": "Settings showed a Verified tick on the email row, though only a verified email can sign in with a password.",
       "test": "apps/web/src/components/settings/account.test.tsx",
       "fixed": ["a verified email shows no status and no resend"]
+    },
+    {
+      "fix": "57e5a7c9a49a78fdffb460b90ffb1b6770038e1b",
+      "bug": "Settings mapped a Google link error code Better Auth does not send, so linking a Google account with another email said to try again instead of naming the email.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": ["a Google link that failed with email_does_not_match says why"]
     },
     {
       "fix": "dbfbb9ba7e50e89d398c024ea03e1a4077abbc8d",
@@ -6377,6 +6463,15 @@
           ],
           "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head."
         }
+      ]
+    },
+    {
+      "fix": "2d4f2b146",
+      "bug": "The Expenses Collection tab counts items by Realized Expense Date, but Collection had no such filter, so no link could list the items it counted.",
+      "test": "apps/server/src/routers/number-links.test.ts",
+      "fixed": [
+        "the Expenses Collection tab counts the items its links list from 2026-03-01 to 2026-03-31",
+        "the Expenses Collection tab counts the items its links list from 2026-04-01 to 2026-04-30"
       ]
     },
     {
@@ -6817,7 +6912,9 @@
         "a write that could reach a status needs the collector's today > a Collection fill without it answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection fill on a day that is no date answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit without it answers 422 and writes nothing"
-      ]
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
       "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
@@ -6842,7 +6939,9 @@
         "a write that could reach a status needs the collector's today > an Order fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
-      ]
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
       "fix": "6961843293a9e7a9c44bba488337da635617b4b9",
@@ -7079,6 +7178,15 @@
       "reason": "An Order edit then also took the list it was made on, which the head's test no longer passes."
     },
     {
+      "fix": "adeabefad1fe6855e5da0d0455be860e5be71e46",
+      "bug": "Move Items and Assign Order looked the chosen Order's title up in the current search results, so after another search the button read \"Select target order\" while submit still moved the items there.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "the picker keeps showing the chosen Order after another search",
+        "the picker keeps showing the chosen Order after a cleared search"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
@@ -7311,6 +7419,16 @@
       "fixed": ["a click on the star an item already has saves nothing"]
     },
     {
+      "fix": "8d54017e642aace67edd6d09083585954a2430ab",
+      "bug": "An emptied Count turned into 1 at once, in Edit Item and in the inline Count cell, so clearing a 3 and typing 5 saved 15.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "a Count that is emptied and typed again saves the new number",
+        "a Count that is emptied and left empty saves 1",
+        "a Count that is emptied and typed back saves nothing"
+      ]
+    },
+    {
       "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
       "bug": "A refetch that failed replaced the Item page with its error, so an open editor and its draft were lost, and a refused Collection Item edit never said why.",
       "test": "apps/web/src/components/item-edit.test.tsx",
@@ -7369,6 +7487,18 @@
         "an inline count cell > gives focus back to the closed cell on Escape",
         "an inline currency cell > gives focus back to the closed cell on Enter",
         "an inline currency cell > gives focus back to the closed cell on Escape"
+      ]
+    },
+    {
+      "fix": "d1cee1d19bee41a5c6fff853d2388b0fe0dcd78d",
+      "bug": "Escape in an open inline cell editor closed the editor and the action bar with it, so every ticked row was deselected.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "Escape in an open title editor closes it first, and only then the selection",
+        "Escape in an open Shop editor closes it first, and only then the selection",
+        "Escape in an open fee editor closes it first, and only then the selection",
+        "Escape in an open Count editor closes it first, and only then the selection",
+        "Escape in an open Notes editor closes it first, and only then the selection"
       ]
     },
     {
@@ -7853,6 +7983,14 @@
       ],
       "testAt": "8b1d9b846c0fe82b6d85736c076e104b0b7ec410",
       "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
+    },
+    {
+      "fix": "d1cee1d19bee41a5c6fff853d2388b0fe0dcd78d",
+      "bug": "Escape in an open inline cell editor closed the editor and the action bar with it, so every ticked row was deselected.",
+      "test": "apps/web/src/components/expanded-row-keys.test.tsx",
+      "fixed": [
+        "Escape in an open Price editor inside an expanded row closes it first, and only then the selection"
+      ]
     },
     {
       "fix": "669a4eeb415b39501050f0598c290807711259ef",

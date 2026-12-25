@@ -5,7 +5,6 @@
       "@/*": ["./src/*"]
     },
     "outDir": "./dist",
-    "composite": true,
-    "jsx": "react-jsx"
+    "composite": true
   }
 }

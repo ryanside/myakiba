@@ -20,7 +20,6 @@ export const betterAuth = new Elysia({ name: "better-auth" }).macro({
       if (!session) return status(401);
       return {
         user: session.user,
-        session: session.session,
         viewer: Viewer.fromSession(session),
       };
     },

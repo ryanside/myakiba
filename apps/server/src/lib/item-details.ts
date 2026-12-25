@@ -1,4 +1,3 @@
-import { MFC_ITEM_METADATA_VERSION } from "@myakiba/contracts/shared/constants";
 import type { MfcItemPage } from "@myakiba/mfc/parse";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 
@@ -13,7 +12,6 @@ export function itemFields(page: MfcItemPage) {
     height: page.height,
     width: page.width,
     depth: page.depth,
-    mfcMetadataVersion: MFC_ITEM_METADATA_VERSION,
     contentLabel: page.contentLabel,
     mfcRatingId: page.mfcRatingId,
   };

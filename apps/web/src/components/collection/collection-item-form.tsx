@@ -65,6 +65,12 @@ type CollectionItemFormProps = {
   dateFormat?: DateFormat;
 };
 
+type CollectionItemDraft = Omit<CollectionItemFormValues, "price" | "count"> & {
+  readonly price: string;
+  /** Undefined while the field is empty. */
+  readonly count: number | undefined;
+};
+
 export default function CollectionItemForm(props: CollectionItemFormProps) {
   const { renderTrigger, itemData } = props;
   const [opening, setOpening] = useState<CollectionItemFormValues | null>(null);
@@ -91,14 +97,19 @@ function CollectionItemFormContent({
   const requiresOrderBeforeStatusChange = itemData.orderId === null;
   const { status: buttonStatus, run } = useButtonStatus();
 
+  const defaultValues: CollectionItemDraft = {
+    ...itemData,
+    price: priceDraft(itemData.price, currency),
+  };
   const form = useForm({
-    defaultValues: {
-      ...itemData,
-      price: priceDraft(itemData.price, currency),
-    },
+    defaultValues,
     onSubmit: ({ value }) =>
       run(async (): Saving => {
-        const edited = { ...value, price: acceptedMoneyToMinorUnits(value.price) };
+        const edited = {
+          ...value,
+          price: acceptedMoneyToMinorUnits(value.price),
+          count: value.count ?? 1,
+        };
         const changed = changedFields<Required<CollectionItemEdit>>(itemData, edited);
         if (Object.keys(changed).length > 0) {
           const saved = await callbackFn({ id: itemData.id, ...changed });
@@ -132,19 +143,21 @@ function CollectionItemFormContent({
 
                 <form.Field
                   name="count"
-                  validators={{ onChange: z.number().min(1, "Count must be at least 1") }}
+                  validators={{
+                    onChange: z.number().min(1, "Count must be at least 1").optional(),
+                  }}
                   children={(field) => (
                     <div className="grid gap-1.5">
                       <Label htmlFor={field.name}>Count</Label>
                       <Input
                         id={field.name}
                         name={field.name}
-                        value={field.state.value ?? 1}
+                        value={field.state.value ?? ""}
                         onBlur={field.handleBlur}
                         type="number"
                         min="1"
                         max="999"
-                        onChange={(e) => field.handleChange(readCount(e.target.value) ?? 1)}
+                        onChange={(e) => field.handleChange(readCount(e.target.value))}
                         placeholder="1"
                       />
                       {!field.state.meta.isValid && (

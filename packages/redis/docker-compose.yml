@@ -5,8 +5,8 @@ services:
     image: redis/redis-stack:7.4.0-v8
     container_name: myakiba-redis-stack
     ports:
-      - "6379:6379"
-      - "8001:8001"
+      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:8001:8001"
     volumes:
       - myakiba_redis_data:/data
     healthcheck:

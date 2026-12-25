@@ -16,14 +16,12 @@ export function CubeWall({
   onFocus,
   hops,
   leavesFor,
-  className,
 }: {
   readonly plan: Arrangement;
   readonly focus: CubeName | null;
   readonly onFocus: (name: CubeName | null) => void;
   readonly hops?: { current: CubeName[] };
   readonly leavesFor?: RefObject<HTMLElement | null>;
-  readonly className?: string;
 }) {
   const navigate = useNavigate();
   const open = useCallback(
@@ -63,11 +61,7 @@ export function CubeWall({
     <canvas
       ref={canvasRef}
       aria-hidden
-      className={cn(
-        "pointer-events-auto block size-full",
-        focus !== null && "cursor-pointer",
-        className,
-      )}
+      className={cn("pointer-events-auto block size-full", focus !== null && "cursor-pointer")}
       onPointerMove={(event) => {
         if (event.pointerType === "mouse") onFocus(under(event));
       }}
