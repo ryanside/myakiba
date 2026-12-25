@@ -52,17 +52,6 @@ const isEnvKey = (key, computed) =>
     ? key.type === "Literal" && key.value === "env"
     : key.type === "Identifier" && key.name === "env";
 
-const runtimeDefinition = (variable) =>
-  variable?.isValueVariable
-    ? variable.defs.find(
-        ({ node, parent }) =>
-          !node.declare &&
-          !parent?.declare &&
-          node.importKind !== "type" &&
-          parent?.importKind !== "type",
-      )
-    : undefined;
-
 const WRAPPERS = new Set([
   "ChainExpression",
   "ParenthesizedExpression",
@@ -73,34 +62,9 @@ const WRAPPERS = new Set([
 ]);
 const unwrap = (node) => (WRAPPERS.has(node?.type) ? unwrap(node.expression) : node);
 
-const aliasesRuntime = (context, { type, node, parent }, depth) => {
-  if (type === "ImportBinding") {
-    const imported =
-      node.type === "ImportSpecifier" ? (node.imported.name ?? node.imported.value) : "default";
-    return imported === "default" && ENV_MODULES.has(parent.source.value);
-  }
-  if (type !== "Variable" || node.id.type !== "Identifier" || !node.init || depth > 3) return false;
-  const init = unwrap(node.init);
-  if (
-    init.type === "CallExpression" &&
-    init.callee.type === "Identifier" &&
-    init.callee.name === "require"
-  )
-    return ENV_MODULES.has(init.arguments[0]?.value);
-  return envOwner(context, init, depth + 1) !== null;
-};
-
-const runtimeOwner = (context, identifier, depth) => {
-  for (let scope = context.sourceCode.getScope(identifier); scope; scope = scope.upper) {
-    const definition = runtimeDefinition(scope.set.get(identifier.name));
-    if (definition) return aliasesRuntime(context, definition, depth) ? identifier.name : null;
-  }
-  return ENV_OWNERS.has(identifier.name) ? identifier.name : null;
-};
-
-const envOwner = (context, owner, depth = 0) => {
+const envOwner = (owner) => {
   const node = unwrap(owner);
-  if (node.type === "Identifier") return runtimeOwner(context, node, depth);
+  if (node.type === "Identifier") return ENV_OWNERS.has(node.name) ? node.name : null;
   if (node.type === "MetaProperty" && node.meta.name === "import" && node.property.name === "meta")
     return "import.meta";
   if (node.type !== "MemberExpression") return null;
@@ -121,11 +85,11 @@ const noEnvOutsideEnvPackage = {
       });
     return {
       MemberExpression(node) {
-        const owner = isEnvKey(node.property, node.computed) && envOwner(context, node.object);
+        const owner = isEnvKey(node.property, node.computed) && envOwner(node.object);
         if (owner) report(node, `${owner}.env`);
       },
       VariableDeclarator(node) {
-        const owner = node.id.type === "ObjectPattern" && node.init && envOwner(context, node.init);
+        const owner = node.id.type === "ObjectPattern" && node.init && envOwner(node.init);
         if (
           owner &&
           node.id.properties.some(

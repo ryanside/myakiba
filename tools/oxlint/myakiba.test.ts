@@ -159,7 +159,7 @@ describe("myakiba/no-db-client-export", () => {
 });
 
 describe("myakiba/no-env-outside-env-package", () => {
-  test("flags env reads on the real process, Bun and import.meta, not on a shadowing binding", async () => {
+  test("flags env reads on process, Bun and import.meta, and not a type import", async () => {
     const findings = await flags("myakiba/no-env-outside-env-package", [
       ["export const a = process.env.A;", true],
       ['export const b = process["env"].B;', true],
@@ -175,12 +175,6 @@ describe("myakiba/no-env-outside-env-package", () => {
       ['import type { env as Env } from "bun"; export type H = typeof Env;', false],
       ['import { type env as Env } from "node:process"; export type H1 = typeof Env;', false],
       ['import process from "node:process"; export const h2 = process.env.H;', true],
-      ['import runtime from "node:process"; export const h3 = runtime.env.H;', true],
-      ['import * as proc from "node:process"; export const h4 = proc.env.H;', true],
-      ["type process = { v: 1 }; export type P = process; export const t1 = process.env.T;", true],
-      ["interface Bun { v: 1 } export type B = Bun; export const t2 = Bun.env.T;", true],
-      ["declare const process: { env: string }; export const t3 = process.env;", true],
-      ['import type process from "./types"; export const t4 = process.env.T;', true],
       ["export const w1 = (process as NodeJS.Process).env.W;", true],
       ["export const g1 = (globalThis as typeof globalThis).process.env.G;", true],
       ["export const { env: g2 } = (globalThis satisfies object).process;", true],
@@ -191,14 +185,6 @@ describe("myakiba/no-env-outside-env-package", () => {
       ["export const w3 = (process).env.W;", true],
       ["const { env } = process as NodeJS.Process; export const w4 = env.W;", true],
       ["export const w5 = (Bun as typeof Bun).env.W;", true],
-      ['const process = require("node:process"); export const r1 = process.env.R;', true],
-      ["const process = globalThis.process; export const r2 = process.env.R;", true],
-      ["const runtime = process; export const r3 = runtime.env.R;", true],
-      ['import { default as proc } from "node:process"; export const r4 = proc.env.R;', true],
-      ["export function i(process: { env: string }) { return process.env; }", false],
-      ["export function j() { const process = { env: 1 }; return process.env; }", false],
-      ["export function k(Bun: { env: string }) { const { env } = Bun; return env; }", false],
-      ["export enum process { env } export const t5 = process.env;", false],
     ]);
     for (const { message } of findings) expect(message).toContain('"@myakiba/env/server"');
   });
