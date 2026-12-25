@@ -33,7 +33,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  inputGroupButtonVariants,
+  INPUT_GROUP_BUTTON_CLASS_NAME,
 } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -131,7 +131,7 @@ function CreateListForm({
                           type="submit"
                           variant="ghost"
                           data-size="xs"
-                          className={inputGroupButtonVariants({ size: "xs" })}
+                          className={INPUT_GROUP_BUTTON_CLASS_NAME}
                           status={formSubmitStatus(status, isSubmitting)}
                           successLabel="Created"
                           disabled={disabled}
