@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { ThemedBadge } from "@/components/reui/badge";
+import { Badge } from "@/components/reui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
@@ -9,17 +9,13 @@ export function PaymentBadge({
   className,
 }: {
   readonly paid: boolean;
-  readonly size?: ComponentProps<typeof ThemedBadge>["size"];
+  readonly size?: ComponentProps<typeof Badge>["size"];
   readonly className?: string;
 }) {
   return (
-    <ThemedBadge
-      variant={paid ? "success-light" : "warning-light"}
-      size={size}
-      className={className}
-    >
+    <Badge variant={paid ? "success-light" : "warning-light"} size={size} className={className}>
       {paid ? "Paid" : "Unpaid"}
-    </ThemedBadge>
+    </Badge>
   );
 }
 

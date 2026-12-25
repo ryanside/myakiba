@@ -53,7 +53,6 @@ import { CSS, getEventCoordinates } from "@dnd-kit/utilities";
 import type { Coordinates } from "@dnd-kit/utilities";
 import { createPortal } from "react-dom";
 
-import { getCrossColumnInsertionIndex, getDragPositionY } from "@/components/reui/kanban-placement";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import { Z_INDEX } from "@/lib/z-index";
@@ -123,14 +122,10 @@ const dropAnimationConfig: DropAnimation = {
 };
 
 function getDragY(event: DragMoveEvent): number | null {
-  const activationCoordinates = getEventCoordinates(event.activatorEvent);
-  const activeRect = event.active.rect.current.translated;
-  return getDragPositionY({
-    activationY: activationCoordinates?.y ?? null,
-    deltaY: event.delta.y,
-    activeTop: activeRect?.top ?? null,
-    activeHeight: activeRect?.height ?? 0,
-  });
+  const start = getEventCoordinates(event.activatorEvent);
+  if (start) return start.y + event.delta.y;
+  const card = event.active.rect.current.translated;
+  return card && card.top + card.height / 2;
 }
 
 class MousePenSensor extends PointerSensor {
@@ -343,14 +338,10 @@ function Kanban<T, TColumnId extends string = string>({
         const activeIndex = activeItems.findIndex((item: T) => getItemValue(item) === active.id);
         if (activeIndex === -1) return;
 
-        const overIndex = getCrossColumnInsertionIndex({
-          dragY: getDragY(event),
-          overTop: over.rect.top,
-          overHeight: over.rect.height,
-          overIndex: overItems.findIndex((item: T) => getItemValue(item) === over.id),
-          overItemCount: overItems.length,
-          isOverColumn: isColumn(over.id),
-        });
+        let overIndex = overItems.findIndex((item: T) => getItemValue(item) === over.id);
+        const dragY = getDragY(event);
+        if (overIndex === -1) overIndex = overItems.length;
+        else if (dragY !== null && dragY > over.rect.top + over.rect.height / 2) overIndex += 1;
 
         const newActiveItems = [...activeItems];
         const newOverItems = [...overItems];

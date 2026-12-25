@@ -61,13 +61,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     <table
       {...props.tableAria}
       data-slot="data-grid-table"
-      className={cn(
-        "text-foreground text-sm w-full min-w-full caption-bottom text-left align-middle font-normal rtl:text-right",
-        props.tableLayout?.width === "auto" ? "table-auto" : "table-fixed",
-        !props.tableLayout?.columnsResizable && "",
-        !props.tableLayout?.columnsDraggable && "border-separate border-spacing-0",
-        props.tableClassNames?.base,
-      )}
+      className="text-foreground text-sm w-full min-w-full caption-bottom text-left align-middle font-normal rtl:text-right table-fixed border-separate border-spacing-0"
       style={props.tableLayout?.columnsResizable ? { width: table.getTotalSize() } : undefined}
     >
       {children}
@@ -91,25 +85,9 @@ function DataGridTableHead({
   );
 }
 
-function DataGridTableHeadRow<TData>({
-  children,
-  headerGroup,
-}: {
-  children: ReactNode;
-  headerGroup: HeaderGroup<TData>;
-}) {
-  const { props } = useDataGrid();
-
+function DataGridTableHeadRow({ children }: { children: ReactNode }) {
   return (
-    <tr
-      key={headerGroup.id}
-      data-row="head"
-      className={cn(
-        props.tableLayout?.headerBorder && "[&>th]:border-b [&>th]:border-border/70",
-        props.tableLayout?.cellBorder && "*:last:border-e-0",
-        props.tableClassNames?.headerRow,
-      )}
-    >
+    <tr data-row="head" className="[&>th]:border-b [&>th]:border-border/70">
       {children}
     </tr>
   );
@@ -118,13 +96,9 @@ function DataGridTableHeadRow<TData>({
 function DataGridTableHeadRowCell<TData>({
   children,
   header,
-  dndRef,
-  dndStyle,
 }: {
   children: ReactNode;
   header: Header<TData, unknown>;
-  dndRef?: React.Ref<HTMLTableCellElement>;
-  dndStyle?: CSSProperties;
 }) {
   const { props } = useDataGrid();
 
@@ -139,13 +113,9 @@ function DataGridTableHeadRowCell<TData>({
   return (
     <th
       key={header.id}
-      ref={dndRef}
       style={{
-        ...((props.tableLayout?.width === "fixed" || props.tableLayout?.columnsResizable) && {
-          width: header.getSize(),
-        }),
+        width: header.getSize(),
         ...(props.tableLayout?.columnsPinnable && column.getCanPin() && getPinningStyles(column)),
-        ...dndStyle,
       }}
       aria-sort={getAriaSort(column)}
       data-col={column.id}
@@ -154,15 +124,11 @@ function DataGridTableHeadRowCell<TData>({
       className={cn(
         "text-secondary-foreground/80 h-9 relative text-left align-middle font-normal rtl:text-right [&:has([role=checkbox])]:pe-0",
         headerCellSpacing,
-        props.tableLayout?.cellBorder && "border-e",
         props.tableLayout?.columnsResizable && column.getCanResize() && "truncate",
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
           "[&[data-pinned][data-last-col]]:border-border data-pinned:bg-muted/90 data-pinned:backdrop-blur-xs [&:not([data-pinned]):has(+[data-pinned])_[data-slot=column-resize-handle]:last-child]:opacity-0 [&[data-last-col=left]_[data-slot=column-resize-handle]:last-child]:opacity-0 [&[data-pinned=left][data-last-col=left]]:border-e! [&[data-pinned=right]:last-child_[data-slot=column-resize-handle]:last-child]:opacity-0 [&[data-pinned=right][data-last-col=right]]:border-s!",
         header.column.columnDef.meta?.headerClassName,
-        column.getIndex() === 0 || column.getIndex() === header.headerGroup.headers.length - 1
-          ? props.tableClassNames?.edgeCell
-          : "",
       )}
     >
       {children}
@@ -187,24 +153,9 @@ function DataGridTableHeadRowCellResize<TData>({ header }: { header: Header<TDat
   );
 }
 
-function DataGridTableRowSpacer() {
-  return <tbody aria-hidden="true" className="h-2" />;
-}
-
 function DataGridTableBody({ children, className, ...bodyProps }: ComponentProps<"tbody">) {
-  const { props } = useDataGrid();
-
   return (
-    <tbody
-      {...bodyProps}
-      className={cn(
-        "[&_tr:last-child]:border-0",
-        props.tableLayout?.rowRounded && "[&_td:first-child]:rounded-l-lg",
-        props.tableLayout?.rowRounded && "[&_td:last-child]:rounded-r-lg",
-        props.tableClassNames?.body,
-        className,
-      )}
-    >
+    <tbody {...bodyProps} className={cn("[&_tr:last-child]:border-0", className)}>
       {children}
     </tbody>
   );
@@ -216,9 +167,6 @@ function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
   return (
     <tr
       className={cn(
-        props.onRowClick && "cursor-pointer",
-        props.tableLayout?.cellBorder && "*:last:border-e-0",
-        props.tableLayout?.stripped && "odd:bg-muted/90 odd:hover:bg-muted hover:bg-transparent",
         table.options.enableRowSelection && "*:first:relative",
         props.tableClassNames?.bodyRow,
       )}
@@ -235,7 +183,7 @@ function DataGridTableBodyRowSkeletonCell<TData>({
   children: ReactNode;
   column: Column<TData>;
 }) {
-  const { props, table } = useDataGrid();
+  const { props } = useDataGrid();
   const bodyCellSpacing = bodyCellSpacingVariants({
     size: props.tableLayout?.dense ? "dense" : "default",
   });
@@ -246,15 +194,8 @@ function DataGridTableBodyRowSkeletonCell<TData>({
       className={cn(
         "align-middle",
         bodyCellSpacing,
-        props.tableLayout?.cellBorder && "border-e",
         props.tableLayout?.columnsResizable && column.getCanResize() && "truncate",
         column.columnDef.meta?.cellClassName,
-        props.tableLayout?.columnsPinnable &&
-          column.getCanPin() &&
-          '[&[data-pinned][data-last-col]]:border-border data-pinned:bg-background/90 data-pinned:backdrop-blur-xs" [&[data-pinned=left][data-last-col=left]]:border-e! [&[data-pinned=right][data-last-col=right]]:border-s!',
-        column.getIndex() === 0 || column.getIndex() === table.getVisibleFlatColumns().length - 1
-          ? props.tableClassNames?.edgeCell
-          : "",
       )}
     >
       {children}
@@ -281,51 +222,24 @@ function DataGridTableBodyRow<TData>({
   row,
   ariaRowIndex,
   animated = true,
-  dndRef,
-  dndStyle,
 }: {
   children: ReactNode;
   row: Row<TData>;
   ariaRowIndex?: number;
   animated?: boolean;
-  dndRef?: React.Ref<HTMLTableRowElement>;
-  dndStyle?: CSSProperties;
 }) {
   const { props, table } = useDataGrid();
-  const { onRowClick, onRowPointerClick } = props;
-  const isInteractive = Boolean(onRowClick);
 
   return (
     <tr
-      ref={dndRef}
-      style={dndStyle ?? undefined}
       aria-rowindex={ariaRowIndex}
       data-row={row.id}
       data-state={table.options.enableRowSelection && row.getIsSelected() ? "selected" : undefined}
-      onClick={(event) => {
-        onRowClick?.(row.original);
-        onRowPointerClick?.(row.original, event);
-      }}
-      onKeyDown={
-        onRowClick
-          ? (event) => {
-              if (event.target !== event.currentTarget) return;
-              if (event.key !== "Enter" && event.key !== " ") return;
-
-              event.preventDefault();
-              onRowClick(row.original);
-            }
-          : undefined
-      }
-      tabIndex={isInteractive ? 0 : undefined}
+      onClick={(event) => props.onRowPointerClick?.(row.original, event)}
       className={cn(
         animated && "animate-data-in",
         "group/row data-[state=selected]:bg-muted/50",
         ROW_HOVER_CLASS_NAME,
-        isInteractive &&
-          "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        props.tableLayout?.cellBorder && "*:last:border-e-0",
-        props.tableLayout?.stripped && "odd:bg-muted/90 odd:hover:bg-muted hover:bg-transparent",
         table.options.enableRowSelection && "*:first:relative",
         props.tableClassNames?.bodyRow,
       )}
@@ -336,10 +250,10 @@ function DataGridTableBodyRow<TData>({
 }
 
 function DataGridTableBodyRowExpandded<TData>({ row }: { row: Row<TData> }) {
-  const { props, table } = useDataGrid();
+  const { table } = useDataGrid();
 
   return (
-    <tr className={cn(props.tableLayout?.rowBorder && "[&:not(:last-child)>td]:border-b")}>
+    <tr className="[&:not(:last-child)>td]:border-b">
       <td colSpan={row.getVisibleCells().length}>
         {table
           .getAllColumns()
@@ -386,17 +300,13 @@ function DataGridTableBodyRowFullWidth<TData>({
 function DataGridTableBodyRowCell<TData>({
   children,
   cell,
-  dndRef,
-  dndStyle,
 }: {
   children: ReactNode;
   cell: Cell<TData, unknown>;
-  dndRef?: React.Ref<HTMLTableCellElement>;
-  dndStyle?: CSSProperties;
 }) {
   const { props } = useDataGrid();
 
-  const { column, row } = cell;
+  const { column } = cell;
   const isPinned = column.getIsPinned();
   const isLastLeftPinned = isPinned === "left" && column.getIsLastColumn("left");
   const isFirstRightPinned = isPinned === "right" && column.getIsFirstColumn("right");
@@ -407,14 +317,11 @@ function DataGridTableBodyRowCell<TData>({
   return (
     <td
       key={cell.id}
-      ref={dndRef}
-      {...(props.tableLayout?.columnsDraggable && !isPinned ? { cell } : {})}
       style={{
         ...(props.tableLayout?.columnsResizable && {
           width: column.getSize(),
         }),
         ...(props.tableLayout?.columnsPinnable && column.getCanPin() && getPinningStyles(column)),
-        ...dndStyle,
       }}
       data-col={column.id}
       data-pinned={(props.tableLayout?.columnsPinnable && isPinned) || undefined}
@@ -422,15 +329,11 @@ function DataGridTableBodyRowCell<TData>({
       className={cn(
         "align-middle",
         bodyCellSpacing,
-        props.tableLayout?.cellBorder && "border-e",
         props.tableLayout?.columnsResizable && column.getCanResize() && "truncate",
         cell.column.columnDef.meta?.cellClassName,
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
           '[&[data-pinned][data-last-col]]:border-border data-pinned:bg-background/90 data-pinned:backdrop-blur-xs" [&[data-pinned=left][data-last-col=left]]:border-e! [&[data-pinned=right][data-last-col=right]]:border-s!',
-        column.getIndex() === 0 || column.getIndex() === row.getVisibleCells().length - 1
-          ? props.tableClassNames?.edgeCell
-          : "",
       )}
     >
       {children}
@@ -461,38 +364,6 @@ function DataGridTableEmpty() {
   );
 }
 
-function DataGridTableLoader() {
-  const { props } = useDataGrid();
-
-  return (
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-      <div className="text-muted-foreground bg-card rounded-lg text-sm flex items-center gap-2 border px-4 py-2 leading-none font-medium">
-        <svg
-          className="text-muted-foreground -ml-1 size-5 animate-spin"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="3"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          />
-        </svg>
-        {props.loadingMessage || "Loading..."}
-      </div>
-    </div>
-  );
-}
-
 function DataGridTableHeader<TData>({ ref }: { ref?: React.Ref<HTMLTableSectionElement> }) {
   const { table, props } = useDataGrid();
 
@@ -500,7 +371,7 @@ function DataGridTableHeader<TData>({ ref }: { ref?: React.Ref<HTMLTableSectionE
     <DataGridTableHead ref={ref}>
       {table.getHeaderGroups().map((headerGroup: HeaderGroup<TData>, groupIndex) => {
         return (
-          <DataGridTableHeadRow headerGroup={headerGroup} key={groupIndex}>
+          <DataGridTableHeadRow key={groupIndex}>
             {headerGroup.headers.map((header, headerIndex) => {
               const { column } = header;
 
@@ -531,45 +402,12 @@ function DataGridTable<TData>() {
     <DataGridTableBase>
       <DataGridTableHeader />
 
-      {(props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
-
       <DataGridTableBody>
         {(() => {
-          if (isLoading && props.loadingMode === "skeleton" && skeletonRowCount) {
+          if (isLoading && skeletonRowCount) {
             return Array.from({ length: skeletonRowCount }).map((_, rowIndex) => (
               <DataGridTableSkeletonRow key={rowIndex} />
             ));
-          }
-          if (isLoading && props.loadingMode === "spinner") {
-            return (
-              <tr>
-                <td colSpan={table.getVisibleFlatColumns().length} className="p-8">
-                  <div className="flex items-center justify-center">
-                    <svg
-                      className="text-muted-foreground mr-3 -ml-1 size-5 animate-spin"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    {props.loadingMessage || "Loading..."}
-                  </div>
-                </td>
-              </tr>
-            );
           }
           if (!table.getRowModel().rows.length) {
             return <DataGridTableEmpty />;
@@ -613,8 +451,6 @@ export {
   DataGridTableHeadRowCell,
   DataGridTableHeadRowCellResize,
   DataGridTableHeader,
-  DataGridTableLoader,
   DataGridTableRowCells,
-  DataGridTableRowSpacer,
   DataGridTableSkeletonRow,
 };

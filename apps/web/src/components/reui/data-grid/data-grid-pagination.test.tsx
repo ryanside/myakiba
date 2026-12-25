@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { DataGridProvider } from "./data-grid";
+import { DataGrid } from "./data-grid";
 import { DataGridPagination } from "./data-grid-pagination";
 
 afterEach(cleanup);
@@ -9,13 +9,11 @@ afterEach(cleanup);
 function Pager({
   recordCount,
   pageIndex,
-  offset,
   sizes,
   onPageIndexChange,
 }: {
   recordCount: number;
   pageIndex: number;
-  offset?: number;
   sizes?: number[];
   onPageIndexChange?: (pageIndex: number) => void;
 }) {
@@ -31,16 +29,13 @@ function Pager({
       onPageIndexChange?.(functionalUpdate(updater, pagination).pageIndex),
   });
   return (
-    <DataGridProvider table={table} recordCount={recordCount}>
-      <DataGridPagination offset={offset} {...(sizes === undefined ? {} : { sizes })} />
-    </DataGridProvider>
+    <DataGrid table={table} recordCount={recordCount}>
+      <DataGridPagination {...(sizes === undefined ? {} : { sizes })} />
+    </DataGrid>
   );
 }
 
-function pageRequestedBy(
-  button: string,
-  props: { recordCount: number; pageIndex: number; offset?: number },
-) {
+function pageRequestedBy(button: string, props: { recordCount: number; pageIndex: number }) {
   let requested: number | undefined;
   render(<Pager {...props} onPageIndexChange={(pageIndex) => (requested = pageIndex)} />);
   fireEvent.click(screen.getByRole("button", { name: button }));
@@ -85,42 +80,6 @@ describe("DataGridPagination past the end", () => {
     render(<Pager recordCount={3} pageIndex={0} />);
     expect(screen.queryByRole("button", { name: "1" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Go to previous page" })).toBeNull();
-  });
-});
-
-describe("DataGridPagination at an offset that is not a page start", () => {
-  test("an offset past the rows of the only page offers page 1, not marked current", () => {
-    expect(pageRequestedBy("1", { recordCount: 3, pageIndex: 0, offset: 5 })).toBe(0);
-    expect(screen.getByRole("button", { name: "1" }).className).not.toContain("bg-accent");
-  });
-
-  test("an empty result at an offset inside page 1 offers page 1", () => {
-    expect(pageRequestedBy("1", { recordCount: 0, pageIndex: 0, offset: 5 })).toBe(0);
-  });
-
-  test("previous from an offset past the rows of page 1 goes to page 1", () => {
-    expect(
-      pageRequestedBy("Go to previous page", { recordCount: 3, pageIndex: 0, offset: 5 }),
-    ).toBe(0);
-  });
-
-  test("an offset past the rows of the only page shows no rows of the total", () => {
-    render(<Pager recordCount={7} pageIndex={0} offset={10} />);
-    expect(screen.getByText("0 of 7")).toBeTruthy();
-  });
-
-  test("a short result at an offset past its first row names the rows from that offset", () => {
-    render(<Pager recordCount={5} pageIndex={0} offset={2} />);
-    expect(screen.getByText("3 - 5 of 5")).toBeTruthy();
-  });
-
-  test("a short result at an offset can return to its first row", () => {
-    expect(pageRequestedBy("1", { recordCount: 5, pageIndex: 0, offset: 2 })).toBe(0);
-  });
-
-  test("an offset inside the rows names the rows from that offset", () => {
-    render(<Pager recordCount={50} pageIndex={1} offset={15} />);
-    expect(screen.getByText("16 - 25 of 50")).toBeTruthy();
   });
 });
 

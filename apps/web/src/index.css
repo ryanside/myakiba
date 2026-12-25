@@ -94,8 +94,6 @@
   --success-foreground: var(--color-emerald-700);
   --warning: var(--color-amber-500);
   --warning-foreground: var(--color-amber-700);
-  --invert: var(--color-zinc-900);
-  --invert-foreground: var(--color-zinc-50);
 
   --tile-edge: oklch(0 0 0 / 0.06);
   --tile-edge-hover: oklch(0 0 0 / 0.08);
@@ -175,8 +173,6 @@
   --success-foreground: var(--color-emerald-400);
   --warning: var(--color-amber-500);
   --warning-foreground: var(--color-amber-400);
-  --invert: var(--color-zinc-700);
-  --invert-foreground: var(--color-zinc-50);
 
   --tile-edge: oklch(1 0 0 / 0.08);
   --tile-edge-hover: oklch(1 0 0 / 0.13);
@@ -334,8 +330,6 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --color-invert: var(--invert);
-  --color-invert-foreground: var(--invert-foreground);
 }
 
 body {
