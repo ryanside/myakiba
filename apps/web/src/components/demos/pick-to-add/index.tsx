@@ -755,7 +755,6 @@ export function PickToAddDemo({ theme }: DemoProps): ReactNode {
       script={script}
       play="once"
       theme={theme}
-      fidelity="standard"
       cursor={{ at: REST }}
       className={`look-myakiba ${cls("root")}`}
     >
