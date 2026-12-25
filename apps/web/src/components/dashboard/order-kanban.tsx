@@ -39,7 +39,7 @@ import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { TILE_HOVER_CLASS_NAME, TILE_SURFACE_CLASS_NAME } from "@/components/media-tile";
 import { RecordLink } from "@/components/record-link";
-import { Link } from "@tanstack/react-router";
+import { Link, useElementScrollRestoration } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
@@ -80,6 +80,10 @@ const DATE_FIELDS: readonly { readonly field: OrderDateField; readonly label: st
   { field: "shippingDate", label: "Shipped" },
   { field: "collectionDate", label: "Collected" },
 ];
+
+/** The cards a column draws with the page. The later ones follow without holding it up. */
+const FIRST_CARDS = 4;
+const NO_CARDS: readonly DashboardKanbanOrder[] = [];
 
 const inStatus = (orders: readonly DashboardKanbanOrder[], status: OrderStatus) =>
   orders.filter((order) => order.status === status);
@@ -288,17 +292,35 @@ function ColumnBody({
       </p>
     );
   }
-  return orders.map((order) => (
-    <OrderCard
-      key={order.orderId}
-      order={order}
+  return (
+    <ColumnCards
+      orders={orders}
       currency={currency}
       dateFormat={dateFormat}
       asHandle={asHandle}
       onDateChange={onDateChange}
       onPaidChange={onPaidChange}
     />
-  ));
+  );
+}
+
+function ColumnCards({
+  orders,
+  ...card
+}: Omit<OrderCardProps, "order"> & { readonly orders: readonly DashboardKanbanOrder[] }) {
+  // Back to a page left scrolled heads for the card it was left on, which may be a later one.
+  const leftAt = useElementScrollRestoration({ getElement: () => window });
+  const late = React.useDeferredValue(
+    NO_CARDS,
+    leftAt?.scrollY ? NO_CARDS : orders.slice(FIRST_CARDS),
+  );
+  return orders.map((order) =>
+    late.some(({ orderId }) => orderId === order.orderId) ? (
+      <div key={order.orderId} aria-hidden="true" className="h-60" />
+    ) : (
+      <OrderCard key={order.orderId} order={order} {...card} />
+    ),
+  );
 }
 
 function OrderColumn({

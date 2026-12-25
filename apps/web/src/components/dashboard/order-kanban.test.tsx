@@ -92,6 +92,7 @@ const drawnLinks: ReactNode[] = [];
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
+  useElementScrollRestoration: () => {},
   Link: ({ children }: { children: ReactNode }) => {
     drawnLinks.push(children);
     return <a href="#order">{children}</a>;

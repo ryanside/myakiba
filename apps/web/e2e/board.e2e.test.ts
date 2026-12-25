@@ -43,6 +43,12 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
+declare global {
+  interface Window {
+    boardFrames: { readonly cards: number; readonly height: number }[];
+  }
+}
+
 const PHONE = { width: 360, height: 740 };
 type Point = readonly [x: number, y: number];
 
@@ -324,6 +330,94 @@ test("a finger that rests on Paid or a date uses it, and one that moves from a d
   expect(scrolledTop - top).toBeGreaterThan(100);
   expect(await columnAtStart(page)).toBe("Shipped");
   await close();
+});
+
+const drawnCards = (page: Page) => page.locator('[data-slot="kanban-item"]').count();
+
+test.each([360, 1280])(
+  "the later cards arrive after the first ones without moving the page, at %i px",
+  async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 740 } });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.addInitScript(() => {
+      window.boardFrames = [];
+      const look = () => {
+        const cards = document.querySelectorAll('[data-slot="kanban-item"]').length;
+        const height = document.documentElement.scrollHeight;
+        if (cards > 0) window.boardFrames.push({ cards, height });
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto(`${server.url}dashboard?cards=25`);
+    await page.locator('[data-value="Owned-24"]').waitFor();
+    await page.waitForTimeout(300);
+    const seen = await page.evaluate(() => window.boardFrames);
+
+    expect([...new Set(seen.map(({ cards }) => cards))]).toEqual([12, 75]);
+    expect(new Set(seen.map(({ height }) => height)).size).toBe(1);
+    await page.close();
+  },
+);
+
+test.each([360, 1280])(
+  "Back from an Order returns to the card it was opened from, at %i px",
+  async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 740 } });
+    await page.goto(`${server.url}dashboard?cards=25`);
+    const card = page.locator('[data-value="Ordered-20"]');
+    await card.waitFor();
+    await card.evaluate((element) => {
+      window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 200);
+    });
+    await page.waitForTimeout(300);
+    const top = await page.evaluate(() => window.scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+
+    await page.getByRole("link", { name: "Ordered 20" }).click();
+    await page.waitForURL(/\/orders\/Ordered-20/u);
+    await card.waitFor({ state: "detached" });
+    await page.goBack();
+    await page.locator('[data-slot="kanban-item"]').first().waitFor();
+    const back = { cards: await drawnCards(page), top: await page.evaluate(() => window.scrollY) };
+
+    expect(back).toEqual({ cards: 75, top });
+    await page.close();
+  },
+);
+
+test("a card picked up before the later cards arrive drops beside one of them", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1600 } });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 10 });
+  await page.goto(`${server.url}dashboard?cards=25`);
+  const handle = handleOf(page, "Ordered-0");
+  await handle.waitFor();
+  const from = await handle.boundingBox();
+  if (!from) throw new Error("the card is not on screen");
+  await page.mouse.move(from.x + 30, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 30, from.y + 60, { steps: 4 });
+  const drawnAtPickUp = await drawnCards(page);
+  await page.locator('[data-value="Owned-24"]').waitFor();
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  const held = await page.locator('[data-slot="kanban"]').getAttribute("data-dragging");
+  const to = await handleOf(page, "Shipped-4").boundingBox();
+  if (!to) throw new Error("the later card is not on screen");
+  await page.mouse.move(to.x + 30, to.y + 20, { steps: 20 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+
+  expect({ drawnAtPickUp, held }).toEqual({ drawnAtPickUp: 12, held: "true" });
+  const shipped = await cardsOf(page, "Shipped");
+  expect(Math.abs(shipped.indexOf("Ordered-0") - shipped.indexOf("Shipped-4"))).toBe(1);
+  expect(await page.evaluate(() => window.writes)).toMatchObject([
+    { path: "/api/orders/Ordered-0/board-move", body: { status: "Shipped" } },
+  ]);
+  await page.close();
 });
 
 const FIRST_BELOW_SECOND = {

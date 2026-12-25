@@ -65,6 +65,7 @@ await mock.module("@/queries/orders", () => ({
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
+  useElementScrollRestoration: () => {},
   Link: ({ children }: { children: ReactNode }) => <a href="#order">{children}</a>,
 }));
 
