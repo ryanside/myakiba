@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -24,14 +24,15 @@ type ManifestFields = {
   workspaces?: string[];
 };
 
-const fixtures: string[] = [];
-afterEach(async () => {
-  await Promise.all(fixtures.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
-});
+// The tests run at the same time, so each one owns its directory and removes it when it ends.
+async function temporaryDirectory(prefix: string) {
+  const dir = await mkdtemp(path.join(tmpdir(), prefix));
+  return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };
+}
 
 async function fixture() {
-  const dir = await mkdtemp(path.join(tmpdir(), "knip-budget-"));
-  fixtures.push(dir);
+  await using setup = new AsyncDisposableStack();
+  const { dir } = setup.use(await temporaryDirectory("knip-budget-"));
   const git = (...args: string[]) => $`git ${args}`.cwd(dir).env(GIT_ENV).quiet();
   const write = (file: string, text: string | Blob) => Bun.write(path.join(dir, file), text);
   const read = (file: string) => Bun.file(path.join(dir, file)).text();
@@ -66,7 +67,19 @@ async function fixture() {
   await commit("trunk", true);
   await git("update-ref", "refs/remotes/origin/main", "HEAD");
   await git("checkout", "-q", "-b", "pr");
-  return { dir, git, write, read, readConfig, setBudget, writeManifest, commit, run };
+  const owned = setup.move();
+  return {
+    dir,
+    git,
+    write,
+    read,
+    readConfig,
+    setBudget,
+    writeManifest,
+    commit,
+    run,
+    [Symbol.asyncDispose]: () => owned.disposeAsync(),
+  };
 }
 
 const passes = async (result: Promise<{ exitCode: number; output: string }>) => {
@@ -101,21 +114,21 @@ const ignoreNewDeadFile = async (repo: Fixture) => {
   );
 };
 
-describe("scripts/knip-budget.ts", () => {
+describe.concurrent("scripts/knip-budget.ts", () => {
   test("passes when the budget lists every finding", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await passes(repo.run());
   }, 30_000);
 
   test("fails a commit that adds a finding and its budget entry together", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await addDeadFile(repo);
     await repo.commit("raise");
     await fails(repo.run(), "raise raises the budget for files src/more.ts");
   }, 30_000);
 
   test("fails a commit that swaps one budget entry for another", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await rm(path.join(repo.dir, "src/dead.ts"));
     await repo.write("src/more.ts", "export const more = 1;\n");
     await repo.setBudget({ files: ["src/more.ts"] });
@@ -124,13 +137,13 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("fails an uncommitted raise", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await addDeadFile(repo);
     await fails(repo.run(), `Uncommitted ${BUDGET} raises the budget for files src/more.ts`);
   }, 30_000);
 
   test("passes a raise approved by a real Git trailer that names someone", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await addDeadFile(repo);
     await repo.commit("raise", true);
     await passes(repo.run());
@@ -143,7 +156,7 @@ describe("scripts/knip-budget.ts", () => {
       "raise\n\n```text\nLint-Budget-Approved-By: Some Person\n```\n\nQuoted docs, not a trailer.",
     ];
     for (const message of messages) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await addDeadFile(repo);
       await repo.git("add", "-A");
       await repo.git("commit", "--no-verify", "-qm", message);
@@ -152,7 +165,7 @@ describe("scripts/knip-budget.ts", () => {
   }, 60_000);
 
   test("passes a lowering without approval", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await rm(path.join(repo.dir, "src/dead.ts"));
     await repo.setBudget({});
     await repo.commit("lower");
@@ -160,7 +173,7 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("fails when the budget file is deleted", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await rm(path.join(repo.dir, BUDGET));
     await fails(repo.run(), `${BUDGET} is missing`);
     await repo.commit("delete the budget");
@@ -168,7 +181,7 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("fails a raise in a merge commit's own edits", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.git("checkout", "-q", "-b", "side", "main");
     await repo.write("README.md", "side\n");
     await repo.commit("side");
@@ -180,7 +193,7 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("fails a merge that resolves trunk's lowered budget back to the PR side", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("README.md", "pr\n");
     await repo.commit("pr work");
     await repo.git("checkout", "-q", "main");
@@ -196,8 +209,7 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("fails an octopus merge that changes the knip budget or config, and passes a clean one", async () => {
-    const octopus = async (edit: (repo: Fixture) => Promise<void>) => {
-      const repo = await fixture();
+    const octopus = async (repo: Fixture, edit: (repo: Fixture) => Promise<void>) => {
       for (const branch of ["one", "two"]) {
         await repo.git("checkout", "-q", "-b", branch, "pr");
         await repo.write(`${branch}.md`, `${branch}\n`);
@@ -207,26 +219,28 @@ describe("scripts/knip-budget.ts", () => {
       await repo.git("merge", "-q", "--no-ff", "--no-commit", "one", "two");
       await edit(repo);
       await repo.commit("octopus");
-      return repo;
     };
-    const raised = await octopus(addDeadFile);
+    await using raised = await fixture();
+    await octopus(raised, addDeadFile);
     await fails(
       raised.run(),
       "octopus merges 3 branches and differs from one of them in knip-budget.json",
     );
-    const ignored = await octopus(ignoreNewDeadFile);
+    await using ignored = await fixture();
+    await octopus(ignored, ignoreNewDeadFile);
     await fails(
       ignored.run(),
       "octopus merges 3 branches and differs from one of them in knip.json",
     );
-    const clean = await octopus(async () => {});
+    await using clean = await fixture();
+    await octopus(clean, async () => {});
     await passes(clean.run());
   }, 60_000);
 
   test("fails a budget raise in a root commit merged in from an unrelated history", async () => {
-    const repo = await fixture();
-    const stray = await mkdtemp(path.join(tmpdir(), "knip-budget-stray-"));
-    fixtures.push(stray);
+    await using repo = await fixture();
+    await using strayDirectory = await temporaryDirectory("knip-budget-stray-");
+    const stray = strayDirectory.dir;
     await Bun.write(path.join(stray, "src/more.ts"), "export const more = 1;\n");
     await Bun.write(
       path.join(stray, BUDGET),
@@ -254,7 +268,7 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("passes a clean CI merge of an approved PR into an advanced trunk", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     const config = await repo.readConfig();
     await repo.write(
       "knip.json",
@@ -282,7 +296,7 @@ describe("scripts/knip-budget.ts", () => {
       ],
     ];
     for (const [file, edit] of edits) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await edit(repo);
       await repo.commit(`edit ${file}`);
       await fails(repo.run(), `edit ${file} changes ${file}`);
@@ -306,26 +320,26 @@ describe("scripts/knip-budget.ts", () => {
       ["workspaces", (repo) => repo.writeManifest({ workspaces: ["src"] })],
     ];
     for (const [name, edit] of edits) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await edit(repo);
       await repo.commit(`edit ${name}`);
       await fails(repo.run(), `edit ${name} changes the knip or workspaces key in package.json`);
     }
-    const approved = await fixture();
+    await using approved = await fixture();
     await ignoreThroughManifest(approved);
     await approved.commit("edit knip", true);
     await passes(approved.run());
   }, 60_000);
 
   test("passes other package.json edits without approval", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.writeManifest({ description: "a fixture" });
     await repo.commit("describe the package");
     await passes(repo.run());
   }, 30_000);
 
   test("fails an octopus merge or an uncommitted edit that changes package.json knip settings", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     for (const branch of ["one", "two"]) {
       await repo.git("checkout", "-q", "-b", branch, "pr");
       await repo.write(`${branch}.md`, `${branch}\n`);
@@ -340,13 +354,13 @@ describe("scripts/knip-budget.ts", () => {
       "octopus merges 3 branches and differs from one of them in the knip or workspaces key in package.json",
     );
 
-    const pending = await fixture();
+    await using pending = await fixture();
     await ignoreThroughManifest(pending);
     await fails(pending.run(), "Uncommitted changes to the knip or workspaces key in package.json");
   }, 60_000);
 
   test("ignores command-line flags, so they cannot narrow the check", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/more.ts", "export const more = 1;\n");
     await repo.commit("add a dead file");
     const flags = [
@@ -363,7 +377,7 @@ describe("scripts/knip-budget.ts", () => {
 
   test("fails an export tag that knip always skips", async () => {
     for (const tag of ["public", "beta", "alias"]) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await repo.write(
         "src/index.ts",
         'import { tagged } from "./tagged.ts";\nconsole.log(tagged);\n',
@@ -390,7 +404,7 @@ describe("scripts/knip-budget.ts", () => {
   for (const [name, setup] of binaryVariants) {
     test(`fails an export tag in a file that ${name} makes git treat as binary`, async () => {
       const tag = "public";
-      const repo = await fixture();
+      await using repo = await fixture();
       await repo.write(
         "src/index.ts",
         'import { tagged } from "./tagged.ts";\nconsole.log(tagged);\n',
@@ -407,7 +421,7 @@ describe("scripts/knip-budget.ts", () => {
 
   for (const tag of ["public\u00B2", "public\u00E9", "beta\u00E9", "alias\u00E9"]) {
     test(`fails a ${tag} tag in a block comment, which knip reads as its ASCII prefix`, async () => {
-      const repo = await fixture();
+      await using repo = await fixture();
       await repo.write(
         "src/index.ts",
         'import { tagged } from "./tagged.ts";\nconsole.log(tagged);\n',
@@ -422,7 +436,7 @@ describe("scripts/knip-budget.ts", () => {
   }
 
   test("fails a committed source file that .gitignore hides from knip", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write(".gitignore", "node_modules\nsrc/hidden.ts\n");
     await repo.write("src/hidden.ts", "export const hidden = 1;\n");
     await repo.git("add", "-f", "src/hidden.ts");
@@ -431,14 +445,14 @@ describe("scripts/knip-budget.ts", () => {
   }, 30_000);
 
   test("fails uncommitted changes to the knip tooling", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     const config = await repo.read("knip.json");
     await repo.write("knip.json", `${config.trimEnd()}\n\n`);
     await fails(repo.run(), "Uncommitted changes to the knip tooling");
   }, 30_000);
 
   test("fails when there is no merge base with origin/main", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.git("update-ref", "-d", "refs/remotes/origin/main");
     await fails(repo.run(), "Cannot find the merge base with origin/main");
   }, 30_000);
