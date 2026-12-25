@@ -80,7 +80,7 @@ export function useMoveListsMutation() {
 
 export function useAddTargetsToListsMutation() {
   const navigate = useNavigate();
-  const mutation = useResourceMutation(addTargetsToListsCommand, {
+  return useResourceMutation(addTargetsToListsCommand, {
     onSaved: ({ targets, listIds }, data) => {
       const targetCount = targets.length;
       const listCount = listIds.length;
@@ -126,13 +126,6 @@ export function useAddTargetsToListsMutation() {
       });
     },
   });
-  return {
-    run: (input: { readonly targets: ListTarget[]; readonly listIds: string[] }) =>
-      mutation.run(input),
-    isPending: mutation.isPending,
-    last: mutation.last,
-    reset: mutation.reset,
-  } as const;
 }
 
 export function useRemoveTargetsFromListMutation(targets: readonly ListTarget[]) {
