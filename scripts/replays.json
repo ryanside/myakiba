@@ -8298,6 +8298,32 @@
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
     },
     {
+      "fix": "b1ef81fb1755465b4b242e96a7a88e74e8801c1b",
+      "bug": "A loader's retries took the place of its screen's, so a 5 second outage ended pages that main recovers, and a gateway that is slow to fail was asked three times.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": [
+        "a List whose loader fails before its screen shows still has the screen's own asks, 3 of them after a failure",
+        "a month's costs whose loader fails before its screen shows still has the screen's own asks, 2 of them after a failure",
+        "a month's costs opened by a hover that ended, whose every answer is lost, sends 4 in all",
+        "a month's costs opened by a hover that ended, whose every answer is 502, sends 4 in all",
+        "a List opened by a hover that ended, whose every answer is lost, sends 5 in all",
+        "a List opened by a hover that ended, whose every answer is 502, sends 5 in all",
+        "a List whose 504 takes 10 seconds to arrive shows its error then, after one request",
+        "a month's costs whose 504 takes 10 seconds to arrive shows its error then, after one request",
+        "a read that fails once the browser is offline shows its error at once, and loads when it is back online"
+      ]
+    },
+    {
+      "fix": "b1ef81fb1755465b4b242e96a7a88e74e8801c1b",
+      "bug": "A session check lost just before the browser went offline left the page blank until a reload, and one that a slow gateway failed was asked three times.",
+      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
+      "fixed": [
+        "a session check whose 504 takes 10 seconds to arrive offers to try again then, after one request",
+        "a session check lost just before the browser goes offline says so within a second, and the page opens once it is back online",
+        "the session's error is not in a file of its own, which could not be downloaded offline"
+      ]
+    },
+    {
       "fix": "d8d4a172ec4d11ce4cceb5f33076dfb3b52c1acf",
       "bug": "One 500 or 429 ended a read that main asks again, and a slow read was sent twice.",
       "test": "apps/web/src/data/flaky-network.test.tsx",
@@ -8332,13 +8358,10 @@
         "a month's costs opened by a link, whose every answer is 502, sends 3 in all",
         "a month's costs opened by its screen alone, whose every answer is lost, sends 3 in all",
         "a month's costs opened by its screen alone, whose every answer is 502, sends 3 in all",
-        "a month's costs opened by a hover that ended, whose every answer is lost, sends 6 in all",
-        "a month's costs opened by a hover that ended, whose every answer is 502, sends 6 in all",
         "a List opened by a link, whose every answer is lost, sends 3 in all",
         "a List opened by a link, whose every answer is 502, sends 3 in all",
-        "a List opened by a hover that ended, whose every answer is lost, sends 7 in all",
-        "a List opened by a hover that ended, whose every answer is 502, sends 7 in all",
         "a read that fails for good shows the same error as before, within 3 seconds",
+        "a 502 that takes 2 seconds to arrive is asked again",
         "a read is asked again in an older Safari too"
       ]
     },
@@ -8355,8 +8378,7 @@
         "a session check that gets a proxy's 502 every time offers to try again within 3 seconds",
         "a session check whose answer is silent offers to try again after 30 seconds and one request",
         "a session check whose answer is stopped offers to try again after 30 seconds and one request",
-        "a session check is asked again in an older Safari too",
-        "a session check lost while the browser is offline is sent again once it is back online"
+        "a session check is asked again in an older Safari too"
       ]
     },
     {
