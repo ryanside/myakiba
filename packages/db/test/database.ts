@@ -2,6 +2,9 @@ import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
 import { LEGACY_SCHEMA } from "../src/item-ownership/legacy-schema";
 
+// On a busy machine creating a database, or the checkpoint each DROP DATABASE waits for, takes seconds.
+export const DATABASE_HOOK_TIMEOUT = 60_000;
+
 type TestDatabase = { readonly name: string; readonly url: string; readonly sql: SQL };
 
 /**
@@ -16,7 +19,7 @@ export function testDatabases() {
       "Set TEST_DATABASE_URL to a Postgres server this test can create databases on, such as postgres://test:test@127.0.0.1:5432/test",
     );
   }
-  const server = new SQL({ url: serverUrl });
+  const server = new SQL({ url: serverUrl, max: 1 });
   const open: TestDatabase[] = [];
   const templates: string[] = [];
   const urlOf = (name: string) => {
@@ -34,12 +37,12 @@ export function testDatabases() {
     }
   };
 
-  afterEach(dropOpen);
+  afterEach(dropOpen, DATABASE_HOOK_TIMEOUT);
   afterAll(async () => {
     await dropOpen();
     for (const name of templates.splice(0)) await drop(name);
     await server.close();
-  });
+  }, DATABASE_HOOK_TIMEOUT);
 
   const createDatabase = async (template?: string): Promise<TestDatabase> => {
     const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;

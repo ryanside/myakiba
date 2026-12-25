@@ -24,6 +24,9 @@ load() {
   . "$dir/state.env"
 }
 
+# Reaches the run's url even where the system resolver does not know *.localhost.
+fetch() { curl --resolve "v$port.localhost:$port:127.0.0.1" "$@"; }
+
 wait_for() {
   local limit=$1 start=$SECONDS
   shift
@@ -81,8 +84,10 @@ up() {
   s3_port=$(free_port)
   claim_port "$build"
   prefix=verify-$run
-  url=http://localhost:$port
-  [ "$port" = 80 ] && url=http://localhost
+  # Cookies ignore ports, so each run needs a host of its own to stay signed in beside the others.
+  # The host comes from the port, not the run: the web bundle holds the URL, and a new URL rebuilds it.
+  url=http://v$port.localhost:$port
+  [ "$port" = 80 ] && url=http://v80.localhost
   printf '%s=%q\n' run "$run" prefix "$prefix" label "verify-myakiba.run=$run" port "$port" url "$url" \
     s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env.new"
   mv "$dir/state.env.new" "$dir/state.env"
@@ -140,9 +145,9 @@ up() {
 }
 
 ready() {
-  [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/health")" = 200 ] &&
-    [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/api/auth/ok")" = 200 ] &&
-    curl -s -H 'accept: text/html' "$url/login" | grep -q '<div id="app"'
+  [ "$(fetch -s -o /dev/null -w '%{http_code}' "$url/health")" = 200 ] &&
+    [ "$(fetch -s -o /dev/null -w '%{http_code}' "$url/api/auth/ok")" = 200 ] &&
+    fetch -s -H 'accept: text/html' "$url/login" | grep -q '<div id="app"'
 }
 
 doctor() {
@@ -156,10 +161,10 @@ doctor() {
   owner=$(docker port "$prefix-server" 3000/tcp 2>/dev/null | head -1 || true)
   echo "port: $owner (want 127.0.0.1:$port)"
   [ "$owner" = "127.0.0.1:$port" ] || bad=1
-  health=$(curl -s -m 3 "$url/health" || echo unreachable)
+  health=$(fetch -s -m 3 "$url/health" || echo unreachable)
   echo "health: $health"
   [ "$health" = '{"status":"ok"}' ] || bad=1
-  version=$(curl -s -m 3 "$url/api/version" || echo unreachable)
+  version=$(fetch -s -m 3 "$url/api/version" || echo unreachable)
   echo "version: $version (built $build, checkout now $(build_id))"
   [ "$version" = "{\"buildId\":\"$build\"}" ] || bad=1
   [ "$build" = "$(build_id)" ] || echo "warning: the checkout changed since this run was built. Run verify.sh up again to test the change."
@@ -175,7 +180,7 @@ seed_user() {
   # The sign-up form sends a username. A Google sign-up sends none, and the server generates one.
   username=$(printf %s "${email%%@*}" | tr -cd 'A-Za-z0-9_.')
   [ -n "$generated" ] && username=""
-  body=$(curl -s -w '\n%{http_code}' "$url/api/auth/sign-up/email" -H 'content-type: application/json' \
+  body=$(fetch -s -w '\n%{http_code}' "$url/api/auth/sign-up/email" -H 'content-type: application/json' \
     -H "origin: $url" -H 'x-captcha-response: XXXX.DUMMY.TOKEN.XXXX' \
     -d "{\"email\":\"$email\",\"password\":\"$password\",\"name\":\"Verify User\"${username:+,\"username\":\"$username\"}}")
   code=${body##*$'\n'}

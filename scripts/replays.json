@@ -4566,7 +4566,17 @@
         "the server refuses to start with a CORS_ORIGIN entry with no scheme",
         "the server refuses to start with a CORS_ORIGIN entry with a path",
         "the server refuses to start with an http CORS_ORIGIN entry",
-        "the server refuses to start with an http://localhost CORS_ORIGIN entry on a public production server"
+        "the server refuses to start with an http://localhost CORS_ORIGIN entry on a public production server",
+        "the server refuses to start with an http .localhost CORS_ORIGIN entry on a public production server",
+        "the server refuses to start with an http origin that only ends in the letters localhost"
+      ]
+    },
+    {
+      "fix": "ecd0da745a3cbe3ef5514c5deeac3b67f82340f4",
+      "bug": "A production build that runs on a .localhost name, such as a verify run, refused to start because it did not count that name as loopback.",
+      "test": "packages/env/src/server-config.test.ts",
+      "fixed": [
+        "the server starts with a .localhost name in a production build that itself runs on that name"
       ]
     },
     {

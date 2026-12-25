@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
 
@@ -18,6 +19,16 @@ const gitEnv = {
 afterEach(async () => {
   await Promise.all(fixtures.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
+
+type Entry = {
+  fix: string;
+  base?: string;
+  bug?: string;
+  test?: string;
+  fixed?: string[];
+  testAt?: string;
+  atHead?: string[];
+};
 
 async function fixture() {
   const cache = path.join(root, "node_modules/.cache");
@@ -65,13 +76,20 @@ test(${JSON.stringify(name)}, async () => {
   await assertions("current");
   await commit("new era");
 
-  const run = async (entry: { fix: string; base?: string; testAt?: string; atHead?: string[] }) => {
-    await write(
+  const list = (...entries: Entry[]) =>
+    write(
       "scripts/replays.json",
       JSON.stringify({
-        test: [{ ...entry, bug: "fixture bug", test: testFile, fixed: [testName] }],
+        test: entries.map((entry) => ({
+          bug: "fixture bug",
+          test: testFile,
+          fixed: [testName],
+          ...entry,
+        })),
       }),
     );
+  const run = async (...entries: Entry[]) => {
+    await list(...entries);
     const result = await $`bun ${path.join(dir, "scripts/replay.ts")}`
       .cwd(dir)
       .env(gitEnv)
@@ -79,7 +97,7 @@ test(${JSON.stringify(name)}, async () => {
       .quiet();
     return { exitCode: result.exitCode, output: `${result.stdout}${result.stderr}` };
   };
-  return { dir, base, fix, source, assertions, run, write, git, commit };
+  return { dir, base, fix, source, assertions, list, run, write, git, commit };
 }
 
 test("testAt uses the pinned test at both the parent and fix while HEAD uses current assertions", async () => {
@@ -183,3 +201,135 @@ test("a pinned replay fails when an explicit HEAD alias is missing", async () =>
   expect(exitCode, output).toBe(1);
   expect(output).toContain("not passed at head: missing guarding test");
 }, 30_000);
+
+/** A test body that writes a file named after its process, then waits for `count` such files. */
+const meet = (dir: string, count: number) => `
+  const { mkdir, readdir } = await import("node:fs/promises");
+  await mkdir(${JSON.stringify(dir)}, { recursive: true });
+  await Bun.write(${JSON.stringify(dir)} + "/" + process.pid, import.meta.dir);
+  while ((await readdir(${JSON.stringify(dir)})).length < ${count}) await Bun.sleep(10);
+`;
+
+test("HEAD, the parent and the fix run at the same time, each in its own checkout", async () => {
+  const repo = await fixture();
+  const meeting = path.join(repo.dir, "node_modules/meeting");
+  await repo.source("old", true);
+  await repo.assertions("old", testName, meet(meeting, 3));
+  const { exitCode, output } = await repo.run({ fix: repo.fix });
+  expect(exitCode, output).toBe(0);
+  const pids = await readdir(meeting);
+  const checkouts = await Promise.all(pids.map((pid) => Bun.file(path.join(meeting, pid)).text()));
+  expect(new Set(checkouts).size).toBe(3);
+}, 30_000);
+
+test("replays report in the order they are listed, whichever finishes first", async () => {
+  const repo = await fixture();
+  const done = path.join(repo.dir, "node_modules/second-done");
+  const secondFile = "src/second.test.ts";
+  await repo.source("old", true);
+  await repo.assertions(
+    "old",
+    testName,
+    `if (import.meta.dir !== ${JSON.stringify(path.join(repo.dir, "src"))})
+    while (!(await Bun.file(${JSON.stringify(done)}).exists())) await Bun.sleep(10);`,
+  );
+  await repo.write(
+    secondFile,
+    `import { afterAll, expect, test } from "bun:test";
+import { value } from "./value";
+afterAll(async () => {
+  if (value.fixed && import.meta.dir !== ${JSON.stringify(path.join(repo.dir, "src"))})
+    await Bun.write(${JSON.stringify(done)}, "");
+});
+test("second", () => expect(value.fixed).toBe(true));
+`,
+  );
+  const { exitCode, output } = await repo.run(
+    { fix: repo.fix, bug: "first bug" },
+    { fix: repo.fix, bug: "second bug", test: secondFile, fixed: ["second", "missing"] },
+    { fix: repo.fix, bug: "third bug", test: secondFile, fixed: ["second"] },
+  );
+  expect(exitCode, output).toBe(1);
+  const lines = output.split("\n").filter((line) => /^\S|did not flip/.test(line));
+  expect(lines).toEqual([
+    `PASS  head  ${testFile}`,
+    `PASS  head  ${secondFile}`,
+    `PASS  ${repo.fix}  ${testFile}  1 fixed: first bug`,
+    `FAIL  ${repo.fix}  ${secondFile}  1 fixed: second bug`,
+    "      did not flip: missing",
+    `PASS  ${repo.fix}  ${secondFile}  1 fixed: third bug`,
+    "1 mismatched",
+  ]);
+}, 30_000);
+
+test("a test that fails only beside other runs is judged by a run of its own", async () => {
+  const repo = await fixture();
+  const active = path.join(repo.dir, "node_modules/active");
+  await repo.source("old", true);
+  await repo.assertions(
+    "old",
+    testName,
+    `const { mkdir, readdir, rm } = await import("node:fs/promises");
+  await mkdir(${JSON.stringify(active)}, { recursive: true });
+  await Bun.write(${JSON.stringify(active)} + "/" + process.pid, "");
+  await Bun.sleep(400);
+  const runs = await readdir(${JSON.stringify(active)});
+  await Bun.sleep(400);
+  await rm(${JSON.stringify(active)} + "/" + process.pid);
+  expect(runs).toHaveLength(1);`,
+  );
+  const { exitCode, output } = await repo.run({ fix: repo.fix });
+  expect(exitCode, output).toBe(0);
+  expect(output.match(/^(PASS|FAIL)/gm)).toEqual(["PASS", "PASS"]);
+}, 30_000);
+
+test("a replay that cannot run still reports the entries before it and leaves no worktree", async () => {
+  const repo = await fixture();
+  await repo.source("old", true);
+  await repo.assertions("old");
+  const { exitCode, output } = await repo.run({ fix: repo.fix }, { fix: "no-such-revision" });
+  expect(exitCode, output).toBe(1);
+  expect(output).toContain(`PASS  ${repo.fix}  ${testFile}  1 fixed: fixture bug`);
+  expect(output).toContain("no-such-revision");
+  const worktrees = await repo.git("worktree", "list", "--porcelain");
+  expect(worktrees.text().match(/^worktree /gm)).toHaveLength(1);
+}, 30_000);
+
+test.each([
+  ["SIGHUP", 129],
+  ["SIGINT", 130],
+  ["SIGTERM", 143],
+] as const)(
+  "%s stops every test run and leaves no worktree",
+  async (signal, exitCode) => {
+    const repo = await fixture();
+    const meeting = path.join(repo.dir, "node_modules/meeting");
+    await repo.source("old", true);
+    await repo.assertions("old", testName, meet(meeting, Number.POSITIVE_INFINITY));
+    await repo.list({ fix: repo.fix });
+    await mkdir(meeting, { recursive: true });
+    const replay = Bun.spawn(["bun", path.join(repo.dir, "scripts/replay.ts")], {
+      cwd: repo.dir,
+      env: gitEnv,
+      stdout: "ignore",
+      stderr: "ignore",
+    });
+    let testPids: string[] = [];
+    while (testPids.length < 3) {
+      await Bun.sleep(10);
+      testPids = await readdir(meeting);
+    }
+    replay.kill(signal);
+    expect(await replay.exited).toBe(exitCode);
+
+    const worktrees = await repo.git("worktree", "list", "--porcelain");
+    expect(worktrees.text().match(/^worktree /gm)).toHaveLength(1);
+    const leftover = async () => {
+      const directories = await readdir(path.join(tmpdir(), "myakiba-replay"));
+      return directories.some((name) => name.includes(`${replay.pid}-`));
+    };
+    while (await leftover()) await Bun.sleep(10);
+    for (const pid of testPids) expect(() => process.kill(Number(pid), 0)).toThrow("ESRCH");
+  },
+  30_000,
+);

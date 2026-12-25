@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { cleanup, render } from "@testing-library/react";
 import { useStage } from "./use-stage";
 import type { Stage } from "./use-stage";
+import { elapse, stopFakeTime } from "../../../../test/fake-time";
 
 const real = {
   IntersectionObserver: globalThis.IntersectionObserver,
@@ -23,13 +24,9 @@ class Sight extends real.IntersectionObserver {
   }
 }
 
-const wait = (ms: number) =>
-  act(async () => {
-    await Bun.sleep(ms);
-  });
 const move = async (near: boolean) => {
   for (const tell of watching) tell(near);
-  await wait(20);
+  await elapse(20);
 };
 
 let did: string[] = [];
@@ -69,6 +66,7 @@ function Shelf() {
 }
 
 beforeEach(() => {
+  jest.useFakeTimers();
   watching = [];
   did = [];
   frames = 0;
@@ -84,6 +82,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  stopFakeTime();
   globalThis.IntersectionObserver = real.IntersectionObserver;
   if (real.fonts) Object.defineProperty(document, "fonts", real.fonts);
   else Reflect.deleteProperty(document, "fonts");
@@ -104,7 +103,7 @@ test("a canvas opens when the reader nears, sleeps when they leave and is drawn 
   expect(drawn()).toBe(true);
 
   await move(false);
-  await wait(1600);
+  await elapse(1600);
   expect(did).toEqual(["open", "sleep"]);
   expect(drawn()).toBe(false);
 
@@ -119,9 +118,9 @@ test("a reader who turns back at once never puts the canvas to sleep", async () 
   render(<Shelf />);
   await move(true);
   await move(false);
-  await wait(300);
+  await elapse(300);
   await move(true);
-  await wait(1600);
+  await elapse(1600);
   expect(did).toEqual(["open"]);
 });
 
@@ -157,11 +156,11 @@ test("a canvas that leaves the page while it falls asleep is not woken", async (
   const { unmount } = render(<Shelf />);
   await move(true);
   await move(false);
-  await wait(1600);
+  await elapse(1600);
   await move(true);
   unmount();
   resolve(true);
-  await wait(20);
+  await elapse(20);
   expect(did).toEqual(["open", "sleep", "dispose"]);
 });
 
@@ -171,11 +170,11 @@ test("a canvas that leaves the page while it wakes gives back what it made since
   const { unmount } = render(<Shelf />);
   await move(true);
   await move(false);
-  await wait(1600);
+  await elapse(1600);
   await move(true);
   unmount();
   expect(did).toEqual(["open", "sleep", "wake", "dispose"]);
   resolve(true);
-  await wait(20);
+  await elapse(20);
   expect(did).toEqual(["open", "sleep", "wake", "dispose", "dispose"]);
 });
