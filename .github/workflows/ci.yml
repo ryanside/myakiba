@@ -191,23 +191,8 @@ jobs:
         run: bun run verify-sources
 
   build-images:
-    name: Build ${{ matrix.image }} image
+    name: Build server image
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: server
-            dockerfile: apps/server/Dockerfile
-            build_args: |
-              SOURCE_COMMIT=${{ github.sha }}
-              VITE_SERVER_URL=http://vite-server-url.image-smoke.invalid
-              VITE_TURNSTILE_SITE_KEY=vite-turnstile-site-key-image-smoke
-            smoke: db-push=myakiba-db-push:ci server=myakiba-server:ci
-          - image: db-push
-            dockerfile: packages/db/Dockerfile
-            build_args: ""
-            smoke: ""
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -215,22 +200,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Build image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: ${{ matrix.dockerfile }}
-          platforms: linux/amd64
-          push: false
-          pull: true
-          load: ${{ matrix.smoke != '' }}
-          tags: myakiba-${{ matrix.image }}:ci
-          build-args: ${{ matrix.build_args }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-
-      - name: Build db-push image for the server smoke
-        if: matrix.image == 'server'
+      - name: Build db-push image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -241,26 +211,51 @@ jobs:
           load: true
           tags: myakiba-db-push:ci
           cache-from: type=gha,scope=db-push
+          cache-to: type=gha,mode=max,scope=db-push
+
+      - name: Build server image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          platforms: linux/amd64
+          push: false
+          pull: true
+          load: true
+          tags: myakiba-server:ci
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+            VITE_SERVER_URL=http://vite-server-url.image-smoke.invalid
+            VITE_TURNSTILE_SITE_KEY=vite-turnstile-site-key-image-smoke
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
 
       # The server smoke reads the required VITE_* names with bun.
       - name: Set up Bun
-        if: matrix.image == 'server'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
       - name: Install dependencies
-        if: matrix.image == 'server'
         run: bun install --frozen-lockfile
 
       - name: Smoke-test images
-        if: matrix.smoke != ''
-        run: bash scripts/image-smoke.sh ${{ matrix.smoke }}
+        run: bash scripts/image-smoke.sh db-push=myakiba-db-push:ci server=myakiba-server:ci
 
       - name: Smoke-test the server image with Redis unreachable
-        if: matrix.image == 'server'
         run: bash scripts/image-smoke.sh --redis unreachable server=myakiba-server:ci
 
       - name: Smoke-test the server image with Postgres unreachable
-        if: matrix.image == 'server'
         run: bash scripts/image-smoke.sh --postgres unreachable server=myakiba-server:ci
+
+  # The main ruleset requires a check named Build db-push image.
+  db-push-gate:
+    name: Build db-push image
+    needs: build-images
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the image build to pass
+        env:
+          RESULT: ${{ needs.build-images.result }}
+        run: test "$RESULT" = success
