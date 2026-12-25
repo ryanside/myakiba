@@ -7,7 +7,7 @@ export interface MoneyStyle {
 }
 
 /** `inserted` takes the place of `shown` from `start` to `end`, where `shown` is what the field wrote. */
-export interface TextEdit {
+interface TextEdit {
   readonly shown: string;
   readonly start: number;
   readonly end: number;
@@ -85,42 +85,39 @@ function toReading(
   return { amount: amount.slice(spareZeros), caret: caret - spareZeros, guessedDecimals };
 }
 
+export type MoneyEdit = TextEdit & Pick<MoneyReading, "guessedDecimals">;
+
 /**
  * The amount a money field holds after an edit. In the text the field wrote, separators mean what
  * its currency's locale says. Only what the user inserted can be ambiguous.
  */
 export function readMoneyEdit(
-  {
-    shown,
-    start,
-    end,
-    inserted,
-    guessedDecimals,
-  }: TextEdit & Pick<MoneyReading, "guessedDecimals">,
+  { shown, start, end, inserted, guessedDecimals }: MoneyEdit,
   style: MoneyStyle,
 ): MoneyReading {
   const characters = amountCharacters(shown, style);
   const before = characters.slice(0, start).join("");
   const after = characters.slice(end).join("");
   const text = halfWidth(inserted);
-  const isGuess = guessedDecimals && before.includes(".");
-  const grouped = isGuess ? before.replace(".", "") : before;
+  const isGuess = guessedDecimals && start === end && before.includes(".");
+  const [, numberText = text, separator] = /^(.*\d)?([.,])$/s.exec(text.trimEnd()) ?? [];
+  const number = readNumber(numberText, before, style);
+  const grouped = (isGuess ? before.replace(".", "") : before) + number;
 
-  if (text === "." || text === ",") {
-    const isOwn = text === style.decimal;
-    if (!isOwn && !style.hasDecimals) return toReading(before, after, style);
-    if (after.startsWith(".")) return toReading(`${before}.`, after.slice(1), style);
-    if ((grouped + after).includes(".")) return toReading(before, after, style);
+  if (separator !== undefined) {
+    const isOwn = separator === style.decimal;
+    if (!isOwn && !style.hasDecimals) return toReading(before + number, after, style);
+    if (after.startsWith(".")) return toReading(`${before + number}.`, after.slice(1), style);
+    if ((grouped + after).includes(".")) return toReading(before + number, after, style);
     const isCertain = isOwn && style.isDecimalCertain;
     if (!isCertain && after.length >= 3) return toReading(grouped, after, style);
     return toReading(`${grouped}.`, after, style, !isCertain && hasWholeAmount(grouped));
   }
 
-  const number = readNumber(text, before, style);
   if (!isGuess || number === "") return toReading(before + number, after, style);
   const decimals = digitsOf((before + number + after).slice(before.indexOf(".")));
   return number.includes(".") || decimals.length > 2
-    ? toReading(grouped + number, after, style)
+    ? toReading(grouped, after, style)
     : toReading(before + number, after, style, true);
 }
 

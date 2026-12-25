@@ -2,7 +2,7 @@ import * as React from "react";
 import { currencyFractionDigits } from "@myakiba/utils/currency";
 import { useComposedRefs } from "@/lib/compose-refs";
 import { caretInShown, editBetween, readMoneyEdit, readMoneyText } from "@/lib/money-text";
-import type { MoneyStyle, TextEdit } from "@/lib/money-text";
+import type { MoneyEdit, MoneyStyle } from "@/lib/money-text";
 import { Input } from "@/components/ui/input";
 
 const PAST_YEARS_LIMIT = 120;
@@ -843,9 +843,9 @@ function MaskInput(props: MaskInputProps) {
   );
 
   const applyMoneyEdit = React.useCallback(
-    (input: HTMLInputElement, edit: TextEdit) => {
+    (input: HTMLInputElement, edit: MoneyEdit) => {
       const style = getMoneyStyle(transformOpts);
-      const reading = readMoneyEdit({ ...edit, guessedDecimals: guessedDecimals !== null }, style);
+      const reading = readMoneyEdit(edit, style);
       const shown = applyCurrencyMask({ value: reading.amount, ...transformOpts });
       const caret = caretInShown(shown, reading.caret, style);
 
@@ -856,14 +856,7 @@ function MaskInput(props: MaskInputProps) {
       if (shouldValidate("change")) onInputValidate(reading.amount);
       onValueChangeProp?.(shown, reading.amount);
     },
-    [
-      transformOpts,
-      guessedDecimals,
-      isControlled,
-      shouldValidate,
-      onInputValidate,
-      onValueChangeProp,
-    ],
+    [transformOpts, isControlled, shouldValidate, onInputValidate, onValueChangeProp],
   );
 
   const onValueChange = React.useCallback(
@@ -886,7 +879,10 @@ function MaskInput(props: MaskInputProps) {
 
       if (mask === "currency") {
         const caret = event.target.selectionEnd ?? inputValue.length;
-        applyMoneyEdit(event.target, editBetween(displayValue, inputValue, caret));
+        applyMoneyEdit(event.target, {
+          ...editBetween(displayValue, inputValue, caret),
+          guessedDecimals: guessedDecimals !== null,
+        });
         return;
       }
 
@@ -979,6 +975,7 @@ function MaskInput(props: MaskInputProps) {
       value,
       applyMoneyEdit,
       displayValue,
+      guessedDecimals,
     ],
   );
 
@@ -1051,7 +1048,10 @@ function MaskInput(props: MaskInputProps) {
 
       if (mask === "currency") {
         const caret = inputElement.selectionEnd ?? inputValue.length;
-        applyMoneyEdit(inputElement, editBetween(displayValue, inputValue, caret));
+        applyMoneyEdit(inputElement, {
+          ...editBetween(displayValue, inputValue, caret),
+          guessedDecimals: guessedDecimals !== null,
+        });
         return;
       }
 
@@ -1084,6 +1084,7 @@ function MaskInput(props: MaskInputProps) {
       onInputValidate,
       composing,
       displayValue,
+      guessedDecimals,
       applyMoneyEdit,
     ],
   );
@@ -1115,6 +1116,7 @@ function MaskInput(props: MaskInputProps) {
           start: selectionStart,
           end: selectionEnd,
           inserted: pastedData,
+          guessedDecimals: false,
         });
         return;
       }
