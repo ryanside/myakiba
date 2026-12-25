@@ -258,12 +258,8 @@ function CollectionItemFormContent({
                     <Label htmlFor={field.name}>Score</Label>
                     <div>
                       <Rating
-                        size="md"
                         rating={Number(field.state.value) || 0}
                         onRatingChange={(value) => field.handleChange(value.toFixed(1))}
-                        editable={true}
-                        showValue={true}
-                        maxRating={10}
                       />
                     </div>
                   </div>

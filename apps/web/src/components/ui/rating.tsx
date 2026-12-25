@@ -4,92 +4,56 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { cva } from "class-variance-authority";
-import type { VariantProps } from "class-variance-authority";
 
-const ratingVariants = cva("flex items-center", {
-  variants: {
-    size: {
-      sm: "gap-2",
-      md: "gap-2.5",
-      lg: "gap-3",
-    },
-  },
-  defaultVariants: {
-    size: "md",
-  },
-});
-
-const starVariants = cva("", {
-  variants: {
-    size: {
-      sm: "w-4 h-4",
-      md: "w-5 h-5",
-      lg: "w-6 h-6",
-    },
-  },
-  defaultVariants: {
-    size: "md",
-  },
-});
-
-const valueVariants = cva("text-muted-foreground w-5", {
-  variants: {
-    size: {
-      sm: "text-xs",
-      md: "text-sm",
-      lg: "text-base",
-    },
-  },
-  defaultVariants: {
-    size: "md",
-  },
-});
+const MAX_RATING = 10;
 
 function Rating({
   rating,
-  maxRating = 5,
-  size,
   className,
   starClassName,
-  showValue = false,
-  editable = false,
   onRatingChange,
   "aria-describedby": ariaDescribedBy,
   ...props
-}: React.ComponentProps<"div"> &
-  VariantProps<typeof ratingVariants> & {
-    /**
-     * Current rating value (supports decimal values for partial stars)
-     */
-    rating: number;
-    maxRating?: number;
-    showValue?: boolean;
-    /**
-     * Class name for the value span
-     */
-    starClassName?: string;
-    editable?: boolean;
-    onRatingChange?: (rating: number) => void;
-  }) {
+}: React.ComponentProps<"div"> & {
+  /**
+   * Current rating value (supports decimal values for partial stars)
+   */
+  rating: number;
+  /**
+   * Class name for the value span
+   */
+  starClassName?: string;
+  onRatingChange: (rating: number) => void;
+}) {
   const [hoveredRating, setHoveredRating] = React.useState<number | null>(null);
-  const displayRating = editable && hoveredRating !== null ? hoveredRating : rating;
+  const displayRating = hoveredRating ?? rating;
   const valueId = React.useId();
 
   const renderStars = () => {
     const stars = [];
 
-    for (let i = 1; i <= maxRating; i++) {
+    for (let i = 1; i <= MAX_RATING; i++) {
       const filled = displayRating >= i;
       const partiallyFilled = displayRating > i - 1 && displayRating < i;
       const fillPercentage = partiallyFilled ? (displayRating - (i - 1)) * 100 : 0;
 
-      const star = (
-        <>
+      stars.push(
+        <button
+          key={i}
+          type="button"
+          tabIndex={0}
+          aria-label={i === 1 ? "1 star" : `${i} stars`}
+          aria-pressed={rating === i}
+          // Touching hit areas of 24px, wider than the star, so hovering between stars keeps a star.
+          className="relative cursor-pointer after:absolute after:-inset-0.5"
+          onClick={() => onRatingChange(i)}
+          onMouseEnter={() => setHoveredRating(i)}
+          onMouseLeave={() => setHoveredRating(null)}
+        >
           <HugeiconsIcon
             icon={StarIcon}
             data-slot="rating-star-empty"
-            className={cn(starVariants({ size }), "text-muted-foreground/30")}
+            className="h-5 w-5 text-muted-foreground/30"
           />
 
           <span
@@ -101,33 +65,10 @@ function Rating({
             <HugeiconsIcon
               icon={StarIcon}
               data-slot="rating-star-filled"
-              className={cn(starVariants({ size }), "text-yellow-400 fill-yellow-400")}
+              className="h-5 w-5 fill-yellow-400 text-yellow-400"
             />
           </span>
-        </>
-      );
-
-      stars.push(
-        editable ? (
-          <button
-            key={i}
-            type="button"
-            tabIndex={0}
-            aria-label={i === 1 ? "1 star" : `${i} stars`}
-            aria-pressed={rating === i}
-            // Touching hit areas of 24px, wider than the star, so hovering between stars keeps a star.
-            className="relative cursor-pointer after:absolute after:-inset-0.5"
-            onClick={() => onRatingChange?.(i)}
-            onMouseEnter={() => setHoveredRating(i)}
-            onMouseLeave={() => setHoveredRating(null)}
-          >
-            {star}
-          </button>
-        ) : (
-          <div key={i} className="relative">
-            {star}
-          </div>
-        ),
+        </button>,
       );
     }
 
@@ -137,24 +78,20 @@ function Rating({
   return (
     <div
       data-slot="rating"
-      role={editable ? "group" : undefined}
-      aria-label={editable ? "Rating" : undefined}
-      aria-describedby={
-        editable ? [ariaDescribedBy, valueId].filter(Boolean).join(" ") : ariaDescribedBy
-      }
-      className={cn(ratingVariants({ size }), editable && "flex-wrap", className)}
+      role="group"
+      aria-label="Rating"
+      aria-describedby={[ariaDescribedBy, valueId].filter(Boolean).join(" ")}
+      className={cn("flex flex-wrap items-center gap-2.5", className)}
       {...props}
     >
-      <div className={cn("flex items-center", editable && "gap-1")}>{renderStars()}</div>
-      {(showValue || editable) && (
-        <span
-          id={valueId}
-          data-slot="rating-value"
-          className={showValue ? cn(valueVariants({ size }), starClassName) : "sr-only"}
-        >
-          {displayRating.toFixed(1)}
-        </span>
-      )}
+      <div className="flex items-center gap-1">{renderStars()}</div>
+      <span
+        id={valueId}
+        data-slot="rating-value"
+        className={cn("w-5 text-sm text-muted-foreground", starClassName)}
+      >
+        {displayRating.toFixed(1)}
+      </span>
     </div>
   );
 }

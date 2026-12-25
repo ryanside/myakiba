@@ -305,10 +305,6 @@ export function RowField({
           <div className="flex min-h-8 items-center">
             <Rating
               rating={overrides.score ?? 0}
-              maxRating={10}
-              size="md"
-              editable
-              showValue
               aria-label={`Score for ${title}`}
               onRatingChange={(score) => onEdit({ score: score === overrides.score ? 0 : score })}
             />
