@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { TestRun } from "./test-run";
+import type { Shard, TestRun } from "./test-run";
 import { consumeTestRun, suiteOf } from "./test-run";
 
 type Coverage = { test: string; fixed: string[] };
@@ -54,12 +54,19 @@ async function packageDirectory(root: string, file: string) {
   return directory;
 }
 
-/** Validate pins against actual passing cases, loading each package's report once. */
-export async function missingPassedTests(root: string, coverage: Coverage[], run?: TestRun) {
+export async function missingPassedTests(
+  root: string,
+  coverage: Coverage[],
+  run?: TestRun,
+  shard?: Shard,
+) {
   const contents = await consumeTestRun(root, run);
   const reports = new Map<string, Map<string, Set<string>>>();
   for (const [directory, xml] of contents) reports.set(directory, passedCases(xml, directory));
   const missing: string[] = [];
+  for (const file of shard?.files ?? [])
+    if (![...reports.values()].some((cases) => cases.has(file)))
+      missing.push(`${path.relative(root, file)}: no test ran`);
   for (const entry of coverage) {
     const directory = await packageDirectory(root, entry.test);
     const cases = reports.get(directory);
@@ -70,7 +77,7 @@ export async function missingPassedTests(root: string, coverage: Coverage[], run
   return { missing, reports: reports.size };
 }
 
-export async function checkReplayCoverage(root: string, run: TestRun) {
+export async function checkReplayCoverage(root: string, run: TestRun, shard?: Shard) {
   const {
     test: replays,
   }: {
@@ -86,10 +93,12 @@ export async function checkReplayCoverage(root: string, run: TestRun) {
     .filter((entry) => entry.testAt)
     .flatMap((entry) => entry.head ?? [{ test: entry.test, fixed: entry.atHead ?? entry.fixed }]);
   const current: Coverage[] = [];
-  for (const entry of pinned)
+  for (const entry of pinned) {
+    if (shard?.otherFiles.has(path.resolve(root, entry.test))) continue;
     if (run.suites.includes(await suiteOf(root, await packageDirectory(root, entry.test))))
       current.push(entry);
-  const { missing, reports } = await missingPassedTests(root, current, run);
+  }
+  const { missing, reports } = await missingPassedTests(root, current, run, shard);
   if (missing.length > 0)
     throw new Error(`Missing passed replay coverage in Bun JUnit reports:\n${missing.join("\n")}`);
   console.log(

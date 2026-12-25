@@ -2,7 +2,13 @@ import { expect, test } from "bun:test";
 import path from "node:path";
 import { suites } from "./test-run";
 
-type Job = { name?: string; needs?: string | string[]; if?: string; steps?: { run?: string }[] };
+type Job = {
+  name?: string;
+  needs?: string | string[];
+  if?: string;
+  strategy?: { matrix?: { shard?: number[] } };
+  steps?: { run?: string }[];
+};
 const { jobs }: { jobs: Record<string, Job> } = Bun.YAML.parse(
   await Bun.file(path.join(import.meta.dir, "../.github/workflows/ci.yml")).text(),
 );
@@ -11,7 +17,7 @@ function suitesRun(job: Job) {
   return (job.steps ?? [])
     .flatMap(({ run }) => run?.split("\n") ?? [])
     .flatMap((line) => {
-      const match = /^bun run test(?: (\S+))?$/.exec(line.trim());
+      const match = /^bun run test(?: (\S+))?(?: --shard=.+)?$/.exec(line.trim());
       if (!match) return [];
       return match[1] === undefined ? [...suites] : [match[1]];
     });
@@ -30,4 +36,18 @@ test("the Validate check waits for the static checks and every suite, even one t
   const [gate] = gates;
   expect([gate?.needs ?? []].flat()).toEqual(expect.arrayContaining(["validate", ...suiteJobs]));
   expect(gate?.if).toBe("always()");
+});
+
+test("CI runs every shard of a split suite, and nothing else splits one", () => {
+  const split = Object.values(jobs).filter(({ steps }) =>
+    steps?.some(({ run }) => run?.includes("--shard")),
+  );
+  expect(split.map((job) => job.steps?.at(-1)?.run)).toEqual([
+    `bun run test web --shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`,
+  ]);
+  for (const { strategy } of split) {
+    const shards = strategy?.matrix?.shard ?? [];
+    expect(Object.keys(strategy?.matrix ?? {})).toEqual(["shard"]);
+    expect(shards).toEqual(shards.map((_, index) => index + 1));
+  }
 });

@@ -1,14 +1,25 @@
 import path from "node:path";
 import type { Suite, TestRun } from "./test-run";
-import { beginTestRun, cleanupTestRun, packageSuites, suites } from "./test-run";
+import {
+  beginTestRun,
+  cleanupTestRun,
+  packageSuites,
+  SLOW_FILE_TIMINGS,
+  suites,
+  webShard,
+} from "./test-run";
 import { checkReplayCoverage } from "./replay-reports";
 
-const [suite, ...extra] = process.argv.slice(2);
+const [suite, ...options] = process.argv.slice(2);
+const shardOption = /^--shard=(\d+)\/(\d+)$/.exec(suite === "web" ? (options[0] ?? "") : "");
+const extra = shardOption ? options.slice(1) : options;
 function isSuite(name: string): name is Suite {
   return suites.some((known) => known === name);
 }
 if (extra.length > 0 || (suite !== undefined && !isSuite(suite)))
-  throw new Error(`bun run test takes no argument or one suite name: ${suites.join(", ")}.`);
+  throw new Error(
+    `bun run test takes no argument or one suite name: ${suites.join(", ")}. Only web takes --shard=1/4.`,
+  );
 const root = path.resolve(import.meta.dir, "..");
 let child: ReturnType<typeof Bun.spawn> | undefined;
 let interrupted: "SIGINT" | "SIGTERM" | undefined;
@@ -58,6 +69,9 @@ try {
     tooling,
   };
   const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
+  const shard =
+    shardOption && (await webShard(root, Number(shardOption[1]), Number(shardOption[2])));
+  if (shard) steps[0]?.command.push(`--timings=${SLOW_FILE_TIMINGS}`, ...shard.arguments);
   for (const step of steps) {
     if (interrupted) break;
     child = Bun.spawn(step.command, {
@@ -74,7 +88,7 @@ try {
       break;
     }
   }
-  if (!interrupted && code === 0) await checkReplayCoverage(root, run);
+  if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
 } catch (error) {
   failure = { error };
 } finally {
