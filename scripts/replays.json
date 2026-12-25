@@ -8298,6 +8298,68 @@
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
     },
     {
+      "fix": "d8d4a172ec4d11ce4cceb5f33076dfb3b52c1acf",
+      "bug": "One 500 or 429 ended a read that main asks again, and a slow read was sent twice.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": [
+        "a read that main asks again after any failure still recovers from one 500",
+        "a read that main asks again after any failure still recovers from one 429",
+        "a month's costs opened by a link, whose every answer is silent, sends 1 in all",
+        "a List opened by a link, whose every answer is silent, sends 1 in all",
+        "a List opened by its screen alone, whose every answer is lost, sends 4 in all",
+        "a List opened by its screen alone, whose every answer is 502, sends 4 in all",
+        "a List opened by its screen alone, whose every answer is 500, sends 4 in all",
+        "a List opened by its screen alone, whose every answer is 429, sends 4 in all",
+        "a List opened by its screen alone, whose every answer is silent, sends 4 in all",
+        "a List opened by a hover that ended, whose every answer is 500, sends 5 in all",
+        "an answer the server needs 12 seconds for shows then, after one request",
+        "an answer the server needs 20 seconds for shows then, after one request",
+        "an answer the server needs 28 seconds for shows then, after one request"
+      ]
+    },
+    {
+      "fix": "40291bb827409758dfc36ae112808b6d3aee268b",
+      "bug": "A read whose connection was lost once ended its page on an error.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": [
+        "a page whose read is cut part way once shows its data a second later",
+        "a page whose read loses its connection once shows its data a second later",
+        "a page whose read gets a proxy's 502 once shows its data a second later",
+        "a page whose read gets a proxy's 524 once shows its data a second later",
+        "a List's page whose loader loses its connection once shows the List a second later",
+        "a month's costs opened by a link, whose every answer is lost, sends 3 in all",
+        "a month's costs opened by a link, whose every answer is cut, sends 3 in all",
+        "a month's costs opened by a link, whose every answer is 502, sends 3 in all",
+        "a month's costs opened by its screen alone, whose every answer is lost, sends 3 in all",
+        "a month's costs opened by its screen alone, whose every answer is 502, sends 3 in all",
+        "a month's costs opened by a hover that ended, whose every answer is lost, sends 6 in all",
+        "a month's costs opened by a hover that ended, whose every answer is 502, sends 6 in all",
+        "a List opened by a link, whose every answer is lost, sends 3 in all",
+        "a List opened by a link, whose every answer is 502, sends 3 in all",
+        "a List opened by a hover that ended, whose every answer is lost, sends 7 in all",
+        "a List opened by a hover that ended, whose every answer is 502, sends 7 in all",
+        "a read that fails for good shows the same error as before, within 3 seconds",
+        "a read is asked again in an older Safari too"
+      ]
+    },
+    {
+      "fix": "40291bb827409758dfc36ae112808b6d3aee268b",
+      "bug": "A session check whose connection was lost once kept the page from opening, and one that never answered left it blank.",
+      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
+      "fixed": [
+        "a page whose session check is cut once opens a second later",
+        "a page whose session check is lost once opens a second later",
+        "a page whose session check gets a proxy's 502 once opens a second later",
+        "a session check that is lost every time offers to try again within 3 seconds",
+        "a session check that is cut every time offers to try again within 3 seconds",
+        "a session check that gets a proxy's 502 every time offers to try again within 3 seconds",
+        "a session check whose answer is silent offers to try again after 30 seconds and one request",
+        "a session check whose answer is stopped offers to try again after 30 seconds and one request",
+        "a session check is asked again in an older Safari too",
+        "a session check lost while the browser is offline is sent again once it is back online"
+      ]
+    },
+    {
       "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
       "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
       "test": "apps/web/src/components/manual-order.test.tsx",
