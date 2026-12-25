@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Suite, TestRun } from "./test-run";
-import { beginTestRun, cleanupTestRun, suites } from "./test-run";
+import { beginTestRun, cleanupTestRun, packageSuites, suites } from "./test-run";
 import { checkReplayCoverage } from "./replay-reports";
 
 const [suite, ...extra] = process.argv.slice(2);
@@ -32,6 +32,8 @@ let failure: { error: unknown } | undefined;
 try {
   run = await beginTestRun(root, suite === undefined ? suites : [suite]);
   const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
+  const workers = process.env.TEST_WORKERS;
+  const parallel = workers ? [`--parallel=${workers}`] : [];
   const packageTests = (...filters: string[]) => ({
     name: "Turbo package tests",
     command: [
@@ -40,6 +42,7 @@ try {
       "test",
       ...filters,
       "--",
+      ...parallel,
       ...reporter,
     ],
   });
@@ -48,8 +51,10 @@ try {
     command: [process.execPath, "run", "test:tooling", ...reporter],
   };
   const bySuite = {
-    web: packageTests("--filter=web"),
-    packages: packageTests("--filter=!web"),
+    web: packageTests(`--filter=${packageSuites.web}`),
+    server: packageTests(`--filter=${packageSuites.server}`),
+    db: packageTests(`--filter=${packageSuites.db}`),
+    packages: packageTests(...Object.values(packageSuites).map((name) => `--filter=!${name}`)),
     tooling,
   };
   const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
