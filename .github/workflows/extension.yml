@@ -1,6 +1,5 @@
 name: Extension
 
-# These are the files wxt.config.ts puts in the sources zip, plus this workflow.
 on:
   pull_request:
     paths:
