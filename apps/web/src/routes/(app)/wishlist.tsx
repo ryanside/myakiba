@@ -119,7 +119,7 @@ function RouteComponent(): React.JSX.Element {
       {!isPending && !hasInitialError && totalCount === 0 ? (
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+            <EmptyMedia className={STATE_ICON_CLASS_NAME}>
               <HugeiconsIcon icon={StarIcon} className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{RELEASE_FILTERS[releaseStatus].emptyTitle}</EmptyTitle>

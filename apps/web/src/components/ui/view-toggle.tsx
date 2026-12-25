@@ -20,21 +20,18 @@ export const VIEW_OPTIONS = {
 } as const;
 
 interface ViewToggleProps<TModes extends readonly ViewMode[]> {
-  readonly id?: string;
   readonly modes: TModes;
   readonly value: TModes[number];
   readonly onValueChange: (value: TModes[number]) => void;
 }
 
 export function ViewToggle<const TModes extends readonly ViewMode[]>({
-  id,
   modes,
   value,
   onValueChange,
 }: ViewToggleProps<TModes>): React.JSX.Element {
   return (
     <ToggleGroup
-      id={id}
       value={[value]}
       onValueChange={(newValue) => {
         if (newValue.length > 0) {

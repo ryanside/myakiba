@@ -48,7 +48,7 @@ export function ItemDatabase(): React.JSX.Element {
     results = (
       <Empty className={STATE_PANEL_CLASS_NAME}>
         <EmptyHeader>
-          <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+          <EmptyMedia className={STATE_ICON_CLASS_NAME}>
             <HugeiconsIcon icon={PackageSearchIcon} className="size-5" aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{isLaterPage ? "No items on this page." : "No items found."}</EmptyTitle>
