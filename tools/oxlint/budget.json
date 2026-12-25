@@ -1,14 +1,10 @@
 {
-  "eslint(no-restricted-properties)": {},
   "myakiba(no-env-outside-env-package)": {
     "apps/web/src/main.tsx": 1,
     "apps/web/src/routes/__root.tsx": 1,
     "packages/db/drizzle.config.ts": 1,
     "packages/db/src/scripts/push-schema.ts": 2
   },
-  "myakiba(no-iso-slice)": {},
-  "myakiba(no-window-total)": {},
-  "myakiba(require-suppression-reason)": {},
   "typescript(no-floating-promises)": {
     "apps/web/src/components/analytics/leaderboard-table.tsx": 1,
     "apps/web/src/components/auth/sign-up-form.tsx": 1,

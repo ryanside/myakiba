@@ -33,40 +33,15 @@ const routeMatcherBans = [
     message: "Routes call serve(ctx, Orders.op, input). run() is for kernel tests.",
   },
 ];
+// Hooks, observers and options builders, new ones too. Types such as UseQueryResult stay allowed.
 const reactQueryBan = {
-  name: "@tanstack/react-query",
-  importNames: [
-    "InfiniteQueryObserver",
-    "MutationObserver",
-    "QueriesObserver",
-    "QueryObserver",
-    "infiniteQueryOptions",
-    "mutationOptions",
-    "queryOptions",
-    "useInfiniteQuery",
-    "useIsFetching",
-    "useIsMutating",
-    "useMutation",
-    "useMutationState",
-    "usePrefetchInfiniteQuery",
-    "usePrefetchQuery",
-    "useQueries",
-    "useQuery",
-    "useQueryClient",
-    "useSuspenseInfiniteQuery",
-    "useSuspenseQueries",
-    "useSuspenseQuery",
-  ],
+  regex: "^@tanstack/react-query$",
+  importNamePattern: "^use|Observer$|^[a-z].*Options$",
   message:
     "Read and write server data through a resource module in apps/web/src/data. Declare a new query family in apps/web/src/data/catalog.ts.",
 };
 const webTestCode = ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.test.tsx"];
-// S7's lock on W1 and W2's folders also banned test imports in their tests, so these tests keep it.
-const orderCollectionWishlistTests = ["orders", "collection", "wishlist"].flatMap((folder) => [
-  `apps/web/src/components/${folder}/**/*.test.ts`,
-  `apps/web/src/components/${folder}/**/*.test.tsx`,
-]);
-// The react-query hook ban skips these web files. S7's lock still covers them through the overrides above.
+// The react-query hook ban skips these web files. The other import bans still cover them.
 const webOutsideHookBan = [
   "apps/web/src/data/**",
   // Replayed tests that stand in for a screen's reads. The replay copies each into
@@ -248,7 +223,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { paths: [reactQueryBan, dbClientBan], patterns: [dbSourcePath, ...testImports] },
+          { paths: [dbClientBan], patterns: [reactQueryBan, dbSourcePath, ...testImports] },
         ],
       },
     },
@@ -259,17 +234,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { paths: [reactQueryBan, dbClientBan], patterns: [dbSourcePath] },
-        ],
-      },
-    },
-    {
-      files: orderCollectionWishlistTests,
-      excludeFiles: webOutsideHookBan,
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          { paths: [reactQueryBan, dbClientBan], patterns: [dbSourcePath, ...testImports] },
+          { paths: [dbClientBan], patterns: [reactQueryBan, dbSourcePath] },
         ],
       },
     },

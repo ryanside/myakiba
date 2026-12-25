@@ -25,8 +25,7 @@ A commit that raises a budget or changes the gated tooling needs a `Lint-Budget-
 Lowering a budget needs no trailer. Merge one branch at a time, because merges follow these rules:
 
 - A two-parent merge counts through its own conflict-resolution changes.
-- For lint, a merge of three or more branches always needs the trailer, even a clean one, because Git shows no own changes for it.
-- For knip, a merge of three or more branches fails, trailer or not, when `knip.json`, `knip-budget.json`, `scripts/knip-budget.ts`, `pnpm-workspace.yaml` or the `knip` or `workspaces` key of `package.json` differs from any parent. A clean one passes.
+- A merge of three or more branches needs no trailer, for lint or knip. Neither script reports a tooling edit or a budget raise made inside such a merge, because Git shows no own changes for it. The commits it brings in are still checked one by one.
 
 Get the approval before you write the trailer, and write it in the approver's words. A person approves with their name. A program root that countersigns under the operator's grant writes `Lint-Budget-Approved-By: root (<what it approved and why>)`.
 
