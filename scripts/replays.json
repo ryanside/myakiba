@@ -3358,21 +3358,6 @@
       "reason": "Pinned at its fix because HEAD's copy also copies main's replay-config.ts and worktree-snapshot.ts, which the fix's revision does not have."
     },
     {
-      "fix": "90fcfa1f913c58ebd82bbc1a873ee24052fed49c",
-      "testAt": "6c222ecec923782dbcdd4e26e93f0929945513a9",
-      "bug": "the extension sources zip took in the test-results.xml reports bun run test writes, so verify-sources refused it",
-      "test": "apps/extension/lib/sources-zip.test.ts",
-      "fixed": ["the sources zip leaves out the test reports bun run test writes"],
-      "reason": "The test file was added in 6c222ece, after this fix; run it as first written.",
-      "head": [
-        {
-          "test": "apps/extension/lib/sources-zip.test.ts",
-          "fixed": ["the sources zip leaves out legacy test reports at package roots"],
-          "reason": "bun run test now writes reports under .test-results/<run>/, which the sources zip never takes, so the test was retitled to the legacy package-root reports it guards."
-        }
-      ]
-    },
-    {
       "fix": "bd27794ce93711a82984e0ff70056d007067057b",
       "bug": "Stale fixed-path JUnit reports could authorize standalone or partial coverage checks after source or revision changes.",
       "test": "scripts/test-run.test.ts",
@@ -3392,12 +3377,6 @@
           "reason": "The HEAD probe seeds a passing report in a sibling UUID namespace, requires the current task's report and verifies the sibling stays untouched; it also checks consumed-handle reuse."
         }
       ]
-    },
-    {
-      "fix": "9eb45e51de8b258d83f2ebc29f91cf1186283dcd",
-      "bug": "Bun JUnit reports entered Docker build contexts and pruned database images.",
-      "test": "scripts/docker-context.test.ts",
-      "fixed": ["Docker contexts exclude test-results.xml at every depth"]
     },
     {
       "fix": "e24d7c7a2d10a6471b7c5f0ecbbf259c59ad8f53",

@@ -31,6 +31,4 @@ logs/
 *.tsbuildinfo
 
 # Bun JUnit artifacts belong to one complete, uncached test invocation.
-test-results.xml
-
 .test-results/

@@ -17,5 +17,4 @@ LICENSE
 .DS_Store
 .turbo
 apps/*/dist
-**/test-results.xml
 **/.test-results
