@@ -201,9 +201,6 @@ describe.each<[string, BrowserType]>([
   ["WebKit", webkit],
 ])("in %s", (_name, type) => {
   const test = testIn(type, 60_000);
-  // In Firefox, about one label in 70 lands 15 px off beside other tests, and none of 208 did alone.
-  // In WebKit, about one in 50 does even alone.
-  const labelTest = testIn(type, 60_000, { alone: true });
 
   test.each<[string, List]>(EVERY_LIST)(
     "a mouse drags the first row of %s far past the first screen",
@@ -320,7 +317,7 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  labelTest.each<[string, List]>(EVERY_LIST)(
+  test.each<[string, List]>(EVERY_LIST)(
     "at 360 px the whole label of a drag of %s stays on screen, by the pointer",
     async (browser, _place, list) => {
       const titleEnd = " Laboratory Member Ver.";
