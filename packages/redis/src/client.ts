@@ -1,4 +1,4 @@
-import { logConnectionError } from "./log-connection-error";
+import { createLogger } from "evlog";
 import Redis from "ioredis";
 import { env } from "@myakiba/env/redis";
 
@@ -11,4 +11,8 @@ export const redis = new Redis({
   },
 });
 
-redis.on("error", logConnectionError);
+redis.on("error", (error) => {
+  const connectionLog = createLogger({ action: "redis.connection", outcome: "error" });
+  connectionLog.error(error);
+  connectionLog.emit();
+});
