@@ -52,7 +52,7 @@ test.each([
     "fees",
     <PopoverMultiInputCell
       key="fees"
-      inputs={[{ title: "Shipping", type: "currency", value: 1000, name: "shippingFee" }]}
+      inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
       totalAmount={5000}
       currency="USD"
       locale="en-US"
@@ -168,7 +168,7 @@ test.each([
     "fees",
     (save: () => Saving) => (
       <PopoverMultiInputCell
-        inputs={[{ title: "Shipping", type: "currency", value: 1000, name: "shippingFee" }]}
+        inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
         totalAmount={5000}
         currency="USD"
         locale="en-US"
