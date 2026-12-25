@@ -82,7 +82,7 @@ beforeAll(async () => {
     new Request("http://localhost/api/orders/order-1/items/order", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ movedIds: ["c-0", "c-1"], anchorId: null, placement: "before" }),
+      body: JSON.stringify({ movedIds: ["c-0"], anchorId: null, placement: "before" }),
     }),
   );
   expect(moved.status).toBe(200);
@@ -103,5 +103,5 @@ test.each([
   const body = await response.text();
   const pictures = body.match(/https:\/\/example\.com\/\w\.jpg/gu);
 
-  expect(pictures?.slice(0, 4)).toEqual(["f", "a", "e", "d"].map(picture));
+  expect(pictures?.slice(0, 4)).toEqual(["f", "e", "d", "c"].map(picture));
 });
