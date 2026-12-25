@@ -261,10 +261,19 @@ test.each([
   async ({ scope, shop }) => {
     await renderExpandedShop(scope, shop, {});
 
-    expect(opened("View all", "button")).toEqual({
+    expect(opened("View all", "button")).toMatchObject({
       page: expandedShop[scope].page,
       search: { shop: [shop] },
     });
+  },
+);
+
+test.each(["orders", "shipping"] as const)(
+  "View all in the %s row leaves out the Unpaid Orders the row does not count",
+  async (scope) => {
+    await renderExpandedShop(scope, "HLJ", {});
+
+    expect(opened("View all", "button").search).toEqual({ shop: ["HLJ"], paid: true });
   },
 );
 
@@ -276,7 +285,7 @@ test.each(["collection", "orders", "shipping"] as const)(
   async (scope) => {
     await renderExpandedShop(scope, "HLJ", in2026);
 
-    expect(opened("View all", "button").search).toEqual({ shop: ["HLJ"], ...spentIn2026 });
+    expect(opened("View all", "button").search).toMatchObject({ shop: ["HLJ"], ...spentIn2026 });
   },
 );
 

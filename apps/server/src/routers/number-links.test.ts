@@ -194,6 +194,11 @@ beforeAll(async () => {
       shippingFee: 100,
     })),
   );
+  await db
+    .insert(order)
+    .values(
+      shops.map((shop) => ({ id: `unpaid-of-${shop}`, userId: spender, title: "Unpaid", shop })),
+    );
   await db.insert(order).values({
     id: "unpaid-order",
     userId: spender,
@@ -240,7 +245,7 @@ test.each(["", "Foo, Inc.", "Foo", "Unassigned"])(
       return items.find((found) => found.shop === shop);
     };
     const linked = `shop=${encodeURIComponent(shop)}`;
-    const { ids: orderIds } = await ordersPage(linked, spender);
+    const { ids: orderIds } = await ordersPage(`${linked}&paid=true`, spender);
     const { ids: itemIds } = await collectionPage(linked, spender);
 
     expect(await row("collection")).toMatchObject({ itemCount: 2 });
