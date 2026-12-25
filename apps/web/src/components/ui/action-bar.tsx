@@ -1,23 +1,13 @@
-import { useDirection } from "@base-ui/react";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useComposedRefs } from "@/lib/compose-refs";
 import { cn } from "@/lib/utils";
 import { useAsRef } from "@/hooks/use-as-ref";
-import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect";
 
 const ROOT_NAME = "ActionBar";
-const GROUP_NAME = "ActionBarGroup";
 const ITEM_NAME = "ActionBarItem";
 const CLOSE_NAME = "ActionBarClose";
-const SEPARATOR_NAME = "ActionBarSeparator";
-const ITEM_SELECT = "actionbar.itemSelect";
-const ENTRY_FOCUS = "actionbarFocusGroup.onEntryFocus";
-const EVENT_OPTIONS = { bubbles: false, cancelable: true };
-
-type Direction = "ltr" | "rtl";
-type Orientation = "horizontal" | "vertical";
 
 type DivProps = React.ComponentProps<"div">;
 
@@ -36,13 +26,6 @@ function focusFirst(candidates: React.RefObject<HTMLElement | null>[], preventSc
   }
 }
 
-function getDirectionAwareKey(key: string, dir?: Direction) {
-  if (dir !== "rtl") return key;
-  if (key === "ArrowLeft") return "ArrowRight";
-  if (key === "ArrowRight") return "ArrowLeft";
-  return key;
-}
-
 interface ItemData {
   id: string;
   ref: React.RefObject<ItemElement | null>;
@@ -51,9 +34,6 @@ interface ItemData {
 
 interface ActionBarContextValue {
   onOpenChange?: (open: boolean) => void;
-  dir: Direction;
-  orientation: Orientation;
-  loop: boolean;
 }
 
 const ActionBarContext = React.createContext<ActionBarContextValue | null>(null);
@@ -102,13 +82,13 @@ function usePresence(
     else if (state !== "closed") setState("ending");
   }
 
-  useIsomorphicLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     const element = elementRef.current;
     if (state !== "starting" || !element) return;
     // Lay out the starting style before leaving it, so the entrance transitions from it.
     element.getBoundingClientRect();
     setState("open");
-  });
+  }, [state, elementRef]);
 
   React.useEffect(() => {
     if (state !== "ending") return;
@@ -133,6 +113,7 @@ function usePresence(
   return state;
 }
 
+const BOTTOM_OFFSET = 16;
 let coveredHeight = 0;
 
 function fitRoomBelowPage() {
@@ -145,16 +126,12 @@ function fitRoomBelowPage() {
   if (nextRoom === 0) window.removeEventListener("scroll", fitRoomBelowPage);
 }
 
-function useRoomBelowPage(
-  barRef: React.RefObject<HTMLElement | null>,
-  isCovering: boolean,
-  offset: number,
-) {
-  useIsomorphicLayoutEffect(() => {
+function useRoomBelowPage(barRef: React.RefObject<HTMLElement | null>, isCovering: boolean) {
+  React.useLayoutEffect(() => {
     const bar = barRef.current;
     if (!isCovering || !bar) return;
     const observer = new ResizeObserver(() => {
-      coveredHeight = bar.offsetHeight + offset;
+      coveredHeight = bar.offsetHeight + BOTTOM_OFFSET;
       fitRoomBelowPage();
     });
     observer.observe(bar);
@@ -164,42 +141,17 @@ function useRoomBelowPage(
       coveredHeight = 0;
       fitRoomBelowPage();
     };
-  }, [barRef, isCovering, offset]);
+  }, [barRef, isCovering]);
 }
 
 interface ActionBarProps extends DivProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  onEscapeKeyDown?: (event: KeyboardEvent) => void;
-  align?: "start" | "center" | "end";
-  alignOffset?: number;
-  side?: "top" | "bottom";
-  sideOffset?: number;
-  portalContainer?: Element | DocumentFragment | null;
-  orientation?: Orientation;
-  loop?: boolean;
 }
 
 function ActionBar(props: ActionBarProps) {
-  const {
-    open = false,
-    onOpenChange,
-    onEscapeKeyDown,
-    side = "bottom",
-    alignOffset = 0,
-    align = "center",
-    sideOffset = 16,
-    portalContainer: portalContainerProp,
-    orientation = "horizontal",
-    loop = true,
-    className,
-    style,
-    ref,
-    children,
-    ...rootProps
-  } = props;
+  const { open = false, onOpenChange, className, style, ref, children, ...rootProps } = props;
 
-  const [mounted, setMounted] = React.useState(false);
   const rootRef = React.useRef<RootElement>(null);
   const presence = usePresence(open, rootRef);
   const [shownChildren, setShownChildren] = React.useState(children);
@@ -207,16 +159,7 @@ function ActionBar(props: ActionBarProps) {
 
   const composedRef = useComposedRefs(ref, rootRef);
 
-  const propsRef = useAsRef({
-    onEscapeKeyDown,
-    onOpenChange,
-  });
-
-  const dir = useDirection();
-
-  useIsomorphicLayoutEffect(() => {
-    setMounted(true);
-  }, []);
+  const onOpenChangeRef = useAsRef(onOpenChange);
 
   React.useEffect(() => {
     if (!open) return;
@@ -226,75 +169,52 @@ function ActionBar(props: ActionBarProps) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       if (rootRef.current?.querySelector('[aria-expanded="true"]')) return;
-      propsRef.current.onEscapeKeyDown?.(event);
-      if (!event.defaultPrevented) {
-        propsRef.current.onOpenChange?.(false);
-      }
+      if (!event.defaultPrevented) onOpenChangeRef.current?.(false);
     }
 
     ownerDocument.addEventListener("keydown", onKeyDown);
     return () => ownerDocument.removeEventListener("keydown", onKeyDown);
-  }, [open, propsRef]);
+  }, [open, onOpenChangeRef]);
 
-  useRoomBelowPage(rootRef, open && mounted && side === "bottom", sideOffset);
+  useRoomBelowPage(rootRef, open);
 
   const contextValue = React.useMemo<ActionBarContextValue>(
-    () => ({
-      onOpenChange,
-      dir,
-      orientation,
-      loop,
-    }),
-    [onOpenChange, dir, orientation, loop],
+    () => ({ onOpenChange }),
+    [onOpenChange],
   );
 
-  const portalContainer = portalContainerProp ?? (mounted ? globalThis.document?.body : null);
-
-  if (!portalContainer || presence === "closed") return null;
-
-  const RootPrimitive = "div";
+  if (presence === "closed") return null;
 
   return (
     <ActionBarContext.Provider value={contextValue}>
       {ReactDOM.createPortal(
-        <RootPrimitive
+        <div
           role="toolbar"
-          aria-orientation={orientation}
+          aria-orientation="horizontal"
           data-slot="action-bar"
-          data-side={side}
-          data-align={align}
-          data-orientation={orientation}
           data-starting-style={presence === "starting" ? "" : undefined}
           data-ending-style={presence === "ending" ? "" : undefined}
           inert={presence === "ending"}
-          dir={dir}
           {...rootProps}
           ref={composedRef}
           className={cn(
             "fixed z-50 rounded-lg border bg-card shadow-lg outline-none",
             "transition-[opacity,transform] duration-200 ease-out data-ending-style:duration-150",
             "data-starting-style:opacity-0 data-ending-style:opacity-0",
-            "data-[side=bottom]:data-starting-style:[transform:translateY(var(--bar-rise))] data-[side=bottom]:data-ending-style:[transform:translateY(var(--bar-rise))]",
-            "data-[side=top]:data-starting-style:[transform:translateY(calc(var(--bar-rise)*-1))] data-[side=top]:data-ending-style:[transform:translateY(calc(var(--bar-rise)*-1))]",
-            orientation === "horizontal"
-              ? "flex w-max max-w-[calc(100vw-1.5rem)] flex-row flex-wrap items-center gap-2 px-2 py-1.5"
-              : "flex flex-col items-start gap-2 px-1.5 py-2",
+            "data-starting-style:[transform:translateY(var(--bar-rise))] data-ending-style:[transform:translateY(var(--bar-rise))]",
+            "flex w-max max-w-[calc(100vw-1.5rem)] flex-row flex-wrap items-center gap-2 px-2 py-1.5",
             className,
           )}
           style={{
-            [side]: `${sideOffset}px`,
-            ...(align === "center" && {
-              left: "50%",
-              translate: "-50% 0",
-            }),
-            ...(align === "start" && { left: `${alignOffset}px` }),
-            ...(align === "end" && { right: `${alignOffset}px` }),
+            bottom: `${BOTTOM_OFFSET}px`,
+            left: "50%",
+            translate: "-50% 0",
             ...style,
           }}
         >
           {open ? children : shownChildren}
-        </RootPrimitive>,
-        portalContainer,
+        </div>,
+        document.body,
       )}
     </ActionBarContext.Provider>
   );
@@ -333,8 +253,6 @@ function ActionBarGroup(props: DivProps) {
   const composedRef = useComposedRefs(ref, groupRef);
   const isClickFocusRef = React.useRef(false);
   const itemsRef = React.useRef<Map<string, ItemData>>(new Map());
-
-  const { dir, orientation } = useActionBarContext(GROUP_NAME);
 
   const onItemFocus = React.useCallback((nextTabStopId: string) => {
     setTabStopId(nextTabStopId);
@@ -380,49 +298,35 @@ function ActionBarGroup(props: DivProps) {
       });
   }, []);
 
-  const onBlur = React.useCallback(
-    (event: React.FocusEvent<HTMLDivElement>) => {
-      onBlurProp?.(event);
-      if (event.defaultPrevented) return;
+  const onBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    onBlurProp?.(event);
+    if (event.defaultPrevented) return;
 
-      setIsTabbingBackOut(false);
-    },
-    [onBlurProp],
-  );
+    setIsTabbingBackOut(false);
+  };
 
-  const onFocus = React.useCallback(
-    (event: React.FocusEvent<HTMLDivElement>) => {
-      onFocusProp?.(event);
-      if (event.defaultPrevented) return;
+  const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
+    onFocusProp?.(event);
+    if (event.defaultPrevented) return;
 
-      const isKeyboardFocus = !isClickFocusRef.current;
-      if (event.target === event.currentTarget && isKeyboardFocus && !isTabbingBackOut) {
-        const entryFocusEvent = new CustomEvent(ENTRY_FOCUS, EVENT_OPTIONS);
-        event.currentTarget.dispatchEvent(entryFocusEvent);
+    const isKeyboardFocus = !isClickFocusRef.current;
+    if (event.target === event.currentTarget && isKeyboardFocus && !isTabbingBackOut) {
+      const items = [...itemsRef.current.values()].filter((item) => !item.disabled);
+      const currentItem = items.find((item) => item.id === tabStopId);
 
-        if (!entryFocusEvent.defaultPrevented) {
-          const items = [...itemsRef.current.values()].filter((item) => !item.disabled);
-          const currentItem = items.find((item) => item.id === tabStopId);
+      const candidateItems = [currentItem, ...items].filter(Boolean) as ItemData[];
+      const candidateRefs = candidateItems.map((item) => item.ref);
+      focusFirst(candidateRefs, false);
+    }
+    isClickFocusRef.current = false;
+  };
 
-          const candidateItems = [currentItem, ...items].filter(Boolean) as ItemData[];
-          const candidateRefs = candidateItems.map((item) => item.ref);
-          focusFirst(candidateRefs, false);
-        }
-      }
-      isClickFocusRef.current = false;
-    },
-    [onFocusProp, isTabbingBackOut, tabStopId],
-  );
+  const onMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    onMouseDownProp?.(event);
+    if (event.defaultPrevented) return;
 
-  const onMouseDown = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      onMouseDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      isClickFocusRef.current = true;
-    },
-    [onMouseDownProp],
-  );
+    isClickFocusRef.current = true;
+  };
 
   const focusContextValue = React.useMemo<FocusContextValue>(
     () => ({
@@ -454,16 +358,11 @@ function ActionBarGroup(props: DivProps) {
       <GroupPrimitive
         role="group"
         data-slot="action-bar-group"
-        data-orientation={orientation}
-        dir={dir}
         tabIndex={isTabbingBackOut || focusableItemCount === 0 ? -1 : 0}
         {...groupProps}
         ref={composedRef}
         className={cn(
-          "flex gap-2 outline-none",
-          orientation === "horizontal"
-            ? "max-w-full min-w-0 flex-wrap items-center"
-            : "w-full flex-col items-start",
+          "flex max-w-full min-w-0 flex-wrap items-center gap-2 outline-none",
           className,
         )}
         onBlur={onBlur}
@@ -474,11 +373,6 @@ function ActionBarGroup(props: DivProps) {
   );
 }
 
-interface ActionBarItemProps extends Omit<React.ComponentProps<typeof Button>, "onSelect"> {
-  onSelect?: (event: Event) => void;
-}
-
-type ButtonClickEvent = Parameters<NonNullable<React.ComponentProps<typeof Button>["onClick"]>>[0];
 type ButtonFocusEvent = Parameters<NonNullable<React.ComponentProps<typeof Button>["onFocus"]>>[0];
 type ButtonKeyDownEvent = Parameters<
   NonNullable<React.ComponentProps<typeof Button>["onKeyDown"]>
@@ -487,14 +381,11 @@ type ButtonMouseDownEvent = Parameters<
   NonNullable<React.ComponentProps<typeof Button>["onMouseDown"]>
 >[0];
 
-function ActionBarItem(props: ActionBarItemProps) {
+function ActionBarItem(props: React.ComponentProps<typeof Button>) {
   const {
-    onSelect,
-    onClick: onClickProp,
     onFocus: onFocusProp,
     onKeyDown: onKeyDownProp,
     onMouseDown: onMouseDownProp,
-    className,
     disabled,
     ref,
     ...itemProps
@@ -502,15 +393,13 @@ function ActionBarItem(props: ActionBarItemProps) {
 
   const itemRef = React.useRef<ItemElement>(null);
   const composedRef = useComposedRefs(ref, itemRef);
-  const isMouseClickRef = React.useRef(false);
 
-  const { onOpenChange, dir, orientation, loop } = useActionBarContext(ITEM_NAME);
   const focusContext = useFocusContext(ITEM_NAME);
 
   const itemId = React.useId();
   const isTabStop = focusContext.tabStopId === itemId;
 
-  useIsomorphicLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     focusContext.onItemRegister({
       id: itemId,
       ref: itemRef,
@@ -529,113 +418,67 @@ function ActionBarItem(props: ActionBarItemProps) {
     };
   }, [focusContext, itemId, disabled]);
 
-  const onClick = React.useCallback(
-    (event: ButtonClickEvent) => {
-      onClickProp?.(event);
-      if (event.defaultPrevented) return;
+  const onFocus = (event: ButtonFocusEvent) => {
+    onFocusProp?.(event);
+    if (event.defaultPrevented) return;
 
-      const item = itemRef.current;
-      if (!item) return;
+    focusContext.onItemFocus(itemId);
+  };
 
-      const itemSelectEvent = new CustomEvent(ITEM_SELECT, {
-        bubbles: true,
-        cancelable: true,
-      });
+  const onKeyDown = (event: ButtonKeyDownEvent) => {
+    onKeyDownProp?.(event);
+    if (event.defaultPrevented) return;
 
-      item.addEventListener(ITEM_SELECT, (selectEvent) => onSelect?.(selectEvent), {
-        once: true,
-      });
+    if (event.key === "Tab" && event.shiftKey) {
+      focusContext.onItemShiftTab();
+      return;
+    }
 
-      item.dispatchEvent(itemSelectEvent);
+    if (event.target !== event.currentTarget) return;
 
-      if (!itemSelectEvent.defaultPrevented) {
-        onOpenChange?.(false);
+    let focusIntent: "first" | "last" | "prev" | "next" | undefined;
+
+    if (event.key === "ArrowLeft") focusIntent = "prev";
+    else if (event.key === "ArrowRight") focusIntent = "next";
+    else if (event.key === "Home") focusIntent = "first";
+    else if (event.key === "End") focusIntent = "last";
+
+    if (focusIntent !== undefined) {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+
+      const items = focusContext.getItems().filter((item) => !item.disabled);
+      let candidateRefs = items.map((item) => item.ref);
+
+      if (focusIntent === "last") {
+        candidateRefs.reverse();
+      } else if (focusIntent === "prev" || focusIntent === "next") {
+        if (focusIntent === "prev") candidateRefs.reverse();
+        const currentIndex = candidateRefs.findIndex(
+          (itemRefEntry) => itemRefEntry.current === event.currentTarget,
+        );
+        candidateRefs = candidateRefs.map(
+          (_, index) =>
+            candidateRefs[
+              (currentIndex + 1 + index) % candidateRefs.length
+            ] as React.RefObject<ItemElement | null>,
+        );
       }
-    },
-    [onClickProp, onOpenChange, onSelect],
-  );
 
-  const onFocus = React.useCallback(
-    (event: ButtonFocusEvent) => {
-      onFocusProp?.(event);
-      if (event.defaultPrevented) return;
+      queueMicrotask(() => focusFirst(candidateRefs));
+    }
+  };
 
+  const onMouseDown = (event: ButtonMouseDownEvent) => {
+    onMouseDownProp?.(event);
+    if (event.defaultPrevented) return;
+
+    if (disabled) {
+      event.preventDefault();
+    } else {
       focusContext.onItemFocus(itemId);
-      isMouseClickRef.current = false;
-    },
-    [onFocusProp, focusContext, itemId],
-  );
-
-  const onKeyDown = React.useCallback(
-    (event: ButtonKeyDownEvent) => {
-      onKeyDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      if (event.key === "Tab" && event.shiftKey) {
-        focusContext.onItemShiftTab();
-        return;
-      }
-
-      if (event.target !== event.currentTarget) return;
-
-      const key = getDirectionAwareKey(event.key, dir);
-      let focusIntent: "first" | "last" | "prev" | "next" | undefined;
-
-      if (orientation === "horizontal") {
-        if (key === "ArrowLeft") focusIntent = "prev";
-        else if (key === "ArrowRight") focusIntent = "next";
-        else if (key === "Home") focusIntent = "first";
-        else if (key === "End") focusIntent = "last";
-      } else if (key === "ArrowUp") focusIntent = "prev";
-      else if (key === "ArrowDown") focusIntent = "next";
-      else if (key === "Home") focusIntent = "first";
-      else if (key === "End") focusIntent = "last";
-
-      if (focusIntent !== undefined) {
-        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-        event.preventDefault();
-
-        const items = focusContext.getItems().filter((item) => !item.disabled);
-        let candidateRefs = items.map((item) => item.ref);
-
-        if (focusIntent === "last") {
-          candidateRefs.reverse();
-        } else if (focusIntent === "prev" || focusIntent === "next") {
-          if (focusIntent === "prev") candidateRefs.reverse();
-          const currentIndex = candidateRefs.findIndex(
-            (itemRefEntry) => itemRefEntry.current === event.currentTarget,
-          );
-          candidateRefs = loop
-            ? candidateRefs.map(
-                (_, index) =>
-                  candidateRefs[
-                    (currentIndex + 1 + index) % candidateRefs.length
-                  ] as React.RefObject<ItemElement | null>,
-              )
-            : candidateRefs.slice(currentIndex + 1);
-        }
-
-        queueMicrotask(() => focusFirst(candidateRefs));
-      }
-    },
-    [onKeyDownProp, focusContext, dir, orientation, loop],
-  );
-
-  const onMouseDown = React.useCallback(
-    (event: ButtonMouseDownEvent) => {
-      onMouseDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      isMouseClickRef.current = true;
-
-      if (disabled) {
-        event.preventDefault();
-      } else {
-        focusContext.onItemFocus(itemId);
-      }
-    },
-    [onMouseDownProp, focusContext, itemId, disabled],
-  );
+    }
+  };
 
   return (
     <Button
@@ -646,9 +489,7 @@ function ActionBarItem(props: ActionBarItemProps) {
       disabled={disabled}
       tabIndex={isTabStop ? 0 : -1}
       {...itemProps}
-      className={cn(orientation === "vertical" && "w-full", className)}
       ref={composedRef}
-      onClick={onClick}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
       onMouseDown={onMouseDown}
@@ -663,15 +504,12 @@ function ActionBarClose(props: ActionBarCloseProps) {
 
   const { onOpenChange } = useActionBarContext(CLOSE_NAME);
 
-  const onCloseClick = React.useCallback(
-    (event: React.MouseEvent<CloseElement>) => {
-      onClick?.(event);
-      if (event.defaultPrevented) return;
+  const onCloseClick = (event: React.MouseEvent<CloseElement>) => {
+    onClick?.(event);
+    if (event.defaultPrevented) return;
 
-      onOpenChange?.(false);
-    },
-    [onOpenChange, onClick],
-  );
+    onOpenChange?.(false);
+  };
 
   return (
     <button
@@ -687,26 +525,18 @@ function ActionBarClose(props: ActionBarCloseProps) {
   );
 }
 
-interface ActionBarSeparatorProps extends DivProps {
-  orientation?: Orientation;
-}
-
-function ActionBarSeparator(props: ActionBarSeparatorProps) {
-  const { orientation: orientationProp, className, ...separatorProps } = props;
-
-  const context = useActionBarContext(SEPARATOR_NAME);
-  const orientation = orientationProp ?? context.orientation;
+function ActionBarSeparator(props: DivProps) {
+  const { className, ...separatorProps } = props;
 
   return (
     <div
       role="separator"
-      aria-orientation={orientation}
+      aria-orientation="horizontal"
       aria-hidden="true"
       data-slot="action-bar-separator"
       {...separatorProps}
       className={cn(
-        "in-data-[slot=action-bar-selection]:ml-0.5 in-data-[slot=action-bar-selection]:h-4 in-data-[slot=action-bar-selection]:w-px bg-border",
-        orientation === "horizontal" ? "h-6 w-px" : "h-px w-full",
+        "h-6 w-px in-data-[slot=action-bar-selection]:ml-0.5 in-data-[slot=action-bar-selection]:h-4 in-data-[slot=action-bar-selection]:w-px bg-border",
         className,
       )}
     />
@@ -720,5 +550,4 @@ export {
   ActionBarItem,
   ActionBarClose,
   ActionBarSeparator,
-  type ActionBarProps,
 };

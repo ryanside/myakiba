@@ -109,7 +109,6 @@
     "apps/web/src/components/reui/stepper.tsx StepperItemProps",
     "apps/web/src/components/reui/stepper.tsx StepperProps",
     "apps/web/src/components/reui/stepper.tsx StepperTriggerProps",
-    "apps/web/src/components/ui/action-bar.tsx ActionBarProps",
     "apps/web/src/components/ui/form-section.tsx FormSectionProps",
     "apps/web/src/components/ui/mask-input.tsx MaskInputProps",
     "apps/web/src/components/ui/mask-input.tsx MaskPattern",

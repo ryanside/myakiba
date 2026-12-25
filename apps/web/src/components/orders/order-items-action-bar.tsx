@@ -74,7 +74,6 @@ export function OrderItemsActionBar({
           renderTrigger={
             <ActionBarItem
               disabled={selectedItemCount === 0 || writeCap !== "" || isMovingItems || isSplitting}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={MoveIcon} />
@@ -93,11 +92,7 @@ export function OrderItemsActionBar({
           rows={[{ target: "orderItems", ids: selectedItems.collectionIds, onFill: onFillItems }]}
           currency={currency}
           trigger={
-            <ActionBarItem
-              disabled={selectedItemCount === 0 || isFillingItems}
-              onSelect={(event) => event.preventDefault()}
-              variant="default"
-            >
+            <ActionBarItem disabled={selectedItemCount === 0 || isFillingItems} variant="default">
               <HugeiconsIcon icon={PaintBucketIcon} />
               <span>Fill</span>
             </ActionBarItem>
@@ -107,10 +102,7 @@ export function OrderItemsActionBar({
           disabled={
             selectedItemCount === 0 || writeCap !== "" || isDeletingItems || isDeletingOrders
           }
-          onSelect={(event) => {
-            event.preventDefault();
-            return onDeleteItems(selectedItems.collectionIds);
-          }}
+          onClick={() => onDeleteItems(selectedItems.collectionIds)}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete01Icon} />
