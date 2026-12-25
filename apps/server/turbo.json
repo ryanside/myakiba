@@ -2,7 +2,17 @@
   "extends": ["//"],
   "tasks": {
     "check-types": {
-      "dependsOn": []
+      "dependsOn": [
+        "@myakiba/auth#check-types",
+        "@myakiba/config#check-types",
+        "@myakiba/contracts#check-types",
+        "@myakiba/db#check-types",
+        "@myakiba/env#check-types",
+        "@myakiba/mfc#check-types",
+        "@myakiba/redis#check-types",
+        "@myakiba/utils#check-types"
+      ],
+      "outputs": ["dist/src/**", "dist/test/**", "tsconfig.tsbuildinfo"]
     }
   }
 }
