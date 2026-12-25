@@ -53,13 +53,17 @@ free_port() {
   bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)'
 }
 
-# One build id gets one port while that port is free. The port is baked into the web bundle, so a second
-# boot of the same build finds every image layer in Docker's cache.
+# One build id gets one port, so a second boot of the build, which bakes the port into the web bundle, reuses
+# every image layer. Another run holds its port from state.env on, long before its server listens.
 build_port() {
-  bun -e 'const port = 20000 + Number(BigInt(Bun.hash(process.argv[1])) % 20000n);
+  local held
+  held=$(cat "$home"/*/state.env 2>/dev/null | sed -n 's/^port=//p' || true)
+  # shellcheck disable=SC2086
+  bun -e 'const [build, ...held] = process.argv.slice(1);
+    const port = 20000 + Number(BigInt(Bun.hash(build)) % 20000n);
     const listen = (port) => Bun.listen({ hostname: "127.0.0.1", port, socket: { data() {} } });
-    let s; try { s = listen(port); } catch { s = listen(0); }
-    console.log(s.port); s.stop(true);' "$1"
+    let s; try { s = listen(held.includes(String(port)) ? 0 : port); } catch { s = listen(0); }
+    process.stdout.write(String(s.port)); s.stop(true);' "$1" $held
 }
 
 up() {
