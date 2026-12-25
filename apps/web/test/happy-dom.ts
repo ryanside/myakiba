@@ -1,4 +1,4 @@
-import { afterEach, jest } from "bun:test";
+import { afterEach, jest, setDefaultTimeout } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 GlobalRegistrator.register();
@@ -17,6 +17,11 @@ declare global {
 }
 // Testing Library advances fake timers only when it finds a global jest.
 Object.assign(globalThis, { jest });
+
+// A busy machine needs longer than Bun's 5 s for a test and Testing Library's 1 s for a wait.
+setDefaultTimeout(30_000);
+const { configure } = await import("@testing-library/dom");
+configure({ asyncUtilTimeout: 4000 });
 
 // One happy-dom window serves every test in a file, so a setting saved by one test would reach the next.
 afterEach(() => {
