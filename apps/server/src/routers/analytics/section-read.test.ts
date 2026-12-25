@@ -22,7 +22,8 @@ const { default: analyticsRouter } = await import("./index");
 const app = new Elysia({ prefix: "/api" }).use(analyticsRouter);
 const planner = new SQL({ url: process.env.DATABASE_URL, max: 1 });
 
-const CHARACTERS = ["Saber Alter", "初音ミク...", "Rin 100%"] as const;
+const ITEMS = Array.from({ length: 10 }, (_, n) => `item-${n}`);
+const MATERIALS = Array.from({ length: 20 }, (_, n) => `material-${n}`);
 
 beforeAll(async () => {
   await db
@@ -30,26 +31,23 @@ beforeAll(async () => {
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });
   await db
     .insert(item)
-    .values(
-      CHARACTERS.map((title, n) => ({ id: `item-${n}`, ownerId: userId, externalId: n, title })),
-    );
-  await db.insert(entry).values(
-    CHARACTERS.map((name, n) => ({
-      id: `entry-${n}`,
-      ownerId: userId,
-      name,
-      category: "Characters",
-    })),
-  );
+    .values(ITEMS.map((id, n) => ({ id, ownerId: userId, externalId: n, title: id })));
+  await db
+    .insert(entry)
+    .values([
+      { id: "company", ownerId: userId, name: "Good Smile", category: "Companies" },
+      ...MATERIALS.map((id) => ({ id, ownerId: userId, name: id, category: "Materials" })),
+    ]);
+  // Every Item has one company and 20 materials.
   await db
     .insert(entry_to_item)
     .values(
-      CHARACTERS.map((_, n) => ({ ownerId: userId, entryId: `entry-${n}`, itemId: `item-${n}` })),
+      ITEMS.flatMap((itemId) =>
+        ["company", ...MATERIALS].map((entryId) => ({ ownerId: userId, entryId, itemId })),
+      ),
     );
-  await db
-    .insert(collection)
-    .values(CHARACTERS.map((_, n) => ({ id: `owned-${n}`, userId, itemId: `item-${n}` })));
-  // 20 other users with 500 characters each, every one of which the searches below also match.
+  await db.insert(collection).values(ITEMS.map((itemId) => ({ id: itemId, userId, itemId })));
+  // 20 other users with 500 Items and Item Entries each, five entries to an Item.
   await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
     SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
     FROM generate_series(1, 20) u`;
@@ -57,11 +55,11 @@ beforeAll(async () => {
     SELECT 'i' || u || 'x' || n, 'u' || u, n, 'Figure'
     FROM generate_series(1, 20) u, generate_series(1, 500) n`;
   await planner`INSERT INTO entry (id, owner_id, external_id, name, category)
-    SELECT 'e' || u || 'x' || n, 'u' || u, n, 'Saber 初音ミク... 100% ' || md5(u || 'x' || n), 'Characters'
+    SELECT 'e' || u || 'x' || n, 'u' || u, n, 'Company ' || n, 'Companies'
     FROM generate_series(1, 20) u, generate_series(1, 500) n`;
   await planner`INSERT INTO entry_to_item (owner_id, entry_id, item_id)
-    SELECT 'u' || u, 'e' || u || 'x' || n, 'i' || u || 'x' || n
-    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
+    SELECT 'u' || u, 'e' || u || 'x' || (n + k) % 500 + 1, 'i' || u || 'x' || n
+    FROM generate_series(1, 20) u, generate_series(1, 500) n, generate_series(1, 5) k`;
   await planner`INSERT INTO collection (id, user_id, item_id, tags)
     SELECT 'c' || u || 'x' || n, 'u' || u, 'i' || u || 'x' || n, '{}'
     FROM generate_series(1, 20) u, generate_series(1, 500) n`;
@@ -89,45 +87,28 @@ const entriesRead = (node: PlanNode): number => {
 
 const literal = (value: string | number) => `'${String(value).replaceAll("'", "''")}'`;
 
-/**
- * What a section search answers, and the most Item Entries and links one of its statements reads
- * under the plan Postgres keeps for every user once a connection has run the statement a few times.
- */
-const searchCharacters = async (search: string) => {
+test("a section reads the links of its own category alone", async () => {
   const sent = spyOn(db.$client, "unsafe");
-  const response = await app.handle(
-    new Request(`http://localhost/api/analytics/characters?search=${encodeURIComponent(search)}`),
-  );
+  const response = await app.handle(new Request("http://localhost/api/analytics/companies"));
   const statements = [...sent.mock.calls];
   sent.mockRestore();
+  expect(await response.json()).toMatchObject({
+    analytics: { totalCount: 1, rows: [{ id: "company", itemCount: 10 }] },
+  });
 
   const reads: number[] = [];
   for (const [statement, values = []] of statements) {
-    await planner.unsafe(`PREPARE section_search AS ${statement}`);
+    // The plan Postgres keeps for every user once a connection has run the statement a few times.
+    await planner.unsafe(`PREPARE section_read AS ${statement}`);
     const [explained] = await planner.unsafe(
-      `EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE section_search(${values.map(literal).join(", ")})`,
+      `EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE section_read(${values.map(literal).join(", ")})`,
     );
-    await planner.unsafe("DEALLOCATE section_search");
+    await planner.unsafe("DEALLOCATE section_read");
     reads.push(entriesRead(explained["QUERY PLAN"][0].Plan));
   }
-  const { analytics } = (await response.json()) as {
-    readonly analytics: { readonly rows: readonly { readonly name: string }[] };
-  };
-  return { names: analytics.rows.map((row) => row.name), reads };
-};
 
-test.each([
-  ["a", ["Saber Alter"]],
-  ["sab", ["Saber Alter"]],
-  ["saber", ["Saber Alter"]],
-  ["初音", ["初音ミク..."]],
-  ["...", ["初音ミク..."]],
-  ["00", ["Rin 100%"]],
-])("a section search for %s reads the viewer's Item Entries alone", async (search, found) => {
-  const { names, reads } = await searchCharacters(search);
-
-  expect(names).toEqual(found);
   expect(reads).toHaveLength(3);
-  // The viewer has 3 Item Entries and 3 links, and a plan may read each from an index and a table.
-  expect(Math.max(...reads)).toBeLessThanOrEqual(12);
+  // The viewer has 21 Item Entries and 10 company links beside 200 material links, and a plan
+  // may read each from an index and a table.
+  expect(Math.max(...reads)).toBeLessThanOrEqual(62);
 });
