@@ -173,18 +173,15 @@ export async function cleanupTestRun(run: TestRun) {
   await removeCreated(state.created);
 }
 
-/** Bun's timings for the slowest web test files, in ms on a GitHub runner. Every other file takes about a second. */
-export const SLOW_FILES = "test/slow-files.json";
+export const SLOW_FILE_TIMINGS = "test/slow-files.json";
 const OTHER_FILE_MS = 1000;
 
-/** The web test files one runner runs, by absolute path, and the ones it leaves to the other shards. */
 export interface Shard {
   readonly files: ReadonlySet<string>;
   readonly otherFiles: ReadonlySet<string>;
   readonly arguments: readonly string[];
 }
 
-/** Puts each file, slowest first, in the shard with the least work, so every shard computes the same split. */
 export function splitFiles(
   files: readonly string[],
   timings: Readonly<Record<string, number>>,
@@ -214,7 +211,7 @@ export async function webShard(root: string, index: number, count: number): Prom
     }),
   ].filter((file) => !ignored.some((glob) => glob.match(file)));
   const { files: timings }: { files: Record<string, number> } = await Bun.file(
-    path.join(web, SLOW_FILES),
+    path.join(web, SLOW_FILE_TIMINGS),
   ).json();
   const mine = splitFiles(files, timings, count)[index - 1];
   if (!mine?.length) throw new Error(`Shard ${index}/${count} of the web tests has no files.`);

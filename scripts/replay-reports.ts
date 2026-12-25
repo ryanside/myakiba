@@ -54,7 +54,6 @@ async function packageDirectory(root: string, file: string) {
   return directory;
 }
 
-/** Validate pins and a shard's files against the cases that ran, loading each package's report once. */
 export async function missingPassedTests(
   root: string,
   coverage: Coverage[],

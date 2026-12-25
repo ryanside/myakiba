@@ -4,7 +4,7 @@ import {
   beginTestRun,
   cleanupTestRun,
   packageSuites,
-  SLOW_FILES,
+  SLOW_FILE_TIMINGS,
   suites,
   webShard,
 } from "./test-run";
@@ -72,7 +72,7 @@ try {
   const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
   const shard =
     shardOption && (await webShard(root, Number(shardOption[1]), Number(shardOption[2])));
-  if (shard) steps[0]?.command.push(`--timings=${SLOW_FILES}`, ...shard.arguments);
+  if (shard) steps[0]?.command.push(`--timings=${SLOW_FILE_TIMINGS}`, ...shard.arguments);
   for (const step of steps) {
     if (interrupted) break;
     child = Bun.spawn(step.command, {
