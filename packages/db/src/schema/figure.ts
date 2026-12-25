@@ -150,8 +150,8 @@ export const entry_to_item = pgTable(
     itemId: text("item_id")
       .notNull()
       .references(() => item.id, { onDelete: "cascade" }),
-    role: text("role"), // Legacy first role retained for compatibility.
-    // Rows created before `roles` was added use `role` when this array is empty.
+    // Rows from before `roles` hold their role only here, with `roles` empty. New rows leave it null.
+    role: text("role"),
     roles: text("roles")
       .array()
       .notNull()
