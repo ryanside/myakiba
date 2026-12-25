@@ -170,7 +170,6 @@ jobs:
         with:
           bun-version: 1.4.4
 
-      # What the smoke needs besides the images arrives while they build.
       - name: Prepare the smoke in the background
         run: |
           prepare() {
