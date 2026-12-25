@@ -49,7 +49,7 @@ type Page = (typeof PAGES)[keyof typeof PAGES];
 
 const showScreen = ({ Screen }: Page) => render(<Screen />, { wrapper: inApp });
 
-/** How a page's read starts. A route's loader starts it before the screen shows. */
+/** How a page's read starts. A route's loader starts it, and its answer comes before or after the screen shows. */
 const OPEN = {
   "a link": async (page: Page) => {
     void page.load();
@@ -94,6 +94,23 @@ test("a List's page whose loader loses its connection once shows the List a seco
   expect(shown()).toBe('{"name":"Shelf"}');
 });
 
+test.each([
+  ["a List", 3],
+  ["a month's costs", 2],
+] as const)(
+  "%s whose loader fails before its screen shows still has the screen's own asks, %i of them after a failure",
+  async (page, extraAsks) => {
+    const failed = Array.from({ length: extraAsks }, () => refusal(502));
+    const requests = nextRequests(refusal(502), ...failed, Response.json({ name: "Shelf" }));
+    void PAGES[page].load();
+    await seconds(0.5);
+    showScreen(PAGES[page]);
+    await seconds(8);
+    expect(shown()).toBe('{"name":"Shelf"}');
+    expect(requests).toHaveLength(extraAsks + 2);
+  },
+);
+
 test.each([500, 429])(
   "a read that main asks again after any failure still recovers from one %i",
   async (status) => {
@@ -124,8 +141,8 @@ test.each<[keyof typeof PAGES, keyof typeof OPEN, keyof typeof FAILURES, number]
   ["a month's costs", "its screen alone", "lost", 3],
   ["a month's costs", "its screen alone", "502", 3],
   ["a month's costs", "its screen alone", "500", 1],
-  ["a month's costs", "a hover that ended", "lost", 6],
-  ["a month's costs", "a hover that ended", "502", 6],
+  ["a month's costs", "a hover that ended", "lost", 4],
+  ["a month's costs", "a hover that ended", "502", 4],
   ["a month's costs", "a hover that ended", "500", 2],
   ["a List", "a link", "lost", 3],
   ["a List", "a link", "502", 3],
@@ -136,8 +153,8 @@ test.each<[keyof typeof PAGES, keyof typeof OPEN, keyof typeof FAILURES, number]
   ["a List", "its screen alone", "500", 4],
   ["a List", "its screen alone", "429", 4],
   ["a List", "its screen alone", "silent", 4],
-  ["a List", "a hover that ended", "lost", 7],
-  ["a List", "a hover that ended", "502", 7],
+  ["a List", "a hover that ended", "lost", 5],
+  ["a List", "a hover that ended", "502", 5],
   ["a List", "a hover that ended", "500", 5],
 ])(
   "%s opened by %s, whose every answer is %s, sends %i in all",
@@ -176,6 +193,26 @@ test.each([12, 20, 28])(
     expect(requests).toHaveLength(1);
   },
 );
+
+test.each(["a List", "a month's costs"] as const)(
+  "%s whose 504 takes 10 seconds to arrive shows its error then, after one request",
+  async (page) => {
+    const requests = nextRequests({ starts: 10, gives: refusal(504) });
+    await OPEN["a link"](PAGES[page]);
+    await seconds(9.5);
+    expect(shown()).toBe("Loading");
+    await seconds(0.5);
+    expect(shown()).toStartWith("Failed to get");
+    await seconds(60);
+    expect(requests).toHaveLength(1);
+  },
+);
+
+test("a 502 that takes 2 seconds to arrive is asked again", async () => {
+  await openPage({ starts: 2, gives: refusal(502) }, costs(4200));
+  await seconds(3);
+  expect(shown()).toBe('{"total":4200}');
+});
 
 test.each(["silent", "stopped"] as const)(
   "a read whose answer is %s shows its error after 30 seconds",
@@ -218,7 +255,7 @@ test("a read waiting to be asked again ends when another account signs in, and t
   expect(requests).toHaveLength(2);
 });
 
-test("a read that fails while the browser is offline is asked again once it is back online", async () => {
+test("a read waiting to be asked again when the browser goes offline is asked again once it is back online", async () => {
   const requests = await openPage("lost", costs(4200));
   onlineManager.setOnline(false);
   await seconds(20);
@@ -226,6 +263,17 @@ test("a read that fails while the browser is offline is asked again once it is b
   onlineManager.setOnline(true);
   await seconds(0);
   expect(shown()).toBe('{"total":4200}');
+});
+
+test("a read that fails once the browser is offline shows its error at once, and loads when it is back online", async () => {
+  const requests = await openPage({ starts: 2, gives: refusal(502) }, costs(4200));
+  onlineManager.setOnline(false);
+  await seconds(2);
+  expect(shown()).toBe("Failed to get the month's costs");
+  onlineManager.setOnline(true);
+  await seconds(0);
+  expect(shown()).toBe('{"total":4200}');
+  expect(requests).toHaveLength(2);
 });
 
 test("the Lists line's POST is sent once, by its loader and with its screen", async () => {
