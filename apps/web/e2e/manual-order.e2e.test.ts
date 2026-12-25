@@ -342,6 +342,30 @@ describe.each<[string, BrowserType]>([
     },
   );
 
+  test("the label stays by a pointer that moves on before the page draws the label", async (browser) => {
+    const list = ordersIn("table");
+    const page = await open(browser, list, { width: 360 });
+    await handle(page, list.title).scrollIntoViewIfNeeded();
+    const { x, y } = await centreOf(page, list.title);
+    await page.mouse.move(x, y);
+    await handle(page, list.title).evaluate(
+      (element, { clientX, clientY }) => {
+        const at = (event: string, movedBy: number) =>
+          new MouseEvent(event, { bubbles: true, clientX, clientY: clientY + movedBy });
+        element.dispatchEvent(at("mousedown", 0));
+        document.dispatchEvent(at("mousemove", 10));
+        document.dispatchEvent(at("mousemove", 25));
+      },
+      { clientX: x, clientY: y },
+    );
+    const label = page.locator("[aria-hidden].bg-popover", { hasText: list.title });
+    await label.waitFor();
+    await page.mouse.move(180, 400, { steps: 4 });
+    expect(await labelOffBy(page, label, { x: 180, y: 400 })).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await page.close();
+  });
+
   test.each<[string, List, string, number]>([
     ["the Orders table", ordersIn("table"), "ArrowDown", 25],
     ["the Collection gallery", collectionIn("gallery"), "ArrowRight", 3],
