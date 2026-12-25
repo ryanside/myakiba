@@ -18,13 +18,7 @@ import {
   paidOrderWhere,
   realizedOrderDateWithPrecisionSql,
 } from "./expense-queries";
-import {
-  itemOrderJoin,
-  orderFees,
-  orderIsPaid,
-  paidItemCount,
-  paidItemPrice,
-} from "@/lib/order-money";
+import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
 
 const EMPTY_FEE_BREAKDOWN = {
@@ -376,7 +370,7 @@ async function loadTopOrders(
   scope: "orders" | "shipping",
 ) {
   const orderItems = createOrderItemSpendByOrder(tx, userId, filters);
-  const orderFeeSpend = sql<number>`(CASE WHEN ${orderIsPaid} THEN ${orderFees} ELSE 0 END)::double precision`;
+  const orderFeeSpend = sql<number>`${orderFees}::double precision`;
   const rows = await tx
     .select({
       orderId: order.id,
