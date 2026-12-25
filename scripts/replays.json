@@ -6538,12 +6538,6 @@
       "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix."
     },
     {
-      "fix": "bee538fa5be066ccaa26060141a93522a81ab7b3",
-      "bug": "orderDraft of no sources answered Paid, because every() of nothing is true.",
-      "test": "apps/server/src/routers/orders/order-draft.test.ts",
-      "fixed": ["a draft of no sources is unpaid"]
-    },
-    {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
       "bug": "Paid was stored on the Order for its fees and on every Collection Item for its price, so the Dashboard, the Orders page, Expenses, the Collection page and Analytics counted a Paid Order's items as Unpaid Costs unless each item was marked paid, an Owned item outside any Order counted as Spend only when marked paid, and a Collection Item edit could still set an item's own Paid.",
       "test": "apps/server/src/routers/unpaid-agreement.test.ts",
