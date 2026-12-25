@@ -71,15 +71,9 @@ export function getAnalyticsSection(
 
 export function getAnalyticsSectionItems(
   sectionName: AnalyticsSection,
-  filters: AnalyticsSectionItemsFilters,
+  query: Required<AnalyticsSectionItemsFilters>,
 ): Promise<Result<AnalyticsSectionItemsData, ApiFailure>> {
   const apiSectionName = getAnalyticsSectionApiPath(sectionName);
-  const query = {
-    match: filters.match,
-    limit: filters.limit ?? 6,
-    offset: filters.offset ?? 0,
-  };
-
   return call(app.api.analytics({ sectionName: apiSectionName }).items.get({ query }), {
     fallback: "Failed to get analytics section items",
     empty: "Failed to get analytics section items",
@@ -88,15 +82,9 @@ export function getAnalyticsSectionItems(
 
 export function getAnalyticsSectionRelationships(
   sectionName: AnalyticsSection,
-  filters: AnalyticsSectionRelationshipsFilters,
+  query: Required<AnalyticsSectionRelationshipsFilters>,
 ): Promise<Result<AnalyticsSectionRelationshipsData, ApiFailure>> {
   const apiSectionName = getAnalyticsSectionApiPath(sectionName);
-  const query = {
-    match: filters.match,
-    relatedSection: filters.relatedSection,
-    limit: filters.limit ?? 5,
-    offset: filters.offset ?? 0,
-  };
   return call(app.api.analytics({ sectionName: apiSectionName }).relationships.get({ query }), {
     fallback: "Failed to get analytics section relationships",
     empty: "Failed to get analytics section relationships",

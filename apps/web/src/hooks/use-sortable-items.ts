@@ -61,13 +61,10 @@ export function useSortableItems<T extends SortableRecord>({
     [fallbackLabel, selectedIds, selectedLabel, titleById],
   );
 
-  const moveAndDeselect = useCallback(
-    (intent: PositionOrderInput): Saving => {
-      onClearSelection();
-      return onMove(intent);
-    },
-    [onClearSelection, onMove],
-  );
+  const moveAndDeselect = (intent: PositionOrderInput): Saving => {
+    onClearSelection();
+    return onMove(intent);
+  };
   const { dndContextProps, activeId, dropIndicator, overlayLabel, stop } = useDragOrder({
     ids: itemIds,
     totalCount,
@@ -78,71 +75,62 @@ export function useSortableItems<T extends SortableRecord>({
   });
   const { onDragStart, onDragOver, onDragEnd } = dndContextProps;
 
-  const handleDragStart = useCallback(
-    (event: DragStartEvent): void => {
-      setEntranceAnimationActive(false);
-      keyboardDrag.current = event.activatorEvent instanceof KeyboardEvent;
-      onDragStart(event);
-    },
-    [onDragStart],
-  );
+  const handleDragStart = (event: DragStartEvent): void => {
+    setEntranceAnimationActive(false);
+    keyboardDrag.current = event.activatorEvent instanceof KeyboardEvent;
+    onDragStart(event);
+  };
 
-  const handleDragOver = useCallback(
-    async (event: DragOverEvent): Promise<void> => {
-      const { over } = event;
-      onDragOver(event);
-      if (
-        !(keyboardDrag.current && over && hasNextPage) ||
-        isFetchingNextPage ||
-        loadingNextPage.current
-      ) {
-        return;
-      }
-      const hoveredIndex = itemIds.indexOf(String(over.id));
-      if (hoveredIndex < itemIds.length - 2) return;
+  const handleDragOver = async (event: DragOverEvent): Promise<void> => {
+    const { over } = event;
+    onDragOver(event);
+    if (
+      !(keyboardDrag.current && over && hasNextPage) ||
+      isFetchingNextPage ||
+      loadingNextPage.current
+    ) {
+      return;
+    }
+    const hoveredIndex = itemIds.indexOf(String(over.id));
+    if (hoveredIndex < itemIds.length - 2) return;
 
-      loadingNextPage.current = true;
-      const result = await onLoadMore();
-      loadingNextPage.current = false;
-      if (!(keyboardDrag.current && result.isFetchNextPageError)) return;
+    loadingNextPage.current = true;
+    const result = await onLoadMore();
+    loadingNextPage.current = false;
+    if (!(keyboardDrag.current && result.isFetchNextPageError)) return;
 
-      setDndEpoch((epoch) => epoch + 1);
-      keyboardDrag.current = false;
-      stop();
-      const toastId = toast.add({
-        type: "error",
-        title: "Could not load more. Your saved order has not changed.",
-        actionProps: {
-          children: "Retry",
-          onClick() {
-            toast.close(toastId);
-            void onLoadMore();
-          },
-        },
-      });
-    },
-    [hasNextPage, isFetchingNextPage, itemIds, onLoadMore, onDragOver, stop],
-  );
-
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent): Promise<void> => {
-      keyboardDrag.current = false;
-      return onDragEnd(event);
-    },
-    [onDragEnd],
-  );
-
-  const handleDragCancel = useCallback((): void => {
+    setDndEpoch((epoch) => epoch + 1);
     keyboardDrag.current = false;
     stop();
-  }, [stop]);
+    const toastId = toast.add({
+      type: "error",
+      title: "Could not load more. Your saved order has not changed.",
+      actionProps: {
+        children: "Retry",
+        onClick() {
+          toast.close(toastId);
+          void onLoadMore();
+        },
+      },
+    });
+  };
+
+  const handleDragEnd = (event: DragEndEvent): Promise<void> => {
+    keyboardDrag.current = false;
+    return onDragEnd(event);
+  };
+
+  const handleDragCancel = (): void => {
+    keyboardDrag.current = false;
+    stop();
+  };
   const finishEntranceAnimation = useCallback(() => setEntranceAnimationActive(false), []);
   // Every tile enters together, so the last one's animation ending finishes the entrance.
-  const finishEntranceOnLastTile = useCallback((event: AnimationEvent<HTMLElement>): void => {
+  const finishEntranceOnLastTile = (event: AnimationEvent<HTMLElement>): void => {
     if (event.target === event.currentTarget && event.animationName === "data-in") {
       setEntranceAnimationActive(false);
     }
-  }, []);
+  };
   const lastItemId = itemIds.at(-1);
 
   return {

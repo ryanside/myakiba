@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
@@ -38,11 +38,11 @@ async function openPage(url: string) {
         component: CollectionDataGrid,
         validateSearch: collectionSearchSchema,
       },
-      { path: "/orders", component: OrdersDataGrid, validateSearch: ordersSearchSchema },
+      { path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema },
       {
         path: "/orders_/$id",
         component: OrderRoute.options.component as RouteComponent,
-        validateSearch: ordersSearchSchema,
+        validateSearch: orderFiltersSchema,
         remountDeps: OrderRoute.options.remountDeps,
       },
     ],

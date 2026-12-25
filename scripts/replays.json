@@ -2819,10 +2819,8 @@
           "fixed": [
             "a JSON content type whose body is not JSON > a safe read shows the server's 4xx text or its fallback",
             "a JSON content type whose body is not JSON > a write shows safe server text or its own fallback",
-            "a JSON content type whose body is not JSON > the version read shows a body's message",
             "an error status whose JSON body is not JSON > a safe read shows the server's 4xx text or its fallback",
             "an error status whose JSON body is not JSON > a write shows safe server text or its own fallback",
-            "an error status whose JSON body is not JSON > the version read shows a body's message",
             "a defect while the answer is read stays a defect"
           ],
           "reason": "CSV, MyFigureCollection Imports and Import History were retired in R2; the job status stream cases are gone, and the write cases now use the Item Refresh request."

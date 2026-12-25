@@ -115,50 +115,48 @@ function RouteComponent(): ReactElement {
       onValueChange={setActiveTab}
       className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[88rem] flex-col gap-8 md:min-h-[calc(100dvh-7rem)]"
     >
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-row flex-wrap items-center gap-4">
-          {activeTab === "overview" ? (
-            <h1 className="page-title">
-              Welcome back
-              <span className="hidden sm:inline">
-                , {session?.user.username}{" "}
-                <span className="text-[0.8em] font-normal text-muted-foreground">{kaomoji}</span>
-              </span>
+      <div className="flex flex-row flex-wrap items-center gap-4">
+        {activeTab === "overview" ? (
+          <h1 className="page-title">
+            Welcome back
+            <span className="hidden sm:inline">
+              , {session?.user.username}{" "}
+              <span className="text-[0.8em] font-normal text-muted-foreground">{kaomoji}</span>
+            </span>
+          </h1>
+        ) : (
+          <div
+            className="inline-flex max-w-full items-center gap-1"
+            role="group"
+            aria-label="Select month"
+          >
+            <h1 className="min-w-28 shrink-0 text-left page-title tabular-nums">
+              {monthYearLabel.format(visibleMonth)}
             </h1>
-          ) : (
-            <div
-              className="inline-flex max-w-full items-center gap-1"
-              role="group"
-              aria-label="Select month"
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Previous month"
             >
-              <h1 className="min-w-28 shrink-0 text-left page-title tabular-nums">
-                {monthYearLabel.format(visibleMonth)}
-              </h1>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
-              >
-                <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
-              >
-                <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-3.5" />
-              </Button>
-            </div>
-          )}
-          <TabsList className="ml-auto shrink-0">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="monthly">Monthly</TabsTrigger>
-          </TabsList>
-        </div>
+              <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => shiftMonth(1)}
+              aria-label="Next month"
+            >
+              <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-3.5" />
+            </Button>
+          </div>
+        )}
+        <TabsList className="ml-auto shrink-0">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="monthly">Monthly</TabsTrigger>
+        </TabsList>
       </div>
       <TabsContent value="overview" className="flex flex-col gap-8 text-base">
         {activeTab === "overview" && (

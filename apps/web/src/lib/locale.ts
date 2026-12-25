@@ -88,12 +88,8 @@ export function getCurrencyLocale(currency: Currency): string {
   return CURRENCY_LOCALE_MAP[currency];
 }
 
-function resolveCurrencyFormat(currency: string | null | undefined, fallbackCurrency: Currency) {
+function resolveCurrencyFormat(currency: string, fallbackCurrency: Currency) {
   const fallbackLocale = getCurrencyLocale(fallbackCurrency);
-  if (!currency) {
-    return { currency: fallbackCurrency, locale: fallbackLocale };
-  }
-
   const normalizedCurrency = currency.trim().toUpperCase();
   if (!CURRENCY_CODE_PATTERN.test(normalizedCurrency)) {
     return { currency: fallbackCurrency, locale: fallbackLocale };

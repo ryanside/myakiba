@@ -41,8 +41,6 @@ export const orderFiltersSchema = z.object({
   shippingFeeMax: z.coerce.number().int().optional(),
 });
 
-export const searchSchema = orderFiltersSchema;
-
 export const RELEASE_MONTHS = ["this", "next"] as const;
 
 export const ordersPageSearchSchema = orderFiltersSchema.extend({

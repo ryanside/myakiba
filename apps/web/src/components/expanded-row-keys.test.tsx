@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test
 import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { toast, Toaster } from "@/components/ui/toast";
 import { forgetDeletions } from "@/data/undo";
@@ -71,7 +71,7 @@ function rowOf(title: string) {
 async function renderExpandedOrder() {
   await renderAppRoute(
     "/orders",
-    [{ path: "/orders", component: OrdersPage, validateSearch: ordersSearchSchema }],
+    [{ path: "/orders", component: OrdersPage, validateSearch: orderFiltersSchema }],
     queryClient,
   );
   const user = userEvent.setup({ delay: null });

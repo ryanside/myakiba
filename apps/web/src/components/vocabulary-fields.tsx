@@ -1,6 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { useMemo } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -35,10 +34,7 @@ const NO_SUGGESTIONS = () => [];
 
 function useSuggestions(kind: "shops" | "tags"): (query: string) => readonly string[] {
   const { data } = useRead(vocabulary);
-  return useMemo(
-    () => (data ? (query: string) => rankTerms(data[kind], query) : NO_SUGGESTIONS),
-    [data, kind],
-  );
+  return data ? (query) => rankTerms(data[kind], query) : NO_SUGGESTIONS;
 }
 
 type ShopInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange"> & {

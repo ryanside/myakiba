@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export type ExtensionPrompt =
   | { readonly kind: "needs_user"; readonly untilMs: number | null }
@@ -28,11 +28,9 @@ function subscribe(listener: () => void): () => void {
 
 export function useExtensionPrompt(): ExtensionPrompt | null {
   const current = useSyncExternalStore(subscribe, () => prompts);
-  return useMemo(() => {
-    let urgent: ExtensionPrompt | null = null;
-    for (const prompt of current.values()) {
-      if (urgent === null || URGENCY[prompt.kind] < URGENCY[urgent.kind]) urgent = prompt;
-    }
-    return urgent;
-  }, [current]);
+  let urgent: ExtensionPrompt | null = null;
+  for (const prompt of current.values()) {
+    if (urgent === null || URGENCY[prompt.kind] < URGENCY[urgent.kind]) urgent = prompt;
+  }
+  return urgent;
 }
