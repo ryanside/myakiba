@@ -43,7 +43,6 @@ interface DataTableProps<TData extends RowData> {
   readonly onRowClick?: (row: Row<TData>) => void;
   readonly renderExpandedRow?: (row: Row<TData>) => ReactNode;
   readonly getRowClassName?: (row: Row<TData>) => string | undefined;
-  readonly getCellClassName?: (row: Row<TData>, columnId: string) => string | undefined;
 }
 
 export function DataTable<TData extends RowData>({
@@ -57,7 +56,6 @@ export function DataTable<TData extends RowData>({
   onRowClick,
   renderExpandedRow,
   getRowClassName,
-  getCellClassName,
 }: DataTableProps<TData>): ReactNode {
   return (
     <div
@@ -80,7 +78,6 @@ export function DataTable<TData extends RowData>({
           onRowClick={onRowClick}
           renderExpandedRow={renderExpandedRow}
           getRowClassName={getRowClassName}
-          getCellClassName={getCellClassName}
         />
       </table>
     </div>
@@ -134,12 +131,8 @@ function TableBody<TData extends RowData>({
   onRowClick,
   renderExpandedRow,
   getRowClassName,
-  getCellClassName,
 }: Required<Pick<DataTableProps<TData>, "table" | "isLoading" | "skeletonRowCount" | "empty">> &
-  Pick<
-    DataTableProps<TData>,
-    "onRowClick" | "renderExpandedRow" | "getRowClassName" | "getCellClassName"
-  >): ReactNode {
+  Pick<DataTableProps<TData>, "onRowClick" | "renderExpandedRow" | "getRowClassName">): ReactNode {
   const rows = table.getRowModel().rows;
   const columns = table.getVisibleFlatColumns();
 
@@ -205,11 +198,7 @@ function TableBody<TData extends RowData>({
               {row.getVisibleCells().map((cell) => (
                 <td
                   key={cell.id}
-                  className={cn(
-                    "p-1.5",
-                    cell.column.columnDef.meta?.cellClassName,
-                    getCellClassName?.(row, cell.column.id),
-                  )}
+                  className={cn("p-1.5", cell.column.columnDef.meta?.cellClassName)}
                 >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>

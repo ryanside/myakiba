@@ -193,9 +193,6 @@ function ShopsTable({
           dateFormat={dateFormat}
         />
       )}
-      getCellClassName={(_, columnId) =>
-        columnId === ROW_NUMBER_COLUMN_ID ? "text-muted-foreground" : undefined
-      }
     />
   );
 }
@@ -222,7 +219,7 @@ function getColumns({
       header: "#",
       cell: ({ row }) => offset + row.index + 1,
       size: 40,
-      meta: { skeleton: DATA_TABLE_SKELETON.rank },
+      meta: { cellClassName: "text-muted-foreground", skeleton: DATA_TABLE_SKELETON.rank },
     },
     {
       id: "shop",
