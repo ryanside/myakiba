@@ -44,7 +44,9 @@ describe("an Add surface of its own", () => {
   });
 
   test("finds every surface on a line", () => {
-    expect(flagged('<div className="rounded-[14px] rounded-3xl shadow-xl" />')).toHaveLength(3);
+    const surfaces =
+      "rounded-[14px] rounded-3xl shadow-xl bg-popover bg-[#fff] bg-background/70 ring-foreground/10 backdrop-blur backdrop-blur-xs backdrop-blur-[2px]";
+    expect(flagged(`<div className="${surfaces}" />`)).toHaveLength(10);
   });
 
   test("is not flagged for the shared components or a near name", () => {
