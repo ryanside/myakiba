@@ -398,9 +398,8 @@ function ExistingOrderPicker({
           <Command label="Search Orders by title" shouldFilter={false}>
             <DebouncedInput
               value={title}
-              onChange={(value) => setTitle(value.toString())}
+              onChange={(value) => setTitle(value)}
               placeholder="Search Orders by title"
-              debounce={200}
               isCommandInput
             />
             <CommandList id={listId}>

@@ -65,9 +65,7 @@ export function ShopTable({
   const shopSearchInput = (
     <SearchPill
       value={search}
-      onChange={(value) => {
-        setSearch(String(value));
-      }}
+      onChange={setSearch}
       placeholder="Search shops..."
       aria-label="Search shops"
       className="sm:w-64"

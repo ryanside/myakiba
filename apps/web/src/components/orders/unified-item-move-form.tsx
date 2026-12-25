@@ -233,9 +233,8 @@ function UnifiedItemMoveFormContent({
                           <Command shouldFilter={false}>
                             <DebouncedInput
                               value={orderSearch.title}
-                              onChange={(value) => setOrderSearch({ title: value.toString() })}
+                              onChange={(value) => setOrderSearch({ title: value })}
                               placeholder="Search orders by title..."
-                              debounce={200}
                               isCommandInput
                             />
                             <CommandList id={targetOrderListId}>
