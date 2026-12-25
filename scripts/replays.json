@@ -7984,6 +7984,31 @@
       "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
       "test": "apps/server/src/routers/orders/move.test.ts",
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
+    },
+    {
+      "fix": "af34c3226474f669795cec0fc2e028c6466407ab",
+      "bug": "A read whose connection was lost once ended its page on an error, and one that never answered did so after 30 seconds.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": [
+        "a page whose read is cut part way once shows its data a second later",
+        "a page whose read loses its connection once shows its data a second later",
+        "a page whose read gets a proxy's 502 once shows its data a second later",
+        "a read whose answer does not start in 10 seconds is asked once more, and that one may take longer",
+        "a read that fails for good shows the same error as before, within 3 seconds and after 2 more asks"
+      ]
+    },
+    {
+      "fix": "af34c3226474f669795cec0fc2e028c6466407ab",
+      "bug": "A session check whose connection was lost once kept the page from opening, and one that never answered left it blank.",
+      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
+      "fixed": [
+        "a session check that never answers does not leave the page blank",
+        "a page whose session check is cut once opens a second later",
+        "a page whose session check is lost once opens a second later",
+        "a session check that is lost for good offers to try again within 3 seconds, after 2 more asks",
+        "a session check no ask of which is answered offers to try again after about 30 seconds",
+        "a session check lost while the browser is offline is sent again once it is back online"
+      ]
     }
   ],
   "lint": [
