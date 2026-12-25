@@ -29,7 +29,6 @@ import { RelatedSectionSameAsSource } from "./errors/related-section-same-as-sou
 import type {
   AnalyticsResult,
   AnalyticsSectionItemsResult,
-  AnalyticsSectionKpis,
   AnalyticsSectionRow,
   AnalyticsSectionRelationshipPreviewItem,
   AnalyticsSectionRelationshipValue,
@@ -42,13 +41,6 @@ import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/o
 import { searchedText } from "@/lib/searched-text";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
-
-const EMPTY_SECTION_KPIS: AnalyticsSectionKpis = {
-  uniqueCount: 0,
-  totalItemCount: 0,
-  totalSpent: 0,
-  averageSpent: 0,
-};
 
 type SectionOrderFields = {
   readonly name: SQLWrapper;
@@ -498,21 +490,13 @@ async function getSectionAnalytics(
     limit,
     offset,
     totalCount,
-    kpis:
-      totalCount === 0
-        ? EMPTY_SECTION_KPIS
-        : {
-            uniqueCount: totalCount,
-            totalItemCount,
-            totalSpent,
-            averageSpent: totalPaidItemCount === 0 ? 0 : totalSpent / totalPaidItemCount,
-          },
-    rows: rows.map(({ id, name, itemCount, totalSpent: rowTotalSpent }) => ({
-      id,
-      name,
-      itemCount,
-      totalSpent: rowTotalSpent,
-    })),
+    kpis: {
+      uniqueCount: totalCount,
+      totalItemCount,
+      totalSpent,
+      averageSpent: totalPaidItemCount === 0 ? 0 : totalSpent / totalPaidItemCount,
+    },
+    rows,
   };
 }
 

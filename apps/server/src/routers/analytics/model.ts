@@ -46,7 +46,7 @@ export type AnalyticsSectionRow = {
   readonly totalSpent: number;
 };
 
-export type AnalyticsSectionKpis = {
+type AnalyticsSectionKpis = {
   readonly uniqueCount: number;
   readonly totalItemCount: number;
   readonly totalSpent: number;

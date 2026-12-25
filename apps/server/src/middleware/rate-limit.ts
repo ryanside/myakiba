@@ -23,7 +23,6 @@ interface RateLimitConfig {
 }
 
 interface RateLimitResult {
-  readonly current: number;
   readonly ttl: number;
   readonly limited: boolean;
   readonly remaining: number;
@@ -64,7 +63,6 @@ async function checkRateLimit(key: string, config: RateLimitConfig): Promise<Rat
   )) as [number, number];
 
   return {
-    current,
     ttl: ttl > 0 ? ttl : config.windowSeconds,
     limited: current > config.maxRequests,
     remaining: Math.max(0, config.maxRequests - current),
