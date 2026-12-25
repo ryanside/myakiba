@@ -23,6 +23,7 @@ import { SearchPill } from "@/components/search-pill";
 import { ExpensePanel } from "@/components/expenses/dashboard-shell";
 import { ShopTableRowExpansion } from "@/components/expenses/shop-table-row-expansion";
 import { Skeleton } from "@/components/ui/skeleton";
+import { shopName } from "@/lib/shop-name";
 import { cn } from "@/lib/utils";
 import { shownMessageOf } from "@/data/api";
 
@@ -225,7 +226,7 @@ function getColumns({
     },
     {
       id: "shop",
-      accessorFn: (row) => row.shop || "Unassigned",
+      accessorFn: (row) => shopName(row.shop),
       header: "Shop",
       size: 150,
       meta: { cellClassName: "wrap-break-word" },
