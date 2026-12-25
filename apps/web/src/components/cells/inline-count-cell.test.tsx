@@ -1,5 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Panic, Result } from "better-result";
 import { InlineCountCell } from "./inline-count-cell";
 
@@ -57,6 +58,31 @@ test.each([
     await waitFor(() => expect(saved).toEqual([kept]));
   },
 );
+
+test("a count can be emptied and typed again", async () => {
+  const saved: number[] = [];
+  render(
+    <InlineCountCell
+      label="Count"
+      value={3}
+      onSubmit={async (count) => {
+        saved.push(count);
+        return Result.ok();
+      }}
+    />,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(screen.getByRole("button", { name: "3, edit Count" }));
+  const input = screen.getByRole<HTMLInputElement>("spinbutton");
+
+  await user.keyboard("{End}{Backspace}");
+  expect(input.value).toBe("");
+  await user.keyboard("5");
+  expect(input.value).toBe("5");
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(saved).toEqual([5]));
+});
 
 test("a count submit that rejects is reported as a defect", async () => {
   const rejection = new TypeError("onSubmit is not a function");

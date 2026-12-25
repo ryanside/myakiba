@@ -244,13 +244,13 @@ describe("Enter and Escape that belong to an input method", () => {
 });
 
 describe("an inline count cell", () => {
-  test("reads a cleared field as 1", async () => {
+  test("saves a field left empty as 1", async () => {
     const { writes, onSubmit } = recordedWrites<number>();
     render(<InlineCountCell label="Count" value={2} onSubmit={onSubmit} />);
 
     fireEvent.click(screen.getByRole("button", { name: "2, edit Count" }));
     fireEvent.change(screen.getByRole("spinbutton", { name: "Count" }), { target: { value: "" } });
-    expect((screen.getByRole("spinbutton", { name: "Count" }) as HTMLInputElement).value).toBe("1");
+    expect((screen.getByRole("spinbutton", { name: "Count" }) as HTMLInputElement).value).toBe("");
     fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Count" }), { key: "Enter" });
 
     await waitFor(() => expect(writes).toEqual([1]));
