@@ -68,12 +68,14 @@ function withMoves(list: OrderedPages, intents: readonly PositionOrderInput[]): 
     (moved, intent) => applyMove(moved, intent) ?? moved,
     list.pages.flatMap((page) => page.items),
   );
+  let from = 0;
   return {
     ...list,
-    pages: list.pages.map((page) => ({
-      ...page,
-      items: items.slice(page.offset, page.offset + page.items.length),
-    })),
+    pages: list.pages.map((page) => {
+      const start = from;
+      from += page.items.length;
+      return { ...page, items: items.slice(start, from) };
+    }),
   };
 }
 
