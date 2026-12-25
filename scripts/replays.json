@@ -8323,7 +8323,9 @@
         "a session check that is lost for good offers to try again within 3 seconds, after 2 more asks",
         "a session check no ask of which is answered offers to try again after about 30 seconds",
         "a session check lost while the browser is offline is sent again once it is back online"
-      ]
+      ],
+      "testAt": "80e7bb0b90dd7ad73ddc23131478954fd9902a2a",
+      "reason": "A later test in this file has a slow session check, which this fix answers too, so the test file stays as it was before that."
     },
     {
       "fix": "a6109293de8119add22528a3b602d0b4ab2cf49d",
@@ -8377,7 +8379,9 @@
         "a first ask that answers late cancels the second and keeps its own body",
         "two asks answered at the same moment do not cancel each other",
         "two asks that get no answer both end after 30 seconds"
-      ]
+      ],
+      "testAt": "aebfe34ae5598c61a361299c71bacf62ddacdbda",
+      "reason": "A later test in this file reads without Promise.withResolvers, which this fix still used, so the test file stays as it was then."
     },
     {
       "fix": "ec83c69f1001f6391e8aa7c74f78f51bae9299c3",
@@ -8388,7 +8392,21 @@
         "a session check the server needs 20 seconds for opens the page then",
         "a session check the server needs 28 seconds for opens the page then",
         "a session check cancelled while both its asks are open ends both"
-      ]
+      ],
+      "testAt": "aebfe34ae5598c61a361299c71bacf62ddacdbda",
+      "reason": "A later test in this file reads without Promise.withResolvers, which this fix still used, so the test file stays as it was then."
+    },
+    {
+      "fix": "b36a0945da339271a1805c0cf8f9ae8cbcbc8c36",
+      "bug": "A read and a session check called Promise.withResolvers, which Safari has only from 17.4, so no page loaded in an older one.",
+      "test": "apps/web/src/data/flaky-network.test.tsx",
+      "fixed": ["a late read still shows its answer in a Safari without Promise.withResolvers"]
+    },
+    {
+      "fix": "b36a0945da339271a1805c0cf8f9ae8cbcbc8c36",
+      "bug": "A read and a session check called Promise.withResolvers, which Safari has only from 17.4, so no page loaded in an older one.",
+      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
+      "fixed": ["a session check opens the page in a Safari without Promise.withResolvers"]
     },
     {
       "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",

@@ -110,8 +110,8 @@ test.each([12, 20, 28])(
 
 test("a session check opens the page in a Safari without Promise.withResolvers", async () => {
   using _safari = forgetPromiseResolvers();
-  await openPage("silent", signedIn());
-  await seconds(11);
+  await openPage({ starts: 12, gives: signedIn() });
+  await seconds(12);
   expect(shown()).toBe("Dashboard");
 });
 

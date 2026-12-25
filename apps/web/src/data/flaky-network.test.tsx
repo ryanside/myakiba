@@ -92,8 +92,8 @@ test("a read whose answer stops part way shows its error after 30 seconds, in We
 
 test("a late read still shows its answer in a Safari without Promise.withResolvers", async () => {
   using _safari = forgetPromiseResolvers();
-  await openPage("silent", costs(4200));
-  await seconds(11);
+  await openPage({ starts: 12, gives: costs(4200) });
+  await seconds(12);
   expect(shown()).toBe('{"total":4200}');
 });
 
