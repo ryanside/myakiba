@@ -215,8 +215,6 @@ jobs:
           cache-from: type=gha,scope=db-push
           cache-to: type=gha,mode=max,scope=db-push
 
-      # No layer cache: the sources above the web build change in every PR, and restoring and exporting
-      # node_modules took longer than installing it.
       - name: Build server image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
