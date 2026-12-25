@@ -72,10 +72,13 @@ export async function fetchRead(
   send: typeof fetch = fetch,
 ) {
   const first = ask(input, init, send);
-  const late = Promise.withResolvers<null>();
-  const timer = setTimeout(late.resolve, ANSWER_STARTS_MS + askAgainDelay(0), null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Not Promise.withResolvers, which Safari has only from 17.4.
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, ANSWER_STARTS_MS + askAgainDelay(0), null);
+  });
   try {
-    const answer = await Promise.race([first.answer, late.promise]);
+    const answer = await Promise.race([first.answer, late]);
     if (answer) return answer;
   } catch (error) {
     first.cancel();
