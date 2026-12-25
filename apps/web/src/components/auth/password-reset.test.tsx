@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
@@ -104,6 +105,48 @@ test("a password reset goes to login", async () => {
   expect(requests).toEqual([
     { path: "/reset-password", body: { newPassword: "correct horse", token: "reset-token" } },
   ]);
+});
+
+function openReset() {
+  window.location.href = "http://localhost:3001/reset-password?token=reset-token";
+  renderPage(ResetPassword);
+  return userEvent.setup();
+}
+
+test.each([
+  ["Confirm Password", "12345678", "1234567", "8", "Passwords do not match"],
+  ["New Password", "1234567", "12345678", "8", "Passwords do not match"],
+  ["New Password", "12345", "12345678", "678", "Password must be at least 8 characters"],
+])(
+  "a reset %s corrected from %s and %s clears its error, and Enter submits",
+  async (label, password, confirmation, correction, error) => {
+    const requests = answerAuth(() => Response.json({ status: true }));
+    const person = openReset();
+    await person.type(screen.getByLabelText("New Password"), password);
+    await person.type(screen.getByLabelText("Confirm Password"), confirmation);
+    await person.tab();
+    expect(screen.queryAllByText(error)).toHaveLength(1);
+
+    await person.type(screen.getByLabelText(label), correction);
+    expect(screen.queryAllByText(error)).toHaveLength(0);
+    await person.keyboard("{Enter}");
+
+    await waitFor(() =>
+      expect(requests).toEqual([
+        { path: "/reset-password", body: { newPassword: "12345678", token: "reset-token" } },
+      ]),
+    );
+  },
+);
+
+test("no reset field shows an error while it is first typed", async () => {
+  const person = openReset();
+
+  await person.type(screen.getByLabelText("New Password"), "1234");
+  expect(screen.queryAllByText(/must be|do not match/)).toHaveLength(0);
+  await person.type(screen.getByLabelText("New Password"), "5678");
+  await person.type(screen.getByLabelText("Confirm Password"), "1234");
+  expect(screen.queryAllByText(/must be|do not match/)).toHaveLength(0);
 });
 
 test("a refused password reset shows the server's text and stays", async () => {
