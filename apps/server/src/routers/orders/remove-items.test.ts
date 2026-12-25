@@ -30,7 +30,7 @@ if (!serverUrl) {
   );
 }
 const databaseName = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-const server = new SQL({ url: serverUrl });
+const server = new SQL({ url: serverUrl, max: 1 });
 const databaseUrl = new URL(serverUrl);
 databaseUrl.pathname = `/${databaseName}`;
 process.env.DATABASE_URL = databaseUrl.toString();
@@ -70,7 +70,7 @@ afterAll(async () => {
   await db.$client.close();
   await server.unsafe(`DROP DATABASE IF EXISTS ${databaseName} WITH (FORCE)`);
   await server.close();
-});
+}, 60_000);
 
 const userId = "user-1";
 const orderId = "order-1";
