@@ -14,7 +14,7 @@ import {
   selectUnpaidCosts,
 } from "@/lib/order-money";
 import { ownItemDate, realizedItemDate, realizedOrderDate } from "@/lib/realized-date";
-import type { ExpenseFilters } from "../model";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 
 export interface SpendRow {
   readonly spend: number;

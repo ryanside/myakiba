@@ -8,7 +8,7 @@ import type {
   ExpenseShopFilters,
   ExpenseShopsResponse,
   ShopExpansionResponse,
-} from "../model";
+} from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
 import {
   collectionWhere,
