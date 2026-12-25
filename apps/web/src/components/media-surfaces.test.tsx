@@ -78,7 +78,6 @@ const wishlistItem = {
 const members = [
   {
     id: "member-item",
-    position: 0,
     type: "item",
     targetId: "item-1",
     title: "Hatsune Miku",
@@ -87,7 +86,6 @@ const members = [
   },
   {
     id: "member-order",
-    position: 1,
     type: "order",
     targetId: "order-1",
     title: "Miku order",

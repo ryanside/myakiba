@@ -54,7 +54,6 @@ export const Lists = {
             id: list.id,
             title: list.title,
             description: list.description,
-            position: list.position,
             images: sql<string[]>`ARRAY(
           SELECT preview.image
           FROM (
@@ -106,8 +105,6 @@ export const Lists = {
           ORDER BY preview.position, preview.member_id, preview.created_at DESC, preview.sort_key DESC
           LIMIT 4
         )`,
-            createdAt: list.createdAt,
-            updatedAt: list.updatedAt,
           })
           .from(list)
           .where(eq(list.userId, userId))
@@ -122,11 +119,7 @@ export const Lists = {
 
       scope.log.set({ lists: { resultCount: items.length } });
       return Result.ok({
-        items: items.map((currentList) => ({
-          ...currentList,
-          createdAt: currentList.createdAt.toISOString(),
-          updatedAt: currentList.updatedAt.toISOString(),
-        })),
+        items,
         totalCount: countRows[0]?.totalCount ?? 0,
         limit: input.limit,
         offset: input.offset,
@@ -147,23 +140,12 @@ export const Lists = {
       const [created] = await scope.tx
         .insert(list)
         .values({ userId, ...input, position: (positions[0]?.position ?? -1) + 1 })
-        .returning({
-          id: list.id,
-          title: list.title,
-          description: list.description,
-          position: list.position,
-          createdAt: list.createdAt,
-          updatedAt: list.updatedAt,
-        });
+        .returning({ id: list.id });
       if (!created)
         panic("Inserting the list returned no row, so lists.create has no list to answer");
 
       scope.log.set({ list: { id: created.id } });
-      return Result.ok({
-        ...created,
-        createdAt: created.createdAt.toISOString(),
-        updatedAt: created.updatedAt.toISOString(),
-      });
+      return Result.ok(created);
     },
   ),
 
@@ -296,19 +278,13 @@ export const Lists = {
           id: list.id,
           title: list.title,
           description: list.description,
-          createdAt: list.createdAt,
-          updatedAt: list.updatedAt,
         })
         .from(list)
         .where(and(eq(list.id, input.listId), eq(list.userId, scope.viewer.userId)))
         .limit(1);
       if (!row) return Result.err(new ListNotFound());
 
-      return Result.ok({
-        ...row,
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      });
+      return Result.ok(row);
     },
   ),
 
@@ -320,20 +296,10 @@ export const Lists = {
         .update(list)
         .set({ ...input.list, updatedAt: new Date() })
         .where(and(eq(list.id, input.listId), eq(list.userId, scope.viewer.userId)))
-        .returning({
-          id: list.id,
-          title: list.title,
-          description: list.description,
-          createdAt: list.createdAt,
-          updatedAt: list.updatedAt,
-        });
+        .returning({ id: list.id });
       if (!updated) return Result.err(new ListNotFound());
 
-      return Result.ok({
-        ...updated,
-        createdAt: updated.createdAt.toISOString(),
-        updatedAt: updated.updatedAt.toISOString(),
-      });
+      return Result.ok("List saved" as const);
     },
   ),
 
@@ -428,7 +394,6 @@ export const Lists = {
             itemId: listMember.itemId,
             collectionId: listMember.collectionId,
             orderId: listMember.orderId,
-            position: listMember.position,
           })
           .from(listMember)
           .innerJoin(list, eq(listMember.listId, list.id))
@@ -503,7 +468,6 @@ export const Lists = {
             );
           return {
             id: member.id,
-            position: member.position,
             type: "item" as const,
             targetId: target.id,
             title: target.title,
@@ -521,7 +485,6 @@ export const Lists = {
           }
           return {
             id: member.id,
-            position: member.position,
             type: "collectionItem" as const,
             targetId: target.id,
             title: target.title,
@@ -540,7 +503,6 @@ export const Lists = {
           );
         return {
           id: member.id,
-          position: member.position,
           type: "order" as const,
           targetId: target.id,
           title: target.title,
