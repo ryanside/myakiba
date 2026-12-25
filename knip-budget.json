@@ -100,13 +100,6 @@
     "packages/contracts/src/shared/constants.ts DEFAULT_PAGE_INDEX"
   ],
   "files": [
-    "apps/web/src/components/reui/data-grid/data-grid-column-filter.tsx",
-    "apps/web/src/components/reui/data-grid/data-grid-column-visibility.tsx",
-    "apps/web/src/components/reui/data-grid/data-grid-table-dnd-rows.tsx",
-    "apps/web/src/components/reui/data-grid/data-grid-table-dnd.tsx",
-    "apps/web/src/components/ui/chart.tsx",
-    "apps/web/src/components/ui/progressive-blur.tsx",
-    "apps/web/src/components/ui/visually-hidden-input.tsx"
   ],
   "types": [
     "apps/server/src/routers/analytics/model.ts AnalyticsSectionItem",
