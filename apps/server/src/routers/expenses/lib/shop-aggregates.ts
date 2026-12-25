@@ -93,7 +93,6 @@ async function getCollectionShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -174,7 +173,6 @@ async function getOrdersShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -251,7 +249,6 @@ async function getShippingShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {

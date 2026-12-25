@@ -380,7 +380,6 @@ export const Orders = {
           .$dynamic();
 
       const page = await paginate(
-        scope,
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: orderRow,
@@ -442,7 +441,6 @@ export const Orders = {
     async (scope, input: OrderItemsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
       const { items, totalCount } = await paginate(
-        scope,
         { ...input, order: directionOf(input) },
         {
           select: orderItemRow,
@@ -462,7 +460,6 @@ export const Orders = {
     async (scope, { orderId, ...sorting }: OrderItemIdsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: orderId } });
       const page = await paginate(
-        scope,
         { sort: sorting.sort, order: directionOf(sorting), ...EVERY_MATCH },
         {
           select: orderItemRow,

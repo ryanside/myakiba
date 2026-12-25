@@ -171,7 +171,6 @@ export const Collection = {
       );
 
       const page = await paginate(
-        scope,
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: rowLookedUpAfterSort(scope.tx),
