@@ -50,6 +50,16 @@ test.each([
     { CORS_ORIGIN: "https://myakiba.app, http://localhost:3001" },
     "CORS_ORIGIN",
   ],
+  [
+    "an http .localhost CORS_ORIGIN entry on a public production server",
+    { CORS_ORIGIN: "https://myakiba.app, http://v3000.localhost:3000" },
+    "CORS_ORIGIN",
+  ],
+  [
+    "an http origin that only ends in the letters localhost",
+    { CORS_ORIGIN: "http://notlocalhost:3000", BETTER_AUTH_URL: "http://localhost:3000" },
+    "CORS_ORIGIN",
+  ],
 ] as const)("the server refuses to start with %s", async (_case, changes, name) => {
   const loading = load(changes);
   await expect(loading).rejects.toBeInstanceOf(Panic);
@@ -69,6 +79,10 @@ test.each([
   [
     "http://localhost in a production build that itself runs on localhost",
     { CORS_ORIGIN: "http://localhost:3000", BETTER_AUTH_URL: "http://localhost:3000" },
+  ],
+  [
+    "a .localhost name in a production build that itself runs on that name",
+    { CORS_ORIGIN: "http://v3000.localhost:3000", BETTER_AUTH_URL: "http://v3000.localhost:3000" },
   ],
 ] as const)("the server starts with %s", async (_case, changes) => {
   const { env } = await load(changes);
