@@ -120,6 +120,13 @@ describe("an MFC Item page", () => {
       refused: "storage_failed",
     });
   });
+
+  test("gets an answer to hello when stored picks cannot be read, so its message closes at once", async () => {
+    const { send, local } = host();
+    local.breakReads();
+
+    expect<unknown>(await send({ type: "mfc-hello" })).toBe("storage_failed");
+  });
 });
 
 describe("a message the background drops without an answer", () => {
