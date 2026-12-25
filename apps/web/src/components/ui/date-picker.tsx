@@ -2,7 +2,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
 import { format } from "date-fns";
 import { useId } from "react";
-import { cn } from "@/lib/utils";
 import { parseDateOnly } from "@myakiba/utils/date-only";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -15,7 +14,6 @@ interface DatePickerProps {
   onChange?: (value: string | null) => void;
   onBlur?: () => void;
   placeholder?: string;
-  className?: string;
 }
 
 export function DatePicker({
@@ -25,7 +23,6 @@ export function DatePicker({
   onChange,
   onBlur,
   placeholder = "Pick a date",
-  className,
 }: DatePickerProps) {
   const dateValue = value ? parseDateOnly(value) : undefined;
   const valueId = useId();
@@ -51,10 +48,7 @@ export function DatePicker({
             variant="outline"
             data-empty={!dateValue}
             onBlur={onBlur}
-            className={cn(
-              "data-[empty=true]:text-muted-foreground press-none w-full min-w-0 justify-start overflow-hidden text-left font-normal",
-              className,
-            )}
+            className="data-[empty=true]:text-muted-foreground press-none w-full min-w-0 justify-start overflow-hidden text-left font-normal"
             // Only an id lets a <label htmlFor> name the trigger. Without one, its content names it
             // with the date already, so a description, or a title on the trigger, would repeat it.
             aria-describedby={id ? valueId : undefined}
@@ -72,14 +66,7 @@ export function DatePicker({
         }
       />
       <PopoverContent aria-label="Choose a date" className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          defaultMonth={dateValue}
-          selected={dateValue}
-          onSelect={handleSelect}
-          captionLayout="dropdown"
-          autoFocus
-        />
+        <Calendar defaultMonth={dateValue} selected={dateValue} onSelect={handleSelect} autoFocus />
       </PopoverContent>
     </Popover>
   );

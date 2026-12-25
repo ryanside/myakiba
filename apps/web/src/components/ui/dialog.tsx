@@ -24,7 +24,7 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogOverlay({ className, forceRender, ...props }: DialogPrimitive.Backdrop.Props) {
+function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
@@ -32,7 +32,6 @@ function DialogOverlay({ className, forceRender, ...props }: DialogPrimitive.Bac
         "fixed inset-0 isolate z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs",
         className,
       )}
-      forceRender={forceRender}
       {...props}
     />
   );
@@ -42,21 +41,15 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
-  forceRenderBackdrop = false,
   instant = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
-  /** When true, the backdrop is rendered even when this dialog is nested (e.g. inside a Sheet), so clicking outside still closes the dialog. */
-  forceRenderBackdrop?: boolean;
   instant?: boolean;
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay
-        forceRender={forceRenderBackdrop}
-        className={instant ? undefined : "backdrop-motion"}
-      />
+      <DialogOverlay className={instant ? undefined : "backdrop-motion"} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
@@ -87,14 +80,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean;
-}) {
+function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
@@ -103,12 +89,7 @@ function DialogFooter({
         className,
       )}
       {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>Close</DialogPrimitive.Close>
-      )}
-    </div>
+    />
   );
 }
 
