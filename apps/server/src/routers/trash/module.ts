@@ -41,8 +41,6 @@ export const Trash = {
       return Result.ok({
         ...page,
         items: page.items.map((row) => ({ ...row, deletedAt: row.deletedAt.toISOString() })),
-        limit: input.limit,
-        offset: input.offset,
       });
     },
   ),

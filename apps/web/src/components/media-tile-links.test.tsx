@@ -30,8 +30,6 @@ const item = {
   title: "Hatsune Miku",
   image: "https://example.com/miku.jpg",
   category: "Prepainted",
-  position: 0,
-  createdAt: "2026-01-01T00:00:00.000Z",
   latestRelease: {
     date: { start: "2026-01-02", precision: "day" },
     price: 12_000,
