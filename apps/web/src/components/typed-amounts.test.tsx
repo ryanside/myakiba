@@ -402,6 +402,61 @@ test.each([...CURRENCIES])(
   },
 );
 
+for (const [how, replace] of [
+  ["typed", (user, digits) => user.keyboard(digits)],
+  ["pasted", (user, digits) => user.paste(digits)],
+] as const satisfies readonly (readonly [
+  string,
+  (user: ReturnType<typeof userEvent.setup>, digits: string) => Promise<void>,
+])[]) {
+  test(`a digit typed after 75 is ${how} over the decimals of 12,50 dollars is ignored`, async () => {
+    const { user, input, saves } = await openCell("USD");
+    await user.clear(input);
+    await user.keyboard("12,50");
+    input.setSelectionRange(input.value.indexOf("5"), input.value.length);
+    await replace(user, "7");
+    await user.keyboard("59");
+    expect(shown(input)).toBe("$12.75");
+    await saves(1275);
+  });
+}
+
+test("digits pasted behind 12,50 dollars are ignored", async () => {
+  const { user, input, saves } = await openCell("USD");
+  await user.clear(input);
+  await user.keyboard("12,50");
+  await user.paste("9");
+  expect(shown(input)).toBe("$12.50");
+  await saves(1250);
+});
+
+for (const [currency, pasted, text, typed, amount] of [
+  ["USD", "12.", "$12.", "5", 1250],
+  ["EUR", "12.", "12, €", "5", 1250],
+  ["USD", "$1,234.", "$1,234.", "56", 123_456],
+  ["JPY", "12.", "¥12.", "5", 1250],
+  ["JPY", "12.", "¥12.", "000", 1_200_000],
+  ["JPY", "12,", "¥12", "5", 12_500],
+] as const) {
+  test(`${typed} typed after ${pasted} is pasted in a ${currency} field goes on from its separator`, async () => {
+    const { user, input, saves } = await openCell(currency);
+    input.select();
+    await user.paste(pasted);
+    expect(shown(input)).toBe(text);
+    await user.keyboard(typed);
+    await saves(amount);
+  });
+}
+
+test("a digit typed after composing １２。 in a dollar field is a decimal", async () => {
+  const { user, input, saves } = await openCell("USD");
+  await user.clear(input);
+  compose(input, ["１", "１２", "１２。"]);
+  expect(shown(input)).toBe("$12.");
+  await user.keyboard("5");
+  await saves(1250);
+});
+
 test("a third decimal typed after a stored yen fraction is ignored", async () => {
   const { user, input, saves } = await openCell("JPY", 123_425);
   caretAfter(input, ".25");
