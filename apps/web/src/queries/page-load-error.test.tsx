@@ -1,4 +1,3 @@
-import "../../test/ask-again-at-once";
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
@@ -88,12 +87,13 @@ describe.each(reads)("%s diagnostics", (_name, load, fallback) => {
 describe("Wishlist diagnostics", () => {
   test.each([400, 503])("separates diagnostics from the %d user message", async (status) => {
     answerWith(status);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient();
     try {
       const error = await rejectionOf(() =>
-        client.fetchInfiniteQuery(
-          wishlist.items.options({ releaseStatus: "all", today: "2026-11-05" }),
-        ),
+        client.fetchInfiniteQuery({
+          ...wishlist.items.options({ releaseStatus: "all", today: "2026-11-05" }),
+          retry: false,
+        }),
       );
       expectDiagnostic(error, status);
       expect(error.message).toBe(status === 400 ? "Server detail" : "Failed to load Wishlist");
