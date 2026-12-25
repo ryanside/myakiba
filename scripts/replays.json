@@ -5429,6 +5429,17 @@
       ]
     },
     {
+      "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
+      "bug": "A corrected reset password field kept its error until it lost focus, so Enter did nothing, and Confirm Password showed a mismatch from the first letter of New Password.",
+      "test": "apps/web/src/components/auth/password-reset.test.tsx",
+      "fixed": [
+        "a reset Confirm Password corrected from 12345678 and 1234567 clears its error, and Enter submits",
+        "a reset New Password corrected from 1234567 and 12345678 clears its error, and Enter submits",
+        "a reset New Password corrected from 12345 and 12345678 clears its error, and Enter submits",
+        "no reset field shows an error while it is first typed"
+      ]
+    },
+    {
       "fix": "5055a70e7525b16d1b6e4611ed7981665374ba08",
       "bug": "A Collection edit answered 200 to a count of 1.5, 0, -3 or 1000 and stored it, rounding 1.5 to 2.",
       "test": "apps/server/src/routers/collection/routes.test.ts",
@@ -6065,6 +6076,17 @@
       "bug": "The sign-up form showed a Forgot password? link under its password field, copied from sign-in.",
       "test": "apps/web/src/components/auth/email-auth.test.tsx",
       "fixed": ["only sign-in offers Forgot password?"]
+    },
+    {
+      "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
+      "bug": "A corrected sign-up field kept its error until it lost focus, which disabled Register, so Enter did nothing. A username check still waiting disabled it too.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username corrected after leaving the field clears its error, and Enter submits",
+        "a sign-up Email corrected after leaving the field clears its error, and Enter submits",
+        "a sign-up Password corrected after leaving the field clears its error, and Enter submits",
+        "a password refused on Enter keeps its error until it is long enough"
+      ]
     },
     {
       "fix": "f17b75d1f09432f1141ae526821e7a92afb52e81",
