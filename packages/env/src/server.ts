@@ -5,7 +5,9 @@ import { itemPictureBucketSchema, redisSchema } from "./schemas";
 import { panicOnInvalidEnv } from "./panic-on-invalid-env";
 
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1"]);
-const isLoopback = (url: URL): boolean => LOOPBACK_HOSTS.has(url.hostname);
+/** Every name under .localhost is loopback too (RFC 6761). */
+const isLoopback = (url: URL): boolean =>
+  LOOPBACK_HOSTS.has(url.hostname) || url.hostname.endsWith(".localhost");
 
 /**
  * Why a CORS_ORIGIN entry cannot be trusted, or null. A production build that itself runs on

@@ -1,9 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { waitFor } from "@testing-library/react";
 import { BRIDGE_CHANNEL, BRIDGE_PROTOCOL } from "@myakiba/mfc/bridge";
 import { mfcItemId } from "@myakiba/mfc/page";
 import type { MfcItemId } from "@myakiba/mfc/page";
 import { PAGE_ORIGIN, captureIdOf, fakeExtension, fakePick } from "../../test/fake-extension";
+import { elapse, elapseDuring, stopFakeTime } from "../../test/fake-time";
 import { ExtensionStopped } from "./errors/extension-stopped";
 import { createExtensionBridge } from "./extension-bridge";
 import type { ExtensionBridge, ExtensionFetchEvent } from "./extension-bridge";
@@ -34,26 +35,35 @@ const outcomes = (events: readonly ExtensionFetchEvent[]) =>
     return [[event.mfcItemId, outcome]];
   });
 
+/** Longer than a probe waits for an answer. */
+const PROBE_MS = 600;
+const probe = (bridge: ExtensionBridge) => elapseDuring(PROBE_MS, () => bridge.probe());
+
 describe("probe", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(stopFakeTime);
+
   test("an extension that answers hello is ready", async () => {
     const extension = fakeExtension();
     const bridge = createExtensionBridge(extension.window);
 
     expect(bridge.status()).toEqual({ kind: "checking" });
-    expect(await bridge.probe()).toEqual({ kind: "ready", extensionVersion: "0.1.0" });
+    expect(await probe(bridge)).toEqual({ kind: "ready", extensionVersion: "0.1.0" });
     expect(extension.posted.every((post) => post.targetOrigin === PAGE_ORIGIN)).toBe(true);
   });
 
   test("an extension that speaks no protocol this page speaks is outdated", async () => {
     const bridge = createExtensionBridge(fakeExtension({ protocols: { min: 0, max: 0 } }).window);
 
-    expect(await bridge.probe()).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
+    expect(await probe(bridge)).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
   });
 
   test("an extension that speaks only protocol 1 is outdated", async () => {
     const bridge = createExtensionBridge(fakeExtension({ protocols: { min: 1, max: 1 } }).window);
 
-    expect(await bridge.probe()).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
+    expect(await probe(bridge)).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
   });
 
   test("with no answer within 500 ms the extension is absent", async () => {
@@ -61,8 +71,12 @@ describe("probe", () => {
     const bridge = createExtensionBridge(extension.window);
     const started = performance.now();
 
-    expect(await bridge.probe()).toEqual({ kind: "absent" });
-    expect(performance.now() - started).toBeGreaterThanOrEqual(500);
+    const { status, tookMs } = await elapseDuring(1000, async () => ({
+      status: await bridge.probe(),
+      tookMs: performance.now() - started,
+    }));
+    expect(status).toEqual({ kind: "absent" });
+    expect(tookMs).toBeGreaterThanOrEqual(500);
     expect(extension.posted.length).toBeGreaterThan(1);
   });
 
@@ -71,11 +85,11 @@ describe("probe", () => {
     const bridge = createExtensionBridge(extension.window);
 
     const kinds = [];
-    kinds.push(await bridge.probe());
+    kinds.push(await probe(bridge));
     extension.setInstalled(false);
-    kinds.push(await bridge.probe());
+    kinds.push(await probe(bridge));
     extension.setInstalled(true);
-    kinds.push(await bridge.probe());
+    kinds.push(await probe(bridge));
 
     expect(kinds.map((status) => status.kind)).toEqual(["ready", "absent", "ready"]);
   });
@@ -86,7 +100,7 @@ describe("probe", () => {
     try {
       const bridge = createExtensionBridge(fakeExtension().window);
 
-      expect(await bridge.probe()).toEqual({ kind: "ready", extensionVersion: "0.1.0" });
+      expect(await probe(bridge)).toEqual({ kind: "ready", extensionVersion: "0.1.0" });
     } finally {
       Promise.withResolvers = withResolvers;
     }
@@ -96,7 +110,9 @@ describe("probe", () => {
     const extension = fakeExtension({ installed: false });
     const bridge = createExtensionBridge(extension.window);
 
-    const [first, second] = await Promise.all([bridge.probe(), bridge.probe()]);
+    const [first, second] = await elapseDuring(PROBE_MS, () =>
+      Promise.all([bridge.probe(), bridge.probe()]),
+    );
 
     expect([first.kind, second.kind]).toEqual(["absent", "absent"]);
     expect(extension.posted.length).toBeLessThanOrEqual(6);
@@ -117,12 +133,13 @@ describe("probe", () => {
   test("a late answer to an earlier probe does not answer a fresh one", async () => {
     const extension = fakeExtension({ installed: false });
     const bridge = createExtensionBridge(extension.window);
-    await bridge.probe();
+    await probe(bridge);
     const earlierHello = extension.posted[0]?.message.requestId ?? null;
 
     const fresh = bridge.probe();
     extension.announce(earlierHello);
 
+    await elapse(PROBE_MS);
     expect(await fresh).toEqual({ kind: "absent" });
   });
 
@@ -134,17 +151,18 @@ describe("probe", () => {
     extension.announce(null);
     expect(bridge.status().kind).toBe("ready");
 
+    await elapse(PROBE_MS);
     expect(await probing).toEqual({ kind: "absent" });
   });
 
   test("an outdated extension that goes silent after its update stays outdated", async () => {
     const extension = fakeExtension({ protocols: { min: 0, max: 0 } });
     const bridge = createExtensionBridge(extension.window);
-    await bridge.probe();
+    await probe(bridge);
 
     extension.setInstalled(false);
 
-    expect(await bridge.probe()).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
+    expect(await probe(bridge)).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
   });
 
   test("an announce from another origin or another window is ignored", async () => {
@@ -163,7 +181,7 @@ describe("probe", () => {
     extension.deliver(announce, { origin: "https://evil.example" });
     extension.deliver(announce, { source: {} });
 
-    expect(await bridge.probe()).toEqual({ kind: "absent" });
+    expect(await probe(bridge)).toEqual({ kind: "absent" });
   });
 });
 

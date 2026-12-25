@@ -1,4 +1,13 @@
-import { afterEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  setDefaultTimeout,
+  spyOn,
+  test,
+} from "bun:test";
 import { cleanup, renderHook } from "@testing-library/react";
 import {
   hashKey,
@@ -13,11 +22,18 @@ import { Result } from "better-result";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 import { ApiServerError } from "@/lib/errors/api-server-error";
+import { stopFakeTime } from "../../test/fake-time";
 import { offsetAfterLoaded } from "./client";
 import { positionOrderCommand, usePositionOrderMutation } from "./position-order";
 
 setDefaultTimeout(30_000);
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  stopFakeTime();
+});
 
 type Page = { items: { id: string }[]; totalCount: number; limit: number; offset: number };
 type Pages = InfiniteData<Page, number>;
@@ -28,7 +44,8 @@ const OTHER_KEY = ["resource", "wishlist", "items", { releaseStatus: "upcoming" 
 
 const tick = () =>
   new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
+    jest.advanceTimersByTime(1);
+    setImmediate(resolve);
   });
 async function settle() {
   for (let round = 0; round < 6; round += 1) await tick();
