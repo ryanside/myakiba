@@ -3,7 +3,9 @@ import { Result } from "better-result";
 import type { Saving } from "@/data/client";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import type { ReactElement } from "react";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Toaster } from "@/components/ui/toast";
 import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
@@ -353,6 +355,35 @@ describe.each(liveCells)("a $name editor whose value changes under it", (cell) =
     expect(writes).toEqual([]);
   });
 });
+
+function BesideActionBar({ cell }: { readonly cell: ReactElement }) {
+  const [isSelected, setIsSelected] = useState(true);
+  return (
+    <>
+      {cell}
+      <ActionBar open={isSelected} onOpenChange={setIsSelected}>
+        1 item selected
+      </ActionBar>
+    </>
+  );
+}
+
+test.each(liveCells)(
+  "Escape in an open $name editor closes it first, and only then the selection",
+  async ({ cell, trigger }) => {
+    const user = userEvent.setup({ delay: null });
+    const { onSubmit } = recordedWrites<string | number>();
+    render(<BesideActionBar cell={cell(false, onSubmit)} />);
+
+    await user.click(screen.getByRole("button", { name: trigger }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: trigger })).toBeTruthy();
+    expect(screen.getByRole("toolbar").hasAttribute("inert")).toBe(false);
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+  },
+);
 
 test("a picked suggestion saves even when it is the Shop the editor opened on", async () => {
   const { writes, onSubmit } = recordedWrites<string>();
