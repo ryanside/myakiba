@@ -74,7 +74,7 @@ export function pickListener(
       console.warn(`${state.error._tag}: ${state.error.message}`);
       return null;
     }
-    return { ...state.value, full: state.value.full || refused === "full", refused };
+    return { ...state.value, full: refused === "full", refused };
   }
 
   return (

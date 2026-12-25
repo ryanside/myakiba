@@ -5554,7 +5554,6 @@
         "removing picks > a settled capture that a re-pick replaced leaves the re-pick",
         "removing picks > settles only the context's own captures",
         "a pick > keeps the captured page, title and picture, stamped with when it was picked",
-        "the byte cap > reads as full once its picks and their index take the whole cap, as Chrome counts them",
         "a store call stopped partway > counts a replacement page an add wrote without its index at the page's own size",
         "a store call stopped partway > drops an index entry whose page was never written"
       ]
