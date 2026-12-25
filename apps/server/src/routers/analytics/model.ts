@@ -54,12 +54,9 @@ type AnalyticsSectionKpis = {
 };
 
 export type AnalyticsSectionResult = {
-  readonly section: AnalyticsSection;
   readonly rows: readonly AnalyticsSectionRow[];
   readonly kpis: AnalyticsSectionKpis;
   readonly totalCount: number;
-  readonly limit: number;
-  readonly offset: number;
 };
 
 export type AnalyticsSectionItem = {
@@ -69,10 +66,7 @@ export type AnalyticsSectionItem = {
   readonly image: string | null;
 };
 
-export type AnalyticsSectionItemsResult = Page<AnalyticsSectionItem> & {
-  readonly limit: number;
-  readonly offset: number;
-};
+export type AnalyticsSectionItemsResult = Page<AnalyticsSectionItem>;
 
 export type AnalyticsSectionRelationshipPreviewItem = {
   readonly id: string;
@@ -90,8 +84,6 @@ export type AnalyticsSectionRelationshipValue = {
 
 export type AnalyticsSectionRelationshipsResult = Page<AnalyticsSectionRelationshipValue> & {
   readonly section: AnalyticsSection;
-  readonly limit: number;
-  readonly offset: number;
 };
 
 export type EntrySection = Exclude<AnalyticsSection, "shops" | "scales">;

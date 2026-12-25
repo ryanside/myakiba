@@ -486,9 +486,6 @@ async function getSectionAnalytics(
   }
 
   return {
-    section,
-    limit,
-    offset,
     totalCount,
     kpis: {
       uniqueCount: totalCount,
@@ -540,7 +537,7 @@ async function getSectionItems(
     },
   );
 
-  return { ...page, limit, offset };
+  return page;
 }
 
 async function getSectionRelationships(
@@ -778,8 +775,6 @@ async function getSectionRelationships(
       previewItems: previewItemsByRelationship.get(id ?? name) ?? [],
     })),
     totalCount: page.totalCount,
-    limit,
-    offset,
   };
 }
 
