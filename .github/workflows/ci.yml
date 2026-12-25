@@ -76,7 +76,8 @@ jobs:
 
   test-server:
     name: Test server
-    runs-on: ubuntu-latest
+    # Finishes in about two thirds of the time on GitHub's arm64 runners.
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -85,6 +86,9 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+
+      - name: Keep Docker in memory
+        run: bash scripts/ci-docker-in-memory.sh
 
       - name: Install dependencies and start services
         run: |
@@ -113,6 +117,9 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+
+      - name: Keep Docker in memory
+        run: bash scripts/ci-docker-in-memory.sh
 
       - name: Install dependencies and start services
         run: |
@@ -185,7 +192,37 @@ jobs:
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
 
-  build-images:
+  # Neither image job sets up a Buildx builder: it takes longer to start and hand over an image than
+  # its layer cache saves.
+  build-db-push-image:
+    name: Build db-push image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Keep Docker in memory
+        run: bash scripts/ci-docker-in-memory.sh
+
+      - name: Pull the smoke's images in the background
+        run: |
+          docker pull -q postgres:18.6 >/dev/null 2>&1 &
+          docker pull -q redis:8.8.0 >/dev/null 2>&1 &
+
+      - name: Build db-push image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: packages/db/Dockerfile
+          platforms: linux/amd64
+          push: false
+          pull: true
+          tags: myakiba-db-push:ci
+
+      - name: Smoke-test the image
+        run: bash scripts/image-smoke.sh db-push=myakiba-db-push:ci
+
+  build-server-image:
     name: Build server image
     runs-on: ubuntu-latest
     steps:
@@ -198,6 +235,9 @@ jobs:
         with:
           bun-version: 1.4.4
 
+      - name: Keep Docker in memory
+        run: bash scripts/ci-docker-in-memory.sh
+
       - name: Prepare the smoke in the background
         run: |
           prepare() {
@@ -206,17 +246,6 @@ jobs:
             bun install --frozen-lockfile && wait "$postgres" && wait "$redis" && touch "$RUNNER_TEMP/prepared"
           }
           prepare >"$RUNNER_TEMP/prepare.log" 2>&1 &
-
-      # No Buildx builder: it takes longer to start and hand over images than its layer cache saves.
-      - name: Build db-push image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: packages/db/Dockerfile
-          platforms: linux/amd64
-          push: false
-          pull: true
-          tags: myakiba-db-push:ci
 
       - name: Build server image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -232,7 +261,7 @@ jobs:
             VITE_SERVER_URL=http://vite-server-url.image-smoke.invalid
             VITE_TURNSTILE_SITE_KEY=vite-turnstile-site-key-image-smoke
 
-      - name: Smoke-test the images, and the server with Redis or Postgres unreachable
+      - name: Smoke-test the image, also with Redis or Postgres unreachable
         run: |
           until [ -e "$RUNNER_TEMP/prepared" ]; do
             [ "$((waited += 1))" -le 60 ] || { cat "$RUNNER_TEMP/prepare.log"; exit 1; }
@@ -241,7 +270,7 @@ jobs:
           pids=()
           for unreachable in none redis postgres; do
             case $unreachable in
-              none) args=(db-push=myakiba-db-push:ci server=myakiba-server:ci) ;;
+              none) args=(server=myakiba-server:ci) ;;
               *) args=("--$unreachable" unreachable server=myakiba-server:ci) ;;
             esac
             bash scripts/image-smoke.sh "${args[@]}" >"$RUNNER_TEMP/smoke-$unreachable.log" 2>&1 &
@@ -251,15 +280,3 @@ jobs:
           for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
           tail -n +1 "$RUNNER_TEMP"/smoke-*.log
           exit "$failed"
-
-  # The main ruleset requires a check named Build db-push image.
-  db-push-gate:
-    name: Build db-push image
-    needs: build-images
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require the image build to pass
-        env:
-          RESULT: ${{ needs.build-images.result }}
-        run: test "$RESULT" = success
