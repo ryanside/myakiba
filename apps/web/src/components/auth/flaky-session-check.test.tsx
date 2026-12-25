@@ -186,6 +186,10 @@ test("a session check lost just before the browser goes offline says so within a
   expect(requests).toHaveLength(2);
 });
 
+test("the session's error is not in a file of its own, which could not be downloaded offline", () => {
+  expect(appRoute.options.codeSplitGroupings?.flat()).toEqual(["component"]);
+});
+
 test("a sign-in that is lost is sent once", async () => {
   const requests = nextRequests("lost");
   void authClient.signIn.email({ email: "a@example.com", password: "secret" }).catch(() => {});

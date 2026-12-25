@@ -77,6 +77,7 @@ const realFetch = globalThis.fetch;
 /** Better Auth's client keeps the fetch it finds when it is created, so a test imports this module first. */
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!navigator.onLine) throw new TypeError("Failed to fetch");
     const { pathname, search } = new URL(input instanceof Request ? input.url : input);
     requests.push(`${init?.method} ${pathname}${search}`);
     return answer(fates.length > 1 ? fates.shift() : fates[0], init?.signal);

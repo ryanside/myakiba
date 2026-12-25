@@ -6,6 +6,9 @@ export const EXTRA_ASKS = 2;
 export const askAgainDelay = (failures: number): number =>
   1000 * 2 ** failures * (0.5 + Math.random() / 2);
 
+/** Whether an ask's failure came too late to ask again: a slow gateway would make its reader wait three times. */
+export const tookLong = (sentAt: number): boolean => Date.now() - sentAt > 3000;
+
 /**
  * Whether `cause`, which a `fetch` or its body threw, is a lost connection. A request that was cancelled or ran
  * out of time throws something other than a TypeError.
@@ -29,11 +32,6 @@ function firstOf(...signals: readonly (AbortSignal | null | undefined)[]): Abort
   return first.signal;
 }
 
-const heard = (target: EventTarget, type: string) =>
-  new Promise((resolve) => {
-    target.addEventListener(type, resolve, { once: true });
-  });
-
 /**
  * Sends a GET that react-query does not ask again, by the rule `asksAgain` gives a read, until `limit` ends it.
  * It reads the whole body, so an answer cut part way is asked again too.
@@ -46,16 +44,15 @@ export async function fetchUntilAnswered(
 ) {
   const signal = firstOf(init.signal, limit);
   for (let failures = 0; ; failures += 1) {
-    const isLastAsk = failures === EXTRA_ASKS;
+    const sentAt = Date.now();
+    const isLastAsk = () => failures === EXTRA_ASKS || tookLong(sentAt) || !navigator.onLine;
     try {
       const answer = await send(input, { ...init, signal });
       await answer.clone().arrayBuffer();
-      if (isLastAsk || !isGatewayStatus(answer.status)) return answer;
+      if (!isGatewayStatus(answer.status) || isLastAsk()) return answer;
     } catch (error) {
-      if (isLastAsk || !isLostConnection(error)) throw error;
+      if (!isLostConnection(error) || isLastAsk()) throw error;
     }
     await pause(askAgainDelay(failures));
-    if (!navigator.onLine && !signal.aborted)
-      await Promise.race([heard(window, "online"), heard(signal, "abort")]);
   }
 }

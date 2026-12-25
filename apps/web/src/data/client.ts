@@ -1,5 +1,6 @@
 import {
   infiniteQueryOptions,
+  onlineManager,
   QueryCache,
   QueryClient,
   queryOptions,
@@ -9,13 +10,19 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { InvalidateQueryFilters, QueryFunctionContext } from "@tanstack/react-query";
+import type { InvalidateQueryFilters, QueryFunctionContext, QueryKey } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
 import { useCallback, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
-import { askAgainDelay, EXTRA_ASKS, isGatewayStatus, isLostConnection } from "@/lib/ask-again";
+import {
+  askAgainDelay,
+  EXTRA_ASKS,
+  isGatewayStatus,
+  isLostConnection,
+  tookLong,
+} from "@/lib/ask-again";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { call } from "./api";
@@ -40,20 +47,26 @@ export function createQueryClient(): QueryClient {
 /** What a read's `error` can be: the failures its load declares, or a defect. */
 type ReadFailure<Failure> = Failure | Panic;
 
+/** The failures that took too long to arrive for their read to be asked again. */
+const late = new WeakSet<Error>();
+
 /**
  * Runs a load for react-query, which reads a failure only from a throw. A failed Result is thrown
  * as its own error when it is declared. Anything else, and anything the load throws, is a defect:
  * a Panic whose message is the safe text. So a screen shows any read's `error.message`.
  */
 async function settle<Value, Failure>(load: () => Promise<Result<Value, Failure>>): Promise<Value> {
+  const sentAt = Date.now();
   let result: Result<Value, Failure>;
   try {
     result = await load();
   } catch (error) {
     throw asPanic(error);
   }
-  if (result.isErr()) throw asFailure(result.error);
-  return result.value;
+  if (result.isOk()) return result.value;
+  const failure = asFailure(result.error);
+  if (failure instanceof Error && tookLong(sentAt)) late.add(failure);
+  throw failure;
 }
 
 function gotNoAnswer(error: Error): boolean {
@@ -66,13 +79,28 @@ function gotNoAnswer(error: Error): boolean {
  * without this and without a `retry` keeps react-query's own retries, which follow any failure.
  */
 export const asksAgain = {
-  retry: (failures: number, error: Error) => failures < EXTRA_ASKS && gotNoAnswer(error),
+  retry: (failures: number, error: Error) =>
+    failures < EXTRA_ASKS && gotNoAnswer(error) && !late.has(error) && onlineManager.isOnline(),
   retryDelay: askAgainDelay,
 };
 
-/** react-query asks once for a loader, whatever its screen would do, so there a read gets `asksAgain`. */
-const forLoader = <Options extends { readonly retry?: unknown }>(options: Options) =>
-  options.retry === undefined ? { ...options, ...asksAgain } : options;
+/**
+ * A loader's read is asked again by `asksAgain` once a screen waits for it. With no screen yet it ends, so a hover
+ * asks once and a click does not wait for more, and the screen that comes starts the read with its own retries.
+ */
+const forLoader = <Options extends { readonly queryKey: QueryKey; readonly retry?: unknown }>(
+  queryClient: QueryClient,
+  options: Options,
+) => {
+  if (options.retry === false) return options;
+  const hasScreen = () =>
+    queryClient.getQueryCache().find({ queryKey: options.queryKey })?.isActive() === true;
+  return {
+    ...options,
+    ...asksAgain,
+    retry: (failures: number, error: Error) => hasScreen() && asksAgain.retry(failures, error),
+  };
+};
 
 const prefetch = Symbol("prefetch");
 
@@ -159,7 +187,7 @@ function stampInfiniteRead<F extends PersistedFamily, Input, Identity, Page exte
     partialKey: (identity: Partial<Identity>) => ["resource", family, view, identity] as const,
     options,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchInfiniteQuery(forLoader(options(input))),
+      queryClient.prefetchInfiniteQuery(forLoader(queryClient, options(input))),
   };
 }
 
@@ -246,7 +274,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
     key,
     options,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchQuery(forLoader(options(input))),
+      queryClient.prefetchQuery(forLoader(queryClient, options(input))),
   };
 }
 
@@ -307,7 +335,7 @@ export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
     key,
     options,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchInfiniteQuery(forLoader(options(input))),
+      queryClient.prefetchInfiniteQuery(forLoader(queryClient, options(input))),
   };
 }
 

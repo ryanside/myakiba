@@ -26,6 +26,8 @@ import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import type { Session } from "@/lib/session";
 
 export const Route = createFileRoute("/(app)")({
+  // The error stays out of a file of its own, which a browser that went offline could not download.
+  codeSplitGroupings: [["component"]],
   component: RouteComponent,
   errorComponent: AppRouteError,
   beforeLoad: async ({ context, location, cause, matches }) => {
