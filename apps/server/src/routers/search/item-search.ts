@@ -4,7 +4,7 @@ import { unionAll } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
-import { holdsTrigram, searchedText } from "@/lib/searched-text";
+import { holdsTrigram, isLikeOnlyIfContained, searchedText } from "@/lib/searched-text";
 
 const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
 
@@ -43,12 +43,10 @@ export function itemSearch(
   const startsExternalId = isDigits ? sql`${externalId}::text LIKE ${`${search}%`}` : sql`FALSE`;
   const hasFoundId = or(hasExternalId, startsExternalId);
 
-  // A text without these one or two letters shares at most a quarter of its trigrams with them, below
-  // the 0.3 that `%` asks for, so `%` would only repeat the matches that contain them.
   // The subquery hides the text from the planner. When it sees the text it expects a few matches, so
   // it reads the trigram index alone and rechecks every user's titles.
   const isLike = (text: AnyPgColumn) =>
-    /^[\p{L}\p{N}]{1,2}$/u.test(search) ? sql`FALSE` : sql`${text} % (SELECT ${search}::text)`;
+    isLikeOnlyIfContained(search) ? sql`FALSE` : sql`${text} % (SELECT ${search}::text)`;
 
   const idTier = sql`CASE WHEN ${hasExternalId} THEN 0 ELSE 1 END`;
   const titleTier = sql`CASE WHEN LOWER(${title}) = LOWER(${search}) THEN 2 ELSE 3 END`;
