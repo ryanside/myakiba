@@ -84,6 +84,31 @@ test("a count can be emptied and typed again", async () => {
   await waitFor(() => expect(saved).toEqual([5]));
 });
 
+test("text that is not a number leaves the count on show as it was", async () => {
+  const saved: number[] = [];
+  render(
+    <InlineCountCell
+      label="Count"
+      value={3}
+      onSubmit={async (count) => {
+        saved.push(count);
+        return Result.ok();
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "3, edit Count" }));
+  const input = screen.getByRole<HTMLInputElement>("spinbutton");
+  fireEvent.change(input, { target: { value: "7" } });
+
+  // A browser reads such text as an empty value with this flag on; happy-dom has no such text.
+  Object.defineProperty(input, "validity", { value: { badInput: true } });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(input.value).toBe("7");
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  await waitFor(() => expect(saved).toEqual([7]));
+});
+
 test("a count submit that rejects is reported as a defect", async () => {
   const rejection = new TypeError("onSubmit is not a function");
   render(<InlineCountCell label="Count" value={1} onSubmit={() => Promise.reject(rejection)} />);
