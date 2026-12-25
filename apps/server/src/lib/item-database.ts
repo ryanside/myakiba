@@ -18,7 +18,6 @@ import type { MfcEntryLink, MfcItemPage } from "@myakiba/mfc/parse";
 import type { Viewer } from "@/domain/viewer";
 import { ItemDatabaseFull } from "@/lib/errors/item-database-full";
 import { ItemNotFound } from "@/lib/errors/item-not-found";
-import { MfcItemNotPersisted } from "@/lib/errors/mfc-item-not-persisted";
 import { itemFields, linksInLockOrder, releaseKey, storedPercentage } from "@/lib/item-details";
 import type { PictureOutcome, SavedPicture } from "@/lib/item-images";
 import { buildReleasePlan } from "@/lib/release-plan";
@@ -154,12 +153,13 @@ async function linkEntries(
   );
 }
 
-async function createMfcItemIfAbsent(
+/** The caller holds the owner's lock and found no Item with this MFC id, so the insert cannot conflict. */
+async function createMfcItem(
   tx: Tx,
   ownerId: string,
   page: MfcItemPage,
   shown: ShownPicture,
-): Promise<string | undefined> {
+): Promise<string> {
   const [created] = await tx
     .insert(item)
     .values({
@@ -170,9 +170,8 @@ async function createMfcItemIfAbsent(
       legacyImageUrl: null,
       imageKey: shown?.imageKey ?? null,
     })
-    .onConflictDoNothing({ target: [item.ownerId, item.source, item.externalId] })
     .returning({ id: item.id });
-  if (!created) return undefined;
+  if (!created) panic(`Inserting MFC item ${page.mfcItemId} returned no row`);
 
   await linkEntries(tx, ownerId, created.id, page);
   if (page.releases.length > 0) {
@@ -194,14 +193,13 @@ export async function addMfcItemIfMissing(
   viewer: Viewer,
   page: MfcItemPage,
   picture: SavedPicture | null,
-): Promise<Result<Added, MfcItemNotPersisted | ItemDatabaseFull>> {
+): Promise<Result<Added, ItemDatabaseFull>> {
   await lockItemDatabase(tx, viewer);
   const existingId = await findMfcItem(tx, viewer, page.mfcItemId);
   if (existingId) return Result.ok({ itemId: existingId, created: false });
   if (await itemDatabaseIsFull(tx, viewer)) return Result.err(new ItemDatabaseFull());
   const { shown, outcome } = pictureToShow(picture);
-  const createdId = await createMfcItemIfAbsent(tx, viewer.userId, page, shown);
-  if (!createdId) return Result.err(new MfcItemNotPersisted({ mfcItemId: page.mfcItemId }));
+  const createdId = await createMfcItem(tx, viewer.userId, page, shown);
   return Result.ok({ itemId: createdId, created: true, picture: outcome });
 }
 
