@@ -1,9 +1,6 @@
 .mk-expenses-presets {
-  --mk-cost-1: var(--chart-1);
-
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-expenses-presets-win {
@@ -26,10 +23,6 @@
     padding: 18px 28px;
     font-family: var(--font-sans);
     transition: transform 0.9s cubic-bezier(0.45, 0, 0.1, 1);
-  }
-
-  & .mk-expenses-presets-body > :nth-child(2) {
-    margin-top: 0;
   }
 
   & .mk-expenses-presets-chart {

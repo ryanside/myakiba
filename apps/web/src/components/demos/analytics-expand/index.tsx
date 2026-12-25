@@ -320,8 +320,8 @@ function Table({
             {i === 0 ? <Chevron open={state.open} /> : <ChevronQuiet />}
             <span className="mk-analytics-expand-rank">{i + 1}</span>
             <span className="mk-analytics-expand-name">{character.name}</span>
-            <span className="mk-analytics-expand-num">{character.count}</span>
-            {spent ? <span className="mk-analytics-expand-num">{character.spent}</span> : null}
+            <span>{character.count}</span>
+            {spent ? <span>{character.spent}</span> : null}
           </div>
           {i === 0 ? (
             <Collapse open={state.open}>

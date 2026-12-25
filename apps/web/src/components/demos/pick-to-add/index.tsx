@@ -179,10 +179,6 @@ function Icon({
   return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} />;
 }
 
-/* ---------------------------------------------------------------------------
-   The other site: a neutral catalog page in its own words
---------------------------------------------------------------------------- */
-
 const SITE_NAV = ["Databases", "Pictures", "Community"] as const;
 const NEIGHBORS = ["¥ Buy", "Add to my collection"] as const;
 const SPECS = [
@@ -295,10 +291,6 @@ function Actions({ s, compact }: { readonly s: S; readonly compact: boolean }) {
     </span>
   );
 }
-
-/* ---------------------------------------------------------------------------
-   myakiba: the app's header, then the Add page
---------------------------------------------------------------------------- */
 
 function AppHeader() {
   return (

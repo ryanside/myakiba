@@ -7,8 +7,6 @@ const STALE_ASSET_ERROR_PATTERNS = [
   /failed to fetch dynamically imported module/i,
   /error loading dynamically imported module/i,
   /importing a module script failed/i,
-  /loading chunk .+ failed/i,
-  /chunkloaderror/i,
   /unable to preload css/i,
 ] as const;
 
@@ -17,11 +15,7 @@ export function RouteError({ error }: ErrorComponentProps) {
   const [showDetails, setShowDetails] = useState(false);
   const message = error instanceof Error ? error.message : String(error);
 
-  if (
-    STALE_ASSET_ERROR_PATTERNS.some((pattern) =>
-      pattern.test(error instanceof Error ? `${error.name}: ${message}` : message),
-    )
-  ) {
+  if (STALE_ASSET_ERROR_PATTERNS.some((pattern) => pattern.test(message))) {
     return (
       <main className="flex min-h-dvh w-full items-center justify-center px-6 py-14">
         <div className="flex w-full max-w-xl flex-col items-center gap-8 text-center">
