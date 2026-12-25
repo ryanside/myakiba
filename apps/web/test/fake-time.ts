@@ -16,7 +16,6 @@ export async function elapse(ms: number) {
     });
 }
 
-/** Starts work that needs the clock to move, lets `ms` pass and returns what the work settles with. */
 export async function elapseDuring<T>(ms: number, work: () => Promise<T>): Promise<T> {
   let settled: Promise<T> | undefined;
   act(() => {
@@ -30,7 +29,6 @@ export async function elapseDuring<T>(ms: number, work: () => Promise<T>): Promi
 /**
  * Ends fake time after one last frame. Base UI shares one animation frame among all its parts, and
  * one that is thrown away with the clock never runs, which hangs the file's next tests.
- * Does nothing on the real clock, so a file with fake time in a few tests can call it after each.
  */
 export function stopFakeTime() {
   if (!jest.isFakeTimers()) return;

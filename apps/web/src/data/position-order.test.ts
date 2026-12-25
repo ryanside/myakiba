@@ -42,7 +42,6 @@ type Outcome = "saved" | "failed";
 const LIST_KEY = ["resource", "wishlist", "items", { releaseStatus: "all" }] as const;
 const OTHER_KEY = ["resource", "wishlist", "items", { releaseStatus: "upcoming" }] as const;
 
-/** One turn of the event loop: the timers that are due, then every promise they settle. */
 const tick = () =>
   new Promise<void>((resolve) => {
     jest.advanceTimersByTime(1);
