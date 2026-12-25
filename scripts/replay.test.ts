@@ -262,6 +262,27 @@ test("second", () => expect(value.fixed).toBe(true));
   ]);
 }, 30_000);
 
+test("a test that fails only beside other runs is judged by a run of its own", async () => {
+  const repo = await fixture();
+  const active = path.join(repo.dir, "node_modules/active");
+  await repo.source("old", true);
+  await repo.assertions(
+    "old",
+    testName,
+    `const { mkdir, readdir, rm } = await import("node:fs/promises");
+  await mkdir(${JSON.stringify(active)}, { recursive: true });
+  await Bun.write(${JSON.stringify(active)} + "/" + process.pid, "");
+  await Bun.sleep(400);
+  const runs = await readdir(${JSON.stringify(active)});
+  await Bun.sleep(400);
+  await rm(${JSON.stringify(active)} + "/" + process.pid);
+  expect(runs).toHaveLength(1);`,
+  );
+  const { exitCode, output } = await repo.run({ fix: repo.fix });
+  expect(exitCode, output).toBe(0);
+  expect(output.match(/^(PASS|FAIL)/gm)).toEqual(["PASS", "PASS"]);
+}, 30_000);
+
 test("a replay that cannot run still reports the entries before it and leaves no worktree", async () => {
   const repo = await fixture();
   await repo.source("old", true);

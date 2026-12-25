@@ -35,10 +35,11 @@ type Worktree = { dir: string; installedManifests: string };
 
 const root = path.resolve(import.meta.dir, "..");
 /**
- * Test runs at the same time, the HEAD run included. A server test file holds about 20 of the
- * 100 connections Postgres allows by default.
+ * Test runs at the same time, the HEAD run included: all three of a single entry. Each uses one
+ * to two cores, and a server test file holds 20 of the 100 connections Postgres allows by default,
+ * so this leaves room for the other work on the machine.
  */
-const MAX_TEST_RUNS = 4;
+const MAX_TEST_RUNS = 3;
 const ROOT_TEST_COMMAND = "bun test";
 const oxlint = path.join(root, "node_modules/.bin/oxlint");
 const {
@@ -473,6 +474,49 @@ function queueRun(jobs: Job[], start: (checkout: Worktree) => Promise<TestRun>) 
   };
 }
 
+function judgeHead(testFile: string, run: TestRun) {
+  const required = selected.flatMap((replay) => {
+    if (replay.head)
+      return replay.head.flatMap((head) => (head.test === testFile ? head.fixed : []));
+    return replay.test === testFile && replay.testAt !== undefined ? replay.atHead : [];
+  });
+  const notPassed = [...new Set(required)].filter((name) => !run.passed.includes(name));
+  const pass =
+    run.exitCode === 0 &&
+    run.failed.length === 0 &&
+    run.skipped.length === 0 &&
+    run.passed.length > 0 &&
+    notPassed.length === 0;
+  return {
+    pass,
+    label: `head  ${testFile}`,
+    details: pass
+      ? []
+      : [...notPassed.map((name) => `      not passed at head: ${name}`), tail(run.output)],
+  };
+}
+
+function judgeReplay(replay: TestReplay, before: TestRun, after: TestRun) {
+  const flipped = before.failed.filter((name) => after.passed.includes(name));
+  const didNotFlip = replay.fixed.filter((name) => !flipped.includes(name));
+  const alsoFlipped = flipped.filter((name) => !replay.fixed.includes(name));
+  return {
+    pass:
+      flipped.length > 0 &&
+      !before.errorOutsideTests &&
+      !after.errorOutsideTests &&
+      didNotFlip.length === 0 &&
+      alsoFlipped.length === 0,
+    label: `${replay.fix}  ${replay.test}  ${flipped.length} fixed: ${replay.bug}`,
+    details: [
+      ...didNotFlip.map((name) => `      did not flip: ${name}`),
+      ...alsoFlipped.map((name) => `      also flipped: ${name}`),
+      ...(before.errorOutsideTests || before.failed.length === 0 ? [tail(before.output)] : []),
+      ...(after.errorOutsideTests || didNotFlip.length > 0 ? [tail(after.output)] : []),
+    ],
+  };
+}
+
 try {
   const worktreeCount = Math.max(1, Math.min(MAX_TEST_RUNS, 2 * selected.length));
   // One at a time: git worktree add reads the records of the other worktrees, even half-written ones.
@@ -522,15 +566,17 @@ try {
   }));
   const jobs: Job[] = [];
   const testRuns = selected.map((replay) => {
-    const runAt = (revision: string) =>
-      queueRun(jobs, async (checkout) => {
+    const at = (revision: string) => {
+      const start = async (checkout: Worktree) => {
         await checkOut(checkout, revision, await harnessOf(replay.test, replay.testAt));
         return runTest(checkout.dir, replay.test);
-      });
+      };
+      return { start, result: queueRun(jobs, start) };
+    };
     return {
       replay,
-      beforeResult: runAt(replay.base),
-      afterResult: runAt(replay.fix === "WORKTREE" && snapshot ? snapshot : replay.fix),
+      before: at(replay.base),
+      after: at(replay.fix === "WORKTREE" && snapshot ? snapshot : replay.fix),
     };
   });
   // The HEAD runs share this checkout, so they go one after another and take one of the test runs.
@@ -540,50 +586,26 @@ try {
     await runJobs(jobs, lane);
   });
 
+  // Runs at the same time slow each other down, which can break a test with a time limit. So a
+  // mismatch only counts when it also happens with nothing else running.
+  const idle = Promise.all([headDone, ...lanes]);
   for (const { testFile, result } of headRuns) {
-    const run = await result();
-    const required = selected.flatMap((replay) => {
-      if (replay.head)
-        return replay.head.flatMap((head) => (head.test === testFile ? head.fixed : []));
-      return replay.test === testFile && replay.testAt !== undefined ? replay.atHead : [];
-    });
-    const notPassed = [...new Set(required)].filter((name) => !run.passed.includes(name));
-    const pass =
-      run.exitCode === 0 &&
-      run.failed.length === 0 &&
-      run.skipped.length === 0 &&
-      run.passed.length > 0 &&
-      notPassed.length === 0;
-    report(
-      pass,
-      `head  ${testFile}`,
-      pass
-        ? []
-        : [...notPassed.map((name) => `      not passed at head: ${name}`), tail(run.output)],
-    );
+    let verdict = judgeHead(testFile, await result());
+    if (!verdict.pass) {
+      await idle;
+      verdict = judgeHead(testFile, await runTest(root, testFile));
+    }
+    report(verdict.pass, verdict.label, verdict.details);
   }
-
-  for (const { replay, beforeResult, afterResult } of testRuns) {
-    const before = await beforeResult();
-    const after = await afterResult();
-
-    const flipped = before.failed.filter((name) => after.passed.includes(name));
-    const didNotFlip = replay.fixed.filter((name) => !flipped.includes(name));
-    const alsoFlipped = flipped.filter((name) => !replay.fixed.includes(name));
-    const pass =
-      flipped.length > 0 &&
-      !before.errorOutsideTests &&
-      !after.errorOutsideTests &&
-      didNotFlip.length === 0 &&
-      alsoFlipped.length === 0;
-    report(pass, `${replay.fix}  ${replay.test}  ${flipped.length} fixed: ${replay.bug}`, [
-      ...didNotFlip.map((name) => `      did not flip: ${name}`),
-      ...alsoFlipped.map((name) => `      also flipped: ${name}`),
-      ...(before.errorOutsideTests || before.failed.length === 0 ? [tail(before.output)] : []),
-      ...(after.errorOutsideTests || didNotFlip.length > 0 ? [tail(after.output)] : []),
-    ]);
+  for (const { replay, before, after } of testRuns) {
+    let verdict = judgeReplay(replay, await before.result(), await after.result());
+    if (!verdict.pass) {
+      await idle;
+      verdict = judgeReplay(replay, await before.start(worktree), await after.start(worktree));
+    }
+    report(verdict.pass, verdict.label, verdict.details);
   }
-  await Promise.all(lanes);
+  await idle;
 
   for (const replay of selectedKnip) {
     const parent = `${replay.fix}^`;
