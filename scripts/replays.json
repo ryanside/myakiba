@@ -5668,6 +5668,23 @@
       "reason": "Paid lives on the Order alone dropped paid from this file's edit body and expected row. At this fix the strict edit contract still requires paid, so HEAD's body answers 422 there; main's copy replays the fix. The listed tests are unchanged at HEAD."
     },
     {
+      "fix": "6c879341d",
+      "bug": "Filtering Collection by one Shop or tag with a comma in its name listed nothing, or the items of a Shop named by one part of it.",
+      "test": "apps/server/src/routers/collection/routes.test.ts",
+      "fixed": [
+        "the ids and rows of the Collection > shop=Foo%2C%20Inc. lists only what has the whole name",
+        "the ids and rows of the Collection > tags=big%2C%20heavy lists only what has the whole name"
+      ]
+    },
+    {
+      "fix": "6c879341d",
+      "bug": "Filtering Orders by one Shop with a comma in its name listed nothing, or the Orders of a Shop named by one part of it.",
+      "test": "apps/server/src/routers/orders/routes.test.ts",
+      "fixed": [
+        "each orders route answers as before > a Shop filter with a comma lists that Shop alone, picked by itself or with another"
+      ]
+    },
+    {
       "fix": "ffe35d1290d6e05827218619b708f8ed3397412b",
       "bug": "A Collection Item outside an Order could be edited or filled to Ordered or Shipped, which hid it from the Collection page and every Order while it still counted as on order.",
       "test": "apps/server/src/routers/collection/fill.test.ts",
