@@ -102,12 +102,9 @@ const listResultsRead = prepared("search_lists", (pool) =>
 );
 
 async function topItems(tx: ReadTx, userId: string, search: string) {
-  const read = (titleOnly: boolean) => {
-    const { matches, orderBy } = itemSearch(tx, userId, search, {
-      reach: SEARCH_RESULT_LIMIT,
-      titleOnly,
-    });
-    return tx
+  const { byTitleOrMfcId, where, orderBy } = itemSearch(tx, userId, search);
+  const read = (matches: typeof where) =>
+    tx
       .select({
         itemId: item.id,
         externalId: sql<number>`${item.externalId}`,
@@ -116,12 +113,12 @@ async function topItems(tx: ReadTx, userId: string, search: string) {
         category: item.category,
         ...itemSummaryColumns(tx, userId),
       })
-      .from(matches)
+      .from(item)
+      .where(matches)
       .orderBy(...orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by)))
       .limit(SEARCH_RESULT_LIMIT);
-  };
-  const top = await read(true);
-  return top.length === SEARCH_RESULT_LIMIT ? top : read(false);
+  const top = await read(byTitleOrMfcId);
+  return top.length === SEARCH_RESULT_LIMIT ? top : read(where);
 }
 
 export const Search = {
@@ -177,9 +174,7 @@ export const Search = {
         .orderBy(desc(item_release.date), desc(item_release.createdAt), desc(item_release.id))
         .limit(1);
 
-      const { matches, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query, {
-        reach: offset + input.pageSize,
-      });
+      const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
       // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
       // alone. A join would read the releases of every match.
       const select = {
@@ -196,7 +191,8 @@ export const Search = {
         { limit: input.pageSize, offset },
         {
           select,
-          rows: (fields: typeof select) => scope.tx.select(fields).from(matches).$dynamic(),
+          rows: (fields: typeof select) =>
+            scope.tx.select(fields).from(item).where(where).$dynamic(),
           orderBy,
         },
       );
