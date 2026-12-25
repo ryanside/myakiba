@@ -22,7 +22,6 @@
     "@myakiba/mfc": "workspace:*",
     "@myakiba/redis": "workspace:*",
     "@myakiba/utils": "workspace:*",
-    "@paralleldrive/cuid2": "catalog:",
     "better-result": "catalog:",
     "date-fns": "catalog:",
     "drizzle-orm": "catalog:",
