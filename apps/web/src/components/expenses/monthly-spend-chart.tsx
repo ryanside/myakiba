@@ -188,7 +188,6 @@ export function MonthlySpendChart({
                 cursor={false}
                 content={
                   <ChartTooltipContent
-                    hideIndicator
                     labelFormatter={tooltipLabel}
                     formatter={(value) => money(Number(value))}
                   />

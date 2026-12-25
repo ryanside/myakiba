@@ -20,27 +20,10 @@ type AtLeastOneThemeColor = {
 
 const VALID_THEME_KEYS = Object.keys(THEMES) as ThemeKey[];
 
-function validateChartConfigColors(config: ChartConfig): void {
-  for (const [key, value] of Object.entries(config)) {
-    if (value.colors) {
-      const hasValidThemeKey = VALID_THEME_KEYS.some(
-        (themeKey) => value.colors?.[themeKey] !== undefined,
-      );
-
-      if (!hasValidThemeKey) {
-        throw new Error(
-          `[EvilCharts] Invalid chart config for "${key}": colors object must have at least one theme key (${VALID_THEME_KEYS.join(", ")}). Received empty object or invalid keys.`,
-        );
-      }
-    }
-  }
-}
-
 export type ChartConfig = Record<
   string,
   {
     label?: React.ReactNode;
-    icon?: React.ComponentType;
     colors?: AtLeastOneThemeColor;
   }
 >;
@@ -81,50 +64,15 @@ export function useChart() {
   return context;
 }
 
-interface ChartContainerProps
-  extends
-    Omit<React.ComponentProps<"div">, "children">,
-    Pick<
-      React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>,
-      | "initialDimension"
-      | "aspect"
-      | "debounce"
-      | "minHeight"
-      | "minWidth"
-      | "maxHeight"
-      | "height"
-      | "width"
-      | "onResize"
-      | "children"
-    > {
+interface ChartContainerProps {
   config: ChartConfig;
-  innerResponsiveContainerStyle?: React.ComponentProps<
-    typeof RechartsPrimitive.ResponsiveContainer
-  >["style"];
+  className?: string;
+  children: React.ReactNode;
 }
 
-function ChartContainer({
-  id,
-  config,
-  initialDimension = DEFAULT_INITIAL_DIMENSION,
-  className,
-  children,
-  innerResponsiveContainerStyle,
-  aspect,
-  debounce,
-  minHeight,
-  minWidth,
-  maxHeight,
-  height,
-  width,
-  onResize,
-  ...divProps
-}: Readonly<ChartContainerProps>) {
-  const uniqueId = React.useId();
-  const chartId = `chart-${id ?? uniqueId}`;
+function ChartContainer({ config, className, children }: Readonly<ChartContainerProps>) {
+  const chartId = `chart-${React.useId()}`;
   const contextValue = React.useMemo(() => ({ config }), [config]);
-
-  validateChartConfigColors(config);
 
   return (
     <ChartContext.Provider value={contextValue}>
@@ -137,21 +85,11 @@ function ChartContainer({
           "aspect-video",
           className,
         )}
-        {...divProps}
       >
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer
           className="min-h-0 w-full flex-1"
-          initialDimension={initialDimension}
-          style={innerResponsiveContainerStyle}
-          aspect={aspect}
-          debounce={debounce}
-          minHeight={minHeight}
-          minWidth={minWidth}
-          maxHeight={maxHeight}
-          height={height}
-          width={width}
-          onResize={onResize}
+          initialDimension={DEFAULT_INITIAL_DIMENSION}
         >
           {children}
         </RechartsPrimitive.ResponsiveContainer>
@@ -175,32 +113,6 @@ function LoadingIndicator({ isLoading }: { isLoading: boolean }) {
   );
 }
 
-// Distribute colors evenly across slots, extra slots go to last color(s)
-// Example: 2 colors for 4 slots → [red, red, pink, pink]
-// Example: 3 colors for 4 slots → [red, pink, blue, blue]
-function distributeColors(colorsArray: string[], maxCount: number): string[] {
-  const availableCount = colorsArray.length;
-  if (availableCount >= maxCount) {
-    return colorsArray.slice(0, maxCount);
-  }
-
-  const result: string[] = [];
-  const baseSlots = Math.floor(maxCount / availableCount);
-  const extraSlots = maxCount % availableCount;
-
-  // First (availableCount - extraSlots) colors get baseSlots each
-  // Last extraSlots colors get (baseSlots + 1) each
-  for (const [colorIdx, color] of colorsArray.entries()) {
-    const isExtraColor = colorIdx >= availableCount - extraSlots;
-    const slotsForThisColor = baseSlots + (isExtraColor ? 1 : 0);
-    for (let j = 0; j < slotsForThisColor; j++) {
-      result.push(color);
-    }
-  }
-
-  return result;
-}
-
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([, itemConfig]) => itemConfig.colors);
 
@@ -216,11 +128,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
           return [];
         }
 
-        const maxCount = getColorsCount(itemConfig);
-
-        const distributedColors = distributeColors(colorsArray, maxCount);
-
-        return distributedColors.map((color, index) => `  --color-${key}-${index}: ${color};`);
+        return colorsArray.map((color, index) => `  --color-${key}-${index}: ${color};`);
       })
       .filter(Boolean)
       .join("\n");
