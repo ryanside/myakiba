@@ -220,9 +220,3 @@ img.mk-add-flown {
     color: var(--ink);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .mk-add-tile-paint {
-    transition: none;
-  }
-}

@@ -16,7 +16,6 @@ function write(
 }
 
 export class Group {
-  name = "";
   visible = true;
   shown = true;
   noShadow = false;
