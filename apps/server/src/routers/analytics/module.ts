@@ -376,6 +376,7 @@ async function getSectionAnalytics(
         and(
           eq(collection.userId, userId),
           eq(collection.status, "Owned"),
+          eq(item.ownerId, userId),
           eq(item.category, "Prepainted"),
           trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
         ),
@@ -421,8 +422,11 @@ async function getSectionAnalytics(
     const entryFilters = and(
       eq(collection.userId, userId),
       eq(collection.status, "Owned"),
+      eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
-      trimmedSearch ? ilike(entry.name, `%${trimmedSearch}%`) : undefined,
+      // The trigram index on `name` holds every user's names. `|| ''` keeps Postgres off it, so
+      // a search reads the viewer's own Item Entries however many other users have.
+      trimmedSearch ? ilike(sql`(${entry.name} || '')`, `%${trimmedSearch}%`) : undefined,
     );
 
     const matchedCollections = tx
