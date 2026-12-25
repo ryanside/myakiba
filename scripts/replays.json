@@ -6332,6 +6332,12 @@
       "fixed": ["a verified email shows no status and no resend"]
     },
     {
+      "fix": "57e5a7c9a49a78fdffb460b90ffb1b6770038e1b",
+      "bug": "Settings mapped a Google link error code Better Auth does not send, so linking a Google account with another email said to try again instead of naming the email.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": ["a Google link that failed with email_does_not_match says why"]
+    },
+    {
       "fix": "dbfbb9ba7e50e89d398c024ea03e1a4077abbc8d",
       "bug": "An Order's tab read 'Order <internal id> - myakiba', an Item's 'Item <MFC id> - myakiba' and every List's 'List - myakiba', because each route built its title in head from params, which never sees the record.",
       "test": "apps/web/src/components/record-title.test.tsx",
