@@ -178,6 +178,17 @@ const answer = async (saved: boolean) => {
   await frame();
 };
 
+test("a card's pictures wait until the card is near the window", async () => {
+  const orders = cards("Ordered", ["miku"]).map((order) => ({
+    ...order,
+    itemImages: ["/figure-1.jpg", "/figure-2.jpg"],
+  }));
+  await renderTab("overview", { orders, columnTotals: countByStatus(orders) });
+
+  const pictures = column("Ordered").getAllByRole("img", { name: /^miku item/u });
+  expect(pictures.map((picture) => picture.getAttribute("loading"))).toEqual(["lazy", "lazy"]);
+});
+
 test("a column that shows every Order shows no count and no link", async () => {
   const orders = [...cards("Ordered", ["miku"]), ...cards("Shipped", ["rin"])];
   await renderTab("overview", { orders, columnTotals: countByStatus(orders) });
