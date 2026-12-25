@@ -3920,6 +3920,15 @@
       ]
     },
     {
+      "fix": "689d21f34",
+      "bug": "View all in a Shop row on the Expenses Orders and Shipping tabs also listed the Shop's Unpaid Orders, which the row does not count.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the orders row leaves out the Unpaid Orders the row does not count",
+        "View all in the shipping row leaves out the Unpaid Orders the row does not count"
+      ]
+    },
+    {
       "fix": "63f521dd5",
       "bug": "Orders and Collection filtered to records with no Shop showed a chip with no Shop name.",
       "test": "apps/web/src/components/filter-chips.test.tsx",
