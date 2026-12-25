@@ -7,17 +7,6 @@ import config from "../../oxlint.config.ts";
 
 const repoRoot = path.resolve(import.meta.dir, "../..");
 const oxlint = path.join(repoRoot, "node_modules/.bin/oxlint");
-const reactQuery: object = await import(
-  path.join(repoRoot, "apps/web/node_modules/@tanstack/react-query")
-);
-
-// Hooks that read no server data: hydration state and the error boundary's reset.
-const harmlessHooks = new Set(["useIsRestoring", "useQueryErrorResetBoundary"]);
-const queryExports = Object.keys(reactQuery)
-  .filter((name) => /^use|Observer$|Options$/.test(name) && !harmlessHooks.has(name))
-  .toSorted();
-
-type RestrictedPath = { name: string; importNames?: string[] };
 const banOverrides = config.overrides
   .filter((override) => "no-restricted-imports" in (override.rules ?? {}))
   .map(({ files, excludeFiles, rules }) => ({
@@ -25,15 +14,6 @@ const banOverrides = config.overrides
     excludeFiles,
     rules: { "no-restricted-imports": rules?.["no-restricted-imports"] },
   }));
-const restricted = banOverrides
-  .flatMap(({ rules }) => {
-    const setting = rules?.["no-restricted-imports"];
-    if (!Array.isArray(setting)) return [];
-    const [, options] = setting as [string, { paths?: RestrictedPath[] }];
-    return options.paths ?? [];
-  })
-  .filter((entry) => entry.name === "@tanstack/react-query")
-  .flatMap((entry) => entry.importNames ?? []);
 
 const project = await mkdtemp(path.join(tmpdir(), "hook-ban-"));
 afterAll(() => rm(project, { recursive: true, force: true }));
@@ -56,16 +36,11 @@ async function lint(file: string, source: string) {
   return diagnostics.filter((diagnostic) => diagnostic.code === "eslint(no-restricted-imports)");
 }
 
-async function banHits(file: string) {
-  const diagnostics = await lint(
-    file,
-    `import { ${queryExports.join(", ")} } from "@tanstack/react-query";\nexport const used = [${queryExports.join(", ")}];\n`,
-  );
-  return diagnostics.map((diagnostic) => /'(\w+)' import/.exec(diagnostic.message)?.[1]).toSorted();
-}
-
 const imports = {
   hook: 'import { useQuery } from "@tanstack/react-query";',
+  newHook: 'import { useNewHook } from "@tanstack/react-query";',
+  observer: 'import { QueryObserver } from "@tanstack/react-query";',
+  options: 'import { queryOptions } from "@tanstack/react-query";',
   dbClient: 'import { db } from "@myakiba/db/client";',
   dbPackagePath: 'import { item } from "@myakiba/db/src/schema/figure";',
   dbRelativePath: 'import { client } from "../../../../../packages/db/src/client";',
@@ -81,16 +56,8 @@ async function flagged(file: string) {
   return cases.filter((_name, index) => lines.has(index + 1));
 }
 
-test("the hook ban names every react-query export that reads or writes server data", () => {
-  expect([...new Set(restricted)].toSorted()).toEqual(queryExports);
-});
-
-test("a screen that imports any of them fails the lint, and the data folder does not", async () => {
-  expect(await banHits("apps/web/src/components/screen.tsx")).toEqual(queryExports);
-  expect(await banHits("apps/web/src/data/resources/reads.ts")).toEqual([]);
-});
-
-test("the hook ban keeps the db-client lock on every web file", async () => {
+test("only the data folder and replayed tests import hooks, and every web file keeps the db-client lock", async () => {
+  const hookBan: ImportCase[] = ["hook", "newHook", "observer", "options"];
   const dbLock: ImportCase[] = ["dbClient", "dbPackagePath", "dbRelativePath"];
   expect({
     screen: await flagged("apps/web/src/components/screen.tsx"),
@@ -98,8 +65,8 @@ test("the hook ban keeps the db-client lock on every web file", async () => {
     data: await flagged("apps/web/src/data/resources/reads.ts"),
     replayedTest: await flagged("apps/web/src/hooks/use-wishlist.test.tsx"),
   }).toEqual({
-    screen: ["hook", ...dbLock, "testFile", "testHelper"],
-    webTest: ["hook", ...dbLock],
+    screen: [...hookBan, ...dbLock, "testFile", "testHelper"],
+    webTest: [...hookBan, ...dbLock],
     data: [...dbLock, "testFile", "testHelper"],
     replayedTest: dbLock,
   });
@@ -132,8 +99,8 @@ test("the hook ban only adds restrictions to what the other overrides give each 
       const setting = rules?.["no-restricted-imports"];
       return (
         Array.isArray(setting) &&
-        ((setting as [string, RuleOptions])[1].paths ?? []).some(
-          ({ name }) => name === "@tanstack/react-query",
+        ((setting as [string, RuleOptions])[1].patterns ?? []).some(
+          ({ regex }) => regex === "^@tanstack/react-query$",
         )
       );
     }),

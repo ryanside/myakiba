@@ -33,30 +33,10 @@ const routeMatcherBans = [
     message: "Routes call serve(ctx, Orders.op, input). run() is for kernel tests.",
   },
 ];
+// Hooks, observers and options builders, new ones too. Types such as UseQueryResult stay allowed.
 const reactQueryBan = {
-  name: "@tanstack/react-query",
-  importNames: [
-    "InfiniteQueryObserver",
-    "MutationObserver",
-    "QueriesObserver",
-    "QueryObserver",
-    "infiniteQueryOptions",
-    "mutationOptions",
-    "queryOptions",
-    "useInfiniteQuery",
-    "useIsFetching",
-    "useIsMutating",
-    "useMutation",
-    "useMutationState",
-    "usePrefetchInfiniteQuery",
-    "usePrefetchQuery",
-    "useQueries",
-    "useQuery",
-    "useQueryClient",
-    "useSuspenseInfiniteQuery",
-    "useSuspenseQueries",
-    "useSuspenseQuery",
-  ],
+  regex: "^@tanstack/react-query$",
+  importNamePattern: "^use|Observer$|^[a-z].*Options$",
   message:
     "Read and write server data through a resource module in apps/web/src/data. Declare a new query family in apps/web/src/data/catalog.ts.",
 };
@@ -243,7 +223,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { paths: [reactQueryBan, dbClientBan], patterns: [dbSourcePath, ...testImports] },
+          { paths: [dbClientBan], patterns: [reactQueryBan, dbSourcePath, ...testImports] },
         ],
       },
     },
@@ -254,7 +234,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { paths: [reactQueryBan, dbClientBan], patterns: [dbSourcePath] },
+          { paths: [dbClientBan], patterns: [reactQueryBan, dbSourcePath] },
         ],
       },
     },
