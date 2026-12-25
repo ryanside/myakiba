@@ -1,14 +1,25 @@
 import path from "node:path";
 import type { Suite, TestRun } from "./test-run";
-import { beginTestRun, cleanupTestRun, suites } from "./test-run";
+import {
+  beginTestRun,
+  cleanupTestRun,
+  packageSuites,
+  SLOW_FILE_TIMINGS,
+  suites,
+  webShard,
+} from "./test-run";
 import { checkReplayCoverage } from "./replay-reports";
 
-const [suite, ...extra] = process.argv.slice(2);
+const [suite, ...options] = process.argv.slice(2);
+const shardOption = /^--shard=(\d+)\/(\d+)$/.exec(suite === "web" ? (options[0] ?? "") : "");
+const extra = shardOption ? options.slice(1) : options;
 function isSuite(name: string): name is Suite {
   return suites.some((known) => known === name);
 }
 if (extra.length > 0 || (suite !== undefined && !isSuite(suite)))
-  throw new Error(`bun run test takes no argument or one suite name: ${suites.join(", ")}.`);
+  throw new Error(
+    `bun run test takes no argument or one suite name: ${suites.join(", ")}. Only web takes --shard=1/4.`,
+  );
 const root = path.resolve(import.meta.dir, "..");
 let child: ReturnType<typeof Bun.spawn> | undefined;
 let interrupted: "SIGINT" | "SIGTERM" | undefined;
@@ -32,6 +43,8 @@ let failure: { error: unknown } | undefined;
 try {
   run = await beginTestRun(root, suite === undefined ? suites : [suite]);
   const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
+  const workers = process.env.TEST_WORKERS;
+  const parallel = workers ? [`--parallel=${workers}`] : [];
   const packageTests = (...filters: string[]) => ({
     name: "Turbo package tests",
     command: [
@@ -40,6 +53,7 @@ try {
       "test",
       ...filters,
       "--",
+      ...parallel,
       ...reporter,
     ],
   });
@@ -48,11 +62,16 @@ try {
     command: [process.execPath, "run", "test:tooling", ...reporter],
   };
   const bySuite = {
-    web: packageTests("--filter=web"),
-    packages: packageTests("--filter=!web"),
+    web: packageTests(`--filter=${packageSuites.web}`),
+    server: packageTests(`--filter=${packageSuites.server}`),
+    db: packageTests(`--filter=${packageSuites.db}`),
+    packages: packageTests(...Object.values(packageSuites).map((name) => `--filter=!${name}`)),
     tooling,
   };
   const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
+  const shard =
+    shardOption && (await webShard(root, Number(shardOption[1]), Number(shardOption[2])));
+  if (shard) steps[0]?.command.push(`--timings=${SLOW_FILE_TIMINGS}`, ...shard.arguments);
   for (const step of steps) {
     if (interrupted) break;
     child = Bun.spawn(step.command, {
@@ -69,7 +88,7 @@ try {
       break;
     }
   }
-  if (!interrupted && code === 0) await checkReplayCoverage(root, run);
+  if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
 } catch (error) {
   failure = { error };
 } finally {
