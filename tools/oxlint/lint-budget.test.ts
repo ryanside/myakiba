@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -19,14 +19,15 @@ const BASE_BUDGET = { "eslint(no-restricted-properties)": { "src/parse.ts": 1 } 
 
 type Budget = Record<string, Record<string, number>>;
 
-const fixtures: string[] = [];
-afterEach(async () => {
-  await Promise.all(fixtures.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
-});
+// The tests run at the same time, so each one owns its directory and removes it when it ends.
+async function temporaryDirectory(prefix: string) {
+  const dir = await mkdtemp(path.join(tmpdir(), prefix));
+  return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };
+}
 
 async function fixture() {
-  const dir = await mkdtemp(path.join(tmpdir(), "lint-budget-"));
-  fixtures.push(dir);
+  await using setup = new AsyncDisposableStack();
+  const { dir } = setup.use(await temporaryDirectory("lint-budget-"));
   const git = (...args: string[]) => $`git ${args}`.cwd(dir).env(GIT_ENV).quiet();
   const write = (file: string, text: string | Blob) => Bun.write(path.join(dir, file), text);
   const read = (file: string) => Bun.file(path.join(dir, file)).text();
@@ -54,7 +55,17 @@ async function fixture() {
   await commit("trunk", true);
   await git("update-ref", "refs/remotes/origin/main", "HEAD");
   await git("checkout", "-q", "-b", "pr");
-  return { dir, git, write, read, setBudget, commit, run };
+  const owned = setup.move();
+  return {
+    dir,
+    git,
+    write,
+    read,
+    setBudget,
+    commit,
+    run,
+    [Symbol.asyncDispose]: () => owned.disposeAsync(),
+  };
 }
 
 const passes = async (result: Promise<{ exitCode: number; output: string }>) => {
@@ -69,14 +80,14 @@ const fails = async (result: Promise<{ exitCode: number; output: string }>, reas
   expect(output).toContain(reason);
 };
 
-describe("scripts/lint-budget.ts", () => {
+describe.concurrent("scripts/lint-budget.ts", () => {
   test("passes when every per-file count equals its budget", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await passes(repo.run());
   }, 30_000);
 
   test("fails a budget that is not a map of files to whole counts above 0", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     for (const value of ['"1"', "0.5", "0", "1"]) {
       await repo.write(
         BUDGET,
@@ -89,20 +100,20 @@ describe("scripts/lint-budget.ts", () => {
   }, 30_000);
 
   test("fails on any lint error", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/error.ts", "export const value = 1 == 1;\n");
     await fails(repo.run(), "error eslint(eqeqeq)");
   }, 30_000);
 
   test("fails a new hit in one file even when another file's hit is removed", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/parse.ts", "export const parsed = 1;\n");
     await repo.write("src/moved.ts", 'export const moved = JSON.parse("{}");\n');
     await fails(repo.run(), "1 hits in src/moved.ts, over its budget of 0 there");
   }, 30_000);
 
   test("lints a tracked file even when .gitignore lists it", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/hidden.ts", 'export const hidden = JSON.parse("{}");\n');
     await repo.write(".gitignore", "node_modules\nsrc/hidden.ts\n");
     await repo.git("add", "-f", "src/hidden.ts", ".gitignore");
@@ -111,13 +122,13 @@ describe("scripts/lint-budget.ts", () => {
   }, 30_000);
 
   test("fails a hit from a rule with no budget", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/day.ts", "export const day = new Date().toISOString().slice(0, 10);\n");
     await fails(repo.run(), "myakiba(no-iso-slice) has 1 hits in src/day.ts, over its budget of 0");
   }, 30_000);
 
   test("fails a count under budget until the budget is lowered, which needs no approval", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/parse.ts", "export const parsed = 1;\n");
     await repo.commit("drop the parse");
     await fails(repo.run(), 'Remove "src/parse.ts" from "eslint(no-restricted-properties)"');
@@ -127,7 +138,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 30_000);
 
   test("fails a directive that names no rule or names a guard rule, wherever it sits", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     const directives = [
       ["/* oxlint-disable */", "names no rule"],
       ["// eslint-disable-next-line", "names no rule"],
@@ -160,7 +171,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 60_000);
 
   test("passes directive text that is string data, not a comment", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write(
       "src/fixture.ts",
       [
@@ -189,7 +200,7 @@ describe("scripts/lint-budget.ts", () => {
       ],
     ];
     for (const [file, text, reason] of cases) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await repo.write(".gitattributes", "src/*.ts -diff binary\n");
       await repo.write(file, text);
       await repo.commit(`add ${file}`);
@@ -211,7 +222,7 @@ describe("scripts/lint-budget.ts", () => {
       ["patches/ultracite.patch", () => "patch\n"],
     ];
     for (const [file, edit] of edits) {
-      const repo = await fixture();
+      await using repo = await fixture();
       const current = await repo.read(file).catch(() => "");
       await repo.write(file, edit(current));
       await repo.commit(`edit ${file}`);
@@ -237,7 +248,7 @@ describe("scripts/lint-budget.ts", () => {
       "raise\n\n```text\nLint-Budget-Approved-By: Some Person\n```\n\nQuoted docs, not a trailer.",
     ];
     for (const message of messages) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await repo.write("src/more.ts", 'export const more = JSON.parse("{}");\n');
       await repo.setBudget({
         "eslint(no-restricted-properties)": { "src/parse.ts": 1, "src/more.ts": 1 },
@@ -252,7 +263,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 60_000);
 
   test("needs approval on the commit that raises a budget, not on a later lowering", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("src/more.ts", 'export const more = JSON.parse("{}");\n');
     await repo.setBudget({
       "eslint(no-restricted-properties)": { "src/parse.ts": 1, "src/more.ts": 1 },
@@ -268,7 +279,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 60_000);
 
   test("fails an unapproved commit even when a later or twin commit is approved", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("tools/oxlint/twin.txt", "twin\n");
     await repo.commit("twin unapproved");
     await repo.git("checkout", "-q", "-b", "twin", "main");
@@ -282,7 +293,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 30_000);
 
   test("checks a merge commit's own edits and passes a clean CI merge", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.git("checkout", "-q", "-b", "side", "main");
     await repo.write("src/side.ts", "export const side = 1;\n");
     await repo.commit("side");
@@ -295,7 +306,7 @@ describe("scripts/lint-budget.ts", () => {
     await repo.commit("merge side");
     await fails(repo.run(), "merge side raises the budget");
 
-    const ci = await fixture();
+    await using ci = await fixture();
     const configText = await ci.read("oxlint.config.ts");
     await ci.write(
       "oxlint.config.ts",
@@ -317,7 +328,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 60_000);
 
   test("fails a merge that resolves trunk's lowered budget or config back to the PR side", async () => {
-    const lowered = await fixture();
+    await using lowered = await fixture();
     await lowered.write("src/side.ts", "export const side = 1;\n");
     await lowered.commit("pr work");
     await lowered.git("checkout", "-q", "main");
@@ -334,7 +345,7 @@ describe("scripts/lint-budget.ts", () => {
       "merge trunk raises the budget for eslint(no-restricted-properties)",
     );
 
-    const reverted = await fixture();
+    await using reverted = await fixture();
     const configText = await reverted.read("oxlint.config.ts");
     await reverted.write("src/side.ts", "export const side = 1;\n");
     await reverted.commit("pr work");
@@ -354,7 +365,7 @@ describe("scripts/lint-budget.ts", () => {
 
   test("fails any merge of three or more parents without the trailer", async () => {
     for (const edit of ["none", "tooling", "raise"] as const) {
-      const repo = await fixture();
+      await using repo = await fixture();
       for (const branch of ["left", "right"]) {
         await repo.git("checkout", "-q", "-b", branch, "main");
         await repo.write(`src/${branch}.ts`, `export const ${branch} = 1;\n`);
@@ -377,7 +388,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 90_000);
 
   test("counts a raise in a parentless commit merged in from an unrelated history", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.git("checkout", "-q", "--orphan", "unrelated");
     await repo.write("src/more.ts", 'export const more = JSON.parse("{}");\n');
     await repo.setBudget({
@@ -429,7 +440,7 @@ describe("scripts/lint-budget.ts", () => {
       ["lock a tsgolint binary", { "bun.lock": lockfile("1.80.0", "7.0.2004", "7.0.2003") }],
     ];
     for (const [subject, files] of changes) {
-      const repo = await fixture();
+      await using repo = await fixture();
       await repo.git("checkout", "-q", "main");
       await repo.write("package.json", manifest("7.10.7"));
       await repo.write("bun.lock", lockfile("1.80.0"));
@@ -451,7 +462,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 90_000);
 
   test("fails uncommitted tooling changes and an uncommitted raise", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write("tools/oxlint/notes.txt", "notes\n");
     await fails(repo.run(), "Uncommitted changes to the lint tooling");
     await rm(path.join(repo.dir, "tools/oxlint/notes.txt"));
@@ -463,7 +474,7 @@ describe("scripts/lint-budget.ts", () => {
   }, 30_000);
 
   test("fails when there is no merge base with origin/main", async () => {
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.git("update-ref", "-d", "refs/remotes/origin/main");
     await fails(repo.run(), "Cannot find the merge base with origin/main");
   }, 30_000);
@@ -473,7 +484,7 @@ describe("scripts/lint-budget.ts", () => {
       Bun.YAML.parse(await Bun.file(path.join(repoRoot, ".github/workflows/ci.yml")).text());
     const budgetStep = workflow.jobs.validate.steps.find(({ run }) => run?.includes("lint-budget"));
     expect(budgetStep?.run?.trim()).toBe("bun scripts/lint-budget.ts");
-    const repo = await fixture();
+    await using repo = await fixture();
     await repo.write(
       "package.json",
       `${JSON.stringify({ scripts: { check: "oxfmt --check ." } }, null, 2)}\n`,

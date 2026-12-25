@@ -1,4 +1,6 @@
+import { jest } from "bun:test";
 import { act, fireEvent } from "@testing-library/react";
+import { elapse } from "./fake-time";
 
 const COLUMN_X = 300;
 const COLUMN_WIDTH = 200;
@@ -33,13 +35,17 @@ export function stubKanbanLayout(cardHeight: (id: string) => number): void {
   };
 }
 
+const DRAG_FRAME_MS = 20;
+
 export const frame = () =>
-  act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 20);
-      }),
-  );
+  jest.isFakeTimers()
+    ? elapse(DRAG_FRAME_MS)
+    : act(
+        () =>
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, DRAG_FRAME_MS);
+          }),
+      );
 
 const pointer = { isPrimary: true, button: 0, pointerId: 1 };
 

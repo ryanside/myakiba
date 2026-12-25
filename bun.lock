@@ -51,7 +51,6 @@
         "@myakiba/mfc": "workspace:*",
         "@myakiba/redis": "workspace:*",
         "@myakiba/utils": "workspace:*",
-        "@paralleldrive/cuid2": "catalog:",
         "better-result": "catalog:",
         "date-fns": "catalog:",
         "drizzle-orm": "catalog:",
@@ -192,7 +191,6 @@
       "dependencies": {
         "@myakiba/contracts": "workspace:*",
         "@myakiba/env": "workspace:*",
-        "@paralleldrive/cuid2": "catalog:",
         "dotenv": "catalog:",
         "drizzle-kit": "^0.31.9",
         "drizzle-orm": "catalog:",

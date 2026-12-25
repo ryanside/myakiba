@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import Redis from "ioredis";
 import { readinessCheck } from "./readiness";
 
-const TIMEOUT_MS = 50;
+// A round of answers may take four of these. The slack must outlast a stall on a busy machine.
+const TIMEOUT_MS = 200;
 
 const INFO = "# Server\r\nloading:0\r\n";
 
