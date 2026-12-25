@@ -26,8 +26,8 @@ export function InlineCountCell({
     onSubmit,
     disabled,
     format: String,
-    toDraft: (count) => count,
-    parse: (draft) => draft,
+    toDraft: String,
+    parse: (draft) => readCount(draft) ?? 1,
   });
 
   if (edit.draft !== null) {
@@ -44,7 +44,7 @@ export function InlineCountCell({
           type="number"
           min="1"
           max="999"
-          onChange={(e) => edit.setDraft(readCount(e.target.value) ?? 1)}
+          onChange={(e) => edit.setDraft(String(readCount(e.target.value) ?? ""))}
           placeholder="1"
         />
       </div>
