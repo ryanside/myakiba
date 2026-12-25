@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { DragDropVerticalIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { useId, useState } from "react";
 import type { ReactElement } from "react";
 import type { Table } from "@tanstack/react-table";

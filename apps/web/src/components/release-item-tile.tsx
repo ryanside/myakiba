@@ -1,4 +1,4 @@
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemDatabaseItem } from "@myakiba/contracts/search/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";

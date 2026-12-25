@@ -1,4 +1,4 @@
-import { PackageSearchIcon } from "@hugeicons/core-free-icons";
+import PackageSearchIcon from "@hugeicons/core-free-icons/PackageSearchIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import type { ReactNode } from "react";

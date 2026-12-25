@@ -1,11 +1,9 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import {
-  AlertCircleIcon,
-  CancelCircleIcon,
-  Loading03Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
+import CancelCircleIcon from "@hugeicons/core-free-icons/CancelCircleIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Button } from "@/components/ui/button";
 import {
   ExtensionLink,

@@ -1,7 +1,8 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { moneyDraft, optionalMinorUnits } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
-import { Cancel01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import {
   DialogClose,
   DialogDescription,

@@ -1,4 +1,5 @@
-import { Moon02Icon, Sun01Icon } from "@hugeicons/core-free-icons";
+import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
+import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";

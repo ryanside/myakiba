@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Refresh01Icon } from "@hugeicons/core-free-icons";
+import Refresh01Icon from "@hugeicons/core-free-icons/Refresh01Icon";
 import { GatedButton } from "@/components/extension/gated-button";
 
 export function ItemRefreshButton({

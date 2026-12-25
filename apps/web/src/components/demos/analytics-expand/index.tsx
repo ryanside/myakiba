@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ANALYTICS_SECTIONS } from "@myakiba/contracts/shared/constants";
-import { Search01Icon } from "@hugeicons/core-free-icons";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { sectionLabel } from "@/components/analytics/section-utils";
 import { Bar, Collapse, Row, Stage, Text, Window } from "@/components/stageshow/kit";

@@ -1,4 +1,6 @@
-import { BookmarkAdd01Icon, PackageAddIcon, PuzzleIcon } from "@hugeicons/core-free-icons";
+import BookmarkAdd01Icon from "@hugeicons/core-free-icons/BookmarkAdd01Icon";
+import PackageAddIcon from "@hugeicons/core-free-icons/PackageAddIcon";
+import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { DemoStage } from "@/components/homepage/demos";

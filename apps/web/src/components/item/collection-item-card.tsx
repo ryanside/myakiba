@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Delete01Icon,
-  Edit03Icon,
-  FolderAddIcon,
-  Loading03Icon,
-  MoveIcon,
-} from "@hugeicons/core-free-icons";
+import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
 import { COLLECTION_STATUSES } from "@myakiba/contracts/shared/constants";
 import { SelectCell } from "@/components/cells/select-cell";
 import {

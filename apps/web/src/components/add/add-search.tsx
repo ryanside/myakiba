@@ -1,4 +1,5 @@
-import { Search01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { mfcSearchUrl } from "@myakiba/contracts/add/constants";
 import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";

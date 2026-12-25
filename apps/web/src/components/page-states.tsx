@@ -1,5 +1,5 @@
 import { shownMessageOf } from "@/data/api";
-import { Alert02Icon } from "@hugeicons/core-free-icons";
+import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Empty,

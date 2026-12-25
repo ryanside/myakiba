@@ -1,4 +1,7 @@
-import { Cancel01Icon, Delete01Icon, MoveIcon, PaintBucketIcon } from "@hugeicons/core-free-icons";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
+import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
+import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";

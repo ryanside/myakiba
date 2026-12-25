@@ -1,5 +1,5 @@
 import type { InferOk } from "better-result";
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useSortable } from "@dnd-kit/sortable";
 import type { AnimationEvent, ComponentProps } from "react";

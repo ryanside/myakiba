@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { MoreHorizontalIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon } from "@/lib/icons";

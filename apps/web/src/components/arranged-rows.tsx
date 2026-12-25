@@ -11,7 +11,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import type { Active, CollisionDetection } from "@dnd-kit/core";
-import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";

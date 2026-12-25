@@ -1,4 +1,5 @@
-import { GitMergeIcon, Store01Icon } from "@hugeicons/core-free-icons";
+import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
+import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ShopTerm } from "@myakiba/contracts/vocabulary/schema";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";

@@ -1,12 +1,10 @@
 import { ControlTooltip } from "@/components/ui/control-tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  GridViewIcon,
-  Image01Icon,
-  LeftToRightListDashIcon,
-  Menu01Icon,
-} from "@hugeicons/core-free-icons";
+import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
+import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
+import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
+import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
 
 export type DataViewMode = "compact" | "table" | "grid" | "gallery";
 export type GridListViewMode = "grid" | "list";

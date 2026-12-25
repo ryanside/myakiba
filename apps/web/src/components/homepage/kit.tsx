@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { PuzzleIcon } from "@hugeicons/core-free-icons";
+import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { colorOf } from "@/components/homepage/chapters";

@@ -1,10 +1,8 @@
-import {
-  DatabaseIcon,
-  LibraryIcon,
-  PackageAddIcon,
-  PackageIcon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
+import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import PackageAddIcon from "@hugeicons/core-free-icons/PackageAddIcon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { Fragment, useId, useState } from "react";

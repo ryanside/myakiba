@@ -23,7 +23,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Tick02Icon, DragDropVerticalIcon, PinOffIcon } from "@hugeicons/core-free-icons";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
+import PinOffIcon from "@hugeicons/core-free-icons/PinOffIcon";
 import {
   MoveLeftIcon,
   MoveRightIcon,

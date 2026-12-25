@@ -1,5 +1,6 @@
 import type { InferOk } from "better-result";
-import { Add01Icon, Folder01Icon } from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useSortable } from "@dnd-kit/sortable";
 import type { ListInput } from "@myakiba/contracts/lists/schema";

@@ -2,7 +2,8 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState }
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";

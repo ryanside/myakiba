@@ -1,4 +1,4 @@
-import { ArrowTurnBackwardIcon } from "@hugeicons/core-free-icons";
+import ArrowTurnBackwardIcon from "@hugeicons/core-free-icons/ArrowTurnBackwardIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";

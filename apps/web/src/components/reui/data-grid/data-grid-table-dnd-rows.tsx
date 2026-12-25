@@ -34,7 +34,7 @@ import type { Cell, HeaderGroup, Row } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { DragDropHorizontalIcon } from "@hugeicons/core-free-icons";
+import DragDropHorizontalIcon from "@hugeicons/core-free-icons/DragDropHorizontalIcon";
 
 type SortableContextValue = ReturnType<typeof useSortable>;
 const SortableRowContext = createContext<Pick<

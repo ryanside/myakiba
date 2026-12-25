@@ -1,4 +1,4 @@
-import { Edit03Icon } from "@hugeicons/core-free-icons";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";

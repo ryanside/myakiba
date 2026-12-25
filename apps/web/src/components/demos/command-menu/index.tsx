@@ -1,25 +1,23 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import {
-  Add01Icon,
-  Calendar01Icon,
-  ChartColumnIcon,
-  CreditCardIcon,
-  DatabaseIcon,
-  Delete02Icon,
-  Edit03Icon,
-  Folder01Icon,
-  FolderAddIcon,
-  Home01Icon,
-  LibraryIcon,
-  Loading03Icon,
-  PackageIcon,
-  PanelLeftIcon,
-  SearchIcon,
-  Settings01Icon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
+import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import ChartColumnIcon from "@hugeicons/core-free-icons/ChartColumnIcon";
+import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
+import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
+import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
+import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
+import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { BackIcon, NavigateIcon } from "@/lib/icons";

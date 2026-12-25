@@ -1,21 +1,19 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Cancel01Icon,
-  CheckmarkCircle02Icon,
-  Delete01Icon,
-  Delete02Icon,
-  DragDropVerticalIcon,
-  Edit03Icon,
-  FolderAddIcon,
-  GitMergeIcon,
-  GridViewIcon,
-  Image01Icon,
-  LeftToRightListDashIcon,
-  Loading03Icon,
-  MoreHorizontalIcon,
-  MoveIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
+import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
+import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
+import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
+import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { ExpandIcon, ExternalIcon } from "@/lib/icons";

@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, Edit03Icon, FolderAddIcon, PackageIcon } from "@hugeicons/core-free-icons";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import type { DateFormat, Currency } from "@myakiba/contracts/shared/types";

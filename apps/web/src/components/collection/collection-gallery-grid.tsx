@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { CollectionItemControls } from "@/components/collection/collection-item-controls";
 import { useCollectionPending } from "@/components/collection/collection-pending-context";
 import {

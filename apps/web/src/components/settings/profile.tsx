@@ -1,4 +1,6 @@
-import { Alert02Icon, Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";

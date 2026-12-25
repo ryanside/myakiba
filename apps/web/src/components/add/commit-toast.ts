@@ -1,4 +1,5 @@
-import { Image01Icon, PackageIcon } from "@hugeicons/core-free-icons";
+import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { NavigateOptions } from "@tanstack/react-router";
 import { createElement } from "react";

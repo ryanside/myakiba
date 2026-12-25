@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PuzzleIcon } from "@hugeicons/core-free-icons";
+import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,

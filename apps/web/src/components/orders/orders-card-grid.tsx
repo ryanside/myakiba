@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { OrderControls } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
 import {

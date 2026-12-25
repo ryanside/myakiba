@@ -1,4 +1,5 @@
-import { Edit03Icon, PackageIcon } from "@hugeicons/core-free-icons";
+import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";

@@ -1,12 +1,10 @@
-import {
-  InformationCircleIcon,
-  LayoutGridIcon,
-  PaintBoardIcon,
-  PreferenceHorizontalIcon,
-  SquareLockPasswordIcon,
-  Store01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
+import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon";
+import LayoutGridIcon from "@hugeicons/core-free-icons/LayoutGridIcon";
+import PaintBoardIcon from "@hugeicons/core-free-icons/PaintBoardIcon";
+import PreferenceHorizontalIcon from "@hugeicons/core-free-icons/PreferenceHorizontalIcon";
+import SquareLockPasswordIcon from "@hugeicons/core-free-icons/SquareLockPasswordIcon";
+import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
+import UserIcon from "@hugeicons/core-free-icons/UserIcon";
 import type { IconSvgElement } from "@hugeicons/react";
 
 export const SETTINGS_NAV_GROUPS = [

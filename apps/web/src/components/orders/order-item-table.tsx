@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
 import { Button } from "@/components/ui/button";
 import { DataGridColumnCombobox } from "@/components/ui/data-grid-column-combobox";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";

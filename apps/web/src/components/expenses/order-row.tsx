@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { RecordLink } from "@/components/record-link";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
