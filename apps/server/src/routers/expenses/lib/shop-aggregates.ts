@@ -20,6 +20,7 @@ import {
 } from "./expense-queries";
 import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
+import { containing } from "@/lib/searched-text";
 
 const EMPTY_FEE_BREAKDOWN = {
   shipping: 0,
@@ -103,7 +104,7 @@ async function getCollectionShopRows(
           .from(scopedShops)
           .where(
             filters.search
-              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${`%${filters.search}%`}`
+              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${containing(filters.search)}`
               : undefined,
           )
           .$dynamic(),
@@ -184,7 +185,7 @@ async function getOrdersShopRows(
           .from(scopedShops)
           .where(
             filters.search
-              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${`%${filters.search}%`}`
+              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${containing(filters.search)}`
               : undefined,
           )
           .$dynamic(),
@@ -258,7 +259,7 @@ async function getShippingShopRows(
           .from(scopedShops)
           .where(
             filters.search
-              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${`%${filters.search}%`}`
+              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${containing(filters.search)}`
               : undefined,
           )
           .$dynamic(),
