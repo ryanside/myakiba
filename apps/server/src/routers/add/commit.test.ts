@@ -442,7 +442,8 @@ test("a chosen release an Item Refresh deletes meanwhile answers 404 and writes 
   for (;;) {
     const [waiting] = await db.execute<{ count: number }>(
       sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND query ILIKE 'insert into "collection"%'`,
+        WHERE wait_event_type = 'Lock' AND datname = current_database()
+          AND query ILIKE 'insert into "collection"%'`,
     );
     if (waiting && waiting.count > 0) break;
     await Bun.sleep(10);

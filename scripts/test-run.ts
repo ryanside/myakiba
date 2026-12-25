@@ -5,7 +5,7 @@ import path from "node:path";
 
 const identity = Symbol("full test run");
 /** A suite is one named part of the full test run. */
-export const suites = ["web", "packages", "tooling"] as const;
+export const suites = ["web", "server", "db", "packages", "tooling"] as const;
 export type Suite = (typeof suites)[number];
 export interface TestRun {
   readonly reportFile: string;
@@ -23,11 +23,14 @@ const active = new WeakMap<TestRun, State>();
 const runFirst =
   "No active full test run. Run bun run test to generate and verify current reports.";
 
-/** The root runs the tooling tests, the web app runs its own, and every other package runs in packages. */
+export const packageSuites = { web: "web", server: "server", db: "@myakiba/db" } as const;
+
 export async function suiteOf(root: string, directory: string): Promise<Suite> {
   if (directory === root) return "tooling";
   const { name }: { name?: string } = await Bun.file(path.join(directory, "package.json")).json();
-  return name === "web" ? "web" : "packages";
+  for (const suite of ["web", "server", "db"] as const)
+    if (packageSuites[suite] === name) return suite;
+  return "packages";
 }
 
 async function realDirectory(directory: string) {
@@ -166,4 +169,56 @@ export async function cleanupTestRun(run: TestRun) {
   if (!state) throw new Error(runFirst);
   active.delete(run);
   await removeCreated(state.created);
+}
+
+export const SLOW_FILE_TIMINGS = "test/slow-files.json";
+const OTHER_FILE_MS = 1000;
+
+export interface Shard {
+  readonly files: ReadonlySet<string>;
+  readonly otherFiles: ReadonlySet<string>;
+  readonly arguments: readonly string[];
+}
+
+export function splitFiles(
+  files: readonly string[],
+  timings: Readonly<Record<string, number>>,
+  count: number,
+): string[][] {
+  const cost = (file: string) => timings[file] ?? OTHER_FILE_MS;
+  const shards = Array.from({ length: count }, () => ({ total: 0, files: [] as string[] }));
+  for (const file of files.toSorted((a, b) => cost(b) - cost(a) || (a < b ? -1 : 1))) {
+    const least = shards.reduce((best, shard) => (shard.total < best.total ? shard : best));
+    least.total += cost(file);
+    least.files.push(file);
+  }
+  return shards.map((shard) => shard.files);
+}
+
+export async function webShard(root: string, index: number, count: number): Promise<Shard> {
+  const web = path.join(root, "apps/web");
+  const { test } = Bun.TOML.parse(await Bun.file(path.join(web, "bunfig.toml")).text()) as {
+    test: { pathIgnorePatterns: string[] };
+  };
+  const ignored = ["**/node_modules/**", ...test.pathIgnorePatterns].map(
+    (pattern) => new Bun.Glob(pattern),
+  );
+  const files = [
+    ...new Bun.Glob("**/*{.test,_test,.spec,_spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}").scanSync({
+      cwd: web,
+    }),
+  ].filter((file) => !ignored.some((glob) => glob.match(file)));
+  const { files: timings }: { files: Record<string, number> } = await Bun.file(
+    path.join(web, SLOW_FILE_TIMINGS),
+  ).json();
+  const mine = splitFiles(files, timings, count)[index - 1];
+  if (!mine?.length) throw new Error(`Shard ${index}/${count} of the web tests has no files.`);
+  const taken = new Set(mine);
+  return {
+    files: new Set(mine.map((file) => path.join(web, file))),
+    otherFiles: new Set(
+      files.filter((file) => !taken.has(file)).map((file) => path.join(web, file)),
+    ),
+    arguments: mine.map((file) => `./${file}`),
+  };
 }
