@@ -117,7 +117,7 @@ export function useAddController(search: AddSearchParams) {
       : formState.order;
   };
   const listReads = useReads(
-    lists.detail,
+    lists.chosen,
     formState.lists.map(({ id }) => id),
   );
   const resolvedForm: DestinationForm = {

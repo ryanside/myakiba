@@ -23,11 +23,13 @@ export const dashboard = {
     key: () => ["dashboard"] as const,
     load: getDashboard,
     staleTime: 1000 * 60 * 5,
+    retry: false,
   }),
   monthly: rootedRead("dashboard", {
     key: ({ month, year }: Month) => ["dashboard", "monthly", month, year] as const,
     load: ({ month, year }) => getMonthlyDashboard(month, year),
     staleTime: 1000 * 60 * 5,
+    retry: false,
   }),
 };
 

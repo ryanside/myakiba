@@ -3,17 +3,10 @@ import { adminClient, usernameClient, inferAdditionalFields } from "better-auth/
 import type { auth } from "@myakiba/auth/server";
 import { env } from "@myakiba/env/web";
 import { Result } from "better-result";
-import { fetchReadUntilAnswered } from "@/lib/ask-again";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
-
-const { fetch: send } = globalThis;
 
 export const authClient = createAuthClient({
   baseURL: env.VITE_SERVER_URL,
-  fetchOptions: {
-    customFetchImpl: (input, init) =>
-      init?.method === "GET" ? fetchReadUntilAnswered(input, init, send) : send(input, init),
-  },
   plugins: [usernameClient(), adminClient(), inferAdditionalFields<typeof auth>()],
 });
 
@@ -117,6 +110,8 @@ function settleSignedOut() {
   });
 }
 
+export const REQUEST_LIMIT_MS = 30_000;
+
 let checkingSession: Promise<void> | undefined;
 
 export async function recheckSession() {
@@ -127,7 +122,9 @@ export async function recheckSession() {
 
 async function checkSession() {
   try {
-    await sessionStore.get().refetch();
+    const limit = Promise.withResolvers<null>();
+    AbortSignal.timeout(REQUEST_LIMIT_MS).addEventListener("abort", () => limit.resolve(null));
+    await Promise.race([sessionStore.get().refetch(), limit.promise]);
   } finally {
     checkingSession = undefined;
   }

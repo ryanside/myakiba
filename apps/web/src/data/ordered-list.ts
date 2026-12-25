@@ -85,6 +85,7 @@ export const rowsById = <Row>(
   }),
   staleTime: 30_000,
   gcTime: KEPT_FOR_BACK_MS,
+  retry: (failures: number, error: Error) => failures < 3 && !ApiNotFound.is(error),
 });
 
 const idsAsRead = ({ ids, idsRead = ids }: OrderedIds): readonly string[] => idsRead;

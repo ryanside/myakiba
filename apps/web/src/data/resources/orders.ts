@@ -125,6 +125,7 @@ export const orders = {
     load: getOrder,
     staleTime: 1000 * 60 * 5,
     gcTime: KEPT_FOR_BACK_MS,
+    retry: false,
   }),
   items: rootedRead("orders", {
     key: ({ orderId, query }: { readonly orderId: string; readonly query: OrderItemsQuery }) =>

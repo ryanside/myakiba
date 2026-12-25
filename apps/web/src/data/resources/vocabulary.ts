@@ -13,6 +13,7 @@ export const vocabulary = rootedRead("vocabulary", {
       empty: "Failed to load your suggestions",
     }),
   staleTime: 1000 * 60 * 5,
+  retry: false,
 });
 
 const renameShops = (rename: RenameShop) =>

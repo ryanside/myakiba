@@ -87,13 +87,12 @@ describe.each(reads)("%s diagnostics", (_name, load, fallback) => {
 describe("Wishlist diagnostics", () => {
   test.each([400, 503])("separates diagnostics from the %d user message", async (status) => {
     answerWith(status);
-    const client = new QueryClient();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     try {
       const error = await rejectionOf(() =>
-        client.fetchInfiniteQuery({
-          ...wishlist.items.options({ releaseStatus: "all", today: "2026-11-05" }),
-          retry: false,
-        }),
+        client.fetchInfiniteQuery(
+          wishlist.items.options({ releaseStatus: "all", today: "2026-11-05" }),
+        ),
       );
       expectDiagnostic(error, status);
       expect(error.message).toBe(status === 400 ? "Server detail" : "Failed to load Wishlist");

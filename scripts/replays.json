@@ -3031,8 +3031,7 @@
       "test": "apps/web/src/data/read-defects.test.tsx",
       "fixed": ["a read defect that is retried is logged once with what was thrown"],
       "testAt": "9fb3822d2395eed87854f0974985a313afd60875",
-      "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename. A defect is not asked again any more, so the case at HEAD says so.",
-      "atHead": ["a read defect is not asked again and is logged once with what was thrown"]
+      "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename; the same cases run at HEAD."
     },
     {
       "fix": "d53e20ff182fd4519bc2cd8e130c08f8a9e12691",
@@ -8297,116 +8296,6 @@
       "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
       "test": "apps/server/src/routers/orders/move.test.ts",
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
-    },
-    {
-      "fix": "af34c3226474f669795cec0fc2e028c6466407ab",
-      "bug": "A read whose connection was lost once ended its page on an error, and one that never answered did so after 30 seconds.",
-      "test": "apps/web/src/data/flaky-network.test.tsx",
-      "fixed": [
-        "a page whose read is cut part way once shows its data a second later",
-        "a page whose read loses its connection once shows its data a second later",
-        "a page whose read gets a proxy's 502 once shows its data a second later",
-        "a read whose answer does not start in 10 seconds is asked once more, and that one may take longer",
-        "a read that fails for good shows the same error as before, within 3 seconds and after 2 more asks"
-      ],
-      "testAt": "80e7bb0b90dd7ad73ddc23131478954fd9902a2a",
-      "reason": "At this fix a late read left a mark on its URL, which the late reads added to this file since then leave for the tests after them."
-    },
-    {
-      "fix": "af34c3226474f669795cec0fc2e028c6466407ab",
-      "bug": "A session check whose connection was lost once kept the page from opening, and one that never answered left it blank.",
-      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
-      "fixed": [
-        "a session check that never answers does not leave the page blank",
-        "a page whose session check is cut once opens a second later",
-        "a page whose session check is lost once opens a second later",
-        "a session check that is lost for good offers to try again within 3 seconds, after 2 more asks",
-        "a session check no ask of which is answered offers to try again after about 30 seconds",
-        "a session check lost while the browser is offline is sent again once it is back online"
-      ],
-      "testAt": "80e7bb0b90dd7ad73ddc23131478954fd9902a2a",
-      "reason": "A later test in this file has a slow session check, which this fix answers too, so the test file stays as it was before that."
-    },
-    {
-      "fix": "a6109293de8119add22528a3b602d0b4ab2cf49d",
-      "bug": "A read cancelled after its answer was late left a mark on its URL, so the next read of that URL waited 20 seconds and was not asked again.",
-      "test": "apps/web/src/data/flaky-network.test.tsx",
-      "fixed": [
-        "a read cancelled after its answer was late takes nothing from the next read of the same data",
-        "the second ask of a late read shows nothing once another account has signed in",
-        "a late read whose second ask gets a proxy's 522 shows its error then, and is not asked again"
-      ],
-      "testAt": "a6109293de8119add22528a3b602d0b4ab2cf49d",
-      "reason": "The first ask now stays open beside the second, so a second ask that gets no answer no longer ends the read. The case at HEAD says so.",
-      "atHead": [
-        "a read cancelled after its answer was late takes nothing from the next read of the same data",
-        "the second ask of a late read shows nothing once another account has signed in",
-        "a late read whose second ask gets a proxy's 522 waits for the first"
-      ]
-    },
-    {
-      "fix": "13f4567abd5440e46919a4264c7e52a4df3b4636",
-      "bug": "WebKit forgot the signal made by AbortSignal.any while a read still used it, so no time limit ended the read and it stayed on Loading.",
-      "test": "apps/web/src/data/flaky-network.test.tsx",
-      "fixed": [
-        "a late read is asked once more in WebKit too",
-        "a read whose answer stops part way shows its error after 30 seconds, in WebKit too"
-      ],
-      "testAt": "13f4567abd5440e46919a4264c7e52a4df3b4636",
-      "reason": "This revision's harness makes AbortSignal.any forget its signals, as WebKit does, so the harness stays at the fix."
-    },
-    {
-      "fix": "13f4567abd5440e46919a4264c7e52a4df3b4636",
-      "bug": "WebKit forgot the signal made by AbortSignal.any while a read still used it, so no time limit ended the read and it stayed on Loading.",
-      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
-      "fixed": [
-        "a session check whose answer stops part way offers to try again after 30 seconds, in WebKit too"
-      ],
-      "testAt": "13f4567abd5440e46919a4264c7e52a4df3b4636",
-      "reason": "This revision's harness makes AbortSignal.any forget its signals, as WebKit does, so the harness stays at the fix."
-    },
-    {
-      "fix": "ec83c69f1001f6391e8aa7c74f78f51bae9299c3",
-      "bug": "A read's first ask was cancelled after 10 seconds, so an answer the server needs 20 seconds for ended the page on an error, and one of 12 seconds came 10 seconds late.",
-      "test": "apps/web/src/data/flaky-network.test.tsx",
-      "fixed": [
-        "an answer the server needs 12 seconds for shows after 12 seconds",
-        "an answer the server needs 20 seconds for still shows, and is asked for twice at most",
-        "an answer the server needs 28 seconds for still shows, and is asked for twice at most",
-        "a late read whose second ask is lost waits for the first",
-        "a late read whose second ask gets a proxy's 522 waits for the first",
-        "a late read whose asks both fail shows its error then, and is not asked again",
-        "a first ask that answers late cancels the second and keeps its own body",
-        "two asks answered at the same moment do not cancel each other",
-        "two asks that get no answer both end after 30 seconds"
-      ],
-      "testAt": "aebfe34ae5598c61a361299c71bacf62ddacdbda",
-      "reason": "A later test in this file reads without Promise.withResolvers, which this fix still used, so the test file stays as it was then."
-    },
-    {
-      "fix": "ec83c69f1001f6391e8aa7c74f78f51bae9299c3",
-      "bug": "A session check's first ask was cancelled after 10 seconds, so a check the server needs 20 seconds for kept the page from opening.",
-      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
-      "fixed": [
-        "a session check the server needs 12 seconds for opens the page then",
-        "a session check the server needs 20 seconds for opens the page then",
-        "a session check the server needs 28 seconds for opens the page then",
-        "a session check cancelled while both its asks are open ends both"
-      ],
-      "testAt": "aebfe34ae5598c61a361299c71bacf62ddacdbda",
-      "reason": "A later test in this file reads without Promise.withResolvers, which this fix still used, so the test file stays as it was then."
-    },
-    {
-      "fix": "b36a0945da339271a1805c0cf8f9ae8cbcbc8c36",
-      "bug": "A read and a session check called Promise.withResolvers, which Safari has only from 17.4, so no page loaded in an older one.",
-      "test": "apps/web/src/data/flaky-network.test.tsx",
-      "fixed": ["a late read still shows its answer in a Safari without Promise.withResolvers"]
-    },
-    {
-      "fix": "b36a0945da339271a1805c0cf8f9ae8cbcbc8c36",
-      "bug": "A read and a session check called Promise.withResolvers, which Safari has only from 17.4, so no page loaded in an older one.",
-      "test": "apps/web/src/components/auth/flaky-session-check.test.tsx",
-      "fixed": ["a session check opens the page in a Safari without Promise.withResolvers"]
     },
     {
       "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
