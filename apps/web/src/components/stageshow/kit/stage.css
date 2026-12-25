@@ -437,6 +437,14 @@
     animation-play-state: paused !important;
   }
 
+  /* Nothing moves in a stage far off screen, so nothing in it needs a layer of
+     its own, and every layer on the page costs time in each frame a demo draws.
+     Near the window they are back: text without one sits a hair differently.
+     The cursor keeps its layer: without it, what is around it redraws too. */
+  .ss-stage[data-offscreen][data-far] :not(.ss-cursor) {
+    will-change: auto !important;
+  }
+
   /* Settling (first paint, a layout switch): things placed from measurements
      arrive in place instead of traveling there. Entrance animations still play. */
   .ss-stage[data-placing] *,
@@ -451,9 +459,9 @@
     box-sizing: border-box;
   }
 
-  /* The auto cursor's hit test (stage.tsx): for that one read, everything
-     counts as hittable except the cursor itself */
-  .ss-stage[data-hit] * {
+  /* The auto cursor's hit test (act.ts): for that one read, what has
+     pointer-events off counts as hittable too */
+  .ss-stage [data-hit] {
     pointer-events: auto !important;
   }
 }
