@@ -3901,6 +3901,25 @@
       "fixed": ["the Shops table holds each column to a fixed share of its width in every scope"]
     },
     {
+      "fix": "63f521dd5",
+      "bug": "View all in the Unassigned Shop row on Expenses opened the records of every Shop.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the collection row of Shop '' opens that Shop's records alone",
+        "View all in the orders row of Shop '' opens that Shop's records alone",
+        "View all in the shipping row of Shop '' opens that Shop's records alone"
+      ]
+    },
+    {
+      "fix": "63f521dd5",
+      "bug": "Orders and Collection filtered to records with no Shop showed a chip with no Shop name.",
+      "test": "apps/web/src/components/filter-chips.test.tsx",
+      "fixed": [
+        "orders filtered by no Shop asks for those records under one chip, and its removal lists every Shop",
+        "collection filtered by no Shop asks for those records under one chip, and its removal lists every Shop"
+      ]
+    },
+    {
       "fix": "7ee19a9e",
       "bug": "the filter dialogs' dropdown fields shrank on press like buttons",
       "test": "apps/web/src/components/field-trigger-press.test.tsx",
