@@ -75,7 +75,7 @@ export async function pushSchema(url: string) {
 
 export async function dbPush(url: string) {
   // Bun opens all ten of a pool's connections at once, and test files that run in parallel share
-  // the server's 100. Push needs one at a time.
+  // the server's 100, so push gets three.
   const capped = new URL(url);
   capped.searchParams.set("max", "3");
   const child = Bun.spawn(["bun", "src/scripts/push-schema.ts"], {
