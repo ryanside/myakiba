@@ -348,7 +348,7 @@ function RouteComponent(): React.JSX.Element {
       {!isPending && data && lists.length === 0 ? (
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+            <EmptyMedia className={STATE_ICON_CLASS_NAME}>
               <HugeiconsIcon icon={Folder01Icon} className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>No Lists yet</EmptyTitle>

@@ -17,9 +17,6 @@ import { StatusButton, closesOnSuccess, useButtonStatus } from "@/components/ui/
 import { reportDefect } from "@/lib/as-panic";
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = React.ComponentProps<typeof Button>["variant"];
-type AccentTone = { readonly bg: string; readonly fg: string };
-
 interface ConfirmDialogProps {
   readonly renderTrigger?: React.ReactElement;
   readonly open?: boolean;
@@ -27,23 +24,17 @@ interface ConfirmDialogProps {
   readonly title: React.ReactNode;
   readonly description?: React.ReactNode;
   readonly confirmLabel?: string;
-  readonly cancelLabel?: string;
-  readonly variant?: ButtonVariant;
+  readonly variant?: keyof typeof ACCENT_BY_VARIANT;
   readonly icon?: IconSvgElement;
   /** Resolves Ok to close the dialog, or Err to keep it open once it has said why. It never rejects. */
   readonly onConfirm: () => Promise<Result<unknown, unknown>>;
-  readonly disabled?: boolean;
   readonly finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
 
 const ACCENT_BY_VARIANT = {
   default: { bg: "bg-primary/10", fg: "text-primary" },
   destructive: { bg: "bg-destructive/10", fg: "text-destructive" },
-  outline: { bg: "bg-muted", fg: "text-foreground" },
-  secondary: { bg: "bg-secondary/20", fg: "text-secondary-foreground" },
-  ghost: { bg: "bg-muted", fg: "text-foreground" },
-  link: { bg: "bg-primary/10", fg: "text-primary" },
-} satisfies Record<NonNullable<ButtonVariant>, AccentTone>;
+};
 
 export function ConfirmDialog({
   renderTrigger,
@@ -52,11 +43,9 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Delete",
-  cancelLabel = "Cancel",
   variant = "destructive",
   icon = AlertCircleIcon,
   onConfirm,
-  disabled = false,
   finalFocus,
 }: ConfirmDialogProps): React.ReactElement {
   const [internalOpen, setInternalOpen] = React.useState(false);
@@ -65,7 +54,7 @@ export function ConfirmDialog({
 
   const isControlled = open !== undefined;
   const actualOpen = isControlled ? open : internalOpen;
-  const accent = ACCENT_BY_VARIANT[variant ?? "destructive"];
+  const accent = ACCENT_BY_VARIANT[variant];
 
   const closeDialog = (): void => {
     if (!isControlled) setInternalOpen(false);
@@ -113,12 +102,11 @@ export function ConfirmDialog({
           </div>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />} disabled={isSubmitting}>
-              {cancelLabel}
+              Cancel
             </DialogClose>
             <StatusButton
               variant={variant}
               status={status}
-              disabled={disabled}
               onClick={() => {
                 void handleConfirm();
               }}

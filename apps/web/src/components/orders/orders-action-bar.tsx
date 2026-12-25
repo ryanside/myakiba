@@ -106,7 +106,6 @@ export function OrdersActionBar({
           renderTrigger={
             <ActionBarItem
               disabled={selectedOrderIds.size < 2 || writeCap !== "" || isMerging}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={GitMergeIcon} />
@@ -125,7 +124,6 @@ export function OrdersActionBar({
           renderTrigger={
             <ActionBarItem
               disabled={selectedItemCount === 0 || isMovingItems || isSplitting}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={MoveIcon} />
@@ -149,7 +147,6 @@ export function OrdersActionBar({
           trigger={
             <ActionBarItem
               disabled={(selectedOrderIds.size === 0 && selectedItemCount === 0) || isFilling}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={PaintBucketIcon} />
@@ -169,7 +166,6 @@ export function OrdersActionBar({
             <ActionBarItem
               aria-label={`Add selected orders to List${listCap}`}
               disabled={selectedOrderIds.size === 0 || listCap !== ""}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
@@ -181,10 +177,7 @@ export function OrdersActionBar({
         />
         <ActionBarItem
           disabled={selectedOrderIds.size === 0 || writeCap !== "" || isDeletingOrders}
-          onSelect={(event) => {
-            event.preventDefault();
-            return onDeleteOrders(selectedOrderIds);
-          }}
+          onClick={() => onDeleteOrders(selectedOrderIds)}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete01Icon} />
@@ -192,10 +185,7 @@ export function OrdersActionBar({
         </ActionBarItem>
         <ActionBarItem
           disabled={selectedItemCount === 0 || isDeletingItems || isDeletingOrders}
-          onSelect={(event) => {
-            event.preventDefault();
-            return onDeleteItems(selectedItems.collectionIds);
-          }}
+          onClick={() => onDeleteItems(selectedItems.collectionIds)}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete01Icon} />

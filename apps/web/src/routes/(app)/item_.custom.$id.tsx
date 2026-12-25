@@ -24,7 +24,7 @@ function RouteComponent() {
       <BackLink fallbackTo="/collection" text="Back" font="sans" className="self-start" />
       <Empty className={STATE_PANEL_CLASS_NAME}>
         <EmptyHeader>
-          <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+          <EmptyMedia className={STATE_ICON_CLASS_NAME}>
             <HugeiconsIcon icon={PackageMovingIcon} className="size-5" aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>Custom items are on the way</EmptyTitle>

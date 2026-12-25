@@ -89,7 +89,6 @@ export function CollectionActionBar({
                 isAddingCollectionItemsToOrder ||
                 isCreatingCollectionOrder
               }
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={MoveIcon} />
@@ -119,7 +118,6 @@ export function CollectionActionBar({
           trigger={
             <ActionBarItem
               disabled={selectedCount === 0 || isFillingCollectionItems}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={PaintBucketIcon} />
@@ -139,7 +137,6 @@ export function CollectionActionBar({
             <ActionBarItem
               aria-label={`Add selected items to List${listCap}`}
               disabled={selectedCount === 0 || listCap !== ""}
-              onSelect={(event) => event.preventDefault()}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
@@ -151,10 +148,7 @@ export function CollectionActionBar({
         />
         <ActionBarItem
           disabled={selectedCount === 0 || writeCap !== "" || isDeletingCollectionItems}
-          onSelect={(event) => {
-            event.preventDefault();
-            return onDeleteCollectionItems(selectedItems.collectionIds);
-          }}
+          onClick={() => onDeleteCollectionItems(selectedItems.collectionIds)}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete01Icon} />

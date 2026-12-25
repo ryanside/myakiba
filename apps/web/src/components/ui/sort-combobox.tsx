@@ -1,6 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState } from "react";
-import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -27,7 +26,6 @@ interface SortComboboxProps {
     direction: "asc" | "desc";
   } | null;
   onSortChange: (columnId: string | null, direction: "asc" | "desc" | null) => void;
-  trigger?: ReactElement;
   size?: "sm";
   unsorted?: {
     readonly label: string;
@@ -39,7 +37,6 @@ export function SortCombobox({
   columns,
   currentSort,
   onSortChange,
-  trigger,
   size,
   unsorted,
 }: SortComboboxProps): React.ReactElement {
@@ -111,13 +108,9 @@ export function SortCombobox({
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      {trigger ? (
-        <PopoverTrigger render={trigger} />
-      ) : (
-        <ControlTooltip label={sortTooltip}>
-          <PopoverTrigger render={defaultTrigger} />
-        </ControlTooltip>
-      )}
+      <ControlTooltip label={sortTooltip}>
+        <PopoverTrigger render={defaultTrigger} />
+      </ControlTooltip>
       <PopoverContent className="w-[200px] p-0" align="start">
         <Command>
           <CommandInput placeholder="Search columns..." />
