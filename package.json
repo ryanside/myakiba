@@ -50,7 +50,7 @@
     "fix": "ultracite fix",
     "prepare": "husky",
     "doctor": "npx react-doctor@latest",
-    "test:tooling": "bun test ./tools/oxlint/ ./scripts/"
+    "test:tooling": "bun test --parallel=4 ./tools/oxlint/ ./scripts/"
   },
   "dependencies": {},
   "devDependencies": {
