@@ -97,16 +97,6 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
     expect(response.headers.get("cache-control")).toBe(caching);
   });
 
-  test.each([
-    ["/", HOME_HTML],
-    ["/index.html", INDEX_HTML],
-    ["/dashboard", INDEX_HTML],
-  ])("only the homepage arrives with its markup: %s", async (pathname, html) => {
-    const response = await page(pathname);
-
-    expect(await response.text()).toBe(html);
-  });
-
   // Link checkers, such as the Chrome Web Store's privacy policy check, ask for any type or name none.
   test.each([
     ["GET", "Accept: */*", { accept: "*/*" }],
@@ -142,13 +132,15 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
     expect(response.headers.get("content-type")?.startsWith("text/html")).not.toBe(true);
   });
 
-  test.each(
-    htmlFiles.flatMap((file) => {
-      const url = `/${file.split(path.sep).join("/")}`;
-      const folder = url.slice(0, -"index.html".length);
-      return url.endsWith("/index.html") ? [url, folder, folder.slice(0, -1) || "/"] : [url];
-    }),
-  )("%s serves no HTML without the frame and script headers", async (pathname) => {
+  test.each([
+    ...new Set(
+      htmlFiles.flatMap((file) => {
+        const url = `/${file.split(path.sep).join("/")}`;
+        const folder = url.slice(0, -"index.html".length);
+        return url.endsWith("/index.html") ? [url, folder, folder.slice(0, -1) || "/"] : [url];
+      }),
+    ),
+  ])("%s serves no HTML without the frame and script headers", async (pathname) => {
     const response = await page(pathname);
 
     if (!response.headers.get("content-type")?.startsWith("text/html")) return;
@@ -157,6 +149,18 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
       "frame-ancestors": ["'none'"],
     });
   });
+});
+
+test.each([
+  ["/", HOME_HTML],
+  ["/index.html", INDEX_HTML],
+  ["/dashboard", INDEX_HTML],
+])("only the homepage arrives with its markup: %s", async (pathname, html) => {
+  const response = await apps.production.handle(
+    new Request(`http://localhost${pathname}`, { headers: { accept: "text/html" } }),
+  );
+
+  expect(await response.text()).toBe(html);
 });
 
 // Cloudflare tells browsers to keep a 404 with no Cache-Control for hours, and a deploy can make a new file answer one.

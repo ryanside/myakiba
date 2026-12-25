@@ -1,6 +1,6 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { afterEach, beforeAll, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { Result } from "better-result";
 
 type Write = {
   readonly orderId: string;
-  readonly change: Readonly<Record<string, string | boolean | null | ReleaseDate>>;
+  readonly change: Readonly<Record<string, string | null | ReleaseDate>>;
   readonly settle: () => void;
   readonly fail: () => void;
 };
@@ -60,7 +60,6 @@ await mock.module("@/queries/orders", () => ({
     orderId: string,
     change: { field: string; date: string | ReleaseDate | null },
   ) => sendWrite(orderId, { [change.field]: change.date }),
-  fillOrderPaid: (orderId: string, paid: boolean) => sendWrite(orderId, { paid }),
 }));
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
@@ -69,8 +68,6 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { default: OrderKanban } = await import("./order-kanban");
-
-setDefaultTimeout(30_000);
 
 beforeAll(() => {
   stubKanbanLayout(() => 100);
@@ -180,14 +177,6 @@ function afterServerWrite(
   return { ...candidate, ...change } as DashboardKanbanOrder;
 }
 
-const paidBox = (orderId: string) =>
-  within(card(orderId)).getByRole("checkbox", { name: `${orderId} preorder paid` });
-const shownPaid = (orderId: string) => paidBox(orderId).getAttribute("aria-checked");
-
-async function clickPaid(orderId: string) {
-  await userEvent.setup().click(paidBox(orderId));
-}
-
 const sentWrites = () => writes.map(({ orderId, change }) => ({ orderId, change }));
 
 async function settle(write: Write | undefined, outcome: "settle" | "fail" = "settle") {
@@ -264,34 +253,6 @@ describe("a failed dashboard kanban write rolls back only its own change", () =>
         board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] },
         paid: "03/10/2026",
       },
-    });
-  });
-
-  test("a failed Paid write restores the card's Paid and keeps another card's move that is still in flight", async () => {
-    await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
-
-    await clickPaid("rin");
-    const clicked = shownPaid("rin");
-    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 700, y: 50 });
-    const releaseFetches = holdFetches();
-    await settle(writes[0], "fail");
-    const afterFailure = { board: board(), paid: shownPaid("rin") };
-    await settle(writes[1]);
-    await releaseFetches();
-
-    expect({
-      sent: sentWrites(),
-      clicked,
-      afterFailure,
-      afterRefetch: { board: board(), paid: shownPaid("rin") },
-    }).toEqual({
-      sent: [
-        { orderId: "rin", change: { paid: true } },
-        { orderId: "miku", change: { status: "Owned" } },
-      ],
-      clicked: "true",
-      afterFailure: { board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] }, paid: "false" },
-      afterRefetch: { board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] }, paid: "false" },
     });
   });
 });

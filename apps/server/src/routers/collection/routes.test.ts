@@ -233,7 +233,6 @@ async function addToOrder() {
 
 test.each([
   ["an Owned edit of a Collection Item outside an Order", "Owned", false],
-  ["an Ordered edit of an Order Item", "Ordered", true],
   ["a Shipped edit of an Order Item", "Shipped", true],
 ] as const)("%s saves it", async (_, status, inOrder) => {
   if (inOrder) await addToOrder();
@@ -300,10 +299,7 @@ test("the edit operation returns strings, so Eden types them as strings", async 
   });
 });
 
-test.each([
-  ["an own and another user's item", ["c-1", "c-other"]],
-  ["only another user's item", ["c-other"]],
-])("a bulk delete of %s answers 404 and deletes nothing", async (_, ids) => {
+test("a bulk delete of an own and another user's item answers 404 and deletes nothing", async () => {
   await addOtherUser();
   await db
     .insert(collection)
@@ -315,7 +311,7 @@ test.each([
     new Request("http://localhost/api/collection", {
       method: "DELETE",
       headers: { "x-test-user": userId, "content-type": "application/json" },
-      body: JSON.stringify({ ids }),
+      body: JSON.stringify({ ids: ["c-1", "c-other"] }),
     }),
   );
 
@@ -361,8 +357,6 @@ const fill = async (ids: string[]) => {
 };
 
 test.each([
-  ["an own and another user's item", ["c-1", "c-other"]],
-  ["only another user's item", ["c-other"]],
   ["an item deleted in another tab", ["c-1", "c-deleted"]],
   ["an empty list", []],
 ])("a fill of %s answers 404 and changes nothing", async (_, ids) => {

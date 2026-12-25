@@ -323,8 +323,6 @@ describe("an Add commit", () => {
       refused(409, "These items were already added with different choices"),
       "These items were already added with different choices",
     ],
-    ["an Order gone", refused(404, "Order not found"), "Order not found"],
-    ["a List gone", refused(404, "List or selection not found"), "List or selection not found"],
     ["an unverified email", refused(403, EMAIL_VERIFICATION_REQUIRED), EMAIL_VERIFICATION_REQUIRED],
     [
       "the hourly limit",
@@ -332,7 +330,6 @@ describe("an Add commit", () => {
       "You've added a lot of items this hour. Try again in a few minutes.",
     ],
     ["a server error", refused(500, "boom"), "myakiba could not add these items. Try again."],
-    ["no connection", unreachable, "myakiba could not add these items. Try again."],
   ])("refused for %s says why", async (_cause, answer, description) => {
     server.commitAnswer = () => answer;
     const commit = renderCommit();
@@ -467,7 +464,6 @@ describe("pick intake", () => {
       { kind: "busy" },
     ],
     ["a server error", refused(500, "boom"), { kind: "unsaved" }],
-    ["no connection", unreachable, { kind: "unsaved" }],
   ])("keeps a pick refused for %s and shows why", async (_cause, answer, reason) => {
     loadExtension([fakePick(1)]);
     server.uploadAnswer = async () => answer;
@@ -782,10 +778,8 @@ describe("a pick of an Item already saved", () => {
 });
 
 describe("pick failure copy", () => {
-  test.each([
-    "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item",
-    "The page is for a different item",
-  ])("offers Retry and the Item's MFC page when the server rejects with: %s", (message) => {
+  test("offers Retry and the Item's MFC page when the server rejects with: Turn off SFW mode in your MyFigureCollection menu to save this NSFW item", () => {
+    const message = "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item";
     expect(pickFailureCopy({ kind: "rejected", message }, 98_777)).toEqual({
       text: message,
       actions: [

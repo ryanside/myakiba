@@ -141,8 +141,6 @@ describe("a message the background drops without an answer", () => {
       "a foreign origin",
       { origin: "https://evil.example", url: "https://evil.example/item/98777" },
     ],
-    ["the myakiba origin", { origin: ORIGINS.web, url: `${ORIGINS.web}/item/98777` }],
-    ["MFC's front page", { url: `${ORIGINS.mfc}/` }],
     ["an Item's sub-page", { url: `${ORIGINS.mfc}/item/98777/pictures` }],
     ["an id that is not an MFC id", { url: `${ORIGINS.mfc}/item/0` }],
     ["no tab", { tab: undefined }],

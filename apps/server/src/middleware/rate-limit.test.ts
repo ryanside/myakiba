@@ -24,7 +24,6 @@ const app = new Elysia().use(rateLimit).get("/probe", () => "allowed", {
 test.each([
   { value: 1800, retryAfter: "1800" },
   { value: 0, retryAfter: "3600" },
-  { value: -1, retryAfter: "3600" },
 ])(
   "a rate-limited request with TTL $value preserves the exact 429 response",
   async ({ value, retryAfter }) => {

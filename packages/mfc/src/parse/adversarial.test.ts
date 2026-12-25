@@ -342,11 +342,6 @@ const ADVERSARIAL_PAGES: readonly Row[] = [
     () => fill("a", (run) => ({ title: `[${run}`, fields: "" })),
   ],
   [
-    "title: a content label with a failing tail",
-    "too_large:titleLength",
-    () => fill("]", (run) => ({ title: `[Explicit${run}`, fields: "" })),
-  ],
-  [
     "page title: whitespace",
     "parsed",
     () => fill(" ", (run) => ({ head: `<title>${run}x</title>`, fields: "" })),

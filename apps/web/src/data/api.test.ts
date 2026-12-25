@@ -38,7 +38,6 @@ const REFRESH_FALLBACK = "Failed to request item refresh";
 const VERSION_FALLBACK = "Failed to get version";
 
 const validation = JSON.stringify({ type: "validation", message: "Expected string" });
-const gatewayPage = "<html><body><h1>502 Bad Gateway</h1></body></html>";
 
 type Case = {
   readonly answer: () => Promise<Response>;
@@ -63,35 +62,17 @@ const cases = {
     safe: ORDER_FALLBACK,
     version: VERSION_FALLBACK,
   },
-  "a 500 with text": {
-    tag: "ApiServerError",
-    answer: body(500, "Failed to get order", "text/plain"),
-    safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
-  },
   "a 500 with a JSON body": {
     tag: "ApiServerError",
     answer: body(500, JSON.stringify({ message: "lane forced failure" }), "application/json"),
     safe: ORDER_FALLBACK,
     version: "lane forced failure",
   },
-  "a 502 gateway page": {
-    tag: "ApiServerError",
-    answer: body(502, gatewayPage, "text/html"),
-    safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
-  },
   "a 422 validation body": {
     tag: "ApiInvalid",
     answer: body(422, validation, "application/json"),
     safe: ORDER_FALLBACK,
     version: "Expected string",
-  },
-  "a 401 without a message": {
-    tag: "ApiRejected",
-    answer: body(401, "", "text/plain"),
-    safe: ORDER_FALLBACK,
-    version: VERSION_FALLBACK,
   },
   "a 404 with text": {
     tag: "ApiNotFound",

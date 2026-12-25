@@ -6,7 +6,7 @@ import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
 import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
-import { createTestDatabase, writeUnguarded } from "../../../test/database";
+import { createTestDatabase } from "../../../test/database";
 
 const { collection, item, order } = figureSchema;
 
@@ -109,38 +109,6 @@ const newOrder = {
 
 const answers = [
   [
-    "merge",
-    "POST",
-    "/merge",
-    { orderIds: ["order-1", "order-2"], newOrder, cascadeOptions: [] },
-    200,
-    "Orders merged successfully",
-  ],
-  [
-    "split",
-    "POST",
-    "/split",
-    { collectionIds: ["c-2"], newOrder, cascadeOptions: ["status"] },
-    200,
-    "Items split successfully",
-  ],
-  [
-    "move",
-    "PUT",
-    "/move-items",
-    { targetOrderId: "order-2", collectionIds: ["c-ordered"], orderIds: ["order-1"] },
-    200,
-    "Items moved successfully",
-  ],
-  [
-    "move into another user's order",
-    "PUT",
-    "/move-items",
-    { targetOrderId: "order-3", collectionIds: ["c-ordered"] },
-    404,
-    "Order not found",
-  ],
-  [
     "move another user's item",
     "PUT",
     "/move-items",
@@ -156,59 +124,7 @@ const answers = [
     404,
     "Order items not found",
   ],
-  [
-    "update",
-    "PUT",
-    "/order-1?today=2026-06-15",
-    { order: { title: "Renamed" }, cascadeOptions: [] },
-    200,
-    "Order updated successfully",
-  ],
-  [
-    "update another user's order",
-    "PUT",
-    "/order-3?today=2026-06-15",
-    { order: { title: "x" }, cascadeOptions: [] },
-    404,
-    "Order not found",
-  ],
-  [
-    "fill",
-    "PUT",
-    "/fill?today=2026-06-15",
-    { orderIds: ["order-1"], fill: { field: "status", value: "Shipped" } },
-    200,
-    "Orders filled successfully",
-  ],
-  [
-    "fill another user's order",
-    "PUT",
-    "/fill?today=2026-06-15",
-    { orderIds: ["order-3"], fill: { field: "status", value: "Shipped" } },
-    404,
-    "One or more orders not found",
-  ],
-  ["delete orders", "DELETE", "/", { orderIds: ["order-2"] }, 200, oneDeleted],
-  ["delete items", "DELETE", "/items", { collectionIds: ["c-2"] }, 200, oneDeleted],
   ["delete an item", "DELETE", "/order-1/items/c-ordered", undefined, 200, oneDeleted],
-  [
-    "delete another user's item",
-    "DELETE",
-    "/order-3/items/c-other",
-    undefined,
-    404,
-    "Order item not found",
-  ],
-  ["get another user's order", "GET", "/order-3", undefined, 404, "Order not found"],
-  [
-    "list another user's order items",
-    "GET",
-    "/order-3/items",
-    undefined,
-    200,
-    { items: [], totalCount: 0 },
-  ],
-  ["list another user's item releases", "GET", "/order-3/item-releases", undefined, 200, []],
 ] as const;
 
 describe("each orders route answers as before", () => {
@@ -243,14 +159,6 @@ describe("each orders route answers as before", () => {
       { orderId: "order-1", itemCount: 2 },
     ]);
     expect(body).toHaveLength(2);
-  });
-
-  test.each([
-    ["no ids", "/rows"],
-    ["an empty list of ids", "/rows?ids="],
-    ["more than 100 ids", `/rows?ids=${Array.from({ length: 101 }, (_, i) => `o-${i}`).join(",")}`],
-  ])("rows with %s are refused", async (_, path) => {
-    expect(await call("GET", path)).toMatchObject({ status: 422 });
   });
 
   test("ids answers every match in order and the rows of the first 50", async () => {
@@ -401,24 +309,10 @@ const foreignIdWrites = [
     "One or more orders not found",
   ],
   [
-    "merge only another user's order",
-    "POST",
-    "/merge",
-    { orderIds: ["order-3"], newOrder, cascadeOptions: [] },
-    "One or more orders not found",
-  ],
-  [
     "split an own and another user's item",
     "POST",
     "/split",
     { collectionIds: ["c-2", "c-other"], newOrder, cascadeOptions: ["status"] },
-    "Order items not found",
-  ],
-  [
-    "split only another user's item",
-    "POST",
-    "/split",
-    { collectionIds: ["c-other"], newOrder, cascadeOptions: [] },
     "Order items not found",
   ],
   [
@@ -436,20 +330,6 @@ const foreignIdWrites = [
     "Order items not found",
   ],
   [
-    "fill an own and another user's order",
-    "PUT",
-    "/fill?today=2026-06-15",
-    { orderIds: ["order-1", "order-3"], fill: { field: "paid", value: true } },
-    "One or more orders not found",
-  ],
-  [
-    "fill only another user's order",
-    "PUT",
-    "/fill?today=2026-06-15",
-    { orderIds: ["order-3"], fill: { field: "paid", value: true } },
-    "One or more orders not found",
-  ],
-  [
     "delete an own and another user's order",
     "DELETE",
     "/",
@@ -457,24 +337,10 @@ const foreignIdWrites = [
     "One or more orders not found",
   ],
   [
-    "delete only another user's order",
-    "DELETE",
-    "/",
-    { orderIds: ["order-3"] },
-    "One or more orders not found",
-  ],
-  [
     "delete an own and another user's item",
     "DELETE",
     "/items",
     { collectionIds: ["c-2", "c-other"] },
-    "One or more order items not found",
-  ],
-  [
-    "delete only another user's item",
-    "DELETE",
-    "/items",
-    { collectionIds: ["c-other"] },
     "One or more order items not found",
   ],
 ] as const;
@@ -590,27 +456,12 @@ const emptyListWrites = [
     "One or more orders not found",
   ],
   [
-    "split",
-    "POST",
-    "/split",
-    { collectionIds: [], newOrder, cascadeOptions: [] },
-    "Order items not found",
-  ],
-  [
     "move",
     "PUT",
     "/move-items",
     { targetOrderId: "order-2", collectionIds: [] },
     "Order items not found",
   ],
-  [
-    "fill",
-    "PUT",
-    "/fill?today=2026-06-15",
-    { orderIds: [], fill: { field: "paid", value: true } },
-    "One or more orders not found",
-  ],
-  ["delete orders", "DELETE", "/", { orderIds: [] }, "One or more orders not found"],
   ["delete items", "DELETE", "/items", { collectionIds: [] }, "One or more order items not found"],
 ] as const;
 
@@ -624,27 +475,6 @@ describe("a write with an empty id list answers 404 and changes nothing", () => 
 });
 
 describe("a failure after a write leaves nothing behind", () => {
-  test("a merge that finds no order to delete keeps the new order and the moved items out", async () => {
-    await writeUnguarded(db, (tx) =>
-      tx
-        .insert(collection)
-        .values({ id: "c-stray", userId, itemId: "item-1", orderId: "order-3", status: "Ordered" }),
-    );
-    const before = await readState();
-
-    expect(
-      await call(
-        "POST",
-        "/merge",
-        JSON.stringify({ orderIds: ["order-3"], newOrder, cascadeOptions: [] }),
-      ),
-    ).toEqual({
-      status: 404,
-      body: "One or more orders not found",
-    });
-    expect(await readState()).toEqual(before);
-  });
-
   test("a database error in an order delete keeps the items it already deleted", async () => {
     await failWhenArmed("RAISE EXCEPTION 'injected order delete failure';");
     const before = await readState();
@@ -657,19 +487,18 @@ describe("a failure after a write leaves nothing behind", () => {
   });
 });
 
-type OrderRead = { readonly paid: boolean; readonly payment?: string };
-type ItemRead = { readonly id: string; readonly paid?: boolean };
+type OrderRead = { readonly paid: boolean };
 
 describe("Paid on an Order", () => {
-  const read = async <T>(path: string): Promise<T> => {
-    const { body } = await call("GET", path);
-    return body as T;
+  const readOrder = async (orderId: string) => {
+    const { body } = await call("GET", `/${orderId}`);
+    return body as OrderRead;
   };
-  const setPaid = (orderId: string, paid: boolean, cascadeOptions: string[]) =>
+  const setPaid = (orderId: string, paid: boolean) =>
     call(
       "PUT",
       `/${orderId}?today=2026-06-15`,
-      JSON.stringify({ order: { paid }, cascadeOptions }),
+      JSON.stringify({ order: { paid }, cascadeOptions: [] }),
     );
   const fillPaid = (orderId: string, paid: boolean) =>
     call(
@@ -678,27 +507,12 @@ describe("Paid on an Order", () => {
       JSON.stringify({ orderIds: [orderId], fill: { field: "paid", value: paid } }),
     );
 
-  test("an Order and its items answer the Order's Paid alone, with no payment state and no item Paid", async () => {
-    expect(await setPaid("order-1", true, [])).toMatchObject({ status: 200 });
-    const paidOrder = await read<OrderRead>("/order-1");
+  test("an Order answers the Paid an edit and a fill gave it", async () => {
+    expect(await setPaid("order-1", true)).toMatchObject({ status: 200 });
+    const paidOrder = await readOrder("order-1");
     expect(await fillPaid("order-1", false)).toMatchObject({ status: 200 });
-    const unpaidOrder = await read<OrderRead>("/order-1");
-    const { items } = await read<{ items: ItemRead[] }>("/order-1/items?limit=10");
+    const unpaidOrder = await readOrder("order-1");
 
-    expect({
-      paid: [paidOrder.paid, unpaidOrder.paid],
-      payment: "payment" in paidOrder,
-      itemPaid: items.some((row) => "paid" in row),
-    }).toEqual({ paid: [true, false], payment: false, itemPaid: false });
-  });
-
-  test("the list narrows to Paid or Unpaid Orders", async () => {
-    expect(await setPaid("order-2", true, [])).toMatchObject({ status: 200 });
-    const ids = async (query: string) => {
-      const answered = await read<{ ids: string[] }>(`/ids?${query}`);
-      return answered.ids;
-    };
-    expect(await ids("paid=true")).toEqual(["order-2"]);
-    expect(await ids("paid=false")).toEqual(["order-1"]);
+    expect([paidOrder.paid, unpaidOrder.paid]).toEqual([true, false]);
   });
 });

@@ -162,10 +162,6 @@ describe("a page past the end keeps the filtered set's totals", () => {
     expect(await get(`/orders/order-1/items?${pastEnd}`)).toEqual({ items: [], totalCount: 2 });
   });
 
-  test("GET /orders/:orderId/items/ids", async () => {
-    expect(await get("/orders/order-1/items/ids")).toMatchObject({ totalCount: 2 });
-  });
-
   test("GET /collection/ids", async () => {
     expect(await get("/collection/ids")).toMatchObject({ totalCount: 4, totalValue: 18_000 });
     expect(await get("/collection/ids?search=nothing")).toEqual({

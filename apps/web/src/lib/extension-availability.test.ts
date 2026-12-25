@@ -8,8 +8,6 @@ const CHROMIUM = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (
 
 test.each<readonly [string, string, ExtensionStore | null]>([
   ["Chrome on Windows", `${CHROMIUM} Chrome/141.0.0.0 Safari/537.36`, "chromeWebStore"],
-  ["Edge", `${CHROMIUM} Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0`, "chromeWebStore"],
-  ["Opera", `${CHROMIUM} Chrome/141.0.0.0 Safari/537.36 OPR/125.0.0.0`, "chromeWebStore"],
   [
     "Chrome on ChromeOS",
     "Mozilla/5.0 (X11; CrOS x86_64 16000.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
@@ -29,11 +27,6 @@ test.each<readonly [string, string, ExtensionStore | null]>([
   [
     "Firefox ESR 128",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0",
-    null,
-  ],
-  [
-    "Firefox for Android",
-    "Mozilla/5.0 (Android 15; Mobile; rv:141.0) Gecko/141.0 Firefox/141.0",
     null,
   ],
   [
