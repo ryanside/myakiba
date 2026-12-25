@@ -4,7 +4,7 @@ import path from "node:path";
 type Compose = { services: Record<string, { ports?: string[] }> };
 
 const root = path.join(import.meta.dir, "..");
-const tracked = await Bun.$`git ls-files ${"*docker-compose*"}`.cwd(root).text();
+const tracked = await Bun.$`git ls-files ${"*compose*.yml"} ${"*compose*.yaml"}`.cwd(root).text();
 const files = tracked.trim().split("\n");
 
 test("every compose file publishes its ports on loopback alone", async () => {
