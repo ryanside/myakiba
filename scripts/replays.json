@@ -5471,6 +5471,12 @@
       "fixed": ["a count can be emptied and typed again"]
     },
     {
+      "fix": "8c3d6bb77c0254c578b5d05045106c83467ac08b",
+      "bug": "Text that is not a number, such as 2e, stayed on show in the inline Count cell while Enter saved 1.",
+      "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
+      "fixed": ["text that is not a number leaves the count on show as it was"]
+    },
+    {
       "fix": "c5a3c7e1eb6393b0f6e09d4ea3b52a88bd600db9",
       "bug": "Firefox has no scroll timelines, so shadcn's scroll-fade fallback kept a list's foot faded at the end of its scroll and when it had nothing to scroll.",
       "test": "apps/web/src/lib/scroll-fade.test.ts",
