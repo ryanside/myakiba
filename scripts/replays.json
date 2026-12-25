@@ -664,11 +664,10 @@
         {
           "test": "apps/server/src/boundary/private-api.test.ts",
           "fixed": [
-            "every route outside public-routes.ts needs a session > GET /api/item/:externalId",
-            "every route outside public-routes.ts needs a session > GET /api/search/releases",
+            "every route outside public-routes.ts needs a session > GET /api/item/:id",
             "every route outside public-routes.ts needs a session > GET /api/search/entries"
           ],
-          "reason": "It sends every route of the composed app a request without a session, these three included."
+          "reason": "It sends every route of the composed app a request without a session. The item route's parameter was renamed and the release search is gone."
         }
       ]
     },
