@@ -16,6 +16,7 @@ const dist = await mkdtemp(path.join(tmpdir(), "html-headers-"));
 await mkdir(path.join(dist, "nested"));
 await mkdir(path.join(dist, "assets"));
 await writeFile(path.join(dist, "assets", "index.js"), "export {};");
+await writeFile(path.join(dist, "favicon.ico"), "icon");
 await writeFile(path.join(dist, "index.html"), INDEX_HTML);
 await writeFile(path.join(dist, "home.html"), HOME_HTML);
 await writeFile(path.join(dist, "nested", "index.html"), INDEX_HTML);
@@ -86,6 +87,17 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
   );
 
   test.each([
+    ["/assets/index.js", "public, max-age=31536000, immutable"],
+    ["/", null],
+    ["/dashboard", null],
+  ])("%s is cached as %s", async (pathname, caching) => {
+    const response = await page(pathname);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(caching);
+  });
+
+  test.each([
     ["/", HOME_HTML],
     ["/index.html", INDEX_HTML],
     ["/dashboard", INDEX_HTML],
@@ -145,6 +157,34 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
       "frame-ancestors": ["'none'"],
     });
   });
+});
+
+// Cloudflare tells browsers to keep a 404 with no Cache-Control for hours, and a deploy can make a new file answer one.
+test.each(["/assets/gone-4f2a91bc.js", "/assets/nested/gone.css", "/assets/gone"])(
+  "production answers 404 for the missing %s, and no cache may keep it",
+  async (pathname) => {
+    const response = await apps.production.handle(new Request(`http://localhost${pathname}`));
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  },
+);
+
+test("production keeps a file with a fixed name for one day", async () => {
+  const response = await apps.production.handle(new Request("http://localhost/favicon.ico"));
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+});
+
+test("production repeats a hashed file's caching to a browser that asks for it again", async () => {
+  const ask = (headers: Record<string, string>) =>
+    apps.production.handle(new Request("http://localhost/assets/index.js", { headers }));
+  const first = await ask({});
+  const response = await ask({ "if-none-match": first.headers.get("etag") ?? "" });
+
+  expect(response.status).toBe(304);
+  expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
 });
 
 test("production still serves the bundle's other files", async () => {

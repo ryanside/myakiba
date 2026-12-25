@@ -1,6 +1,5 @@
 import RefreshIcon from "@hugeicons/core-free-icons/RefreshIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { env } from "@myakiba/env/web";
 import { Link } from "@tanstack/react-router";
 import type { ComponentType, SVGProps } from "react";
 import { useOpenOnboarding } from "@/components/onboarding/onboarding-dialog";
@@ -8,6 +7,7 @@ import { DiscordLogo, GitHubLogo } from "@/components/ui/brand-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRead } from "@/data/client";
 import { version } from "@/data/resources/version";
+import { buildId } from "@/lib/build-id";
 import { changelogEntries, formatChangelogDate } from "@/lib/changelog";
 import { SettingsGroup } from "./settings-group";
 import type { SettingId } from "./settings-registry";
@@ -58,7 +58,7 @@ function BuildId({ id }: { readonly id: string }) {
 function VersionRow() {
   const { data } = useRead(version.current);
   const serverBuild = data?.buildId;
-  const isBehind = serverBuild !== undefined && serverBuild !== env.VITE_BUILD_ID;
+  const isBehind = serverBuild !== undefined && serverBuild !== buildId();
 
   return (
     <SettingsRow
@@ -69,7 +69,7 @@ function VersionRow() {
       }
     >
       <span className="flex items-baseline gap-1.5 text-[13px] text-muted-foreground">
-        Build <BuildId id={env.VITE_BUILD_ID} />
+        Build <BuildId id={buildId()} />
       </span>
       {isBehind ? (
         <>
