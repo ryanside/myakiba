@@ -26,11 +26,12 @@ export function InlineCountCell({
     onSubmit,
     disabled,
     format: String,
-    toDraft: (count) => count,
-    parse: (draft) => draft,
+    toDraft: String,
+    parse: (draft) => readCount(draft) ?? 1,
   });
 
-  if (edit.draft !== null) {
+  const { draft } = edit;
+  if (draft !== null) {
     return (
       <div className="grid">
         <Input
@@ -40,11 +41,15 @@ export function InlineCountCell({
           aria-label={label}
           autoFocus
           className={CELL_EDITOR_CLASS_NAME}
-          value={edit.draft}
+          value={draft}
           type="number"
           min="1"
           max="999"
-          onChange={(e) => edit.setDraft(readCount(e.target.value) ?? 1)}
+          onChange={(e) => {
+            // A browser shows text that is not a number but reads it as empty, which would save 1.
+            if (e.target.validity.badInput) e.target.value = draft;
+            else edit.setDraft(String(readCount(e.target.value) ?? ""));
+          }}
           placeholder="1"
         />
       </div>
