@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { snapshot, testDatabases } from "../../test/database";
 import {
+  COLLECTION_KEY_INDEXES,
   MANUAL_ORDER,
   PICTURE_LEDGER,
   PUSH_TIMEOUT,
@@ -54,6 +55,7 @@ test(
         ...PICTURE_LEDGER,
         ...TRASH,
         ...MANUAL_ORDER,
+        ...COLLECTION_KEY_INDEXES,
       ].toSorted(),
     });
     const after = await snapshot(sql);
