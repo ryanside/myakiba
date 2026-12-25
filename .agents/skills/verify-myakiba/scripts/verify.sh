@@ -53,17 +53,14 @@ free_port() {
   bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)'
 }
 
-# One build id gets one port, so a second boot of the build, which bakes the port into the web bundle, reuses
-# every image layer. Another run holds its port from state.env on, long before its server listens.
-build_port() {
-  local held
-  held=$(cat "$home"/*/state.env 2>/dev/null | sed -n 's/^port=//p' || true)
-  # shellcheck disable=SC2086
-  bun -e 'const [build, ...held] = process.argv.slice(1);
+stable_port() {
+  local ports_in_use
+  ports_in_use=$(cat "$home"/*/state.env 2>/dev/null | sed -n 's/^port=//p' || true)
+  bun -e 'const [build, portsInUse] = process.argv.slice(1);
     const port = 20000 + Number(BigInt(Bun.hash(build)) % 20000n);
     const listen = (port) => Bun.listen({ hostname: "127.0.0.1", port, socket: { data() {} } });
-    let s; try { s = listen(held.includes(String(port)) ? 0 : port); } catch { s = listen(0); }
-    process.stdout.write(String(s.port)); s.stop(true);' "$1" $held
+    let s; try { s = listen(portsInUse.split("\n").includes(String(port)) ? 0 : port); } catch { s = listen(0); }
+    process.stdout.write(String(s.port)); s.stop(true);' "$1" "$ports_in_use"
 }
 
 up() {
@@ -75,7 +72,7 @@ up() {
   dir=$home/$run
   mkdir -p "$dir/evidence"
   build=$(build_id)
-  port=${VERIFY_PORT:-$(build_port "$build")}
+  port=${VERIFY_PORT:-$(stable_port "$build")}
   s3_port=$(free_port)
   prefix=verify-$run
   url=http://localhost:$port
