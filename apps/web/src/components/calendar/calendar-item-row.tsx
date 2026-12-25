@@ -40,6 +40,7 @@ export function CalendarItemRow({
             <HugeiconsIcon icon={Image01Icon} className="size-4 text-muted-foreground" />
           }
           className="size-full"
+          loading="lazy"
         />
       </MediaImage>
       <div className="min-w-0 flex-1">

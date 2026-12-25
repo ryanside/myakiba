@@ -50,6 +50,70 @@ describe("the calendar's release list", () => {
   });
 });
 
+describe("the calendar's pictures", () => {
+  const releaseDate = { start: "2026-11-04", precision: "day" as const };
+  const views: readonly CalendarResponse[] = [
+    {
+      view: "items",
+      month: 11,
+      year: 2026,
+      items: [
+        {
+          releaseId: "release-pictured",
+          itemId: "item-pictured",
+          itemExternalId: null,
+          title: "Figure Pictured",
+          image: "/figure.jpg",
+          category: "Prepainted",
+          price: null,
+          priceCurrency: null,
+          releaseDate,
+        },
+      ],
+    },
+    {
+      view: "orders",
+      month: 11,
+      year: 2026,
+      orders: [
+        {
+          orderId: "order-pictured",
+          title: "Order Pictured",
+          shop: "AmiAmi",
+          status: "Ordered",
+          paid: false,
+          releaseDate,
+          itemCount: 2,
+          images: ["/figure-1.jpg", "/figure-2.jpg"],
+          total: 0,
+        },
+      ],
+    },
+  ];
+
+  test.each(views)("wait until they are near the window, in the $view view", (data) => {
+    render(
+      <>
+        <CalendarMonthGrid month={11} year={2026} data={data} onToggleDay={() => {}} />
+        <CalendarReleasePanel
+          data={data}
+          isPending={false}
+          view={data.view}
+          selectedDays={new Set()}
+          currency="USD"
+          locale="en-US"
+        />
+      </>,
+    );
+
+    const pictures = screen.getAllByRole("img", { name: /Pictured/u });
+    expect(pictures).toHaveLength(data.view === "items" ? 2 : 4);
+    expect(pictures.map((picture) => picture.getAttribute("loading"))).toEqual(
+      pictures.map(() => "lazy"),
+    );
+  });
+});
+
 describe("a release known only to its month", () => {
   const monthOnly = {
     releaseId: "release-month",
