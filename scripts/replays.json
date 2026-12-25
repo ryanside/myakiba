@@ -7406,6 +7406,15 @@
       "reason": "An Order edit then also took the list it was made on, which the head's test no longer passes."
     },
     {
+      "fix": "adeabefad1fe6855e5da0d0455be860e5be71e46",
+      "bug": "Move Items and Assign Order looked the chosen Order's title up in the current search results, so after another search the button read \"Select target order\" while submit still moved the items there.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "the picker keeps showing the chosen Order after another search",
+        "the picker keeps showing the chosen Order after a cleared search"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
