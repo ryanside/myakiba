@@ -49,10 +49,6 @@ import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
-const withTimestampStrings = <T extends { readonly createdAt: Date; readonly updatedAt: Date }>(
-  row: T,
-) => ({ ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
-
 /** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
 const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
@@ -323,7 +319,7 @@ export const Collection = {
             updatedAt: new Date(),
           })
           .where(selected)
-          .returning(),
+          .returning({ id: collection.id }),
         { collection_release_of_item: () => new ReleaseNotOfItem() },
       );
       if (written.isErr()) return written;
@@ -336,8 +332,7 @@ export const Collection = {
         );
       }
 
-      const [update] = updated;
-      return Result.ok({ update: update && withTimestampStrings(update) });
+      return Result.ok("Collection item saved" as const);
     },
   ),
 
