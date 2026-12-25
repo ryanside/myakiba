@@ -54,6 +54,8 @@ const resolveServerDistPath = (): string => {
 
 /** The static plugin tests a string pattern with `pattern.includes(file)`, so only a RegExp excludes. */
 const HTML_FILE = /\.html$/u;
+/** The headers of a file whose name holds a hash of its contents, so a browser never asks for it twice. */
+const HASHED_FILE_HEADERS = { "Cache-Control": "public, max-age=31536000, immutable" };
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gu;
 
@@ -112,6 +114,7 @@ function acceptsHtml(accept: string | null): boolean {
 /** The whole server: the API, the auth handler and the web app's files. `index.ts` starts it. */
 export function createApp({ drain, authDocs }: AppOptions) {
   const serverDistPath = resolveServerDistPath();
+  const hashedFiles = path.resolve(serverDistPath, "assets");
   const homeFile = existsSync(path.resolve(serverDistPath, "home.html"))
     ? "home.html"
     : "index.html";
@@ -159,12 +162,26 @@ export function createApp({ drain, authDocs }: AppOptions) {
         staticPlugin({
           assets: serverDistPath,
           prefix: "/",
+          ignorePatterns: [HTML_FILE, new RegExp(`^${RegExp.escape(hashedFiles + path.sep)}`, "u")],
+        }),
+      )
+      .use(
+        staticPlugin({
+          assets: hashedFiles,
+          prefix: "/assets",
           ignorePatterns: [HTML_FILE],
+          headers: HASHED_FILE_HEADERS,
         }),
       )
       // SPA fallback (TanStack Router) for deep links, for any request that takes HTML.
-      .get("/*", ({ request, status }) => {
+      .get("/*", ({ request, set, status }) => {
         const pathname: string = new URL(request.url).pathname;
+        if (pathname.startsWith("/assets/")) {
+          // During a deploy the old server can be asked for a new file. Without this header Cloudflare tells the
+          // browser to keep the 404 for hours.
+          set.headers["cache-control"] = "no-store";
+          return status(404, "Not Found");
+        }
         if (pathname.startsWith("/api")) return status(404, "Not Found");
         if (pathname.includes(".")) return status(404, "Not Found");
         if (!acceptsHtml(request.headers.get("accept"))) return status(404, "Not Found");

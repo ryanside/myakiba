@@ -1,4 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   collection,
   entry,
@@ -28,12 +30,13 @@ import { SEARCH_LIST_RESULT_LIMIT, SEARCH_RESULT_LIMIT, SUGGESTED_ENTRY_LIMIT } 
 import { itemSearch } from "./item-search";
 import { itemImageSql } from "@/lib/item-image-url";
 import { releaseDateOf } from "@/lib/release-date";
+import { holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
 import { listOrder } from "@/routers/lists/module";
 
 const ownedUses = sql<number>`COUNT(${collection.id})::integer`;
 const nameIsSearch = sql`LOWER(${entry.name}) = LOWER(${sql.placeholder("exact")})`;
 
-const characterResultsRead = prepared("search_characters", (pool) =>
+const characterRows = (pool: ReadTx, name: AnyPgColumn | SQL) =>
   pool
     .select({ entryId: entry.id, name: entry.name, ownedCount: ownedUses })
     .from(entry)
@@ -48,7 +51,7 @@ const characterResultsRead = prepared("search_characters", (pool) =>
     )
     .where(
       and(
-        ilike(entry.name, sql.placeholder("search")),
+        ilike(name, sql.placeholder("search")),
         eq(entry.ownerId, sql.placeholder("userId")),
         eq(entry.source, "mfc"),
         eq(entry.category, "Characters"),
@@ -56,7 +59,13 @@ const characterResultsRead = prepared("search_characters", (pool) =>
     )
     .groupBy(entry.id, entry.name)
     .orderBy(desc(nameIsSearch), desc(ownedUses), asc(entry.name), asc(entry.id))
-    .limit(SEARCH_RESULT_LIMIT),
+    .limit(SEARCH_RESULT_LIMIT);
+
+const characterResultsRead = prepared("search_characters", (pool) =>
+  characterRows(pool, entry.name),
+);
+const shortCharacterResultsRead = prepared("search_characters_short", (pool) =>
+  characterRows(pool, withoutTrigramIndex(entry.name)),
 );
 
 const orderResultsRead = prepared("search_orders", (pool) =>
@@ -120,7 +129,10 @@ export const Search = {
       const values = { search: `%${input.search}%`, userId };
       const [itemResults, characterResults, orderResults, listResults] = await Promise.all([
         topItems(scope.tx, userId, input.search),
-        scope.read(characterResultsRead, { ...values, exact: input.search }),
+        scope.read(holdsTrigram(input.search) ? characterResultsRead : shortCharacterResultsRead, {
+          ...values,
+          exact: input.search,
+        }),
         scope.read(orderResultsRead, values),
         scope.read(listResultsRead, values),
       ]);
@@ -235,7 +247,7 @@ export const Search = {
           and(
             eq(entry.ownerId, scope.viewer.userId),
             eq(entry.source, "mfc"),
-            ilike(entry.name, `%${search}%`),
+            ilike(searchedText(entry.name, search), `%${search}%`),
           ),
         )
         .orderBy(asc(entry.name), asc(entry.id))

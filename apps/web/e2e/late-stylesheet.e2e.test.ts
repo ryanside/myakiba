@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { answer } from "./ordered-list/backend";
 
 setDefaultTimeout(120_000);
@@ -121,8 +122,9 @@ describe.each<[string, BrowserType]>([
   ["Firefox", firefox],
   ["WebKit", webkit],
 ])("the app's pages while their code loads in %s", (_name, browserType) => {
-  test("a reload at the end of a list stays at its end, in every list, view and width", async () => {
-    const browser = await browserType.launch();
+  const test = testIn(browserType, 120_000);
+
+  test("a reload at the end of a list stays at its end, in every list, view and width", async (browser) => {
     const landings = await Promise.all(
       PLACES.map(async (place) => {
         const page = await openAtEnd(browser, place);
@@ -132,7 +134,6 @@ describe.each<[string, BrowserType]>([
         return { ...place, before, after: await isAtEnd(page) };
       }),
     );
-    await browser.close();
     expect(landings).toEqual(PLACES.map((place) => ({ ...place, before: true, after: true })));
   });
 });
