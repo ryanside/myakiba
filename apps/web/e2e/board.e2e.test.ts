@@ -229,6 +229,31 @@ test.each([360, 1280])(
   },
 );
 
+test("Escape sends a card the keyboard holds over another column back, and keeps the focus on it", async () => {
+  const page = await openWithKeys(1280);
+  const focusedCard = () =>
+    page.evaluate(() => {
+      const card = document.activeElement?.closest<HTMLElement>('[data-slot="kanban-item"]');
+      const column = card?.closest<HTMLElement>('[data-slot="kanban-column"]');
+      return [card?.dataset["value"], column?.dataset["value"]];
+    });
+
+  await handleOf(page, "Ordered-0").focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(200);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  const inHand = await cardsOf(page, "Shipped");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+
+  expect(inHand).toContain("Ordered-0");
+  expect(await cardsOf(page, "Ordered")).toEqual(["Ordered-0", "Ordered-1", "Ordered-2"]);
+  expect(await focusedCard()).toEqual(["Ordered-0", "Ordered"]);
+  expect(await page.evaluate(() => window.writes)).toEqual([]);
+  await page.close();
+});
+
 test("a card held by its title is picked up, and a tap on the title opens the Order", async () => {
   const { page, touch, close } = await openOnPhone(3);
   const title = await page.getByRole("link", { name: "Ordered 0" }).boundingBox();

@@ -144,6 +144,11 @@ class MousePenSensor extends PointerSensor {
   ];
 }
 
+// dnd-kit gives every item a new drag context when a sensor's options are a new object.
+const MOUSE_PEN_OPTIONS = { activationConstraint: { distance: 10 } };
+const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } };
+const KEYBOARD_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
+
 const SIDE_PX = 72;
 const FIRST_STEP_MS = 350;
 const NEXT_STEP_MS = 1200;
@@ -245,17 +250,9 @@ function Kanban<T, TColumnId extends string = string>({
   const { boardRef, track: trackSteps, stop: stopSteps, inView, autoScroll } = useColumnSteps();
 
   const sensors = useSensors(
-    useSensor(MousePenSensor, {
-      activationConstraint: {
-        distance: 10,
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    useSensor(MousePenSensor, MOUSE_PEN_OPTIONS),
+    useSensor(TouchSensor, TOUCH_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_OPTIONS),
   );
 
   const columnIds = useMemo(() => Object.keys(columns) as TColumnId[], [columns]);
