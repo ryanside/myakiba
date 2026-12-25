@@ -10,6 +10,24 @@ import { defineConfig } from "vite";
 
 const dirname = import.meta.dirname;
 
+/**
+ * The build id stands in the HTML. A script that held it would get a new name in every deploy, and so would every
+ * script that imports it, and a returning reader would download them all again.
+ */
+const buildIdTag = (): Plugin => {
+  let buildId: string | undefined;
+  return {
+    name: "build-id-tag",
+    configResolved({ env }) {
+      buildId = env.VITE_BUILD_ID;
+    },
+    transformIndexHtml: () =>
+      buildId
+        ? [{ tag: "meta", attrs: { name: "build-id", content: buildId }, injectTo: "head" }]
+        : [],
+  };
+};
+
 const preloadFont = (fileName: string): Plugin => ({
   name: "preload-font",
   apply: "build",
@@ -92,6 +110,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackRouter({ autoCodeSplitting: true }),
     react({ include: /\.(js|jsx|mdx|ts|tsx)$/ }),
+    buildIdTag(),
     preloadFont("inter-latin-opsz-normal.woff2"),
     preloadPages(),
   ],
