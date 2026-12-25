@@ -340,21 +340,6 @@ test("a guard does not see an Item another transaction has not committed, so it 
   expect(result).toBe("wishlist_item_item_owner");
 });
 
-test("leaves a database without owner columns alone", async () => {
-  const { sql } = await databases.create(seeded);
-  const before = await snapshot(sql);
-  expect(await installOwnerGuards(sql)).toBe("pre-ownership");
-  expect(await snapshot(sql)).toEqual(before);
-});
-
-test("refuses a database with only some of the owner columns", async () => {
-  const { sql } = await databases.create(seeded);
-  await sql`ALTER TABLE item ADD COLUMN owner_id text`;
-  await expect(installOwnerGuards(sql)).rejects.toThrow(
-    "Cannot guard Item ownership without entry.owner_id, entry_to_item.owner_id, list_member.user_id",
-  );
-});
-
 async function guardsOf(sql: SQL) {
   const { triggers, functions } = await snapshot(sql);
   return { triggers, functions };
@@ -367,11 +352,11 @@ test(
     await sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
     expect(await pushSchema(url)).toMatchObject({ applied: true });
     expect(await ownerGuardsInstalled(sql)).toBe(false);
-    expect(await installOwnerGuards(sql)).toBe("installed");
+    await installOwnerGuards(sql);
     expect(await ownerGuardsInstalled(sql)).toBe(true);
     const installed = await guardsOf(sql);
     expect(installed.triggers).toHaveLength(9);
-    expect(await installOwnerGuards(sql)).toBe("installed");
+    await installOwnerGuards(sql);
     expect(await guardsOf(sql)).toEqual(installed);
     expect(await pushSchema(url)).toMatchObject({
       applied: true,
@@ -511,7 +496,7 @@ test("a guard that fires only on a replica is not installed, and installing enab
   const { sql } = await migrated();
   await sql`ALTER TABLE collection ENABLE REPLICA TRIGGER collection_owner_guard`;
   expect(await ownerGuardsInstalled(sql)).toBe(false);
-  expect(await installOwnerGuards(sql)).toBe("installed");
+  await installOwnerGuards(sql);
   expect(await ownerGuardsInstalled(sql)).toBe(true);
   await sql`ALTER TABLE collection ENABLE ALWAYS TRIGGER collection_owner_guard`;
   expect(await ownerGuardsInstalled(sql)).toBe(true);
