@@ -23,8 +23,6 @@ function bypassesOf(source: string): string[] {
     .filter((name) => directionGlyphs.has(glyphs.get(name)) || mapped.has(glyphs.get(name)));
 }
 
-// The package's index loads 5,000 icons, which cost every test file that reached it up to a second of CPU.
-// Its icon files have no types of their own, so a misspelled one fails here and not in the type check.
 test("imports each icon from its own file, and only from files the package has", async () => {
   const wrong: string[] = [];
   for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(src)) {
