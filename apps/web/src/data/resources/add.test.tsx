@@ -788,7 +788,7 @@ describe("pick failure copy", () => {
   });
 
   test.each([
-    ["unverified", "Verify your email to add these.", [{ kind: "resend-verification" }]],
+    ["unverified", "Verify your email to add these.", []],
     [
       "busy",
       "You've added a lot of items this hour. Try again in a few minutes.",
