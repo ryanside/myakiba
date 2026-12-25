@@ -4,6 +4,7 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
+import { holdsTrigram, searchedText } from "@/lib/searched-text";
 
 const found = alias(item, "found");
 
@@ -24,12 +25,18 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
   if (!search) return { where: listed, byTitleOrMfcId: listed, orderBy: newestFirst };
 
   const isDigits = /^\d+$/.test(search);
-  const titleContains = (title: AnyPgColumn) => ilike(title, containing(search));
+  const titleContains = (title: AnyPgColumn) =>
+    ilike(searchedText(title, search), containing(search));
   const hasExternalId = (externalId: AnyPgColumn) =>
     isDigits ? sql`${externalId}::text = ${String(Number(search))}` : sql`FALSE`;
   const hasExternalIdPrefix = (externalId: AnyPgColumn) =>
     isDigits ? sql`${externalId}::text LIKE ${`${search}%`}` : sql`FALSE`;
-  const nameContains = ilike(entry.name, containing(search));
+  const nameContains = ilike(searchedText(entry.name, search), containing(search));
+
+  // A text without these one or two letters shares at most a quarter of its trigrams with them, below
+  // the 0.3 that `%` asks for, so `%` would only repeat the matches that contain them.
+  const isLike = (text: AnyPgColumn) =>
+    /^[\p{L}\p{N}]{1,2}$/u.test(search) ? sql`FALSE` : sql`${text} % ${search}`;
 
   const itemsWhere = (match: SQL | undefined) =>
     tx
@@ -43,19 +50,27 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
       .where(and(eq(entry.ownerId, userId), eq(entry.source, "mfc"), match));
 
-  const matches = unionAll(
-    itemsWhere(titleContains(found.title)),
-    itemsWhere(sql`${found.title} % ${search}`),
-    itemsWhere(or(hasExternalId(found.externalId), hasExternalIdPrefix(found.externalId))),
-    itemsOfEntriesWhere(nameContains),
-    itemsOfEntriesWhere(sql`${entry.name} % ${search}`),
-  );
+  const hasFoundId = or(hasExternalId(found.externalId), hasExternalIdPrefix(found.externalId));
+  // With an index each match has its own branch, so that each can use one. Without, one read of the
+  // viewer's rows tests them all.
+  const matches = holdsTrigram(search)
+    ? unionAll(
+        itemsWhere(titleContains(found.title)),
+        itemsWhere(isLike(found.title)),
+        itemsWhere(hasFoundId),
+        itemsOfEntriesWhere(nameContains),
+        itemsOfEntriesWhere(isLike(entry.name)),
+      )
+    : unionAll(
+        itemsWhere(or(titleContains(found.title), isLike(found.title), hasFoundId)),
+        itemsOfEntriesWhere(or(nameContains, isLike(entry.name))),
+      );
   const relevance = sql<number>`CASE
       WHEN ${hasExternalId(item.externalId)} THEN 0
       WHEN ${hasExternalIdPrefix(item.externalId)} THEN 1
       WHEN LOWER(${item.title}) = LOWER(${search}) THEN 2
       WHEN ${titleContains(item.title)} THEN 3
-      WHEN ${item.title} % ${search} THEN 4
+      WHEN ${isLike(item.title)} THEN 4
       WHEN ${inArray(item.id, itemsOfEntriesWhere(nameContains))} THEN 5
       ELSE 6
     END`;
