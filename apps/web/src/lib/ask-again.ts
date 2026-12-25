@@ -7,7 +7,7 @@ export const askAgainDelay = (failures: number): number =>
   1000 * 2 ** failures * (0.5 + Math.random() / 2);
 
 /** Whether an ask's failure came too late to ask again: a slow gateway would make its reader wait three times. */
-export const tookLong = (sentAt: number): boolean => Date.now() - sentAt > 3000;
+export const tookLong = (sentAt: number): boolean => Date.now() - sentAt > 1000;
 
 /**
  * Whether `cause`, which a `fetch` or its body threw, is a lost connection. A request that was cancelled or ran
