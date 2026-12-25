@@ -2628,9 +2628,7 @@
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
         "analytics sort icons > swap at once under the device's reduced-motion setting",
-        "analytics sort icons > swap at once under the app's Reduce motion switch",
-        "chart brush > jumps to a new range under the device's reduced-motion setting",
-        "chart brush > jumps to a new range under the app's Reduce motion switch"
+        "analytics sort icons > swap at once under the app's Reduce motion switch"
       ]
     },
     {
@@ -2638,8 +2636,8 @@
       "bug": "the chart loading shimmers kept looping when reduced motion turned on after they mounted",
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
-        "chart loading shimmer > stops when the device's reduced-motion setting turns on after the charts mount",
-        "chart loading shimmer > stops when the app's Reduce motion switch turns on after the charts mount"
+        "chart loading shimmer > stops when the device's reduced-motion setting turns on after the chart mounts",
+        "chart loading shimmer > stops when the app's Reduce motion switch turns on after the chart mounts"
       ]
     },
     {
@@ -2659,8 +2657,8 @@
       "bug": "reduced motion emptied chart skeleton masks instead of keeping the loading skeletons visible",
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
-        "chart loading shimmer > keeps both skeletons visible and still when reduced motion is on at mount",
-        "chart loading shimmer > keeps both skeletons visible and still when reduced motion turns on live"
+        "chart loading shimmer > keeps the skeleton visible and still when reduced motion is on at mount",
+        "chart loading shimmer > keeps the skeleton visible and still when reduced motion turns on live"
       ]
     },
     {
