@@ -8008,6 +8008,20 @@
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
     },
     {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "dragging an Order > keeps the label on a mouse that moves on before the label first renders"
+      ]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/sortable-drop-indicator.test.tsx",
+      "fixed": ["the label stays centred on a pointer that moves on before the label first renders"]
+    },
+    {
       "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
       "bug": "A row removed from a List stayed on the page until the server answered and every loaded page of the List was read again, about 1.7 seconds on a slow link with 4 pages loaded.",
       "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
