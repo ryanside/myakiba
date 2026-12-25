@@ -47,6 +47,14 @@ const capProfileText = createAuthMiddleware(async (ctx) => {
   });
 });
 
+/** Every Better Auth route here that deletes a user through `internalAdapter.deleteUser`. */
+const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
+  "/delete-user",
+  "/delete-user/callback",
+  "/admin/remove-user",
+  "/dash/delete-user",
+]);
+
 export const auth = betterAuth({
   appName: "myakiba",
   secondaryStorage: {
@@ -89,6 +97,16 @@ export const auth = betterAuth({
         async before(user) {
           if (user.username) return { data: user };
           return { data: { ...user, username: generateUsername() } };
+        },
+      },
+    },
+    account: {
+      delete: {
+        // Better Auth deletes a user's account rows first, in a statement of their own, so a user
+        // delete that then fails would leave a person who cannot sign in. Skipped here, the rows go
+        // with the user row, by their foreign key.
+        async before(_account, context) {
+          return !USER_DELETION_PATHS.has(context?.path ?? "");
         },
       },
     },

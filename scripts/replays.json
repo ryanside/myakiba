@@ -1,6 +1,20 @@
 {
   "test": [
     {
+      "fix": "4d0c2e118edf301778d07ce5b9542b4f38b57110",
+      "bug": "Deleting an account removed its sign-in rows before the user row, in a separate statement, so a deletion that then failed or was cancelled kept all the data but left the person unable to sign in.",
+      "test": "apps/server/src/boundary/account-deletion.test.ts",
+      "fixed": [
+        "an account deletion that fails partway > leaves the account whole, and the person signs in and deletes it again",
+        "an account deletion that fails partway > keeps the Google sign-in of a person who has no password",
+        "an account deletion that fails partway > by an admin leaves the account whole, and the admin removes it again",
+        "an account deletion that is cancelled > leaves the account whole, and the person signs in and deletes it again",
+        "an account deletion that is cancelled > keeps the Google sign-in of a person who has no password",
+        "an account deletion that is cancelled > by an admin leaves the account whole, and the admin removes it again",
+        "an account deletion that is cancelled before the user row leaves the account whole"
+      ]
+    },
+    {
       "fix": "b08c43f89e5059961bc90c5bec7625a19b6d53b2",
       "bug": "The Collection Filters dialog kept the names of picked Item Entries in component state, so after a reload or from an Analytics link it showed their raw ids.",
       "test": "apps/web/src/components/collection-entry-filter.test.tsx",
