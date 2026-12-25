@@ -23,10 +23,8 @@ const active = new WeakMap<TestRun, State>();
 const runFirst =
   "No active full test run. Run bun run test to generate and verify current reports.";
 
-/** Workspace packages whose tests are a suite of their own. */
 export const packageSuites = { web: "web", server: "server", db: "@myakiba/db" } as const;
 
-/** The root runs the tooling tests, and a package without a suite of its own runs in packages. */
 export async function suiteOf(root: string, directory: string): Promise<Suite> {
   if (directory === root) return "tooling";
   const { name }: { name?: string } = await Bun.file(path.join(directory, "package.json")).json();

@@ -32,7 +32,6 @@ let failure: { error: unknown } | undefined;
 try {
   run = await beginTestRun(root, suite === undefined ? suites : [suite]);
   const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
-  // CI's Postgres skips disk flushes, so its database tests can share it. On a disk that flushes, they time out.
   const workers = process.env.TEST_WORKERS;
   const parallel = workers ? [`--parallel=${workers}`] : [];
   const packageTests = (...filters: string[]) => ({
