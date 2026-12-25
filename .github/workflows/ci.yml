@@ -248,7 +248,7 @@ jobs:
       - name: Smoke-test the server image with Postgres unreachable
         run: bash scripts/image-smoke.sh --postgres unreachable server=myakiba-server:ci
 
-  # The main ruleset requires a check named Build db-push image. The job above builds and runs that image.
+  # The main ruleset requires a check named Build db-push image.
   db-push-gate:
     name: Build db-push image
     needs: build-images
