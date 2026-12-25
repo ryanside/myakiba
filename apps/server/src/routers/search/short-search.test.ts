@@ -50,18 +50,23 @@ beforeAll(async () => {
     { id: "saber", ownerId: userId, externalId: 1, title: "Saber Alter" },
     { id: "miku", ownerId: userId, externalId: 2, title: "初音ミク..." },
     { id: "rin", ownerId: userId, externalId: 3, title: "Rin" },
+    { id: "marks", ownerId: userId, externalId: 4, title: "a__ sa% a_b a-- a b" },
+    { id: "letter", ownerId: userId, externalId: 5, title: "Q" },
   ]);
   await db.insert(entry).values([
     { id: "saber-entry", ownerId: userId, name: "Saber", category: "Characters" },
     { id: "miku-entry", ownerId: userId, name: "初音ミク...", category: "Characters" },
+    { id: "marks-entry", ownerId: userId, name: "a__ sa% a_b a-- a b", category: "Characters" },
   ]);
   await db.insert(entry_to_item).values([
     { ownerId: userId, entryId: "saber-entry", itemId: "saber" },
     { ownerId: userId, entryId: "miku-entry", itemId: "miku" },
+    { ownerId: userId, entryId: "marks-entry", itemId: "marks" },
   ]);
   await db.insert(collection).values([
     { id: "c-saber", userId, itemId: "saber" },
     { id: "c-miku", userId, itemId: "miku" },
+    { id: "c-marks", userId, itemId: "marks" },
   ]);
   // 20 other users with 500 Items, Item Entries and Collection Items each.
   await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
@@ -99,36 +104,71 @@ const planned = async (path: string) => {
 
 const READS_EVERY_USER = /_trgm_idx|Seq Scan on (?:item|entry)\b/u;
 
-describe.each([
-  ["Cmd+K", "/search/command?search=", '"itemId":"miku"', '"itemId":"saber"'],
-  [
-    "Cmd+K's characters",
-    "/search/command?search=",
-    '"entryId":"miku-entry"',
-    '"entryId":"saber-entry"',
-  ],
-  ["the Item Database", "/search/items?query=", '"itemId":"miku"', '"itemId":"saber"'],
-  ["the Item Entry filter", "/search/entries?search=", '"id":"miku-entry"', '"id":"saber-entry"'],
-  ["Analytics", "/analytics/characters?search=", '"id":"miku-entry"', '"id":"saber-entry"'],
-])("a search in %s", (_, path, miku, saber) => {
+const SURFACES = {
+  "Cmd+K": "/search/command?search=",
+  "the Item Database": "/search/items?query=",
+  "the Item Entry filter": "/search/entries?search=",
+  Analytics: "/analytics/characters?search=",
+} as const;
+
+describe.each(Object.entries(SURFACES))("a search in %s", (_, path) => {
   test.each([
-    ["sa", saber],
-    ["s", saber],
-    ["初音", miku],
-    ["...", miku],
-  ])("for %s reads the viewer's rows alone", async (search, found) => {
-    const { status, body, plan } = await planned(path + encodeURIComponent(search));
+    "sa",
+    "s",
+    "初音",
+    "...",
+    "a__",
+    "sa%",
+    "ab_",
+    "a_b",
+    "a--",
+    "a b",
+    "1/7",
+    "2.5",
+    "s²",
+    "sa--",
+    "½½½",
+  ])("for %s reads the viewer's rows alone", async (search) => {
+    const { status, plan } = await planned(path + encodeURIComponent(search));
 
     expect(status).toBe(200);
-    expect(body).toContain(found);
     expect(plan).toContain("owner_id");
     expect(plan).not.toMatch(READS_EVERY_USER);
   });
 
-  test("for a whole word may use the trigram index", async () => {
-    const { body, plan } = await planned(`${path}saber`);
+  test.each(["saber", "初音ミ"])("for %s may use the trigram index", async (search) => {
+    const { plan } = await planned(path + encodeURIComponent(search));
 
-    expect(body).toContain(saber);
     expect(plan).toContain("_trgm_idx");
+  });
+});
+
+const idsIn = (body: string) =>
+  [...body.matchAll(/"(?:itemId|entryId|id)":"([^"]+)"/gu)].map(([, id]) => id);
+
+// The Item Database takes "%" and "_" as plain text. The other three take them as wildcards.
+test.each([
+  ["sa", ["saber", "marks"], ["marks-entry", "saber-entry"]],
+  ["初音", ["miku"], ["miku-entry"]],
+  ["...", ["miku"], ["miku-entry"]],
+  ["a__", ["marks"], ["marks-entry", "saber-entry"]],
+  ["sa%", ["marks"], ["marks-entry", "saber-entry"]],
+  ["a_b", ["marks"], ["marks-entry"]],
+  ["a--", ["marks"], ["marks-entry"]],
+  ["a b", ["marks"], ["marks-entry"]],
+  // pg_trgm takes "²" for a mark, so "q²" is like "Q" without being in it.
+  ["q²", ["letter"], []],
+])("a search for %s finds the viewer's matches in order", async (search, items, entries) => {
+  const answers: Record<string, readonly (string | undefined)[]> = {};
+  for (const [surface, path] of Object.entries(SURFACES)) {
+    const { body } = await planned(path + encodeURIComponent(search));
+    answers[surface] = idsIn(body);
+  }
+
+  expect(answers).toEqual({
+    "Cmd+K": [...items, ...entries],
+    "the Item Database": items,
+    "the Item Entry filter": entries,
+    Analytics: entries,
   });
 });

@@ -4,7 +4,7 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
-import { holdsTrigram, searchedText } from "@/lib/searched-text";
+import { holdsTrigram, isLikeOnlyIfContained, searchedText } from "@/lib/searched-text";
 
 const found = alias(item, "found");
 
@@ -33,10 +33,8 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
     isDigits ? sql`${externalId}::text LIKE ${`${search}%`}` : sql`FALSE`;
   const nameContains = ilike(searchedText(entry.name, search), containing(search));
 
-  // A text without these one or two letters shares at most a quarter of its trigrams with them, below
-  // the 0.3 that `%` asks for, so `%` would only repeat the matches that contain them.
   const isLike = (text: AnyPgColumn) =>
-    /^[\p{L}\p{N}]{1,2}$/u.test(search) ? sql`FALSE` : sql`${text} % ${search}`;
+    isLikeOnlyIfContained(search) ? sql`FALSE` : sql`${text} % ${search}`;
 
   const itemsWhere = (match: SQL | undefined) =>
     tx
