@@ -42,7 +42,7 @@ const user = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function serve(answer: (request: AuthRequest) => Response) {
+function serve(answer: (request: AuthRequest) => Response | Promise<Response>) {
   return answerAuth((request) =>
     request.path === "/get-session" ? Response.json(null) : answer(request),
   );
@@ -280,6 +280,40 @@ test("Enter right after correcting a taken username checks the new one and signs
   expect(
     requests.filter(({ path }) => path === "/is-username-available").map(({ body }) => body),
   ).toEqual([{ username: "taken" }, { username: "taken-not" }]);
+});
+
+test.each([
+  ["Username", "ta", "Username must be at least 3 characters"],
+  ["Password", "123", "Password must be at least 8 characters"],
+])(
+  "a sign-up %s made invalid while submit waits for the username check sends nothing",
+  async (label, value, error) => {
+    const check = Promise.withResolvers<Response>();
+    const requests = serve(({ path }) =>
+      path === "/is-username-available" ? check.promise : Response.json({}),
+    );
+    const person = await fillSignUp({});
+    await person.keyboard("{Enter}");
+    await waitFor(() => expect(requests).toHaveLength(1));
+
+    type(label, value);
+    check.resolve(Response.json({ available: true }));
+
+    expect(await screen.findByText(error)).toBeTruthy();
+    expect(sentPasswords(requests, "/sign-up/email")).toEqual([]);
+  },
+);
+
+test("after a refused submit, a valid field typed wrong shows no error until it loses focus", async () => {
+  serve(() => Response.json({ available: true }));
+  const person = await fillSignUp({ Password: "12345" });
+  await person.keyboard("{Enter}");
+  expect(await screen.findByText("Password must be at least 8 characters")).toBeTruthy();
+
+  await person.type(screen.getByLabelText("Email"), "@");
+  expect(screen.queryAllByText("Invalid email address")).toHaveLength(0);
+  await person.tab();
+  expect(screen.queryAllByText("Invalid email address")).toHaveLength(1);
 });
 
 test("no sign-up field shows an error while it is first typed", async () => {
