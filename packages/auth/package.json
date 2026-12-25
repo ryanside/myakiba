@@ -23,7 +23,6 @@
     "better-result": "catalog:",
     "dotenv": "catalog:",
     "evlog": "catalog:",
-    "jose": "^6.2.15",
     "resend": "^6.21.0",
     "zod": "catalog:"
   },

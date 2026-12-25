@@ -1,6 +1,3 @@
-// @better-auth/infra puts jose types in the type of `auth`. Without this
-// reference tsc cannot name them in the declaration (TS2883).
-/// <reference types="jose" />
 import "dotenv/config";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -114,7 +111,7 @@ export const auth = betterAuth({
   hooks: {
     before: capProfileText,
   },
-  trustedOrigins: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()) || [],
+  trustedOrigins: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
   rateLimit: {
     enabled: true,
     storage: "secondary-storage",
