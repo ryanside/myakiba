@@ -1,8 +1,9 @@
+import { useMutationState } from "@tanstack/react-query";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { LIST_PAGE_SIZE, MAX_LIST_BATCH_SIZE } from "@myakiba/contracts/lists/schema";
 import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
-import { Result } from "better-result";
 import type { InferOk } from "better-result";
+import { useMemo } from "react";
 import {
   addTargetsToLists,
   createList,
@@ -24,10 +25,9 @@ import {
   rootedInfiniteRead,
   rootedRead,
 } from "../client";
-import type { Rollback } from "../client";
 import { listMembersRemoved, movedToTrash } from "../deleted-words";
 import { positionOrderCommand } from "../position-order";
-import { patchUntilRead } from "../row-edit";
+import { patchCached } from "../row-edit";
 import { offersUndo } from "../undo";
 import { items } from "./item";
 
@@ -223,57 +223,57 @@ export const removeTargetsFromListCommand = defineCommand({
 });
 
 type MembersPage = InferOk<Awaited<ReturnType<typeof getListMembers>>>;
-type MemberPages = InfiniteData<MembersPage, number>;
+type MemberPages = InfiniteData<MembersPage>;
 
-async function takeMembersOut(
-  queryClient: QueryClient,
-  listId: string,
-  memberIds: readonly string[],
-): Promise<Rollback> {
-  const queryKey = membersKey(listId);
-  await queryClient.cancelQueries({ queryKey, exact: true });
-  const taken = new Set(memberIds);
-  const isTaken = ({ id }: MembersPage["items"][number]) => taken.has(id);
-  const before = queryClient.getQueryData<MemberPages>(queryKey)?.pages ?? [];
-  const takenCount = before.flatMap((page) => page.items).filter(isTaken).length;
-  const undo = patchUntilRead<MemberPages>(queryClient, queryKey, (list) => ({
+type MemberRemoval = { readonly listId: string; readonly memberIds: readonly string[] };
+
+const MEMBER_REMOVALS = "list-member-removals";
+
+function withoutMembers(list: MemberPages, memberIds: ReadonlySet<string>): MemberPages {
+  const isKept = ({ id }: MembersPage["items"][number]) => !memberIds.has(id);
+  const removed = list.pages.flatMap((page) => page.items).filter((member) => !isKept(member));
+  if (removed.length === 0) return list;
+  return {
     ...list,
     pages: list.pages.map((page) => ({
       ...page,
-      items: page.items.filter((member) => !isTaken(member)),
-      totalCount: page.totalCount - takenCount,
+      items: page.items.filter(isKept),
+      totalCount: page.totalCount - removed.length,
     })),
-  }));
-  return () =>
-    undo((list) => ({
-      ...list,
-      pages: list.pages.map((page, index) => ({
-        ...page,
-        items: (before[index]?.items ?? []).reduce(
-          (shown, member, place) => (isTaken(member) ? shown.toSpliced(place, 0, member) : shown),
-          page.items,
-        ),
-        totalCount: page.totalCount + takenCount,
-      })),
-    }));
+  };
+}
+
+/**
+ * The List without the rows whose removal is still out. The cache keeps them until the server
+ * confirms, so a failed removal shows its rows again where the List has them.
+ */
+export function useWaitingRemovals(
+  listId: string,
+  list: MemberPages | undefined,
+): MemberPages | undefined {
+  const removals = useMutationState({
+    filters: { mutationKey: [MEMBER_REMOVALS], status: "pending" },
+    select: ({ state }) => state.variables as MemberRemoval,
+  });
+  return useMemo(() => {
+    const leaving = removals.filter((removal) => removal.listId === listId);
+    return list && withoutMembers(list, new Set(leaving.flatMap(({ memberIds }) => memberIds)));
+  }, [removals, listId, list]);
 }
 
 export const removeListMembersCommand = defineCommand({
+  name: MEMBER_REMOVALS,
   invalidates: ["lists"],
   refetchKeys: ({ listId }) => [
     overview,
     { queryKey: membersKey(listId), exact: true },
     anyTargetOptions,
   ],
-  persist: ({
-    listId,
-    memberIds,
-  }: {
-    readonly listId: string;
-    readonly memberIds: readonly string[];
-  }) => removeListMembers(listId, memberIds),
-  optimistic: async (queryClient, { listId, memberIds }) =>
-    Result.ok(await takeMembersOut(queryClient, listId, memberIds)),
+  persist: ({ listId, memberIds }: MemberRemoval) => removeListMembers(listId, memberIds),
+  saved: async (queryClient, { listId, memberIds }) =>
+    patchCached<MemberPages>(queryClient, membersKey(listId), (list) =>
+      withoutMembers(list, new Set(memberIds)),
+    ),
   sentOnce: offersUndo(listMembersRemoved),
   failureToast: () => ({ title: "Failed to remove from List" }),
 });

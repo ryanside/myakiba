@@ -706,8 +706,8 @@ const LIST_WRITES: readonly {
       outcome: "error",
       writes: ["remove m1,m2 from l1"],
       toasts: ["error: Failed to remove from List"],
-      refetchedBeforeResolve: ["l1", "l1 detail", "options", "overview"],
-      refetched: ["l1", "l1 detail", "options", "overview"],
+      refetchedBeforeResolve: [],
+      refetched: [],
     },
   },
 ];
