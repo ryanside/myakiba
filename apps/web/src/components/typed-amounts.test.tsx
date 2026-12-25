@@ -98,6 +98,15 @@ function caretAfter(input: HTMLInputElement, text: string) {
   input.setSelectionRange(at, at);
 }
 
+const ownDecimal = (currency: Currency) =>
+  new Intl.NumberFormat(getCurrencyLocale(currency), {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 1,
+  })
+    .formatToParts(1.5)
+    .find(({ type }) => type === "decimal")?.value ?? ".";
+
 for (const [currency, keys, text, amount] of [
   ["USD", "1234.56", "$1,234.56", 123_456],
   ["USD", "1234{Backspace}", "$123", 12_300],
@@ -138,7 +147,9 @@ for (const [currency, keys, text, amount] of [
   ["TRY", "123456", "₺123.456", 12_345_600],
   ["JPY", "1,234", "¥1,234", 123_400],
   ["JPY", "12,5", "¥125", 12_500],
-  ["JPY", "12.999", "¥12.99", 1299],
+  ["JPY", "12.999", "¥12,999", 1_299_900],
+  ["JPY", "0.999", "¥0.99", 99],
+  ["JPY", "1,234.50", "¥1,234.50", 123_450],
   ["VND", "12.5", "125 ₫", 12_500],
 ] as const) {
   test(`a ${currency} cell typed ${keys} shows ${text} and saves it`, async () => {
@@ -157,12 +168,15 @@ for (const [currency, pasted, text, amount] of [
   ["USD", "1,234", "$1,234", 123_400],
   ["USD", "12,5", "$12.5", 1250],
   ["USD", "1.234.567", "$1,234,567", 123_456_700],
-  ["USD", "12.999", "$12.99", 1299],
+  ["USD", "1.234", "$1,234", 123_400],
+  ["USD", "0.999", "$0.99", 99],
+  ["USD", "12.9999", "$12.99", 1299],
   ["USD", "Rs.500", "$500", 50_000],
   ["USD", "12.50 - 15.00", "$12.50", 1250],
   ["EUR", "75,25 €", "75,25 €", 7525],
   ["EUR", "75.25", "75,25 €", 7525],
   ["EUR", "1.234", "1.234 €", 123_400],
+  ["EUR", "1,234", "1.234 €", 123_400],
   ["EUR", "0.999", "0,99 €", 99],
   ["EUR", "€1,234.50", "1.234,50 €", 123_450],
   ["DKK", "1.234,50 kr.", "1.234,50 kr.", 123_450],
@@ -175,7 +189,9 @@ for (const [currency, pasted, text, amount] of [
   ["JPY", "￥12,345", "¥12,345", 1_234_500],
   ["JPY", "１２３４", "¥1,234", 123_400],
   ["JPY", "1,234.50", "¥1,234.50", 123_450],
+  ["JPY", "1.234,50", "¥1,234.50", 123_450],
   ["VND", "50.000 ₫", "50.000 ₫", 5_000_000],
+  ["VND", "50,000.00", "50.000,00 ₫", 5_000_000],
 ] as const) {
   test(`${pasted} pasted over a ${currency} amount shows ${text} and is saved`, async () => {
     const { user, input, saves } = await openCell(currency);
@@ -333,12 +349,71 @@ test("an amount set from outside while an input method composes wins", async () 
   expect(await saved()).toBe(500_000);
 });
 
+/** Written with whole amounts, though some browsers' Intl gives COP, HUF and IDR two decimals. */
+const WHOLE_CURRENCIES = new Set<Currency>(["CLP", "COP", "HUF", "IDR", "JPY", "KRW", "VND"]);
+const GROUPED = [
+  ["50,000", 5_000_000],
+  ["50.000", 5_000_000],
+  ["1,250,000", 125_000_000],
+  ["1.250.000", 125_000_000],
+] as const;
+/** What GROUPED saves where its separator starts the decimals and a third digit is ignored. */
+const CUT_TO_CENTS = new Map<string, number>([
+  ["50,000", 5000],
+  ["50.000", 5000],
+  ["1,250,000", 125],
+  ["1.250.000", 125],
+]);
+
+test.each([...CURRENCIES])(
+  "%s saves a grouped amount pasted with either separator",
+  async (currency) => {
+    const { user, input, saved } = openForm(currency);
+    await user.click(input);
+    const amounts: unknown[] = [];
+    for (const [text] of GROUPED) {
+      input.select();
+      await user.paste(text);
+      amounts.push([text, await saved()]);
+    }
+    expect(amounts).toEqual(GROUPED.map(([text, amount]) => [text, amount]));
+  },
+);
+
+test.each([...CURRENCIES])(
+  "%s saves a grouped amount typed with either separator",
+  async (currency) => {
+    const own = ownDecimal(currency);
+    const { user, input, saved } = openForm(currency);
+    await user.click(input);
+    const amounts: unknown[] = [];
+    for (const [text] of GROUPED) {
+      await user.clear(input);
+      await user.keyboard(text);
+      amounts.push([text, await saved()]);
+    }
+    const typesDecimals = (text: string) => !WHOLE_CURRENCIES.has(currency) && text.includes(own);
+    expect(amounts).toEqual(
+      GROUPED.map(([text, amount]) => [
+        text,
+        typesDecimals(text) ? CUT_TO_CENTS.get(text) : amount,
+      ]),
+    );
+  },
+);
+
+test("a third decimal typed after a stored yen fraction is ignored", async () => {
+  const { user, input, saves } = await openCell("JPY", 123_425);
+  caretAfter(input, ".25");
+  await user.keyboard("0");
+  expect(shown(input)).toBe("¥1,234.25");
+  await user.keyboard("{Backspace}6");
+  await saves(123_426);
+});
+
 for (const currency of CURRENCIES) {
   const locale = getCurrencyLocale(currency);
-  const own =
-    new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 1 })
-      .formatToParts(1.5)
-      .find(({ type }) => type === "decimal")?.value ?? ".";
+  const own = ownDecimal(currency);
   for (const [kind, typed] of [
     ["a whole amount", "1234567"],
     ["an amount with decimals", "12345.67"],

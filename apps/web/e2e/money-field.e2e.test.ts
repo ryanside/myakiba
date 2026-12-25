@@ -80,6 +80,15 @@ const TYPED = [
   ["PLN", "12.50", 1250],
   ["CHF", "1234.56", 123_456],
   ["JPY", "12345", 1_234_500],
+  ["JPY", "5.000", 500_000],
+  ["KRW", "50.000", 5_000_000],
+  ["VND", "50,000", 5_000_000],
+  ["VND", "1,250,000", 125_000_000],
+  ["VND", "1.250.000", 125_000_000],
+  ["CLP", "12,000", 1_200_000],
+  ["COP", "12,000", 1_200_000],
+  ["HUF", "12,000", 1_200_000],
+  ["IDR", "50,000", 5_000_000],
 ] as const satisfies readonly (readonly [Currency, string, number])[];
 
 const PASTED = [
@@ -89,6 +98,12 @@ const PASTED = [
   ["DKK", "kr.12,50", 1250],
   ["SEK", "10 000", 1_000_000],
   ["JPY", "￥12,345", 1_234_500],
+  ["JPY", "5.000", 500_000],
+  ["VND", "50,000", 5_000_000],
+  ["CLP", "12,000", 1_200_000],
+  ["IDR", "50,000", 5_000_000],
+  ["USD", "1.234", 123_400],
+  ["EUR", "1,234", 123_400],
 ] as const satisfies readonly (readonly [Currency, string, number])[];
 
 function savesWhatIsEntered(name: string, type: BrowserType) {
