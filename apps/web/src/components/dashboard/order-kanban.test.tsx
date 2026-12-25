@@ -1,11 +1,22 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { afterEach, beforeAll, describe, expect, mock, setDefaultTimeout, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
+import { elapse, stopFakeTime } from "../../../test/fake-time";
 import {
   cardsIn,
   drag,
@@ -90,9 +101,13 @@ setDefaultTimeout(30_000);
 
 beforeAll(() => stubKanbanLayout(() => 100));
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(async () => {
   await stopDrags();
   cleanup();
+  stopFakeTime();
   writes.length = 0;
   server = [];
   heldFetches = Promise.resolve();
@@ -257,7 +272,7 @@ const paidBox = (orderId: string) =>
 const shownPaid = (orderId: string) => paidBox(orderId).getAttribute("aria-checked");
 
 async function clickPaid(orderId: string) {
-  await userEvent.setup().click(paidBox(orderId));
+  await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).click(paidBox(orderId));
 }
 
 const sentWrites = () => writes.map(({ orderId, change }) => ({ orderId, change }));
@@ -289,9 +304,12 @@ async function asInBrowser(step: () => void) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   try {
     step();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 100);
-    });
+    for (let passed = 0; passed < 100; passed += 10) {
+      jest.advanceTimersByTime(10);
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+    }
   } finally {
     Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   }
@@ -321,9 +339,10 @@ async function settleAsInBrowser(write: Write | undefined) {
 }
 
 async function pickDate(orderId: string, label: string, dayLabel: RegExp) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(within(card(orderId)).getByText(label));
   await user.click(screen.getByRole("button", { name: dayLabel }));
+  await waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 }
 
 const pickPaymentDate = (orderId: string, dayLabel: RegExp) =>
@@ -686,7 +705,7 @@ describe("a card's changes save in the order they were made", () => {
   const dropOnShipped = async () => {
     await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
     // dnd-kit swallows clicks for 50 ms after a drop.
-    await act(() => Bun.sleep(60));
+    await elapse(60);
   };
   const paymentDateSaved = { orderId: "miku", change: { paymentDate: "2026-03-20" } };
   const shippingDateCleared = { orderId: "miku", change: { shippingDate: null } };
@@ -929,12 +948,7 @@ describe("a finger that rests on a card", () => {
   const liftedByResting = async (control: Element) => {
     const at = { touches: [{ clientX: 100, clientY: 50 }] };
     fireEvent.touchStart(control, at);
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 400);
-        }),
-    );
+    await elapse(400);
     const lifted = document.querySelector('[data-slot="kanban"][data-dragging="true"]') !== null;
     fireEvent.touchEnd(control);
     await frame();
