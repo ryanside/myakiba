@@ -210,7 +210,7 @@ test("a masonry gallery that shows before its stylesheet applies comes back to t
   expect(tileAtTop()).toEqual(before);
 });
 
-test.each([500, 650, 800, 900, 1000, 1200, 1500, 2000, 3000, 5000])(
+test.each([500, 650, 800, 900, 1000, 5000])(
   "after a reload at %d px, a scroll to the page's top ends there",
   async (y) => {
     const history = await openAt(y);

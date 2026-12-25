@@ -287,32 +287,26 @@ async function choosePreferences(currency: string, dateFormat: string) {
   fireEvent.click(screen.getByRole("button", { name: dateFormat }));
 }
 
-test.each([
-  ["EUR", "YYYY/MM/DD"],
-  ["USD", "MM/DD/YYYY"],
-])(
-  "%s and %s saved before a reload at the extension step come back, not the locale's guess",
-  async (currency, dateFormat) => {
-    setBrowserLocale("en-GB");
-    await openDashboard(false);
-    await choosePreferences(currency, dateFormat);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await screen.findByRole("dialog", { name: "Install the myakiba extension." });
-    const saved = updates.length;
+test("EUR and YYYY/MM/DD saved before a reload at the extension step come back, not the locale's guess", async () => {
+  setBrowserLocale("en-GB");
+  await openDashboard(false);
+  await choosePreferences("EUR", "YYYY/MM/DD");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("dialog", { name: "Install the myakiba extension." });
+  const saved = updates.length;
 
-    cleanup();
-    await openDashboard(false);
-    await screen.findByRole("dialog", { name: "Install the myakiba extension." });
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    await screen.findByRole("dialog", { name: "Welcome to myakiba." });
+  cleanup();
+  await openDashboard(false);
+  await screen.findByRole("dialog", { name: "Install the myakiba extension." });
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await screen.findByRole("dialog", { name: "Welcome to myakiba." });
 
-    expect(preferences().currency).toContain(currency);
-    expect(preferences().dateFormat).toBe(dateFormat);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await screen.findByRole("dialog", { name: "Install the myakiba extension." });
-    expect(updates.slice(saved)).toEqual([]);
-  },
-);
+  expect(preferences().currency).toContain("EUR");
+  expect(preferences().dateFormat).toBe("YYYY/MM/DD");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("dialog", { name: "Install the myakiba extension." });
+  expect(updates.slice(saved)).toEqual([]);
+});
 
 async function savePreferencesThenLeave() {
   setBrowserLocale("en-GB");

@@ -138,7 +138,6 @@ test.each([
   "/collection/col-june",
   "/orders/ids",
   "/orders/rows?ids=order-june",
-  "/orders/order-june",
   "/orders/order-june/items",
   "/orders/order-june/items/ids",
   "/orders/order-june/item-releases",

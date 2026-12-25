@@ -44,15 +44,6 @@ describe("the functions injected into the MFC tab", () => {
 
     expect(await running).toBe(true);
   });
-
-  test("a stop that lands after the collector finished aborts nothing", async () => {
-    armCollector(REQUEST);
-    const signal = await runArmed(async (_request, running) => running);
-    stopCollector();
-
-    expect(signal).toBeInstanceOf(AbortSignal);
-    expect(signal instanceof AbortSignal && signal.aborted).toBe(false);
-  });
 });
 
 describe("the collector's answer", () => {

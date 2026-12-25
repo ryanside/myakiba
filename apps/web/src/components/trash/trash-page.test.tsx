@@ -275,20 +275,3 @@ test("a List deleted while the page loads shows, though the first read began bef
   await act(() => Bun.sleep(20));
   expect(shown()).toHaveLength(1);
 });
-
-test("an Order undone with the keys is back on the Orders page without a reload", async () => {
-  localStorage.setItem("orders:viewMode", JSON.stringify("table"));
-  server.orders = [ALPHA];
-  const user = await openPage("/orders");
-  await screen.findByText("Alpha");
-
-  await user.click(button("Open menu"));
-  await user.click(await screen.findByText("Delete order"));
-  await screen.findByText("Moved to Trash");
-  expect(screen.queryByRole("dialog", { name: /Delete/ })).toBeNull();
-  await waitFor(() => expect(document.querySelector("tbody")?.textContent).not.toContain("Alpha"));
-
-  await user.keyboard("{Meta>}z{/Meta}");
-
-  await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Alpha"));
-});

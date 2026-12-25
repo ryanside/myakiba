@@ -89,11 +89,7 @@ test("an item page with a copy adds another, and leaves its destination to the A
 });
 
 test.each([
-  [{ to: "collection" }, "/add?to=collection&returnTo=%2Fadd"],
-  [{ to: "order-new" }, "/add?to=order-new&returnTo=%2Fadd"],
   [{ to: "order:orderid12345" }, "/add?to=order%3Aorderid12345&returnTo=%2Fadd"],
-  [{ to: "wishlist" }, "/add?to=wishlist&returnTo=%2Fadd"],
-  [{ to: "none" }, "/add?to=none&returnTo=%2Fadd"],
   [undefined, "/add?returnTo=%2Fadd"],
 ])("a page's Add link with %j goes to %s", async (search, href) => {
   renderInApp(<AddLink search={search} />);

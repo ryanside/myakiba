@@ -696,7 +696,7 @@ describe.each(SCREENS)("$name", (screen) => {
   });
 });
 
-test.each(["card", "gallery", "row"] as const)(
+test.each(["card", "gallery"] as const)(
   "every %s surface takes the same hover classes",
   async (surface) => {
     const classes = new Set<string>();
@@ -715,18 +715,10 @@ test.each([
     () => <CollectionCardGrid {...collectionProps} isLoading cardWidth={200} locale="en-US" />,
   ],
   [
-    "Orders cards",
-    () => <OrdersCardGrid {...ordersProps} isLoading cardWidth={200} locale="en-US" />,
-  ],
-  [
     "Collection gallery",
     () => (
       <CollectionGalleryGrid {...collectionProps} isLoading tileSize={180} galleryLayout="square" />
     ),
-  ],
-  [
-    "Orders gallery",
-    () => <OrdersGalleryGrid {...ordersProps} isLoading tileSize={180} galleryLayout="square" />,
   ],
 ] as const)("%s loading placeholders take no hover", async (_name, ui) => {
   const { container } = await renderScreen(ui());

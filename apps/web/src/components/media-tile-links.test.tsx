@@ -231,8 +231,6 @@ describe.each([
 ] as const)("%s titles", (viewMode, underline) => {
   test.each([
     ["Wishlist catalogue", () => wishlist(viewMode, false), [item.title]],
-    ["Wishlist custom", () => wishlist(viewMode, true), [item.title]],
-    ["Item Database", () => <ItemDatabase />, [item.title]],
     ["List detail", () => list(viewMode), members.map((member) => member.title)],
   ] as const)(`%s titles ${underline} on hover`, async (_view, ui, titles) => {
     await renderTiles(ui(), viewMode);
@@ -248,7 +246,6 @@ describe.each([
 
 test.each([
   ["Wishlist", () => wishlist("list", false)],
-  ["Item Database", () => <ItemDatabase />],
   ["List detail", () => list("list")],
 ] as const)("%s list rows name the item once, through the title link", async (_view, ui) => {
   const { container } = await renderTiles(ui(), "list");

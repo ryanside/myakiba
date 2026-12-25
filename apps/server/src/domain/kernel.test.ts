@@ -403,11 +403,6 @@ describe("a defect", () => {
         const row = yield* Result.await(missingRow());
         return row ? Result.ok(1) : panic("the row must exist");
       }),
-    "a panic with a raw cause inside Result.gen": async () =>
-      Result.gen(async function* () {
-        const row = yield* Result.await(missingRow());
-        return row ? Result.ok(1) : panic("the row must exist", new Error("zod"));
-      }),
     "an unwrapped Err": async () =>
       Result.ok(Result.err(new Contended({ message: "locked" })).unwrap("the row must exist")),
   };

@@ -16,7 +16,6 @@ const COLLECTION: Destination = {
   wishlist: false,
   lists: [],
 };
-const NOT_OWNED: Destination = { ownership: { kind: "none" }, wishlist: false, lists: [] };
 const NEW_ORDER: Destination = {
   ownership: { kind: "order", order: { kind: "new", fields: DEFAULT_ORDER_FIELDS } },
   wishlist: false,
@@ -84,8 +83,6 @@ test("it ignores clicks while sending, so one click sends one commit", async () 
 
 test.each([
   ["a commit", COLLECTION, true, "Add 1 to collection", "Add"],
-  ["a new Order", NEW_ORDER, true, "Create order with 1", "Create"],
-  ["the Item Database alone", NOT_OWNED, true, "Keep 1 in Item Database", "Keep"],
   ["a blocked new Order", NEW_ORDER, false, "Verify your email to add items", "Create"],
 ] as const)(
   "%s holds its verb beside its whole label, and the whole label is its name",

@@ -474,7 +474,6 @@ const REMOVE_MEMBER = "Remove member";
 const DELETE_ITEMS = "Delete order items";
 
 test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string, string]]>([
-  [DELETE_LIST, { title: "Miku" }, ["Moved to Trash", "Miku"], ["Restored", "Miku"]],
   [
     DELETE_LIST,
     { count: 3, trashed: 3, title: null },

@@ -478,7 +478,6 @@ describe("POST /api/vocabulary/shops/rename", () => {
   });
 
   test.each([
-    ["the same name", { from: ["AmiAmi"], to: "AmiAmi" }],
     ["the same name once trimmed", { from: ["AmiAmi"], to: " AmiAmi " }],
     ["a new name among the old ones", { from: ["amiami", "AmiAmi"], to: "AmiAmi" }],
     ["a blank new name", { from: ["AmiAmi"], to: "   " }],

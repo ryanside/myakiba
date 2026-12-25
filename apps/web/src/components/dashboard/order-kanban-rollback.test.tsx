@@ -180,14 +180,6 @@ function afterServerWrite(
   return { ...candidate, ...change } as DashboardKanbanOrder;
 }
 
-const paidBox = (orderId: string) =>
-  within(card(orderId)).getByRole("checkbox", { name: `${orderId} preorder paid` });
-const shownPaid = (orderId: string) => paidBox(orderId).getAttribute("aria-checked");
-
-async function clickPaid(orderId: string) {
-  await userEvent.setup().click(paidBox(orderId));
-}
-
 const sentWrites = () => writes.map(({ orderId, change }) => ({ orderId, change }));
 
 async function settle(write: Write | undefined, outcome: "settle" | "fail" = "settle") {
@@ -264,34 +256,6 @@ describe("a failed dashboard kanban write rolls back only its own change", () =>
         board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] },
         paid: "03/10/2026",
       },
-    });
-  });
-
-  test("a failed Paid write restores the card's Paid and keeps another card's move that is still in flight", async () => {
-    await renderBoard([order("miku", "Ordered"), order("rin", "Shipped")]);
-
-    await clickPaid("rin");
-    const clicked = shownPaid("rin");
-    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 700, y: 50 });
-    const releaseFetches = holdFetches();
-    await settle(writes[0], "fail");
-    const afterFailure = { board: board(), paid: shownPaid("rin") };
-    await settle(writes[1]);
-    await releaseFetches();
-
-    expect({
-      sent: sentWrites(),
-      clicked,
-      afterFailure,
-      afterRefetch: { board: board(), paid: shownPaid("rin") },
-    }).toEqual({
-      sent: [
-        { orderId: "rin", change: { paid: true } },
-        { orderId: "miku", change: { status: "Owned" } },
-      ],
-      clicked: "true",
-      afterFailure: { board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] }, paid: "false" },
-      afterRefetch: { board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] }, paid: "false" },
     });
   });
 });

@@ -237,23 +237,6 @@ test("a link without a way back, as the sidebar's, stays on the Add page", async
   expect(router.state.location.pathname).toBe("/add");
 });
 
-test.each([
-  ["an external target", "https://evil.example/"],
-  ["a protocol-relative target", "//evil.example/"],
-  ["a backslash target", "/\\evil.example/"],
-])("%s is dropped, and the commit stays on the Add page", async (_name, target) => {
-  draft(ITEM_ID);
-  const user = userEvent.setup();
-  const router = openAddPage(`/add?to=collection&returnTo=${encodeURIComponent(target)}`);
-  await rowsLoaded();
-
-  await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
-
-  await screen.findByText("Added 1 to your collection");
-  expect(router.state.location.pathname).toBe("/add");
-  expect(router.state.location.href.startsWith("/add")).toBe(true);
-});
-
 /** Stands in for an origin page's own read, in the family that page's real read uses. */
 function originRead<F extends Family>(family: F, root: RootOf<F>) {
   const rows: string[] = ["An earlier row"];

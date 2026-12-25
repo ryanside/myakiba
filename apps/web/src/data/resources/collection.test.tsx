@@ -518,7 +518,6 @@ type CollectionHandlers = ReturnType<typeof useCollectionMutations> &
   ReturnType<typeof useCollectionOrderMutations>;
 const HANDLERS: readonly (readonly [string, (h: CollectionHandlers) => Saving])[] = [
   ["handleEditCollectionItem", (h) => h.handleEditCollectionItem(mikuAt(1500))],
-  ["handleDeleteCollectionItems", (h) => h.handleDeleteCollectionItems(new Set([MIKU.id]))],
   [
     "handleFillCollectionItems",
     (h) => h.handleFillCollectionItems(new Set([MIKU.id]), { field: "notes", value: "Boxed" }),

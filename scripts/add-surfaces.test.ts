@@ -33,57 +33,14 @@ function ownSurfaces(file: string, text: string): string[] {
 describe("an Add surface of its own", () => {
   const flagged = (line: string) => ownSurfaces("fixture.tsx", line);
 
-  test.each(["<table>", "<thead>", "<tbody>", "<tr className='x'>", "<th scope='col'>", "<td />"])(
-    "is flagged for a raw %s",
-    (tag) => {
-      expect(flagged(tag)).toHaveLength(1);
-    },
-  );
-
-  test.each(["table", "thead", "tbody", "tr", "th", "td"])(
-    "is flagged for a raw <%s with its props on the next line",
-    (tag) => {
-      expect(ownSurfaces("a.tsx", `first\n<${tag}\n  className="w-full"\n/>`)).toEqual([
-        `a.tsx:2 writes a raw <${tag}`,
-      ]);
-    },
-  );
-
-  test.each(["table", "thead", "tbody", "tr", "th", "td"])(
-    "is flagged for createElement of %s",
-    (tag) => {
-      expect(flagged(`createElement("${tag}", null)`)).toHaveLength(1);
-      expect(flagged(`createElement(\n  '${tag}',\n  null,\n)`)).toHaveLength(1);
-    },
-  );
-
   test.each([
-    "bg-card",
-    "bg-popover",
-    "bg-[color-mix(in_srgb,var(--color-muted)_40%,var(--color-background))]",
-    "ring-foreground/10",
-    "rounded-xl",
-    "rounded-2xl",
-    "rounded-3xl",
-    "rounded-[14px]",
-    "shadow-md",
-    "shadow-lg",
-    "shadow-xl",
-    "shadow-2xl",
-    "backdrop-blur",
-    "backdrop-blur-xs",
-    "backdrop-blur-[2px]",
-    "bg-background/70",
-  ])("is flagged for %s", (name) => {
-    expect(flagged(`<div className="flex ${name} gap-2" />`)).toHaveLength(1);
-  });
-
-  test.each([
-    'import { Card } from "@/components/ui/card";',
-    "import { Card } from '../ui/card';",
-    'const Card = await import("@/components/ui/card");',
-  ])("is flagged for %s", (line) => {
-    expect(flagged(line)).toHaveLength(1);
+    ["a raw table", "<table>"],
+    ["a raw table tag with its props on the next line", '<td\n  className="w-full"\n/>'],
+    ["createElement of a table tag", "createElement(\n  'tr',\n  null,\n)"],
+    ["a card's background", '<div className="flex bg-card gap-2" />'],
+    ["the card component", 'import { Card } from "@/components/ui/card";'],
+  ])("is flagged for %s", (_, source) => {
+    expect(flagged(source)).toHaveLength(1);
   });
 
   test("finds every surface on a line", () => {

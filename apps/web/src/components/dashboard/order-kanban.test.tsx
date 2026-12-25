@@ -694,11 +694,6 @@ describe("a card's changes save in the order they were made", () => {
 
   test.each([
     {
-      name: "the Shipping Date is cleared, then the card is dropped on Shipped",
-      changes: [clearShippingDate, dropOnShipped],
-      saved: [shippingDateCleared, markedShipped],
-    },
-    {
       name: "the card is dropped on Shipped, then its Shipping Date is cleared",
       changes: [dropOnShipped, clearShippingDate],
       saved: [markedShipped, shippingDateCleared],

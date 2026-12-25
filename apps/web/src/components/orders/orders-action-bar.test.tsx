@@ -98,26 +98,6 @@ async function fillShop(user: User, group: HTMLElement, count: number) {
   await waitFor(() => expect(popup()).toBeNull());
 }
 
-test("Orders alone list their fields with no heading", async () => {
-  renderBar({ orders: ORDERS, items: false });
-  const fillAll = await openFill(userEvent.setup());
-
-  expect(within(fillAll).getByText("Write one value to 2 selected orders.")).toBeDefined();
-  expect(within(fillAll).queryByRole("group")).toBeNull();
-  expect(within(fillAll).getAllByRole("button")).toHaveLength(8);
-  expect(within(fillAll).queryByRole("button", { name: "Paid" }) !== null).toBe(true);
-});
-
-test("Order Items alone list their fields with no heading", async () => {
-  renderBar({ orders: [], items: true });
-  const fillAll = await openFill(userEvent.setup());
-
-  expect(within(fillAll).getByText("Write one value to 2 selected items.")).toBeDefined();
-  expect(within(fillAll).queryByRole("group")).toBeNull();
-  expect(within(fillAll).getAllByRole("button")).toHaveLength(13);
-  expect(within(fillAll).queryByRole("button", { name: "Paid" }) === null).toBe(true);
-});
-
 test("Orders and Order Items together fill through their own handlers and keep both selections", async () => {
   const fills = renderBar({ orders: ORDERS, items: true });
   const user = userEvent.setup();

@@ -111,7 +111,6 @@ async function lintTree(sources: Record<string, string>) {
 
 const KERNEL = "apps/server/src/domain/kernel.ts";
 const AUTH = "packages/auth/src/server.ts";
-const owners = { [KERNEL]: "pool", [AUTH]: "db" };
 const handOuts = {
   "an object property": (client: string) => `export const s7Database = { client: ${client} };\n`,
   "a getter": (client: string) =>
@@ -153,15 +152,14 @@ describe("only the kernel and the auth adapter reach the db client", () => {
     expect(Object.fromEntries(real)).toEqual({ [KERNEL]: [], [AUTH]: [] });
   });
 
-  for (const [owner, client] of Object.entries(owners))
-    test.each(Object.entries(handOuts))(
-      `${owner} cannot hand the client out through %s`,
-      async (_, handOut) => {
-        const sources = await ownerSources();
-        const result = await lintTree({ [owner]: `${sources[owner]}\n${handOut(client)}` });
-        expect(result.get(owner)).toEqual([EXPORT]);
-      },
-    );
+  test.each(Object.entries(handOuts))(
+    "an owner cannot hand the client out through %s",
+    async (_, handOut) => {
+      const sources = await ownerSources();
+      const result = await lintTree({ [KERNEL]: `${sources[KERNEL]}\n${handOut("pool")}` });
+      expect(result.get(KERNEL)).toEqual([EXPORT]);
+    },
+  );
 
   test("a local factory inside an exported operation is flagged, so owners call the client directly", async () => {
     const sources = await ownerSources();

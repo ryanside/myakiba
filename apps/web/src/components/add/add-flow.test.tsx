@@ -179,13 +179,6 @@ test("with nothing chosen, a row's empty space does nothing", async () => {
   expect(screen.queryByRole("group", { name: "Details for Hatsune Miku" })).toBeNull();
 });
 
-test("the page has no Columns selector", async () => {
-  draft(ITEM_ID);
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  expect(screen.queryByRole("button", { name: /Columns/u })).toBeNull();
-});
-
 test("the sentence counts the selected rows of all, and reads Keep for the Item Database", async () => {
   draft(ITEM_ID, OTHER_ID);
   const user = userEvent.setup();

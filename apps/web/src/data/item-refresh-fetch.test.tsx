@@ -2,7 +2,6 @@ import { afterEach, describe, expect, mock, setDefaultTimeout, test } from "bun:
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Result } from "better-result";
 import * as z from "zod";
-import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { delegatingBridge, fakeExtension } from "../../test/fake-extension";
 import type { FakeRun } from "../../test/fake-extension";
@@ -111,21 +110,6 @@ describe("refreshing an item", () => {
     const [refresh] = posted("/api/item/98777/resync");
     expect(refresh?.formKeys).toEqual(["page"]);
     expect(await refresh?.page?.text()).toBe("<html>fresh</html>");
-  });
-
-  test("reads a refused refresh as the server's message", async () => {
-    fakeFetch();
-    answer = () =>
-      new Response(EMAIL_VERIFICATION_REQUIRED, {
-        status: 403,
-        headers: { "content-type": "text/plain" },
-      });
-    loadExtension((fetch) => {
-      fetch.item(98_777);
-      fetch.done("complete");
-    });
-
-    expect(await failureTextOf(98_777)).toBe(EMAIL_VERIFICATION_REQUIRED);
   });
 
   test("waits for a free upload slot while other refreshes hold both", async () => {

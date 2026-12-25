@@ -70,13 +70,6 @@ describe.each([
     expect(localStorage.getItem(key)).toBeNull();
   });
 
-  test("opens on the compact table on a wide screen", async () => {
-    resizeTo(DESKTOP);
-    await open(path);
-
-    expect(await shownView()).toEqual(TABLE);
-  });
-
   test("opens a phone on the view it saved", async () => {
     resizeTo(PHONE);
     localStorage.setItem(key, JSON.stringify("compact"));

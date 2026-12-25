@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rename, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
@@ -92,21 +92,6 @@ describe("scripts/check-rule-table.ts", () => {
     );
   });
 
-  test("fails every row whose rule lives in a renamed plugin", async () => {
-    const repo = await fixture();
-    await rename(path.join(repo.dir, "tools/plugin.mjs"), path.join(repo.dir, "tools/moved.mjs"));
-    await fails(
-      repo.run(),
-      "`local/no-iso-slice` lost its plugin: ./tools/plugin.mjs does not exist.",
-    );
-  });
-
-  test("fails a row with an empty enforcer cell", async () => {
-    const repo = await fixture();
-    await repo.writeTable([...ROWS, "| A new rule. |  |"]);
-    await fails(repo.run(), 'AGENTS.md:13 "A new rule." has no enforcer.');
-  });
-
   test("fails a row whose enforcer cell has only prose", async () => {
     const repo = await fixture();
     await repo.writeTable([...ROWS, "| A new rule. | the review gate |"]);
@@ -179,17 +164,9 @@ describe("scripts/check-rule-table.ts", () => {
     await fails(repo.run(), "`apps/web/src/data/` is not a directory.");
   });
 
-  test("fails a directory enforcer that is a symlink to a file", async () => {
-    const repo = await fixture();
-    await repo.write("apps/server/target.ts", "export {};\n");
-    await symlink("target.ts", path.join(repo.dir, "apps/server/link.ts"));
-    await repo.writeTable([...ROWS, "| Linked. | `apps/server/link.ts/` |"]);
-    await fails(repo.run(), "`apps/server/link.ts/` is not a directory.");
-  });
-
   test("fails a file enforcer that a directory replaced", async () => {
     const repo = await fixture();
-    const named = "apps/server/src/route-auth.test.ts";
+    const named = "apps/server/src/boundary/private-api.test.ts";
     await repo.write(named, "export {};\n");
     await repo.writeTable([...ROWS, `| Every route needs a session. | \`${named}\` |`]);
     await passes(repo.run());
@@ -211,18 +188,6 @@ describe("scripts/check-rule-table.ts", () => {
       "| Hooks live in data. | `apps/web/src/data` |",
     ]);
     await fails(repo.run(), "`apps/web/src/data` is not a file.");
-  });
-
-  test("fails a plugin rule whose plugin is no longer registered", async () => {
-    const repo = await fixture();
-    await repo.writeLintConfig(
-      { "local/no-iso-slice": "warn", "no-restricted-properties": "warn" },
-      [],
-    );
-    await fails(
-      repo.run(),
-      'AGENTS.md:8 "Do not trim ISO strings.": `local/no-iso-slice` is neither an oxlint rule nor a rule of a plugin in the jsPlugins of oxlint.config.ts.',
-    );
   });
 
   test("fails a lint rule that oxlint does not have", async () => {

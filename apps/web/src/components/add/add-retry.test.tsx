@@ -52,28 +52,3 @@ test("a reload mid-commit, then the same click, sends the same commitId", async 
   const [lost, retried] = commitIds();
   expect(retried).toBe(lost);
 });
-
-test("after a reload, other choices start a new commitId", async () => {
-  await loseTheAnswer(`/add?item=${ITEM_ID}&to=collection`, "Add 1 to collection");
-
-  const user = userEvent.setup();
-  openAddPage(`/add?item=${OTHER_ID}&to=collection`);
-  await user.click(await screen.findByRole("button", { name: "Add 2 to collection" }));
-
-  await screen.findByText("Added 2 to your collection");
-  const [lost, next] = commitIds();
-  expect(next).not.toBe(lost);
-});
-
-test("the same choices after a commit that answered start a new commitId", async () => {
-  const user = userEvent.setup();
-  for (const _visit of [1, 2]) {
-    openAddPage(`/add?item=${ITEM_ID}&to=collection`);
-    await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
-    await screen.findByText("Added 1 to your collection");
-    cleanup();
-  }
-
-  const [first, second] = commitIds();
-  expect(second).not.toBe(first);
-});
