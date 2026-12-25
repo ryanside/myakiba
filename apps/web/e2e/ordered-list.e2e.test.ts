@@ -177,12 +177,13 @@ const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
   throw new Error(`The tiles never settled. Still to come: ${before.late.join(", ") || "nothing"}`);
 };
 
-/** The columns with a wrong gap between two tiles, or with room for one more at the window's end. */
+/** The columns with a wrong gap between two tiles, or with room for one more at either end of the window. */
 const columnsWithHoles = (tiles: readonly ShownTile[], windowHeight: number): number[] =>
   [...Map.groupBy(tiles, ({ left }) => left)].flatMap(([left, column]) => {
     const edges = column.toSorted((a, b) => a.top - b.top);
-    const hasHole = edges.some(({ bottom }, index) => {
+    const hasHole = edges.some(({ top, bottom }, index) => {
       const next = edges[index + 1];
+      if (index === 0 && top - 8 > 1) return true;
       return next ? Math.abs(next.top - bottom - 8) > 1 : bottom + 8 < windowHeight - 1;
     });
     return hasHole ? [left] : [];
