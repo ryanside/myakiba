@@ -54,12 +54,7 @@ export function ShopTable({
   ]);
   const [pagination, setPagination] = useState(() => ({ key: paginationKey, offset: 0 }));
   const offset = pagination.key === paginationKey ? pagination.offset : 0;
-  const { dateStart, dateEnd, shop } = filters;
-  const queryFilters = useMemo(
-    () => shopTableInput(scope, { dateStart, dateEnd, shop }, search, offset),
-    [dateStart, dateEnd, shop, offset, scope, search],
-  );
-  const query = useRead(expenses.shops, queryFilters);
+  const query = useRead(expenses.shops, shopTableInput(scope, filters, search, offset));
   const rows = query.data?.items ?? [];
   const totalCount = query.data?.totalCount ?? 0;
   const shopSearchInput = (

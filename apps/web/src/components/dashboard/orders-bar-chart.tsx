@@ -149,7 +149,7 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
   );
 
   return (
-    <Frame spacing="sm" className="min-h-[320px]" aria-busy={isLoading}>
+    <Frame className="min-h-[320px]" aria-busy={isLoading}>
       <FrameHeader>
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />

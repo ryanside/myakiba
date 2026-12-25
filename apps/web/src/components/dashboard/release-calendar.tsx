@@ -17,13 +17,11 @@ import { shownMessageOf } from "@/data/api";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 
 interface ReleaseCalendarProps {
-  readonly className?: string;
   readonly currency: Currency;
   /** 1-12. When provided, the calendar is controlled by the parent. */
   readonly month?: number;
   /** Full year (e.g. 2026). Paired with `month`. */
   readonly year?: number;
-  readonly hideControls?: boolean;
 }
 
 const CALENDAR_MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -55,11 +53,9 @@ function groupReleasesByReleaseDate(
 }
 
 function ReleaseCalendar({
-  className,
   currency,
   month: controlledMonth,
   year: controlledYear,
-  hideControls = false,
 }: ReleaseCalendarProps): React.ReactNode {
   const [internalMonth, setInternalMonth] = useState(() => {
     const now = new Date();
@@ -94,7 +90,7 @@ function ReleaseCalendar({
   }, [invalidateReleases, apiMonth, apiYear]);
 
   return (
-    <Frame spacing="sm" className={cn("min-h-[320px]", className)} aria-busy={isPending}>
+    <Frame className="min-h-[320px]" aria-busy={isPending}>
       <FrameHeader>
         <div className="flex items-center justify-between">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -112,7 +108,7 @@ function ReleaseCalendar({
             )}
           </div>
 
-          {!hideControls && (
+          {!isControlled && (
             <div className="flex items-center gap-1.5">
               <Button
                 variant="ghost"
