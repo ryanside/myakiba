@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { DataGridProvider } from "./data-grid";
+import { DataGrid } from "./data-grid";
 import { DataGridPagination } from "./data-grid-pagination";
 
 afterEach(cleanup);
@@ -31,9 +31,9 @@ function Pager({
       onPageIndexChange?.(functionalUpdate(updater, pagination).pageIndex),
   });
   return (
-    <DataGridProvider table={table} recordCount={recordCount}>
+    <DataGrid table={table} recordCount={recordCount}>
       <DataGridPagination offset={offset} {...(sizes === undefined ? {} : { sizes })} />
-    </DataGridProvider>
+    </DataGrid>
   );
 }
 
