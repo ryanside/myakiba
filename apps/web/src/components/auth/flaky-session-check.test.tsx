@@ -1,4 +1,4 @@
-import { nextRequests, seconds } from "../../../test/flaky-network";
+import { forgetCombinedSignals, nextRequests, seconds } from "../../../test/flaky-network";
 import type { Fate } from "../../../test/flaky-network";
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
@@ -125,4 +125,11 @@ test("a session check lost while the browser is offline is sent again once it is
   setOnline(true);
   await seconds(1);
   expect(shown()).toBe("Dashboard");
+});
+
+test("a session check whose answer stops part way offers to try again after 30 seconds, in WebKit too", async () => {
+  using _webkit = forgetCombinedSignals();
+  await openPage("stopped");
+  await seconds(31);
+  expect(shown()).toContain("Couldn't check your session");
 });

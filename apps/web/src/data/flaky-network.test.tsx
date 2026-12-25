@@ -1,4 +1,4 @@
-import { nextRequests, seconds } from "../../test/flaky-network";
+import { forgetCombinedSignals, nextRequests, seconds } from "../../test/flaky-network";
 import type { Fate } from "../../test/flaky-network";
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, renderHook } from "@testing-library/react";
@@ -64,6 +64,22 @@ test("a read whose answer does not start in 10 seconds is asked once more, and t
   await seconds(3);
   expect(shown()).toBe("Failed to get the month's costs");
   expect(requests).toHaveLength(2);
+});
+
+test("a late read is asked once more in WebKit too", async () => {
+  using _webkit = forgetCombinedSignals();
+  await openPage("silent", costs(4200));
+  await seconds(11);
+  expect(shown()).toBe('{"total":4200}');
+});
+
+test("a read whose answer stops part way shows its error after 30 seconds, in WebKit too", async () => {
+  using _webkit = forgetCombinedSignals();
+  await openPage("stopped");
+  await seconds(29);
+  expect(shown()).toBe("Loading");
+  await seconds(2);
+  expect(shown()).toBe("Failed to get the month's costs");
 });
 
 test("a read cancelled after its answer was late takes nothing from the next read of the same data", async () => {

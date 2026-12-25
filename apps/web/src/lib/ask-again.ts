@@ -31,6 +31,19 @@ export const isGatewayStatus = (status: number): boolean =>
   (status >= 502 && status <= 504) || (status >= 520 && status <= 524);
 
 /**
+ * A signal that fires with the first of `signals`. `AbortSignal.any` does not do here: WebKit forgets its signal
+ * while a request still uses it, and then no time limit ends that request.
+ */
+function firstOf(...signals: readonly (AbortSignal | null | undefined)[]): AbortSignal {
+  const first = new AbortController();
+  for (const signal of signals) {
+    if (signal?.aborted) first.abort(signal.reason);
+    signal?.addEventListener("abort", () => first.abort(signal.reason), { once: true });
+  }
+  return first.signal;
+}
+
+/**
  * Sends one GET. If its answer does not start in time, the GET is sent once more, with the time its own signal
  * has left. When that gets no answer either, the read has timed out and is not asked again.
  */
@@ -42,8 +55,7 @@ export async function fetchRead(
   const late = new AbortController();
   const timer = setTimeout(() => late.abort(), ANSWER_STARTS_MS);
   try {
-    const signals = init.signal ? [init.signal, late.signal] : [late.signal];
-    return await send(input, { ...init, signal: AbortSignal.any(signals) });
+    return await send(input, { ...init, signal: firstOf(init.signal, late.signal) });
   } catch (error) {
     if (!late.signal.aborted || init.signal?.aborted) throw error;
   } finally {
@@ -69,8 +81,7 @@ export async function fetchReadUntilAnswered(
   init: RequestInit,
   send: typeof fetch,
 ) {
-  const limit = AbortSignal.timeout(REQUEST_LIMIT_MS);
-  const signal = init.signal ? AbortSignal.any([init.signal, limit]) : limit;
+  const signal = firstOf(init.signal, AbortSignal.timeout(REQUEST_LIMIT_MS));
   for (let failures = 0; ; failures += 1) {
     const isLastAsk = failures === ASKS_AGAIN;
     try {

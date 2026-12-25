@@ -1,8 +1,8 @@
-import { jest } from "bun:test";
+import { jest, spyOn } from "bun:test";
 import { act } from "@testing-library/react";
 
 /** What the network does with one request. */
-export type Fate = "lost" | "cut" | "silent" | Response;
+export type Fate = "lost" | "cut" | "silent" | "stopped" | Response;
 
 /** An answer whose connection is lost part way through its body, which a browser reports as a TypeError. */
 function cutAnswer(): Response {
@@ -25,6 +25,20 @@ function silence(signal: AbortSignal | null | undefined) {
   });
 }
 
+/** An answer that starts and then stops coming, until its request is cancelled. */
+function stoppedAnswer(signal: AbortSignal | null | undefined): Response {
+  const read = () => silence(signal);
+  return Object.assign(new Response("["), {
+    text: read,
+    arrayBuffer: read,
+    clone: () => stoppedAnswer(signal),
+  });
+}
+
+/** WebKit forgets a signal made by `AbortSignal.any` while a request still uses it, so that signal never fires. */
+export const forgetCombinedSignals = () =>
+  spyOn(AbortSignal, "any").mockImplementation(() => new AbortController().signal);
+
 let fates: Fate[] = [];
 let requests: string[] = [];
 
@@ -46,6 +60,7 @@ globalThis.fetch = Object.assign(
     if (fate === undefined || fate === "lost") throw new TypeError("Failed to fetch");
     if (fate === "cut") return cutAnswer();
     if (fate === "silent") return silence(init?.signal);
+    if (fate === "stopped") return stoppedAnswer(init?.signal);
     return fate.clone();
   },
   { preconnect: realFetch.preconnect },
