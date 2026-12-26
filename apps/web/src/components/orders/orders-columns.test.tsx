@@ -8,6 +8,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
@@ -209,4 +210,30 @@ test("draws the row's open-order link with a different icon from its expand butt
   if (!open) throw new Error("the row has no open-order link");
 
   expect(glyph(open)).not.toEqual(glyph(expand));
+});
+
+test("Add to List in the row's menu opens its dialog for that Order", async () => {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <OrderPendingContext
+          value={{ isOrderPending: () => false, isCollectionItemPending: () => false }}
+        >
+          <ColumnCells orders={[order("o1")]} columnId="actions" />
+        </OrderPendingContext>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(await screen.findByRole("button", { name: "Open menu" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Add to List" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Add to List" });
+  expect(dialog.textContent).toContain("o1");
 });

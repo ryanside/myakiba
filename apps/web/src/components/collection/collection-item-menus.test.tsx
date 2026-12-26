@@ -116,8 +116,12 @@ const waitForNo = (role: "menu" | "dialog") =>
     if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
   });
 
-for (const [name, Menu] of MENUS) {
-  test(`choosing Assign order in ${name}'s actions menu closes the menu behind its dialog`, async () => {
+const ACTIONS = ["Assign order", "Add to List"];
+
+for (const [name, Menu, action] of MENUS.flatMap((menu) =>
+  ACTIONS.map((label) => [...menu, label] as const),
+)) {
+  test(`choosing ${action} in ${name}'s actions menu closes the menu behind its dialog`, async () => {
     const root = createRootRoute({ component: Menu });
     const router = createRouter({
       routeTree: root,
@@ -132,7 +136,7 @@ for (const [name, Menu] of MENUS) {
     const trigger = await screen.findByRole("button", { name: "Open menu" });
 
     await user.click(trigger);
-    await user.click(await screen.findByRole("menuitem", { name: "Assign order" }));
+    await user.click(await screen.findByRole("menuitem", { name: action }));
 
     await screen.findByRole("dialog");
     await waitForNo("menu");
