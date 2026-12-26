@@ -1,4 +1,4 @@
-/** The largest picture an Item may have. The extension's collector runs this file in an MFC tab, so import no Zod here. */
+/** The largest picture an Item may have. */
 export const MAX_ITEM_PICTURE_BYTES = 10 * 1024 * 1024;
 
 const ascii = (text: string) => [...new TextEncoder().encode(text)];
