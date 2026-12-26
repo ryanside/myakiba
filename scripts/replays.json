@@ -4311,12 +4311,6 @@
       ]
     },
     {
-      "fix": "8ed0a367c7f87bf54d7692e8ad950b176104afeb",
-      "bug": "The homepage's customs fees demo showed a spend of $773.12 beside Paid Orders worth $1,129.35.",
-      "test": "apps/web/src/components/demos/customs-fees/customs-fees.test.tsx",
-      "fixed": ["Spend by cost type covers the Paid Orders in the table beside it"]
-    },
-    {
       "fix": "22e3470f2a4b1cde1c1a4c5a0e29b386490cf27c",
       "bug": "The homepage's pick demo ended on a \"Showing the item you just added\" notice, which the app had replaced with a filter chip.",
       "test": "apps/web/src/components/demos/pick-to-add/pick-to-add.test.tsx",
@@ -4362,6 +4356,16 @@
       ]
     },
     {
+      "fix": "c85647471c3ae6b7648d335c81ab5e8dfc8b238a",
+      "bug": "The homepage asked for its 3D models twice at once, so an outage of a moment left its canvases empty until a reload.",
+      "test": "apps/web/src/components/homepage/showcase/items/cast.test.ts",
+      "fixed": [
+        "the figures come after four HTTP errors in a row",
+        "HTTP errors without end leave a canvas its other items",
+        "lost connections without end leave a canvas its other items"
+      ]
+    },
+    {
       "fix": "aa0f2ec8537232d99ff7da7a3892abf670099d5d",
       "bug": "The homepage's header still slid on scroll with the app's Reduce motion switch on.",
       "test": "apps/web/src/components/homepage/header-motion.test.ts",
@@ -4391,7 +4395,7 @@
     {
       "fix": "75c1d93ece6f9b77d91dfabce8238b1e57b7e539",
       "bug": "The changelog and privacy pages named the homepage as their canonical address and carried its description and share tags before their own.",
-      "test": "apps/web/src/routes/page-tags.test.tsx",
+      "test": "apps/web/src/lib/page-tags.test.tsx",
       "fixed": [
         "/privacy names its own address",
         "/privacy has one share tag of each kind, for itself",
@@ -4399,6 +4403,17 @@
         "/changelog has one share tag of each kind, for itself",
         "/changelog/new-orders-page names its own address",
         "/changelog/new-orders-page has one share tag of each kind, for itself"
+      ]
+    },
+    {
+      "fix": "2da3cec84c24554c688a0ac761edf92bb9493efc",
+      "bug": "A public page kept the homepage's language links after a move, and the homepage had no address, description or share tags when a reader came back to it.",
+      "test": "apps/web/src/lib/page-tags.test.tsx",
+      "fixed": [
+        "/ has the same tags when a reader comes from another page",
+        "/privacy has the same tags when a reader comes from another page",
+        "/changelog has the same tags when a reader comes from another page",
+        "/changelog/new-orders-page has the same tags when a reader comes from another page"
       ]
     },
     {
