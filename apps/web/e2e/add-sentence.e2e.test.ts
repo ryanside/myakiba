@@ -1,51 +1,23 @@
 // The Add sentence's fit, laid out by a real browser with the app's stylesheet. Unit tests run in a
 // DOM that applies no CSS, so they cannot see a container query hide a word or a control.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { chromium } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
 import { testIn } from "./browser-test";
 import { caseQuery, LISTS } from "./sentence/cases";
 import type { SentenceCase } from "./sentence/cases";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "add-sentence-"));
-let server: ReturnType<typeof Bun.serve>;
+let server: Awaited<ReturnType<typeof serveHarness>>;
 const test = testIn(chromium, 120_000);
 
-beforeAll(() => {
-  const build = Bun.spawnSync(
-    ["bun", "run", "e2e:build", "--outDir", out, "--emptyOutDir", "--logLevel", "error"],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The sentence harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const file = Bun.file(path.join(out, pathname === "/" ? "index.html" : pathname));
-      return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
-    },
-  });
+beforeAll(async () => {
+  server = await serveHarness("sentence", "test");
 });
 
-afterAll(async () => {
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
-});
+afterAll(() => server.stop());
 
 /** The sentence's width at each viewport the page is checked at, and at each step between. */
 const VIEWPORTS = [1280, 900, 768, 672, 600, 390, 320] as const;
@@ -213,7 +185,7 @@ async function open(browser: Browser, sentence: SentenceCase) {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto(`${server.url.href}${caseQuery(sentence)}`);
+  await page.goto(`${server.href}${caseQuery(sentence)}`);
   await page.getByRole("region", { name: "Destination" }).waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;

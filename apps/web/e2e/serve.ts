@@ -11,17 +11,21 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-export async function serveHarness() {
-  const out = mkdtempSync(path.join(tmpdir(), "ordered-list-"));
+/**
+ * Builds and serves the page in `e2e/<name>/`. A route answers the page, and a missing file 404. The
+ * mode "test" keeps React's development warnings, for a check that reads the console.
+ */
+export async function serveHarness(name: string, mode: "production" | "test" = "production") {
+  const out = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const build = Bun.spawnSync(
     [
       "env",
-      "NODE_ENV=production",
+      `NODE_ENV=${mode}`,
       "VITE_SERVER_URL=http://127.0.0.1:9",
       "VITE_TURNSTILE_SITE_KEY=e2e",
       "bun",
       "run",
-      "e2e:build:ordered-list",
+      `e2e:build:${name}`,
       "--outDir",
       out,
       "--emptyOutDir",
@@ -29,12 +33,12 @@ export async function serveHarness() {
       "error",
     ],
     {
-      cwd: path.join(import.meta.dir, "../.."),
+      cwd: path.join(import.meta.dir, ".."),
       stdout: "inherit",
       stderr: "inherit",
     },
   );
-  if (build.exitCode !== 0) throw new Error("The ordered list harness did not build");
+  if (build.exitCode !== 0) throw new Error(`The ${name} harness did not build`);
   const server = Bun.serve({
     port: 0,
     async fetch(request) {
@@ -42,7 +46,9 @@ export async function serveHarness() {
       const picture = /^\/pictures\/(\d+)/u.exec(pathname);
       if (picture) return await latePicture(Number(picture[1]));
       const file = Bun.file(path.join(out, pathname));
-      return new Response((await file.exists()) ? file : Bun.file(path.join(out, "index.html")));
+      if (await file.exists()) return new Response(file);
+      if (path.extname(pathname)) return new Response("", { status: 404 });
+      return new Response(Bun.file(path.join(out, "index.html")));
     },
   });
   return {
