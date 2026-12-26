@@ -1,8 +1,11 @@
+import { and, inArray, sql } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import type { Tx } from "@myakiba/db/tx";
 
 export type PositionedRow = { readonly id: string; readonly position: number };
 
-export const POSITION_UPDATE_CHUNK_SIZE = 2000;
+const POSITION_UPDATE_CHUNK_SIZE = 2000;
 
 export function planPositionOrderMove(
   currentRows: readonly PositionedRow[],
@@ -45,4 +48,23 @@ export function planPositionOrderMove(
   });
 
   return { kind: "moved", updates } as const;
+}
+
+/** Saves each row's new position. `owned` names the rows of the order, so Postgres finds them by its index. */
+export async function writePositions(
+  tx: Tx,
+  { id, position }: { readonly id: AnyColumn; readonly position: AnyColumn },
+  owned: SQL,
+  updates: readonly PositionedRow[],
+): Promise<void> {
+  for (let index = 0; index < updates.length; index += POSITION_UPDATE_CHUNK_SIZE) {
+    const chunk = updates.slice(index, index + POSITION_UPDATE_CHUNK_SIZE);
+    const cases = chunk.map((row) => sql`WHEN ${row.id} THEN ${row.position}`);
+    const ids = chunk.map((row) => row.id);
+    await tx.execute(sql`
+      UPDATE ${id.table}
+      SET ${sql.identifier(position.name)} = CASE ${id} ${sql.join(cases, sql` `)} ELSE ${position} END
+      WHERE ${and(owned, inArray(id, ids))}
+    `);
+  }
 }

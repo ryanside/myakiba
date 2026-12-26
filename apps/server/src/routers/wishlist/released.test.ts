@@ -100,3 +100,23 @@ test("an Item with no release date is only under All", async () => {
   expect(await view("Undated", "2027-06-01")).toEqual({ upcoming: false, released: false });
   expect(await titles("all", "2027-06-01")).toContain("Undated");
 });
+
+test("a move puts an Item after the one named, and the Wishlist reads in that order", async () => {
+  const rows = await db
+    .select({ id: wishlistItem.id, itemId: wishlistItem.itemId })
+    .from(wishlistItem);
+  const idOf = (itemId: string) => rows.find((row) => row.itemId === itemId)?.id;
+  const response = await app.handle(
+    new Request("http://localhost/api/wishlist/order", {
+      method: "PATCH",
+      headers: { "x-test-user": OWNER, "content-type": "application/json" },
+      body: JSON.stringify({
+        movedIds: [idOf("item-0")],
+        anchorId: idOf("item-2"),
+        placement: "after",
+      }),
+    }),
+  );
+  expect(await response.text()).toBe("Wishlist order saved");
+  expect(await titles("all", "2026-06-02")).toEqual(["2026", "June 18", "June", "Undated"]);
+});

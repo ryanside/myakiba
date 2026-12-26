@@ -46,11 +46,6 @@
   "files": [],
   "types": [
     "apps/server/src/routers/analytics/model.ts AnalyticsSectionItem",
-    "apps/server/src/routers/analytics/model.ts EntryCategoryAnalytics",
-    "apps/server/src/routers/analytics/model.ts EntryLeaderboardRow",
-    "apps/server/src/routers/analytics/model.ts RankedAnalytics",
-    "apps/server/src/routers/analytics/model.ts ScaleLeaderboardRow",
-    "apps/server/src/routers/analytics/model.ts ShopLeaderboardRow",
     "apps/web/src/components/reui/data-grid/data-grid-column-header.tsx DataGridColumnHeaderProps",
     "apps/web/src/components/reui/data-grid/data-grid-pagination.tsx DataGridPaginationProps",
     "apps/web/src/components/reui/data-grid/data-grid.tsx DataGridContextProps",

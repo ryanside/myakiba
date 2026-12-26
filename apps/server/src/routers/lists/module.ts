@@ -11,7 +11,7 @@ import {
   splitTargets,
 } from "@/lib/list-members";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
-import { planPositionOrderMove, POSITION_UPDATE_CHUNK_SIZE } from "@/lib/position-order";
+import { planPositionOrderMove, writePositions } from "@/lib/position-order";
 import { Result, panic } from "better-result";
 import { command, paginateBy, query } from "@/domain/kernel";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
@@ -171,25 +171,7 @@ export const Lists = {
       const plan = planPositionOrderMove(currentLists, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new ListNotFound());
 
-      if (plan.updates.length > 0) {
-        const positionCases = plan.updates.map(
-          (update) => sql`WHEN ${update.id} THEN ${update.position}`,
-        );
-        await scope.tx
-          .update(list)
-          .set({
-            position: sql<number>`CASE ${list.id} ${sql.join(positionCases, sql.raw(" "))} ELSE ${list.position} END`,
-          })
-          .where(
-            and(
-              eq(list.userId, userId),
-              inArray(
-                list.id,
-                plan.updates.map((row) => row.id),
-              ),
-            ),
-          );
-      }
+      await writePositions(scope.tx, list, eq(list.userId, userId), plan.updates);
 
       return Result.ok("List order saved" as const);
     },
@@ -531,26 +513,7 @@ export const Lists = {
       const plan = planPositionOrderMove(currentMembers, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new ListOrSelectionNotFound());
 
-      for (let index = 0; index < plan.updates.length; index += POSITION_UPDATE_CHUNK_SIZE) {
-        const updates = plan.updates.slice(index, index + POSITION_UPDATE_CHUNK_SIZE);
-        const positionCases = updates.map(
-          (update) => sql`WHEN ${update.id} THEN ${update.position}`,
-        );
-        await scope.tx
-          .update(listMember)
-          .set({
-            position: sql<number>`CASE ${listMember.id} ${sql.join(positionCases, sql.raw(" "))} ELSE ${listMember.position} END`,
-          })
-          .where(
-            and(
-              eq(listMember.listId, listId),
-              inArray(
-                listMember.id,
-                updates.map((row) => row.id),
-              ),
-            ),
-          );
-      }
+      await writePositions(scope.tx, listMember, eq(listMember.listId, listId), plan.updates);
 
       return Result.ok("List order saved" as const);
     },

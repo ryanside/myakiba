@@ -35,6 +35,7 @@ import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
 import { lockListMembers } from "@/lib/list-members";
+import { lockItems } from "@/lib/lock-items";
 import { directionOf, lockInManualOrder, planRankMove, writeRanks } from "@/lib/manual-rank";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { reachedDates } from "@/lib/reached-dates";
@@ -316,12 +317,7 @@ async function cascadeToMatchingItems(
   fields: CascadeOptions,
 ): Promise<void> {
   const items = and(eq(collection.userId, userId), eq(collection.orderId, orderId));
-  await tx
-    .select({ id: collection.id })
-    .from(collection)
-    .where(items)
-    .orderBy(asc(collection.id))
-    .for("no key update");
+  await lockItems(tx, items);
   for (const field of fields) {
     const old = before[field];
     const copied = Object.fromEntries([[field, edit[field]]]);
@@ -587,12 +583,7 @@ export const Orders = {
       const locked = await lockTrashOfOrders(scope.tx, userId, input.orderIds, async () => {
         const orders = await lockOrdersToDelete(scope.tx, userId, input.orderIds);
         if (!foundAll(input.orderIds, orders.length)) return false;
-        await scope.tx
-          .select({ id: collection.id })
-          .from(collection)
-          .where(items)
-          .orderBy(asc(collection.id))
-          .for("no key update");
+        await lockItems(scope.tx, items);
         return true;
       });
       if (!locked) return Result.err(new SomeOrdersNotFound());
@@ -640,12 +631,7 @@ export const Orders = {
       const userId = scope.viewer.userId;
       scope.log.set({ split: { itemCount: input.collectionIds.length } });
       const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
-      const locked = await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(items)
-        .orderBy(asc(collection.id))
-        .for("no key update");
+      const locked = await lockItems(scope.tx, items);
       if (!foundAll(input.collectionIds, locked.length)) {
         return Result.err(new OrderItemsNotFound());
       }
@@ -697,12 +683,7 @@ export const Orders = {
           ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
           : undefined,
       );
-      const locked = await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(movable)
-        .orderBy(asc(collection.id))
-        .for("no key update");
+      const locked = await lockItems(scope.tx, movable);
       if (!foundAll(input.collectionIds, locked.length)) {
         return Result.err(new OrderItemsNotFound());
       }
@@ -837,12 +818,10 @@ export const Orders = {
           .where(selected);
         return Result.ok("Orders filled successfully" as const);
       }
-      await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds)))
-        .orderBy(asc(collection.id))
-        .for("no key update");
+      await lockItems(
+        scope.tx,
+        and(eq(collection.userId, userId), inArray(collection.orderId, input.orderIds)),
+      );
 
       const columns = fillColumns(input.fill);
       await scope.tx

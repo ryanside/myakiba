@@ -1,15 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import {
-  collection,
-  entry,
-  entry_to_item,
-  item,
-  item_release,
-  list,
-  order,
-} from "@myakiba/db/schema/figure";
+import { collection, entry, entry_to_item, item, list, order } from "@myakiba/db/schema/figure";
 import type {
   ItemDatabaseItem,
   ItemDatabaseSearch,
@@ -30,7 +22,7 @@ import { paginateBy, prepared, query } from "@/domain/kernel";
 import { SEARCH_LIST_RESULT_LIMIT, SEARCH_RESULT_LIMIT, SUGGESTED_ENTRY_LIMIT } from "./model";
 import { itemSearch } from "./item-search";
 import { itemImageSql } from "@/lib/item-image-url";
-import { releaseDateOf } from "@/lib/release-date";
+import { latestRelease } from "@/lib/latest-release";
 import { containing, holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
 import { listOrder } from "@/routers/lists/module";
 
@@ -165,14 +157,12 @@ export const Search = {
       });
       const offset = (input.page - 1) * input.pageSize;
 
+      const newest = latestRelease(scope.tx);
       const release = scope.tx
         .select({
-          summary: sql`jsonb_build_object('date', ${releaseDateOf(item_release.date, item_release.datePrecision)}, 'price', ${item_release.price}, 'priceCurrency', ${item_release.priceCurrency})`,
+          summary: sql`jsonb_build_object('date', ${newest.date}, 'price', ${newest.price}, 'priceCurrency', ${newest.priceCurrency})`,
         })
-        .from(item_release)
-        .where(eq(item_release.itemId, item.id))
-        .orderBy(desc(item_release.date), desc(item_release.createdAt), desc(item_release.id))
-        .limit(1);
+        .from(newest);
 
       const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
       // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
