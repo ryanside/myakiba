@@ -7807,6 +7807,12 @@
       "fixed": ["a chosen Order that cannot be read stays chosen, says so, and loads on Retry"]
     },
     {
+      "fix": "18030d6606c6d5f5582f7ea3bce1fc6390b86040",
+      "bug": "The Add page kept the error of a chosen Order, with its Retry, after the user picked another destination.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": ["the error for a chosen Order shows only while the rows go to that Order"]
+    },
+    {
       "fix": "93a1638891398e08ace35d43c17deba9f9a27fc0",
       "bug": "A link to an Item that the kept Add page held unselected opened with it still unselected, so the next Order could be created without it.",
       "test": "apps/web/src/components/add/add-wishlist.test.tsx",
