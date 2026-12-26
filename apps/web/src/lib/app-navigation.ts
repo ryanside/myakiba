@@ -11,27 +11,14 @@ import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 
-export type AppNavigationTarget =
-  | "/dashboard"
-  | "/analytics"
-  | "/expenses"
-  | "/orders"
-  | "/collection"
-  | "/wishlist"
-  | "/lists"
-  | "/items"
-  | "/calendar"
-  | "/trash"
-  | "/settings";
-
 export type AppNavigationItem = {
   readonly title: string;
-  readonly to: AppNavigationTarget;
+  readonly to: string;
   readonly icon: IconSvgElement;
   readonly keywords: readonly string[];
 };
 
-const APP_PRIMARY_NAVIGATION_ITEMS = [
+export const APP_COMMAND_NAVIGATION_ITEMS = [
   { title: "Dashboard", to: "/dashboard", icon: Home01Icon, keywords: ["home", "overview"] },
   {
     title: "Analytics",
@@ -82,10 +69,6 @@ const APP_PRIMARY_NAVIGATION_ITEMS = [
     icon: Delete02Icon,
     keywords: ["deleted", "restore", "undo", "recover", "recycle bin"],
   },
-] as const satisfies readonly AppNavigationItem[];
-
-export const APP_COMMAND_NAVIGATION_ITEMS = [
-  ...APP_PRIMARY_NAVIGATION_ITEMS,
   {
     title: "Settings",
     to: "/settings",
@@ -93,3 +76,5 @@ export const APP_COMMAND_NAVIGATION_ITEMS = [
     keywords: ["preferences", "account"],
   },
 ] as const satisfies readonly AppNavigationItem[];
+
+export type AppNavigationTarget = (typeof APP_COMMAND_NAVIGATION_ITEMS)[number]["to"];
