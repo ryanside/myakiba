@@ -259,3 +259,10 @@ test("a click on the star an item already has saves nothing", async () => {
   await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
   expect(saves).toEqual([]);
 });
+
+test("Notes takes no more than the server saves, so a long paste cannot fail the whole edit", async () => {
+  const user = await openEdit(1000, []);
+  await user.click(screen.getByRole("button", { name: "Notes" }));
+  const notes = await screen.findByPlaceholderText<HTMLTextAreaElement>("Add any notes...");
+  expect(notes.maxLength).toBe(WRITE_LIMITS.notes);
+});

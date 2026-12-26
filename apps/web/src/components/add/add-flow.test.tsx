@@ -1616,7 +1616,9 @@ test("New Order's own fields hold to their limits and defaults", async () => {
   for (const fee of ["Shipping Fee", "Taxes", "Duties", "Tariffs", "Miscellaneous Fees"]) {
     expect(screen.getByRole("textbox", { name: fee }).getAttribute("placeholder")).toBe("0.00");
   }
-  await user.type(screen.getByRole("textbox", { name: "Notes" }), "Bundle");
+  const notes = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Notes" });
+  expect(notes.maxLength).toBe(10_000);
+  await user.type(notes, "Bundle");
   await click(user, "Create order with 1");
   await waitFor(() => expect(server.commits).toHaveLength(1));
   const fields = server.commits[0]?.ownership.order?.fields ?? {};
