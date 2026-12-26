@@ -23,7 +23,7 @@ import {
 configure({ asyncUtilTimeout: 3000 });
 setDefaultTimeout(30_000);
 
-const { click, currentExtension, loadExtension, noop, resetEntryPoints, useBridge } =
+const { click, currentExtension, loadExtension, resetEntryPoints, useBridge } =
   await import("../../../test/extension-entry-points");
 const { createExtensionBridge } = await import("@/lib/extension-bridge");
 const { ExtensionRequiredDialog } = await import("./extension-required-dialog");
@@ -192,18 +192,7 @@ test("an extension that answers ready in another browser still starts the refres
 test("the dialog closes, and the next try probes again", async () => {
   loadExtension({ installed: false });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  let calls = 0;
-  render(
-    <>
-      <ItemRefreshButton
-        isPending={false}
-        onRequest={() => {
-          calls += 1;
-        }}
-      />
-      <ExtensionRequiredDialog />
-    </>,
-  );
+  const { calls } = renderRefreshButton();
 
   await click("Refresh item details")(user);
   await click("Close")(user);
@@ -213,18 +202,13 @@ test("the dialog closes, and the next try probes again", async () => {
   currentExtension().setInstalled(true);
   await click("Refresh item details")(user);
 
-  await waitFor(() => expect(calls).toBe(1));
+  await waitFor(() => expect(calls()).toBe(1));
 });
 
 test("closing the dialog keeps its copy while it closes and returns focus to the button", async () => {
   loadExtension({ installed: false });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  render(
-    <>
-      <ItemRefreshButton isPending={false} onRequest={noop} />
-      <ExtensionRequiredDialog />
-    </>,
-  );
+  renderRefreshButton();
   const trigger = screen.getByRole("button", { name: "Refresh item details" });
   await user.click(trigger);
   const dialog = await screen.findByRole("dialog", { name: "Install the myakiba extension first" });
@@ -239,18 +223,7 @@ test("closing the dialog keeps its copy while it closes and returns focus to the
 
 test("a gated button shows it is checking and ignores a second click until the check ends", async () => {
   loadExtension({ installed: false });
-  let calls = 0;
-  render(
-    <>
-      <ItemRefreshButton
-        isPending={false}
-        onRequest={() => {
-          calls += 1;
-        }}
-      />
-      <ExtensionRequiredDialog />
-    </>,
-  );
+  const { calls } = renderRefreshButton();
   const button = screen.getByRole("button", { name: "Refresh item details" });
 
   fireEvent.click(button);
@@ -266,9 +239,9 @@ test("a gated button shows it is checking and ignores a second click until the c
   currentExtension().setInstalled(true);
   fireEvent.click(button);
   fireEvent.click(button);
-  await waitFor(() => expect(calls).toBe(1));
+  await waitFor(() => expect(calls()).toBe(1));
   await elapse(50);
-  expect(calls).toBe(1);
+  expect(calls()).toBe(1);
 });
 
 test("a gate whose check throws stops checking and can check again", async () => {

@@ -55,8 +55,6 @@ export const click = (name: string) => async (user: User) => {
   await user.click(await screen.findByRole("button", { name }));
 };
 
-export const noop = () => {};
-
 export const ADD_STEP_TITLE = "Pick your first items.";
 
 function GettingStartedButton() {
