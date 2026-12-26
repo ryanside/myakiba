@@ -443,6 +443,22 @@ describe("an index that no longer fits its schema, as after an update", () => {
     });
   });
 
+  test("written while the background runs keeps the older picks through the next pick", async () => {
+    const { picks, local, session, ids } = store();
+    await ok(picks.add(NORMAL, capture(1)));
+    await ok(picks.add(STORE_WITH_COLON, capture(1)));
+    await ok(picks.add(PRIVATE, capture(3)));
+    local.put("picks", OUTDATED_INDEX);
+    session.put("picks", OUTDATED_INDEX);
+
+    await ok(picks.add(NORMAL, capture(2)));
+    await ok(picks.add(PRIVATE, capture(4)));
+
+    expect(await ids(NORMAL)).toEqual([itemId(1), itemId(2)]);
+    expect(await ids(STORE_WITH_COLON)).toEqual([itemId(1)]);
+    expect(await ids(PRIVATE)).toEqual([itemId(3), itemId(4)]);
+  });
+
   test("deletes a page that fails its own schema and keeps its neighbours", async () => {
     const { picks, local, restart } = store();
     await ok(picks.add(NORMAL, capture(1)));

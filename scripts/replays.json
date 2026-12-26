@@ -5441,6 +5441,14 @@
       ]
     },
     {
+      "fix": "139c47d5b212393ad1f199dc32b19ef347823e12",
+      "bug": "A pick index that stopped fitting its schema while the background ran read as empty, so the next pick dropped every older pick.",
+      "test": "apps/extension/lib/picks.test.ts",
+      "fixed": [
+        "an index that no longer fits its schema, as after an update > written while the background runs keeps the older picks through the next pick"
+      ]
+    },
+    {
       "fix": "7313dadb1a3c1a24130b765768854cc743fc0f14",
       "bug": "A late picks acknowledgment named only Items, so the extension deleted whatever capture of each Item it held, including a re-pick the user made while the earlier capture uploaded.",
       "test": "apps/extension/lib/picks.test.ts",
