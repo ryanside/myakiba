@@ -4366,6 +4366,12 @@
       ]
     },
     {
+      "fix": "cc5a2361edf07ba6b92d7f7b413f0f4a0bdcdf7b",
+      "bug": "A 3D download on the homepage that broke off after more than 4 seconds was never asked for again, so its canvases stayed without figures until a reload.",
+      "test": "apps/web/src/components/homepage/showcase/items/cast.test.ts",
+      "fixed": ["the figures are asked for again after a download that broke off late"]
+    },
+    {
       "fix": "aa0f2ec8537232d99ff7da7a3892abf670099d5d",
       "bug": "The homepage's header still slid on scroll with the app's Reduce motion switch on.",
       "test": "apps/web/src/components/homepage/header-motion.test.ts",
