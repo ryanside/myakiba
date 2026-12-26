@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import { addMonths, startOfMonth } from "date-fns";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -58,8 +58,7 @@ function RouteComponent(): ReactElement {
   const { session } = Route.useRouteContext();
   const search = Route.useSearch();
   const { currency: userCurrency, locale: userLocale, dateFormat } = useUserPreferences();
-  // eslint-disable-next-line react/hook-use-state -- Keep one kaomoji for this route instance (until 2027-04-16, approved by root, pending operator review)
-  const [kaomoji] = useState(randomKaomoji);
+  const kaomoji = useMemo(() => randomKaomoji(), []);
   const activeTab = activeTabOf(search);
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(new Date()));
 

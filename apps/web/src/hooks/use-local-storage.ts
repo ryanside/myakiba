@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { functionalUpdate } from "@tanstack/react-router";
 import { decodeJson } from "@myakiba/utils/parse-json";
 import type { JsonValue } from "@myakiba/utils/parse-json";
@@ -43,13 +43,12 @@ function writeStoredValue(key: string, serialized: string) {
   notify(key);
 }
 
+/** `initialValue` stands in while nothing is stored. It must keep its identity across renders. */
 function useLocalStorage<T>(
   key: string,
   initialValue: T,
   schema?: StoredSchema<T>,
 ): readonly [T, (value: T | ((prev: T) => T)) => void] {
-  // oxlint-disable-next-line react/hook-use-state -- Capture the initial fallback once; storage subscriptions own subsequent changes (until 2027-04-16, approved by root, pending operator review)
-  const [defaultValue] = useState(() => initialValue);
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
       const onStorageChange = (event: StorageEvent) => {
@@ -70,15 +69,15 @@ function useLocalStorage<T>(
   const getSnapshot = useCallback(() => readStoredValue(key), [key]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => null);
   const storedValue = useMemo(
-    () => parseStoredValue(snapshot, defaultValue, schema),
-    [snapshot, defaultValue, schema],
+    () => parseStoredValue(snapshot, initialValue, schema),
+    [snapshot, initialValue, schema],
   );
   const setValue = useCallback(
     (value: T | ((prev: T) => T)) => {
-      const previous = parseStoredValue(readStoredValue(key), defaultValue, schema);
+      const previous = parseStoredValue(readStoredValue(key), initialValue, schema);
       writeStoredValue(key, JSON.stringify(functionalUpdate(value, previous)));
     },
-    [key, defaultValue, schema],
+    [key, initialValue, schema],
   );
 
   return [storedValue, setValue] as const;
