@@ -13,6 +13,7 @@ import { MaskInput } from "@/components/ui/mask-input";
 import { Rating } from "@/components/ui/rating";
 import { Textarea } from "@/components/ui/textarea";
 import { FILL_FIELD } from "@/lib/fill-fields";
+import type { FillFieldId } from "@/lib/fill-fields";
 import { getCurrencyLocale } from "@/lib/locale";
 import { parseMoneyInputToMinorUnits } from "@/lib/money-input";
 import { cn } from "@/lib/utils";
@@ -22,18 +23,7 @@ import { EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
 import { priceFieldId } from "./commit-input";
 import type { AddItem, DestinationForm } from "./commit-input";
 
-type RowDate = "orderDate" | "paymentDate" | "shippingDate" | "collectionDate";
-
-export type FieldId =
-  | "price"
-  | "count"
-  | "condition"
-  | "shop"
-  | "shippingMethod"
-  | RowDate
-  | "score"
-  | "tags"
-  | "notes";
+export type FieldId = Exclude<FillFieldId, "status" | "paid">;
 
 export type Field = {
   readonly id: FieldId;
@@ -202,7 +192,6 @@ export function RowField({
         <LabeledField id={id} label={cellLabel} error={issue?.message} className={cellGap}>
           <MaskInput
             id={id}
-            mask="currency"
             currency={c.currency}
             locale={getCurrencyLocale(c.currency)}
             placeholder={pricePlaceholder(release, c.currency)}

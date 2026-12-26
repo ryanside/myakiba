@@ -44,7 +44,7 @@ import {
 } from "@/hooks/use-lists";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { cn } from "@/lib/utils";
-import { useDeselectGone, useSelection } from "@/hooks/use-selection";
+import { useDeselectGone, useSelection, withSelected } from "@/hooks/use-selection";
 import { useSortableItems } from "@/hooks/use-sortable-items";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
@@ -380,11 +380,7 @@ function RouteComponent(): React.JSX.Element {
           selectedIds={selectedIds}
           onClearSelection={() => setSelection({})}
           onToggleSelection={(listId, selected) => {
-            setSelection((current) => {
-              if (selected) return { ...current, [listId]: true };
-              const { [listId]: _removed, ...next } = current;
-              return next;
-            });
+            setSelection((current) => withSelected(current, [listId], selected));
           }}
         />
       ) : null}

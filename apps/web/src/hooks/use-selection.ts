@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
+import type { Saving } from "@/data/client";
+import type { useOrdersMutations } from "@/hooks/use-orders";
 
 export function withSelected(
   selection: RowSelectionState,
@@ -62,4 +64,43 @@ export function withoutOrderItems(
   return new Map(
     [...selection].filter(([collectionId, orderId]) => !removed(collectionId, orderId)),
   );
+}
+
+/** The selected Order Items, each with its Order's id. A deleted one leaves the selection. */
+export function useOrderItemSelection({
+  handleDeleteItem,
+  handleDeleteItems,
+}: Pick<ReturnType<typeof useOrdersMutations>, "handleDeleteItem" | "handleDeleteItems">) {
+  const [selection, setSelection] = useState(new Map<string, string>());
+  const deleteItems = useCallback(
+    async (collectionIds: ReadonlySet<string>): Saving => {
+      const deleted = await handleDeleteItems(collectionIds);
+      if (deleted.isOk()) {
+        setSelection((current) => withoutOrderItems(current, (id) => collectionIds.has(id)));
+      }
+      return deleted;
+    },
+    [handleDeleteItems],
+  );
+  const deleteItem = useCallback(
+    async (orderId: string, itemId: string): Saving => {
+      const deleted = await handleDeleteItem(orderId, itemId);
+      if (deleted.isOk()) {
+        setSelection((current) => withoutOrderItems(current, (id) => id === itemId));
+      }
+      return deleted;
+    },
+    [handleDeleteItem],
+  );
+  const selectedItems = useMemo(
+    () => ({ collectionIds: new Set(selection.keys()), orderIds: new Set(selection.values()) }),
+    [selection],
+  );
+  return {
+    selectedOrderIdByCollectionId: selection,
+    setSelectedOrderIdByCollectionId: setSelection,
+    selectedItems,
+    deleteItem,
+    deleteItems,
+  } as const;
 }
