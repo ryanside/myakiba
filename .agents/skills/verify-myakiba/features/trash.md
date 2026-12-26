@@ -26,7 +26,6 @@ Preconditions:
 - **Restore from the page.** Delete the Order, then open `/trash`. The row reads the Order's title and `30 days left`. Click its `Restore`. The row leaves and `/orders` lists the Order.
 - **Delete forever.** Delete the Order again. On `/trash`, click `role=button[name='Delete <title> forever']`, then `role=dialog >> role=button[name='Delete forever']`. `$H logs <run>` has `DELETE /api/trash`, and the page reads `Trash is empty`.
 - **Empty Trash.** Delete the List and the Collection Item. On `/trash`, click `role=button[name='Empty Trash']`, then `role=dialog >> role=button[name='Empty Trash']`. The page reads `Trash is empty`.
-- **Proof.** Save a snapshot of the toast and of the Trash page, the SQL rows and the log lines to `evidence/trash/`.
 
 ## Gotchas
 
