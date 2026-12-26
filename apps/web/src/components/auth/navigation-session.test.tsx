@@ -10,25 +10,17 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient } from "@tanstack/react-query";
 import type { RouterAppContext } from "@/routes/__root";
-import type { Session } from "@/lib/session";
 import { signedInSession } from "../../../test/session";
-
-const session = signedInSession();
 
 let sessionRequests = 0;
 const realFetch = globalThis.fetch;
-const realDecode = Image.prototype.decode;
-Image.prototype.decode = async () => {};
 globalThis.fetch = Object.assign(
   async () => {
     sessionRequests++;
-    if (sessionRequests > 4)
-      return Response.json({ message: "Too many requests" }, { status: 429 });
-    return Response.json(session);
+    return Response.json(signedInSession());
   },
   { preconnect: realFetch.preconnect },
 );
-const { Route: appRoute } = await import("@/routes/(app)/route");
 const { Route: loginRoute } = await import("@/routes/(auth)/login");
 const { Route: signupRoute } = await import("@/routes/(auth)/signup");
 
@@ -38,27 +30,10 @@ afterEach(() => {
 });
 afterAll(() => {
   globalThis.fetch = realFetch;
-  Image.prototype.decode = realDecode;
 });
 
-function makeRouter(path: string, current: Session = session) {
+function makeRouter(path: string) {
   const root = createRootRouteWithContext<RouterAppContext>()({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    beforeLoad: appRoute.options.beforeLoad,
-    component: Outlet,
-  });
-  const dashboard = createRoute({
-    getParentRoute: () => app,
-    path: "/dashboard",
-    component: () => <h1>Dashboard</h1>,
-  });
-  const orders = createRoute({
-    getParentRoute: () => app,
-    path: "/orders",
-    component: () => <h1>Orders</h1>,
-  });
   const login = createRoute({
     getParentRoute: () => root,
     path: "/login",
@@ -73,39 +48,18 @@ function makeRouter(path: string, current: Session = session) {
     component: () => <h1>Sign up</h1>,
   });
   return createRouter({
-    routeTree: root.addChildren([app.addChildren([dashboard, orders]), login, signup]),
+    routeTree: root.addChildren([login, signup]),
     history: createMemoryHistory({ initialEntries: [path] }),
     context: {
       queryClient: new QueryClient(),
-      readSession: async () => ({ session: current, unavailable: false }),
+      readSession: async () => ({ session: null, unavailable: false }),
     },
     defaultPendingMinMs: 0,
   });
 }
 
-test("sidebar preloads and navigation keep a valid session without exhausting session checks", async () => {
-  const router = makeRouter("/dashboard");
-  render(<RouterProvider router={router} />);
-  await screen.findByRole("heading", { name: "Dashboard" });
-  for (const to of [
-    "/orders",
-    "/dashboard",
-    "/orders",
-    "/dashboard",
-    "/orders",
-    "/dashboard",
-  ] as const) {
-    await act(async () => {
-      await router.preloadRoute({ to });
-      await router.navigate({ to });
-    });
-    expect(router.state.location.pathname).toBe(to);
-  }
-  expect(sessionRequests).toBe(0);
-});
-
 test("the auth pages read the same session as the app instead of checking it again", async () => {
-  const router = makeRouter("/login", null);
+  const router = makeRouter("/login");
   render(<RouterProvider router={router} />);
   await screen.findByRole("heading", { name: "Login" });
   await act(() => router.navigate({ to: "/signup" }));

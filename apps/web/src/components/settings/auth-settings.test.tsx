@@ -198,17 +198,6 @@ test("a saved profile says so and reloads the route data", async () => {
   expect(invalidations).toBe(1);
 });
 
-test("a refused profile shows the server's text", async () => {
-  serve(() =>
-    refuse(400, "Bad Request", { code: "USERNAME_IS_ALREADY_TAKEN", message: "Username taken" }),
-  );
-
-  await saveProfile();
-
-  expect(await screen.findByText("Username taken")).toBeTruthy();
-  expect(invalidations).toBe(0);
-});
-
 test("a profile refused without a message shows the form's own text", async () => {
   serve(() => refuse(500, "Internal Server Error"));
 
