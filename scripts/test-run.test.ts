@@ -29,7 +29,7 @@ test("a missing task report cannot borrow another run's report", async () => {
       JSON.stringify({ tasks: { test: { cache: false } } }),
     );
     await Bun.write(path.join(root, ".gitignore"), "node_modules\n.turbo\n.test-results/\n");
-    for (const file of ["replay-reports.ts", "run-tests.ts", "test-run.ts"])
+    for (const file of ["replay-reports.ts", "replay-config.ts", "run-tests.ts", "test-run.ts"])
       await Bun.write(path.join(root, "scripts", file), Bun.file(path.join(import.meta.dir, file)));
     await Bun.write(
       path.join(root, "scripts/tooling.test.ts"),

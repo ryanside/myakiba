@@ -46,7 +46,7 @@ async function fixture(name: string) {
         ],
       }),
     );
-    for (const file of ["replay-reports.ts", "test-run.ts"])
+    for (const file of ["replay-reports.ts", "replay-config.ts", "test-run.ts"])
       await Bun.write(path.join(root, "scripts", file), Bun.file(path.join(import.meta.dir, file)));
     await Bun.write(
       path.join(root, "tooling.test.ts"),
