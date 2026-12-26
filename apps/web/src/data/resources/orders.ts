@@ -40,7 +40,6 @@ import {
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { useMemo } from "react";
-import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
@@ -480,9 +479,6 @@ export const moveOrderItemsCommand = defineCommand({
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1 ? "Item moved" : `Successfully moved ${collectionIds.size} items`,
   failureToast: (_input, failure) => ({
-    title:
-      failure && MoveTargetGone.is(failure)
-        ? failure.message
-        : "Failed to move items. Please try again.",
+    title: shownMessageOf(failure, "Failed to move items. Please try again."),
   }),
 });

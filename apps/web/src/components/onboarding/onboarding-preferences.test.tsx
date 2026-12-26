@@ -150,14 +150,15 @@ test("a network failure checking an onboarding username shows safe feedback", as
 });
 
 test("a username check that fails during onboarding lets Continue save", async () => {
-  const requests = answerAuth(({ path }) =>
-    path === "/is-username-available"
-      ? refuse(500, "Internal Server Error")
-      : Response.json({ status: true }),
-  );
+  const requests = answerAuth(({ path }) => {
+    if (path === "/is-username-available") throw new TypeError("Failed to fetch");
+    return Response.json({ status: true });
+  });
   await openPreferencesStep();
   type("Username", "collector");
-  expect(await screen.findByText("Couldn't check that username")).toBeTruthy();
+  expect(
+    await screen.findByText("Couldn't connect. Check your connection and try again."),
+  ).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 

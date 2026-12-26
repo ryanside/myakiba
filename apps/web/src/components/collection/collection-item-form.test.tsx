@@ -42,6 +42,15 @@ const ITEM: CollectionItemFormValues = {
   releaseBarcode: null,
 };
 
+// A browser asks with `textInput` before it inserts text, and React hears only that. user-event
+// sends just `beforeinput`.
+window.addEventListener("beforeinput", (event) => {
+  const asked = Object.assign(new Event("textInput", { bubbles: true, cancelable: true }), {
+    data: event.data,
+  });
+  if (event.target?.dispatchEvent(asked) === false) event.preventDefault();
+});
+
 const setCount = (value: string) =>
   fireEvent.change(screen.getByLabelText("Count"), { target: { value } });
 
@@ -249,6 +258,23 @@ test.each([
 
   await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
   expect(saves).toEqual(sent);
+});
+
+test.each([
+  ["-5", 5],
+  ["1.5", 15],
+])("%s typed over a selected Count saves %p", async (typed, kept) => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+  const count = screen.getByLabelText<HTMLInputElement>("Count");
+
+  await user.tripleClick(count);
+  await user.keyboard(typed);
+  expect(count.value).toBe(String(kept));
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual([{ id: ITEM.id, count: kept }]);
 });
 
 test("Enter saves a Count that shows 0 as 1", async () => {
