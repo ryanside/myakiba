@@ -47,7 +47,7 @@ const shopRow = {
   averageItemCost: 1000,
 } as const;
 
-const ANSWERS = new Map(
+const ANSWERS = new Map<string, object>(
   Object.entries({
     "/api/dashboard": {
       ...board,
@@ -286,6 +286,17 @@ test("an Order's release picker keeps its choices when a later read fails", asyn
 
 test("an Item page still links a copy to its Order when the Item's Orders cannot be read", async () => {
   await open(pageOf("/item_/$externalId", itemRoute), "/item_/101", "Your Collection");
+  const link = await screen.findByRole("link", { name: "View Order" });
+  expect(link.getAttribute("href")).toBe("/orders/od-1");
+});
+
+test("an Item page links a copy to an Order it joined when the read of the Item's Orders then fails", async () => {
+  ANSWERS.set("/api/item/101/orders", { orders: [] });
+  await open(pageOf("/item_/$externalId", itemRoute), "/item_/101", "Your Collection");
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  ANSWERS.delete("/api/item/101/orders");
+  await act(() => queryClient.invalidateQueries());
+
   const link = await screen.findByRole("link", { name: "View Order" });
   expect(link.getAttribute("href")).toBe("/orders/od-1");
 });
