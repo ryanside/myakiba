@@ -98,7 +98,6 @@ const releaseFallback = {
   releaseType: null,
   releasePrice: null,
   releaseCurrency: null,
-  releaseBarcode: null,
 };
 
 const collectionItem = {
@@ -222,7 +221,7 @@ const SURFACES: readonly Surface[] = [
       <InlineReleaseCell
         releaseId={null}
         itemId="item-1"
-        fallback={releaseFallback}
+        releaseDate={null}
         currency="USD"
         onSubmit={noop}
       />

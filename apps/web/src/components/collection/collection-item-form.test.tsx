@@ -39,7 +39,6 @@ const ITEM: CollectionItemFormValues = {
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
 };
 
 const setCount = (value: string) =>

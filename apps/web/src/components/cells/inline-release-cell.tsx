@@ -16,20 +16,13 @@ import { QUIET_SELECT_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import type { Saving } from "@/data/client";
 import { shownMessageOf } from "@/data/api";
 
-type ReleaseFallback = {
-  readonly releaseDate: ReleaseDate | null;
-  readonly releaseType: string | null;
-  readonly releasePrice: number | null;
-  readonly releaseCurrency: string | null;
-  readonly releaseBarcode: string | null;
-};
-
 interface InlineReleaseCellProps {
   readonly label?: string;
   readonly placeholder?: string;
   readonly releaseId: string | null;
   readonly itemId: string;
-  readonly fallback: ReleaseFallback;
+  /** The saved release's date, shown until the releases are read. */
+  readonly releaseDate: ReleaseDate | null;
   readonly currency: Currency;
   readonly dateFormat?: DateFormat;
   readonly disabled?: boolean;
@@ -41,7 +34,7 @@ export function InlineReleaseCell({
   placeholder = "Select release",
   releaseId,
   itemId,
-  fallback,
+  releaseDate,
   currency,
   dateFormat,
   disabled = false,
@@ -55,13 +48,7 @@ export function InlineReleaseCell({
   } = useRead(items.releases, itemId, { enabled: false });
 
   const selectedRelease = releasesData?.releases.find((r) => r.id === releaseId);
-  const displayData = selectedRelease ?? {
-    date: fallback.releaseDate,
-    type: fallback.releaseType,
-    price: fallback.releasePrice,
-    priceCurrency: fallback.releaseCurrency,
-    barcode: fallback.releaseBarcode,
-  };
+  const shownDate = selectedRelease?.date ?? releaseDate;
 
   return (
     <Field>
@@ -77,9 +64,9 @@ export function InlineReleaseCell({
       >
         <SelectTrigger className={QUIET_SELECT_TRIGGER_CLASS_NAME} aria-label={label}>
           <SelectValue placeholder={placeholder}>
-            {releaseId && displayData.date && (
+            {releaseId && shownDate && (
               <span className="text-sm tabular-nums">
-                {formatReleaseDate(displayData.date, dateFormat)}
+                {formatReleaseDate(shownDate, dateFormat)}
               </span>
             )}
           </SelectValue>
