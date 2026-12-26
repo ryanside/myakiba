@@ -451,7 +451,7 @@ function NewOrderForm({
             <div className="grid grid-cols-2 gap-3">
               <newOrderForm.Field
                 name="title"
-                validators={{ onChange: z.string().nonempty("Title is required") }}
+                validators={{ onChange: z.string().trim().min(1, "Title is required") }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Title</Label>

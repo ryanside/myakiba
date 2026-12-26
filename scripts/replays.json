@@ -1324,6 +1324,15 @@
       "fixed": ["a rejected move shows the server's message"]
     },
     {
+      "fix": "957eb72cd00f0e04182717bb0eadfdcc39f651ae",
+      "bug": "a move the server refused with JSON showed [object Object], and one refused without a body showed an empty toast",
+      "test": "apps/web/src/hooks/use-orders-move-toast.test.tsx",
+      "fixed": [
+        "a move refused with JSON keeps the retry advice",
+        "a move refused with nothing keeps the retry advice"
+      ]
+    },
+    {
       "fix": "6bdc882362a1c12429c8e2914c04f3cbc67fd39b",
       "bug": "a list page and its totals read two snapshots, so a committed delete left rows the totals did not count",
       "test": "apps/server/src/routers/list-snapshot.test.ts",
@@ -4090,6 +4099,15 @@
       "fixed": [
         "ticks on the Lists page > a ticked row that another tab deleted leaves the selection, so the rest can be deleted",
         "ticks on a List's page > a ticked row that another tab deleted leaves the selection, so the rest can be deleted"
+      ]
+    },
+    {
+      "fix": "7851c7ff768d19ba451ba5f219b2ad2e1fd18e20",
+      "bug": "a ticked List or List Member that another tab deleted made every bulk delete fail until the page read its list again",
+      "test": "apps/web/src/components/lists/list-selection.test.tsx",
+      "fixed": [
+        "ticks on the Lists page > a delete refused because another tab deleted a ticked row can be tried again for the rest",
+        "ticks on a List's page > a delete refused because another tab deleted a ticked row can be tried again for the rest"
       ]
     },
     {
@@ -7376,6 +7394,14 @@
       ]
     },
     {
+      "fix": "e1e09e627709342187e2290f9551c0331973c98b",
+      "bug": "a new Order was saved with a Title of only spaces",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "what the Move Items dialog says before it can send > a New Order with a Title of only spaces says it needs one"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
@@ -7639,6 +7665,15 @@
       "bug": "Enter in Edit Item did nothing while Count showed a typed 0.",
       "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
       "fixed": ["Enter saves a Count that shows 0 as 1"]
+    },
+    {
+      "fix": "83bfc749f3a152bc523419a2d420cb5702d8e6ec",
+      "bug": "a sign, a point or a letter typed over a selected Count joined the old number, so -5 over 3 showed and saved 35",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "-5 typed over a selected Count saves 5",
+        "1.5 typed over a selected Count saves 15"
+      ]
     },
     {
       "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",

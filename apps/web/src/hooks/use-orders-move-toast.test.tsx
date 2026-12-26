@@ -12,9 +12,9 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-function answerMoveWith(status: number, body: string) {
+function answerMoveWith(status: number, body: string, type = "text/plain") {
   globalThis.fetch = Object.assign(
-    async () => new Response(body, { status, headers: { "content-type": "text/plain" } }),
+    async () => new Response(body, { status, headers: { "content-type": type } }),
     { preconnect: realFetch.preconnect },
   );
 }
@@ -47,6 +47,18 @@ test("a rejected move shows the server's message", async () => {
 
 test("a failed move keeps the retry advice", async () => {
   answerMoveWith(500, "Failed to move items");
+
+  expect(await moveAndReadToast()).toMatchObject({
+    type: "error",
+    title: "Failed to move items. Please try again.",
+  });
+});
+
+test.each([
+  ["JSON", '{"code":"GONE"}', "application/json"],
+  ["nothing", "", "text/plain"],
+])("a move refused with %s keeps the retry advice", async (_case, body, type) => {
+  answerMoveWith(404, body, type);
 
   expect(await moveAndReadToast()).toMatchObject({
     type: "error",
