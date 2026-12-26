@@ -154,11 +154,14 @@ describe.each([
     await answer(200);
     expect(shown()).toEqual({ board: after, page: after });
   });
+});
 
-  test("goes back in both places when it fails", async () => {
+test.each(["a card dropped in Shipped", "an Order's status"])(
+  "%s goes back in both places when it fails",
+  async (name) => {
     const { shown, write, answer } = await openBoth();
     await write(name);
     await answer(500);
     expect(shown()).toEqual({ board: BEFORE, page: BEFORE });
-  });
-});
+  },
+);
