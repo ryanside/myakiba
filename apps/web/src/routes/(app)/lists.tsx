@@ -295,6 +295,7 @@ function RouteComponent(): React.JSX.Element {
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage: handleLoadMore,
+    refetch,
   } = listsQuery;
   const lists = data?.pages.flatMap((page) => page.items) ?? [];
   const totalCount = data?.pages[0]?.totalCount ?? 0;
@@ -310,9 +311,11 @@ function RouteComponent(): React.JSX.Element {
     async (listIds: ReadonlySet<string>): Saving => {
       const deleted = await deleteLists(listIds);
       if (deleted.isOk()) deselect(listIds);
+      // Another tab may have deleted a ticked List, and the read takes its tick.
+      else void refetch();
       return deleted;
     },
-    [deleteLists, deselect],
+    [deleteLists, deselect, refetch],
   );
 
   return (
