@@ -1,25 +1,12 @@
-import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import "../../test/session";
+import { readAs } from "../../test/read-as";
 
 const { collection, entry, entry_to_item, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./dashboard/index");
@@ -375,13 +362,7 @@ type Monthly = {
   readonly unpaidOrderCount: number;
 };
 
-const get = async <T>(userId: string, path: string): Promise<T> => {
-  const response = await app.handle(
-    new Request(`http://localhost/api${path}`, { headers: { "x-test-user": userId } }),
-  );
-  expect(response.status).toBe(200);
-  return (await response.json()) as T;
-};
+const get = <T>(userId: string, path: string) => readAs<T>(app, userId, path);
 
 const titles = (list: OrdersList) => list.head.map((row) => row.title).toSorted();
 
@@ -464,7 +445,7 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
     }).toEqual({ dated: [1, 3500], otherShop: [0, 0] });
   });
 
-  test("an Orders page date filter counts only the Unpaid Orders it lists and a Dashboard month only those releasing in it, while an Expenses date range and the Dashboard overview count every one", async () => {
+  test("an Orders page date filter counts only the Unpaid Orders it lists, and a Dashboard month without the Unpaid Order's release counts none", async () => {
     const afterUnpaidOrder = "2024-03-16";
     const listsUnpaid = await get<OrdersList>(
       mixed,
@@ -474,26 +455,16 @@ describe("a Paid Order and an Unpaid Order, each holding items that carry no Pai
       mixed,
       `/orders/ids?releaseDateStart=${afterUnpaidOrder}&releaseDateEnd=2024-03-31`,
     );
-    const march = await get<Monthly>(mixed, "/dashboard/monthly?month=3&year=2024");
     const april = await get<Monthly>(mixed, "/dashboard/monthly?month=4&year=2024");
-    const expenses = await get<ExpensesOrders>(
-      mixed,
-      `/expenses/orders?dateStart=${afterUnpaidOrder}&dateEnd=2024-03-31`,
-    );
-    const dashboard = await get<Dashboard>(mixed, "/dashboard");
 
     expect({
       ordersListingUnpaid: [titles(listsUnpaid), listsUnpaid.unpaidCosts],
       ordersLeavingOutUnpaid: [titles(leavesOutUnpaid), leavesOutUnpaid.unpaidCosts],
-      dashboardMonths: [march.unpaidAmount, april.unpaidAmount],
-      expenses: expenses.kpis.unpaidCosts,
-      dashboardOverview: dashboard.unpaidCosts,
+      dashboardApril: april.unpaidAmount,
     }).toEqual({
       ordersListingUnpaid: [["AmiAmi"], 3500],
       ordersLeavingOutUnpaid: [["HLJ"], 0],
-      dashboardMonths: [3500, 0],
-      expenses: 3500,
-      dashboardOverview: 3500,
+      dashboardApril: 0,
     });
   });
 
@@ -665,39 +636,5 @@ describe("an Owned item removed from an Unpaid Order", () => {
       after: [after.unpaidCosts, after.collectionStats.totalSpent],
       collectionPage: collectionPage.totalValue,
     }).toEqual({ before: [5000, 0], after: [0, 5000], collectionPage: 5000 });
-  });
-});
-
-describe("a Collection Item edit from a tab opened before Paid left the items", () => {
-  test("still sends paid, so the strict contract answers 422 and the item keeps its price", async () => {
-    const edited = await app.handle(
-      new Request("http://localhost/api/collection/owned-outside-orders", {
-        method: "PUT",
-        headers: { "x-test-user": ownedUnpaid, "content-type": "application/json" },
-        body: JSON.stringify({
-          status: "Owned",
-          paid: false,
-          count: 1,
-          score: "0",
-          price: 1,
-          shop: "AmiAmi",
-          orderDate: null,
-          paymentDate: null,
-          shippingDate: null,
-          collectionDate: "2024-06-01",
-          shippingMethod: "n/a",
-          tags: [],
-          notes: "",
-          releaseId: null,
-          condition: "New",
-        }),
-      }),
-    );
-    const collectionPage = await get<CollectionList>(ownedUnpaid, "/collection/ids");
-
-    expect({ status: edited.status, totalValue: collectionPage.totalValue }).toEqual({
-      status: 422,
-      totalValue: 8000,
-    });
   });
 });

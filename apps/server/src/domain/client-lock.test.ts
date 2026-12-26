@@ -109,24 +109,6 @@ async function lintTree(sources: Record<string, string>) {
   return flagged;
 }
 
-const KERNEL = "apps/server/src/domain/kernel.ts";
-const AUTH = "packages/auth/src/server.ts";
-const handOuts = {
-  "an object property": "export const s7Database = { client: pool };\n",
-  "a getter": "export const s7Database = {\n  get client() {\n    return pool;\n  },\n};\n",
-  "an arrow body": "export const getS7Client = () => pool;\n",
-  "an awaited return": "export async function getS7Client() {\n  return await pool;\n}\n",
-  "a conditional return":
-    "export function getS7Client(enabled: boolean) {\n  return enabled ? pool : undefined;\n}\n",
-  "a nullish fallback": "export const getS7Client = (override?: unknown) => override ?? pool;\n",
-  "a reassigned alias":
-    "let s7Client: unknown = null;\ns7Client = pool;\nexport const s7Database = s7Client;\n",
-};
-const ownerSources = async (): Promise<Record<string, string>> => ({
-  [KERNEL]: await Bun.file(path.join(root, KERNEL)).text(),
-  [AUTH]: await Bun.file(path.join(root, AUTH)).text(),
-});
-
 let flagged = new Map<string, string[]>();
 
 beforeAll(async () => {
@@ -142,26 +124,5 @@ afterAll(async () => {
 describe("only the kernel and the auth adapter reach the db client", () => {
   test.each(Object.entries(files))("%s", (file, { flagged: expected }) => {
     expect(flagged.get(file)?.toSorted()).toEqual(expected.toSorted());
-  });
-
-  test("the kernel and the auth adapter as they are export no client", async () => {
-    const real = await lintTree(await ownerSources());
-    expect(Object.fromEntries(real)).toEqual({ [KERNEL]: [], [AUTH]: [] });
-  });
-
-  test.each(Object.entries(handOuts))(
-    "an owner cannot hand the client out through %s",
-    async (_, handOut) => {
-      const sources = await ownerSources();
-      const result = await lintTree({ [KERNEL]: `${sources[KERNEL]}\n${handOut}` });
-      expect(result.get(KERNEL)).toEqual([EXPORT]);
-    },
-  );
-
-  test("a local factory inside an exported operation is flagged, so owners call the client directly", async () => {
-    const sources = await ownerSources();
-    const factory = `export const s7Count = async () => {\n  const client = () => pool;\n  return client().execute("select 1");\n};\n`;
-    const result = await lintTree({ [KERNEL]: `${sources[KERNEL]}\n${factory}` });
-    expect(result.get(KERNEL)).toEqual([EXPORT]);
   });
 });

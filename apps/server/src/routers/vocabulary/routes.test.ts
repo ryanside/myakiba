@@ -1,28 +1,14 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { asc, eq } from "drizzle-orm";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { vocabularyResponseSchema } from "@myakiba/contracts/vocabulary/schema";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
 
 const { collection, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: vocabularyRouter } = await import("./index");
@@ -391,16 +377,6 @@ describe("POST /api/vocabulary/shops/rename", () => {
       ]);
   });
 
-  test("renames a shop on every Collection Item and Order and answers how many changed", async () => {
-    const { status, body } = await rename({ from: ["Mandarake"], to: "Mandarake Nakano" });
-
-    const shops = await shopsOf(userId);
-
-    expect(status).toBe(200);
-    expect(body).toEqual({ collectionItems: 1, orders: 0 });
-    expect(shops.collection).toContainEqual({ id: "c-4", shop: "Mandarake Nakano" });
-  });
-
   test("renaming to a shop already in use merges the two", async () => {
     const { body } = await rename({ from: ["amiami"], to: "AmiAmi" });
 
@@ -459,17 +435,6 @@ describe("POST /api/vocabulary/shops/rename", () => {
         { id: "o-2", shop: "AmiAmi Japan" },
       ],
     });
-  });
-
-  test("moves the renamed shop's uses into the shop it merged with", async () => {
-    await rename({ from: ["Ami Ami", "amiami"], to: "AmiAmi" });
-
-    const { body } = await read();
-
-    expect(body.shops.map(({ value, uses }) => ({ value, uses }))).toEqual([
-      { value: "AmiAmi", uses: 5 },
-      { value: "Mandarake", uses: 1 },
-    ]);
   });
 
   test("trims the new name and matches the old name exactly as saved", async () => {

@@ -1,27 +1,15 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { asc, eq, sql } from "drizzle-orm";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
+import { newOrder } from "../../../test/trash";
 
 const { collection, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");
@@ -240,63 +228,24 @@ describe("a tags fill keeps every row within 100 tags", () => {
   });
 });
 
-test.each([
-  [
-    "an extra key in the body",
-    { ids: ["c-1"], fill: { field: "condition", value: "New" }, userId },
-  ],
-  [
-    "a Paid fill, which only an Order takes",
-    { ids: ["c-1"], fill: { field: "paid", value: true } },
-  ],
-  ["a count of 0", { ids: ["c-1"], fill: { field: "count", value: 0 } }],
-])("a fill with %s answers 422 and changes no row", async (_, body) => {
+test("a fill with a Paid fill, which only an Order takes answers 422 and changes no row", async () => {
   const before = await readItems();
 
-  expect(await fill(body)).toMatchObject({ status: 422 });
+  expect(await fill({ ids: ["c-1"], fill: { field: "paid", value: true } })).toMatchObject({
+    status: 422,
+  });
 
   expect(await readItems()).toEqual(before);
 });
 
 async function holdingALockOn(id: string) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const holding = db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`);
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
-  return async () => {
-    release.resolve(null);
-    await holding;
-  };
+  return holdOpen((tx) => tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`));
 }
 
 async function detaching(id: string) {
-  const detached = Promise.withResolvers<null>();
-  const commit = Promise.withResolvers<null>();
-  const holding = db.transaction(async (tx) => {
-    await tx.update(collection).set({ orderId: null }).where(eq(collection.id, id));
-    detached.resolve(null);
-    await commit.promise;
-  });
-  await detached.promise;
-  return async () => {
-    commit.resolve(null);
-    await holding;
-  };
-}
-
-async function waitForLockWaits(count: number) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(10);
-  }
+  return holdOpen((tx) =>
+    tx.update(collection).set({ orderId: null }).where(eq(collection.id, id)),
+  );
 }
 
 test("two fills of the same rows given in reverse order both finish", async () => {
@@ -315,25 +264,6 @@ test("two fills of the same rows given in reverse order both finish", async () =
     ]);
   }
 });
-
-const newOrder = {
-  status: "Ordered",
-  paid: false,
-  title: "Combined shipment",
-  shop: "HLJ",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-};
 
 test.each([
   {

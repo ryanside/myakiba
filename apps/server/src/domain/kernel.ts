@@ -38,26 +38,6 @@ import type {
 export { query, command } from "./operations";
 export type { Op } from "./operations";
 
-/**
- * The one way a route reads or writes user data. A domain module exports
- * operations built with `query` or `command`, and a route answers with
- * `serve(ctx, Module.op, input)`.
- *
- * A body returns a better-result `Result`. Every error a client may see is a
- * `Failure`, a class that carries its own category and literal message. Any other
- * Err is internal, and the operation must list its class in `operational`. A
- * deliberate `panic` is a defect: it answers a logged 500. Any other throw also
- * answers that 500, and so does an operational error.
- *
- * A command runs in one transaction. Any Err or throw rolls it back.
- * A query reads from the pool, so its parallel reads run on separate connections
- * and may see different commits; a query whose reads must agree sets
- * `snapshot: true` and reads one snapshot in one transaction. A command whose slow
- * work must not hold a connection does it in `before`, which reads from the pool
- * before the transaction opens. `serve` turns the outcome into the response: the
- * value, the failure's status and message, or a logged 500 with the operation's
- * `failure`.
- */
 const pool: ReadTx = db;
 const readPrepared = <T>(statement: Prepared<T>, placeholders?: Placeholders) =>
   statement.statement.execute(placeholders);

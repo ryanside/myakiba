@@ -1,6 +1,21 @@
 import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
-import { LEGACY_SCHEMA } from "../src/item-ownership/legacy-schema";
+import { MAIN_SCHEMA } from "./main-schema";
+
+/** staging's schema before Items had owners: main's without the retired tables, with the Add commits. */
+const LEGACY_SCHEMA: readonly string[] = [
+  ...MAIN_SCHEMA.filter((statement) => !/"(sync_session|data_transfer_import)/.test(statement)),
+  `ALTER TABLE "item" ADD COLUMN "content_label" text, ADD COLUMN "mfc_rating_id" integer`,
+  `CREATE TABLE "add_commit" (
+    "user_id" text NOT NULL,
+    "commit_id" uuid NOT NULL,
+    "body_hash" text NOT NULL,
+    "answer" jsonb,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `ALTER TABLE "add_commit" ADD CONSTRAINT "add_commit_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action`,
+  `CREATE UNIQUE INDEX "add_commit_user_id_commit_id_idx" ON "add_commit" USING btree ("user_id","commit_id")`,
+];
 
 // On a busy machine creating a database, or the checkpoint each DROP DATABASE waits for, takes seconds.
 export const DATABASE_HOOK_TIMEOUT = 60_000;
