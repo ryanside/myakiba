@@ -13,6 +13,7 @@ import type { Act } from "@/components/stageshow/kit";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import type { AppNavigationItem } from "@/lib/app-navigation";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
+import { Thumbs } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
 import "./command-menu.css";
@@ -219,22 +220,6 @@ function Dashboard() {
         </section>
       </div>
     </div>
-  );
-}
-
-function Thumbs({
-  images,
-  className,
-}: {
-  readonly images: readonly string[];
-  readonly className: string;
-}) {
-  return (
-    <span className={className} data-count={images.length}>
-      {images.map((src) => (
-        <img key={src} src={src} alt="" draggable={false} />
-      ))}
-    </span>
   );
 }
 

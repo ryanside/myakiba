@@ -47,22 +47,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* The app's sidebar: chrome under the card, quiet bars only */
-.mk-customs-fees .mk-customs-fees-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  padding: 20px 22px;
-  border-right: 1px solid var(--border);
-  background: color-mix(in oklab, var(--muted) 45%, var(--card));
-}
-
-.mk-customs-fees .mk-customs-fees-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
 .mk-customs-fees .mk-customs-fees-page {
   min-width: 0;
   padding: 16px 20px 0;
@@ -147,20 +131,13 @@
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-row > :first-child,
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-col-items,
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-col-status,
-.mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-col-paid {
+.mk-customs-fees .ss-stage[data-layout="compact"] .mk-app-paid {
   display: none;
 }
 
 .mk-customs-fees .mk-customs-fees-head {
   height: 36px;
   color: var(--muted-foreground);
-}
-
-.mk-customs-fees .mk-customs-fees-cell {
-  min-width: 0;
-  padding: 0 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .mk-customs-fees .mk-customs-fees-num {
@@ -173,107 +150,6 @@
 /* The numeric cell keeps its trigger's ring and fill inside the cell */
 .mk-customs-fees .mk-customs-fees-subject .mk-customs-fees-num {
   overflow: visible;
-}
-
-.mk-customs-fees .mk-customs-fees-expand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted-foreground);
-}
-
-/* The order: a stack of its item images, then its title */
-.mk-customs-fees .mk-customs-fees-order {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.mk-customs-fees .mk-customs-fees-thumbs {
-  display: grid;
-  flex: none;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  width: 32px;
-  height: 32px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--muted);
-}
-
-.mk-customs-fees .mk-customs-fees-thumbs img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-  object-position: top;
-}
-
-.mk-customs-fees .mk-customs-fees-thumbs[data-count="1"] {
-  grid-template-columns: 1fr;
-}
-
-.mk-customs-fees .mk-customs-fees-thumbs[data-count="3"] {
-  grid-template-rows: 1fr 1fr;
-}
-
-.mk-customs-fees .mk-customs-fees-thumbs[data-count="3"] img:first-child {
-  grid-row: span 2;
-}
-
-.mk-customs-fees .mk-customs-fees-order-title {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-}
-
-.mk-customs-fees .mk-customs-fees-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mk-customs-fees .mk-customs-fees-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mk-ordered);
-}
-
-.mk-customs-fees .mk-customs-fees-dot[data-status="Shipped"] {
-  background: var(--mk-shipped);
-}
-
-.mk-customs-fees .mk-customs-fees-dot[data-status="Owned"] {
-  background: var(--mk-owned);
-}
-
-.mk-customs-fees .mk-customs-fees-col-paid {
-  display: flex;
-  align-items: center;
-}
-
-.mk-customs-fees .mk-customs-fees-check {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border: 1px solid var(--input);
-  border-radius: 4px;
-}
-
-.mk-customs-fees .ss-stage[data-theme="dark"] .mk-customs-fees-check:not([data-checked]) {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-.mk-customs-fees .mk-customs-fees-check[data-checked] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 
 /* The Total: a ghost button over the cell, its value right-aligned. Open,
