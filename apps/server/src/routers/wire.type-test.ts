@@ -88,7 +88,6 @@ void (true satisfies Equal<
   {
     ids: "500 Failed to get collection table";
     rows: "500 Failed to get collection table";
-    get: "404 Collection item not found" | "500 Failed to get collection item";
     update:
       | "404 A chosen release is not a release of its item"
       | "404 Collection item not found"
@@ -105,7 +104,6 @@ void (true satisfies Equal<
       | "404 Collection item(s) not found"
       | "500 Failed to move collection items"
       | "Collection items moved";
-    remove: "404 Collection item not found" | "500 Failed to delete collection item";
     removeMany: "404 Collection item(s) not found" | "500 Failed to delete collection item(s)";
   }
 >);
