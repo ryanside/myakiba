@@ -8,8 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { DraftDialog } from "@/components/draft-dialog";
 import { useForm } from "@tanstack/react-form";
-import { Field, FieldContent, FieldTitle } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
+import { FieldContent, TitledField } from "@/components/ui/field";
 import { VocabularyFilterField } from "@/components/vocabulary-fields";
 import { MoneyField } from "@/components/money-field";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -157,8 +156,7 @@ function OrdersFiltersDraft({
       <form.Field
         name="status"
         children={(field) => (
-          <Field>
-            <FieldTitle>Status</FieldTitle>
+          <TitledField title="Status">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -184,15 +182,14 @@ function OrdersFiltersDraft({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          </Field>
+          </TitledField>
         )}
       />
 
       <form.Field
         name="paid"
         children={(field) => (
-          <Field>
-            <FieldTitle>Paid</FieldTitle>
+          <TitledField title="Paid">
             <Select
               value={field.state.value}
               onValueChange={(value) => field.handleChange(value as PaidChoice)}
@@ -208,7 +205,7 @@ function OrdersFiltersDraft({
                 ))}
               </SelectContent>
             </Select>
-          </Field>
+          </TitledField>
         )}
       />
 
@@ -216,8 +213,7 @@ function OrdersFiltersDraft({
       <form.Field
         name="shipMethod"
         children={(field) => (
-          <Field>
-            <FieldTitle>Shipping Method</FieldTitle>
+          <TitledField title="Shipping Method">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -247,15 +243,14 @@ function OrdersFiltersDraft({
                 </ScrollArea>
               </DropdownMenuContent>
             </DropdownMenu>
-          </Field>
+          </TitledField>
         )}
       />
 
       <form.Field
         name="shop"
         children={(field) => (
-          <Field className="gap-2">
-            <FieldTitle>Shop</FieldTitle>
+          <TitledField title="Shop" className="gap-2">
             <FieldContent>
               <VocabularyFilterField
                 filter="orderShops"
@@ -263,13 +258,12 @@ function OrdersFiltersDraft({
                 onValueChange={field.handleChange}
               />
             </FieldContent>
-          </Field>
+          </TitledField>
         )}
       />
 
       <div className="space-y-4">
-        <Field>
-          <Label>Release Date</Label>
+        <TitledField title="Release Date">
           <form.Field
             name="releaseMonth"
             children={(field) => (
@@ -285,7 +279,7 @@ function OrdersFiltersDraft({
                 variant="pill"
                 size="sm"
                 spacing={1.5}
-                aria-label="Release Date"
+                aria-label="Release month"
               >
                 {RELEASE_MONTHS.map((month) => (
                   <ToggleGroupItem key={month} value={month}>
@@ -323,11 +317,10 @@ function OrdersFiltersDraft({
               )}
             />
           </div>
-        </Field>
+        </TitledField>
 
         {/* Order Date */}
-        <Field>
-          <Label>Order Date</Label>
+        <TitledField title="Order Date">
           <div className="grid grid-cols-2 gap-2">
             <form.Field
               name="orderDateStart"
@@ -350,11 +343,10 @@ function OrdersFiltersDraft({
               )}
             />
           </div>
-        </Field>
+        </TitledField>
 
         {/* Payment Date */}
-        <Field>
-          <Label>Payment Date</Label>
+        <TitledField title="Payment Date">
           <div className="grid grid-cols-2 gap-2">
             <form.Field
               name="payDateStart"
@@ -377,11 +369,10 @@ function OrdersFiltersDraft({
               )}
             />
           </div>
-        </Field>
+        </TitledField>
 
         {/* Shipping Date */}
-        <Field>
-          <Label>Shipping Date</Label>
+        <TitledField title="Shipping Date">
           <div className="grid grid-cols-2 gap-2">
             <form.Field
               name="shipDateStart"
@@ -404,11 +395,10 @@ function OrdersFiltersDraft({
               )}
             />
           </div>
-        </Field>
+        </TitledField>
 
         {/* Collection Date */}
-        <Field>
-          <Label>Collection Date</Label>
+        <TitledField title="Collection Date">
           <div className="grid grid-cols-2 gap-2">
             <form.Field
               name="colDateStart"
@@ -431,24 +421,22 @@ function OrdersFiltersDraft({
               )}
             />
           </div>
-        </Field>
+        </TitledField>
       </div>
 
-      <Field>
-        <FieldTitle>Total Range</FieldTitle>
+      <TitledField title="Total Range">
         <div className="grid grid-cols-2 gap-2">
           <MoneyField form={form} name="totalMin" currency={currency} placeholder="Min" />
           <MoneyField form={form} name="totalMax" currency={currency} placeholder="Max" />
         </div>
-      </Field>
+      </TitledField>
 
-      <Field>
-        <FieldTitle>Shipping Fee Range</FieldTitle>
+      <TitledField title="Shipping Fee Range">
         <div className="grid grid-cols-2 gap-2">
           <MoneyField form={form} name="shippingFeeMin" currency={currency} placeholder="Min" />
           <MoneyField form={form} name="shippingFeeMax" currency={currency} placeholder="Max" />
         </div>
-      </Field>
+      </TitledField>
     </div>
   );
 
