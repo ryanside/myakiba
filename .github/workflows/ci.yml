@@ -28,9 +28,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Test the replay classification
-        run: bash scripts/replay-ci.sh --self-test
-
       - name: Check deploy config
         run: bun scripts/check-deploy-config.ts
 

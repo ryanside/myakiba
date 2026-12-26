@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -22,7 +22,6 @@ beforeEach(() => {
   jest.useFakeTimers();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   mock.restore();
 });
@@ -82,6 +81,11 @@ async function renderToolbar(url: string) {
 describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   test("is hidden while nothing is filtered, sorted or typed", async () => {
     const { queryResetButton } = await renderToolbar(path);
+    expect(queryResetButton()).toBeNull();
+  });
+
+  test("stays hidden for a flag that is off", async () => {
+    const { queryResetButton } = await renderToolbar(`${path}?overdue=false&undated=false`);
     expect(queryResetButton()).toBeNull();
   });
 
@@ -185,36 +189,8 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect(queryResetButton()).toBeNull();
   });
 
-  test("hides Reset and restores search focus after resetting text typed after an outside change", async () => {
-    const { user, navigate, input, resetButton, queryResetButton } = await renderToolbar(
-      `${path}?search=Ram`,
-    );
-    await user.click(input());
-    await navigate({ to: ".", search: (prev) => ({ ...prev, search: "Rem" }) });
-    await user.type(input(), "x");
-    await user.click(resetButton());
-    await elapse(SETTLE_MS);
-
-    expect({
-      resetShown: queryResetButton() !== null,
-      searchFocused: document.activeElement === input(),
-    }).toEqual({ resetShown: false, searchFocused: true });
-  });
-
-  test("hides Reset and restores search focus after resetting a first search within the debounce", async () => {
-    const { user, input, resetButton, queryResetButton } = await renderToolbar(path);
-    await user.type(input(), "mi");
-    await user.click(resetButton());
-    await elapse(SETTLE_MS);
-
-    expect({
-      resetShown: queryResetButton() !== null,
-      searchFocused: document.activeElement === input(),
-    }).toEqual({ resetShown: false, searchFocused: true });
-  });
-
   test("drops text typed after an outside change when Reset comes within the debounce", async () => {
-    const { user, router, navigate, input, resetButton } = await renderToolbar(
+    const { user, router, navigate, input, resetButton, queryResetButton } = await renderToolbar(
       `${path}?search=Ram`,
     );
     await user.click(input());
@@ -226,11 +202,13 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect({
       search: router.state.location.search.search,
       shown: input().value,
-    }).toEqual({ search: undefined, shown: "" });
+      resetShown: queryResetButton() !== null,
+      searchFocused: document.activeElement === input(),
+    }).toEqual({ search: undefined, shown: "", resetShown: false, searchFocused: true });
   });
 
   test("drops a first search typed just before Reset, though Reset leaves the search unchanged", async () => {
-    const { user, router, input, resetButton } = await renderToolbar(path);
+    const { user, router, input, resetButton, queryResetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
     await user.click(resetButton());
     await elapse(SETTLE_MS);
@@ -238,7 +216,9 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect({
       search: router.state.location.search.search,
       shown: input().value,
-    }).toEqual({ search: undefined, shown: "" });
+      resetShown: queryResetButton() !== null,
+      searchFocused: document.activeElement === input(),
+    }).toEqual({ search: undefined, shown: "", resetShown: false, searchFocused: true });
   });
 
   test("shows an error and returns focus to the search when Reset's navigation rejects", async () => {
@@ -258,4 +238,9 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
       searchFocused: true,
     });
   });
+});
+
+test("Collection sorted by its Release column names that column in the Sort menu", async () => {
+  await renderToolbar("/collection?sort=releaseDate&order=asc");
+  expect(screen.getByRole("combobox", { name: "Sorted by Release, ascending" })).toBeTruthy();
 });

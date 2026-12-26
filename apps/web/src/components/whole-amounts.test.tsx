@@ -1,11 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
 import { PopoverMultiInputCell } from "@/components/cells/popover-multi-input-cell";
@@ -14,8 +13,7 @@ import FiltersForm from "@/components/collection/filters-form";
 import { Button } from "@/components/ui/button";
 import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
-
-afterEach(cleanup);
+import { collectionItem } from "../../test/collection-item";
 
 /** Intl puts a no-break space beside some symbols, and some ICU builds write a full-width yen sign. */
 const shown = (input: HTMLInputElement) =>
@@ -149,6 +147,7 @@ for (const [currency, opened] of [
   test(`a ${currency} cell opens on a stored fraction, and keys it rejects leave it`, async () => {
     const { user, writes, input } = await openCell(currency, 123_425);
     expect(shown(input)).toBe(opened);
+    expect(input.inputMode).toBe(currency === "USD" ? "decimal" : "numeric");
     await user.keyboard("x");
     expect(shown(input)).toBe(opened);
     placeCaret(input, input.value.indexOf("2"));
@@ -167,7 +166,6 @@ function ControlledAmount({ opened }: { readonly opened: string }) {
     <>
       <MaskInput
         aria-label="Amount"
-        mask="currency"
         currency={currency}
         locale={getCurrencyLocale(currency)}
         value={value}
@@ -237,8 +235,8 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
   render(
     <PopoverMultiInputCell
       inputs={[
-        { title: "Shipping", type: "currency", value: 5025, name: "shippingFee" },
-        { title: "Taxes", type: "currency", value: 0, name: "taxes" },
+        { title: "Shipping", value: 5025, name: "shippingFee" },
+        { title: "Taxes", value: 0, name: "taxes" },
       ]}
       totalAmount={5025}
       currency="KRW"
@@ -259,33 +257,7 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
   await waitFor(() => expect(writes).toEqual([{ shippingFee: 5025, taxes: 30_000 }]));
 });
 
-const ITEM: CollectionItemFormValues = {
-  id: "co-miku",
-  orderId: null,
-  itemId: "it-miku",
-  itemExternalId: 1006,
-  itemTitle: "Hatsune Miku 1/7",
-  itemImage: null,
-  status: "Owned",
-  count: 1,
-  score: "0",
-  price: 5025,
-  shop: "AmiAmi",
-  condition: "New",
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  tags: [],
-  notes: "",
-  releaseId: null,
-  releaseDate: null,
-  releasePrice: null,
-  releaseType: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-};
+const ITEM = collectionItem({ price: 5025, shop: "AmiAmi" });
 
 test("Edit Item shows a stored yen fraction and saves it when no edit changes it", async () => {
   const user = userEvent.setup();
@@ -341,15 +313,4 @@ test("a yen price filter shows a stored fraction and applies it unchanged beside
   await waitFor(() =>
     expect(applied.map(({ paidMin, paidMax }) => [paidMin, paidMax])).toEqual([[5025, 900_000]]),
   );
-});
-
-test("a dollar cell still opens, takes and saves cents", async () => {
-  const { user, writes, input } = await openCell("USD", 5025);
-  expect(shown(input)).toBe("$50.25");
-  expect(input.inputMode).toBe("decimal");
-  await user.clear(input);
-  await user.type(input, "1234.56");
-  expect(shown(input)).toBe("$1,234.56");
-  await user.keyboard("{Enter}");
-  await waitFor(() => expect(writes).toEqual([123_456]));
 });

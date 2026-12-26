@@ -79,10 +79,6 @@ export const newOrderSchema = z.strictObject({
 
 export const orderEditSchema = newOrderSchema.partial();
 
-export const editedOrderSchema = newOrderSchema.extend({
-  orderId: z.string().max(WRITE_LIMITS.id),
-});
-
 export const cascadeOptionSchema = z.enum(ORDER_CASCADE_OPTIONS);
 /** A drop on the Dashboard board: the card it lands beside, and the status when its column changes. */
 export const boardMoveSchema = positionOrderInputSchema.omit({ movedIds: true }).extend({
@@ -100,7 +96,7 @@ export type OrderItemsQuery = z.infer<typeof orderItemsQuerySchema>;
 export type OrderItemIdsQuery = z.infer<typeof orderItemIdsQuerySchema>;
 export type NewOrder = z.infer<typeof newOrderSchema>;
 export type OrderEdit = z.infer<typeof orderEditSchema>;
-export type EditedOrder = z.infer<typeof editedOrderSchema>;
+export type EditedOrder = NewOrder & { orderId: string };
 export type OrderDraft = Omit<NewOrder, "title">;
 export type CascadeOption = z.infer<typeof cascadeOptionSchema>;
 export type CascadeOptions = z.infer<typeof cascadeOptionsSchema>;

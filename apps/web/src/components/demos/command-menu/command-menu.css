@@ -8,28 +8,9 @@
   initial-value: 0px;
 }
 
-@keyframes mk-command-menu-caret {
-  0%,
-  50% {
-    opacity: 1;
-  }
-
-  50.01%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes mk-command-menu-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-
 .mk-command-menu {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   /* The keycaps sit in the window's empty title bar, clear of the dialog */
@@ -47,7 +28,6 @@
     box-shadow: var(--ss-shadow-hero);
   }
 
-  /* The phone column: off the right, an even gutter top, left and bottom */
   /* The phone column: off the right, a square of the app, so it keeps a
      desktop window's shape by stopping short of the foot */
   & .ss-stage[data-layout="compact"] .mk-command-menu-window {
@@ -91,7 +71,6 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    color: var(--foreground);
   }
 
   & .mk-command-menu-header-button:first-child {
@@ -204,15 +183,12 @@
   }
 
   & .mk-command-menu-title {
-    color: var(--foreground);
     font-size: 20px;
     font-weight: 500;
     letter-spacing: -0.025em;
   }
 
   & .mk-command-menu-dashboard {
-    color: var(--foreground);
-    font-size: 14px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -266,14 +242,12 @@
   }
 
   & .mk-command-menu-section-title {
-    color: var(--foreground);
     font-size: 16px;
     font-weight: 500;
     line-height: 24px;
   }
 
   & .mk-command-menu-costs .mk-command-menu-line {
-    font-size: 14px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -341,31 +315,10 @@
   }
 
   & .mk-command-menu-hero-thumbs {
-    display: grid;
-    flex: none;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 1px;
     width: 80px;
     height: 80px;
-    overflow: hidden;
     border-radius: calc(var(--radius) * 1.4);
-    background: var(--muted);
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-  }
-
-  & .mk-command-menu-hero-thumbs img,
-  & .mk-command-menu-thumbs img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  & .mk-command-menu-hero-thumbs img:first-child,
-  & .mk-command-menu-thumbs img:first-child {
-    grid-row: span 2;
   }
 
   & .mk-command-menu-hero-text {
@@ -516,7 +469,6 @@
     background: var(--background);
   }
 
-  & .mk-command-menu-step[data-state="done"] .mk-command-menu-step-mark,
   & .mk-command-menu-step[data-state="current"] .mk-command-menu-step-mark {
     border-color: var(--primary);
     background: var(--primary);
@@ -605,7 +557,6 @@
   & .mk-command-menu-search-icon {
     display: flex;
     flex: none;
-    color: var(--foreground);
     opacity: 0.6;
   }
 
@@ -627,7 +578,7 @@
     margin-left: 1px;
     border-radius: 1px;
     background: var(--foreground);
-    animation: mk-command-menu-caret 1.06s steps(1) 0.5s infinite;
+    animation: ss-blink 1.06s steps(1) 0.5s infinite;
   }
 
   & .mk-command-menu-placeholder {
@@ -645,7 +596,6 @@
 
   /* The list: capped, its foot fading while more sits below */
   & .mk-command-menu-list {
-    --mk-command-menu-fade: 0px;
     max-height: 281px;
     margin: 0 8px;
     overflow: hidden;
@@ -769,16 +719,7 @@
   }
 
   & .mk-command-menu-thumbs {
-    display: grid;
-    flex: none;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 1px;
-    width: 32px;
-    height: 32px;
-    overflow: hidden;
     border-radius: calc(var(--radius) * 0.8);
-    background: var(--muted);
   }
 
   & .mk-command-menu-thumb {
@@ -840,7 +781,7 @@
 
   & .mk-command-menu-spinner {
     display: flex;
-    animation: mk-command-menu-spin 1s linear infinite;
+    animation: ss-spin 1s linear infinite;
   }
 
   & .mk-command-menu-loading-label {
@@ -858,7 +799,6 @@
   }
 
   & .ss-stage[data-layout="compact"] .mk-command-menu-rest {
-    top: 150px;
     left: 216px;
   }
 }

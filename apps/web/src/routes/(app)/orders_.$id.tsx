@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
 import { InlineNotesCell } from "@/components/cells/inline-notes-cell";
@@ -13,18 +13,18 @@ import { RecordTitle } from "@/components/record-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
-import { orderItemIdsInput, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { orderItemIdsInput, orders } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
 import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { useOrdersMutations } from "@/hooks/use-orders";
-import { withoutOrderItems } from "@/hooks/use-selection";
+import { useOrderItemSelection } from "@/hooks/use-selection";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { ORDER_LOAD_FAILED } from "@/queries/orders";
 import { formatTimestampForDisplay } from "@/lib/date-display";
 import { cascadeToItems } from "@/lib/order-cascade";
 import type { EditOrderField } from "@/lib/orders";
-import type { Saving } from "@/data/client";
 import { shownMessageOf } from "@/data/api";
 
 export const Route = createFileRoute("/(app)/orders_/$id")({
@@ -41,9 +41,6 @@ export const Route = createFileRoute("/(app)/orders_/$id")({
 function RouteComponent(): ReactNode {
   const { currency, locale, dateFormat } = useUserPreferences();
   const { id } = useParams({ from: "/(app)/orders_/$id" });
-  const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
-    new Map<string, string>(),
-  );
 
   const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
 
@@ -66,6 +63,13 @@ function RouteComponent(): ReactNode {
     isSplitting,
     isFillingItems,
   } = useOrdersMutations({ onOrdersDeleted: useLeaveDeleted("/orders") });
+  const {
+    selectedOrderIdByCollectionId,
+    setSelectedOrderIdByCollectionId,
+    selectedItems,
+    deleteItem,
+    deleteItems,
+  } = useOrderItemSelection({ handleDeleteItem, handleDeleteItems });
 
   const pendingContextValue = useMemo(
     () => ({ isOrderPending, isCollectionItemPending }),
@@ -81,36 +85,6 @@ function RouteComponent(): ReactNode {
       { orderId: id, [field]: value },
       alsoUpdateItems ? cascadeToItems([field]) : [],
     );
-
-  const deleteItems = useCallback(
-    async (collectionIds: ReadonlySet<string>): Saving => {
-      const deleted = await handleDeleteItems(collectionIds);
-      if (deleted.isOk()) {
-        setSelectedOrderIdByCollectionId((current) =>
-          withoutOrderItems(current, (collectionId) => collectionIds.has(collectionId)),
-        );
-      }
-      return deleted;
-    },
-    [handleDeleteItems],
-  );
-  const deleteItem = useCallback(
-    async (orderId: string, itemId: string): Saving => {
-      const deleted = await handleDeleteItem(orderId, itemId);
-      if (deleted.isOk()) {
-        setSelectedOrderIdByCollectionId((current) =>
-          withoutOrderItems(current, (collectionId) => collectionId === itemId),
-        );
-      }
-      return deleted;
-    },
-    [handleDeleteItem],
-  );
-
-  const selectedItems = {
-    collectionIds: new Set(selectedOrderIdByCollectionId.keys()),
-    orderIds: new Set(selectedOrderIdByCollectionId.values()),
-  };
 
   if (isError && (!order || ApiNotFound.is(orderError))) {
     return (
@@ -134,7 +108,6 @@ function RouteComponent(): ReactNode {
 
       <OrderHero
         order={order}
-        isLoading={isPending}
         currency={currency}
         dateFormat={dateFormat}
         onEditField={handleEditField}
@@ -149,7 +122,6 @@ function RouteComponent(): ReactNode {
 
       <OrderSummary
         order={order}
-        isLoading={isPending}
         currency={currency}
         locale={locale}
         dateFormat={dateFormat}

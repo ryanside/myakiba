@@ -1,10 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { toast } from "@/components/ui/toast";
 import { useToolbarSearch } from "./use-toolbar-search";
 
 afterEach(() => {
-  cleanup();
   mock.restore();
 });
 

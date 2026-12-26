@@ -9,64 +9,60 @@ import type {
   SuggestedEntriesResponse,
 } from "@myakiba/contracts/search/schema";
 import { Result } from "better-result";
-import { call } from "@/data/api";
+import { dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { app } from "@/lib/treaty-client";
 
 export function searchCommandResults(
   search: string,
 ): Promise<Result<SearchCommandData, ApiFailure>> {
-  return call(app.api.search.command.get({ query: { search } }), {
-    fallback: "Failed to search",
-    empty: "Failed to search",
-  }).then(Result.map(({ searchData }) => searchData));
+  return dataOf(app.api.search.command.get({ query: { search } }), "Failed to search").then(
+    Result.map(({ searchData }) => searchData),
+  );
 }
 
 export function getItemDatabaseItems(
   params: ItemDatabaseSearch,
 ): Promise<Result<ItemDatabaseSearchResponse, ApiFailure>> {
-  return call(
+  return dataOf(
     app.api.search.items.get({
       query: params,
     }),
-    { fallback: "Failed to search item database", empty: "Failed to search item database" },
+    "Failed to search item database",
   );
 }
 
 export function searchEntries(
   params: SearchEntriesQuery,
 ): Promise<Result<SearchEntriesResponse, ApiFailure>> {
-  return call(
+  return dataOf(
     app.api.search.entries.get({
       query: params,
     }),
-    { fallback: "Failed to search entries", empty: "Failed to search entries" },
+    "Failed to search entries",
   );
 }
 
 export function getEntryNames(
   ids: readonly string[],
 ): Promise<Result<SearchEntriesResponse, ApiFailure>> {
-  return call(app.api.search.entries.names.get({ query: { ids: [...ids] } }), {
-    fallback: "Failed to load entry names",
-    empty: "Failed to load entry names",
-  });
+  return dataOf(
+    app.api.search.entries.names.get({ query: { ids: [...ids] } }),
+    "Failed to load entry names",
+  );
 }
 
 export function getSuggestedEntries(): Promise<Result<SuggestedEntriesResponse, ApiFailure>> {
-  return call(app.api.search.entries.suggested.get(), {
-    fallback: "Failed to load your most used entries",
-    empty: "Failed to load your most used entries",
-  });
+  return dataOf(app.api.search.entries.suggested.get(), "Failed to load your most used entries");
 }
 
 export function searchOrders(
   params: SearchOrdersQuery,
 ): Promise<Result<SearchOrdersResponse, ApiFailure>> {
-  return call(
+  return dataOf(
     app.api.search.orders.get({
       query: params,
     }),
-    { fallback: "Failed to search orders", empty: "Failed to search orders" },
+    "Failed to search orders",
   );
 }

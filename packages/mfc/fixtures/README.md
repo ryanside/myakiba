@@ -34,7 +34,6 @@ None of these was captured. Each one except the challenge page is `item-98777.ht
   - The `<title>` became `MyFigureCollection.net`.
   - The description, Open Graph tags and canonical link were removed.
   - The item content was replaced by `<p>The page you requested was not found.</p>`.
-- `derived-not-found-signed-out.html` is the signed-in 404 with the user menu replaced by MFC's guest menu, as above.
 - `derived-challenge.html` is written by hand after Cloudflare's "Just a moment..." interstitial. It shares no markup with the item page.
 
 ## Checked against real MFC

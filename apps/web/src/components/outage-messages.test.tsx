@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
@@ -8,6 +8,7 @@ import type { AnalyticsSectionRow } from "@/queries/analytics";
 import type { ExpenseShopRow } from "@myakiba/contracts/expenses/schema";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ReactElement, ReactNode } from "react";
+import { answerFetch } from "../../test/fetch";
 
 const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "test" } };
 const params = { externalId: 123, sectionName: "shops" };
@@ -93,14 +94,6 @@ const analyticsRow = {
   totalSpent: 12_000,
 } satisfies AnalyticsSectionRow;
 
-const releaseFallback = {
-  releaseDate: null,
-  releaseType: null,
-  releasePrice: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-};
-
 const collectionItem = {
   id: "collection-1",
   orderId: null,
@@ -122,7 +115,10 @@ const collectionItem = {
   tags: [],
   notes: "",
   releaseId: null,
-  ...releaseFallback,
+  releaseDate: null,
+  releaseType: null,
+  releasePrice: null,
+  releaseCurrency: null,
 } satisfies CollectionItemFormValues;
 
 type Surface = {
@@ -222,7 +218,7 @@ const SURFACES: readonly Surface[] = [
       <InlineReleaseCell
         releaseId={null}
         itemId="item-1"
-        fallback={releaseFallback}
+        releaseDate={null}
         currency="USD"
         onSubmit={noop}
       />
@@ -235,7 +231,13 @@ const SURFACES: readonly Surface[] = [
     name: "Order release date cell",
     diagnostic: "Failed to get order item releases",
     ui: () => (
-      <PopoverReleaseDateCell value={null} orderId="od-1" onSubmit={noop} trigger={trigger} />
+      <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
+        value={null}
+        orderId="od-1"
+        onSubmit={noop}
+        trigger={trigger}
+      />
     ),
     open: async (user) => {
       await user.click(screen.getByRole("button", { name: "Open" }));
@@ -305,18 +307,15 @@ const SURFACES: readonly Surface[] = [
   },
 ];
 
-const realFetch = globalThis.fetch;
 const queryClients: QueryClient[] = [];
 
 afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
   for (const client of queryClients.splice(0)) client.clear();
   localStorage.clear();
 });
 
 async function renderDuringFailure(surface: Surface, response: () => Response) {
-  globalThis.fetch = Object.assign(async () => response(), { preconnect: realFetch.preconnect });
+  answerFetch(response);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClients.push(queryClient);
   render(<QueryClientProvider client={queryClient}>{surface.ui()}</QueryClientProvider>);

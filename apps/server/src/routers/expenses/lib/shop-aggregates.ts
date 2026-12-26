@@ -1,12 +1,15 @@
 import type { ReadTx } from "@myakiba/db/tx";
 import { collection, item, order } from "@myakiba/db/schema/figure";
 import { asc, count, desc, eq, sql, sum } from "drizzle-orm";
+import type { AnyColumn } from "drizzle-orm";
 import { paginateBy } from "@/domain/kernel";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import type {
   ExpenseFilters,
+  ExpenseOrder,
   ExpenseShopFilters,
   ExpenseShopsResponse,
+  ShopExpansionItem,
   ShopExpansionResponse,
 } from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
@@ -18,8 +21,10 @@ import {
   paidOrderWhere,
   realizedOrderDateWithPrecisionSql,
 } from "./expense-queries";
+import type { Selected } from "./expense-queries";
 import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
+import { containing } from "@/lib/searched-text";
 
 const EMPTY_FEE_BREAKDOWN = {
   shipping: 0,
@@ -37,6 +42,9 @@ function rawShop(id: string): string {
   if (id === EXPENSE_UNASSIGNED_SHOP_ID) return "";
   return id.slice(EXPENSE_NAMED_SHOP_ID_PREFIX.length);
 }
+
+const matchesShop = (shop: AnyColumn, search: string | undefined) =>
+  search ? sql`COALESCE(NULLIF(${shop}, ''), 'Unassigned') ILIKE ${containing(search)}` : undefined;
 
 export async function getScopedShopRows(
   tx: ReadTx,
@@ -71,46 +79,26 @@ async function getCollectionShopRows(
       .where(collectionWhere(userId, filters, "total"))
       .groupBy(collection.shop),
   );
-  const scopedShops = tx.$with("scoped_shops").as(
-    tx
-      .with(grouped)
-      .select({
-        shop: grouped.shop,
-        spend: grouped.spend,
-        itemCount: grouped.itemCount,
-        paidItemCount: grouped.paidItemCount,
-        totalScopedSpend:
-          sql<number>`(SELECT SUM(${grouped.spend}) FROM ${grouped})::double precision`.as(
-            "total_scoped_spend",
-          ),
-      })
-      .from(grouped),
-  );
   const page = await paginateBy(
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
-        shop: scopedShops.shop,
-        spend: scopedShops.spend,
-        itemCount: scopedShops.itemCount,
-        paidItemCount: scopedShops.paidItemCount,
-        totalScopedSpend: scopedShops.totalScopedSpend,
+        shop: grouped.shop,
+        spend: grouped.spend,
+        itemCount: grouped.itemCount,
+        paidItemCount: grouped.paidItemCount,
+        totalScopedSpend: sql<number>`(SELECT SUM(${grouped.spend}) FROM ${grouped})::double precision`,
       },
       rows: (fields) =>
         tx
-          .with(grouped, scopedShops)
+          .with(grouped)
           .select(fields)
-          .from(scopedShops)
-          .where(
-            filters.search
-              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${`%${filters.search}%`}`
-              : undefined,
-          )
+          .from(grouped)
+          .where(matchesShop(grouped.shop, filters.search))
           .$dynamic(),
       orderBy: [
-        [sql`CASE WHEN ${scopedShops.spend} > 0 THEN 1 ELSE 0 END`, "desc"],
-        [scopedShops.spend, "desc"],
-        [scopedShops.shop, "asc"],
+        [grouped.spend, "desc"],
+        [grouped.shop, "asc"],
       ],
     },
   );
@@ -150,48 +138,27 @@ async function getOrdersShopRows(
       .where(paidOrderWhere(userId, filters, "total"))
       .groupBy(order.shop),
   );
-  const scopedShops = tx.$with("scoped_shops").as(
-    tx
-      .with(grouped)
-      .select({
+  const page = await paginateBy(
+    { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
+    {
+      select: {
         shop: grouped.shop,
         spend: grouped.spend,
         orderCount: grouped.orderCount,
         orderItemCount: grouped.orderItemCount,
         fees: grouped.fees,
-        totalScopedSpend:
-          sql<number>`(SELECT SUM(${grouped.spend}) FROM ${grouped})::double precision`.as(
-            "total_scoped_spend",
-          ),
-      })
-      .from(grouped),
-  );
-  const page = await paginateBy(
-    { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
-    {
-      select: {
-        shop: scopedShops.shop,
-        spend: scopedShops.spend,
-        orderCount: scopedShops.orderCount,
-        orderItemCount: scopedShops.orderItemCount,
-        fees: scopedShops.fees,
-        totalScopedSpend: scopedShops.totalScopedSpend,
+        totalScopedSpend: sql<number>`(SELECT SUM(${grouped.spend}) FROM ${grouped})::double precision`,
       },
       rows: (fields) =>
         tx
-          .with(orderItems, grouped, scopedShops)
+          .with(orderItems, grouped)
           .select(fields)
-          .from(scopedShops)
-          .where(
-            filters.search
-              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${`%${filters.search}%`}`
-              : undefined,
-          )
+          .from(grouped)
+          .where(matchesShop(grouped.shop, filters.search))
           .$dynamic(),
       orderBy: [
-        [sql`CASE WHEN ${scopedShops.spend} > 0 THEN 1 ELSE 0 END`, "desc"],
-        [scopedShops.spend, "desc"],
-        [scopedShops.shop, "asc"],
+        [grouped.spend, "desc"],
+        [grouped.shop, "asc"],
       ],
     },
   );
@@ -228,44 +195,25 @@ async function getShippingShopRows(
       .where(paidOrderWhere(userId, filters, "total"))
       .groupBy(order.shop),
   );
-  const scopedShops = tx.$with("scoped_shops").as(
-    tx
-      .with(grouped)
-      .select({
-        shop: grouped.shop,
-        spend: grouped.spend,
-        orderCount: grouped.orderCount,
-        totalScopedSpend:
-          sql<number>`(SELECT SUM(${grouped.spend}) FROM ${grouped})::double precision`.as(
-            "total_scoped_spend",
-          ),
-      })
-      .from(grouped),
-  );
   const page = await paginateBy(
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
-        shop: scopedShops.shop,
-        spend: scopedShops.spend,
-        orderCount: scopedShops.orderCount,
-        totalScopedSpend: scopedShops.totalScopedSpend,
+        shop: grouped.shop,
+        spend: grouped.spend,
+        orderCount: grouped.orderCount,
+        totalScopedSpend: sql<number>`(SELECT SUM(${grouped.spend}) FROM ${grouped})::double precision`,
       },
       rows: (fields) =>
         tx
-          .with(grouped, scopedShops)
+          .with(grouped)
           .select(fields)
-          .from(scopedShops)
-          .where(
-            filters.search
-              ? sql`COALESCE(NULLIF("scoped_shops"."shop", ''), 'Unassigned') ILIKE ${`%${filters.search}%`}`
-              : undefined,
-          )
+          .from(grouped)
+          .where(matchesShop(grouped.shop, filters.search))
           .$dynamic(),
       orderBy: [
-        [sql`CASE WHEN ${scopedShops.spend} > 0 THEN 1 ELSE 0 END`, "desc"],
-        [scopedShops.spend, "desc"],
-        [scopedShops.shop, "asc"],
+        [grouped.spend, "desc"],
+        [grouped.shop, "asc"],
       ],
     },
   );
@@ -339,7 +287,7 @@ function loadCollectionItems(tx: ReadTx, userId: string, filters: ExpenseFilters
       externalId: item.externalId,
       title: item.title,
       image: itemImageSql().as("image"),
-    })
+    } satisfies Selected<keyof ShopExpansionItem>)
     .from(collection)
     .innerJoin(item, eq(collection.itemId, item.id))
     .leftJoin(...itemOrderJoin)
@@ -380,7 +328,7 @@ async function loadTopOrders(
       images: orderPreviewImagesSql,
       itemSpend: sql<number>`COALESCE(${orderItems.itemSpend}, 0)::double precision`,
       feeSpend: orderFeeSpend,
-    })
+    } satisfies Partial<Selected<keyof ExpenseOrder | "itemSpend">>)
     .from(order)
     .leftJoin(orderItems, eq(order.id, orderItems.orderId))
     .where(paidOrderWhere(userId, filters, "total"))

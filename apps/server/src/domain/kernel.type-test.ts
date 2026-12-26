@@ -1,7 +1,6 @@
 /**
  * Each `@ts-expect-error` is a past mistake rewritten against the kernel, so
- * `tsc -b` fails if one of them compiles. `bun scripts/replay.ts --types kernel`
- * removes the directives and checks that each line fails with its own error.
+ * `tsc -b` fails if one of them compiles.
  */
 import { Elysia, status } from "elysia";
 import type { ElysiaCustomStatusResponse } from "elysia";

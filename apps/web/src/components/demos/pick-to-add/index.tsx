@@ -25,22 +25,6 @@ import type { DemoProps } from "../demo-props";
 import { MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO, priceOf } from "../items";
 import "./pick-to-add.css";
 
-// One figure from someone else's catalog into the collection, in one browser.
-//
-// On a MyFigureCollection item page the extension's toggle sits last in the
-// page's action bar. The pointer clicks "Pick for myakiba": the toggle shows
-// "Working…" while it reads the page, then "✓ Picked", and the extension's
-// note rises in the corner: "1 picked · Review in myakiba". The pointer
-// follows that link to myakiba's Add page ("Review your picks"). The pick
-// arrives as a row that is still saving, then turns into the Item. The
-// destination sentence reads "Add 1 item to [choose where]": the pointer
-// opens the choice and takes Collection, and the commit, which said "Choose
-// where these go", now says "Add 1 to collection". It clicks it: a spinner,
-// a check, the row leaves, the page empties to its own hint, and the toast
-// says "Added 1 to your collection" with the figure and View. The pointer
-// comes to rest on the toast, which holds it open, as a hover does in the
-// app. It plays once and holds there.
-//
 // Truth from apps/extension/lib/mfc-page/ui.ts (labels, note, link),
 // item-page.ts (the toggle goes last in the action bar), and the Add page in
 // components/add (add-page, destination-sentence, commit-input's plan
@@ -179,10 +163,6 @@ function Icon({
   return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} />;
 }
 
-/* ---------------------------------------------------------------------------
-   The other site: a neutral catalog page in its own words
---------------------------------------------------------------------------- */
-
 const SITE_NAV = ["Databases", "Pictures", "Community"] as const;
 const NEIGHBORS = ["¥ Buy", "Add to my collection"] as const;
 const SPECS = [
@@ -295,10 +275,6 @@ function Actions({ s, compact }: { readonly s: S; readonly compact: boolean }) {
     </span>
   );
 }
-
-/* ---------------------------------------------------------------------------
-   myakiba: the app's header, then the Add page
---------------------------------------------------------------------------- */
 
 function AppHeader() {
   return (
@@ -648,8 +624,8 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
           </span>
         </div>
         <p className={cls("chip")}>
-          Showing the item you just added
-          <span className={cls("chip-link")}>Show all</span>
+          Just added: 1 item
+          <Icon icon={Cancel01Icon} size={14} />
         </p>
         <div className={cls("table")} data-collection>
           <div className={cls("thead")}>

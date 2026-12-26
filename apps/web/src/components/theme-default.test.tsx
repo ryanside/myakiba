@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -38,7 +38,6 @@ function resetDocument() {
 
 beforeEach(resetDocument);
 afterEach(() => {
-  cleanup();
   localStorage.clear();
   resetDocument();
 });

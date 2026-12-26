@@ -94,13 +94,11 @@ function PanelTitle({ children }: { readonly children: ReactNode }) {
 
 export function CollectionBreakdown() {
   const total = CATEGORIES.reduce((sum, category) => sum + category.count, 0);
-  const count: number = CATEGORIES.length;
   return (
     <Panel
       title={
         <PanelTitle>
-          {total} {total === 1 ? "item" : "items"} across {count}{" "}
-          {count === 1 ? "category" : "categories"}
+          {total} items across {CATEGORIES.length} categories
         </PanelTitle>
       }
     >
@@ -143,26 +141,6 @@ export function CollectionBreakdown() {
 
 const CHART = { width: 412, height: 256, left: 35, top: 10, bottom: 226, barWidth: 25 } as const;
 const CHART_MAX = 8;
-const BAR_RADIUS = 6.25;
-
-function round(value: number): number {
-  return Math.round(value * 10_000) / 10_000;
-}
-
-function barPath(x: number, y: number, width: number, height: number): string {
-  const r = BAR_RADIUS;
-  const [left, top, right, bottom] = [x, y, x + width, y + height].map(round);
-  return [
-    `M ${left},${round(y + r)}`,
-    `A ${r},${r},0,0,1,${round(x + r)},${top}`,
-    `L ${round(x + width - r)},${top}`,
-    `A ${r},${r},0,0,1,${right},${round(y + r)}`,
-    `L ${right},${round(y + height - r)}`,
-    `A ${r},${r},0,0,1,${round(x + width - r)},${bottom}`,
-    `L ${round(x + r)},${bottom}`,
-    `A ${r},${r},0,0,1,${left},${round(y + height - r)} Z`,
-  ].join(" ");
-}
 
 const CURRENT_MONTH_INDEX = 2;
 
@@ -178,7 +156,7 @@ export function OrdersBarChart({ now }: { readonly now: Date }) {
     <Panel
       title={
         <PanelTitle>
-          {activeCount} {activeCount === 1 ? "order" : "orders"} releasing in {format(now, "MMMM")}
+          {activeCount} orders releasing in {format(now, "MMMM")}
         </PanelTitle>
       }
     >
@@ -194,11 +172,15 @@ export function OrdersBarChart({ now }: { readonly now: Date }) {
             const height = (count / CHART_MAX) * plotHeight;
             const x = CHART.left + index * band + (band - CHART.barWidth) / 2;
             return (
-              <path
+              <rect
                 key={index}
                 fill="var(--primary)"
                 opacity={index === CURRENT_MONTH_INDEX ? 1 : 0.32}
-                d={barPath(x, CHART.bottom - height, CHART.barWidth, height)}
+                x={x}
+                y={CHART.bottom - height}
+                width={CHART.barWidth}
+                height={height}
+                rx={6.25}
               />
             );
           })}

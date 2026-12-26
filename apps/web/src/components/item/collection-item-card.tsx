@@ -5,7 +5,7 @@ import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
 import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
 import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import { COLLECTION_STATUSES } from "@myakiba/contracts/shared/constants";
+import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { SelectCell } from "@/components/cells/select-cell";
 import {
   CollectionItemFields,
@@ -127,7 +127,7 @@ export function CollectionItemCard({
                   {(edit) => (
                     <SelectCell
                       label="Status"
-                      options={COLLECTION_STATUSES}
+                      options={ORDER_STATUSES}
                       colorMap={ORDER_STATUS_COLORS}
                       fitContent
                       {...edit}
@@ -177,7 +177,6 @@ export function CollectionItemCard({
                 releaseDate: release?.date ?? null,
                 releasePrice: release?.price ?? null,
                 releaseCurrency: release?.priceCurrency ?? null,
-                releaseBarcode: release?.barcode ?? null,
                 releaseType: release?.type ?? null,
               }}
               callbackFn={onEdit}

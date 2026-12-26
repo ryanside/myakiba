@@ -6,13 +6,7 @@ import {
 } from "@/hooks/use-selection";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { Saving } from "@/data/client";
-import type {
-  ColumnPinningState,
-  ColumnSizingState,
-  Updater,
-  SortingState,
-  VisibilityState,
-} from "@tanstack/react-table";
+import type { Updater, SortingState, VisibilityState } from "@tanstack/react-table";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { useCallback, useMemo } from "react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
@@ -41,9 +35,9 @@ import {
   useCollectionMutations,
 } from "@/hooks/use-collection";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
+import { useTableLayout } from "@/hooks/use-table-layout";
+import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import { withNewColumns } from "@/lib/column-order";
 import { dragBlockedBy, isManual } from "@/lib/filters";
 import { countOf, listSummary } from "@/lib/list-text";
 import { useWaitingItemEdits } from "@/data/item-edits";
@@ -161,25 +155,10 @@ export const CollectionDataGrid = () => {
     [selectedCollectionIds],
   );
 
-  const [columnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>(
-    TABLE_LAYOUTS.collection.visibility,
-    DEFAULT_VISIBILITY,
-  );
-  const [savedColumnOrder, setColumnOrder] = useLocalStorage<string[]>(
-    TABLE_LAYOUTS.collection.order,
+  const { layout, layoutHandlers } = useTableLayout(
+    "collection",
     DEFAULT_COLUMN_ORDER,
-  );
-  const columnOrder = useMemo(
-    () => withNewColumns(savedColumnOrder, DEFAULT_COLUMN_ORDER),
-    [savedColumnOrder],
-  );
-  const [columnSizing, setColumnSizing] = useLocalStorage<ColumnSizingState>(
-    TABLE_LAYOUTS.collection.sizing,
-    {},
-  );
-  const [columnPinning, setColumnPinning] = useLocalStorage<ColumnPinningState>(
-    TABLE_LAYOUTS.collection.pinning,
-    {},
+    DEFAULT_VISIBILITY,
   );
 
   const pendingContextValue = useMemo(
@@ -230,18 +209,12 @@ export const CollectionDataGrid = () => {
     state: {
       sorting,
       rowSelection: collectionSelection,
-      columnOrder,
-      columnSizing,
-      columnPinning,
-      columnVisibility,
+      ...layout,
     },
     columnResizeMode: "onChange",
     onSortingChange: handleSortingChange,
     onRowSelectionChange: setCollectionSelection,
-    onColumnOrderChange: setColumnOrder,
-    onColumnSizingChange: setColumnSizing,
-    onColumnPinningChange: setColumnPinning,
-    onColumnVisibilityChange: setColumnVisibility,
+    ...layoutHandlers,
     manualFiltering: true,
     manualSorting: true,
     getCoreRowModel: getCoreRowModel(),
@@ -278,7 +251,7 @@ export const CollectionDataGrid = () => {
       />
       {viewMode === "grid" || viewMode === "gallery" ? (
         <div className="flex w-full items-center justify-center gap-3">
-          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} min={120} max={300} />
+          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} />
           {viewMode === "gallery" ? (
             <GalleryLayoutToggle value={galleryLayout} onValueChange={setGalleryLayout} />
           ) : null}

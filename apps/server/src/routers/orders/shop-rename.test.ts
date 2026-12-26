@@ -1,26 +1,14 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
+import { newOrder } from "../../../test/trash";
 
 const { collection, item, item_release, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -71,60 +59,18 @@ const send = async (method: string, path: string, body: string) => {
   return response.status;
 };
 
-async function holding(write: (tx: Tx) => PromiseLike<object>) {
-  const locked = Promise.withResolvers<null>();
-  const commit = Promise.withResolvers<null>();
-  const open = db.transaction(async (tx) => {
-    await write(tx);
-    locked.resolve(null);
-    await commit.promise;
-  });
-  await locked.promise;
-  return async () => {
-    commit.resolve(null);
-    await open;
-  };
-}
 const locking = (id: string) => (tx: Tx) =>
   tx
     .select({ id: collection.id })
     .from(collection)
     .where(eq(collection.id, id))
     .for("no key update");
-const holdingTheShelfItem = () => holding(locking("c-shelf"));
-
-async function waitForLockWaits(count: number) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(10);
-  }
-}
+const holdingTheShelfItem = () => holdOpen(locking("c-shelf"));
 
 const mergeOf = (orderIds: string[]) =>
   JSON.stringify({
     orderIds,
-    newOrder: {
-      status: "Ordered",
-      paid: false,
-      title: "Combined shipment",
-      shop: "HLJ",
-      orderDate: null,
-      releaseDate: null,
-      paymentDate: null,
-      shippingDate: null,
-      collectionDate: null,
-      shippingMethod: "EMS",
-      shippingFee: 0,
-      taxes: 0,
-      duties: 0,
-      tariffs: 0,
-      miscFees: 0,
-      notes: "",
-    },
+    newOrder,
   });
 
 test.each([
@@ -186,7 +132,7 @@ describe("a shop rename holds that shop's Orders while it waits for its items", 
 
   test("a move of an item with a later release into one of them finishes too", async () => {
     await db.update(collection).set({ releaseId: LATER }).where(eq(collection.id, "c-shelf"));
-    const commit = await holding(locking("c-ordered"));
+    const commit = await holdOpen(locking("c-ordered"));
 
     const renamed = renameAmiAmi();
     await waitForLockWaits(1);
@@ -203,7 +149,7 @@ describe("a shop rename holds that shop's Orders while it waits for its items", 
   });
 
   test("an edit of an item moved into one of them meanwhile finishes too", async () => {
-    const commit = await holding((tx) =>
+    const commit = await holdOpen((tx) =>
       tx.update(collection).set({ orderId: "order-1" }).where(eq(collection.id, "c-shelf")),
     );
 
@@ -250,7 +196,7 @@ test("a shop rename of Order Items alone and a merge of their Orders at once bot
       shop: "AmiAmi",
     });
   }
-  const commit = await holding(locking("c-b"));
+  const commit = await holdOpen(locking("c-b"));
 
   const merged = send("POST", "/orders/merge", mergeOf(["order-2", "order-3"]));
   await waitForLockWaits(1);
@@ -313,7 +259,7 @@ test.each([
   "$row that takes the old shop while a rename runs keeps it, and a move of it at once finishes",
   async ({ arrange, hold, take, path, movedId, shops, left }) => {
     await arrange();
-    const commit = await holding(hold);
+    const commit = await holdOpen(hold);
 
     const renamed = renameAmiAmi();
     await waitForLockWaits(1);

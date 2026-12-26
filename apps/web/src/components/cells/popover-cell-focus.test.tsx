@@ -1,6 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,13 +13,12 @@ import { PopoverMultiInputCell } from "./popover-multi-input-cell";
 import { PopoverRatingCell } from "./popover-rating-cell";
 import { PopoverReleaseDateCell } from "./popover-release-date-cell";
 
-afterEach(cleanup);
-
 const onSubmit = async () => Result.ok();
 
 const dateCell = <PopoverDatePickerCell value="2026-06-18" onSubmit={onSubmit} />;
 const releaseCell = (
   <PopoverReleaseDateCell
+    dateFormat="MM/DD/YYYY"
     value={{ start: "2026-06-18", precision: "day" }}
     orderId="order-1"
     onSubmit={onSubmit}
@@ -52,7 +51,7 @@ test.each([
     "fees",
     <PopoverMultiInputCell
       key="fees"
-      inputs={[{ title: "Shipping", type: "currency", value: 1000, name: "shippingFee" }]}
+      inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
       totalAmount={5000}
       currency="USD"
       locale="en-US"
@@ -131,6 +130,7 @@ test.each([
         });
         return (
           <PopoverReleaseDateCell
+            dateFormat="MM/DD/YYYY"
             value={value}
             onSubmit={async (next) => {
               saved.push(next);
@@ -168,7 +168,7 @@ test.each([
     "fees",
     (save: () => Saving) => (
       <PopoverMultiInputCell
-        inputs={[{ title: "Shipping", type: "currency", value: 1000, name: "shippingFee" }]}
+        inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
         totalAmount={5000}
         currency="USD"
         locale="en-US"
@@ -182,7 +182,9 @@ test.each([
   ],
   [
     "release date",
-    (save: () => Saving) => <PopoverReleaseDateCell value={null} offerMonths onSubmit={save} />,
+    (save: () => Saving) => (
+      <PopoverReleaseDateCell dateFormat="MM/DD/YYYY" value={null} offerMonths onSubmit={save} />
+    ),
     async () => {
       fireEvent.click(await screen.findByRole("combobox", { name: "Month" }));
       const [, nextMonth] = await screen.findAllByRole("option", { name: /^[A-Z][a-z]{2} \d{4}$/ });
@@ -213,3 +215,32 @@ test.each([
     expect(writes).toBe(0);
   },
 );
+
+test.each([
+  [
+    "a date",
+    <PopoverDatePickerCell key="date" value={null} onSubmit={onSubmit} />,
+    "Choose a date",
+  ],
+  [
+    "a labelled date",
+    <PopoverDatePickerCell key="labelled" label="Order Date" value={null} onSubmit={onSubmit} />,
+    "Order Date",
+  ],
+  ["a release date", releaseCell, "Choose a date"],
+  [
+    "a labelled release date",
+    <PopoverReleaseDateCell
+      dateFormat="MM/DD/YYYY"
+      key="release"
+      label="Release"
+      value={null}
+      onSubmit={onSubmit}
+    />,
+    "Release",
+  ],
+])("the popup of %s cell has a name", async (_name, cell, name) => {
+  const { user, trigger } = renderBetween(cell);
+  await user.click(trigger);
+  expect(await screen.findByRole("dialog", { name })).toBeTruthy();
+});

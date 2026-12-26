@@ -1,43 +1,5 @@
 import type { Page } from "@myakiba/contracts/shared/pagination";
-import type { AnalyticsSection, EntryCategory } from "@myakiba/contracts/shared/types";
-
-export type EntryLeaderboardRow = {
-  readonly entryId: string;
-  readonly name: string;
-  readonly itemCount: number;
-  readonly totalSpent: number;
-};
-
-export type EntryCategoryAnalytics = {
-  readonly category: EntryCategory;
-  readonly uniqueOwned: number;
-  readonly topByCount: readonly EntryLeaderboardRow[];
-  readonly topBySpend: readonly EntryLeaderboardRow[];
-};
-
-export type ShopLeaderboardRow = {
-  readonly shop: string;
-  readonly itemCount: number;
-  readonly totalSpent: number;
-};
-
-export type ScaleLeaderboardRow = {
-  readonly scale: string;
-  readonly itemCount: number;
-  readonly totalSpent: number;
-};
-
-export type RankedAnalytics<T> = {
-  readonly uniqueOwned: number;
-  readonly topByCount: readonly T[];
-  readonly topBySpend: readonly T[];
-};
-
-export type AnalyticsResult = {
-  readonly entries: readonly EntryCategoryAnalytics[];
-  readonly shops: RankedAnalytics<ShopLeaderboardRow>;
-  readonly scales: RankedAnalytics<ScaleLeaderboardRow>;
-};
+import type { AnalyticsSection } from "@myakiba/contracts/shared/types";
 
 export type AnalyticsSectionRow = {
   readonly id: string | null;

@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
+import { answerFetch } from "./fetch";
 
 /** One request Better Auth's client sent, by its path under `/api/auth`. */
 export type AuthRequest = { readonly path: string; readonly body: unknown };
@@ -13,17 +14,13 @@ let requests: AuthRequest[] = [];
 
 // Better Auth's client keeps the fetch it finds when it is created, so a test imports this
 // module before anything that creates the client.
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const path = new URL(request.url).pathname.replace(/^\/api\/auth/u, "");
-    const body: unknown = request.method === "GET" ? null : await request.json();
-    const seen = { path, body };
-    requests.push(seen);
-    return respond(seen);
-  },
-  { preconnect: globalThis.fetch.preconnect },
-);
+answerFetch(async (request) => {
+  const path = new URL(request.url).pathname.replace(/^\/api\/auth/u, "");
+  const body: unknown = request.method === "GET" ? null : await request.json();
+  const seen = { path, body };
+  requests.push(seen);
+  return respond(seen);
+});
 
 /** Answers every Better Auth request with `answer`, and returns the requests it sees. */
 export function answerAuth(answer: Respond): readonly AuthRequest[] {

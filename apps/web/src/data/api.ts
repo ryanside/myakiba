@@ -11,7 +11,7 @@ import { ApiUnreadable } from "@/lib/errors/api-unreadable";
  * What an Eden call resolves with. Eden answers a fetch that threw with a synthetic 503 and no
  * `response`, so a 503 without one means nothing answered.
  */
-export type EdenAnswer<Data = unknown> =
+type EdenAnswer<Data = unknown> =
   | { readonly data: Data; readonly error: null; readonly response?: Response }
   | {
       readonly data: null;
@@ -63,11 +63,7 @@ function decode(
   const message = serverText ?? wording.fallback;
   if (status === 404) return Result.err(new ApiNotFound({ body, message }));
   if (status === 422) return Result.err(new ApiInvalid({ body, message }));
-  const seconds = Number(response?.headers.get("retry-after") ?? Number.NaN);
-  const retryAfterMs = seconds >= 0 ? seconds * 1000 : undefined;
-  return Result.err(
-    new ApiRejected({ status, body, message, ...(retryAfterMs !== undefined && { retryAfterMs }) }),
-  );
+  return Result.err(new ApiRejected({ status, body, message }));
 }
 
 /**
@@ -95,6 +91,11 @@ export async function call(
     return Result.err(new ApiUnreadable({ cause: error, message: wording.fallback }));
   }
   return decode(answered, wording);
+}
+
+/** A call that must answer with data. An answer without any fails with the same text. */
+export function dataOf<Answer extends EdenAnswer>(request: PromiseLike<Answer>, failed: string) {
+  return call(request, { fallback: failed, empty: failed });
 }
 
 /** The text the server wrote for the user: a 4xx body with visible text. */

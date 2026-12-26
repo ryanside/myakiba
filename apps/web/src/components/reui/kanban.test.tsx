@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import {
   Kanban,
@@ -13,7 +13,6 @@ import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test
 
 afterEach(async () => {
   await stopDrags();
-  cleanup();
 });
 
 const DRAG_TIMEOUT_MS = 20_000;

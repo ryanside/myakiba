@@ -9,7 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import { toast, Toaster } from "@/components/ui/toast";
@@ -27,7 +27,6 @@ import type { ItemDetail } from "./item/types";
 
 afterEach(() => {
   toast.close();
-  cleanup();
 });
 
 async function renderInApp(
@@ -330,7 +329,6 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
   const item: ItemDetail = {
     id: "item-miku",
     externalId: 1,
-    source: "mfc",
     title: "Miku",
     mfcTitle: null,
     numbering: null,
@@ -341,7 +339,6 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
     width: null,
     depth: null,
     image: null,
-    createdAt: new Date("2026-10-01T00:00:00.000Z"),
     updatedAt: new Date("2026-10-01T00:00:00.000Z"),
     releases: [],
     entries: [

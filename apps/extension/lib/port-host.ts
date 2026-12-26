@@ -24,15 +24,16 @@ export type BridgePort = {
   readonly onDisconnect: { readonly addListener: (listener: () => void) => void };
 };
 
-function trustedRequester(
+/** The extension's script in the top frame of a page on `origin`, in a tab of known browsing context, or null. */
+export function trustedRequester(
   sender: PortSender | undefined,
-  expected: { readonly extensionId: string; readonly webOrigin: string },
+  expected: { readonly extensionId: string; readonly origin: string },
 ): Requester | null {
   if (sender?.id !== expected.extensionId || sender.frameId !== 0) return null;
   // Firefox gives no sender.origin.
   const origin = sender.origin ?? URL.parse(sender.url ?? "")?.origin;
   const tab = sender.tab;
-  if (origin !== expected.webOrigin || tab?.id === undefined || tab.incognito === undefined) {
+  if (origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
     return null;
   }
   return {
@@ -53,7 +54,8 @@ export function servePort(
   picks: Pick<Picks, "read" | "settle">,
   expected: { readonly extensionId: string; readonly webOrigin: string },
 ): void {
-  const requester = trustedRequester(port.sender, expected);
+  const { extensionId, webOrigin: origin } = expected;
+  const requester = trustedRequester(port.sender, { extensionId, origin });
   if (requester === null) {
     port.disconnect();
     return;

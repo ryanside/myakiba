@@ -1,13 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -23,7 +15,7 @@ import type { RouterAppContext } from "@/routes/__root";
 import { createSessionSource } from "@/lib/session";
 import { answerAuth, resetAuthAnswers } from "../../../test/better-auth";
 import { stubFetch } from "../../../test/app-route";
-import { movedToTrash } from "../../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../../test/deleted";
 import { signedInSession } from "../../../test/session";
 
 await mock.module("@/lib/page-background", () => ({
@@ -52,7 +44,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   resetAuthAnswers();
   dashboardMounts = 0;
 });
@@ -88,13 +79,6 @@ function Dashboard() {
     </>
   );
 }
-
-const ALL_BACK: Restored = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
-};
 
 async function openApp(restored = ALL_BACK) {
   let account: ReturnType<typeof signedInSession> | null = signedInSession();

@@ -59,13 +59,6 @@ Object.defineProperty(window, "fetch", {
 
 const saved = async () => Result.ok();
 const STATUSES = ["Owned", "Ordered", "Shipped"] as const;
-const NO_RELEASE = {
-  releaseDate: null,
-  releaseType: null,
-  releasePrice: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-};
 
 const WIDEST_DATE = "2026-05-30";
 const DATES = {
@@ -119,7 +112,6 @@ const ITEM: CollectionItemFormValues = {
   releasePrice: 1_700_000,
   releaseType: "Standard",
   releaseCurrency: "JPY",
-  releaseBarcode: null,
 };
 
 type Row = { readonly id: string; readonly shop: string };
@@ -166,7 +158,7 @@ const COLUMNS: ColumnDef<Row>[] = [
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <PopoverMultiInputCell
-        inputs={[{ title: "Shipping", type: "currency", value: 1200, name: "shippingFee" }]}
+        inputs={[{ title: "Shipping", value: 1200, name: "shippingFee" }]}
         totalAmount={1200}
         currency="USD"
         locale="en-US"
@@ -197,7 +189,7 @@ const COLUMNS: ColumnDef<Row>[] = [
       <InlineReleaseCell
         releaseId={null}
         itemId="item0000001"
-        fallback={NO_RELEASE}
+        releaseDate={null}
         currency={"USD" satisfies Currency}
         onSubmit={saved}
       />
@@ -208,7 +200,14 @@ const COLUMNS: ColumnDef<Row>[] = [
   {
     id: "releaseDate",
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-    cell: () => <PopoverReleaseDateCell value={null} orderId="order0000001" onSubmit={saved} />,
+    cell: () => (
+      <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
+        value={null}
+        orderId="order0000001"
+        onSubmit={saved}
+      />
+    ),
     size: 140,
     meta: { headerTitle: "Release date" },
   },
@@ -300,6 +299,7 @@ function Page() {
       </div>
       <div className="flex gap-3">
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="edit-order"
           renderTrigger={<Button variant="outline">Edit Order</Button>}
           orderData={ORDER}

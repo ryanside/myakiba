@@ -8,23 +8,16 @@ import { changelogEntries, formatChangelogDate } from "@/lib/changelog";
 import { cn } from "@/lib/utils";
 import "@/components/changelog/changelog.css";
 import { NavigateIcon } from "@/lib/icons";
+import { pageTags } from "@/lib/page-tags";
 
 export const Route = createFileRoute("/(changelog)/changelog/")({
   component: ChangelogIndex,
-  head: () => ({
-    meta: [
-      { title: "Changelog - myakiba" },
-      {
-        name: "description",
-        content: "See what's new in myakiba.",
-      },
-      { property: "og:title", content: "Changelog - myakiba" },
-      {
-        property: "og:description",
-        content: "See what's new in myakiba.",
-      },
-    ],
-  }),
+  head: () =>
+    pageTags({
+      path: "/changelog",
+      title: "Changelog - myakiba",
+      description: "See what's new in myakiba.",
+    }),
 });
 
 function ChangelogIndex() {

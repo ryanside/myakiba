@@ -8,9 +8,8 @@ const frameVariants = cva(
     "relative flex flex-col gap-0 p-0 rounded-(--frame-radius)",
     "[--frame-radius:var(--radius-2xl)]",
     "[--frame-panel-bg:transparent]",
-    "data-[spacing=sm]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-0.5",
-    "data-[spacing=default]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-1",
-    "data-[spacing=lg]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-2",
+    "*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-0.5",
+    "[--frame-panel-p:--spacing(3)] [--frame-panel-header-px:--spacing(3)] [--frame-panel-header-py:--spacing(2)]",
   ],
   {
     variants: {
@@ -18,17 +17,9 @@ const frameVariants = cva(
         default: "-mx-(--frame-panel-p) rounded-none",
         ghost: "",
       },
-      spacing: {
-        xs: "[--frame-panel-p:--spacing(2)] [--frame-panel-header-px:--spacing(2)] [--frame-panel-header-py:--spacing(1)]",
-        sm: "[--frame-panel-p:--spacing(3)] [--frame-panel-header-px:--spacing(3)] [--frame-panel-header-py:--spacing(2)]",
-        default:
-          "[--frame-panel-p:--spacing(4)] [--frame-panel-header-px:--spacing(4)] [--frame-panel-header-py:--spacing(3)]",
-        lg: "[--frame-panel-p:--spacing(5)] [--frame-panel-header-px:--spacing(5)] [--frame-panel-header-py:--spacing(4)]",
-      },
     },
     defaultVariants: {
       variant: "default",
-      spacing: "default",
     },
   },
 );
@@ -36,17 +27,9 @@ const frameVariants = cva(
 function Frame({
   className,
   variant,
-  spacing,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof frameVariants>) {
-  return (
-    <div
-      className={cn(frameVariants({ variant, spacing }), className)}
-      data-slot="frame"
-      data-spacing={spacing}
-      {...props}
-    />
-  );
+  return <div className={cn(frameVariants({ variant }), className)} data-slot="frame" {...props} />;
 }
 
 function FramePanel({ className, ...props }: React.ComponentProps<"div">) {

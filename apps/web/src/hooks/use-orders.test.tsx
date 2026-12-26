@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Saving } from "@/data/client";
@@ -32,7 +32,9 @@ const write =
       });
     });
 
+const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
+  ...realOrders,
   getOrderIds: async () =>
     Result.ok({
       ids: [],
@@ -80,7 +82,6 @@ await mock.module("@/queries/collection", () => ({
 const { useOrdersMutations } = await import("./use-orders");
 
 afterEach(() => {
-  cleanup();
   server.inFlight.length = 0;
   server.finished.length = 0;
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BoothFigure } from "@/components/homepage/kit";
 import type { BoothItem } from "@/components/homepage/kit";
+import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 
 function watch(row: HTMLElement, onChange: (inView: ReadonlySet<Element>) => void): () => void {
@@ -25,6 +26,7 @@ export function BoothRow({
   readonly items: readonly [BoothItem, BoothItem] | readonly [BoothItem, BoothItem, BoothItem];
 }) {
   const pair = items.length === 2;
+  const { reduce } = useMotionPreference();
   const rowRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<readonly boolean[]>([true]);
 
@@ -37,9 +39,11 @@ export function BoothRow({
   }, []);
 
   const goTo = (index: number) =>
-    rowRef.current?.children
-      .item(index)
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+    rowRef.current?.children.item(index)?.scrollIntoView({
+      behavior: reduce ? "instant" : "smooth",
+      block: "nearest",
+      inline: "start",
+    });
 
   return (
     <>

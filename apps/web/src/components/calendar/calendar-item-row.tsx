@@ -7,6 +7,7 @@ import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { CategoryLabel, MediaImage, ROW_LINK_CLASS_NAME } from "@/components/media-tile";
 import { RecordLink } from "@/components/record-link";
 import { formatReleasePrice } from "@/lib/locale";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { ReleaseItem } from "@/queries/dashboard";
 
@@ -24,6 +25,7 @@ export function CalendarItemRow({
   readonly wishlisted?: boolean;
   readonly currency: Currency;
 }): ReactNode {
+  const price = formatReleasePrice(item.price, item.priceCurrency, currency);
   return (
     <RecordLink
       record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
@@ -49,11 +51,7 @@ export function CalendarItemRow({
         </p>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
           {item.category != null && <CategoryLabel category={item.category} />}
-          {item.price != null && item.price > 0 && item.priceCurrency?.trim() && (
-            <span className="shrink-0 tabular-nums">
-              {formatReleasePrice(item.price, item.priceCurrency, currency)}
-            </span>
-          )}
+          {price && <span className="shrink-0 tabular-nums">{price}</span>}
           {wishlisted && (
             <span className="inline-flex shrink-0 items-center gap-1">
               <HugeiconsIcon
@@ -68,5 +66,35 @@ export function CalendarItemRow({
         </div>
       </div>
     </RecordLink>
+  );
+}
+
+export const CALENDAR_SKELETON_ROWS = [
+  { id: "first", titleWidth: "w-36", detailWidth: "w-16" },
+  { id: "second", titleWidth: "w-28", detailWidth: "w-20" },
+] as const;
+
+export interface CalendarRowSkeletonProps {
+  readonly titleWidth: string;
+  readonly detailWidth: string;
+}
+
+export function CalendarItemRowSkeleton({
+  titleWidth,
+  detailWidth,
+}: CalendarRowSkeletonProps): ReactNode {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 overflow-hidden rounded-md p-1.5">
+      <Skeleton className="size-9 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="flex h-4.5 items-center">
+          <Skeleton className={cn("h-3.5 max-w-full", titleWidth)} />
+        </div>
+        <div className="mt-0.5 flex h-4 items-center gap-1.5">
+          <Skeleton className={cn("h-3 max-w-full", detailWidth)} />
+          <Skeleton className="h-3 w-12 shrink-0" />
+        </div>
+      </div>
+    </div>
   );
 }

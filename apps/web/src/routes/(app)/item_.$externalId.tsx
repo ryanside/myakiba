@@ -7,9 +7,9 @@ import { ItemHero } from "@/components/item/item-hero";
 import { ItemNotFound } from "@/components/item/item-not-found";
 import { RecordTitle } from "@/components/record-title";
 import { useCollectionMutations, useCollectionOrderMutations } from "@/hooks/use-collection";
-import { preload, preloadPage, useRead } from "@/data/client";
+import { preload, preloadPage, useRead, useResourceMutation } from "@/data/client";
 import { useWaitingItemEdits } from "@/data/item-edits";
-import { items, useRefreshItem } from "@/data/resources/item";
+import { items, refreshItemCommand } from "@/data/resources/item";
 import { itemListTargets, preloadItemLists } from "@/data/resources/lists";
 import { InLists } from "@/components/lists/in-lists";
 import { shownMessageOf } from "@/data/api";
@@ -43,9 +43,9 @@ function RouteComponent(): ReactNode {
 
   const isNotFound = data === null;
 
-  const refresh = useRefreshItem();
+  const refresh = useResourceMutation(refreshItemCommand);
 
-  const { data: itemRelatedOrders } = useRead(items.relatedOrders, externalId, {
+  const relatedOrders = useRead(items.relatedOrders, externalId, {
     enabled: data != null,
   });
 
@@ -90,7 +90,16 @@ function RouteComponent(): ReactNode {
   const collectionItems = (itemRelatedCollection?.collection ?? []).map((row) =>
     withWaitingEdits(row),
   );
-  const ordersList = itemRelatedOrders?.orders ?? [];
+  const readOrders = relatedOrders.data?.orders ?? [];
+  // After a failed read, a copy whose Order was not read before still links to it.
+  const ordersList = relatedOrders.isError
+    ? [
+        ...readOrders,
+        ...collectionItems.flatMap(({ orderId }) =>
+          orderId ? [{ id: orderId, title: "View Order" }] : [],
+        ),
+      ]
+    : readOrders;
 
   return (
     <div className="flex flex-col gap-6 mx-auto max-w-352" aria-busy={isPending} aria-live="polite">

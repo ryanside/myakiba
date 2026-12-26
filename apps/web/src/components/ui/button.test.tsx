@@ -1,8 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Button } from "./button";
-
-afterEach(cleanup);
 
 function renderButton(width: number, onPointerDown?: () => void): HTMLElement {
   render(<Button onPointerDown={onPointerDown}>Save</Button>);

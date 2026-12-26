@@ -137,7 +137,7 @@ export function DemoStage({
   const { load, tall, compactTall, compactBelow, folds } = DEMOS[name];
   const { placeRef, contentRef, content: Demo, standing } = useLater(load, !folds);
   return (
-    <div ref={placeRef} data-ss-fill className={cn("relative", className)}>
+    <div ref={placeRef} data-ss-fill aria-hidden className={cn("relative", className)}>
       {Demo && (
         <div
           ref={contentRef}

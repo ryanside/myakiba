@@ -1,8 +1,7 @@
-import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { z } from "zod";
@@ -10,40 +9,13 @@ import { stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
 import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
+import { mockOrderPage } from "../../test/order-page";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
-import { stillRouter } from "../../test/still-router";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
+const OrderPage = await mockOrderPage();
 
-const realRouter = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({
-  ...realRouter,
-  useParams: () => ({ id: "od-alpha" }),
-  useNavigate: () => async () => {},
-  useRouter: () => stillRouter,
-  useElementScrollRestoration: () => {},
-  useLocation: () => "/orders/od-alpha",
-  getRouteApi: () => ({
-    useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
-  }),
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="#link">{children}</a>,
-}));
-
-const { Route } = await import("@/routes/(app)/orders_.$id");
-const OrderPage = Route.options.component as () => ReactNode;
-
-afterEach(cleanup);
-
-function orderItem(id: string): OrderItem {
-  const {
-    itemScale: _scale,
-    createdAt: _created,
-    updatedAt: _updated,
-    ...item
-  } = collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });
-  return item;
-}
+const orderItem = (id: string): OrderItem =>
+  collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });
 
 function around(element: Element, selector: string): HTMLElement {
   const found = element.closest<HTMLElement>(selector);

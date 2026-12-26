@@ -1,16 +1,13 @@
-import { afterAll, afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import type { EditedOrder } from "@myakiba/contracts/orders/schema";
+import { answerFetch } from "../../test/fetch";
 
-const realFetch = globalThis.fetch;
 const realTimeZone = process.env.TZ;
 const requested: URL[] = [];
-globalThis.fetch = Object.assign(
-  async (input: string | URL | Request, init?: RequestInit) => {
-    requested.push(new URL(new Request(input, init).url));
-    return new Response("Saved");
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async ({ url }) => {
+  requested.push(new URL(url));
+  return new Response("Saved");
+});
 
 const {
   editOrder,
@@ -27,10 +24,6 @@ afterEach(() => {
   else process.env.TZ = realTimeZone;
   setSystemTime();
   requested.length = 0;
-});
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 const order: EditedOrder = {

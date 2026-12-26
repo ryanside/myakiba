@@ -1,219 +1,103 @@
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
 import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
-import { MoveToEndItems } from "@/components/arranged-rows";
 import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
 import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import { EmptyValue } from "@/components/cells/empty-value";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLinkItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { cn } from "@/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
-import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
-import CollectionItemForm from "./collection-item-form";
+import { CollectionItemActions } from "./collection-item-controls";
+import type { CollectionItemHandlers } from "./collection-item-controls";
 import { withCollectionPending } from "./collection-pending-context";
 import { editableCell } from "@/components/data-table/row-pending";
-import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
 import { InlineCurrencyCell } from "../cells/inline-currency-cell";
 import { PopoverRatingCell } from "../cells/popover-rating-cell";
 import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { InlineCountCell } from "../cells/inline-count-cell";
 import { InlineReleaseCell } from "../cells/inline-release-cell";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
-import type { CollectionItemChange } from "@/queries/collection";
-import type { NewOrder } from "@myakiba/contracts/orders/schema";
-import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { CategoryLabel } from "@/components/media-tile";
 import { Skeleton } from "../ui/skeleton";
-import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
-import type { Saving } from "@/data/client";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
 import { RecordLink } from "@/components/record-link";
 
 const DRAG_COLUMN = dragColumn(({ itemTitle }: CollectionItem) => itemTitle);
 
-interface CollectionColumnsParams {
-  onEditCollectionItem: (change: CollectionItemChange) => Saving;
-  onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
-  onAddCollectionItemsToOrder: (
-    targetOrderId: string,
-    collectionIds: ReadonlySet<string>,
-    orderIds?: ReadonlySet<string>,
-  ) => Saving;
-  onAddCollectionItemsToNewOrder: (values: NewOrder, collectionIds: ReadonlySet<string>) => Saving;
-  currency: Currency;
-  locale: string;
-  dateFormat: DateFormat;
-}
-
 function CollectionActionsCell({
-  item,
   isPending,
-  onEditCollectionItem,
-  onDeleteCollectionItems,
-  onAddCollectionItemsToOrder,
-  onAddCollectionItemsToNewOrder,
-  currency,
-  dateFormat,
-}: Pick<
-  CollectionColumnsParams,
-  | "onEditCollectionItem"
-  | "onDeleteCollectionItems"
-  | "onAddCollectionItemsToOrder"
-  | "onAddCollectionItemsToNewOrder"
-  | "currency"
-  | "dateFormat"
-> & {
+  ...actions
+}: CollectionItemHandlers & {
   readonly item: CollectionItem;
   readonly isPending: boolean;
 }): React.JSX.Element {
-  const [addToListsOpen, setAddToListsOpen] = useState(false);
-  const [assignOrderOpen, setAssignOrderOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const selectedItems = {
-    collectionIds: new Set([item.id]),
-    orderIds: item.orderId ? new Set([item.orderId]) : new Set<string>(),
-  };
 
   return (
-    <>
-      <div className="flex items-center justify-end gap-0.5">
-        <CollectionItemForm
-          renderTrigger={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={isPending}
-              className="text-muted-foreground"
-            >
-              <HugeiconsIcon icon={Edit03Icon} />
-              <span className="sr-only">Edit item</span>
-            </Button>
-          }
-          itemData={item}
-          callbackFn={onEditCollectionItem}
-          currency={currency}
-          dateFormat={dateFormat}
-        />
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <Button variant="ghost" size="icon-sm" disabled={isPending}>
-                <span className="sr-only">Open menu</span>
-                <HugeiconsIcon
-                  icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-                  className={cn(isPending && "animate-spin")}
-                />
-              </Button>
-            }
-          />
-          {menuOpen ? (
-            <DropdownMenuContent align="end">
-              <DropdownMenuGroup>
-                <DropdownMenuLinkItem
-                  render={
-                    <RecordLink
-                      record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={ViewIcon} />
-                  View details
-                </DropdownMenuLinkItem>
-                <OpenOnMfcMenuItem externalId={item.itemExternalId} />
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setAddToListsOpen(true);
-                  }}
-                >
-                  <HugeiconsIcon icon={FolderAddIcon} />
-                  Add to List
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setAssignOrderOpen(true);
-                  }}
-                >
-                  <HugeiconsIcon icon={MoveIcon} />
-                  Assign order
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <MoveToEndItems id={item.id} />
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    return onDeleteCollectionItems(new Set([item.id]));
-                  }}
-                >
-                  <HugeiconsIcon icon={Delete02Icon} />
-                  Delete item
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          ) : null}
-        </DropdownMenu>
-      </div>
-      <UnifiedItemMoveForm
-        open={assignOrderOpen}
-        onOpenChange={setAssignOrderOpen}
-        selectedItems={selectedItems}
-        onMoveToExisting={onAddCollectionItemsToOrder}
-        onMoveToNew={onAddCollectionItemsToNewOrder}
-        currency={currency}
-        intent="add"
+    <div className="flex items-center justify-end gap-0.5">
+      <CollectionItemActions
+        {...actions}
+        menuOpen={menuOpen}
+        onMenuOpenChange={setMenuOpen}
+        editTrigger={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={isPending}
+            className="text-muted-foreground"
+          >
+            <HugeiconsIcon icon={Edit03Icon} />
+            <span className="sr-only">Edit item</span>
+          </Button>
+        }
+        menuTrigger={
+          <Button variant="ghost" size="icon-sm" disabled={isPending}>
+            <span className="sr-only">Open menu</span>
+            <HugeiconsIcon
+              icon={isPending ? Loading03Icon : MoreHorizontalIcon}
+              className={cn(isPending && "animate-spin")}
+            />
+          </Button>
+        }
       />
-      <AddToListsDialog
-        open={addToListsOpen}
-        onOpenChange={setAddToListsOpen}
-        targets={[{ type: "collectionItem", id: item.id }]}
-        targetTitle={item.itemTitle}
-      />
-    </>
+    </div>
   );
 }
 
 export function createCollectionColumns({
-  onEditCollectionItem,
-  onDeleteCollectionItems,
-  onAddCollectionItemsToOrder,
-  onAddCollectionItemsToNewOrder,
-  currency,
   locale,
-  dateFormat,
-}: CollectionColumnsParams): ColumnDef<CollectionItem>[] {
+  ...handlers
+}: CollectionItemHandlers & { readonly locale: string }): ColumnDef<CollectionItem>[] {
+  const { onEditCollectionItem, currency, dateFormat } = handlers;
   const editItem = editableCell(withCollectionPending, (item, field, value) =>
     onEditCollectionItem({ id: item.id, [field]: value }),
   );
+
+  const dateColumn = (
+    field: "orderDate" | "paymentDate" | "shippingDate" | "collectionDate",
+    headerTitle: string,
+    size = 108,
+  ): ColumnDef<CollectionItem> => ({
+    accessorKey: field,
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
+    cell: editItem(field, (item, edit) => (
+      <PopoverDatePickerCell value={item[field]} dateFormat={dateFormat} {...edit} />
+    )),
+    size,
+    meta: { headerTitle, skeleton: <Skeleton className="h-6" /> },
+  });
 
   return [
     selectColumn(),
     DRAG_COLUMN,
     {
       accessorKey: "itemTitle",
-      id: "itemTitle",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const item = row.original;
@@ -228,9 +112,6 @@ export function createCollectionColumns({
           </ItemTitleCell>
         );
       },
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 280,
       meta: {
         headerTitle: "Item",
@@ -239,15 +120,11 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "itemScale",
-      id: "itemScale",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: (info) => {
         const scale = info.getValue() as string | null;
         return scale && scale !== NO_SCALE ? scale : <EmptyValue />;
       },
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 72,
       meta: {
         headerTitle: "Scale",
@@ -256,14 +133,10 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "count",
-      id: "count",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("count", (item, edit) => (
         <InlineCountCell label="Count" value={item.count} {...edit} />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -273,12 +146,8 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "score",
-      id: "score",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("score", (item, edit) => <PopoverRatingCell value={item.score} {...edit} />),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -288,14 +157,10 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "shop",
-      id: "shop",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("shop", (item, edit) => (
         <InlineShopCell value={item.shop} {...edit} previewClassName="text-sm" />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 144,
       meta: {
         headerTitle: "Shop",
@@ -304,7 +169,6 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "orderTitle",
-      id: "orderTitle",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const { orderId, orderTitle } = row.original;
@@ -321,8 +185,6 @@ export function createCollectionColumns({
         );
       },
       enableSorting: false,
-      enableHiding: true,
-      enableResizing: true,
       size: 140,
       meta: {
         headerTitle: "Order",
@@ -331,8 +193,6 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "price",
-      accessorFn: (row) => Number(row.price),
-      id: "price",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("price", (item, edit) => (
         <InlineCurrencyCell
@@ -344,9 +204,6 @@ export function createCollectionColumns({
           zeroAsEmpty
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 100,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -356,114 +213,33 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "releaseDate",
-      id: "releaseDate",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("releaseId", (item, edit) => (
         <InlineReleaseCell
           releaseId={item.releaseId}
           itemId={item.itemId}
-          fallback={{
-            releaseDate: item.releaseDate,
-            releaseType: item.releaseType,
-            releasePrice: item.releasePrice,
-            releaseCurrency: item.releaseCurrency,
-            releaseBarcode: item.releaseBarcode,
-          }}
+          releaseDate={item.releaseDate}
           currency={currency}
           dateFormat={dateFormat}
           {...edit}
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 136,
       meta: {
         headerTitle: "Release",
         skeleton: <Skeleton className="h-6" />,
       },
     },
-    {
-      accessorKey: "orderDate",
-      id: "orderDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editItem("orderDate", (item, edit) => (
-        <PopoverDatePickerCell value={item.orderDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Order Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "paymentDate",
-      id: "paymentDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editItem("paymentDate", (item, edit) => (
-        <PopoverDatePickerCell value={item.paymentDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Payment Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "shippingDate",
-      id: "shippingDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editItem("shippingDate", (item, edit) => (
-        <PopoverDatePickerCell value={item.shippingDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Shipping Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "collectionDate",
-      id: "collectionDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editItem("collectionDate", (item, edit) => (
-        <PopoverDatePickerCell value={item.collectionDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 104,
-      meta: {
-        headerTitle: "Collected",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
+    dateColumn("orderDate", "Order Date"),
+    dateColumn("paymentDate", "Payment Date"),
+    dateColumn("shippingDate", "Shipping Date"),
+    dateColumn("collectionDate", "Collected", 104),
     {
       id: "actions",
       header: () => null,
       cell: withCollectionPending(({ row }, isPending) => {
         const item = row.original;
-        return (
-          <CollectionActionsCell
-            item={item}
-            isPending={isPending}
-            onEditCollectionItem={onEditCollectionItem}
-            onDeleteCollectionItems={onDeleteCollectionItems}
-            onAddCollectionItemsToOrder={onAddCollectionItemsToOrder}
-            onAddCollectionItemsToNewOrder={onAddCollectionItemsToNewOrder}
-            currency={currency}
-            dateFormat={dateFormat}
-          />
-        );
+        return <CollectionActionsCell item={item} isPending={isPending} {...handlers} />;
       }),
       size: 72,
       enableSorting: false,

@@ -494,11 +494,12 @@ export function Stage<S extends object>({
       void run();
     };
     const stop = () => {
+      if (done) return;
       unwatchIdle();
       if (!ctrl) return;
       ctrl.abort();
       ctrl = null;
-      if (!done) reset();
+      reset();
     };
 
     const markOffscreen = () => {

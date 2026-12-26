@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -10,9 +10,6 @@ import {
   seedItems,
   server,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const ITEM_ID = "miku00000001";
 const OTHER_ID = "rem000000002";
@@ -37,7 +34,6 @@ beforeEach(() => {
     item(OTHER_ID, { title: "Rem", latestRelease: release("yen", 2_500_000, "JPY") }),
   );
 });
-afterEach(cleanup);
 
 const details = (name: "New Order" | "Existing Order") =>
   within(screen.getByRole("region", { name }));

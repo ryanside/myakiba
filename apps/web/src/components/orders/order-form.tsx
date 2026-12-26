@@ -1,14 +1,9 @@
 import { Result } from "better-result";
-import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
+import { feeDrafts, orderOf } from "@/lib/order-form-values";
 import { MoneyField } from "@/components/money-field";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
-import {
-  StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
-  useButtonStatus,
-} from "@/components/ui/status-button";
+import { StatusButton } from "@/components/ui/status-button";
 import {
   Dialog,
   DialogClose,
@@ -32,14 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ShopInput } from "@/components/vocabulary-fields";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateField, EnumSelect, LabeledField, OrderStatusSelect } from "@/components/form-fields";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
@@ -50,12 +38,11 @@ import { useRead } from "@/data/client";
 import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "../ui/textarea";
-import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
+import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { useId, useMemo, useState } from "react";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { PaidField } from "@/components/orders/payment";
-import type { Currency } from "@myakiba/contracts/shared/types";
+import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 import { formSubmitHandler } from "@/lib/form-submit";
@@ -69,6 +56,7 @@ type MergeOrderFormProps = {
   callbackFn: (value: NewOrder, orderIds: ReadonlySet<string>) => Saving;
   clearSelections: () => void;
   currency: Currency;
+  dateFormat: DateFormat;
 };
 
 type EditOrderFormProps = {
@@ -77,6 +65,7 @@ type EditOrderFormProps = {
   callbackFn: (value: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   orderData: Order;
   currency: Currency;
+  dateFormat: DateFormat;
 };
 
 type OrderFormProps = MergeOrderFormProps | EditOrderFormProps;
@@ -126,8 +115,6 @@ function MergeOrderDialog({ renderTrigger, ...props }: MergeOrderFormProps) {
 const MERGED_ORDER_TITLE = "New Merged Order";
 const NOTES_PAST_LIMIT = `The merged Orders' notes together pass the ${WRITE_LIMITS.notes.toLocaleString("en-US")}-character limit. Shorten them to merge.`;
 const notesTooLong = (notes: string) => notes.length > WRITE_LIMITS.notes;
-const mergedNotesFit = ({ value }: { readonly value: { readonly notes: string } }) =>
-  notesTooLong(value.notes) ? NOTES_PAST_LIMIT : undefined;
 
 function MergeOrderFormContent(
   props: DeferredMergeOrderFormProps & { readonly close: () => void },
@@ -166,67 +153,38 @@ function OrderFormContent(
     readonly close: () => void;
   },
 ) {
-  const { type, currency, initial, close } = props;
-  const orderData =
-    type === "edit-order" ? (props as DeferredEditOrderFormProps).orderData : undefined;
+  const { currency, initial, close } = props;
 
-  const { status: buttonStatus, run } = useButtonStatus();
   const notesReasonId = useId();
   const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
   const form = useForm({
-    validators: type === "merge" ? { onSubmit: mergedNotesFit } : {},
     defaultValues: {
       ...initial,
-      shippingFee: moneyDraft(initial.shippingFee, currency),
-      taxes: moneyDraft(initial.taxes, currency),
-      duties: moneyDraft(initial.duties, currency),
-      tariffs: moneyDraft(initial.tariffs, currency),
-      miscFees: moneyDraft(initial.miscFees, currency),
+      ...feeDrafts(initial, currency),
     },
-    onSubmit: ({ value }) =>
-      run(async (): Saving => {
-        const base: NewOrder = {
-          title: value.title,
-          shop: value.shop,
-          orderDate: value.orderDate || null,
-          releaseDate: value.releaseDate || null,
-          paymentDate: value.paymentDate || null,
-          shippingDate: value.shippingDate || null,
-          collectionDate: value.collectionDate || null,
-          status: value.status,
-          paid: value.paid,
-          shippingMethod: value.shippingMethod || "n/a",
-          shippingFee: acceptedMoneyToMinorUnits(value.shippingFee),
-          taxes: acceptedMoneyToMinorUnits(value.taxes),
-          duties: acceptedMoneyToMinorUnits(value.duties),
-          tariffs: acceptedMoneyToMinorUnits(value.tariffs),
-          miscFees: acceptedMoneyToMinorUnits(value.miscFees),
-          notes: value.notes,
-        };
+    onSubmit: async ({ value }) => {
+      const base = orderOf(value);
 
-        if (type === "edit-order") {
-          const { callbackFn, orderData: editOrderData } = props as DeferredEditOrderFormProps;
-          const changed = changedFields(initial, base);
-          const fields = Object.keys(changed);
-          if (fields.length === 0) {
-            close();
-            return Result.ok();
-          }
-          const saved = await callbackFn(
-            { orderId: editOrderData.orderId, ...changed },
-            alsoUpdateItems ? cascadeToItems(fields) : [],
-          );
-          // A failed write already rolled back and said why, so the form stays open to retry.
-          if (saved.isErr()) return saved;
-        } else {
-          const { callbackFn, orderIds, clearSelections } = props as DeferredMergeOrderFormProps;
-          const saved = await callbackFn(base, orderIds);
-          if (saved.isErr()) return saved;
-          clearSelections();
+      if (props.type === "edit-order") {
+        const changed = changedFields(initial, base);
+        const fields = Object.keys(changed);
+        if (fields.length === 0) {
+          close();
+          return;
         }
-        close();
-        return Result.ok();
-      }, closesOnSuccess),
+        const saved = await props.callbackFn(
+          { orderId: props.orderData.orderId, ...changed },
+          alsoUpdateItems ? cascadeToItems(fields) : [],
+        );
+        // A failed write already rolled back and said why, so the form stays open to retry.
+        if (saved.isErr()) return;
+      } else {
+        const saved = await props.callbackFn(base, props.orderIds);
+        if (saved.isErr()) return;
+        props.clearSelections();
+      }
+      close();
+    },
   });
 
   const formFields = (
@@ -234,7 +192,15 @@ function OrderFormContent(
       <FormSection title="Basics">
         <form.Field
           name="title"
-          validators={{ onChange: z.string().nonempty("Title is required") }}
+          validators={{
+            // A Title saved blank before must not stop another field from saving.
+            onChange: z
+              .string()
+              .refine(
+                (title) => title === initial.title || title.trim() !== "",
+                "Title is required",
+              ),
+          }}
           children={(field) => (
             <div className="grid gap-1.5">
               <Label htmlFor={field.name}>Title</Label>
@@ -259,45 +225,14 @@ function OrderFormContent(
         <div className="grid grid-cols-2 gap-3">
           <form.Field
             name="status"
-            validators={{ onChange: z.enum(ORDER_STATUSES, "Status is required") }}
             children={(field) => (
-              <div className="grid gap-1.5">
-                <Label htmlFor={field.name}>Status</Label>
-                <Select
+              <LabeledField id={field.name} label="Status">
+                <OrderStatusSelect
+                  id={field.name}
                   value={field.state.value}
-                  onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select status">
-                      {field.state.value && (
-                        <span className="flex items-center gap-2">
-                          <span
-                            className={`size-1.5 shrink-0 rounded-full ${ORDER_STATUS_COLORS[field.state.value]}`}
-                          />
-                          {field.state.value}
-                        </span>
-                      )}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ORDER_STATUSES.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        <span className="flex items-center gap-2">
-                          <span
-                            className={`size-1.5 shrink-0 rounded-full ${ORDER_STATUS_COLORS[status]}`}
-                          />
-                          {status}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {field.state.meta.errors.length > 0 && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {String(field.state.meta.errors[0])}
-                  </p>
-                )}
-              </div>
+                  onChange={field.handleChange}
+                />
+              </LabeledField>
             )}
           />
 
@@ -336,17 +271,12 @@ function OrderFormContent(
           <form.Field
             name="orderDate"
             children={(field) => (
-              <div className="grid gap-1.5">
-                <Label htmlFor={field.name}>Order Date</Label>
-                <DatePicker
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value ?? null}
-                  onBlur={field.handleBlur}
-                  onChange={(value) => field.handleChange(value)}
-                  placeholder="Select date"
-                />
-              </div>
+              <DateField
+                id={field.name}
+                label="Order Date"
+                value={field.state.value}
+                onChange={field.handleChange}
+              />
             )}
           />
 
@@ -358,14 +288,15 @@ function OrderFormContent(
                 <PopoverReleaseDateCell
                   id={field.name}
                   value={field.state.value ?? null}
-                  orderId={type === "edit-order" ? orderData?.orderId : undefined}
+                  dateFormat={props.dateFormat}
+                  orderId={props.type === "edit-order" ? props.orderData.orderId : undefined}
                   onSubmit={async (value) => {
                     field.handleChange(value);
                     return Result.ok();
                   }}
                   triggerVariant="outline"
                   triggerClassName="w-full justify-start"
-                  placeholder={type === "edit-order" ? "Select release" : "Select date"}
+                  placeholder={props.type === "edit-order" ? "Select release" : "Select date"}
                 />
               </div>
             )}
@@ -376,34 +307,24 @@ function OrderFormContent(
           <form.Field
             name="paymentDate"
             children={(field) => (
-              <div className="grid gap-1.5">
-                <Label htmlFor={field.name}>Payment Date</Label>
-                <DatePicker
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value ?? null}
-                  onBlur={field.handleBlur}
-                  onChange={(value) => field.handleChange(value)}
-                  placeholder="Select date"
-                />
-              </div>
+              <DateField
+                id={field.name}
+                label="Payment Date"
+                value={field.state.value}
+                onChange={field.handleChange}
+              />
             )}
           />
 
           <form.Field
             name="shippingDate"
             children={(field) => (
-              <div className="grid gap-1.5">
-                <Label htmlFor={field.name}>Shipping Date</Label>
-                <DatePicker
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value ?? null}
-                  onBlur={field.handleBlur}
-                  onChange={(value) => field.handleChange(value)}
-                  placeholder="Select date"
-                />
-              </div>
+              <DateField
+                id={field.name}
+                label="Shipping Date"
+                value={field.state.value}
+                onChange={field.handleChange}
+              />
             )}
           />
         </div>
@@ -412,42 +333,26 @@ function OrderFormContent(
           <form.Field
             name="collectionDate"
             children={(field) => (
-              <div className="grid gap-1.5">
-                <Label htmlFor={field.name}>Collection Date</Label>
-                <DatePicker
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value ?? null}
-                  onBlur={field.handleBlur}
-                  onChange={(value) => field.handleChange(value)}
-                  placeholder="Select date"
-                />
-              </div>
+              <DateField
+                id={field.name}
+                label="Collection Date"
+                value={field.state.value}
+                onChange={field.handleChange}
+              />
             )}
           />
 
           <form.Field
             name="shippingMethod"
-            validators={{ onChange: z.enum(SHIPPING_METHODS, "Shipping method is required") }}
             children={(field) => (
-              <div className="grid gap-1.5">
-                <Label htmlFor={field.name}>Shipping Method</Label>
-                <Select
-                  value={field.state.value ?? ""}
-                  onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select method" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SHIPPING_METHODS.map((method) => (
-                      <SelectItem key={method} value={method}>
-                        {method}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <LabeledField id={field.name} label="Shipping Method">
+                <EnumSelect
+                  id={field.name}
+                  value={field.state.value}
+                  options={SHIPPING_METHODS}
+                  onChange={field.handleChange}
+                />
+              </LabeledField>
             )}
           />
         </div>
@@ -491,20 +396,18 @@ function OrderFormContent(
     </div>
   );
 
-  if (type === "edit-order") {
+  if (props.type === "edit-order") {
     return (
       <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
         <form className="flex max-h-full flex-col" onSubmit={formSubmitHandler(form)}>
           <SheetHeader>
             <SheetTitle>Edit Order</SheetTitle>
-            <SheetDescription>
-              {orderData ? orderData.title : "Edit the selected order."}
-            </SheetDescription>
+            <SheetDescription>{props.orderData.title}</SheetDescription>
           </SheetHeader>
           <div className="min-h-0 overflow-y-auto max-h-[70vh] px-2 scroll-fade-b">
             {formFields}
           </div>
-          {orderData && orderData.itemCount > 0 ? (
+          {props.orderData.itemCount > 0 ? (
             <AlsoUpdateItems
               checked={alsoUpdateItems}
               onCheckedChange={setAlsoUpdateItems}
@@ -528,7 +431,7 @@ function OrderFormContent(
               children={([canSubmit, isSubmitting]) => (
                 <StatusButton
                   type="submit"
-                  status={formSubmitStatus(buttonStatus, isSubmitting)}
+                  status={isSubmitting ? "loading" : "idle"}
                   disabled={!canSubmit}
                   variant="default"
                   className="w-full flex-1"
@@ -549,8 +452,7 @@ function OrderFormContent(
         <DialogHeader>
           <DialogTitle>Merge Orders</DialogTitle>
           <DialogDescription>
-            Merge the selected {(props as DeferredMergeOrderFormProps).orderIds.size} orders into a
-            new order.
+            Merge the selected {props.orderIds.size} orders into a new order.
           </DialogDescription>
         </DialogHeader>
 
@@ -589,7 +491,7 @@ function OrderFormContent(
             children={([canSubmit, isSubmitting, tooLong]) => (
               <StatusButton
                 type="submit"
-                status={formSubmitStatus(buttonStatus, isSubmitting)}
+                status={isSubmitting ? "loading" : "idle"}
                 disabled={!canSubmit || tooLong}
                 aria-describedby={tooLong ? notesReasonId : undefined}
                 variant="default"

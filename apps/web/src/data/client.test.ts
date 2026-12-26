@@ -1,5 +1,5 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { createElement } from "react";
@@ -13,13 +13,13 @@ const persist = async (itemId: string) => Result.ok(itemId);
 const failureToast = () => ({ title: "Failed" });
 const ITEMS_QUERY = { limit: 10, offset: 0, sort: "createdAt", order: "desc" } as const;
 
-test("a read's key is its family, its entry name and the part of the input that changes the result", () => {
+test("the Wishlist's key holds the part of the input that changes the result", () => {
   expect([
     [...wishlist.items.options({ releaseStatus: "all", today: "2026-10-17" }).queryKey],
     [...wishlist.items.options({ releaseStatus: "upcoming", today: "2026-10-17" }).queryKey],
   ]).toEqual([
-    ["resource", "wishlist", "items", { releaseStatus: "all" }],
-    ["resource", "wishlist", "items", { releaseStatus: "upcoming", today: "2026-10-17" }],
+    ["wishlist", "items", { releaseStatus: "all" }],
+    ["wishlist", "items", { releaseStatus: "upcoming", today: "2026-10-17" }],
   ]);
 });
 
@@ -137,9 +137,7 @@ test("a route waits for its preloads on a hover, starts them on a navigation and
 
 type Flags = { readonly c1: boolean; readonly c2: boolean };
 type Flag = keyof Flags;
-const FLAGS_KEY = ["resource", "wishlist", "flags"] as const;
-
-afterEach(cleanup);
+const FLAGS_KEY = ["lists", "flags"] as const;
 
 function flagServer() {
   let server: Flags = { c1: false, c2: false };
@@ -200,7 +198,7 @@ async function failBoth(
 test("two optimistic writes that overlap and both fail leave what the server has", async () => {
   const flags = flagServer();
   const writer = flags.writer(
-    defineCommand({ invalidates: ["wishlist"], persist: flags.persist, optimistic: flags.patch }),
+    defineCommand({ invalidates: ["lists"], persist: flags.persist, optimistic: flags.patch }),
   );
 
   const saved = await failBoth(flags, (flag) => writer.current.run(flag));
@@ -216,7 +214,7 @@ test("an optimistic patch that throws halfway leaves what the server has", async
   const flags = flagServer();
   const writer = flags.writer(
     defineCommand({
-      invalidates: ["wishlist"],
+      invalidates: ["lists"],
       persist: flags.persist,
       optimistic: async (client: QueryClient, flag: Flag) => {
         client.setQueryData<Flags>(FLAGS_KEY, (old) => old && { ...old, [flag]: true });
@@ -244,7 +242,7 @@ test("a failure toast that throws still refetches and settles each write", async
   const settled: Flag[] = [];
   const writer = flags.writer(
     defineCommand({
-      invalidates: ["wishlist"],
+      invalidates: ["lists"],
       refetchBy: "settled",
       persist: flags.persist,
       optimistic: flags.patch,
@@ -273,7 +271,7 @@ test("a failure refetch that throws still settles the write", async () => {
   const settled: Flag[] = [];
   const writer = flags.writer(
     defineCommand({
-      invalidates: ["wishlist"],
+      invalidates: ["lists"],
       persist: flags.persist,
       optimistic: flags.patch,
       settled: (_client: QueryClient, flag: Flag) => {

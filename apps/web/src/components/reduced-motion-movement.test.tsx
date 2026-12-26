@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { getCoreRowModel, getExpandedRowModel, useReactTable } from "@tanstack/react-table";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { Switch } from "@/components/ui/switch";
-
-afterEach(cleanup);
 
 const src = path.resolve(import.meta.dir, "..");
 const css = readFileSync(path.join(src, "index.css"), "utf-8");
@@ -67,8 +65,6 @@ describe("under Reduce motion, controls snap to their new state", () => {
   });
 });
 
-const SCRAPER = /^components\/(sync|settings\/data-transfer)\//;
-
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
@@ -78,15 +74,13 @@ function sources(dir: string): string[] {
 }
 
 test("a hover nudge moves by the --nudge distance, which Reduce motion sets to nothing", () => {
-  const nudges = sources(src)
-    .filter((file) => !SCRAPER.test(path.relative(src, file)))
-    .flatMap((file) =>
-      [
-        ...readFileSync(file, "utf-8").matchAll(
-          /[^\s"'`]*hover[^\s"'`]*:-?(?:translate|rotate|scale)-[^\s"'`]+/g,
-        ),
-      ].map((match) => `${path.relative(src, file)}: ${match[0]}`),
-    );
+  const nudges = sources(src).flatMap((file) =>
+    [
+      ...readFileSync(file, "utf-8").matchAll(
+        /[^\s"'`]*hover[^\s"'`]*:-?(?:translate|rotate|scale)-[^\s"'`]+/g,
+      ),
+    ].map((match) => `${path.relative(src, file)}: ${match[0]}`),
+  );
   expect(nudges.length).toBeGreaterThan(0);
   expect(nudges.filter((nudge) => !nudge.endsWith("-(--nudge)"))).toEqual([]);
   expect(reduced.get("--nudge")).toBe("0px");
@@ -104,21 +98,19 @@ const PROPERTY_OF = [
 const STILL = new Set(["0px", "0%", "0deg", "1"]);
 
 test("an entrance transitions each property it starts from, and Reduce motion keeps it from moving", () => {
-  const starts = sources(src)
-    .filter((file) => !SCRAPER.test(path.relative(src, file)))
-    .flatMap((file) =>
-      readFileSync(file, "utf-8")
-        .split("\n")
-        .flatMap((line) => {
-          const transitioned = /transition-\[([^\]]+)\]/.exec(line)?.[1]?.split(",") ?? [];
-          return [...line.matchAll(/starting:([^\s"'`]+)/g)].map(([, start = ""]) => ({
-            where: `${path.relative(src, file)}: starting:${start}`,
-            property: PROPERTY_OF.find(([pattern]) => pattern.test(start))?.[1],
-            token: /-\((--[\w-]+)\)$/.exec(start)?.[1],
-            transitioned,
-          }));
-        }),
-    );
+  const starts = sources(src).flatMap((file) =>
+    readFileSync(file, "utf-8")
+      .split("\n")
+      .flatMap((line) => {
+        const transitioned = /transition-\[([^\]]+)\]/.exec(line)?.[1]?.split(",") ?? [];
+        return [...line.matchAll(/starting:([^\s"'`]+)/g)].map(([, start = ""]) => ({
+          where: `${path.relative(src, file)}: starting:${start}`,
+          property: PROPERTY_OF.find(([pattern]) => pattern.test(start))?.[1],
+          token: /-\((--[\w-]+)\)$/.exec(start)?.[1],
+          transitioned,
+        }));
+      }),
+  );
   expect(starts.length).toBeGreaterThan(0);
 
   const problems = starts.flatMap(({ where, property, token, transitioned }) => [

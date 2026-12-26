@@ -3,19 +3,13 @@ import { DataGrid, DataGridContainer } from "@/components/reui/data-grid/data-gr
 import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-ordered-table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type {
-  ColumnPinningState,
-  ColumnSizingState,
-  ExpandedState,
-  SortingState,
-  VisibilityState,
-  Updater,
-} from "@tanstack/react-table";
+import type { ExpandedState, SortingState, VisibilityState, Updater } from "@tanstack/react-table";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import {
   useFilteredOutCount,
   useDeselectGone,
+  useOrderItemSelection,
   useSelection,
   withoutOrderItems,
   withSelected,
@@ -39,12 +33,13 @@ import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
 import { useOrdersFilters, useOrdersQuery, useOrdersMutations } from "@/hooks/use-orders";
 import { useKeptView } from "@/hooks/use-kept-view";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { withNewColumns } from "@/lib/column-order";
+import { useTableLayout } from "@/hooks/use-table-layout";
 import { dragBlockedBy, isManual } from "@/lib/filters";
 import { countOf, listSummary } from "@/lib/list-text";
-import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
+import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
 import { RowHeights } from "@/hooks/use-window-rows";
 import type { OrderItemsView } from "./order-item-sub-data-grid";
 
@@ -157,9 +152,13 @@ export default function OrdersDataGrid() {
     selectedIds: selectedOrderIds,
     deselect: deselectOrders,
   } = useSelection();
-  const [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId] = useState(
-    new Map<string, string>(),
-  );
+  const {
+    selectedOrderIdByCollectionId,
+    setSelectedOrderIdByCollectionId,
+    selectedItems,
+    deleteItem,
+    deleteItems,
+  } = useOrderItemSelection({ handleDeleteItem, handleDeleteItems });
   useDeselectGone(selectedOrderIds, everyOrderId, deselectOrders);
   const filteredOutOrderCount = useFilteredOutCount(
     selectedOrderIds,
@@ -178,38 +177,7 @@ export default function OrdersDataGrid() {
       }
       return deleted;
     },
-    [handleDeleteOrders, deselectOrders],
-  );
-  const deleteItems = useCallback(
-    async (collectionIds: ReadonlySet<string>): Saving => {
-      const deleted = await handleDeleteItems(collectionIds);
-      if (deleted.isOk()) {
-        setSelectedOrderIdByCollectionId((current) =>
-          withoutOrderItems(current, (collectionId) => collectionIds.has(collectionId)),
-        );
-      }
-      return deleted;
-    },
-    [handleDeleteItems],
-  );
-  const deleteItem = useCallback(
-    async (orderId: string, itemId: string): Saving => {
-      const deleted = await handleDeleteItem(orderId, itemId);
-      if (deleted.isOk()) {
-        setSelectedOrderIdByCollectionId((current) =>
-          withoutOrderItems(current, (collectionId) => collectionId === itemId),
-        );
-      }
-      return deleted;
-    },
-    [handleDeleteItem],
-  );
-  const selectedItems = useMemo(
-    () => ({
-      collectionIds: new Set(selectedOrderIdByCollectionId.keys()),
-      orderIds: new Set(selectedOrderIdByCollectionId.values()),
-    }),
-    [selectedOrderIdByCollectionId],
+    [handleDeleteOrders, deselectOrders, setSelectedOrderIdByCollectionId],
   );
   const itemSelectionContextValue = useMemo(
     () => ({
@@ -217,7 +185,7 @@ export default function OrdersDataGrid() {
       setSelectedOrderIdByCollectionId,
       itemsViews: view.itemsViews,
     }),
-    [selectedOrderIdByCollectionId, view],
+    [selectedOrderIdByCollectionId, setSelectedOrderIdByCollectionId, view],
   );
   const [expandedRows, setExpandedRows] = useState<ExpandedState>(view.expanded);
   useEffect(() => {
@@ -228,25 +196,10 @@ export default function OrdersDataGrid() {
       setOrderSelection((current) => withSelected(current, [orderId], !current[orderId])),
     [setOrderSelection],
   );
-  const [savedColumnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>(
-    TABLE_LAYOUTS.orders.visibility,
-    DEFAULT_VISIBILITY,
-  );
-  const [savedColumnOrder, setColumnOrder] = useLocalStorage<string[]>(
-    TABLE_LAYOUTS.orders.order,
+  const { layout, layoutHandlers } = useTableLayout(
+    "orders",
     DEFAULT_COLUMN_ORDER,
-  );
-  const columnOrder = useMemo(
-    () => withNewColumns(savedColumnOrder, DEFAULT_COLUMN_ORDER),
-    [savedColumnOrder],
-  );
-  const [columnSizing, setColumnSizing] = useLocalStorage<ColumnSizingState>(
-    TABLE_LAYOUTS.orders.sizing,
-    {},
-  );
-  const [columnPinning, setColumnPinning] = useLocalStorage<ColumnPinningState>(
-    TABLE_LAYOUTS.orders.pinning,
-    {},
+    DEFAULT_VISIBILITY,
   );
 
   const pendingContextValue = useMemo(
@@ -279,14 +232,14 @@ export default function OrdersDataGrid() {
   );
   const columnVisibility = useMemo(
     () => ({
-      ...savedColumnVisibility,
+      ...layout.columnVisibility,
       ...Object.fromEntries(
         columns.flatMap(({ id, enableHiding }) =>
           enableHiding === false && id !== undefined ? [[id, true] as const] : [],
         ),
       ),
     }),
-    [savedColumnVisibility, columns],
+    [layout.columnVisibility, columns],
   );
 
   const handleSortingChange = useCallback(
@@ -310,19 +263,14 @@ export default function OrdersDataGrid() {
       sorting,
       expanded: expandedRows,
       rowSelection: orderSelection,
-      columnOrder,
-      columnSizing,
-      columnPinning,
+      ...layout,
       columnVisibility,
     },
     columnResizeMode: "onChange",
     onSortingChange: handleSortingChange,
     onExpandedChange: setExpandedRows,
     onRowSelectionChange: setOrderSelection,
-    onColumnOrderChange: setColumnOrder,
-    onColumnSizingChange: setColumnSizing,
-    onColumnPinningChange: setColumnPinning,
-    onColumnVisibilityChange: setColumnVisibility,
+    ...layoutHandlers,
     manualFiltering: true,
     manualSorting: true,
     getCoreRowModel: getCoreRowModel(),
@@ -370,7 +318,7 @@ export default function OrdersDataGrid() {
       />
       {viewMode === "grid" || viewMode === "gallery" ? (
         <div className="flex w-full items-center justify-center gap-3">
-          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} min={120} max={300} />
+          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} />
           {viewMode === "gallery" ? (
             <GalleryLayoutToggle value={galleryLayout} onValueChange={setGalleryLayout} />
           ) : null}
@@ -429,6 +377,7 @@ export default function OrdersDataGrid() {
                           onEditOrder={handleEditOrder}
                           onDeleteOrders={deleteOrders}
                           currency={currency}
+                          dateFormat={dateFormat}
                           isLoading={isPending}
                         />
                       );
@@ -443,6 +392,7 @@ export default function OrdersDataGrid() {
                         onEditOrder={handleEditOrder}
                         onDeleteOrders={deleteOrders}
                         currency={currency}
+                        dateFormat={dateFormat}
                         locale={locale}
                         isLoading={isPending}
                       />

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
   createBrowserHistory,
   createRootRoute,
@@ -16,7 +16,6 @@ beforeEach(() => {
   window.happyDOM.setURL("http://localhost:3000/");
 });
 afterEach(() => {
-  cleanup();
   mock.restore();
 });
 

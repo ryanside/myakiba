@@ -1,12 +1,11 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Panic } from "better-result";
 import { formSubmitHandler } from "./form-submit";
 
 const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 afterEach(() => {
-  cleanup();
   consoleError.mockClear();
 });
 

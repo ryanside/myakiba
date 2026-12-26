@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -9,12 +9,9 @@ import {
   seedItems,
   server,
   seedDraft,
+  ITEM_ID,
+  rowsLoaded,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
-const ITEM_ID = "miku00000001";
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -28,9 +25,7 @@ beforeEach(() => {
     { id: "gifts0000001", title: "Gifts" },
   );
 });
-afterEach(cleanup);
 
-const rowsLoaded = () => screen.findAllByRole("checkbox", { name: /^Select (?!all)/u });
 const sentence = () => screen.getByRole("region", { name: "Destination" });
 // Base UI gives a tooltip no role, as its words are already the control's name.
 const tooltip = () => document.querySelector('[data-slot="tooltip-content"]');

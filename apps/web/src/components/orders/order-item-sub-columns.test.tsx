@@ -1,12 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { createOrderItemSubColumns } from "./order-item-sub-columns";
 import { OrderPendingContext } from "./order-pending-context";
-
-afterEach(cleanup);
 
 function orderItem(id: string): OrderItem {
   return {
@@ -35,7 +33,6 @@ function orderItem(id: string): OrderItem {
     releasePrice: null,
     releaseType: null,
     releaseCurrency: null,
-    releaseBarcode: null,
   };
 }
 

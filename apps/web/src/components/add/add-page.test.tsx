@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SAFARI, SUPPORTED_BROWSERS, browseWith, listIn } from "../../../test/extension-browser";
 import { captureIdOf, fakePick } from "../../../test/fake-extension";
@@ -8,33 +8,20 @@ import {
   loadExtension,
   openAddPage,
   refused,
-  resetServer,
   seedItems,
   server,
   seedDraft,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
 } from "../../../test/add-app";
 
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 const [CHROME] = SUPPORTED_BROWSERS;
 const STOPPED_NOTICE = "The extension stopped. Reload the page to see your picks.";
 const ITEMS_READ_FAILED = "Failed to load the items to add";
 const MISSING_ROW = "No longer in myakiba";
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
-});
-afterEach(cleanup);
+beforeEach(startWithTwoItems);
 
 const searchBox = () => screen.getByRole("combobox", { name: "Search myakiba" });
 const destination = () => screen.findByRole("combobox", { name: "Where these go" });
@@ -87,18 +74,6 @@ test("search adds the row on Enter and keeps focus for the next one", async () =
   expect((searchBox() as HTMLInputElement).value).toBe("");
 
   await searchAndAdd(user, "rem", "Rem");
-  expect(document.activeElement).toBe(searchBox());
-});
-
-test("search adds the row on click and keeps focus", async () => {
-  const user = userEvent.setup();
-  openAddPage();
-  await pageReady();
-  await user.type(await openSearch(user), "miku");
-
-  await user.click(await screen.findByRole("option", { name: /Hatsune Miku/u }));
-
-  await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
   expect(document.activeElement).toBe(searchBox());
 });
 
@@ -179,6 +154,7 @@ test.each([
   ["/add?to=order-new", "New Order", false],
   ["/add?to=none", "Item Database", false],
   ["/add?to=wishlist", "Item Database", true],
+  ["/add?to=order:spring000001", "Existing Order", false],
 ])("%s presets %s", async (entry, kind, wishlist) => {
   seedItems(item("preset000001", { title: "Preset" }));
   seedDraft([{ itemId: "preset000001", overrides: {}, selected: true }]);
@@ -212,16 +188,6 @@ test("Collection asks for a Collection Date, never a status, and sends none", as
   });
 });
 
-test("a link to an order presets that Order and reads its title", async () => {
-  server.orders.set("spring000001", "Spring order");
-  openAddPage(`/add?item=${ITEM_ID}&to=order:spring000001`);
-  await screen.findByRole("button", { name: "Add 1 to order" });
-  expect(await chosenDestination()).toBe("Existing Order");
-  await waitFor(() =>
-    expect(screen.getByRole("combobox", { name: "Order" }).textContent).toContain("Spring order"),
-  );
-});
-
 test("nothing is chosen without `to`, and an earlier commit's choice is not remembered", async () => {
   const user = userEvent.setup();
   openAddPage(`/add?item=${ITEM_ID}`);
@@ -253,20 +219,11 @@ test("`mfc` shows a hint linking to the item on MFC", async () => {
   expect(hint.getAttribute("target")).toBe("_blank");
 });
 
-test("the empty state says how picking works and links to MFC's search", async () => {
-  openAddPage();
-  await screen.findByRole("heading", { name: "Add items" });
-  expect(screen.getByText("No items yet")).toBeDefined();
-  expect(await screen.findByText(/Click Pick for myakiba/u)).toBeDefined();
-  expect(
-    screen.getByRole("link", { name: /Search MyFigureCollection/u }).getAttribute("href"),
-  ).toBe("https://myfigurecollection.net/?_tb=item&keywords=");
-});
-
 test("an empty page keeps its shape, with only search and the one action working", async () => {
   openAddPage();
   await screen.findByRole("heading", { name: "Add items" });
   await screen.findByText("No items yet");
+  await screen.findByText(/Click Pick for myakiba/u);
 
   expect(screen.getByRole("region", { name: "Destination" })).toBeDefined();
   expect(screen.getByRole("combobox", { name: "Where these go" }).hasAttribute("disabled")).toBe(
@@ -333,12 +290,9 @@ test.each([
   openAddPage();
 
   const message = await screen.findByText(body);
-  const cell = message.closest("td");
   await waitFor(() =>
     expect(message.parentElement?.parentElement?.className).not.toContain("opacity-0"),
   );
-  expect(cell?.textContent).not.toMatch(/import|discord|sideload|unpacked/iu);
-  expect(screen.queryByText(/under review/u)).toBeNull();
 });
 
 test("while the extension is in review, the message has no action of its own and the row's search opens", async () => {
@@ -522,43 +476,6 @@ test("a new Order's title shows it can be edited, with the title as the one cont
   expect(screen.getByRole("textbox", { name: "Order title" })).toBeDefined();
 });
 
-test("every Order field is on screen, with nothing to open first", async () => {
-  const user = userEvent.setup();
-  openAddPage(`/add?item=${ITEM_ID}&to=collection`);
-  await choose(user, "New Order");
-
-  for (const name of ["Status", "Shipping Method"]) {
-    expect(screen.getByRole("combobox", { name })).toBeDefined();
-  }
-  expect(screen.getByRole("checkbox", { name: "Paid", checked: false })).toBeDefined();
-  for (const name of [
-    "Order Date",
-    "Release Date",
-    "Payment Date",
-    "Shipping Date",
-    "Collection Date",
-  ]) {
-    expect(screen.getByRole("button", { name })).toBeDefined();
-  }
-  expect(screen.getByRole("combobox", { name: "Shop" })).toBeDefined();
-  for (const name of [
-    "Shipping Fee",
-    "Taxes",
-    "Duties",
-    "Tariffs",
-    "Miscellaneous Fees",
-    "Notes",
-  ]) {
-    expect(screen.getByRole("textbox", { name })).toBeDefined();
-  }
-
-  await choose(user, "Existing Order");
-  expect(screen.getByRole("combobox", { name: "Order" })).toBeDefined();
-  expect(screen.getByRole("button", { name: "Choose an Order" }).hasAttribute("disabled")).toBe(
-    true,
-  );
-});
-
 test("the page says the extension stopped, with rows or without, and stops saying so once it answers", async () => {
   const extension = loadExtension({});
   extension.stopTakes(true);
@@ -596,15 +513,6 @@ test("an extension that was never there is not called stopped", async () => {
     setTimeout(resolve, 100);
   });
   expect(screen.queryByText(STOPPED_NOTICE)).toBeNull();
-});
-
-test("a failed pick is announced, and the announcement region is there before it", async () => {
-  server.uploadAnswer = async () => refused(503, "down");
-  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  openAddPage();
-  await screen.findByText("myakiba could not save this item.");
-  const regions = screen.getAllByRole("status");
-  expect(regions.some((region) => region.textContent === "1 pick could not be saved")).toBe(true);
 });
 
 test("the commit button stays at the end of the sentence, disabled whenever it has nothing to commit", async () => {

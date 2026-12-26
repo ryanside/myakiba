@@ -16,7 +16,7 @@ import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { OrderedCollection } from "@myakiba/contracts/collection/types";
-import type { CollectionStatus } from "@myakiba/contracts/shared/types";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
@@ -47,10 +47,11 @@ import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
 import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
+import { containing } from "@/lib/searched-text";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
 /** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
-const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
+const statusFitsOrder = (status: OrderStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
 const collectionItemRow = jsonRow(collection.id, {
@@ -80,7 +81,6 @@ const collectionItemRow = jsonRow(collection.id, {
   releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
   releasePrice: item_release.price,
   releaseCurrency: item_release.priceCurrency,
-  releaseBarcode: item_release.barcode,
   releaseType: item_release.type,
   createdAt: utcInstant(collection.createdAt),
   updatedAt: utcInstant(collection.updatedAt),
@@ -163,7 +163,7 @@ export const Collection = {
                 .where(inArray(entry_to_item.entryId, input.entries)),
             )
           : undefined,
-        input.search ? ilike(item.title, `%${input.search}%`) : undefined,
+        input.search ? ilike(item.title, containing(input.search)) : undefined,
       );
 
       const page = await paginate(
@@ -215,55 +215,6 @@ export const Collection = {
         and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, ids)),
       );
       return Result.ok(inIdOrder(ids, found));
-    },
-  ),
-
-  get: query(
-    { action: "collection.get", failure: "Failed to get collection item" },
-    async (scope, input: { readonly id: string }) => {
-      scope.log.set({ collection: { id: input.id } });
-      const [found] = await scope.tx
-        .select({
-          id: collection.id,
-          orderId: collection.orderId,
-          itemId: item.id,
-          itemExternalId: item.externalId,
-          itemTitle: item.title,
-          itemImage: itemImageSql().as("item_image"),
-          itemCategory: item.category,
-          itemScale: item.scale,
-          status: collection.status,
-          count: collection.count,
-          score: collection.score,
-          price: collection.price,
-          shop: collection.shop,
-          orderDate: collection.orderDate,
-          paymentDate: collection.paymentDate,
-          shippingDate: collection.shippingDate,
-          collectionDate: collection.collectionDate,
-          shippingMethod: collection.shippingMethod,
-          tags: collection.tags,
-          notes: collection.notes,
-          releaseId: collection.releaseId,
-          releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
-          releasePrice: item_release.price,
-          releaseCurrency: item_release.priceCurrency,
-          createdAt: collection.createdAt,
-          updatedAt: collection.updatedAt,
-        })
-        .from(collection)
-        .innerJoin(item, eq(collection.itemId, item.id))
-        .leftJoin(item_release, eq(collection.releaseId, item_release.id))
-        .where(and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id)));
-      if (!found) return Result.err(new CollectionItemNotFound());
-
-      return Result.ok({
-        collectionItem: {
-          ...found,
-          createdAt: found.createdAt.toISOString(),
-          updatedAt: found.updatedAt.toISOString(),
-        },
-      });
     },
   ),
 
@@ -396,16 +347,6 @@ export const Collection = {
 
       await writeRanks(scope.tx, collection.manualRank, plan.updates);
       return Result.ok("Collection items moved" as const);
-    },
-  ),
-
-  remove: command(
-    { action: "collection.delete", failure: "Failed to delete collection item" },
-    async (scope, input: { readonly id: string }) => {
-      scope.log.set({ collection: { id: input.id } });
-      const selected = and(eq(collection.userId, scope.viewer.userId), eq(collection.id, input.id));
-      const deleted = await deleteItems(scope.tx, scope.viewer.userId, selected, [input.id]);
-      return deleted ? Result.ok(deleted) : Result.err(new CollectionItemNotFound());
     },
   ),
 

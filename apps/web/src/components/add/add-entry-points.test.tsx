@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderInApp, resetServer } from "../../../test/add-app";
 import type { ItemCollectionEntry, ItemDetail } from "@/components/item/types";
@@ -10,7 +10,6 @@ const { ItemNotFound } = await import("@/components/item/item-not-found");
 const { AddLink } = await import("./add-link");
 
 beforeEach(resetServer);
-afterEach(cleanup);
 
 const pending = async () => ({ isOk: () => true }) as never;
 
@@ -77,8 +76,6 @@ test("an item page with a copy adds another, and leaves its destination to the A
       tags: [],
       condition: "New",
       notes: "",
-      createdAt: new Date("2026-01-02T00:00:00.000Z"),
-      updatedAt: new Date("2026-01-02T00:00:00.000Z"),
     },
   ]);
   const another = await screen.findByRole("link", { name: "Add another copy" });

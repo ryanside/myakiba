@@ -1,27 +1,13 @@
 import { beforeAll, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, item_release, order, wishlistItem } from "@myakiba/db/schema/figure";
 import { format } from "date-fns";
 import { createTestDatabase } from "../../test/database";
-
-initLogger({ enabled: false });
+import "../../test/session";
 
 const OWNER = "user-precision";
 
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        if (!id) return null;
-        return { user: { id, emailVerified: true, currency: "JPY" }, session: { id: `s-${id}` } };
-      },
-    },
-  },
-}));
 await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();
@@ -134,7 +120,6 @@ test.each([
   "/item/item-june/releases",
   "/collection/ids",
   "/collection/rows?ids=col-june",
-  "/collection/col-june",
   "/orders/ids",
   "/orders/rows?ids=order-june",
   "/orders/order-june/items",

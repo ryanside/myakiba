@@ -28,7 +28,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusButton } from "@/components/ui/status-button";
 import { SuggestInput } from "@/components/ui/suggest-input";
-import { useInvalidateRead, useRead, useResourceMutation } from "@/data/client";
+import { useRead, useResourceMutation } from "@/data/client";
 import { renameShopsCommand, vocabulary } from "@/data/resources/vocabulary";
 import { describeUses, rankTerms, shopVariantGroups, usesOf } from "@/lib/vocabulary-suggestions";
 import { cn } from "@/lib/utils";
@@ -83,8 +83,7 @@ function listed(shops: readonly string[]): ReactNode {
 }
 
 export function Shops() {
-  const { data, isPending, isError } = useRead(vocabulary);
-  const retry = useInvalidateRead(vocabulary);
+  const { data, isPending, isLoadingError, refetch } = useRead(vocabulary);
 
   if (isPending) {
     return (
@@ -99,13 +98,13 @@ export function Shops() {
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-pretty text-sm text-destructive" role="alert">
           Couldn&apos;t load your shops
         </p>
-        <Button variant="outline" size="sm" onClick={() => retry()}>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
           Try again
         </Button>
       </div>

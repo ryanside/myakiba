@@ -1,8 +1,7 @@
 import path from "node:path";
 import type { Shard, TestRun } from "./test-run";
-import { consumeTestRun, suiteOf } from "./test-run";
-
-type Coverage = { test: string; fixed: string[] };
+import { parseReplays } from "./replay-config";
+import { readReport, suiteOf } from "./test-run";
 
 function elements(node: Bun.XML.Node): Bun.XML.Node[] {
   return node.children.filter(
@@ -54,54 +53,36 @@ async function packageDirectory(root: string, file: string) {
   return directory;
 }
 
-export async function missingPassedTests(
-  root: string,
-  coverage: Coverage[],
-  run?: TestRun,
-  shard?: Shard,
-) {
-  const contents = await consumeTestRun(root, run);
+/** Every pinned replay test of the suites that ran, and every file of a shard, must have passed. */
+export async function checkReplayCoverage(root: string, run: TestRun, shard?: Shard) {
+  const { test: replays } = parseReplays(
+    await Bun.file(path.join(root, "scripts/replays.json")).json(),
+  );
+  const pinned = replays.flatMap((entry) =>
+    entry.testAt === undefined ? [] : (entry.head ?? [{ test: entry.test, fixed: entry.atHead }]),
+  );
   const reports = new Map<string, Map<string, Set<string>>>();
-  for (const [directory, xml] of contents) reports.set(directory, passedCases(xml, directory));
+  for (const [directory, report] of run.reports)
+    reports.set(directory, passedCases(await readReport(report), directory));
   const missing: string[] = [];
   for (const file of shard?.files ?? [])
     if (![...reports.values()].some((cases) => cases.has(file)))
       missing.push(`${path.relative(root, file)}: no test ran`);
-  for (const entry of coverage) {
-    const directory = await packageDirectory(root, entry.test);
+  let verified = 0;
+  for (const { test, fixed } of pinned) {
+    const file = path.resolve(root, test);
+    if (shard?.otherFiles.has(file)) continue;
+    const directory = await packageDirectory(root, test);
+    if (!run.suites.includes(await suiteOf(root, directory))) continue;
     const cases = reports.get(directory);
-    if (!cases) throw new Error(`No test task report for ${entry.test}. Run bun run test.`);
-    const names = cases.get(path.resolve(root, entry.test));
-    for (const name of entry.fixed) if (!names?.has(name)) missing.push(`${entry.test}: ${name}`);
+    if (!cases) throw new Error(`No test task report for ${test}. Run bun run test.`);
+    const names = cases.get(file);
+    for (const name of fixed) if (!names?.has(name)) missing.push(`${test}: ${name}`);
+    verified += fixed.length;
   }
-  return { missing, reports: reports.size };
-}
-
-export async function checkReplayCoverage(root: string, run: TestRun, shard?: Shard) {
-  const {
-    test: replays,
-  }: {
-    test: {
-      test: string;
-      testAt?: string;
-      fixed: string[];
-      atHead?: string[];
-      head?: { test: string; fixed: string[]; reason: string }[];
-    }[];
-  } = await Bun.file(path.join(root, "scripts/replays.json")).json();
-  const pinned = replays
-    .filter((entry) => entry.testAt)
-    .flatMap((entry) => entry.head ?? [{ test: entry.test, fixed: entry.atHead ?? entry.fixed }]);
-  const current: Coverage[] = [];
-  for (const entry of pinned) {
-    if (shard?.otherFiles.has(path.resolve(root, entry.test))) continue;
-    if (run.suites.includes(await suiteOf(root, await packageDirectory(root, entry.test))))
-      current.push(entry);
-  }
-  const { missing, reports } = await missingPassedTests(root, current, run, shard);
   if (missing.length > 0)
     throw new Error(`Missing passed replay coverage in Bun JUnit reports:\n${missing.join("\n")}`);
   console.log(
-    `Verified ${current.reduce((count, entry) => count + entry.fixed.length, 0)} pinned replay names in ${reports} real Bun JUnit reports.`,
+    `Verified ${verified} pinned replay names in ${reports.size} real Bun JUnit reports.`,
   );
 }

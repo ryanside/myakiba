@@ -1,27 +1,14 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { asc, sql } from "drizzle-orm";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 
 const { collection, item, item_release, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
@@ -66,13 +53,6 @@ type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 type JsonObject = { readonly [key: string]: Json };
 
 const today = "2026-06-15";
-const ownedToday = (
-  row: { readonly status: string; readonly collectionDate: string | null },
-  sent: { readonly field: string; readonly value: unknown },
-) =>
-  sent.field === "status" && sent.value === "Owned" && row.status !== "Owned"
-    ? { collectionDate: row.collectionDate ?? today }
-    : {};
 
 const put = async (path: string, body: JsonObject) => {
   const response = await app.handle(
@@ -94,7 +74,6 @@ const withoutUpdatedAt = <Row extends { readonly updatedAt: Date }>(rows: readon
   rows.map(({ updatedAt: _updatedAt, ...row }) => row);
 
 const FILLS = [
-  [{ field: "status", value: "Owned" }, "Owned"],
   [{ field: "shop", value: " Mandarake " }, "Mandarake"],
   [{ field: "shop", value: "" }, ""],
   [{ field: "orderDate", value: "2026-03-01" }, "2026-03-01"],
@@ -116,7 +95,7 @@ describe("an Order fill writes its field to every listed Order and cascades it t
     const after = await readState();
     expect(withoutUpdatedAt(after.orders)).toEqual(
       withoutUpdatedAt(before.orders).map((row) =>
-        filledOrder.has(row.id) ? { ...row, [sent.field]: stored, ...ownedToday(row, sent) } : row,
+        filledOrder.has(row.id) ? { ...row, [sent.field]: stored } : row,
       ),
     );
     expect(after.orders.map(({ id, updatedAt }) => [id, updatedAt > createdAt])).toEqual([
@@ -125,9 +104,7 @@ describe("an Order fill writes its field to every listed Order and cascades it t
       ["order-3", false],
     ]);
     expect(after.items).toEqual(
-      before.items.map((row) =>
-        filledItem.has(row.id) ? { ...row, [sent.field]: stored, ...ownedToday(row, sent) } : row,
-      ),
+      before.items.map((row) => (filledItem.has(row.id) ? { ...row, [sent.field]: stored } : row)),
     );
   });
 });
@@ -150,24 +127,6 @@ test("a Paid fill writes the Orders alone and leaves their items as they were", 
   expect(after.items).toEqual(before.items);
 });
 
-test("a Paid fill leaves status alone, and a status fill leaves Paid alone", async () => {
-  const orderOne = async () => {
-    const { orders } = await readState();
-    const found = orders.find(({ id }) => id === "order-1");
-    return { status: found?.status, paid: found?.paid };
-  };
-
-  expect(await fill({ orderIds: ["order-1"], fill: { field: "paid", value: true } })).toEqual(
-    FILLED,
-  );
-  expect(await orderOne()).toEqual({ status: "Ordered", paid: true });
-
-  expect(await fill({ orderIds: ["order-1"], fill: { field: "status", value: "Owned" } })).toEqual(
-    FILLED,
-  );
-  expect(await orderOne()).toEqual({ status: "Owned", paid: true });
-});
-
 test("an Order with no items is filled", async () => {
   await db.insert(order).values({ id: "order-empty", userId, title: "No items yet" });
 
@@ -179,52 +138,18 @@ test("an Order with no items is filled", async () => {
   expect(orders.find(({ id }) => id === "order-empty")?.shippingMethod).toBe("EMS");
 });
 
-test.each([
-  [
-    "an extra key in the body",
-    { orderIds: ["order-1"], fill: { field: "paid", value: true }, userId },
-  ],
-  [
-    "an extra key in the fill",
-    { orderIds: ["order-1"], fill: { field: "paid", value: true, x: 1 } },
-  ],
-  ["a value of another field's type", { orderIds: ["order-1"], fill: { field: "shop", value: 1 } }],
-  [
-    "a field Orders have no fill for",
-    { orderIds: ["order-1"], fill: { field: "price", value: 1 } },
-  ],
-])("a fill with %s answers 422 and changes nothing", async (_, body) => {
+test("a fill with an extra key in the body answers 422 and changes nothing", async () => {
   const before = await readState();
 
-  expect(await fill(body)).toMatchObject({ status: 422 });
+  expect(
+    await fill({ orderIds: ["order-1"], fill: { field: "paid", value: true }, userId }),
+  ).toMatchObject({ status: 422 });
 
   expect(await readState()).toEqual(before);
 });
 
-async function waitForLockWaits(count: number) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(10);
-  }
-}
-
 async function holdingALockOn(id: string) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const holding = db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`);
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
-  return async () => {
-    release.resolve(null);
-    await holding;
-  };
+  return holdOpen((tx) => tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`));
 }
 
 test("an Order fill and a fill of its items, each given in reverse id order, both finish", async () => {

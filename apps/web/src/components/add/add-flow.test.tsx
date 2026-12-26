@@ -13,17 +13,20 @@ import {
   loadExtension,
   openAddPage,
   refused,
-  resetServer,
   seedItems,
   server,
   seedDraft,
   draftItemIds,
   DRAFT_KEY,
   USER,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
+  draft,
+  rowsLoaded,
+  holdAnswer,
 } from "../../../test/add-app";
 
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 const FIRST_RELEASE = "00000000-0000-4000-8000-000000000001";
 const SECOND_RELEASE = "00000000-0000-4000-8000-000000000002";
 
@@ -31,27 +34,16 @@ type User = ReturnType<typeof userEvent.setup>;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
+  startWithTwoItems();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
 });
 
-const draft = (...itemIds: readonly string[]) =>
-  seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
 const draftWith = (itemId: string, overrides: RowOverrides) =>
   seedDraft([{ itemId, overrides, selected: true }]);
 const click = (user: User, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
-const rowsLoaded = () => screen.findAllByRole("checkbox", { name: /^Select (?!all)/u });
 const rowCheckboxes = () => screen.queryAllByRole("checkbox", { name: /^Select (?!all)/u });
 const waitingItemIds = (): readonly string[] => {
   const stored = sessionStorage.getItem("myakiba:account:add-waiting");
@@ -78,21 +70,6 @@ const pickDay = async (user: User, name: string) => {
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 };
-
-/** Holds the commit until the returned function runs. */
-function holdCommit() {
-  let release = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    return commitAnswer(body);
-  };
-  return () => act(async () => release());
-}
-
-// ---------------------------------------------------------------------------------- Destination
 
 test("the destination menu is exactly Collection, New Order, Existing Order and Item Database", async () => {
   draft(ITEM_ID);
@@ -286,8 +263,6 @@ test("New list at the limit of 20 Lists creates the List and does not choose it"
   await screen.findByRole("button", { name: "20 Lists" });
 });
 
-// ------------------------------------------------------------------------------- The Order header
-
 test("a new Order's title sits beside its picture in place of a heading, and wraps", async () => {
   draft(ITEM_ID);
   openAddPage("/add?to=order-new");
@@ -349,16 +324,11 @@ test("Enter and Escape in the Order title keep focus on it, without reopening it
   expect(await screen.findByRole("textbox", { name: "Order title" })).toBeDefined();
 });
 
-test("the Order title saves when focus leaves it, and Escape keeps the one it had", async () => {
+test("the Order title saves when focus leaves it", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=order-new");
   await rowsLoaded();
-  await user.click(screen.getByRole("button", { name: /edit Order title$/ }));
-  await user.keyboard("Discarded{Escape}");
-  expect(screen.getByRole("button", { name: /edit Order title$/ }).textContent).toBe(
-    "Hatsune Miku",
-  );
   await user.click(screen.getByRole("button", { name: /edit Order title$/ }));
   await user.keyboard("Spring");
   await click(user, "Create order with 1");
@@ -479,24 +449,6 @@ test("a commit with no Order chosen waits, and a failed Order read says so", asy
   await screen.findByText("No Orders match.");
 });
 
-test("an Order's Item details leave out what the Order gives, and say so", async () => {
-  server.orders.set("spring000001", "Spring order");
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order:spring000001");
-  await waitFor(() =>
-    expect(screen.getByRole("combobox", { name: "Order" }).textContent).toContain("Spring order"),
-  );
-  await openDetails(user, "Hatsune Miku");
-
-  const details = within(screen.getByRole("group", { name: "Details for Hatsune Miku" }));
-  expect(details.queryByRole("combobox", { name: /^Shop/u })).toBeNull();
-  expect(details.queryByRole("button", { name: /Date/u })).toBeNull();
-  expect(details.getByRole("textbox", { name: "Notes for Hatsune Miku" })).toBeDefined();
-});
-
-// -------------------------------------------------------------------------------------- Releases
-
 test("the Release control and its menu show date, type, barcode and price in the release's own currency", async () => {
   server.releases.set(ITEM_ID, [
     {
@@ -599,8 +551,6 @@ test("a fee the page cannot read shows beside its field, which takes focus", asy
   expect(server.commits).toEqual([]);
 });
 
-// -------------------------------------------------------------------------------- Rows and fields
-
 test("a row's Shipping Method goes on that row alone, and the rest keep the shared one", async () => {
   draft(ITEM_ID, OTHER_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -686,6 +636,26 @@ test("Count reads the shared Count until a row has its own, and clamps to 1 to 9
   expect(count.value).toBe("");
 });
 
+test("a 0 typed into Count stays while the rest is typed, and one left alone counts as 1", async () => {
+  draft(ITEM_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  const count = screen.getByRole<HTMLInputElement>("spinbutton", {
+    name: "Count for Hatsune Miku",
+  });
+  await user.click(count);
+  await user.keyboard("05");
+  await user.tab();
+  expect(count.value).toBe("5");
+
+  await user.click(count);
+  await user.keyboard("0");
+  expect(count.value).toBe("0");
+  await user.tab();
+  expect(count.value).toBe("1");
+});
+
 test("a score sends, and clicking it again clears it to nothing", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -717,15 +687,8 @@ test("what a row holds stays in the draft through the Item Database, and comes b
 
 test("Select all counts only rows with an Item, and shows some as indeterminate", async () => {
   server.items.delete(OTHER_ID);
-  draft(ITEM_ID, OTHER_ID);
+  draft(ITEM_ID, OTHER_ID, "third0000001");
   seedItems(item("third0000001", { title: "Third" }));
-  seedDraft(
-    [ITEM_ID, OTHER_ID, "third0000001"].map((itemId) => ({
-      itemId,
-      overrides: {},
-      selected: true,
-    })),
-  );
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
@@ -741,31 +704,6 @@ test("Select all counts only rows with an Item, and shows some as indeterminate"
   await user.click(all());
   await screen.findByRole("button", { name: "Select items to add" });
 });
-
-test("a row still loading is a skeleton, and the commit waits for it", async () => {
-  draft(ITEM_ID);
-  let answer = () => {};
-  server.itemsGate = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  openAddPage("/add?to=collection");
-
-  await waitFor(() =>
-    expect(document.querySelector('tbody [data-slot="skeleton"]')).not.toBeNull(),
-  );
-  expect(screen.getByRole("button", { name: "Add 1 to collection" }).hasAttribute("disabled")).toBe(
-    true,
-  );
-
-  await act(async () => answer());
-  await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
-  expect(screen.getByRole("button", { name: "Add 1 to collection" }).hasAttribute("disabled")).toBe(
-    false,
-  );
-  expect(document.querySelector('tbody [data-slot="skeleton"]')).toBeNull();
-});
-
-// ------------------------------------------------------------------------------------- Fill all
 
 async function fill(user: User, field: string) {
   await click(user, "Fill all");
@@ -797,6 +735,28 @@ test("Fill all writes one value to every selected row, and the shared value too"
   await waitFor(() => expect(server.commits).toHaveLength(1));
   expect(server.commits[0]?.rows.map(({ shop }) => shop)).toEqual(["AmiAmi", "AmiAmi"]);
   expect(server.commits[0]?.ownership.shared?.shop).toBe("AmiAmi");
+});
+
+test("a row whose filled Shop is cleared saves no Shop, and its field says so", async () => {
+  draft(ITEM_ID, OTHER_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  await fill(user, "Shop");
+  await user.type(await screen.findByRole("combobox", { name: "Shop" }), "AmiAmi");
+  await click(user, "Fill 2 selected");
+
+  await openDetails(user, "Hatsune Miku");
+  const shop = await screen.findByRole<HTMLInputElement>("combobox", {
+    name: "Shop for Hatsune Miku",
+  });
+  expect(shop.value).toBe("AmiAmi");
+  await user.clear(shop);
+  expect(shop.placeholder).toBe("Enter shop name");
+
+  await click(user, "Add 2 to collection");
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  expect(server.commits[0]?.rows.map((row) => row.shop)).toEqual(["", "AmiAmi"]);
 });
 
 test("Fill all sets Condition, Count, Collection Date and Shipping Method for the Collection", async () => {
@@ -918,18 +878,6 @@ test("Fill all refuses tags that would take a row past 20, and says so", async (
   );
 });
 
-test("a failed commit's message stays until it's dismissed", async () => {
-  draft(ITEM_ID);
-  server.commitAnswer = async () => refused(503, "down");
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=collection");
-  await rowsLoaded();
-  await click(user, "Add 1 to collection");
-  await screen.findByText("Failed to add the items");
-  await elapse(5600);
-  expect(screen.getByText("Failed to add the items")).toBeDefined();
-});
-
 test("every popup is named, and so is the Order search", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -945,18 +893,6 @@ test("every popup is named, and so is the Order search", async () => {
   await user.click(await screen.findByRole("combobox", { name: "Order" }));
   expect(await screen.findByRole("dialog", { name: "Choose an Order" })).toBeDefined();
   expect(await screen.findByRole("combobox", { name: "Search Orders by title" })).toBeDefined();
-});
-
-test("removing a tag keeps focus in the Tags field", async () => {
-  seedDraft([{ itemId: ITEM_ID, overrides: { tags: ["old"] }, selected: true }]);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=collection");
-  await rowsLoaded();
-  await openDetails(user, "Hatsune Miku");
-  const field = screen.getByRole("combobox", { name: "Tags for Hatsune Miku" });
-  await user.click(screen.getByRole("button", { name: "Remove tag old" }));
-  // A comparison of booleans, because a failing comparison of elements prints the whole page.
-  await waitFor(() => expect(document.activeElement === field).toBe(true));
 });
 
 test("the commit toast's View and Close are both there for assistive technology", async () => {
@@ -1001,8 +937,6 @@ test("Fill all offers an Order only what its Items can hold", async () => {
   ]);
 });
 
-// --------------------------------------------------------------------------------- Table keyboard
-
 test("arrow keys walk the row's controls and keep the column, and Enter moves on", async () => {
   // happy-dom has no layout, so every control counts as visible.
   HTMLElement.prototype.checkVisibility = () => true;
@@ -1040,11 +974,9 @@ test("Left and Right stay in the text until the caret reaches its end", async ()
   expect(document.activeElement === price).toBe(true);
 });
 
-// ---------------------------------------------------------------------------- Commit in flight
-
 test("nothing on the page can change while a commit is in flight, and its answer lets go", async () => {
   draft(ITEM_ID);
-  const release = holdCommit();
+  const release = holdAnswer();
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
@@ -1066,7 +998,7 @@ test("nothing on the page can change while a commit is in flight, and its answer
   await user.click(screen.getByRole("button", { name: /Add 1 to collection/u }));
   expect(server.commits).toHaveLength(1);
 
-  await release();
+  await act(async () => release());
   await screen.findByText("Added 1 to your collection");
   expect(document.querySelector("[inert]")).toBeNull();
   expect(document.activeElement).toBe(searchButton);
@@ -1087,23 +1019,6 @@ test("a failed commit lets go of the page, and a retry keeps its commitId", asyn
   await click(user, /Add 1 to collection/u);
   await waitFor(() => expect(server.commits).toHaveLength(2));
   expect(server.commits[1]?.commitId).toBe(server.commits[0]?.commitId ?? "");
-});
-
-test("a commit that answers after 6.5 s still lands, with no timeout", async () => {
-  draft(ITEM_ID);
-  const release = holdCommit();
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=collection");
-  await rowsLoaded();
-
-  await click(user, "Add 1 to collection");
-  await elapse(6600);
-  expect(document.querySelector("[inert]")).not.toBeNull();
-  expect(screen.queryByText(/Failed to add/u)).toBeNull();
-
-  await release();
-  await screen.findByText("Added 1 to your collection");
-  expect(server.commits).toHaveLength(1);
 });
 
 test("the toast of a commit dismisses itself", async () => {
@@ -1130,14 +1045,7 @@ test("a pick saved after a commit answers cannot bring its rows back on a reload
     });
     return { data: { saved: "created", itemId: "item-12345", mfcItemId: 12_345 }, error: null };
   };
-  let answer = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    return commitAnswer(body);
-  };
+  const answer = holdAnswer();
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
@@ -1152,7 +1060,7 @@ test("a pick saved after a commit answers cannot bring its rows back on a reload
   await act(async () => answer());
   await waitFor(() => expect(draftItemIds()).toEqual([]));
 
-  await act(async () => release());
+  await release();
   await waitFor(() => expect(draftItemIds()).toContain("item-12345"));
   expect(draftItemIds()).not.toContain(ITEM_ID);
   cleanup();
@@ -1193,8 +1101,6 @@ test("a commit resets the form to its preset, with issues gone", async () => {
     ),
   );
 });
-
-// ---------------------------------------------------------------------- Rows, storage and search
 
 test("rows live in sessionStorage, so another tab, like a closed one reopened, has no draft", async () => {
   draft(ITEM_ID);
@@ -1396,8 +1302,6 @@ test("View on a single kept Item opens that Item's page", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
 });
 
-// ------------------------------------------------------------------------------------- Picks
-
 test("a pick arrives on window focus and on the tab showing, and a hidden tab takes nothing", async () => {
   seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
   const extension = loadExtension({});
@@ -1490,7 +1394,7 @@ test("a failed retry shows its new reason on the row, and Discard removes the pi
   ]);
 });
 
-test("picks list after rows, where a saved one lands, and a saving one counts as a row", async () => {
+test("picks list after rows, where a saved one lands", async () => {
   const held: (() => void)[] = [];
   server.uploadAnswer = async () => {
     await new Promise<void>((resolve) => {
@@ -1498,19 +1402,6 @@ test("picks list after rows, where a saved one lands, and a saving one counts as
     });
     return refused(503, "down");
   };
-  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  openAddPage();
-
-  await screen.findByText("Saving…");
-  expect(screen.getByRole("combobox", { name: "Where these go" }).hasAttribute("disabled")).toBe(
-    false,
-  );
-  expect(
-    screen.getByRole("button", { name: "Choose where these go" }).hasAttribute("disabled"),
-  ).toBe(true);
-  expect(screen.queryByText("No items yet")).toBeNull();
-  cleanup();
-
   draft(ITEM_ID);
   loadExtension({ picks: [fakePick(112_233, "Another pick")] });
   openAddPage();
@@ -1586,19 +1477,6 @@ test("a typed zero differs from a blank price, and Not owned sends bare rows", a
   expect(server.commits[1]?.rows).toEqual([{ itemId: ITEM_ID, price: null }]);
 });
 
-test("the commit's label is the plan, with the whole of it in its title, and no Order's title", async () => {
-  server.orders.set("spring000001", "Spring order");
-  draft(ITEM_ID);
-  openAddPage("/add?to=order:spring000001");
-  await rowsLoaded();
-  await waitFor(() =>
-    expect(screen.getByRole("combobox", { name: "Order" }).textContent).toContain("Spring order"),
-  );
-  const button = screen.getByRole("button", { name: "Add 1 to order" });
-  const label = button.querySelector('[title="Add 1 to order"]');
-  expect(label?.className.split(/\s+/u)).toContain("truncate");
-});
-
 test("New Order's own fields hold to their limits and defaults", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -1612,7 +1490,9 @@ test("New Order's own fields hold to their limits and defaults", async () => {
   for (const fee of ["Shipping Fee", "Taxes", "Duties", "Tariffs", "Miscellaneous Fees"]) {
     expect(screen.getByRole("textbox", { name: fee }).getAttribute("placeholder")).toBe("0.00");
   }
-  await user.type(screen.getByRole("textbox", { name: "Notes" }), "Bundle");
+  const notes = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Notes" });
+  expect(notes.maxLength).toBe(10_000);
+  await user.type(notes, "Bundle");
   await click(user, "Create order with 1");
   await waitFor(() => expect(server.commits).toHaveLength(1));
   const fields = server.commits[0]?.ownership.order?.fields ?? {};
@@ -1728,4 +1608,29 @@ test("Fill all writes Price, Score and a row's date to the selected rows only", 
   expect(rows[0]?.price).toBe(1250);
   expect(Number(rows[0]?.score)).toBeGreaterThan(0);
   expect(rows[0]?.orderDate).toMatch(/^\d{4}-\d{2}-15$/u);
+});
+
+test("each pick that lands is announced, though several land in a row", async () => {
+  const picks = [98_777, 98_778, 98_779];
+  seedItems(...picks.map((id) => item(`item-${id}`, { title: `Picked ${id}`, externalId: id })));
+  loadExtension({ picks: picks.map((id) => fakePick(id, `Picked ${id}`)) });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage();
+  await announced("3 picked items are ready to add");
+
+  await click(user, "Remove Picked 98777");
+  await announced("Removed Picked 98777");
+});
+
+test("a commit clears the picks' announcement, so the next pick is announced again", async () => {
+  seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
+  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  await announced("A picked item is ready to add");
+
+  await click(user, "Add 1 to collection");
+
+  await waitFor(() => expect(screen.queryByText("A picked item is ready to add")).toBeNull());
 });

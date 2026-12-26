@@ -10,7 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { MaskInput } from "@/components/ui/mask-input";
 import { useForm } from "@tanstack/react-form";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { FieldError } from "@/components/ui/field";
 import { acceptedMoneyToMinorUnits, moneyDraft, moneyInput } from "@/lib/money-input";
@@ -21,7 +21,6 @@ import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 
 interface PopoverInput {
   readonly title: string;
-  readonly type: "currency";
   readonly value: number;
   readonly name: string;
 }
@@ -105,7 +104,6 @@ function PopoverMultiInputForm({
   readonly isOpen: boolean;
   readonly close: () => void;
 }) {
-  const firstInputRef = useRef<HTMLInputElement>(null);
   const form = useForm({
     defaultValues: Object.fromEntries(
       inputs.map((input) => [input.name, moneyDraft(input.value, currency)]),
@@ -130,7 +128,7 @@ function PopoverMultiInputForm({
       </PopoverHeader>
 
       <div className="flex flex-col gap-2 px-3 pb-3">
-        {inputs.map((input, index) => (
+        {inputs.map((input) => (
           <form.Field key={input.name} name={input.name} validators={{ onChange: moneyInput }}>
             {(field) => (
               <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-1">
@@ -138,16 +136,14 @@ function PopoverMultiInputForm({
                   {input.title}
                 </Label>
                 <MaskInput
-                  ref={index === 0 ? firstInputRef : undefined}
                   id={input.name}
                   name={input.name}
-                  mask={input.type}
                   currency={currency}
                   locale={locale}
                   value={field.state.value}
                   invalid={!field.state.meta.isValid}
                   onValueChange={(_, unmasked) => field.handleChange(unmasked)}
-                  className="h-7 text-xs"
+                  className="h-7 text-base md:text-xs"
                 />
                 <FieldError className="col-start-2 text-[11px]" errors={field.state.meta.errors} />
               </div>

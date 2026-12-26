@@ -1,22 +1,19 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type {
-  ExpenseFilters,
-  ExpensesCollectionResponse,
-} from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { KpiStrip } from "@/components/expenses/dashboard-shell";
 import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
 import type { OpenYear } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
+import type { ExpensesCollectionResponse } from "@/queries/expenses";
 import { Breakdown } from "./breakdown";
 
 export default function CollectionTab({
   data,
   isLoading,
-  isError,
   filters,
   currency,
   locale,
@@ -25,7 +22,6 @@ export default function CollectionTab({
 }: {
   readonly data: ExpensesCollectionResponse | undefined;
   readonly isLoading: boolean;
-  readonly isError: boolean;
   readonly filters: ExpenseFilters;
   readonly currency: Currency;
   readonly locale: string;
@@ -76,9 +72,7 @@ export default function CollectionTab({
       <MonthlySpendChart
         subject="Collection Spend"
         months={data?.months ?? []}
-        allTime={!filters.dateStart}
         isLoading={isLoading}
-        emptyMessage="No dated Collection Spend."
         currency={currency}
         locale={locale}
         onOpenYear={onOpenYear}
@@ -97,7 +91,6 @@ export default function CollectionTab({
           data={data}
           filters={filters}
           isLoading={isLoading}
-          isError={isError}
           currency={currency}
           locale={locale}
         />

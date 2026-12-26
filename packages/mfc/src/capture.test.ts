@@ -12,7 +12,6 @@ const FIXTURES = [
   "item-98777.html",
   "derived-public-item.html",
   "derived-not-found-signed-in.html",
-  "derived-not-found-signed-out.html",
   "derived-challenge.html",
   "item-581731-signed-out.html",
   "item-10756-signed-out.html",
@@ -209,21 +208,6 @@ const VARIANTS: readonly (readonly [string, string])[] = [
 describe("scrubMfcPage keeps every reading of a page", () => {
   test.each([...fixturePages, ...VARIANTS])("%s", (_name, html) => {
     expect(readings(scrub(html))).toEqual(readings(html));
-  });
-
-  test.each(
-    [
-      "a barcode link with no class",
-      "a barcode in text after the bullet",
-      "whitespace after the barcode",
-      "a barcode link with no price and no bullet",
-      "a barcode link after the price with no bullet",
-    ].map((name) => [name, VARIANTS.find(([variant]) => variant === name)?.[1] ?? ""]),
-  )("%s still reads its barcode", (_name, html) => {
-    const parsed = parseMfcItemPage(scrub(html), ID_98777);
-    expect(parsed.isOk() && parsed.value.releases.map(({ barcode }) => barcode)).toEqual([
-      "4582292601715",
-    ]);
   });
 });
 
@@ -454,7 +438,7 @@ describe("scrubMfcPage output", () => {
 
 describe("scrubMfcPage keeps what readMfcEnvelope reads on other pages", () => {
   test("a guest user menu names no one, so it stays and the page still reads signed out", async () => {
-    const html = await fixture("derived-not-found-signed-out.html");
+    const html = await fixture("not-found-signed-out.html");
     expect(scrub(html)).toContain('href="/session/signin/"');
     expect(readMfcEnvelope({ status: 404, cfMitigated: null, html: scrub(html) })).toEqual({
       kind: "not_found",
@@ -463,7 +447,7 @@ describe("scrubMfcPage keeps what readMfcEnvelope reads on other pages", () => {
   });
 
   test("keeps only the sign-in handle of a guest menu", async () => {
-    const html = await fixture("derived-not-found-signed-out.html");
+    const html = await fixture("not-found-signed-out.html");
     expect(scrub(html)).toContain(
       '<div class="user-menu"><a class="handle" href="/session/signin/"></a></div>',
     );

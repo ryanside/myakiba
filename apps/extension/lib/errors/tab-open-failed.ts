@@ -1,15 +1,8 @@
 import { summarize } from "./summary";
-import { tagged } from "./tagged";
+import { explained } from "./explained";
 
-export class TabOpenFailed extends tagged("TabOpenFailed")<{
-  windowId: number;
-  cause: unknown;
-  message: string;
-}> {
-  constructor(args: { windowId: number; cause: unknown }) {
-    super({
-      ...args,
-      message: `The browser would not open a tab in window ${args.windowId}: ${summarize(args.cause).message}. The window may have closed. The item was not fetched. Check that the run's window is still open.`,
-    });
-  }
-}
+export class TabOpenFailed extends explained(
+  "TabOpenFailed",
+  (args: { windowId: number; cause: unknown }) =>
+    `The browser would not open a tab in window ${args.windowId}: ${summarize(args.cause).message}. The window may have closed. The item was not fetched. Check that the run's window is still open.`,
+) {}

@@ -1,37 +1,18 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
-import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { RouteComponent } from "@tanstack/react-router";
-import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
-import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
+import { ORDER_PAGES } from "../../test/arranged-pages";
 import { order as baseOrder } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
-
-setDefaultTimeout(20_000);
 
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });
-
-const PAGES = [
-  {
-    path: "/orders",
-    component: OrdersRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-  {
-    path: "/orders_/$id",
-    component: OrderRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-] as const;
 
 const settle = () => act(() => Bun.sleep(10));
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -84,7 +65,7 @@ function fakeServer() {
 }
 
 async function open(url: string, feeLabel: string) {
-  const { container, goTo } = await renderAppRoute(url, PAGES, queryClient);
+  const { container, goTo } = await renderAppRoute(url, ORDER_PAGES, queryClient);
   const feeTrigger = () =>
     [...container.querySelectorAll("button")].find((button) =>
       button.getAttribute("aria-label")?.endsWith(`, edit ${feeLabel}`),

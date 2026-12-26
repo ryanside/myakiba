@@ -1,12 +1,10 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { stubResizeObserver } from "../../../test/resize-observer";
 import { ActionBar, ActionBarGroup, ActionBarItem } from "./action-bar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-
-afterEach(cleanup);
 
 test("a bar wider than half a phone's screen stays on the screen", () => {
   render(<ActionBar open>Three actions</ActionBar>);
@@ -43,10 +41,19 @@ function BarWithPopup() {
   );
 }
 
-test("Escape closes the bar when none of its items has a popup open", async () => {
-  render(<BarWithPopup />);
-  await userEvent.setup().keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+test("an Escape that cancels what an input method composes leaves the bar open", () => {
+  const changes: boolean[] = [];
+  render(
+    <ActionBar open onOpenChange={(open) => changes.push(open)}>
+      Two actions
+    </ActionBar>,
+  );
+  fireEvent.keyDown(document.body, { key: "Escape", isComposing: true });
+  fireEvent.keyDown(document.body, { key: "Escape", keyCode: 229 });
+  expect(changes).toEqual([]);
+
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(changes).toEqual([false]);
 });
 
 test("Escape closes an item's open popup before the bar, even with focus outside the popup", async () => {
@@ -97,4 +104,20 @@ test("an open bar leaves room to scroll the end of the page above it, and takes 
     place.mockRestore();
     document.documentElement.scrollTop = 0;
   }
+});
+
+test("Tab into the bar lands on its first enabled action, also one enabled after it opened", async () => {
+  const bar = (canMerge: boolean) => (
+    <ActionBar open>
+      <ActionBarGroup>
+        <ActionBarItem disabled={!canMerge}>Merge</ActionBarItem>
+        <ActionBarItem>Fill</ActionBarItem>
+      </ActionBarGroup>
+    </ActionBar>
+  );
+  const { rerender } = render(bar(false));
+  rerender(bar(true));
+
+  await userEvent.setup().tab();
+  expect(document.activeElement?.textContent).toBe("Merge");
 });

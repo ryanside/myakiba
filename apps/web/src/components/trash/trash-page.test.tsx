@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
+import type { PurgeBody, RestoreBody } from "@myakiba/contracts/trash/schema";
 import { toast, Toaster } from "@/components/ui/toast";
 import { createQueryClient, runWrite } from "@/data/client";
 import { deleteListsCommand } from "@/data/resources/lists";
 import { forgetDeletions } from "@/data/undo";
 import { Route } from "@/routes/(app)/trash";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { movedToTrash } from "../../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../../test/deleted";
 import { z } from "zod";
 import type { TrashRow } from "./trash-row";
 
@@ -37,13 +37,6 @@ const FAVORITES: TrashRow = {
   title: "Favorites",
   itemCount: 4,
   deletedAt: deletedDaysAgo(29.9),
-};
-
-const ALL_BACK: Restored = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
 };
 
 const server = {
@@ -94,7 +87,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

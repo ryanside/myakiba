@@ -54,20 +54,13 @@ export function ShopTable({
   ]);
   const [pagination, setPagination] = useState(() => ({ key: paginationKey, offset: 0 }));
   const offset = pagination.key === paginationKey ? pagination.offset : 0;
-  const { dateStart, dateEnd, shop } = filters;
-  const queryFilters = useMemo(
-    () => shopTableInput(scope, { dateStart, dateEnd, shop }, search, offset),
-    [dateStart, dateEnd, shop, offset, scope, search],
-  );
-  const query = useRead(expenses.shops, queryFilters);
+  const query = useRead(expenses.shops, shopTableInput(scope, filters, search, offset));
   const rows = query.data?.items ?? [];
   const totalCount = query.data?.totalCount ?? 0;
   const shopSearchInput = (
     <SearchPill
       value={search}
-      onChange={(value) => {
-        setSearch(String(value));
-      }}
+      onChange={setSearch}
       placeholder="Search shops..."
       aria-label="Search shops"
       className="sm:w-64"
@@ -86,7 +79,7 @@ export function ShopTable({
 
   return (
     <ExpensePanel title="Shops" headerAction={shopSearchInput} className="min-w-0">
-      {query.isError ? (
+      {query.isLoadingError ? (
         <div className="flex h-64 items-center justify-center">
           <p className="text-sm text-destructive">Error: {shownMessageOf(query.error)}</p>
         </div>
@@ -193,9 +186,6 @@ function ShopsTable({
           dateFormat={dateFormat}
         />
       )}
-      getCellClassName={(_, columnId) =>
-        columnId === ROW_NUMBER_COLUMN_ID ? "text-muted-foreground" : undefined
-      }
     />
   );
 }
@@ -222,7 +212,7 @@ function getColumns({
       header: "#",
       cell: ({ row }) => offset + row.index + 1,
       size: 40,
-      meta: { skeleton: DATA_TABLE_SKELETON.rank },
+      meta: { cellClassName: "text-muted-foreground", skeleton: DATA_TABLE_SKELETON.rank },
     },
     {
       id: "shop",

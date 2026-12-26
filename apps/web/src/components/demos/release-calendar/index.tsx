@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
+import { getCategoryColor } from "@/lib/category-colors";
 import { DisclosureIcon, NextIcon, PreviousIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
 import {
@@ -23,6 +24,7 @@ import {
   priceOf,
 } from "../items";
 import type { DemoItem } from "../items";
+import "../thumb.css";
 import "./release-calendar.css";
 
 type Month = 11 | 12;
@@ -133,6 +135,8 @@ async function stepMonths(a: Act<State>): Promise<void> {
   await a.wait(1200);
 }
 
+const script = (a: Act<State>) => (a.layout === "wide" ? pickDays(a) : stepMonths(a));
+
 function Thumb({ src, className }: { readonly src: string; readonly className: string }) {
   return (
     <span className={className}>
@@ -207,13 +211,11 @@ function ReleaseRow({ release }: { readonly release: Release }): ReactNode {
     <Row
       pad={6}
       className="mk-release-calendar-row"
-      lead={<Thumb src={release.src} className="mk-release-calendar-thumb" />}
-      title={<span className="mk-release-calendar-title">{release.title}</span>}
+      lead={<Thumb src={release.src} className="mk-thumb mk-release-calendar-thumb" />}
+      title={release.title}
       subtitle={
         <span className="mk-release-calendar-detail">
-          <span className="mk-release-calendar-category" data-category={release.category}>
-            {release.category}
-          </span>
+          <span style={{ color: getCategoryColor(release.category) }}>{release.category}</span>
           <span className="mk-release-calendar-price">{priceOf(release)}</span>
         </span>
       }
@@ -297,7 +299,7 @@ export function ReleaseCalendarDemo({ theme }: DemoProps): ReactNode {
       compact={{ below: 560, width: 358, height: 460 }}
       initial={initial}
       poster={initial}
-      script={(a) => (a.layout === "wide" ? pickDays(a) : stepMonths(a))}
+      script={script}
       play="loop"
       theme={theme}
       cursor={{ at: REST }}

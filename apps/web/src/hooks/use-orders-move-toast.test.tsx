@@ -1,22 +1,13 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
 import { useOrdersMutations } from "./use-orders";
+import { answerFetch } from "../../test/fetch";
 
-const realFetch = globalThis.fetch;
-
-afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
-});
-
-function answerMoveWith(status: number, body: string) {
-  globalThis.fetch = Object.assign(
-    async () => new Response(body, { status, headers: { "content-type": "text/plain" } }),
-    { preconnect: realFetch.preconnect },
-  );
+function answerMoveWith(status: number, body: string, type = "text/plain") {
+  answerFetch(async () => new Response(body, { status, headers: { "content-type": type } }));
 }
 
 async function moveAndReadToast() {
@@ -47,6 +38,18 @@ test("a rejected move shows the server's message", async () => {
 
 test("a failed move keeps the retry advice", async () => {
   answerMoveWith(500, "Failed to move items");
+
+  expect(await moveAndReadToast()).toMatchObject({
+    type: "error",
+    title: "Failed to move items. Please try again.",
+  });
+});
+
+test.each([
+  ["JSON", '{"code":"GONE"}', "application/json"],
+  ["nothing", "", "text/plain"],
+])("a move refused with %s keeps the retry advice", async (_case, body, type) => {
+  answerMoveWith(404, body, type);
 
   expect(await moveAndReadToast()).toMatchObject({
     type: "error",

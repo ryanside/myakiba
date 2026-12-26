@@ -25,7 +25,7 @@ export function ExpandedRowContent({
   const [offset, setOffset] = useState(0);
   const collectionSearch = getCollectionSearch(sectionName, row);
   const match = row.id ?? row.name;
-  const { data, isPending, isError, error, isFetching } = useRead(analytics.sectionItems, {
+  const { data, isPending, isLoadingError, error, isFetching } = useRead(analytics.sectionItems, {
     sectionName,
     filters: { match, limit: SECTION_ITEM_PAGE_SIZE, offset },
   });
@@ -51,7 +51,7 @@ export function ExpandedRowContent({
         <ExpandedRowItems
           data={data}
           isPending={isPending}
-          isError={isError}
+          isLoadingError={isLoadingError}
           error={error}
           isFetching={isFetching}
           offset={offset}
@@ -71,7 +71,7 @@ export function ExpandedRowContent({
 function ExpandedRowItems({
   data,
   isPending,
-  isError,
+  isLoadingError,
   error,
   isFetching,
   offset,
@@ -79,7 +79,7 @@ function ExpandedRowItems({
 }: {
   readonly data: AnalyticsSectionItemsData | undefined;
   readonly isPending: boolean;
-  readonly isError: boolean;
+  readonly isLoadingError: boolean;
   readonly error: Error | null;
   readonly isFetching: boolean;
   readonly offset: number;
@@ -95,7 +95,7 @@ function ExpandedRowItems({
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <p className="text-xs text-destructive">Failed to load items: {shownMessageOf(error)}</p>
     );

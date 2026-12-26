@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type { ExpenseFilters, ExpensesOrdersResponse } from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import type { ExpensesOrdersResponse } from "@/queries/expenses";
 
 export function ExpensePanel({
   title,
@@ -21,7 +22,7 @@ export function ExpensePanel({
   readonly headerAction?: ReactNode;
 }): ReactNode {
   return (
-    <Frame spacing="sm" className={className}>
+    <Frame className={className}>
       <FrameHeader
         className={cn(
           "gap-2 sm:flex-row sm:items-center sm:justify-between",
@@ -120,7 +121,7 @@ export function KpiStrip({
   readonly isLoading: boolean;
 }): ReactNode {
   return (
-    <Frame spacing="sm" aria-busy={isLoading}>
+    <Frame aria-busy={isLoading}>
       <FramePanel className="grid grid-cols-2 gap-x-10 gap-y-3 pt-0 sm:flex sm:gap-10">
         {items.map((item) => (
           <div key={item.title} className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -1,13 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentType, ReactElement } from "react";
 import CollectionFiltersForm from "./collection/filters-form";
 import OrdersFiltersForm from "./orders/orders-filters-form";
 import { ExpensesFilters } from "./expenses/filters";
-
-afterEach(cleanup);
 
 type FiltersFormProps = {
   renderTrigger: ReactElement;

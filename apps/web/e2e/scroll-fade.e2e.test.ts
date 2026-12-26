@@ -1,56 +1,19 @@
 // A list's foot fade, painted by real browsers with the app's stylesheet. Firefox has no scroll
 // timelines, so it takes shadcn's fallback, which a DOM without CSS cannot show.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { chromium, firefox } from "playwright";
 import type { Browser, BrowserType, Page } from "playwright";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "scroll-fade-"));
-let server: ReturnType<typeof Bun.serve>;
+let server: Awaited<ReturnType<typeof serveHarness>>;
 
-beforeAll(() => {
-  const build = Bun.spawnSync(
-    [
-      "bun",
-      "run",
-      "e2e:build:scroll-fade",
-      "--outDir",
-      out,
-      "--emptyOutDir",
-      "--logLevel",
-      "error",
-    ],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The scroll fade harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const file = Bun.file(path.join(out, pathname === "/" ? "index.html" : pathname));
-      return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
-    },
-  });
+beforeAll(async () => {
+  server = await serveHarness("scroll-fade");
 });
 
-afterAll(async () => {
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
-});
+afterAll(() => server.stop());
 
 const painted = (page: Page) =>
   page.evaluate(
@@ -106,7 +69,7 @@ function paintsInEveryBrowser(name: string, type: BrowserType) {
     beforeAll(async () => {
       browser = await type.launch();
       page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
-      await page.goto(server.url.href);
+      await page.goto(server.href);
       await page.getByTestId("command").waitFor();
     });
 

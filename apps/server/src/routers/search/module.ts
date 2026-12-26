@@ -1,15 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import {
-  collection,
-  entry,
-  entry_to_item,
-  item,
-  item_release,
-  list,
-  order,
-} from "@myakiba/db/schema/figure";
+import { collection, entry, entry_to_item, item, list, order } from "@myakiba/db/schema/figure";
 import type {
   ItemDatabaseItem,
   ItemDatabaseSearch,
@@ -30,8 +22,8 @@ import { paginateBy, prepared, query } from "@/domain/kernel";
 import { SEARCH_LIST_RESULT_LIMIT, SEARCH_RESULT_LIMIT, SUGGESTED_ENTRY_LIMIT } from "./model";
 import { itemSearch } from "./item-search";
 import { itemImageSql } from "@/lib/item-image-url";
-import { releaseDateOf } from "@/lib/release-date";
-import { holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
+import { latestRelease } from "@/lib/latest-release";
+import { containing, holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
 import { listOrder } from "@/routers/lists/module";
 
 const ownedUses = sql<number>`COUNT(${collection.id})::integer`;
@@ -127,7 +119,7 @@ export const Search = {
     async (scope, input: { readonly search: string }) => {
       scope.log.set({ search: { query: input.search } });
       const { userId } = scope.viewer;
-      const values = { search: `%${input.search}%`, userId };
+      const values = { search: containing(input.search), userId };
       const [itemResults, characterResults, orderResults, listResults] = await Promise.all([
         topItems(scope.tx, userId, input.search),
         scope.read(holdsTrigram(input.search) ? characterResultsRead : shortCharacterResultsRead, {
@@ -165,14 +157,12 @@ export const Search = {
       });
       const offset = (input.page - 1) * input.pageSize;
 
+      const newest = latestRelease(scope.tx);
       const release = scope.tx
         .select({
-          summary: sql`jsonb_build_object('date', ${releaseDateOf(item_release.date, item_release.datePrecision)}, 'price', ${item_release.price}, 'priceCurrency', ${item_release.priceCurrency})`,
+          summary: sql`jsonb_build_object('date', ${newest.date}, 'price', ${newest.price}, 'priceCurrency', ${newest.priceCurrency})`,
         })
-        .from(item_release)
-        .where(eq(item_release.itemId, item.id))
-        .orderBy(desc(item_release.date), desc(item_release.createdAt), desc(item_release.id))
-        .limit(1);
+        .from(newest);
 
       const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
       // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
@@ -218,7 +208,7 @@ export const Search = {
           and(
             eq(entry.ownerId, scope.viewer.userId),
             eq(entry.source, "mfc"),
-            ilike(searchedText(entry.name, search), `%${search}%`),
+            ilike(searchedText(entry.name, search), containing(search)),
           ),
         )
         .orderBy(asc(entry.name), asc(entry.id))
@@ -288,7 +278,7 @@ export const Search = {
         .where(
           and(
             eq(order.userId, scope.viewer.userId),
-            title ? ilike(order.title, `%${title}%`) : undefined,
+            title ? ilike(order.title, containing(title)) : undefined,
           ),
         )
         .orderBy(desc(order.createdAt), desc(order.id))

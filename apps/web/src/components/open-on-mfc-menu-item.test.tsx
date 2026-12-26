@@ -1,6 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -12,77 +12,15 @@ import {
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { ReactNode } from "react";
-import type { CollectionItem } from "@myakiba/contracts/collection/types";
-import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { CollectionItemControls } from "./collection/collection-item-controls";
 import { createCollectionColumns } from "./collection/collection-columns";
 import { CollectionPendingContext } from "./collection/collection-pending-context";
 import { createOrderItemSubColumns } from "./orders/order-item-sub-columns";
 import { OrderPendingContext } from "./orders/order-pending-context";
+import { collectionItem } from "../../test/collection-item";
 
-afterEach(cleanup);
-
-const collectionItem = (itemExternalId: number | null): CollectionItem => ({
-  id: "ci-1",
-  orderId: null,
-  orderTitle: null,
-  itemId: "item-1",
-  itemExternalId,
-  itemTitle: "Hatsune Miku",
-  itemImage: null,
-  itemCategory: null,
-  itemScale: null,
-  status: "Owned",
-  count: 1,
-  score: "0",
-  price: 0,
-  shop: "",
-  condition: "New",
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  tags: [],
-  notes: "",
-  releaseId: null,
-  releaseDate: null,
-  releasePrice: null,
-  releaseType: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-});
-
-const orderItem = (itemExternalId: number | null): OrderItem => ({
-  id: "ci-1",
-  orderId: "order-1",
-  itemId: "item-1",
-  itemExternalId,
-  itemTitle: "Hatsune Miku",
-  itemImage: null,
-  itemCategory: null,
-  status: "Ordered",
-  count: 1,
-  score: "0",
-  price: 0,
-  shop: "AmiAmi",
-  condition: "New",
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  tags: [],
-  notes: "",
-  releaseId: null,
-  releaseDate: null,
-  releasePrice: null,
-  releaseType: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-});
+const orderItem = (itemExternalId: number | null) =>
+  collectionItem({ itemExternalId, orderId: "order-1", status: "Ordered", shop: "AmiAmi" });
 
 const saved = async () => Result.ok();
 const collectionHandlers = {
@@ -115,7 +53,7 @@ const MENUS: readonly (readonly [string, (externalId: number | null) => ReactNod
     (externalId) => (
       <CollectionItemControls
         {...collectionHandlers}
-        item={collectionItem(externalId)}
+        item={collectionItem({ itemExternalId: externalId })}
         itemSize={300}
         variant="card"
         isPending={false}
@@ -129,7 +67,7 @@ const MENUS: readonly (readonly [string, (externalId: number | null) => ReactNod
     (externalId) => (
       <CollectionPendingContext value={{ isItemPending: () => false }}>
         <ActionsCell
-          row={collectionItem(externalId)}
+          row={collectionItem({ itemExternalId: externalId })}
           columns={createCollectionColumns({ ...collectionHandlers, locale: "en-US" })}
         />
       </CollectionPendingContext>

@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { DataGrid } from "./data-grid";
 import { DataGridPagination } from "./data-grid-pagination";
-
-afterEach(cleanup);
 
 function Pager({
   recordCount,
@@ -88,4 +86,16 @@ describe("DataGridPagination with page sizes in any order", () => {
     render(<Pager recordCount={8} pageIndex={0} sizes={[24, 6]} />);
     expect(screen.getByText("1 - 8 of 8")).toBeTruthy();
   });
+});
+
+test("the pager marks the current page and says where each jump goes", () => {
+  render(<Pager recordCount={120} pageIndex={6} />);
+
+  expect(screen.getByRole("button", { current: "page" }).textContent).toBe("7");
+  expect(
+    ["Go to page 5", "Go to page 11"].map(
+      (name) => screen.getByRole("button", { name }).textContent,
+    ),
+  ).toEqual(["...", "..."]);
+  expect(screen.getByRole("combobox", { name: "Rows per page" })).toBeTruthy();
 });

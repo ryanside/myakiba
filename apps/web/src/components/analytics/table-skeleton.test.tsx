@@ -1,42 +1,13 @@
-import { afterEach, expect, test } from "bun:test";
-import type { ReactNode } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { expect, test } from "bun:test";
+import { cleanup, screen } from "@testing-library/react";
 import { ANALYTICS_LEADERBOARD_SIZE } from "@myakiba/contracts/analytics/schema";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
+import { renderInApp } from "../../../test/app-route";
 import { LeaderboardTable } from "./leaderboard-table";
 import { SectionTable } from "./section-table";
 
-afterEach(cleanup);
-
 const PAGE_SIZE = 24;
 const noEntries: readonly { name: string; itemCount: number; totalSpent: number }[] = [];
-
-async function renderInApp(ui: ReactNode) {
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: { user: { currency: "JPY", dateFormat: "MM/DD/YYYY" } } }),
-  });
-  const page = createRoute({ getParentRoute: () => app, path: "/", component: () => ui });
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([page])]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-  });
-  await act(async () => {
-    render(<RouterProvider router={router} />);
-    await router.load();
-  });
-}
 
 const sectionTable = (rows: readonly AnalyticsSectionRow[], isLoading: boolean) => (
   <SectionTable

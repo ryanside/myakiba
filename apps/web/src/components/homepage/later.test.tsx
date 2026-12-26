@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { useLater } from "./later";
 
 const realIntersectionObserver = globalThis.IntersectionObserver;
@@ -21,7 +21,6 @@ beforeEach(() => {
   globalThis.IntersectionObserver = Near;
 });
 afterEach(() => {
-  cleanup();
   globalThis.IntersectionObserver = realIntersectionObserver;
 });
 
@@ -103,4 +102,16 @@ test("content that arrives after the reader left the page does not hold up the n
   const { container } = render(<Tile load={LOADS[0] ?? load} />);
   for (let i = 0; i < 6; i += 1) await frame();
   expect(shown(container)).toEqual(["one"]);
+});
+
+test("a browser without Promise.withResolvers shows its places too", async () => {
+  const withResolvers = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  Reflect.deleteProperty(Promise, "withResolvers");
+  try {
+    const { container } = render(LOADS.map((load, i) => <Tile key={i} load={load} />));
+    for (let i = 0; i < 12; i += 1) await frame();
+    expect(shown(container)).toEqual(["one", "two", "three"]);
+  } finally {
+    if (withResolvers) Object.defineProperty(Promise, "withResolvers", withResolvers);
+  }
 });

@@ -1,13 +1,10 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
 import { InlineTextCell } from "./inline-text-cell";
-
-afterEach(() => {
-  cleanup();
-});
+import { PopoverMultiInputCell } from "./popover-multi-input-cell";
 
 const noop = async () => Result.ok();
 
@@ -37,6 +34,21 @@ describe("an open cell editor is 16px on phones and 13px from md up", () => {
       "md:text-sm",
       "text-base",
     ]);
+  });
+
+  test("in a fees field, 12px from md up", () => {
+    render(
+      <PopoverMultiInputCell
+        inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
+        totalAmount={1000}
+        currency="USD"
+        locale="en-US"
+        onSubmit={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "$10.00" }));
+
+    expect(fontSizeClasses(screen.getByLabelText("Shipping"))).toEqual(["md:text-xs", "text-base"]);
   });
 
   test("in a currency cell", () => {

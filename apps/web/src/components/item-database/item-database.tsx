@@ -8,7 +8,8 @@ import { DataTablePagination, pageRange } from "@/components/data-table/data-tab
 import { SearchPill } from "@/components/search-pill";
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { MediaViewCollection, MediaViewSkeletons } from "@/components/media-tile";
-import { PageHeader, formatCount } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { ReleaseItemTile } from "@/components/release-item-tile";
 import { AddLink } from "@/components/add/add-link";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ export function ItemDatabase(): React.JSX.Element {
   const navigate = useNavigate();
   const { currency, dateFormat } = useUserPreferences();
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.itemDatabase);
-  const { data, isPending, isError, error } = useRead(searches.itemDatabase, search);
+  const { data, isPending, isLoadingError, error } = useRead(searches.itemDatabase, search);
 
   const items = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -40,7 +41,7 @@ export function ItemDatabase(): React.JSX.Element {
 
   if (isPending) {
     results = <MediaViewSkeletons viewMode={viewMode} count={viewMode === "list" ? 8 : 15} />;
-  } else if (isError) {
+  } else if (isLoadingError) {
     results = <LoadError title="Couldn't load the Item Database" error={error} />;
   } else if (items.length === 0) {
     const isLaterPage = search.page > 1;
@@ -96,7 +97,7 @@ export function ItemDatabase(): React.JSX.Element {
     <>
       <PageHeader
         title="Item Database"
-        meta={isPending || isError ? null : formatCount(totalCount, "Item", "Items")}
+        meta={isPending || isLoadingError ? null : formatCount(totalCount, "Item", "Items")}
       />
 
       <div className="flex w-full flex-wrap items-center gap-2">
@@ -107,7 +108,7 @@ export function ItemDatabase(): React.JSX.Element {
               to: ".",
               search: (previous) => ({
                 ...previous,
-                query: value.toString() || undefined,
+                query: value || undefined,
                 page: 1,
               }),
               replace: true,
@@ -129,7 +130,7 @@ export function ItemDatabase(): React.JSX.Element {
 
       {results}
 
-      {!isPending && !isError && totalCount > 0 ? (
+      {!isPending && !isLoadingError && totalCount > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground tabular-nums">
             Showing {pageRange({ totalCount, limit: search.pageSize, offset })}
