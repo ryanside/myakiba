@@ -18,8 +18,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { Result } from "better-result";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -41,7 +40,6 @@ const server = {
   heldWishlist: [] as (() => void)[],
   holdOrderPatch: false,
   heldOrderPatch: [] as ((outcome?: "failed") => void)[],
-  finishRefresh: () => {},
 };
 
 function applyMove({ movedIds, anchorId, placement }: PositionOrderInput) {
@@ -109,21 +107,7 @@ await mock.module("@/lib/treaty-client", () => ({
   getErrorMessage,
   getUserErrorMessage: getErrorMessage,
 }));
-const realRefresh = await import("@/data/item-refresh");
-await mock.module("@/data/item-refresh", () => ({
-  ...realRefresh,
-  refreshItemWithExtension: () =>
-    new Promise((resolve) => {
-      server.finishRefresh = () =>
-        resolve(
-          Result.ok({
-            saved: "refreshed",
-            picture: "absent",
-            selections: { moved: 0, cleared: 0 },
-          }),
-        );
-    }),
-}));
+const { finishRefresh, ItemRefresh } = await import("../../test/item-refresh");
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
@@ -131,8 +115,6 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { useMoveWishlistItemsMutation, useWishlistItemsQuery } = await import("./use-wishlist");
-const { refreshItemCommand } = await import("@/data/resources/item");
-const { useResourceMutation } = await import("@/data/client");
 const { useClearServerData, useResetServerData } = await import("@/data/resources/session");
 
 afterEach(() => {
@@ -177,16 +159,6 @@ function CollectionRow() {
   return <p aria-label="collection row">{data}</p>;
 }
 
-/** An Item Refresh in flight from the moment this mounts, until the test finishes it. */
-function ItemRefresh() {
-  const { run } = useResourceMutation(refreshItemCommand);
-  const start = useRef(run);
-  useEffect(() => {
-    void start.current(98_777);
-  }, []);
-  return null;
-}
-
 const shownIn = (label: string) =>
   [...(screen.queryByRole("list", { name: label })?.querySelectorAll("li") ?? [])].map(
     (li) => li.textContent,
@@ -213,7 +185,7 @@ describe("wishlist after an Item Refresh rewrites item metadata", () => {
     await waitFor(() => expect(shownIn("wishlist all")).toEqual(["Miku (title before refresh)"]));
 
     server.items = [{ ...MIKU_BEFORE_REFRESH, title: "Nendoroid Hatsune Miku" }];
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() =>
       expect(screen.getByLabelText("collection row").textContent).toBe("Nendoroid Hatsune Miku"),
     );
@@ -478,7 +450,7 @@ describe("wishlist reorder", () => {
     });
     await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
     const requestsBeforeRefresh = server.wishlistRequests.length;
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() =>
       expect(server.wishlistRequests.length).toBeGreaterThan(requestsBeforeRefresh),
     );
@@ -511,7 +483,7 @@ describe("wishlist reorder", () => {
     });
     await waitFor(() => expect(server.heldOrderPatch).toHaveLength(1));
     const requestsBeforeRefresh = server.wishlistRequests.length;
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() =>
       expect(server.wishlistRequests.length).toBeGreaterThan(requestsBeforeRefresh),
     );
