@@ -312,7 +312,7 @@ function ActionBarGroup(props: DivProps) {
 
     const isKeyboardFocus = !isClickFocusRef.current;
     if (event.target === event.currentTarget && isKeyboardFocus && !isTabbingBackOut) {
-      const items = [...itemsRef.current.values()].filter((item) => !item.disabled);
+      const items = getItems().filter((item) => !item.disabled);
       const currentItem = items.find((item) => item.id === tabStopId);
 
       const candidateItems = [currentItem, ...items].filter(Boolean) as ItemData[];
