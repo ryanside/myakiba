@@ -112,8 +112,9 @@ test("a section reads the links of its own category alone", async () => {
     reads.push(entriesRead(explained["QUERY PLAN"][0].Plan));
   }
 
-  expect(reads).toHaveLength(3);
+  // One statement reads them once for its rows and once for its totals.
+  expect(reads).toHaveLength(1);
   // The viewer has 21 Item Entries and 10 company links beside 200 material links, and a plan
   // may read each from an index and a table.
-  expect(Math.max(...reads)).toBeLessThanOrEqual(62);
+  expect(Math.max(...reads)).toBeLessThanOrEqual(2 * 62);
 });
