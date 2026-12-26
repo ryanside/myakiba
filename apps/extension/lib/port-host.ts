@@ -68,6 +68,7 @@ export function servePort(
     return;
   }
   const portKey = crypto.randomUUID();
+  const origin = originOf(port.sender);
   const runKey = (requestId: string) => `${portKey}/${requestId}` as RunKey;
   const openRuns = new Set<RunKey>();
   let connected = true;
@@ -84,7 +85,7 @@ export function servePort(
     }
     // A page that left while its picks were read must not hold them.
     if (!connected) return;
-    const free = holders.take(portKey, originOf(port.sender), read.value);
+    const free = holders.take(portKey, origin, read.value);
     answer({ requestId, event: { type: "picks", picks: free } });
   };
 
@@ -130,8 +131,15 @@ export function servePort(
       case "take-picks":
         await handOver(request.requestId);
         break;
-      case "picks-saved":
       case "picks-discarded":
+        // The other address may be uploading the pick by now, so it is not this page's to discard.
+        if (!holders.claim(portKey, origin, request.captureIds)) {
+          answer({ requestId: request.requestId, event: { type: "done", reason: "interrupted" } });
+          break;
+        }
+        await forget(request.requestId, request.captureIds);
+        break;
+      case "picks-saved":
         await forget(request.requestId, request.captureIds);
         break;
     }

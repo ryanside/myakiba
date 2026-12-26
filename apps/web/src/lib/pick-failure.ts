@@ -1,14 +1,15 @@
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import { ApiRejected } from "@/lib/errors/api-rejected";
 
-/** Why a pick is not in the Item Database yet. Every kind but `stopped` keeps the pick for a retry. */
+/** Why a pick is not in the Item Database yet. Every kind but `stopped` and `gone` keeps the pick for a retry. */
 export type PickFailure =
   | { readonly kind: "rejected"; readonly message: string }
   | { readonly kind: "unverified" }
   | { readonly kind: "busy" }
   | { readonly kind: "full" }
   | { readonly kind: "unsaved" }
-  | { readonly kind: "stopped" };
+  | { readonly kind: "stopped" }
+  | { readonly kind: "gone" };
 
 type PickAction =
   | { readonly kind: "retry" }
@@ -52,5 +53,7 @@ export function pickFailureCopy(failure: PickFailure, mfcItemId: number): PickFa
       return { text: "Your Item Database is full.", actions: [] };
     case "stopped":
       return { text: EXTENSION_STOPPED_TEXT, actions: [] };
+    case "gone":
+      return { text: "Another myakiba tab may have this pick now. Check it there.", actions: [] };
   }
 }

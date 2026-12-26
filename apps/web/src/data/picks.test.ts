@@ -837,6 +837,19 @@ describe("a failed pick", () => {
     expect(draft).toEqual(["item-1"]);
   });
 
+  test("Discard of a pick the site's other address has since taken drops the row and says it was not discarded", async () => {
+    const extension = picked(fakePick(1));
+    const { intake } = tab({ extension, save: async () => Result.err({ kind: "busy" }) });
+    await intake.pull();
+
+    extension.giveElsewhere();
+    const discarded = await intake.discard(id(1));
+
+    expect(discarded.isErr() && discarded.error).toEqual({ kind: "gone" });
+    expect(intake.rows()).toEqual([]);
+    expect(extension.picks()).toHaveLength(1);
+  });
+
   test("a pull whose take was read before Discard settled leaves the discarded pick alone", async () => {
     const extension = picked(fakePick(1));
     let failing = true;

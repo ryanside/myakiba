@@ -26,7 +26,7 @@ export type PickRow =
       readonly reason: PickFailure;
     };
 
-type PickStopped = Extract<PickFailure, { kind: "stopped" }>;
+type NotDiscarded = Extract<PickFailure, { kind: "stopped" } | { kind: "gone" }>;
 
 type PickLocks = {
   readonly request: ((name: string, granted: () => Promise<void>) => Promise<void>) &
@@ -55,7 +55,8 @@ export type PickContext = {
 };
 
 const UNVERIFIED: PickFailure = { kind: "unverified" };
-const STOPPED: PickStopped = { kind: "stopped" };
+const STOPPED: NotDiscarded = { kind: "stopped" };
+const GONE: NotDiscarded = { kind: "gone" };
 
 const SETTLED_CAPTURE = "myakiba:settled-capture:";
 
@@ -317,12 +318,18 @@ export function createPickIntake(deps: PickIntakeDeps) {
       if (saved.isOk()) await deps.bridge.picksSaved([entry.pick.captureId]);
       return saved;
     },
-    discard: async (mfcItemId: MfcItemId): Promise<Result<void, PickStopped>> => {
+    discard: async (mfcItemId: MfcItemId): Promise<Result<void, NotDiscarded>> => {
       const entry = held.get(mfcItemId);
       if (entry === undefined || entry.row.state !== "failed") return Result.ok();
       show(entry.pick, { ...entry.row, state: "discarding" });
       const discarded = await deps.bridge.picksDiscarded([entry.pick.captureId]);
       if (discarded.isErr()) {
+        // The extension refuses once the site's other address has the pick, and a take then leaves it out.
+        const taken = await deps.bridge.takePicks();
+        if (taken.unwrapOr(null)?.every((pick) => pick.captureId !== entry.pick.captureId)) {
+          drop([mfcItemId]);
+          return Result.err(GONE);
+        }
         fail(entry.pick, entry.row.reason);
         return Result.err(STOPPED);
       }

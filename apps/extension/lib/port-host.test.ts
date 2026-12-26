@@ -226,7 +226,7 @@ describe("picks over the port", () => {
     return store;
   }
 
-  async function answered(port: ReturnType<typeof connect>, count: number) {
+  async function answered(port: Pick<ReturnType<typeof connect>, "posted">, count: number) {
     for (let turn = 0; turn < 1000 && port.posted.length < count; turn++) {
       await new Promise((resolve) => {
         setImmediate(resolve);
@@ -386,6 +386,18 @@ describe("picks over the port", () => {
       return { picks, open };
     }
 
+    /** Reports the pick from a page and answers how the extension took it. */
+    async function report(
+      { posted, send }: Pick<ReturnType<typeof connect>, "posted" | "send">,
+      type: "picks-saved" | "picks-discarded",
+      captures: readonly string[],
+    ) {
+      const count = posted.length;
+      send({ type, requestId: OTHER_REQUEST_ID, captureIds: captures });
+      await answered({ posted }, count + 1);
+      return posted.at(-1)?.event;
+    }
+
     test.each([
       ["www", atWww, OWN_CONTENT_SCRIPT],
       ["the other", OWN_CONTENT_SCRIPT, atWww],
@@ -418,6 +430,40 @@ describe("picks over the port", () => {
       leaving.close();
 
       expect(await open(OWN_CONTENT_SCRIPT).take()).toHaveLength(1);
+    });
+
+    test("a discard from a page whose pick the other address took since is refused, and its save is not", async () => {
+      const { picks, open } = await pages();
+      const captures = await captureIds(picks, NORMAL, [1]);
+      // A restarted background knows no holder, so the first address to take has the pick.
+      expect(await open(OWN_CONTENT_SCRIPT).take()).toHaveLength(1);
+      const stale = open(atWww);
+
+      expect(await report(stale, "picks-discarded", captures)).toEqual({
+        type: "done",
+        reason: "interrupted",
+      });
+      expect(await stale.take()).toEqual([]);
+      expect(await ids(picks, NORMAL)).toEqual([itemId(1)]);
+      expect(await report(stale, "picks-saved", captures)).toEqual({
+        type: "done",
+        reason: "complete",
+      });
+      expect(await ids(picks, NORMAL)).toEqual([]);
+    });
+
+    test("a pick discarded while the other address's take is read is not handed over", async () => {
+      const { picks, open } = await pages();
+      const captures = await captureIds(picks, NORMAL, [1]);
+      const [other, stale] = [open(OWN_CONTENT_SCRIPT), open(atWww)];
+
+      const [taken, discarded] = await Promise.all([
+        other.take(),
+        report(stale, "picks-discarded", captures),
+      ]);
+
+      expect(taken).toEqual([]);
+      expect(discarded).toEqual({ type: "done", reason: "complete" });
     });
 
     test("a new pick of an Item whose earlier pick the other address holds is free", async () => {

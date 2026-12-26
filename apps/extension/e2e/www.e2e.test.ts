@@ -16,6 +16,9 @@ const SETUP_TIMEOUT_MS = 600_000;
 type AddTab = {
   readonly probe: () => Promise<string>;
   readonly set: (next: { readonly reports?: boolean; readonly accepts?: boolean }) => boolean;
+  readonly holdTake: () => boolean;
+  readonly takeWaits: () => boolean;
+  readonly releaseTake: () => boolean;
   readonly discard: (id: number) => Promise<boolean>;
   readonly pull: () => Promise<string[]>;
   readonly picks: () => Promise<number | null>;
@@ -36,6 +39,8 @@ type Tab = {
 };
 type Driver = {
   readonly open: (url: string) => Promise<Tab>;
+  /** Ends the extension's background as an idle browser does. The next message starts it again. */
+  readonly stopBackground?: () => Promise<void>;
   readonly close: () => Promise<void>;
 };
 
@@ -72,6 +77,14 @@ async function chrome(): Promise<Driver> {
         close: () => page.close(),
       };
     },
+    stopBackground: async () => {
+      const session = await context.browser()?.newBrowserCDPSession();
+      const targets = await session?.send("Target.getTargets");
+      const worker = targets?.targetInfos.find(({ type }) => type === "service_worker");
+      if (!session || !worker) throw new Error("the extension has no service worker to stop");
+      await session.send("Target.closeTarget", { targetId: worker.targetId });
+      await session.detach();
+    },
     close: () => context.close(),
   };
 }
@@ -102,7 +115,7 @@ const rowsSchema = z.array(z.string());
 describe.each([
   ["Chrome", chrome],
   ["Firefox", firefox],
-] as const)("both addresses of the live site in %s", (_, launch) => {
+] as const)("both addresses of the live site in %s", (name, launch) => {
   let browser: Driver;
   const tabs = new Set<Tab>();
 
@@ -226,6 +239,33 @@ describe.each([
         await pull(second);
 
         expect(site.saves).toEqual([]);
+        expect(await picksLeft(second)).toBe(0);
+      },
+      SCENARIO_TIMEOUT_MS,
+    );
+
+    // Only the Chrome driver here can end the background.
+    test.skipIf(name === "Firefox" || firstOrigin === secondOrigin)(
+      "refuse a discard in the first of a pick the second took once the background restarted",
+      async () => {
+        await pickOnMfc();
+        const first = await openAdd(firstOrigin);
+        await set(first, { accepts: false });
+        expect(await pull(first)).toEqual(["failed"]);
+        await browser.stopBackground?.();
+        const second = await openAdd(secondOrigin);
+        await second.evaluate(z.boolean(), () => addTab.holdTake());
+        const uploading = pull(second);
+        for (const deadline = Date.now() + 5000; Date.now() < deadline;)
+          if (await second.evaluate(z.boolean(), () => addTab.takeWaits())) break;
+
+        const discarded = await first.evaluate(z.boolean(), (id) => addTab.discard(id), PUBLIC_ID);
+        await second.evaluate(z.boolean(), () => addTab.releaseTake());
+        await uploading;
+
+        expect(discarded).toBe(false);
+        expect(await pull(first)).toEqual([]);
+        expect(site.saves).toEqual([{ origin: secondOrigin, mfcItemId: PUBLIC_ID }]);
         expect(await picksLeft(second)).toBe(0);
       },
       SCENARIO_TIMEOUT_MS,
