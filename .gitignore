@@ -15,7 +15,8 @@ dist/
 .tanstack/
 .cursor/
 /plans/
-/docs/
+/docs/*
+!/docs/rules/
 skills-lock.json
 .vscode/
 

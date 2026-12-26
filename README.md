@@ -84,6 +84,7 @@ myakiba/
 │   ├── redis/       # Redis client
 │   └── utils/       # Shared utilities
 ├── AGENTS.md        # Rules for changing the code, and the check behind each rule
+├── docs/rules/      # The full text of the longer rules in AGENTS.md
 ├── GLOSSARY.md      # What Item, Collection Item, Order, and the other domain words mean
 └── SETUP.md         # Local development, browser extension, and Docker Compose setup
 ```

@@ -13,6 +13,7 @@ LICENSE
 .idea
 *.log
 *.md
+docs
 .DS_Store
 .turbo
 apps/*/dist
