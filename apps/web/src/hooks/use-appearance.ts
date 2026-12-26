@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
 import { readLocalStorage, useLocalStorage } from "@/hooks/use-local-storage";
 import type { StoredSchema } from "@/hooks/use-local-storage";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const PAGE_BACKGROUNDS_KEY = "appearance:pageBackgrounds";
 const REDUCE_MOTION_KEY = "appearance:reduceMotion";
@@ -19,16 +19,6 @@ export function pageBackgroundsEnabled(): boolean {
   return readLocalStorage(PAGE_BACKGROUNDS_KEY, true, flag);
 }
 
-function subscribeToDeviceMotion(onStoreChange: () => void): () => void {
-  const mediaQuery = window.matchMedia(DEVICE_REDUCES_MOTION_QUERY);
-  mediaQuery.addEventListener("change", onStoreChange);
-  return () => mediaQuery.removeEventListener("change", onStoreChange);
-}
-
-function deviceReducesMotion(): boolean {
-  return window.matchMedia(DEVICE_REDUCES_MOTION_QUERY).matches;
-}
-
 interface MotionPreference {
   /** The device setting asks for less motion. */
   readonly device: boolean;
@@ -40,7 +30,7 @@ interface MotionPreference {
 }
 
 export function useMotionPreference(): MotionPreference {
-  const device = useSyncExternalStore(subscribeToDeviceMotion, deviceReducesMotion, () => true);
+  const device = useMediaQuery(DEVICE_REDUCES_MOTION_QUERY, true);
   const [app, setApp] = useLocalStorage(REDUCE_MOTION_KEY, false, flag);
   return { device, app, reduce: device || app, setApp };
 }
