@@ -2755,7 +2755,10 @@
       "fix": "52f6a066",
       "bug": "recovering a targeted devices list refocused its remounted element and stole focus from another control",
       "test": "apps/web/src/components/settings/devices.test.tsx",
-      "fixed": ["refreshing targeted devices through unavailable does not steal focus"]
+      "fixed": ["refreshing targeted devices through unavailable does not steal focus"],
+      "testAt": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
+      "reason": "A devices list that fails to load again now stays on the page, so the later test no longer goes through that state.",
+      "atHead": ["refreshing targeted devices through needs-fresh-sign-in does not steal focus"]
     },
     {
       "fix": "07b6bf0c",
@@ -2765,6 +2768,21 @@
         "refreshing targeted sign out others through needs-fresh-sign-in does not steal focus",
         "refreshing targeted sign out others through unavailable does not steal focus",
         "returning to an already focused devices history entry preserves focus"
+      ],
+      "testAt": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
+      "reason": "A devices list that fails to load again now stays on the page, so the later test no longer goes through that state.",
+      "atHead": [
+        "refreshing targeted sign out others through needs-fresh-sign-in does not steal focus",
+        "returning to an already focused devices history entry preserves focus"
+      ]
+    },
+    {
+      "fix": "a92d69fcc730138a3b86ac681661eeceae4cf515",
+      "bug": "A devices list that failed to load again was replaced by its error, and a device just signed out was not taken off it",
+      "test": "apps/web/src/components/settings/devices.test.tsx",
+      "fixed": [
+        "a device signed out leaves the list, and the rest stays, when the list then fails to load",
+        "when the session can't be checked after a password change, no device offers to sign this one out"
       ]
     },
     {
