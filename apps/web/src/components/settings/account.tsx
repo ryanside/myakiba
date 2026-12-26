@@ -2,8 +2,8 @@ import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { useForm } from "@tanstack/react-form";
-import { Link, getRouteApi } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import * as z from "zod";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,7 @@ const settingsRoute = getRouteApi("/(app)/settings");
 
 // Better Auth sends a failed Google link back with one of these codes in `?error=`.
 const LINK_ERRORS = new Map([
+  ["access_denied", "Google sign-in wasn't finished. Try again."],
   ["email_does_not_match", "That Google account uses a different email address."],
   [
     "account_already_linked_to_different_user",
@@ -283,7 +284,19 @@ function GoogleRow() {
     },
   });
   const shownAccount = useShownAccount();
-  const linkError = settingsRoute.useSearch({ select: (search) => search.error });
+  const navigate = useNavigate();
+  const urlError = settingsRoute.useSearch({ select: (search) => search.error });
+  // The URL drops the error at once, so a reload or a bookmark does not show it again.
+  const [linkError, setLinkError] = useState(urlError);
+  if (urlError !== undefined && urlError !== linkError) setLinkError(urlError);
+  useEffect(() => {
+    if (urlError === undefined) return;
+    void navigate({
+      to: "/settings",
+      search: ({ error: _error, ...search }) => search,
+      replace: true,
+    });
+  }, [urlError, navigate]);
   const google = accounts?.find((account) => account.providerId === "google");
   const isOnlyMethod = google !== undefined && accounts?.length === 1;
   const linkProblem =
