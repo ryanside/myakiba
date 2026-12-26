@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { Result } from "better-result";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
@@ -9,6 +8,7 @@ import { ListMemberGrid } from "./lists/list-member-grid";
 import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { Route as ListsRoute } from "@/routes/(app)/lists";
+import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
 
 const TITLES = ["Miku", "Rin", "Len"];
 const ListsScreen = ListsRoute.options.component;
@@ -27,21 +27,10 @@ function wishlist(viewMode: MediaViewMode): ReactNode {
   })) satisfies ComponentProps<typeof WishlistItemGrid>["items"];
   return (
     <WishlistItemGrid
+      {...IDLE_WISHLIST_GRID}
       items={items}
-      releaseStatus="all"
       viewMode={viewMode}
-      currency="JPY"
-      dateFormat="MM/DD/YYYY"
       totalCount={items.length}
-      isPending={false}
-      isSaving={false}
-      sortingDisabled={false}
-      removingItemId={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={async () => Result.ok()}
-      onMove={async () => Result.ok()}
     />
   );
 }
@@ -58,20 +47,10 @@ function listDetail(viewMode: MediaViewMode): ReactNode {
   })) satisfies ComponentProps<typeof ListMemberGrid>["members"];
   return (
     <ListMemberGrid
+      {...IDLE_LIST_GRID}
       members={members}
       viewMode={viewMode}
       totalCount={members.length}
-      isSaving={false}
-      sortingDisabled={false}
-      removingMemberIds={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      selectedIds={new Set()}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={async () => Result.ok()}
-      onMove={async () => Result.ok()}
-      onClearSelection={() => {}}
-      onToggleSelection={() => {}}
     />
   );
 }
