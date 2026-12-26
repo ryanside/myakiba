@@ -34,7 +34,6 @@ Preconditions:
 - **Fill.** Click `role=toolbar >> role=button[name='Fill']`. The dialog `Fill all` lists `Price`, `Count`, `Condition`, `Shop`, four dates, `Shipping Method`, `Score`, `Tags` and `Notes`. Click `Shop`, type `Verify Shop` into `role=dialog[name='Fill all'] >> role=combobox[name='Shop']`, and click `role=button[name='Fill 1 selected']`. The toast reads `Filled Shop on 1 item`, the selection stays, `$H logs <run>` has `PUT /api/collection/fill`, and `$H psql <run> "select shop from collection"` returns `Verify Shop`.
 - **Escape order.** Open `Fill` again and press `Escape`. The `Fill all` dialog closes and the toolbar and selection stay.
 - **Delete.** Click `role=button[name='Open menu'] >> nth=0`, then `role=menuitem[name='Delete item']`. The toast reads `Moved to Trash` and the Item's title, the row disappears, `$H logs <run>` has `DELETE /api/collection`, and `$H psql` no longer returns it.
-- **Proof.** Save the snapshot with the row, the evaluate JSON of rows and `total items`, the SQL result and the log lines to `evidence/collection/`.
 
 ## Gotchas
 

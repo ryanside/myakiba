@@ -9,8 +9,7 @@ LICENSE
 .vscode
 .agents
 .claude
-.env
-.env.*
+**/.env*
 .idea
 *.log
 *.md

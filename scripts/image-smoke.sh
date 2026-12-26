@@ -3,13 +3,12 @@
 # Runs each image in order against throwaway Postgres and Redis. Builds it from this checkout unless IMAGE is given.
 # --redis or --postgres unreachable points the server at an address that drops packets for that dependency
 # and expects /health to answer 503 naming it.
-# Env: SMOKE_PREFIX, SMOKE_TIMEOUT, SMOKE_REQUIRED_CLIENT_VARS (names, skips the checker), SMOKE_SERVER_ENV (extra K=V for the server).
+# Env: SMOKE_PREFIX.
 set -euo pipefail
 
 prefix=${SMOKE_PREFIX:-image-smoke-$$}
 label=image-smoke.run=$prefix-$$-$RANDOM
-timeout=${SMOKE_TIMEOUT:-10}
-read -ra server_env <<<"${SMOKE_SERVER_ENV:-}"
+timeout=10
 network=$prefix-net
 postgres=$prefix-postgres
 redis=$prefix-redis
@@ -179,7 +178,7 @@ smoke_server() {
     -e RESEND_FROM_EMAIL=smoke@example.invalid \
     -e GOOGLE_CLIENT_ID=image-smoke -e GOOGLE_CLIENT_SECRET=image-smoke \
     -e AWS_BUCKET_REGION=us-east-1 -e AWS_BUCKET_NAME=image-smoke \
-    ${server_env[@]+"${server_env[@]/#/--env=}"} "$1" >/dev/null
+    "$1" >/dev/null
   echo "server: docker run returned after $(elapsed "$start")s"
   start=$(now)
   address=$(docker port "$container" 3000/tcp | head -1) || true
@@ -226,8 +225,7 @@ main() {
   esac
   [ -z "$(docker ps -aq --filter "name=^$prefix-")$(docker network ls -q --filter "name=^$prefix-")$(docker images -q --filter "reference=$prefix-*")" ] ||
     fail "containers, networks or images named $prefix-* already exist, and this run did not create them. Set SMOKE_PREFIX to a name no other run uses."
-  required=${SMOKE_REQUIRED_CLIENT_VARS:-}
-  if [[ " $* " == *" server"* && -z "$required" ]]; then
+  if [[ " $* " == *" server"* ]]; then
     command -v bun >/dev/null || fail "the server smoke needs bun on PATH to read the required VITE_* names."
     required=$(bun scripts/check-deploy-config.ts --required-client-vars) ||
       fail "found no required VITE_* variable. Run bun scripts/check-deploy-config.ts for the reason."
@@ -256,4 +254,4 @@ main() {
   echo "image smoke ok: $*"
 }
 
-[ "${BASH_SOURCE[0]}" != "$0" ] || main "$@"
+main "$@"

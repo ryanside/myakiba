@@ -12,29 +12,17 @@ This directory is the maintained source for verifying myakiba's user-facing web 
 
 ## Driving conventions
 
-The recipes name an action and its target. Each maps to one tool call:
-
-- "Click X" is `preview_act` with `action: "click"` and X as `locator`, or as `selector` when X is CSS.
-- "Type T into X" is `action: "type"` with `text: T`. Add `clear: true` to replace the field's value.
-- "Hover X" is `action: "hover"`. "Press K" is `action: "press"` with `key: K`.
-- "Read" is `preview_evaluate`.
-
 The handles follow these rules:
 
-- Prefer `role=<role>[name='<name>']`. Scope a dialog by its title, as in `role=dialog[name='Fill all'] >> ...`.
 - A toast is also a `role=dialog`, so a bare `[role=dialog]` count includes any toast on screen.
 - Toasts render in the `Notifications` region. Wait with `preview_wait_for` on `locator: "[aria-label=Notifications] >> text=/./"`, then read `document.querySelector("[aria-label=Notifications]").innerText`. They auto-dismiss, so read right after the action.
 - `main` holds the header too. `main a[href^='/add']` matches the header's `Add` link and the page toolbar's. Match the toolbar's by its preset, as in `main a[href^='/add?to=collection']`.
 - Some card controls ignore clicks until their card is hovered: `Remove <title> from List`, `Remove <title> from Wishlist` and `Actions for <list>`. Hover the card's title link first.
 - Stat card labels read lowercase in `innerText`, for example `total items`.
-- Read a Postgres row with `$H psql <run> "<sql>"` after every write.
 - Mutations persist for the run. Use new titles per journey, or start a new run, rather than deleting rows to restore a baseline.
 
 ## Proof and skip reporting
 
-- Store artifacts under `~/.cache/verify-myakiba/<run>/evidence/<feature>/`.
-- Capture the user action and the resulting state: a saved `preview_snapshot`, the `preview_evaluate` JSON of the state, the Postgres row and the request line from `$H logs <run>`.
-- When `preview_snapshot` times out, record that no screenshot was captured and keep the evaluate and database proof.
 - Report an unreachable entry point with the attempted step and the unmet precondition. Do not report it as verified through a different entry point.
 
 ## Feature entry contract
@@ -43,7 +31,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-Every step was driven against a real run of build `4023b6303` on 2026-11-16, except a step that says `From source`. Confirm or correct a `From source` step the first time a run drives it.
+A step marked `From source` was read from the code, not driven. Confirm or correct it the first time a run drives it.
 
 - [Sign in and sign out](./sign-in.md). Email sign-in, redirects, the error toasts, the onboarding dialog, sign-out.
 - [Add page](./add.md). Searching the Item Database, choosing a destination, new Order details, Fill all, the commit.

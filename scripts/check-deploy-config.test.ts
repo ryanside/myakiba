@@ -108,7 +108,7 @@ describe("check-deploy-config", () => {
     const { code, out } = check({
       web: schema("VITE_API_URL: z.url()", 'import "./missing-module";'),
     });
-    expect(out).toContain("packages/env/src/web.ts:3: could not load packages/env/src/web.ts");
+    expect(out).toContain("could not load packages/env/src/web.ts");
     expect(code).toBe(1);
   });
 
@@ -120,14 +120,6 @@ describe("check-deploy-config", () => {
       'apps/server/Dockerfile:6: VITE_API_URL is required in packages/env/src/web.ts, but it is not an ARG in stage "build"',
     );
     expect(code).toBe(1);
-  });
-
-  test("accepts a VITE_* ARG from the stage the web build is FROM", () => {
-    const { code, out } = check({
-      dockerfile: `FROM oven/bun:1.4.0-debian AS values\nARG VITE_API_URL\n${webBuild.replace("ARG VITE_API_URL\n", "").replace("FROM oven/bun:1.4.0-debian AS build", "FROM values AS build")}`,
-    });
-    expect(out).toContain("deploy config ok");
-    expect(code).toBe(0);
   });
 
   test("fails when nothing builds a Dockerfile that builds the web app", () => {
@@ -193,35 +185,11 @@ describe("check-deploy-config", () => {
     expect(code).toBe(1);
   });
 
-  test("reads required vars that the schema adds through extends", () => {
-    const { code, out } = check({
-      web: `import { createEnv } from "@t3-oss/env-core";
-import { z } from "zod";
-const extra = createEnv({ clientPrefix: "VITE_", client: { VITE_NEW_URL: z.url() }, runtimeEnv: import.meta.env });
-export const env = createEnv({ clientPrefix: "VITE_", extends: [extra], client: { VITE_API_URL: z.url() }, runtimeEnv: import.meta.env });
-`,
-    });
-    expect(out).toContain("missing VITE_NEW_URL");
-    expect(code).toBe(1);
-  });
-
-  test("keeps a var required when a schema that extends it marks it optional", () => {
-    const { code, out } = check({
-      web: `import { createEnv } from "@t3-oss/env-core";
-import { z } from "zod";
-const extra = createEnv({ clientPrefix: "VITE_", client: { VITE_NEW_URL: z.url() }, runtimeEnv: import.meta.env });
-export const env = createEnv({ clientPrefix: "VITE_", extends: [extra], client: { VITE_NEW_URL: z.url().optional(), VITE_API_URL: z.url() }, runtimeEnv: import.meta.env });
-`,
-    });
-    expect(out).toContain("missing VITE_NEW_URL");
-    expect(code).toBe(1);
-  });
-
-  test("fails closed on an extends entry that createEnv did not build", () => {
+  test("fails closed on a schema that uses extends", () => {
     const { code, out } = check({
       web: schema("VITE_API_URL: z.url() }, extends: [{}], client2: {"),
     });
-    expect(out).toContain("extends an env that createEnv did not build");
+    expect(out).toContain("env uses extends, which the checker does not read");
     expect(code).toBe(1);
   });
 

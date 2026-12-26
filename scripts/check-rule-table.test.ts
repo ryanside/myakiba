@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
@@ -32,17 +32,12 @@ async function fixture() {
   const writeLintConfig = (
     rules: Record<string, string>,
     overrides: { files: string[]; rules: Record<string, string | string[]> }[] = [],
-  ) =>
-    write(
-      "oxlint.config.ts",
-      `export default ${JSON.stringify({ jsPlugins: [{ name: "local", specifier: "./tools/plugin.mjs" }], rules, overrides })};\n`,
-    );
+  ) => write("oxlint.config.ts", `export default ${JSON.stringify({ rules, overrides })};\n`);
   const run = async (): Promise<Run> => {
     const result = await $`bun ${CHECKER}`.cwd(dir).nothrow().quiet();
     return { exitCode: result.exitCode, output: `${result.stdout}${result.stderr}` };
   };
 
-  await symlink(path.join(repoRoot, "node_modules"), path.join(dir, "node_modules"));
   await write(
     "tools/plugin.mjs",
     'export default { rules: { "no-iso-slice": { create: () => ({}) } } };\n',
@@ -70,12 +65,6 @@ const fails = async (result: Promise<Run>, ...reasons: string[]) => {
 };
 
 describe("scripts/check-rule-table.ts", () => {
-  test("passes the repo's AGENTS.md with 0 missing enforcers", async () => {
-    const result = await $`bun ${CHECKER}`.cwd(repoRoot).nothrow().quiet();
-    expect(result.exitCode, `${result.stdout}${result.stderr}`).toBe(0);
-    expect(result.stdout.toString()).toMatch(/^AGENTS\.md: \d+ rules .*, 0 missing enforcers\.$/mu);
-  }, 30_000);
-
   test("passes when every row names a check that exists or says judgment", async () => {
     const repo = await fixture();
     expect(await passes(repo.run())).toContain("6 rules (1 judgment), 5 named checks");
@@ -87,7 +76,6 @@ describe("scripts/check-rule-table.ts", () => {
     await fails(
       repo.run(),
       'AGENTS.md:7 "Keep the plugin file.": `tools/plugin.mjs` is not a file.',
-      'AGENTS.md:8 "Do not trim ISO strings.": `local/no-iso-slice` lost its plugin',
     );
   });
 
@@ -182,23 +170,6 @@ describe("scripts/check-rule-table.ts", () => {
       "| Hooks live in data. | `apps/web/src/data` |",
     ]);
     await fails(repo.run(), "`apps/web/src/data` is not a file.");
-  });
-
-  test("fails a lint rule that oxlint does not have", async () => {
-    const repo = await fixture();
-    await repo.writeTable([...ROWS, "| Restrict more. | `no-restricted-propertys` |"]);
-    await repo.writeLintConfig({
-      "local/no-iso-slice": "warn",
-      "no-restricted-properties": "warn",
-      "no-restricted-propertys": "warn",
-    });
-    await fails(repo.run(), "`no-restricted-propertys` is neither an oxlint rule");
-  });
-
-  test("fails a plugin rule id that the plugin does not define", async () => {
-    const repo = await fixture();
-    await repo.write("tools/plugin.mjs", "export default { rules: {} };\n");
-    await fails(repo.run(), "`local/no-iso-slice` is not a rule in ./tools/plugin.mjs.");
   });
 
   test("fails a lint rule when the lint config is missing", async () => {

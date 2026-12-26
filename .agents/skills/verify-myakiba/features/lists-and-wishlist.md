@@ -34,14 +34,12 @@ Preconditions:
 - **Add an Order with a new List.** On an Order page, click `role=main >> role=button[name='Add to List']`. Type `Verify Inline List` into `role=dialog[name='Add to List'] >> role=textbox[name='New List']` and click `role=button[name='Create']`. The new List appears already checked. Click `Save`. The toast reads `1 Order added to 1 List`, and `list_member` has one row with only `order_id` set. This List stays for the rest of the run.
 - **Wishlist add.** `preview_navigate` to `<url>/item/900002`. Click `role=button[name='Add to Wishlist']`. The button becomes `Remove from Wishlist` with `aria-pressed="true"`, `$H logs <run>` has `PUT /api/wishlist/verifyitem2`, and `$H psql <run> "select count(*) from wishlist_item"` is `1`.
 - **Wishlist page.** `preview_navigate` to `<url>/wishlist`. The page reads `1 Item` and lists `Verify Figure Beta`. Hover `role=main >> role=link[name='Verify Figure Beta'] >> nth=0`, then click `role=button[name='Remove Verify Figure Beta from Wishlist']`. `Your Wishlist is empty` shows, `$H logs <run>` has `DELETE /api/wishlist/verifyitem2`, and the count is `0`.
-- **Proof.** Save snapshots of the List page and the wishlist page, the SQL rows and the log lines to `evidence/lists-and-wishlist/`.
 
 ## Gotchas
 
 - A List page has no picker for new members. Members are added from the Item, Collection Item or Order that will join the List.
 - `Save` in `Add to List` stays disabled until a List is checked.
 - An Item, its Collection Item and its Order are three different members.
-- The remove buttons and `Actions for <list>` time out with `element is visible, enabled and stable` unless the card is hovered first.
 - The List page deletes its List too. Click `role=button[name='Delete List']`. The page returns to `/lists`, and `$H logs <run>` has `DELETE /api/lists`.
 - The Wishlist is its own `wishlist_item` table, not a collection status. Its routes use the internal item id, not the MFC id.
 - Adding to and removing from the Wishlist shows no toast, and removing has no confirmation. The one exception is `Remove from Wishlist` in the Add page's success toast, which answers with `1 item is no longer on your Wishlist`.

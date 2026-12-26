@@ -33,15 +33,12 @@ Preconditions:
 - **Redirect while signed out.** `preview_navigate` to `<url>/collection`. The URL becomes `/login?redirect=%2Fcollection`.
 - **Unverified email.** `$H seed-user <run> unverified@example.com`, then `$H psql <run> "update \"user\" set email_verified = false where email = 'unverified@example.com'"`, then submit those credentials on the login page. The toast reads `Please verify your email address. Check your inbox for a verification email.` and the URL stays on `/login?redirect=%2Fcollection`.
 - **Sign in after the redirect.** Type `verify@example.com` and `verify-password-1` with `clear: true` and click `Sign in`. The URL becomes `/collection`.
-- **Proof.** Save the post-login `preview_snapshot`, the get-session JSON and the sign-in log lines to `evidence/sign-in/`.
 
 ## Gotchas
 
 - Sessions live only in Redis. The Postgres `session` table stays empty, so prove a session with `/api/auth/get-session`, not SQL.
 - While submitting, the `Sign in` button shows only a spinner and loses its name. Wait on the URL, not on the button.
-- `has_seen_onboarding` turns `t` when the Preferences step's `Continue` saves, before the dialog closes.
 - The Preferences step's `Continue` saves the username, currency and date format that differ from the account's.
 - The account menu also holds `Settings`.
 - The default preview profile keeps the session cookie for this run's origin across tabs. Open an `incognito` profile tab for a clean signed-out start.
 - Every run has its own host, so a sign-in on one run leaves the others signed in, in the same profile. Cookies ignore the port, so a page opened on `localhost:<port>` instead of the run's `url` shares its cookies with every other `localhost` page.
-- Sign-in calls Cloudflare Turnstile. Without internet access, sign-in and `seed-user` fail on the captcha.

@@ -41,7 +41,6 @@ Preconditions:
 - **Split.** Open the merged Order and click `role=main >> role=checkbox[name='Select row'] >> nth=0`. A toolbar shows `Move Item`, `Fill`, `Remove Items` and `Clear selection`. Click `Move Item`. In the dialog `Move Items`, click `role=radio[name='New Order']`, type `Verify Split Order` into `input[placeholder='Enter order title']` with `clear: true`, and click `role=button[name='Move to New Order']`. `$H logs <run>` has `POST /api/orders/split`, the merged Order shows `Items (2)`, and `Verify Split Order` holds one item.
 - **Delete.** Open `Verify Split Order`, click `role=button[name='Delete order']`. The toast reads `Moved to Trash` and `Verify Split Order`, the page returns to `/orders`, `$H logs <run>` has `DELETE /api/orders`, and the Order and its `Ordered` item are gone from SQL.
 - **Dashboard board.** `preview_navigate` to `<url>/dashboard`. The Order's card sits in the `Ordered` column. Click `role=checkbox[name='New Merged Order paid']`. `$H logs <run>` has `PUT /api/orders/fill`, `"order".paid` is `t`, and the `unpaid costs` card reads `$0.00`.
-- **Proof.** Save the snapshot of the Order page, the SQL rows and the log lines to `evidence/orders/`.
 
 ## Gotchas
 

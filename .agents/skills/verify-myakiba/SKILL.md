@@ -47,7 +47,7 @@ Read-only. It checks that the run's Postgres, Redis and server containers run, t
 
 Use T3's `preview_*` tools on the run's URL. Open your own tab with `preview_open` and `reuseExistingTab: false`, and pass its `tabId` on every call.
 
-- Act with `preview_act`. Its `action` is `"click"`, `"type"` with `text`, `"hover"`, or `"press"` with `key`.
+- Act with `preview_act`. Its `action` is `"click"`, `"type"` with `text`, `"hover"`, or `"press"` with `key`. Add `clear: true` to replace a field's value. Give a CSS target as `selector`, not `locator`.
 - Target elements by ARIA role and accessible name: `locator: "role=button[name='Sign in']"`. Scope inside a dialog by its title with `role=dialog[name='Add to List'] >> role=button[name='Save']`.
 - Wait on outcomes with `preview_wait_for` (`urlIncludes`, `text`, `locator`), never fixed sleeps.
 - Read state with `preview_evaluate`, for example `fetch('/api/auth/get-session').then(r => r.json())` for the signed-in user, or `document.querySelector('main').innerText` for visible text. `preview_snapshot` with `save: true` returns only the URL and a `screenshotPath`.

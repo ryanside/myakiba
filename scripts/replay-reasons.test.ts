@@ -1,18 +1,11 @@
 import { expect, test } from "bun:test";
 import path from "node:path";
+import { parseReplays } from "./replay-config";
 
 test("pinned replay harnesses and head coverage explain their historical revisions", async () => {
-  const {
-    test: replays,
-  }: {
-    test: {
-      fix: string;
-      test: string;
-      testAt?: string;
-      reason?: string;
-      head?: { test: string; reason?: string }[];
-    }[];
-  } = await Bun.file(path.join(import.meta.dir, "replays.json")).json();
+  const { test: replays } = parseReplays(
+    await Bun.file(path.join(import.meta.dir, "replays.json")).json(),
+  );
   const missing = replays.flatMap((entry) => [
     ...(entry.testAt && !entry.reason?.trim()
       ? [`${entry.fix} ${entry.test}: harness reason`]

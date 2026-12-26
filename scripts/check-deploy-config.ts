@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 type ClientVar = { name: string; source: string };
@@ -7,7 +7,6 @@ type ClientVar = { name: string; source: string };
 type Stage = {
   name: string;
   line: number;
-  parent: Stage | undefined;
   text: string;
   args: Map<string, boolean>;
 };
@@ -81,7 +80,6 @@ function nestedKeyLine(file: string, ...anchors: string[]): number {
 }
 
 async function requiredClientVars(): Promise<ClientVars> {
-  if (!existsSync("packages/env")) return { ok: true, vars: clientVarsBeforePackagesEnv() };
   const source = "packages/env/src/web.ts";
   if (!existsSync(source))
     return {
@@ -110,7 +108,7 @@ async function requiredClientVars(): Promise<ClientVars> {
   } catch (error) {
     return {
       ok: false,
-      error: `${loadErrorAt(Bun.inspect(error), source)}: could not load ${source} to read its client schema (${String(error)}). Run bun install first if a package is missing.`,
+      error: `could not load ${source} to read its client schema (${String(error)}). Run bun install first if a package is missing.`,
     };
   }
   const options = exported.env ? calls.get(exported.env) : undefined;
@@ -119,47 +117,15 @@ async function requiredClientVars(): Promise<ClientVars> {
       ok: false,
       error: `${source}:1: does not export env = createEnv(...), so the checker cannot read its client schema.`,
     };
-  // env-core validates each createEnv call on its own, so a key that any call in the extends tree
-  // requires stays required, whatever a later call declares for it.
-  const names = new Set<string>();
-  const collect = (current: EnvOptions): string | undefined => {
-    for (const base of current.extends ?? []) {
-      const extended = calls.get(base);
-      if (!extended) return "extends an env that createEnv did not build";
-      const problem = collect(extended);
-      if (problem) return problem;
-    }
-    for (const [name, schema] of Object.entries(current.client ?? {}))
-      if (!schema.safeParse().success) names.add(name);
-    return undefined;
-  };
-  const problem = collect(options);
-  if (problem)
+  if (options.extends)
     return {
       ok: false,
-      error: `${source}:${nestedKeyLine(source, "extends")}: ${problem}, so the checker cannot read its client schema.`,
+      error: `${source}: env uses extends, which the checker does not read. List every client variable in web.ts, or teach the checker extends.`,
     };
-  return { ok: true, vars: [...names].map((name) => ({ name, source })) };
-}
-
-function loadErrorAt(report: string, source: string): string {
-  const cwd = realpathSync(".");
-  const thrown = /at (\/\S+):(\d+):\d+/.exec(report);
-  if (thrown?.[1]) return `${path.relative(cwd, thrown[1])}:${thrown[2]}`;
-  const missing = /Cannot find module '([^']+)' from '([^']+)'/.exec(report);
-  if (missing?.[1] && missing[2]) {
-    const file = path.relative(cwd, missing[2]);
-    return `${file}:${nestedKeyLine(file, `"${missing[1]}"`) || nestedKeyLine(file, `'${missing[1]}'`) || 1}`;
-  }
-  return `${source}:1`;
-}
-
-function clientVarsBeforePackagesEnv(): ClientVar[] {
-  const names = new Set<string>();
-  for (const file of new Bun.Glob("apps/web/src/**/*.{ts,tsx}").scanSync())
-    for (const [, name = ""] of read(file).matchAll(/import\.meta\.env\.(VITE_[A-Z0-9_]+)/g))
-      names.add(name);
-  return [...names].map((name) => ({ name, source: "apps/web/src" }));
+  const vars = Object.entries(options.client ?? {})
+    .filter(([, schema]) => !schema.safeParse().success)
+    .map(([name]) => ({ name, source }));
+  return { ok: true, vars };
 }
 
 function parseDockerfile(file: string): Dockerfile {
@@ -170,11 +136,9 @@ function parseDockerfile(file: string): Dockerfile {
   lines.forEach((line, index) => {
     const from = /^\s*FROM\s+(\S+)(?:\s+AS\s+(\S+))?/i.exec(line);
     if (from) {
-      const base = from[1]?.toLowerCase();
       stages.push({
         name: from[2]?.toLowerCase() ?? `stage ${stages.length}`,
         line: index + 1,
-        parent: stages.find((stage) => stage.name === base),
         text: "",
         args: new Map(),
       });
@@ -194,17 +158,13 @@ function parseDockerfile(file: string): Dockerfile {
     if (!argLines.has(name)) argLines.set(name, index + 1);
   });
 
-  // A stage sees the ARGs, and their defaults, of the stages it is built FROM.
-  const hasDefault = (stage: Stage | undefined, name: string): boolean =>
-    stage !== undefined && (stage.args.get(name) === true || hasDefault(stage.parent, name));
-
   const args: Dockerfile["args"] = new Map();
   for (const stage of stages)
     for (const name of stage.args.keys()) {
       const previous = args.get(name);
       args.set(name, {
         line: argLines.get(name) ?? stage.line,
-        hasDefault: (previous?.hasDefault ?? true) && hasDefault(stage, name),
+        hasDefault: (previous?.hasDefault ?? true) && stage.args.get(name) === true,
         requiredByUse: (previous?.requiredByUse ?? false) || stage.text.includes(`\${${name}:?`),
       });
     }
@@ -221,8 +181,6 @@ function parseDockerfile(file: string): Dockerfile {
       const name = /^\s*ARG\s+(\w+)/.exec(lines[index] ?? "")?.[1];
       if (name) argsBefore.add(name);
     }
-    for (let stage = webStage.parent; stage; stage = stage.parent)
-      for (const name of stage.args.keys()) argsBefore.add(name);
     webBuild = { stage: webStage, line: webIndex + 1, argsBefore };
   }
   return { file, webBuild, args };
