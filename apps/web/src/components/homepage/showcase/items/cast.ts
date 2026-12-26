@@ -70,7 +70,8 @@ async function askAgain<T>(ask: () => Promise<T>): Promise<T> {
     try {
       return await ask();
     } catch (error) {
-      if (wait >= PATIENCE_MS || performance.now() - asked > PATIENCE_MS) throw error;
+      const late = performance.now() - asked > PATIENCE_MS;
+      if (wait >= PATIENCE_MS || (late && wait > FIRST_WAIT_MS)) throw error;
     }
     await pause(wait);
   }
