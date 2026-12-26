@@ -90,11 +90,16 @@ function RouteComponent(): ReactNode {
   const collectionItems = (itemRelatedCollection?.collection ?? []).map((row) =>
     withWaitingEdits(row),
   );
-  const ordersList = relatedOrders.isLoadingError
-    ? collectionItems.flatMap(({ orderId }) =>
-        orderId ? [{ id: orderId, title: "View Order" }] : [],
-      )
-    : (relatedOrders.data?.orders ?? []);
+  const readOrders = relatedOrders.data?.orders ?? [];
+  // After a failed read, a copy whose Order was not read before still links to it.
+  const ordersList = relatedOrders.isError
+    ? [
+        ...readOrders,
+        ...collectionItems.flatMap(({ orderId }) =>
+          orderId ? [{ id: orderId, title: "View Order" }] : [],
+        ),
+      ]
+    : readOrders;
 
   return (
     <div className="flex flex-col gap-6 mx-auto max-w-352" aria-busy={isPending} aria-live="polite">
