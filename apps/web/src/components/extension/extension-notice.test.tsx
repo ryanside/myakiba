@@ -19,10 +19,12 @@ const {
   loadExtension,
   onboardingDialog,
   openOnboardingStep,
+  mockEntryPoints,
   openAddStep,
   renderWithDialog,
   resetEntryPoints,
 } = await import("../../../test/extension-entry-points");
+await mockEntryPoints();
 const { default: FAQsSection } = await import("@/components/homepage/faqs");
 const { HowItWorks } = await import("@/components/homepage/how-it-works");
 

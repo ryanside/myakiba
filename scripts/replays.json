@@ -2701,7 +2701,21 @@
         "Analytics shared item previews > names each image link by its title alone"
       ],
       "testAt": "04b7cfe1",
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
+      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness.",
+      "head": [
+        {
+          "test": "apps/web/src/components/media-surfaces.test.tsx",
+          "fixed": [
+            "Collection square gallery > names each image link by its title alone",
+            "Orders square gallery > names each image link by its title alone",
+            "Collection masonry gallery > names each image link by its title alone",
+            "Orders masonry gallery > names each image link by its title alone",
+            "Analytics section items > names each image link by its title alone",
+            "Analytics shared item previews > names each image link by its title alone"
+          ],
+          "reason": "The check now runs on the galleries media-surfaces already renders, under the same names."
+        }
+      ]
     },
     {
       "fix": "93ed9f38",

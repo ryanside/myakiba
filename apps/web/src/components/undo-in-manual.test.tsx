@@ -2,44 +2,27 @@ import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
-import type { RouteComponent } from "@tanstack/react-router";
-import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import type { Restored } from "@myakiba/contracts/trash/schema";
 import { toast } from "@/components/ui/toast";
 import { createQueryClient } from "@/data/client";
 import { forgetDeletions, undoNewest } from "@/data/undo";
-import { Route as CollectionRoute } from "@/routes/(app)/collection";
-import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
-import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
+import { ARRANGED_PAGES, stubRowLayout } from "../../test/arranged-pages";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
-import { movedToTrash } from "../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../test/deleted";
 import { frame } from "../../test/kanban-drag";
 import { order } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 setDefaultTimeout(20_000);
 
-const ROW_HEIGHT = 40;
-let layout: ReturnType<typeof spyOn>;
+let layout: ReturnType<typeof stubRowLayout>;
 let queryClient: QueryClient;
 
 beforeEach(() => {
   queryClient = createQueryClient();
-  layout = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function getBoundingClientRect(this: HTMLElement) {
-      const row = this.closest<HTMLElement>("tbody[data-index]");
-      if (row) return new DOMRect(0, Number(row.dataset["index"]) * ROW_HEIGHT, 900, ROW_HEIGHT);
-      // dnd-kit lays what is in hand over the row it left, inside the page's one fixed box.
-      const box = this.parentElement?.style;
-      if (box?.position !== "fixed") return new DOMRect();
-      const [, y = "0"] = /translate3d\([^,]+, (-?[\d.]+)px/u.exec(box.transform) ?? [];
-      return new DOMRect(0, Number.parseFloat(box.top) + Number(y), 900, ROW_HEIGHT);
-    },
-  );
+  layout = stubRowLayout();
 });
 afterEach(() => {
   layout.mockRestore();
@@ -52,24 +35,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const PAGES = [
-  {
-    path: "/orders",
-    component: OrdersRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-  {
-    path: "/orders_/$id",
-    component: OrderRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-  {
-    path: "/collection",
-    component: CollectionRoute.options.component as RouteComponent,
-    validateSearch: collectionSearchSchema,
-  },
-] as const;
-
 const LISTS = [
   { place: "Orders", url: "/orders", deleteOne: "Delete order" },
   { place: "Collection", url: "/collection", deleteOne: "Delete item" },
@@ -77,12 +42,6 @@ const LISTS = [
 ] as const;
 
 const ROWS = ["Alpha", "Beta", "Gamma", "Delta"];
-const ALL_BACK: Restored = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
-};
 
 type Kind = "move" | "delete" | "restore";
 type Write = { readonly kind: Kind; readonly answer: () => Promise<void> };
@@ -156,7 +115,7 @@ function fakeServer() {
 async function open({ url, deleteOne }: (typeof LISTS)[number]) {
   const user = userEvent.setup({ delay: null });
   const { writes, live } = fakeServer();
-  await renderAppRoute(url, PAGES, queryClient);
+  await renderAppRoute(url, ARRANGED_PAGES, queryClient);
   await screen.findByText("Beta");
 
   const shown = () =>
