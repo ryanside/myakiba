@@ -51,7 +51,7 @@
   --chart-5: var(--color-amber-500);
   --chart-6: var(--color-sky-500);
   --chart-7: var(--color-emerald-600);
-  --chart-8: var(--color-orange-600);
+  --chart-8: var(--color-rose-700);
   --chart-9: var(--color-indigo-600);
   --chart-10: var(--color-fuchsia-600);
   --sidebar: var(--background);
@@ -144,8 +144,8 @@
   --category-accessories: #808080;
   --category-action-dolls: #0080ff;
   --category-prepainted: green;
-  --category-garage-kits: purple;
-  --category-model-kits: maroon;
+  --category-garage-kits: #c26bd1;
+  --category-model-kits: #e06c5a;
   --category-trading: orange;
   --category-apparel: magenta;
   --category-dishes: #e0b7a2;
@@ -153,7 +153,7 @@
   --category-linens: #b89fff;
   --category-misc: #338979;
   --category-plushes: #00c8ff;
-  --category-stationeries: black;
+  --category-stationeries: #94a3b8;
   --category-on-walls: #90ee90;
   --category-books: #cccccc;
   --category-music: #3d9395;
