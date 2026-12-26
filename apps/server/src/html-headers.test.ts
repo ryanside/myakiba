@@ -64,7 +64,7 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
     "/index.html?x=1",
     "/index.html/",
   ])(
-    "the web app at %s may not be framed and runs only its own scripts and Turnstile",
+    "the web app at %s may not be framed and runs only its own scripts, Turnstile and Cloudflare Web Analytics",
     async (pathname) => {
       const response = await page(pathname);
       const hash = createHash("sha256").update(THEME_SCRIPT).digest("base64");
@@ -74,7 +74,12 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
       expect(response.headers.get("x-frame-options")).toBe("DENY");
       expect(directives(response.headers.get("content-security-policy"))).toMatchObject({
         "default-src": ["'self'"],
-        "script-src": ["'self'", "https://challenges.cloudflare.com", `'sha256-${hash}'`],
+        "script-src": [
+          "'self'",
+          "https://challenges.cloudflare.com",
+          "https://static.cloudflareinsights.com/beacon.min.js/",
+          `'sha256-${hash}'`,
+        ],
         "frame-src": ["https://challenges.cloudflare.com"],
         "frame-ancestors": ["'none'"],
         "font-src": ["'self'", "data:"],

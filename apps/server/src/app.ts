@@ -58,6 +58,8 @@ const HTML_FILE = /\.html$/u;
 /** The headers of a file whose name holds a hash of its contents, so a browser never asks for it twice. */
 const HASHED_FILE_HEADERS = { "Cache-Control": "public, max-age=31536000, immutable" };
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+/** Cloudflare Web Analytics, which Cloudflare adds to the pages it proxies. It reports to the page's own origin. */
+const WEB_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com/beacon.min.js/";
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gu;
 
 /**
@@ -71,7 +73,7 @@ function contentSecurityPolicy(html: string): string {
   );
   return [
     "default-src 'self'",
-    `script-src 'self' ${TURNSTILE_ORIGIN} ${hashes.join(" ")}`,
+    `script-src 'self' ${TURNSTILE_ORIGIN} ${WEB_ANALYTICS_SCRIPT} ${hashes.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: https:${env.AWS_BUCKET_URL ? ` ${new URL(env.AWS_BUCKET_URL).origin}` : ""}`,
     "font-src 'self' data:",
