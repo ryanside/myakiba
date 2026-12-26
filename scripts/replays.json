@@ -6451,6 +6451,23 @@
       "fixed": [
         "a failed pick > Discard that fails after another account signed in tells that account nothing"
       ]
+    },
+    {
+      "fix": "d8b3122dfe99303295b8214395ff6e0de8929d25",
+      "bug": "A write whose refetch was still out when another account signed in told the old page it saved, so that page went on over the new account's.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": [
+        "a write whose refetch was still out when Bob signed in does not let its handler go on in his page"
+      ]
+    },
+    {
+      "fix": "d8b3122dfe99303295b8214395ff6e0de8929d25",
+      "bug": "A write whose own feedback was still running when another account signed in went on to refetch, or showed its error, on that account's page.",
+      "test": "apps/web/src/data/account-change.test.tsx",
+      "fixed": [
+        "a write whose own feedback ends after its account went away says and changes nothing more",
+        "a write whose own feedback fails after its account went away says and changes nothing more"
+      ]
     }
   ]
 }
