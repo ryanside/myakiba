@@ -1191,3 +1191,52 @@ describe("a dialog that reads its draft from the server", () => {
     },
   );
 });
+
+describe("what the Move Items dialog says before it can send", () => {
+  async function openDialog() {
+    const sent: string[] = [];
+    const send = async (): Saving => {
+      sent.push("move");
+      return Result.ok();
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <UnifiedItemMoveForm
+          renderTrigger={trigger}
+          selectedItems={{ collectionIds: ids, orderIds: new Set(["od-alpha"]) }}
+          onMoveToExisting={send}
+          onMoveToNew={send}
+          currency="USD"
+        />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup({ delay: null });
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    return { user, sent };
+  }
+
+  test(
+    "a move with no Order chosen asks for one",
+    untilBodyDone(async () => {
+      const { user, sent } = await openDialog();
+      await user.click(screen.getByRole("button", { name: "Move Items" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Choose an Order");
+      expect(sent).toEqual([]);
+    }),
+  );
+
+  test(
+    "a New Order with its Title cleared says it needs one",
+    untilBodyDone(async () => {
+      const { user, sent } = await openDialog();
+      await user.click(screen.getByRole("radio", { name: "New Order" }));
+      await user.clear(await screen.findByLabelText("Title"));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Title is required");
+      expect(sent).toEqual([]);
+    }),
+  );
+});
