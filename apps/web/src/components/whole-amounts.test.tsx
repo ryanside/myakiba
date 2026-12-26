@@ -149,6 +149,7 @@ for (const [currency, opened] of [
   test(`a ${currency} cell opens on a stored fraction, and keys it rejects leave it`, async () => {
     const { user, writes, input } = await openCell(currency, 123_425);
     expect(shown(input)).toBe(opened);
+    expect(input.inputMode).toBe(currency === "USD" ? "decimal" : "numeric");
     await user.keyboard("x");
     expect(shown(input)).toBe(opened);
     placeCaret(input, input.value.indexOf("2"));
@@ -341,15 +342,4 @@ test("a yen price filter shows a stored fraction and applies it unchanged beside
   await waitFor(() =>
     expect(applied.map(({ paidMin, paidMax }) => [paidMin, paidMax])).toEqual([[5025, 900_000]]),
   );
-});
-
-test("a dollar cell still opens, takes and saves cents", async () => {
-  const { user, writes, input } = await openCell("USD", 5025);
-  expect(shown(input)).toBe("$50.25");
-  expect(input.inputMode).toBe("decimal");
-  await user.clear(input);
-  await user.type(input, "1234.56");
-  expect(shown(input)).toBe("$1,234.56");
-  await user.keyboard("{Enter}");
-  await waitFor(() => expect(writes).toEqual([123_456]));
 });

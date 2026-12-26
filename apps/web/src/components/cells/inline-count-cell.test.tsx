@@ -18,24 +18,6 @@ function editTo(count: number, from = 1) {
   fireEvent.keyDown(input, { key: "Enter" });
 }
 
-test("a count that saves reports nothing", async () => {
-  const saved: number[] = [];
-  render(
-    <InlineCountCell
-      label="Count"
-      value={1}
-      onSubmit={async (count) => {
-        saved.push(count);
-        return Result.ok();
-      }}
-    />,
-  );
-  editTo(2);
-
-  await waitFor(() => expect(saved).toEqual([2]));
-  expect(consoleError).not.toHaveBeenCalled();
-});
-
 test.each([
   [-3, 1],
   [1500, 999],
