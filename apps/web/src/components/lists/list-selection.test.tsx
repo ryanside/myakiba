@@ -113,9 +113,33 @@ describe.each(PLACES)("ticks on $place", (place) => {
     await page.tick("Bravo");
 
     await act(async () => page.deletes[0]?.answer());
-    await waitFor(() => expect(screen.queryAllByText("Alpha")).toEqual([]));
+    await waitFor(() => expect(screen.queryAllByText("Alpha").length).toBe(0));
     await waitFor(() => expect(queryClient?.isMutating()).toBe(0));
     expect(ticked()).toEqual(["Bravo"]);
     expect(screen.getByRole("toolbar").textContent).toContain("1");
+  });
+
+  test("a ticked row that another tab deleted leaves the selection, so the rest can be deleted", async () => {
+    const page = await open(place);
+    await page.tick("Alpha", "Bravo");
+    page.server.held = ["Bravo", "Charlie"];
+    page.server.totalCount = 2;
+    await page.returnToTab();
+
+    await waitFor(() => expect(ticked()).toEqual(["Bravo"]));
+    await page.deleteTicked();
+    await waitFor(() => expect(page.deletes.map(({ ids }) => ids)).toEqual([["Bravo"]]));
+  });
+
+  test("a ticked row that may be on a page not loaded yet stays ticked", async () => {
+    const page = await open(place);
+    await page.tick("Alpha", "Bravo");
+    page.server.held = ["Bravo", "Charlie"];
+    page.server.totalCount = 30;
+    await page.returnToTab();
+    await waitFor(() => expect(screen.queryAllByText("Alpha").length).toBe(0));
+
+    await page.deleteTicked();
+    await waitFor(() => expect(page.deletes.map(({ ids }) => ids)).toEqual([["Alpha", "Bravo"]]));
   });
 });
