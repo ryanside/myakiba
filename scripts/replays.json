@@ -1302,6 +1302,15 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
     {
+      "fix": "233676e7eb5c639e133b5562fbc0fcaf5a8abe9f",
+      "bug": "The Wishlist and Lists pages read their rows and their total in two statements, so a row added between them made one answer pair 1 row with a total of 2.",
+      "test": "apps/server/src/routers/list-snapshot.test.ts",
+      "fixed": [
+        "the rows and the total of one moment while another tab adds a row > /api/wishlist?limit=50&offset=0&today=2026-01-01",
+        "the rows and the total of one moment while another tab adds a row > /api/lists?limit=50&offset=0"
+      ]
+    },
+    {
       "fix": "99c1c325630e60f411c618e77dfd2643e5343a44",
       "bug": "an Add tab uploaded a pick another tab showed failed or was discarding, so a discarded pick could be saved and a saved Item stay shown failed, and a tab uploaded a pick it had saved again when its saved report was lost or a take read before Retry's report answered, showing the saved Item failed when that upload failed",
       "test": "apps/web/src/data/picks.test.ts",

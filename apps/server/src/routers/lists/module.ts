@@ -13,7 +13,7 @@ import {
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { planPositionOrderMove, POSITION_UPDATE_CHUNK_SIZE } from "@/lib/position-order";
 import { Result, panic } from "better-result";
-import { command, query } from "@/domain/kernel";
+import { command, paginateBy, query } from "@/domain/kernel";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
 import { ListNotFound } from "./errors/list-not-found";
 import { SelectionNotFound } from "./errors/selection-not-found";
@@ -21,7 +21,13 @@ import { itemImageSql } from "@/lib/item-image-url";
 import { listColumns } from "@/lib/trash/snapshot";
 import { moveToTrash } from "@/lib/trash/trash";
 
-export const listOrder = [asc(list.position), asc(list.createdAt), asc(list.id)];
+const LIST_SORT = [
+  [list.position, "asc"],
+  [list.createdAt, "asc"],
+  [list.id, "asc"],
+] as const;
+
+export const listOrder = LIST_SORT.map(([column]) => asc(column));
 
 const memberTargetFilter = ({
   itemIds,
@@ -49,13 +55,12 @@ export const Lists = {
     { action: "lists.list", failure: "Failed to get lists" },
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const userId = scope.viewer.userId;
-      const [items, countRows] = await Promise.all([
-        scope.tx
-          .select({
-            id: list.id,
-            title: list.title,
-            description: list.description,
-            images: sql<string[]>`ARRAY(
+      const { items, totalCount } = await paginateBy(input, {
+        select: {
+          id: list.id,
+          title: list.title,
+          description: list.description,
+          images: sql<string[]>`ARRAY(
           SELECT preview.image
           FROM (
             SELECT DISTINCT ON (candidate.image)
@@ -106,22 +111,16 @@ export const Lists = {
           ORDER BY preview.position, preview.member_id, preview.created_at DESC, preview.sort_key DESC
           LIMIT 4
         )`,
-          })
-          .from(list)
-          .where(eq(list.userId, userId))
-          .orderBy(...listOrder)
-          .limit(input.limit)
-          .offset(input.offset),
-        scope.tx
-          .select({ totalCount: sql<number>`COUNT(*)::integer` })
-          .from(list)
-          .where(eq(list.userId, userId)),
-      ]);
+        },
+        rows: (fields) =>
+          scope.tx.select(fields).from(list).where(eq(list.userId, userId)).$dynamic(),
+        orderBy: LIST_SORT,
+      });
 
       scope.log.set({ lists: { resultCount: items.length } });
       return Result.ok({
         items,
-        totalCount: countRows[0]?.totalCount ?? 0,
+        totalCount,
         limit: input.limit,
         offset: input.offset,
       });
