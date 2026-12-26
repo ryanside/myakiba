@@ -84,7 +84,7 @@ const MAX_USERNAME = 30;
 const USERNAME_SCHEMA = z
   .string()
   .min(MIN_USERNAME, `Username must be at least ${MIN_USERNAME} characters`)
-  .max(MAX_USERNAME, `Username must be less than ${MAX_USERNAME} characters`);
+  .max(MAX_USERNAME, `Username must be at most ${MAX_USERNAME} characters`);
 const PANEL_MIN_HEIGHT = "min-h-[440px]";
 const EASE_OUT = "ease-[cubic-bezier(0.23,1,0.32,1)]";
 const ENTER_TRANSITION = `transition-[opacity,translate,filter] duration-200 ${EASE_OUT} starting:opacity-0 starting:translate-y-(--rise) starting:blur-[2px]`;
