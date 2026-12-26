@@ -1,17 +1,9 @@
-import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import Cookies from "js-cookie";
 import { Sidebar, SidebarProvider, SidebarTrigger } from "./sidebar";
 
-const realUrl = window.location.href;
-beforeEach(() => {
-  // A page without an address keeps no cookies.
-  window.happyDOM.setURL("https://myakiba.test/orders");
-});
 afterEach(() => {
-  setSystemTime();
-  Cookies.remove("sidebar_state");
-  window.happyDOM.setURL(realUrl);
+  localStorage.clear();
 });
 
 test("offcanvas sidebar links are inert only while collapsed", () => {
@@ -72,32 +64,22 @@ test("the toggle button slides the sidebar shut", () => {
   expect(Object.hasOwn(wrapper.dataset, "instant")).toBe(false);
 });
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-test("the sidebar opens the way it was left for a week, then as it first was", () => {
-  const start = Date.now();
+test("the sidebar opens the way it was left", () => {
   const toggle = () => fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
-  const reopenAfter = (days: number) => {
+  const reopen = () => {
     cleanup();
-    setSystemTime(start + days * DAY_MS);
     renderToggleableSidebar();
     return sidebarState();
   };
-  renderToggleableSidebar();
+  expect(reopen()).toBe("expanded");
   toggle();
-
-  expect(reopenAfter(0)).toBe("collapsed");
-  expect(document.cookie).toBe("sidebar_state=false");
-  expect(reopenAfter(6)).toBe("collapsed");
-  expect(reopenAfter(8)).toBe("expanded");
-
+  expect(reopen()).toBe("collapsed");
   toggle();
-  toggle();
-  expect(document.cookie).toBe("sidebar_state=true");
+  expect(reopen()).toBe("expanded");
 });
 
 test("a saved state the sidebar cannot read leaves it as it first was", () => {
-  Cookies.set("sidebar_state", "half");
+  localStorage.setItem("sidebar:open", "half");
   renderToggleableSidebar();
 
   expect(sidebarState()).toBe("expanded");

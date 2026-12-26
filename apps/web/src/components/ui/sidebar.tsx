@@ -5,8 +5,8 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
-import Cookies from "js-cookie";
 
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state";
-const SIDEBAR_COOKIE_DAYS = 7;
+const SIDEBAR_STORAGE_KEY = "sidebar:open";
 const SIDEBAR_WIDTH = "14rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
@@ -61,22 +60,8 @@ function SidebarProvider({
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
 
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState<boolean>(() => {
-    if (globalThis.document === undefined) {
-      return defaultOpen;
-    }
-
-    const saved = Cookies.get(SIDEBAR_COOKIE_NAME);
-    if (saved === "true") return true;
-    if (saved === "false") return false;
-    return defaultOpen;
-  });
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = React.useCallback((openState: boolean) => {
-    setUncontrolledOpen(openState);
-
-    Cookies.set(SIDEBAR_COOKIE_NAME, String(openState), { expires: SIDEBAR_COOKIE_DAYS });
-  }, []);
+  const [savedOpen, setOpen] = useLocalStorage(SIDEBAR_STORAGE_KEY, defaultOpen);
+  const open = openProp ?? savedOpen;
 
   const toggleSidebar = React.useCallback(() => {
     return isMobile ? setOpenMobile((prevOpen) => !prevOpen) : setOpen(!open);
