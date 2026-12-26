@@ -429,6 +429,20 @@ test("a chosen Order that cannot be read stays chosen, says so, and loads on Ret
   expect(server.commits[0]?.ownership.order).toMatchObject({ orderId: "spring000001" });
 });
 
+test("the error for a chosen Order shows only while the rows go to that Order", async () => {
+  server.orders.set("spring000001", "Spring order");
+  server.orderFailure = refused(500, "down");
+  const user = userEvent.setup();
+  openAddPage(`/add?item=${ITEM_ID}&to=order:spring000001`);
+  await button("Retry");
+
+  await choose(user, "Collection");
+  expect(screen.queryAllByRole("button", { name: "Retry" })).toHaveLength(0);
+
+  await choose(user, "Existing Order");
+  await button("Retry");
+});
+
 test("a pick of an Item the draft kept makes no second row", async () => {
   const user = userEvent.setup();
   const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
