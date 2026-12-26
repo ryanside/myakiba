@@ -152,7 +152,7 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
             .getAttribute("href"),
         ).toBe("/#faq-extension-update");
         expect(calls()).toBe(0);
-        cleanup();
+        resetEntryPoints();
       }
     });
   },
