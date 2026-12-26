@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { usd } from "@/components/showcase/screens/expenses-panel";
 import { Bar, Count, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";
 import { ExpandIcon } from "@/lib/icons";
@@ -133,9 +134,6 @@ const poster: S = {
 
 const cls = (name: string) => `mk-customs-fees-${name}`;
 
-const money = (cents: number) =>
-  `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 // Percentages in tenths, as the card writes them (toFixed(1))
 const tenths = (n: number) => `${(n / 10).toFixed(1)}%`;
 
@@ -254,7 +252,7 @@ function OrderRow({ row }: { readonly row: (typeof ROWS)[number] }) {
         </span>
       </span>
       <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>{row.items}</span>
-      <span className={`${cls("cell")} ${cls("num")}`}>{money(row.total)}</span>
+      <span className={`${cls("cell")} ${cls("num")}`}>{usd(row.total)}</span>
       <span className={`${cls("cell")} ${cls("col-status")}`}>
         <StatusValue status={row.status} />
       </span>
@@ -373,7 +371,7 @@ function SpendCard({ s }: { readonly s: S }) {
               format={tenths}
               duration={800}
             />
-            <Count className={cls("line-value")} value={line.cents} format={money} duration={900} />
+            <Count className={cls("line-value")} value={line.cents} format={usd} duration={900} />
           </div>
         ))}
       </div>
@@ -456,7 +454,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                         data-open={s.open || undefined}
                         data-wash={s.wash || undefined}
                       >
-                        <Count value={total} format={money} duration={800} />
+                        <Count value={total} format={usd} duration={800} />
                       </span>
                     </span>
                     <span className={`${cls("cell")} ${cls("col-status")}`}>

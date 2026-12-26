@@ -8,24 +8,6 @@
   initial-value: 0px;
 }
 
-@keyframes mk-command-menu-caret {
-  0%,
-  50% {
-    opacity: 1;
-  }
-
-  50.01%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes mk-command-menu-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-
 .mk-command-menu {
   & .ss-stage {
     overflow: hidden;
@@ -617,7 +599,7 @@
     margin-left: 1px;
     border-radius: 1px;
     background: var(--foreground);
-    animation: mk-command-menu-caret 1.06s steps(1) 0.5s infinite;
+    animation: ss-blink 1.06s steps(1) 0.5s infinite;
   }
 
   & .mk-command-menu-placeholder {
@@ -829,7 +811,7 @@
 
   & .mk-command-menu-spinner {
     display: flex;
-    animation: mk-command-menu-spin 1s linear infinite;
+    animation: ss-spin 1s linear infinite;
   }
 
   & .mk-command-menu-loading-label {

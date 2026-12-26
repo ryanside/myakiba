@@ -18,6 +18,7 @@ import { getCategoryColor } from "@/lib/category-colors";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } from "../items";
 import type { DemoItem } from "../items";
+import "../thumb.css";
 import "./collection-editing.css";
 
 type Cell = "price" | "shop";
@@ -356,7 +357,7 @@ function CellValue({
     case "item":
       return (
         <>
-          <span className={cls("thumb")}>
+          <span className={`mk-thumb ${cls("thumb")}`}>
             <img src={row.src} alt="" draggable={false} />
           </span>
           <span className={cls("lines")}>

@@ -409,7 +409,7 @@
   height: 16px;
   margin-left: 1px;
   background: var(--foreground);
-  animation: mk-customs-fees-blink 1.06s steps(1) 0.5s infinite;
+  animation: ss-blink 1.06s steps(1) 0.5s infinite;
 }
 
 .mk-customs-fees .mk-customs-fees-caret[data-hide] {
@@ -559,10 +559,4 @@
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-rest {
   top: 352px;
   left: 140px;
-}
-
-@keyframes mk-customs-fees-blink {
-  50% {
-    opacity: 0;
-  }
 }
