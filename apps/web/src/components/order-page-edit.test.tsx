@@ -1,35 +1,16 @@
-import { afterEach, expect, mock, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import type { Order } from "@myakiba/contracts/orders/types";
+import { stubFetch } from "../../test/app-route";
 import { order as baseOrder } from "../../test/order";
+import { OrderPage } from "../../test/order-page";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
-import { stillRouter } from "../../test/still-router";
-
-const realRouter = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({
-  ...realRouter,
-  useParams: () => ({ id: "od-alpha" }),
-  useNavigate: () => async () => {},
-  useRouter: () => stillRouter,
-  useLocation: () => "/orders/od-alpha",
-  getRouteApi: () => ({
-    useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
-  }),
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="#back">{children}</a>,
-}));
-
-const { Route } = await import("@/routes/(app)/orders_.$id");
-const OrderPage = Route.options.component as () => ReactNode;
-
-const realFetch = globalThis.fetch;
 
 afterEach(() => {
   cleanup();
-  globalThis.fetch = realFetch;
   setSystemTime();
 });
 
@@ -52,25 +33,18 @@ async function openOrderPage(
     ...fields,
   };
   const writes: { readonly path: string; readonly body: unknown }[] = [];
-  globalThis.fetch = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const request = new Request(input, init);
-      const url = new URL(request.url);
-      const { pathname } = url;
-      if (request.method === "PUT") {
-        writes.push({ path: pathname, body: await request.json() });
-        return answerWrite();
-      }
-      if (pathname.includes("/lists/targets")) return Response.json(LISTED);
-      if (pathname.endsWith("/vocabulary")) {
-        return Response.json({ shops: [], tags: [], scales: [] });
-      }
-      if (pathname.endsWith("/item-releases")) return Response.json([]);
-      if (readsOrderItems(url)) return answerOrderItems(url);
-      return Response.json(order);
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  stubFetch(async (request) => {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    if (request.method === "PUT") {
+      writes.push({ path: pathname, body: await request.json() });
+      return answerWrite();
+    }
+    if (pathname.includes("/lists/targets")) return Response.json(LISTED);
+    if (pathname.endsWith("/item-releases")) return Response.json([]);
+    if (readsOrderItems(url)) return answerOrderItems(url);
+    return Response.json(order);
+  });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
