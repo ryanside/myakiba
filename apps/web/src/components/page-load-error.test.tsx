@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -74,7 +74,6 @@ const realFetch = globalThis.fetch;
 const queryClients: QueryClient[] = [];
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
   for (const client of queryClients.splice(0)) client.clear();
 });

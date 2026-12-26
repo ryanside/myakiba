@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,8 +9,6 @@ import {
 import type { ReactNode } from "react";
 import { settingAnchor } from "./settings-registry";
 import { SettingsRow } from "./settings-row";
-
-afterEach(cleanup);
 
 function renderAt(location: string, content: () => ReactNode) {
   const router = createRouter({

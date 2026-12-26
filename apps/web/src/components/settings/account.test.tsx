@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -97,7 +97,6 @@ const { Route: SettingsRoute } = await import("@/routes/(app)/settings");
 const { Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  cleanup();
   isGoogleLinked = false;
   areReadsFailing = false;
   unlinkBodies = [];

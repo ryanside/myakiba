@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -76,7 +76,6 @@ const { CollectionDataGrid } = await import("./collection-data-grid");
 const { collection: collectionReads } = await import("@/data/resources/collection");
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
   pending.edit.clear();
   pending.order.clear();

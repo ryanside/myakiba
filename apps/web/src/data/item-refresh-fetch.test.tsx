@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { Result } from "better-result";
 import * as z from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
@@ -76,7 +76,6 @@ function loadExtension(onFetch: (run: FakeRun) => void) {
 }
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
   sent = [];
   answer = () => Response.json({});

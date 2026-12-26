@@ -1,7 +1,7 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
@@ -99,7 +99,6 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await stopDrags();
-  cleanup();
   stopFakeTime();
   writes.length = 0;
   server = [];

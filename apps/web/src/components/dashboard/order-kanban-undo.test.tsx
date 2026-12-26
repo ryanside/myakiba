@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import { toast } from "@/components/ui/toast";
@@ -31,7 +31,6 @@ afterEach(async () => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   queryClient.clear();
 });
 

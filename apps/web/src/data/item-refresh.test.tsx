@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Panic } from "better-result";
 import type { ReactNode } from "react";
@@ -35,7 +35,6 @@ const toastAdd = spyOn(toast, "add");
 const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
   onFetch = (run) => {
     for (const id of run.mfcItemIds) run.item(id);

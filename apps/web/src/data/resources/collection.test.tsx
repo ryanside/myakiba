@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -145,7 +145,6 @@ const { collection: collectionReads } = await import("@/data/resources/collectio
 const toastAdd = spyOn(toast, "add");
 
 afterEach(() => {
-  cleanup();
   server.items = [MIKU, RIN, LEN];
   server.listReads = 0;
   server.rowReads.length = 0;

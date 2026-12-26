@@ -1,13 +1,5 @@
 import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -132,7 +124,6 @@ const PICK_HOW_TO =
   "Click Pick for myakiba on any MyFigureCollection item and it lands on the Add page.";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

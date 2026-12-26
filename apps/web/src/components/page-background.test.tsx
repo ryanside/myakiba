@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,8 +9,6 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { PageBackground } from "@/components/page-background";
-
-afterEach(cleanup);
 
 async function backgroundAt(pathname: string) {
   const root = createRootRoute({

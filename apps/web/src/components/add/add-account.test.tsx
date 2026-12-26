@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
 import {
   draftItemIds,
@@ -23,7 +23,6 @@ beforeEach(() => {
   loadExtension({});
   seedItems(item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }));
 });
-afterEach(cleanup);
 
 const openAs = async (user: Partial<typeof OTHER_ACCOUNT> = {}, entry = "/add") => {
   openAddPage(entry, user);

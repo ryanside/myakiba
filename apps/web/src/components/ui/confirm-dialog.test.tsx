@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Panic, Result } from "better-result";
 import { MotionGlobalConfig } from "motion/react";
@@ -15,7 +15,6 @@ afterAll(() => {
   MotionGlobalConfig.skipAnimations = false;
 });
 afterEach(() => {
-  cleanup();
   consoleError.mockClear();
 });
 

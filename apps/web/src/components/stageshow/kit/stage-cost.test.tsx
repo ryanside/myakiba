@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { stubResizeObserver } from "../../../../test/resize-observer";
 import { Stage } from "./stage";
 import type { Script } from "./act";
@@ -63,7 +63,6 @@ beforeEach(() => {
   resizeObserver = stubResizeObserver();
 });
 afterEach(() => {
-  cleanup();
   globalThis.IntersectionObserver = realIntersectionObserver;
   resizeObserver.restore();
 });

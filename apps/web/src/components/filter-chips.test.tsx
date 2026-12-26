@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
@@ -18,7 +18,6 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false 
 let listed: URLSearchParams[] = [];
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   listed = [];
 });

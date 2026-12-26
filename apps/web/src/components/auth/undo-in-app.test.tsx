@@ -1,13 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -52,7 +44,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   resetAuthAnswers();
   dashboardMounts = 0;
 });

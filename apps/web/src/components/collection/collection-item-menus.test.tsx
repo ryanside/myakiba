@@ -1,6 +1,6 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -22,8 +22,6 @@ await mock.module("@/queries/search", () => ({
 
 const { CollectionItemControls } = await import("./collection-item-controls");
 const { createCollectionColumns } = await import("./collection-columns");
-
-afterEach(cleanup);
 
 const item: CollectionItem = {
   id: "ci-1",

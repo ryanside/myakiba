@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
@@ -54,7 +54,6 @@ function stopRecordingNavigations() {
 }
 
 afterEach(() => {
-  cleanup();
   stopRecordingNavigations();
   respond = consent;
   requests.length = 0;

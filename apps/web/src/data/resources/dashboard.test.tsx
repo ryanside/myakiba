@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
@@ -14,7 +14,6 @@ import {
 const realFetch = globalThis.fetch;
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
 });
 

@@ -34,7 +34,6 @@ const { default: SignUpForm } = await import("./sign-up-form");
 window.location.href = "http://localhost:3001/login";
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   navigations.length = 0;
 });

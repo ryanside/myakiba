@@ -1,11 +1,9 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataGrid, DataGridContainer } from "./data-grid";
 import { DataGridExpandedPanel, DataGridTable } from "./data-grid-table";
-
-afterEach(cleanup);
 
 type Row = { readonly id: string; readonly wide: boolean };
 

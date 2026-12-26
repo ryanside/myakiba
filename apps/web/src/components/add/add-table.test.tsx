@@ -1,13 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PickRow } from "@/data/picks";
 import {
@@ -43,7 +35,6 @@ beforeEach(() => {
   loadExtension({});
   seedItems(item("miku00000001", { title: "Miku" }));
 });
-afterEach(cleanup);
 
 function renderPick(pick: PickRow) {
   renderInApp(<PickStatus pick={pick} onRetry={() => {}} onDiscard={() => {}} />);

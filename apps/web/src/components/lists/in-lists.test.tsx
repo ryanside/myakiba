@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
@@ -109,7 +109,6 @@ type ListsFor = (targets: readonly AskedTarget[]) => readonly ListOption[];
 const realFetch = globalThis.fetch;
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
 });
 

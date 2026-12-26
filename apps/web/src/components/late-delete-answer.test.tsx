@@ -1,4 +1,4 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route as listRoute } from "@/routes/(app)/lists_.$listId";
@@ -13,8 +13,6 @@ Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
 });
-
-afterEach(cleanup);
 
 async function deleteFrom(path: `/${string}`, button: string) {
   const answer = Promise.withResolvers<Response>();

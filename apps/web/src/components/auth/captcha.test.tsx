@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, jest, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { TurnstileProps } from "@marsidev/react-turnstile";
 import { useEffect } from "react";
 import {
@@ -59,7 +59,6 @@ const { Route: forgotPasswordRoute } = await import("@/routes/(auth)/forgot-pass
 
 afterEach(() => {
   jest.useRealTimers();
-  cleanup();
   window.location.href = initialURL;
   sent.length = 0;
   widget = undefined;

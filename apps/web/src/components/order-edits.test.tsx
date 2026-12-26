@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
@@ -12,7 +12,6 @@ setDefaultTimeout(20_000);
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { WishlistItemGrid } from "@/components/wishlist/wishlist-item-grid";
@@ -37,7 +37,6 @@ beforeEach(() => {
     item(LUKA, { title: "Megurine Luka" }),
   );
 });
-afterEach(cleanup);
 
 const notifications = () => within(screen.getByRole("region", { name: /Notifications/u }));
 

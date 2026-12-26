@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { QuickFilterChips } from "./quick-filter-chips";
-
-afterEach(cleanup);
 
 const OPTIONS = ["Ordered", "Shipped", "Owned"] as const;
 type Option = (typeof OPTIONS)[number];

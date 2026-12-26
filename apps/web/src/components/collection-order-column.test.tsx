@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, within } from "@testing-library/react";
+import { configure, screen, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
@@ -13,7 +13,6 @@ setDefaultTimeout(30_000);
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

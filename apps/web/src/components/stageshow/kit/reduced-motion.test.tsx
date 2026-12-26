@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { stubReducedMotion } from "../../../../test/reduced-motion";
 import { stubLoadedFonts, stubOnScreen } from "../../../../test/stage";
 import { Stage } from "./stage";
@@ -15,7 +15,6 @@ beforeEach(() => {
   onScreen = stubOnScreen();
 });
 afterEach(() => {
-  cleanup();
   onScreen.restore();
 });
 afterAll(() => mock.restore());

@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { USER, resetServer } from "../../../test/add-app";
 import { DEFAULT_ORDER_FIELDS, DEFAULT_SHARED } from "./commit-input";
 import type { CommitRow, Destination } from "./commit-input";
@@ -25,7 +25,6 @@ beforeEach(() => {
   sessionStorage.clear();
   resetServer();
 });
-afterEach(cleanup);
 
 function renderButton({
   destination = COLLECTION,

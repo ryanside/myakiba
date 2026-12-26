@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
@@ -25,7 +25,6 @@ const { Route: loginRoute } = await import("@/routes/(auth)/login");
 const { Route: signupRoute } = await import("@/routes/(auth)/signup");
 
 afterEach(() => {
-  cleanup();
   sessionRequests = 0;
 });
 afterAll(() => {

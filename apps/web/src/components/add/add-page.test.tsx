@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SAFARI, SUPPORTED_BROWSERS, browseWith, listIn } from "../../../test/extension-browser";
@@ -25,7 +25,6 @@ const ITEMS_READ_FAILED = "Failed to load the items to add";
 const MISSING_ROW = "No longer in myakiba";
 
 beforeEach(startWithTwoItems);
-afterEach(cleanup);
 
 const searchBox = () => screen.getByRole("combobox", { name: "Search myakiba" });
 const destination = () => screen.findByRole("combobox", { name: "Where these go" });

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { act, configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { parseJson } from "@myakiba/utils/parse-json";
 import * as z from "zod";
@@ -61,7 +61,6 @@ beforeEach(() => {
       ? commitAnswer(body)
       : refused(404, "A chosen release is not a release of its item");
 });
-afterEach(cleanup);
 
 const storedDraft = z.object({
   value: z.array(z.object({ overrides: z.object({ releaseId: z.string().optional() }) })),

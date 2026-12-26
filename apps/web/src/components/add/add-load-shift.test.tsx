@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { act, configure, screen, waitFor } from "@testing-library/react";
 import {
   item,
   loadExtension,
@@ -34,7 +34,6 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await act(async () => release());
-  cleanup();
 });
 
 const sentence = () => screen.getByRole("region", { name: "Destination" }).textContent;

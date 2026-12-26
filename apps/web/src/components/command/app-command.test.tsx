@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -107,7 +107,6 @@ await mock.module("@/lib/treaty-client", () => ({
 const { AppCommand } = await import("./app-command");
 
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   onlineManager.setOnline(true);
 });

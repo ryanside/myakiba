@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,8 +9,6 @@ import {
 } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { WishlistItemGrid } from "./wishlist-item-grid";
-
-afterEach(cleanup);
 
 const item = {
   id: "wishlist-1",

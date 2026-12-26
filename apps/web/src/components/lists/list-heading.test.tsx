@@ -1,5 +1,5 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterAll, expect, test } from "bun:test";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ListHeading } from "./list-heading";
 
 Object.defineProperty(document, "fonts", {
@@ -9,7 +9,6 @@ Object.defineProperty(document, "fonts", {
 afterAll(() => {
   Reflect.deleteProperty(document, "fonts");
 });
-afterEach(cleanup);
 
 test("a short multiline description can be expanded to read its saved line breaks", async () => {
   await act(async () => {

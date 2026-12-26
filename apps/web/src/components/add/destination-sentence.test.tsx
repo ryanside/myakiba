@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -28,7 +28,6 @@ beforeEach(() => {
     { id: "gifts0000001", title: "Gifts" },
   );
 });
-afterEach(cleanup);
 
 const sentence = () => screen.getByRole("region", { name: "Destination" });
 // Base UI gives a tooltip no role, as its words are already the control's name.

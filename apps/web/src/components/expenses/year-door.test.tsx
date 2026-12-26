@@ -58,7 +58,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  cleanup();
   requests.length = 0;
 });
 afterAll(() => {

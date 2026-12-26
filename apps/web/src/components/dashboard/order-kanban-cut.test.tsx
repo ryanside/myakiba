@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -50,7 +50,6 @@ beforeAll(() => stubKanbanLayout(() => 100));
 
 afterEach(async () => {
   await stopDrags();
-  cleanup();
   answers.length = 0;
 });
 

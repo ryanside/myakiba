@@ -45,7 +45,6 @@ function OpenOnboardingButton() {
 }
 
 afterEach(() => {
-  cleanup();
   localStorage.removeItem("myakiba:onboarding-v2");
   updates.length = 0;
   delete (navigator as { language?: string }).language;

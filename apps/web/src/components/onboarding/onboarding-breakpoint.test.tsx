@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -25,7 +25,6 @@ function resizeWindow(width: number) {
 }
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   window.happyDOM.setInnerWidth(1024);
 });

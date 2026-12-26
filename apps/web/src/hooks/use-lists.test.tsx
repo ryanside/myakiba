@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { act, configure, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { useEffect } from "react";
@@ -174,7 +174,6 @@ const toastAdd = spyOn(toast, "add");
 const moves = new Map<string, (intent: PositionOrderInput) => Promise<void>>();
 
 afterEach(() => {
-  cleanup();
   server.lists = [...LISTS];
   server.listRequests = 0;
   server.heldOrderPatch.length = 0;

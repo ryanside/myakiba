@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { renderAppRoute } from "../../test/app-route";
@@ -175,7 +175,6 @@ afterAll(() => {
   HTMLElement.prototype.getBoundingClientRect = originalRect;
 });
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ExtensionStatus } from "@/lib/extension-bridge";
@@ -49,7 +49,6 @@ const { dismissMissingExtension } = await import("@/lib/extension-gate");
 const { Toaster, toast } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
   dismissMissingExtension();
   deadlines.clear();

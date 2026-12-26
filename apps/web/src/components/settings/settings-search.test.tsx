@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,8 +10,6 @@ import {
 } from "@tanstack/react-router";
 import * as z from "zod";
 import { SettingsSearchField, SettingsSearchResults } from "./settings-search";
-
-afterEach(cleanup);
 
 function openSearch(query: string) {
   const root = createRootRoute();

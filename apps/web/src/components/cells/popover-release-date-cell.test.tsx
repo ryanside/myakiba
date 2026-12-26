@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
@@ -25,7 +25,6 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   setSystemTime();
-  cleanup();
 });
 
 function EditOrderCell({

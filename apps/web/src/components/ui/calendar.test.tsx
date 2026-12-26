@@ -48,7 +48,6 @@ beforeEach(() => {
 
 afterEach(() => {
   setSystemTime();
-  cleanup();
 });
 
 async function open(Picker: Picker, saved: string | null) {

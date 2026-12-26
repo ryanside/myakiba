@@ -1,13 +1,11 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import type { ShopTerm, TagTerm, VocabularyResponse } from "@myakiba/contracts/vocabulary/schema";
 import { ShopInput, TagsInput, VocabularyFilterField } from "./vocabulary-fields";
-
-afterEach(cleanup);
 
 const term = (value: string, ownedUses: number, orderUses: number): ShopTerm => ({
   value,

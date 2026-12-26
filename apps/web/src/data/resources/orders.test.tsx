@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { act, configure, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -213,7 +213,6 @@ const {
 const toastAdd = spyOn(toast, "add");
 
 afterEach(() => {
-  cleanup();
   server.orders = [ALPHA, BRAVO, CHARLIE];
   server.items = ALPHA_ITEMS;
   server.listReads = 0;

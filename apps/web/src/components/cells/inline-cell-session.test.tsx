@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Result } from "better-result";
 import type { Saving } from "@/data/client";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -11,10 +11,6 @@ import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
 import { InlineNotesCell } from "./inline-notes-cell";
 import { InlineTextCell } from "./inline-text-cell";
-
-afterEach(() => {
-  cleanup();
-});
 
 function recordedWrites<Value>() {
   const writes: Value[] = [];

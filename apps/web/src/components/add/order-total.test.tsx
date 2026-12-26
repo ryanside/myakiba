@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -37,7 +37,6 @@ beforeEach(() => {
     item(OTHER_ID, { title: "Rem", latestRelease: release("yen", 2_500_000, "JPY") }),
   );
 });
-afterEach(cleanup);
 
 const details = (name: "New Order" | "Existing Order") =>
   within(screen.getByRole("region", { name }));

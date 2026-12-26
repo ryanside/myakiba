@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import {
   createLazyRoute,
   createMemoryHistory,
@@ -81,7 +81,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   apiRequests.length = 0;
   respond = answerWithSession;
   for (const image of images) image.dispatchEvent(new Event("load"));

@@ -146,7 +146,6 @@ const { SessionWatch } = await import("./session-watch");
 const { rootedRead, useRead } = await import("@/data/client");
 
 afterEach(() => {
-  cleanup();
   for (const unsubscribe of pageListeners.splice(0)) unsubscribe();
   sessionNetworkError = false;
   sessionResponses = 0;

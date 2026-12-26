@@ -1,6 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,8 +12,6 @@ import { PopoverDatePickerCell } from "./popover-date-picker-cell";
 import { PopoverMultiInputCell } from "./popover-multi-input-cell";
 import { PopoverRatingCell } from "./popover-rating-cell";
 import { PopoverReleaseDateCell } from "./popover-release-date-cell";
-
-afterEach(cleanup);
 
 const onSubmit = async () => Result.ok();
 

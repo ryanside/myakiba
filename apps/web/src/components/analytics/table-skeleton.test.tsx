@@ -1,12 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { cleanup, screen } from "@testing-library/react";
 import { ANALYTICS_LEADERBOARD_SIZE } from "@myakiba/contracts/analytics/schema";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
 import { renderInApp } from "../../../test/app-route";
 import { LeaderboardTable } from "./leaderboard-table";
 import { SectionTable } from "./section-table";
-
-afterEach(cleanup);
 
 const PAGE_SIZE = 24;
 const noEntries: readonly { name: string; itemCount: number; totalSpent: number }[] = [];

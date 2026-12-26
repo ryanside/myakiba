@@ -119,7 +119,6 @@ const { useMoveWishlistItemsMutation, useWishlistItemsQuery } = await import("./
 const { useClearServerData, useResetServerData } = await import("@/data/resources/session");
 
 afterEach(() => {
-  cleanup();
   setSystemTime();
   server.items = [MIKU_BEFORE_REFRESH];
   server.wishlistRequests.length = 0;

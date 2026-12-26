@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen } from "@testing-library/react";
+import { configure, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
@@ -16,7 +16,6 @@ setDefaultTimeout(20_000);
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

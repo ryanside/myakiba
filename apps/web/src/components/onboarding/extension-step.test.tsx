@@ -39,7 +39,6 @@ function reloadWith(options: Parameters<typeof loadExtension>[0]) {
 }
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

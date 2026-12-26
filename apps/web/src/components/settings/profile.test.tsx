@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -39,7 +39,6 @@ const { Profile } = await import("./profile");
 const { Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  cleanup();
   savedChanges.length = 0;
   checksFail = false;
 });

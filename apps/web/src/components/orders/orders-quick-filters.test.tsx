@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OrdersPageSearch } from "@myakiba/contracts/orders/schema";
 
@@ -16,7 +16,6 @@ await mock.module("@/hooks/use-orders", () => ({
 const { OrdersQuickFilters } = await import("./orders-quick-filters");
 
 afterEach(() => {
-  cleanup();
   filters = {};
   applied.length = 0;
 });

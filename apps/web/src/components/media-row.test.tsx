@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -14,7 +14,6 @@ import { IDLE_LIST_GRID } from "../../test/idle-grids";
 
 afterEach(() => {
   window.getSelection()?.removeAllRanges();
-  cleanup();
 });
 
 const members = [

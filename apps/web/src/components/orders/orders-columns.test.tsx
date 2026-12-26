@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -18,7 +18,6 @@ import { createOrdersColumns } from "./orders-columns";
 import { OrderPendingContext } from "./order-pending-context";
 
 afterEach(() => {
-  cleanup();
   edits.length = 0;
   paidSets.length = 0;
 });

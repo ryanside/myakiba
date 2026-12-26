@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { Toaster, toast } from "@/components/ui/toast";
 import {
@@ -16,7 +16,6 @@ import { startDrag, stopDrags, stubKanbanLayout } from "../../../test/kanban-dra
 afterEach(async () => {
   await stopDrags();
   act(() => toast.close());
-  cleanup();
 });
 
 beforeAll(() => stubKanbanLayout(() => 100));

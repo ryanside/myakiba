@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -16,8 +16,6 @@ import {
 
 const { InstallAction } = await import("./kit");
 const { Closing } = await import("./closing");
-
-afterEach(cleanup);
 
 function action(name: RegExp) {
   const link = screen.queryByRole("button", { name });

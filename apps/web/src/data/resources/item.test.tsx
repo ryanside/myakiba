@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { ReactNode } from "react";
@@ -32,7 +32,6 @@ const { useResourceMutation } = await import("../client");
 const itemResource = await import("./item");
 
 afterEach(() => {
-  cleanup();
   toastAdd.mockClear();
   refresh = refreshed;
 });

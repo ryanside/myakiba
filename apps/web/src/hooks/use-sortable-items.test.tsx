@@ -24,7 +24,6 @@ const matchMedia = spyOn(window, "matchMedia").mockImplementation(() => media);
 afterAll(() => matchMedia.mockRestore());
 
 afterEach(() => {
-  cleanup();
   reducedMotion = false;
 });
 

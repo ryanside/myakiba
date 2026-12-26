@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, jest, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { stubAnimationClock } from "../../../test/animation-clock";
 import { stubReducedMotion } from "../../../test/reduced-motion";
 
@@ -30,7 +30,6 @@ function chartMonths(counts: Readonly<Record<string, number>>, firstMonth = new 
 }
 const data = chartMonths({ "2026-8": 2, "2026-10": 1 });
 afterEach(() => {
-  cleanup();
   navigate.mockClear();
 });
 function bar(container: HTMLElement, index: number) {

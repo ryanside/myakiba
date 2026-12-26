@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { Mock } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -34,7 +34,6 @@ beforeEach(() => {
   localStorage.clear();
   setPrefersReducedMotion(false);
 });
-afterEach(cleanup);
 afterAll(() => mock.restore());
 
 async function renderInApp(page: () => ReactNode) {

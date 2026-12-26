@@ -1,6 +1,6 @@
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
-import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { MotionGlobalConfig } from "motion/react";
@@ -14,7 +14,6 @@ beforeAll(() => {
 afterAll(() => {
   MotionGlobalConfig.skipAnimations = false;
 });
-afterEach(cleanup);
 
 // Browsers move focus off a button that becomes disabled. happy-dom keeps it, so the test watches
 // the attribute itself.

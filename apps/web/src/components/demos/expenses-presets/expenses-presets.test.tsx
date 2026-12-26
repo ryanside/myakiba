@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { ExpensesFilters } from "@/components/expenses/filters";
 import { usd } from "@/components/showcase/screens/expenses-panel";
@@ -12,8 +12,6 @@ Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { status: "loaded", ready: Promise.resolve() },
 });
-
-afterEach(cleanup);
 
 function pagePresets(): string[] {
   render(

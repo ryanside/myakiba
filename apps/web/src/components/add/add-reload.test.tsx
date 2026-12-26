@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { forgetAccountStorage } from "@/lib/account-storage";
@@ -24,7 +24,6 @@ setDefaultTimeout(30_000);
 type User = ReturnType<typeof userEvent.setup>;
 
 beforeEach(startWithTwoItems);
-afterEach(cleanup);
 
 const field = (name: string) =>
   screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>(name, { exact: true });

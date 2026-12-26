@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { Result } from "better-result";
 import * as z from "zod";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -26,7 +26,6 @@ const { createOrdersColumns } = await import("./orders-columns");
 const { OrderPendingContext } = await import("./order-pending-context");
 const { OrderForm } = await import("./order-form");
 
-afterEach(cleanup);
 afterAll(() => {
   globalThis.fetch = realFetch;
 });

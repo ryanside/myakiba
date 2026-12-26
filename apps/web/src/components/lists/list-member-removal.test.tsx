@@ -1,13 +1,5 @@
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
@@ -62,7 +54,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   queryClient.clear();
   globalThis.IntersectionObserver = RealIntersectionObserver;
   HTMLElement.prototype.getBoundingClientRect = realRect;

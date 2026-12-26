@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -87,7 +87,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

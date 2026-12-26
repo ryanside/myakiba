@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import type { CalendarResponse } from "@/queries/calendar";
 import { openCalendarPage } from "../../../test/calendar-page";
 
@@ -66,7 +66,6 @@ const orders: CalendarResponse = {
 };
 
 afterEach(() => {
-  cleanup();
   window.happyDOM.setInnerWidth(1024);
 });
 

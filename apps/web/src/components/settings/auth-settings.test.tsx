@@ -1,13 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -32,7 +24,6 @@ const { Profile } = await import("./profile");
 let invalidations = 0;
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   invalidations = 0;
 });

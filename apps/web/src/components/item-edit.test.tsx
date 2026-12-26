@@ -25,7 +25,6 @@ setDefaultTimeout(20_000);
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

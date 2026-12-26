@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
@@ -23,7 +23,6 @@ const { Route: ForgotPassword } = await import("@/routes/(auth)/forgot-password"
 const { Route: ResetPassword } = await import("@/routes/(auth)/reset-password");
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   navigations.length = 0;
 });

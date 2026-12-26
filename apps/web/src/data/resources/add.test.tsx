@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
@@ -100,7 +100,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   sessionStorage.clear();
   if (realVisibility) Object.defineProperty(document, "visibilityState", realVisibility);
   else Reflect.deleteProperty(document, "visibilityState");
