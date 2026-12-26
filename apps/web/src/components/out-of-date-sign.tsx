@@ -12,11 +12,11 @@ export function OutOfDateSign(): React.JSX.Element {
       {isShown ? (
         <HugeiconsIcon
           icon={Alert02Icon}
-          className="hidden size-4 shrink-0 text-warning-foreground sm:block"
+          className="size-4 shrink-0 text-warning-foreground min-[22.5rem]:max-sm:hidden"
           aria-hidden="true"
         />
       ) : null}
-      <p role="status" className="min-w-0 text-balance">
+      <p role="status" className="min-w-0 text-balance max-[22.5rem]:sr-only">
         {isShown ? "May be out of date" : null}
       </p>
       {isShown ? (
