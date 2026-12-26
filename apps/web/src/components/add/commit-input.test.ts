@@ -94,7 +94,7 @@ describe("buildCommitChoices", () => {
           tags: ["shelf"],
           notes: "boxed",
         }),
-        row("b", { score: 0, tags: [], notes: "", shop: "  " }),
+        row("b", { score: 0, tags: [], notes: "" }),
       ],
       to(COLLECTION),
     ).rows;
@@ -109,11 +109,13 @@ describe("buildCommitChoices", () => {
       shop: "Mandarake",
       orderDate: null,
     });
-    const choices = built(
-      [row("b", { score: 0, tags: [], notes: "", shop: "  " })],
-      to(COLLECTION),
-    );
+    const choices = built([row("b", { score: 0, tags: [], notes: "" })], to(COLLECTION));
     expect(choices.rows).toEqual([{ itemId: "b", price: null }]);
+  });
+
+  test("a Collection row's blank Shop is sent, so it wins over the shared one", () => {
+    const choices = built([row("a", { shop: "  " })], to(COLLECTION));
+    expect(choices.rows).toEqual([{ itemId: "a", price: null, shop: "" }]);
   });
 
   test("an Order row drops the Shop and dates its Order gives it", () => {

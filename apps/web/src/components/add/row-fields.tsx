@@ -263,8 +263,8 @@ export function RowField({
           <ShopInput
             id={id}
             value={overrides.shop ?? ""}
-            placeholder={shared?.shop || "Enter shop name"}
-            title={overrides.shop || shared?.shop || undefined}
+            placeholder={(overrides.shop ?? shared?.shop) || "Enter shop name"}
+            title={(overrides.shop ?? shared?.shop) || undefined}
             maxLength={200}
             onValueChange={(shop) => onEdit({ shop })}
           />
