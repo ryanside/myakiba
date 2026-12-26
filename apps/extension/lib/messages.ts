@@ -25,3 +25,6 @@ export const mfcPageStateSchema = z.strictObject({
   full: z.boolean(),
   refused: z.enum(["full", "storage_failed"]).nullable(),
 });
+
+/** "storage_failed" alone when the store cannot be read, which leaves no state to tell the page. */
+export const mfcPageAnswerSchema = z.union([mfcPageStateSchema, z.literal("storage_failed")]);

@@ -136,7 +136,7 @@ export function createPicks(deps: {
    * Makes the area's pages match its index from what is stored, so it converges wherever an earlier call stopped. An
    * entry keeps only a page that is there, at that page's own size and time, and every other `pick:` key is deleted.
    */
-  async function reconcile(area: AreaName): Promise<Result<void, PickStorageFailed>> {
+  async function reconcile(area: AreaName): Promise<Result<Index, PickStorageFailed>> {
     const read = await attempt(area, "read", () => areas[area].get(null));
     if (read.isErr()) return Result.err(read.error);
     const items = storedItemsSchema.safeParse(read.value).data ?? {};
@@ -162,21 +162,31 @@ export function createPicks(deps: {
       (key) => key.startsWith(PICK_PREFIX) && !named.has(key),
     );
     if (!unreadable && unnamed.length === 0 && JSON.stringify(kept) === JSON.stringify(index)) {
-      return Result.ok();
+      return Result.ok(kept);
     }
-    return save(area, kept, unnamed);
+    const saved = await save(area, kept, unnamed);
+    return saved.map(() => kept);
+  }
+
+  /** The stored index of an area whose pages match it. One that no longer fits its schema is rebuilt. */
+  async function matchingIndex(area: AreaName): Promise<Result<Index, PickStorageFailed>> {
+    if (reconciled.has(area)) {
+      const read = await attempt(area, "read", () => areas[area].get([INDEX_KEY]));
+      if (read.isErr()) return Result.err(read.error);
+      if (!(INDEX_KEY in read.value)) return Result.ok([]);
+      const index = indexSchema.safeParse(read.value).data?.[INDEX_KEY];
+      if (index) return Result.ok(index);
+    }
+    const repaired = await reconcile(area);
+    if (repaired.isOk()) reconciled.add(area);
+    return repaired;
   }
 
   /** The area's index, without the picks older than PICK_TTL_MS, which it deletes. */
   async function current(area: AreaName): Promise<Result<Index, PickStorageFailed>> {
-    if (!reconciled.has(area)) {
-      const repaired = await reconcile(area);
-      if (repaired.isErr()) return Result.err(repaired.error);
-      reconciled.add(area);
-    }
-    const read = await attempt(area, "read", () => areas[area].get([INDEX_KEY]));
+    const read = await matchingIndex(area);
     if (read.isErr()) return Result.err(read.error);
-    const index = indexSchema.safeParse(read.value).data?.[INDEX_KEY] ?? [];
+    const index = read.value;
     const oldest = deps.clock.now() - PICK_TTL_MS;
     const kept = index.filter((entry) => entry.pickedAt >= oldest);
     if (kept.length === index.length) return Result.ok(index);

@@ -12,7 +12,6 @@ interface CollectionBreakdownProps {
   readonly currency: Currency;
   readonly locale: string;
   readonly isLoading?: boolean;
-  readonly isError?: boolean;
 }
 
 export function CollectionBreakdown({
@@ -20,12 +19,8 @@ export function CollectionBreakdown({
   currency,
   locale,
   isLoading,
-  isError = false,
 }: CollectionBreakdownProps): React.ReactNode {
   const { totalItems, entries } = useMemo(() => {
-    if (!data || data.length === 0) {
-      return { totalItems: 0, entries: [] };
-    }
     const total = data.reduce((acc, curr) => acc + curr.count, 0);
     return {
       totalItems: total,
@@ -57,7 +52,7 @@ export function CollectionBreakdown({
   const categoryCount = entries.length;
 
   return (
-    <Frame spacing="sm" className="min-h-[320px]">
+    <Frame className="min-h-[320px]">
       <FrameHeader>
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />
@@ -72,7 +67,6 @@ export function CollectionBreakdown({
         <BreakdownChart
           data={entries}
           isLoading={Boolean(isLoading)}
-          isError={isError}
           emptyMessage="No items in collection"
           variant="scrollable"
         >

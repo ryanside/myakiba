@@ -48,20 +48,12 @@ export function PopoverRatingCell({
         }
       />
       <PopoverContent>
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="score">Score</Label>
-            <div>
-              <Rating
-                size="md"
-                rating={Number(value) || 0}
-                onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
-                editable={true}
-                showValue={true}
-                maxRating={10}
-              />
-            </div>
-          </div>
+        <div className="grid gap-2">
+          <Label htmlFor="score">Score</Label>
+          <Rating
+            rating={Number(value) || 0}
+            onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
+          />
         </div>
       </PopoverContent>
     </Popover>

@@ -16,6 +16,7 @@ import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { PageHeader } from "@/components/page-header";
 import { shownMessageOf } from "@/data/api";
 import { YEARS_AHEAD } from "@/lib/date-display";
+import { readSearch } from "@/lib/read-search";
 
 const CALENDAR_MIN_YEAR = 2000;
 const NO_DAYS: ReadonlySet<number> = new Set();
@@ -31,7 +32,7 @@ function calendarQueryOf(search: CalendarSearch, now: Date): CalendarQuery {
 }
 
 export const Route = createFileRoute("/(app)/calendar")({
-  validateSearch: calendarSearchSchema,
+  validateSearch: (search) => readSearch(calendarSearchSchema, search),
   loaderDeps: ({ search: { view, month, year, paid, wishlist } }) => ({
     view,
     month,

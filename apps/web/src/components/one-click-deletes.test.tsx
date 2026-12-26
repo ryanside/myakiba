@@ -158,13 +158,9 @@ test("the List page's delete stays off until the page has been left", async () =
 });
 
 test("an Order Item the action bar is removing cannot be removed from its row too", async () => {
-  const {
-    itemScale: _scale,
-    createdAt: _created,
-    updatedAt: _updated,
-    ...item
-  } = collectionItem({ id: "co-miku", orderId: "od-alpha", itemTitle: "Miku" });
-  const items: OrderItem[] = [item];
+  const items: OrderItem[] = [
+    collectionItem({ id: "co-miku", orderId: "od-alpha", itemTitle: "Miku" }),
+  ];
   const server = serve((_path, url) =>
     readsOrderItems(url)
       ? answerOrderItems(url, items)

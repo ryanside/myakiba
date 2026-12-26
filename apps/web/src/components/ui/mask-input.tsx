@@ -9,6 +9,8 @@ const PAST_YEARS_LIMIT = 120;
 const FUTURE_YEARS_LIMIT = 10;
 const DEFAULT_CURRENCY = "USD";
 const DEFAULT_LOCALE = "en-US";
+/** ISO 4217's code for an amount in no currency. It shows as a plain number with up to two decimals. */
+export const NO_CURRENCY = "XXX";
 /** The most Intl.NumberFormat takes for minimumIntegerDigits. */
 const MAX_INTEGER_DIGITS = 21;
 
@@ -69,7 +71,7 @@ function getCachedFormatter(
       formattersCache.set(
         key,
         new Intl.NumberFormat(locale, {
-          style: "currency",
+          style: currency === NO_CURRENCY ? "decimal" : "currency",
           currency,
           ...opts,
         }),
@@ -102,7 +104,7 @@ function getCachedCurrencySymbols(opts: TransformOptions): CurrencySymbols {
     return cached;
   }
 
-  let currencySymbol = "$";
+  let currencySymbol = currency === NO_CURRENCY ? "" : "$";
   let decimalSeparator = ".";
   let groupSeparator = ",";
 
@@ -496,7 +498,7 @@ function applyCurrencyMask(opts: { value: string; currency?: string; locale?: st
         const finalResult = result.replace(/(\d)$/, `$1${decimalSeparator}`);
         return finalResult;
       }
-      const finalResult = result.replace(/(\d)(\s*)([^\d\s]+)$/, `$1${decimalSeparator}$2$3`);
+      const finalResult = result.replace(/(\d)(\s*)([^\d\s]*)$/, `$1${decimalSeparator}$2$3`);
       return finalResult;
     }
 

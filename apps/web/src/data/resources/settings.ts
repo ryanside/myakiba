@@ -1,5 +1,6 @@
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { useIsMutating } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Result } from "better-result";
 import { toast } from "@/components/ui/toast";
@@ -7,6 +8,7 @@ import { authClient, decodeAuth } from "@/lib/auth-client";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
 import { getAccountType } from "@/queries/settings";
 import { defineCommand, messageAs, rootedRead, useResourceMutation } from "../client";
+import { patchCached } from "../row-edit";
 
 type SignedInSession = NonNullable<
   Awaited<ReturnType<typeof authClient.listSessions>>["data"]
@@ -66,6 +68,26 @@ async function loadDevices(): Promise<Result<Devices, AuthRequestFailed>> {
   });
 }
 
+const devicesKey = () => ["devices"] as const;
+
+/** Takes signed-out devices off the list, which stays on the page if its next read fails. */
+async function keepDevices(
+  queryClient: QueryClient,
+  isKept: (session: SignedInSession, currentSessionId: string) => boolean,
+) {
+  patchCached<Devices>(queryClient, devicesKey(), (devices) =>
+    devices.kind === "listed"
+      ? {
+          ...devices,
+          sessions: devices.sessions.filter((session) => isKept(session, devices.currentSessionId)),
+        }
+      : devices,
+  );
+}
+
+const keepThisDevice = (queryClient: QueryClient) =>
+  keepDevices(queryClient, (session, currentSessionId) => session.id === currentSessionId);
+
 async function loadLinkedAccounts() {
   const listed = await decodeAuth(() => authClient.listAccounts());
   return listed.mapError((failure) => withFallback(failure, "Couldn't load your sign-in methods"));
@@ -114,7 +136,7 @@ export const settings = {
     retry: false,
   }),
   devices: rootedRead("devices", {
-    key: () => ["devices"] as const,
+    key: devicesKey,
     load: loadDevices,
     retry: false,
   }),
@@ -144,6 +166,7 @@ export const settings = {
           authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true }),
         "Couldn't change your password",
       ),
+    saved: keepThisDevice,
     successTitle: () => "Password changed",
     successDescription: () => "Your other devices were signed out.",
   }),
@@ -151,6 +174,8 @@ export const settings = {
     invalidates: ["devices"],
     persist: ({ token, name }: { readonly token: string; readonly name: string }) =>
       authWrite(() => authClient.revokeSession({ token }), `Couldn't sign out of ${name}`),
+    saved: (queryClient, { token }) =>
+      keepDevices(queryClient, (session) => session.token !== token),
     successTitle: ({ name }) => `Signed out of ${name}`,
     successDescription: () => SIGN_OUT_DELAY,
     failureToast: messageAs("title", ({ name }) => `Couldn't sign out of ${name}`),
@@ -159,6 +184,7 @@ export const settings = {
     invalidates: ["devices"],
     persist: () =>
       authWrite(() => authClient.revokeOtherSessions(), "Couldn't sign out other devices"),
+    saved: keepThisDevice,
     successTitle: () => "Signed out of other devices",
     successDescription: () => SIGN_OUT_DELAY,
     failureToast: messageAs("title", () => "Couldn't sign out other devices"),

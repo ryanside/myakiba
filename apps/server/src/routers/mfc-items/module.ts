@@ -24,12 +24,11 @@ import {
 
 type Saved = { readonly itemId: string; readonly mfcItemId: MfcItemId };
 
-/** `existing` is an Item its sender already held that the page left as it was. */
 type IngestResult =
-  | (Saved & { readonly saved: "existing" })
   | (Saved & { readonly saved: "created"; readonly picture: PictureOutcome })
   | (Saved & {
-      readonly saved: "refreshed";
+      /** `existing` is an Item its sender already held that the page left as it was. */
+      readonly saved: "refreshed" | "existing";
       readonly picture: PictureOutcome;
       readonly selections: SelectionCounts;
     });
@@ -89,11 +88,13 @@ export const MfcItems = {
       scope.log.set({
         mfc: { ...mfc, outcome: saved, selections, picture: pictureLog(picture, outcome) },
       });
-      return Result.ok<IngestResult>(
-        saved === "refreshed"
-          ? { saved, itemId, mfcItemId: id, picture: outcome, selections }
-          : { saved, itemId, mfcItemId: id },
-      );
+      return Result.ok<IngestResult>({
+        saved,
+        itemId,
+        mfcItemId: id,
+        picture: outcome,
+        selections,
+      });
     },
   ),
 };

@@ -31,7 +31,7 @@ function usernameProblem(username: string): string | null {
   return null;
 }
 
-function useUsernameCheck(draft: string, saved: string): UsernameCheck {
+function useDraftCheck(draft: string, saved: string): UsernameCheck {
   const settled = useDebouncedValue(draft, 400);
   const problem = usernameProblem(draft);
   const isChanged = draft !== saved;
@@ -80,11 +80,12 @@ export function Profile({ user }: { user: User }) {
   const [draft, setDraft] = useState(saved);
   const [isSaving, setIsSaving] = useState(false);
   const { status, run } = useButtonStatus();
-  const check = useUsernameCheck(draft, saved);
+  const check = useDraftCheck(draft, saved);
   const updateUser = useResourceMutation(settings.updateUser);
 
   const save = async () => {
-    if (check.kind !== "available") {
+    // After a check that got no answer, the server checks the username as it saves.
+    if (check.kind !== "available" && check.kind !== "failed") {
       inputRef.current?.focus();
       return;
     }

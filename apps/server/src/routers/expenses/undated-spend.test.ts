@@ -150,6 +150,15 @@ const undated = async (query: string) => {
   return undatedSpend;
 };
 
+test("the Shop choices hold no Shop too when a record has none", async () => {
+  const response = await app.handle(
+    new Request("http://localhost/api/expenses/filter-options", {
+      headers: { "x-test-user": collector },
+    }),
+  );
+  expect(await response.json()).toEqual({ shopOptions: ["", "AmiAmi", "HLJ", "Mandarake"] });
+});
+
 describe("paid Spend with no date under a date range", () => {
   test("the headline answers the paid Spend the range leaves out for having no date, the same on every tab", async () => {
     const inRange = { spend: 1300 + 600, undatedSpend: { orders: 3000, items: 800 } };

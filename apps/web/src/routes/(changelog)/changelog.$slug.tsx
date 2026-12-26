@@ -7,6 +7,7 @@ import {
   ChangelogTable,
 } from "@/components/changelog/changelog-mdx";
 import { formatChangelogDate, loadChangelogEntry } from "@/lib/changelog";
+import { pageTags } from "@/lib/page-tags";
 import "@/components/changelog/changelog.css";
 
 const changelogMdxComponents = {
@@ -25,17 +26,13 @@ export const Route = createFileRoute("/(changelog)/changelog/$slug")({
     if (!loaderData) return {};
 
     const { metadata } = loaderData;
-    return {
-      meta: [
-        { title: `${metadata.title} - myakiba` },
-        { name: "description", content: metadata.summary },
-        { property: "og:title", content: metadata.title },
-        { property: "og:description", content: metadata.summary },
-        ...(metadata.cover
-          ? [{ property: "og:image", content: `https://myakiba.app${metadata.cover.src}` }]
-          : []),
-      ],
-    };
+    return pageTags({
+      path: `/changelog/${metadata.slug}`,
+      title: `${metadata.title} - myakiba`,
+      shareTitle: metadata.title,
+      description: metadata.summary,
+      image: metadata.cover?.src,
+    });
   },
   component: ChangelogDetail,
 });

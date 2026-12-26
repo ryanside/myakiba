@@ -56,8 +56,8 @@ export function Hero() {
       </div>
       <div ref={windowRef} className="home-frame home-hero-app">
         <div className="home-window">
-          <ShowcaseFrame label="Dashboard" className="w-full">
-            <AppShell path="/dashboard">
+          <ShowcaseFrame label="Dashboard">
+            <AppShell>
               <Dashboard now={now} />
             </AppShell>
           </ShowcaseFrame>

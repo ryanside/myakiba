@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { ICON_SWAP } from "@/lib/motion";
@@ -26,7 +26,6 @@ import { DataTable, DataTableEmpty, DATA_TABLE_SKELETON } from "@/components/dat
 import { RowExpandButton, ROW_EXPAND_SKELETON } from "@/components/data-table/row-expand-button";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { AnalyticsSectionRow } from "@/queries/analytics";
-import { cn } from "@/lib/utils";
 import { ExpandedRowContent } from "@/components/analytics/section-expanded-row";
 import { SortAscendingIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
 
@@ -55,13 +54,16 @@ function createSectionColumns({
       header: "#",
       cell: ({ row }) => offset + row.index + 1,
       size: 40,
-      meta: { headerClassName: "max-[440px]:w-[9.7%]", skeleton: DATA_TABLE_SKELETON.rank },
+      meta: {
+        headerClassName: "max-[440px]:w-[9.7%]",
+        cellClassName: "text-muted-foreground tabular-nums",
+        skeleton: DATA_TABLE_SKELETON.rank,
+      },
     },
     {
       id: "name",
       accessorFn: (row) => row.name,
       header: ({ column }) => <SortableHeader column={column} title="name" />,
-      cell: ({ getValue }) => getValue() ?? "—",
       size: 150,
       sortDescFirst: false,
       meta: { headerClassName: "max-[440px]:w-[32.7%]", cellClassName: "wrap-break-word" },
@@ -70,22 +72,26 @@ function createSectionColumns({
       id: "itemCount",
       accessorFn: (row) => row.itemCount,
       header: ({ column }) => <SortableHeader column={column} title="count" />,
-      cell: ({ getValue }) => getValue() ?? "—",
       size: 80,
       sortDescFirst: false,
-      meta: { headerClassName: "max-[440px]:w-[20.6%]", skeleton: DATA_TABLE_SKELETON.count },
+      meta: {
+        headerClassName: "max-[440px]:w-[20.6%]",
+        cellClassName: "tabular-nums",
+        skeleton: DATA_TABLE_SKELETON.count,
+      },
     },
     {
       id: "totalSpent",
       accessorFn: (row) => row.totalSpent,
       header: ({ column }) => <SortableHeader column={column} title="spent" />,
-      cell: ({ getValue }) => {
-        const value = getValue() as number | null;
-        return value === null ? "—" : formatCurrencyFromMinorUnits(value, currency, locale);
-      },
+      cell: ({ row }) => formatCurrencyFromMinorUnits(row.original.totalSpent, currency, locale),
       size: 100,
       sortDescFirst: false,
-      meta: { headerClassName: "max-[440px]:w-[25.8%]", skeleton: DATA_TABLE_SKELETON.money },
+      meta: {
+        headerClassName: "max-[440px]:w-[25.8%]",
+        cellClassName: "tabular-nums",
+        skeleton: DATA_TABLE_SKELETON.money,
+      },
     },
   ];
 }
@@ -120,28 +126,13 @@ export function SectionTable({
     () => (sort && order ? [{ id: sort, desc: order === "desc" }] : []),
     [order, sort],
   );
-  const sortingRef = useRef(sorting);
-
-  useEffect(() => {
-    sortingRef.current = sorting;
-  }, [sorting]);
-
-  const handleSortingChange = useCallback<OnChangeFn<SortingState>>(
-    (updater) => {
-      const nextSorting = functionalUpdate(updater, sortingRef.current);
-      const nextSort = nextSorting[0];
-      let nextOrder: AnalyticsSectionSortOrder | undefined;
-
-      sortingRef.current = nextSorting;
-
-      if (nextSort) {
-        nextOrder = nextSort.desc ? "desc" : "asc";
-      }
-
-      onSortChange(nextSort?.id as AnalyticsSectionSort | undefined, nextOrder);
-    },
-    [onSortChange],
-  );
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const [next] = functionalUpdate(updater, sorting);
+    onSortChange(
+      next?.id as AnalyticsSectionSort | undefined,
+      next && (next.desc ? "desc" : "asc"),
+    );
+  };
 
   const columns = useMemo<ColumnDef<AnalyticsSectionRow>[]>(
     () => createSectionColumns({ currency, locale, offset }),
@@ -175,15 +166,6 @@ export function SectionTable({
         renderExpandedRow={(row) => (
           <ExpandedRowContent row={row.original} sectionName={sectionName} />
         )}
-        getCellClassName={(_, columnId) =>
-          cn(
-            columnId === ROW_NUMBER_COLUMN_ID && "text-muted-foreground",
-            (columnId === ROW_NUMBER_COLUMN_ID ||
-              columnId === "itemCount" ||
-              columnId === "totalSpent") &&
-              "tabular-nums",
-          )
-        }
       />
     </LazyMotion>
   );

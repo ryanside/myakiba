@@ -1,3 +1,4 @@
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -57,4 +58,21 @@ test("the submit button is never disabled through a submit that fails, so it kee
   expect(disabledStates).toEqual([]);
   expect(create.disabled).toBe(false);
   expect(document.activeElement).toBe(create);
+});
+
+test("Description takes no more than the server saves", async () => {
+  render(
+    <ListFormDialog
+      renderTrigger={<button type="button">Open</button>}
+      title="New List"
+      description="Group items."
+      submitLabel="Create"
+      onSubmit={async () => Result.ok()}
+    />,
+  );
+  await userEvent.setup().click(screen.getByRole("button", { name: "Open" }));
+  const description = await screen.findByRole<HTMLTextAreaElement>("textbox", {
+    name: "Description (optional)",
+  });
+  expect(description.maxLength).toBe(WRITE_LIMITS.notes);
 });

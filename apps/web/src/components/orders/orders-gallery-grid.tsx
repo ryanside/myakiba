@@ -15,7 +15,8 @@ import type { Order } from "@myakiba/contracts/orders/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
 import type { OrderTileHandlers } from "@/components/orders/orders-card-grid";
-import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
 import { MasonryTiles, OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
@@ -112,6 +113,7 @@ function OrderGalleryTile({
   onEditOrder,
   onDeleteOrders,
   currency,
+  dateFormat,
 }: OrderTileHandlers & {
   readonly order: Order;
   readonly animated: boolean;
@@ -134,6 +136,7 @@ function OrderGalleryTile({
         onDeleteOrders={onDeleteOrders}
         onToggleSelection={() => onToggleSelection(order.orderId)}
         currency={currency}
+        dateFormat={dateFormat}
       />
 
       {imageCount > 4 ? (

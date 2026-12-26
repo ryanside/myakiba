@@ -216,7 +216,7 @@ test.each([
   },
 );
 
-test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
+test("a card shows the pictures its Order shows on the Orders page, each once and, with no item moved, the newest first", async () => {
   await collector("pictures", [{ id: "pictured", status: "Shipped" }]);
   await db.insert(item).values(
     ["b", "a", "c", "e", "d", null, "e"].map((image, index) => ({

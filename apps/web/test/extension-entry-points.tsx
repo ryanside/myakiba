@@ -89,7 +89,7 @@ export async function openAddStep(user: User) {
   await screen.findByRole("dialog", { name: ADD_STEP_TITLE });
 }
 
-function withQueryClient(ui: ReactElement) {
+export function renderWithDialog(ui: ReactElement) {
   const queryClient = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -102,5 +102,3 @@ function withQueryClient(ui: ReactElement) {
     { wrapper },
   );
 }
-
-export const renderWithDialog = withQueryClient;

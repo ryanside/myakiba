@@ -99,16 +99,14 @@ export function MonthlyTab({
           currency={currency}
           locale={locale}
           isLoading={isLoading}
-          isError={isError}
         />
         <CostBreakdown
           data={costBreakdown}
           currency={currency}
           locale={locale}
           isLoading={isLoading}
-          isError={isError}
         />
-        <ReleaseCalendar currency={currency} month={month} year={year} hideControls />
+        <ReleaseCalendar currency={currency} month={month} year={year} />
       </div>
       <section className="flex flex-col gap-3">
         <OrderKanban

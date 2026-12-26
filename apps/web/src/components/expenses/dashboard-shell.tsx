@@ -21,7 +21,7 @@ export function ExpensePanel({
   readonly headerAction?: ReactNode;
 }): ReactNode {
   return (
-    <Frame spacing="sm" className={className}>
+    <Frame className={className}>
       <FrameHeader
         className={cn(
           "gap-2 sm:flex-row sm:items-center sm:justify-between",
@@ -120,7 +120,7 @@ export function KpiStrip({
   readonly isLoading: boolean;
 }): ReactNode {
   return (
-    <Frame spacing="sm" aria-busy={isLoading}>
+    <Frame aria-busy={isLoading}>
       <FramePanel className="grid grid-cols-2 gap-x-10 gap-y-3 pt-0 sm:flex sm:gap-10">
         {items.map((item) => (
           <div key={item.title} className="flex min-w-0 flex-1 flex-col gap-0.5">

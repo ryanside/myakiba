@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { collection, order } from "@myakiba/db/schema/figure";
 import { Result } from "better-result";
 import { query } from "@/domain/kernel";
@@ -31,18 +31,12 @@ export const Expenses = {
         scope.tx
           .select({ shop: collection.shop })
           .from(collection)
-          .where(
-            and(
-              eq(collection.userId, userId),
-              eq(collection.status, "Owned"),
-              ne(collection.shop, ""),
-            ),
-          )
+          .where(and(eq(collection.userId, userId), eq(collection.status, "Owned")))
           .groupBy(collection.shop),
         scope.tx
           .select({ shop: order.shop })
           .from(order)
-          .where(and(eq(order.userId, userId), ne(order.shop, "")))
+          .where(eq(order.userId, userId))
           .groupBy(order.shop),
       ]);
       const shopOptions = [

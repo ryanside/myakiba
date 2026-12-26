@@ -109,6 +109,7 @@ const ordersProps = {
   onEditOrder: noop,
   onDeleteOrders: noop,
   currency: "JPY",
+  dateFormat: "MM/DD/YYYY",
   isLoading: false,
 } as const;
 

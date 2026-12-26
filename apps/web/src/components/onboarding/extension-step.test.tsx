@@ -130,7 +130,6 @@ test("an update keeps reading as update needed until the page reloads", async ()
 });
 
 test("a new install shows after the reload, and onboarding reopens at the extension step", async () => {
-  localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ hasSeen: true }));
   const reload = spyOn(window.location, "reload").mockImplementation(() => {});
   loadExtension({ installed: false });
   const user = userEvent.setup();
@@ -148,7 +147,6 @@ test("a new install shows after the reload, and onboarding reopens at the extens
 });
 
 test("onboarding closed at the extension step stays closed after a reload", async () => {
-  localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ hasSeen: true }));
   loadExtension({ installed: false });
   const user = userEvent.setup();
   renderOnboarding();
@@ -165,7 +163,6 @@ test("onboarding closed at the extension step stays closed after a reload", asyn
 });
 
 test("onboarding moved past the extension step does not reopen there after a reload", async () => {
-  localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ hasSeen: true }));
   loadExtension({ installed: false });
   const user = userEvent.setup();
   renderOnboarding();
@@ -182,14 +179,10 @@ test("onboarding moved past the extension step does not reopen there after a rel
 });
 
 test("onboarding opened in a second tab leaves the first tab's extension step to reopen", async () => {
-  localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ step: 0, hasSeen: true }));
   loadExtension({ installed: false });
   const user = userEvent.setup();
   renderOnboarding();
-  localStorage.setItem(
-    ONBOARDING_KEY,
-    JSON.stringify({ step: 0, hasSeen: true, extensionStepOpen: true }),
-  );
+  localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ extensionStepOpen: true }));
   window.dispatchEvent(new StorageEvent("storage", { key: ONBOARDING_KEY }));
 
   await user.click(screen.getByRole("button", { name: "Getting Started" }));

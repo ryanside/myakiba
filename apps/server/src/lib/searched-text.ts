@@ -24,6 +24,9 @@ export const isLikeOnlyIfContained = (search: string): boolean => ONE_OR_TWO.tes
 /** The column as an expression its trigram index does not cover, so Postgres never reads that index. */
 export const withoutTrigramIndex = (column: AnyPgColumn): SQL => sql`(${column} || '')`;
 
+/** The ILIKE pattern of a text that contains `search`, with its `%`, `_` and backslash as plain text. */
+export const containing = (search: string) => `%${search.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
+
 /** The column to match `search` against, so that a short search reads the viewer's own rows alone. */
 export const searchedText = (column: AnyPgColumn, search: string): AnyPgColumn | SQL =>
   holdsTrigram(search) ? column : withoutTrigramIndex(column);

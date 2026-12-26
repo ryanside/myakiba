@@ -47,6 +47,7 @@ import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
 import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
+import { containing } from "@/lib/searched-text";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
 /** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
@@ -163,7 +164,7 @@ export const Collection = {
                 .where(inArray(entry_to_item.entryId, input.entries)),
             )
           : undefined,
-        input.search ? ilike(item.title, `%${input.search}%`) : undefined,
+        input.search ? ilike(item.title, containing(input.search)) : undefined,
       );
 
       const page = await paginate(

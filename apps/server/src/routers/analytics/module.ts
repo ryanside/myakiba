@@ -5,7 +5,6 @@ import {
   asc,
   count,
   countDistinct,
-  desc,
   eq,
   ilike,
   inArray,
@@ -14,7 +13,7 @@ import {
   not,
   sql,
 } from "drizzle-orm";
-import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import { ENTRY_CATEGORIES } from "@myakiba/contracts/shared/constants";
 import type { AnalyticsSection, EntryCategory } from "@myakiba/contracts/shared/types";
 import { ANALYTICS_LEADERBOARD_SIZE } from "@myakiba/contracts/analytics/schema";
@@ -38,38 +37,38 @@ import type {
 } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
-import { searchedText } from "@/lib/searched-text";
+import { containing, searchedText } from "@/lib/searched-text";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
+type SortColumn = AnyColumn | SQL | SQL.Aliased;
+type SectionOrder = readonly [SortColumn, "asc" | "desc"];
 type SectionOrderFields = {
-  readonly name: SQLWrapper;
-  readonly itemCount: SQLWrapper;
-  readonly totalSpent: SQLWrapper;
-  readonly id?: SQLWrapper;
+  readonly name: SortColumn;
+  readonly itemCount: SortColumn;
+  readonly totalSpent: SortColumn;
+  readonly id: SortColumn;
 };
 
 function getSectionOrderBy(
   fields: SectionOrderFields,
   sort?: AnalyticsSectionSort,
   order?: AnalyticsSectionSortOrder,
-): SQL[] {
+): SectionOrder[] {
   const name = sql`LOWER(${fields.name})`;
-  const stableId = fields.id ? [asc(fields.id)] : [];
-  const stableName = [asc(name), asc(fields.name)];
+  const stableId: SectionOrder = [fields.id, "asc"];
+  const stableName: SectionOrder[] = [
+    [name, "asc"],
+    [fields.name, "asc"],
+  ];
 
   if (!sort || !order) {
-    return [desc(fields.itemCount), desc(fields.totalSpent), ...stableName, ...stableId];
+    return [[fields.itemCount, "desc"], [fields.totalSpent, "desc"], ...stableName, stableId];
   }
 
-  const direction = order === "asc" ? asc : desc;
-  const primary = sort === "name" ? name : fields[sort];
+  if (sort === "name") return [[name, order], [fields.name, order], stableId];
 
-  if (sort === "name") {
-    return [direction(primary), direction(fields.name), ...stableId];
-  }
-
-  return [direction(primary), ...stableName, ...stableId];
+  return [[fields[sort], order], ...stableName, stableId];
 }
 
 const entryCategoryBySection = {
@@ -287,11 +286,11 @@ async function getSectionAnalytics(
   order?: AnalyticsSectionSortOrder,
 ): Promise<AnalyticsSectionResult> {
   const trimmedSearch = search?.trim();
-  let rows: readonly AnalyticsSectionRow[];
-  let totalCount: number;
-  let totalItemCount: number;
-  let totalPaidItemCount: number;
-  let totalSpent: number;
+  let page: Page<AnalyticsSectionRow> & {
+    readonly totalItemCount: number;
+    readonly totalPaidItemCount: number;
+    readonly totalSpent: number;
+  };
 
   if (section === "shops") {
     const shopSummary = tx
@@ -311,46 +310,30 @@ async function getSectionAnalytics(
           eq(collection.userId, userId),
           eq(collection.status, "Owned"),
           not(eq(collection.shop, "")),
-          trimmedSearch ? ilike(collection.shop, `%${trimmedSearch}%`) : undefined,
+          trimmedSearch ? ilike(collection.shop, containing(trimmedSearch)) : undefined,
         ),
       )
       .groupBy(collection.shop)
       .as("analytics_shops_page_summary");
 
-    const [shopRows, totalsRows] = await Promise.all([
-      tx
-        .select({
+    page = await paginateBy(
+      { limit, offset },
+      {
+        select: {
           id: shopSummary.id,
           name: shopSummary.name,
           itemCount: shopSummary.itemCount,
           totalSpent: shopSummary.totalSpent,
-        })
-        .from(shopSummary)
-        .orderBy(...getSectionOrderBy(shopSummary, sort, order))
-        .limit(limit)
-        .offset(offset),
-      tx
-        .select({
-          totalCount: count().as("totalCount"),
-          totalItemCount: sql<number>`COALESCE(SUM(${shopSummary.itemCount}), 0)`
-            .mapWith(Number)
-            .as("totalItemCount"),
-          totalPaidItemCount: sql<number>`COALESCE(SUM(${shopSummary.paidItemCount}), 0)`
-            .mapWith(Number)
-            .as("totalPaidItemCount"),
-          totalSpent: sql<number>`COALESCE(SUM(${shopSummary.totalSpent}), 0)`
-            .mapWith(Number)
-            .as("totalSpent"),
-        })
-        .from(shopSummary),
-    ]);
-
-    const totals = totalsRows[0];
-    rows = shopRows;
-    totalCount = totals?.totalCount ?? 0;
-    totalItemCount = totals?.totalItemCount ?? 0;
-    totalPaidItemCount = totals?.totalPaidItemCount ?? 0;
-    totalSpent = totals?.totalSpent ?? 0;
+        },
+        rows: (fields) => tx.select(fields).from(shopSummary).$dynamic(),
+        orderBy: getSectionOrderBy(shopSummary, sort, order),
+        totals: {
+          totalItemCount: { sum: shopSummary.itemCount },
+          totalPaidItemCount: { sum: shopSummary.paidItemCount },
+          totalSpent: { sum: shopSummary.totalSpent },
+        },
+      },
+    );
   } else if (section === "scales") {
     const scaleSummary = tx
       .select({
@@ -371,46 +354,30 @@ async function getSectionAnalytics(
           eq(collection.status, "Owned"),
           eq(item.ownerId, userId),
           eq(item.category, "Prepainted"),
-          trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
+          trimmedSearch ? ilike(item.scale, containing(trimmedSearch)) : undefined,
         ),
       )
       .groupBy(item.scale)
       .as("analytics_scales_page_summary");
 
-    const [scaleRows, totalsRows] = await Promise.all([
-      tx
-        .select({
+    page = await paginateBy(
+      { limit, offset },
+      {
+        select: {
           id: scaleSummary.id,
           name: scaleSummary.name,
           itemCount: scaleSummary.itemCount,
           totalSpent: scaleSummary.totalSpent,
-        })
-        .from(scaleSummary)
-        .orderBy(...getSectionOrderBy(scaleSummary, sort, order))
-        .limit(limit)
-        .offset(offset),
-      tx
-        .select({
-          totalCount: count().as("totalCount"),
-          totalItemCount: sql<number>`COALESCE(SUM(${scaleSummary.itemCount}), 0)`
-            .mapWith(Number)
-            .as("totalItemCount"),
-          totalPaidItemCount: sql<number>`COALESCE(SUM(${scaleSummary.paidItemCount}), 0)`
-            .mapWith(Number)
-            .as("totalPaidItemCount"),
-          totalSpent: sql<number>`COALESCE(SUM(${scaleSummary.totalSpent}), 0)`
-            .mapWith(Number)
-            .as("totalSpent"),
-        })
-        .from(scaleSummary),
-    ]);
-
-    const totals = totalsRows[0];
-    rows = scaleRows;
-    totalCount = totals?.totalCount ?? 0;
-    totalItemCount = totals?.totalItemCount ?? 0;
-    totalPaidItemCount = totals?.totalPaidItemCount ?? 0;
-    totalSpent = totals?.totalSpent ?? 0;
+        },
+        rows: (fields) => tx.select(fields).from(scaleSummary).$dynamic(),
+        orderBy: getSectionOrderBy(scaleSummary, sort, order),
+        totals: {
+          totalItemCount: { sum: scaleSummary.itemCount },
+          totalPaidItemCount: { sum: scaleSummary.paidItemCount },
+          totalSpent: { sum: scaleSummary.totalSpent },
+        },
+      },
+    );
   } else {
     const entryFilters = and(
       eq(collection.userId, userId),
@@ -418,7 +385,7 @@ async function getSectionAnalytics(
       eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
       trimmedSearch
-        ? ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`)
+        ? ilike(searchedText(entry.name, trimmedSearch), containing(trimmedSearch))
         : undefined,
     );
 
@@ -452,39 +419,39 @@ async function getSectionAnalytics(
       .groupBy(entry.id, entry.name)
       .as("analytics_entries_page_summary");
 
-    const [entryRows, countRows, totalsRows] = await Promise.all([
-      tx
-        .select({
+    // An item with two of these entries is in both rows, so the rows cannot add up to its totals.
+    const matchedTotals = tx
+      .select({
+        itemCount: count().as("matchedItemCount"),
+        paidItemCount: sql<number>`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`.as(
+          "matchedPaidItemCount",
+        ),
+        spent: sql<number>`COALESCE(SUM(${matchedCollections.price}), 0)`.as("matchedSpent"),
+      })
+      .from(matchedCollections)
+      .as("analytics_entry_matched_totals");
+
+    page = await paginateBy(
+      { limit, offset },
+      {
+        select: {
           id: entrySummary.id,
           name: entrySummary.name,
           itemCount: entrySummary.itemCount,
           totalSpent: entrySummary.totalSpent,
-        })
-        .from(entrySummary)
-        .orderBy(...getSectionOrderBy(entrySummary, sort, order))
-        .limit(limit)
-        .offset(offset),
-      tx.select({ totalCount: count().as("totalCount") }).from(entrySummary),
-      tx
-        .select({
-          totalItemCount: count().as("totalItemCount"),
-          totalPaidItemCount: sql<number>`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`
-            .mapWith(Number)
-            .as("totalPaidItemCount"),
-          totalSpent: sql<number>`COALESCE(SUM(${matchedCollections.price}), 0)`
-            .mapWith(Number)
-            .as("totalSpent"),
-        })
-        .from(matchedCollections),
-    ]);
-
-    rows = entryRows;
-    totalCount = countRows[0]?.totalCount ?? 0;
-    totalItemCount = totalsRows[0]?.totalItemCount ?? 0;
-    totalPaidItemCount = totalsRows[0]?.totalPaidItemCount ?? 0;
-    totalSpent = totalsRows[0]?.totalSpent ?? 0;
+        },
+        rows: (fields) => tx.select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
+        orderBy: getSectionOrderBy(entrySummary, sort, order),
+        totals: {
+          totalItemCount: { value: matchedTotals.itemCount },
+          totalPaidItemCount: { value: matchedTotals.paidItemCount },
+          totalSpent: { value: matchedTotals.spent },
+        },
+      },
+    );
   }
 
+  const { totalCount, totalItemCount, totalPaidItemCount, totalSpent } = page;
   return {
     totalCount,
     kpis: {
@@ -493,7 +460,7 @@ async function getSectionAnalytics(
       totalSpent,
       averageSpent: totalPaidItemCount === 0 ? 0 : totalSpent / totalPaidItemCount,
     },
-    rows,
+    rows: page.items,
   };
 }
 

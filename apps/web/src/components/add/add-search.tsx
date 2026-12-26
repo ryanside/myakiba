@@ -55,6 +55,7 @@ export function AddSearch({
     { enabled: debouncedQuery.length > 0 },
   );
   const results = debouncedQuery.length > 0 ? (data?.items ?? []) : [];
+  const totalCount = data?.totalCount ?? 0;
   // Busy from the first keystroke until the answer to the words on screen, even with no earlier list.
   const stale = query !== debouncedQuery || isPlaceholderData || isPending;
   const showResults = query.length > 0;
@@ -88,7 +89,7 @@ export function AddSearch({
       >
         <search>
           <p role="status" className="sr-only">
-            {showResults && !stale ? resultsAnnouncement(results.length, isError) : ""}
+            {showResults && !stale ? resultsAnnouncement(results.length, totalCount, isError) : ""}
           </p>
           <Command
             shouldFilter={false}
@@ -176,6 +177,11 @@ export function AddSearch({
                   ) : null}
                 </CommandList>
               ) : null}
+              {results.length > 0 && totalCount > results.length ? (
+                <p className="border-t border-foreground/10 px-3.5 py-2 text-xs text-muted-foreground tabular-nums">
+                  Showing {results.length} of {totalCount}. Type more to narrow.
+                </p>
+              ) : null}
               <a
                 href={mfcSearchUrl(query)}
                 target="_blank"
@@ -208,9 +214,10 @@ function focusIsOnAControl(): boolean {
   return active instanceof HTMLElement && active.tabIndex >= 0 && active !== document.body;
 }
 
-function resultsAnnouncement(count: number, isError: boolean): string {
+function resultsAnnouncement(count: number, totalCount: number, isError: boolean): string {
   if (isError) return "Couldn't search myakiba.";
   if (count === 0) return "No items match in myakiba.";
+  if (totalCount > count) return `${totalCount} items found, the first ${count} shown`;
   return count === 1 ? "1 item found" : `${count} items found`;
 }
 

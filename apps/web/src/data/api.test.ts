@@ -11,7 +11,7 @@ await mock.module("@/lib/auth-client", () => ({
 }));
 const { getReleaseCalendar } = await import("@/queries/dashboard");
 const { getItem, requestRefresh } = await import("@/queries/item");
-const { getOrder, moveItem } = await import("@/queries/orders");
+const { getOrder } = await import("@/queries/orders");
 const { call } = await import("@/data/api");
 
 const realFetch = globalThis.fetch;
@@ -165,37 +165,6 @@ describe("a read whose screen has its own not-found view", () => {
     expect(await getItem(98_777)).toMatchObject({
       status: "error",
       error: { message: "Failed to get item" },
-    });
-  });
-});
-
-describe("a move whose target is gone", () => {
-  test("fails with the server's 404 text", async () => {
-    answerWith(body(404, "Order items not found", "text/plain"));
-    expect(await moveItem("od-2", new Set(["c-1"]))).toMatchObject({
-      status: "error",
-      error: {
-        _tag: "MoveTargetGone",
-        message: "Order items not found",
-      },
-    });
-  });
-
-  test("fails with an empty text for an empty 404", async () => {
-    answerWith(body(404, "", "text/plain"));
-    expect(await moveItem("od-2", new Set(["c-1"]))).toMatchObject({
-      status: "error",
-      error: { message: "" },
-    });
-  });
-
-  test("fails with its fallback for any other failure", async () => {
-    answerWith(body(500, "Move crashed", "text/plain"));
-    expect(await moveItem("od-2", new Set(["c-1"]))).toMatchObject({
-      status: "error",
-      error: {
-        message: "Failed to move items",
-      },
     });
   });
 });

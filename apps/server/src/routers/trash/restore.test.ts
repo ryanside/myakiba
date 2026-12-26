@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { eq, sql } from "drizzle-orm";
+import { eq, isNotNull, sql } from "drizzle-orm";
 import {
   collection,
   item,
@@ -624,6 +624,18 @@ describe("an Order Merge takes along what was deleted from its Orders", () => {
 
     expect(await placeOf("c-ordered")).toEqual({ orderId: merged?.id ?? "", status: "Ordered" });
     expect(await placeOf("c-owned")).toEqual({ orderId: merged?.id ?? "", status: "Owned" });
+  });
+
+  test("every item of two emptied Orders goes back into the merged Order", async () => {
+    const items = await db.select().from(collection).where(isNotNull(collection.orderId));
+    const deleted = await remove("/orders/items", { collectionIds: items.map(({ id }) => id) });
+    expect(await merge()).toMatchObject({ status: 200 });
+    const [merged] = await db.select().from(order);
+
+    expect(await undo(deleted)).toEqual(allBack(items.length));
+
+    const back = await db.select().from(collection).where(isNotNull(collection.orderId));
+    expect(back.map(({ orderId }) => orderId)).toEqual(items.map(() => merged?.id ?? ""));
   });
 
   test("joining another Order advances its Order Release Date as a move does", async () => {

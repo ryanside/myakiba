@@ -37,12 +37,12 @@ export const Route = createFileRoute("/(app)/analytics")({
 });
 
 function RouteComponent(): ReactNode {
-  const { isPending, isError, data, error } = useRead(analyticsResource.overview);
+  const { isPending, isLoadingError, data, error } = useRead(analyticsResource.overview);
 
   const analytics = data?.analytics;
   const isLoading = isPending;
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="flex flex-col gap-4 mx-auto max-w-[88rem]">
         <div className="flex flex-col gap-2 mb-2">

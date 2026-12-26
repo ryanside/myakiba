@@ -264,10 +264,14 @@ type Direction = "asc" | "desc";
 type Fields = Readonly<Record<string, SortColumn>>;
 
 /**
- * A total over the whole filtered set: the sum of a column or expression, or the
- * count of rows that match a condition, either one optionally filtered.
+ * A total over the whole filtered set: the sum of a column or expression, optionally
+ * filtered, the count of rows that match a condition, or a value that `rows` joins to
+ * every row, for a total the rows themselves cannot add up to.
  */
-type Total = { readonly sum: SortColumn; readonly where?: SQL } | { readonly count: SQL };
+type Total =
+  | { readonly sum: SortColumn; readonly where?: SQL }
+  | { readonly count: SQL }
+  | { readonly value: SortColumn };
 type Totals = Readonly<Record<string, Total>>;
 
 type PageOf<TRows extends PgSelect, TTotals extends Totals> = Page<Awaited<TRows>[number]> & {
@@ -281,11 +285,12 @@ type PageSource<TFields extends Fields, TRows extends PgSelect, TTotals extends 
   readonly totals?: TTotals;
 };
 
-/** A total as a window over every filtered row, so each row of the page carries it. */
+/** A total that each row of the page carries: a window over every filtered row, or a joined value. */
 function windowTotal(total: Total): SQL<number> {
   if ("count" in total) {
     return sql<number>`COUNT(*) FILTER (WHERE ${total.count}) OVER ()`.mapWith(Number);
   }
+  if ("value" in total) return sql<number>`${total.value}`.mapWith(Number);
   const filter = total.where ? sql` FILTER (WHERE ${total.where})` : sql``;
   return sql<number>`COALESCE(SUM(${total.sum})${filter} OVER (), 0)`.mapWith(Number);
 }

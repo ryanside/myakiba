@@ -6,14 +6,12 @@ import { Label } from "@/components/ui/label";
 export function PaymentBadge({
   paid,
   size,
-  className,
 }: {
   readonly paid: boolean;
   readonly size?: ComponentProps<typeof Badge>["size"];
-  readonly className?: string;
 }) {
   return (
-    <Badge variant={paid ? "success-light" : "warning-light"} size={size} className={className}>
+    <Badge variant={paid ? "success-light" : "warning-light"} size={size}>
       {paid ? "Paid" : "Unpaid"}
     </Badge>
   );

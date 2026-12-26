@@ -1,15 +1,16 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
+/** In pixels, as the sidebar's `min-[768px]:`, since a browser's text size moves Tailwind's `md:`. */
+const MOBILE = "(width < 768px)";
 
 function subscribeToMobileBreakpoint(onStoreChange: () => void): () => void {
-  const mediaQuery = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+  const mediaQuery = window.matchMedia(MOBILE);
   mediaQuery.addEventListener("change", onStoreChange);
   return () => mediaQuery.removeEventListener("change", onStoreChange);
 }
 
 function getMobileSnapshot(): boolean {
-  return window.innerWidth < MOBILE_BREAKPOINT;
+  return window.matchMedia(MOBILE).matches;
 }
 
 export function useIsMobile() {

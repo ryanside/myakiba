@@ -11,7 +11,7 @@ import { RecordLink } from "@/components/record-link";
 import type { Row } from "@tanstack/react-table";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { Currency } from "@myakiba/contracts/shared/types";
+import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,12 +50,14 @@ export function OrderActionsCell({
   onEditOrder,
   onDeleteOrders,
   currency,
+  dateFormat,
 }: {
   readonly order: Order;
   readonly isPending: boolean;
   readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly currency: Currency;
+  readonly dateFormat: DateFormat;
 }): React.JSX.Element {
   const [addToListsOpen, setAddToListsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,6 +81,7 @@ export function OrderActionsCell({
           orderData={order}
           callbackFn={onEditOrder}
           currency={currency}
+          dateFormat={dateFormat}
         />
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger

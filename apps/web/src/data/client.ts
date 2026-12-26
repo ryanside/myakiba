@@ -429,6 +429,8 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   readonly failureToast?: (input: Input, failure: Failure | null) => FailureToast | undefined;
   /** Cache patches that run after the write and before the refetch. */
   readonly saved?: (queryClient: QueryClient, input: Input, output: Output) => Promise<void>;
+  /** Runs after a failed write, for a cache the server just contradicted. */
+  readonly failed?: (queryClient: QueryClient, input: Input) => void;
   /** Runs last, once the write saved or failed. */
   readonly settled?: (queryClient: QueryClient, input: Input) => void;
 };
@@ -567,6 +569,7 @@ async function runCommand<Input, Output, Failure extends Error>(
         if (onFailed) onFailed(input, shown, declared);
         else toast.add({ type: "error", ...shown });
       }
+      spec.failed?.(queryClient, input);
     }
   } finally {
     const failedPatch = written.isErr() && spec.optimistic && spec.refetchBy !== "caller";

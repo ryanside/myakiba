@@ -6,7 +6,6 @@
 
 .mk-customs-fees .ss-stage {
   overflow: hidden;
-  background: transparent;
 }
 
 /* Inset a gutter from the top and right, off the foot. Its left edge sits
@@ -93,12 +92,6 @@
   align-items: center;
   gap: 8px;
   height: 32px;
-  margin-bottom: 12px;
-}
-
-/* In the phone column the order's row sits low enough that its popover,
-   opening upward, keeps a gutter from the stage's top */
-.mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-toolbar {
   margin-bottom: 12px;
 }
 
@@ -481,7 +474,6 @@
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-card {
   /* Clear of the title bar, over the toolbar and the quiet rows only */
   top: 77px;
-  left: 24px;
   gap: 10px;
   width: 310px;
   padding: 12px 16px 10px;

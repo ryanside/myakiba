@@ -17,7 +17,6 @@ afterEach(cleanup);
 const item: ItemDetail = {
   id: "item-alpha",
   externalId: 1,
-  source: "mfc",
   title: "Alpha Figure",
   mfcTitle: null,
   numbering: null,
@@ -28,7 +27,6 @@ const item: ItemDetail = {
   width: null,
   depth: null,
   image: null,
-  createdAt: new Date("2026-10-01T00:00:00.000Z"),
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),
   releases: [],
   entries: [],
@@ -52,8 +50,6 @@ const entry = (fields: Partial<ItemCollectionEntry>): ItemCollectionEntry => ({
   tags: [],
   condition: "New",
   notes: "",
-  createdAt: new Date("2026-01-02T00:00:00.000Z"),
-  updatedAt: new Date("2026-01-02T00:00:00.000Z"),
   ...fields,
 });
 

@@ -8,13 +8,14 @@ import { preload, preloadPage } from "@/data/client";
 import { collection, collectionListInput } from "@/data/resources/collection";
 import { searches } from "@/data/resources/search";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { readSearch } from "@/lib/read-search";
 import { PageHeader } from "@/components/page-header";
 import { CollectionQuickFilters } from "@/components/collection/collection-quick-filters";
 import { LoadError } from "@/components/page-states";
 
 export const Route = createFileRoute("/(app)/collection")({
   component: RouteComponent,
-  validateSearch: collectionSearchSchema,
+  validateSearch: (search) => readSearch(collectionSearchSchema, search),
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => [

@@ -28,8 +28,6 @@ function Stepper({ value, className, children, ...props }: StepperProps) {
   return (
     <StepperContext.Provider value={value}>
       <div
-        role="tablist"
-        aria-orientation="horizontal"
         data-slot="stepper"
         className={cn("w-full", className)}
         data-orientation="horizontal"
@@ -59,6 +57,7 @@ function StepperItem({ step, className, children, ...props }: StepperItemProps) 
     <StepItemContext.Provider value={state}>
       <div
         data-slot="stepper-item"
+        aria-current={state === "active" ? "step" : undefined}
         className={cn(
           "group/step flex items-center justify-center not-last:flex-1 group-data-[orientation=horizontal]/stepper-nav:flex-row group-data-[orientation=vertical]/stepper-nav:flex-col",
           className,

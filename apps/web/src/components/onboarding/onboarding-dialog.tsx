@@ -24,17 +24,18 @@ import { CurrencySelect } from "@/components/currency-select";
 import { useResourceMutation } from "@/data/client";
 import { settings } from "@/data/resources/settings";
 import { useOnboarding } from "@/hooks/use-onboarding";
-import { authClient, decodeAuth } from "@/lib/auth-client";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
 import { localeFormats } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { ExtensionStep } from "@/components/onboarding/extension-step";
 import {
-  MissingExtensionNotice,
+  ExtensionNotice,
   pickExtensionCopy,
   pickHowTo,
 } from "@/components/extension/extension-notice";
+import { extensionAvailability } from "@/lib/extension-availability";
 import { useExtensionStatus } from "@/lib/extension-gate";
+import { useUsernameCheck } from "@/hooks/use-username-check";
 import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import { isGeneratedUsername } from "@myakiba/contracts/shared/generated-username";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
@@ -83,7 +84,7 @@ const MAX_USERNAME = 30;
 const USERNAME_SCHEMA = z
   .string()
   .min(MIN_USERNAME, `Username must be at least ${MIN_USERNAME} characters`)
-  .max(MAX_USERNAME, `Username must be less than ${MAX_USERNAME} characters`);
+  .max(MAX_USERNAME, `Username must be at most ${MAX_USERNAME} characters`);
 const PANEL_MIN_HEIGHT = "min-h-[440px]";
 const EASE_OUT = "ease-[cubic-bezier(0.23,1,0.32,1)]";
 const ENTER_TRANSITION = `transition-[opacity,translate,filter] duration-200 ${EASE_OUT} starting:opacity-0 starting:translate-y-(--rise) starting:blur-[2px]`;
@@ -115,6 +116,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
   const router = useRouter();
   const navigate = useNavigate();
   const { run: updateUser } = useResourceMutation(settings.updateUser);
+  const usernameCheck = useUsernameCheck();
   const sessionUsername = session.user.username ?? "";
   const sessionCurrency = session.user.currency as Currency;
   const sessionDateFormat = session.user.dateFormat as DateFormat;
@@ -139,13 +141,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
     setExtensionStepOpen(atExtensionStep);
   }, [atExtensionStep, setExtensionStepOpen]);
 
-  const goToStep = useCallback((next: number) => {
-    setCurrentStep(Math.min(Math.max(next, FIRST_STEP), LAST_STEP));
-  }, []);
-
-  const advance = useCallback(() => {
-    goToStep(currentStep + 1);
-  }, [currentStep, goToStep]);
+  const advance = () => setCurrentStep(currentStep + 1);
 
   const form = useForm({
     defaultValues: startingValues,
@@ -193,12 +189,9 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
 
   const openOnboarding = useCallback(() => handleOpenChange(true), [handleOpenChange]);
 
-  const handleBack = useCallback(() => {
-    if (isFirst) return;
-    goToStep(currentStep - 1);
-  }, [isFirst, currentStep, goToStep]);
+  const handleBack = () => setCurrentStep(currentStep - 1);
 
-  const handleContinue = useCallback(async () => {
+  const handleContinue = async () => {
     if (currentMeta.id === "preferences") {
       await runSubmit(() => form.handleSubmit());
       return;
@@ -209,7 +202,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
     await close();
     await navigate({ to: "/add" });
-  }, [currentMeta.id, isLast, form, advance, close, navigate]);
+  };
 
   return (
     <OpenOnboardingContext value={openOnboarding}>
@@ -257,12 +250,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                               if (value.length < MIN_USERNAME || value.length > MAX_USERNAME)
                                 return;
                               if (value === sessionUsername) return;
-                              const checked = await decodeAuth(() =>
-                                authClient.isUsernameAvailable({ username: value }),
-                              );
-                              if (checked.isErr()) return checked.error.message;
-                              if (checked.value.available === false)
-                                return "Username is already taken";
+                              return usernameCheck.problemWith(value);
                             },
                             onBlur: USERNAME_SCHEMA,
                           }}
@@ -287,6 +275,12 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                                 maxLength={MAX_USERNAME}
                               />
                               <FieldError className="text-xs" errors={field.state.meta.errors} />
+                              <p
+                                role="status"
+                                className="text-xs text-muted-foreground empty:-mt-1.5"
+                              >
+                                {usernameCheck.noticeFor(field.state.value)}
+                              </p>
                             </div>
                           )}
                         </form.Field>
@@ -312,13 +306,13 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                         {(field) => (
                           <div className="flex flex-col gap-2">
                             <div className="flex flex-col gap-1">
-                              <Label htmlFor={field.name}>Date format</Label>
+                              <Label id={`${field.name}-label`}>Date format</Label>
                               <span className="text-xs text-muted-foreground">
                                 e.g. {formatDateOnlyForDisplay(new Date(), field.state.value)}
                               </span>
                             </div>
                             <ToggleGroup
-                              id={field.name}
+                              aria-labelledby={`${field.name}-label`}
                               variant="outline"
                               spacing={1}
                               value={[field.state.value]}
@@ -393,7 +387,7 @@ function NextAction() {
     case "checking":
       return null;
     case "absent":
-      return <MissingExtensionNotice copyOf={pickExtensionCopy} />;
+      return <ExtensionNotice copy={pickExtensionCopy(extensionAvailability())} />;
     case "outdated":
       return <ExtensionStep />;
     case "ready":

@@ -48,7 +48,7 @@ export function ShopTableRowExpansion({
     dateStart: filters.dateStart,
     dateEnd: filters.dateEnd,
   };
-  const { data, isPending, isError, error } = useRead(expenses.shopExpansion, {
+  const { data, isPending, isLoadingError, error } = useRead(expenses.shopExpansion, {
     shopId: row.id,
     filters: queryFilters,
   });
@@ -60,7 +60,7 @@ export function ShopTableRowExpansion({
       </div>
     );
   }
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="w-full border-t border-border/30 bg-muted/30 p-4">
         <p className="animate-data-in text-sm text-destructive">

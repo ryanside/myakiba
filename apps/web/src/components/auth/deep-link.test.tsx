@@ -124,7 +124,7 @@ test("registering from a protected deep link preserves its email verification de
 
 test("the verification email sent at sign-in returns to the deep link", async () => {
   const destination = "/add?from=mfc&to=collection#details";
-  const requests = answerAuth(() => refuse(403, "Forbidden"));
+  const requests = answerAuth(() => refuse(403, "Forbidden", { code: "EMAIL_NOT_VERIFIED" }));
   await open(destination);
   type("Email", "collector@example.com");
   type("Password", "correct horse");

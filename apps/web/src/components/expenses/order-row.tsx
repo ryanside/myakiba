@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { RecordLink } from "@/components/record-link";
@@ -17,7 +17,6 @@ interface ExpenseOrderRowProps {
   readonly locale: string;
   readonly dateFormat: DateFormat;
   readonly className?: string;
-  readonly style?: CSSProperties;
 }
 
 export function ExpenseOrderRow({
@@ -26,7 +25,6 @@ export function ExpenseOrderRow({
   locale,
   dateFormat,
   className,
-  style,
 }: ExpenseOrderRowProps): ReactNode {
   return (
     <RecordLink
@@ -36,7 +34,6 @@ export function ExpenseOrderRow({
         ROW_LINK_CLASS_NAME,
         className,
       )}
-      style={style}
     >
       <div className="flex min-w-0 items-center gap-3">
         <ImageThumbnail

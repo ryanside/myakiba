@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { ORIGINS, fakeStorageArea, ok } from "../test/fake-browser";
 import { pickListener } from "./pick-host";
-import type { MfcPageRequest, MfcPageState } from "./pick-host";
+import type { MfcPageAnswer, MfcPageRequest, MfcPageState } from "./pick-host";
 import { createPicks } from "./picks";
 import type { PortSender } from "./port-host";
 
@@ -34,7 +34,7 @@ function host(options: { localQuota?: number } = {}) {
 
   /** Sends a message as the content script does, and settles with the answer, or null when the listener drops it. */
   async function send(message: PageMessage, sender: PortSender = ITEM_PAGE) {
-    const answered = Promise.withResolvers<MfcPageState>();
+    const answered = Promise.withResolvers<MfcPageAnswer>();
     const kept = listener(message as MfcPageRequest, sender, answered.resolve);
     return kept ? answered.promise : null;
   }
@@ -119,6 +119,13 @@ describe("an MFC Item page", () => {
       ...NOT_PICKED,
       refused: "storage_failed",
     });
+  });
+
+  test("gets an answer to hello when stored picks cannot be read, so its message closes at once", async () => {
+    const { send, local } = host();
+    local.breakReads();
+
+    expect(await send({ type: "mfc-hello" })).toBe("storage_failed");
   });
 });
 

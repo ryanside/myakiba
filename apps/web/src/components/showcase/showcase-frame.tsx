@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 /** The app window a showcase screen shows, in CSS pixels. */
 const SCREEN_WIDTH = 1440;
@@ -13,11 +12,9 @@ const SCREEN_HEIGHT = 900;
  */
 export function ShowcaseFrame({
   label,
-  className,
   children,
 }: {
   readonly label: string;
-  readonly className?: string;
   readonly children: ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -39,7 +36,7 @@ export function ShowcaseFrame({
       ref={boxRef}
       role="img"
       aria-label={label}
-      className={cn("relative overflow-hidden", className)}
+      className="relative overflow-hidden"
       style={{ aspectRatio: `${SCREEN_WIDTH} / ${SCREEN_HEIGHT}` }}
     >
       <div

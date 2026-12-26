@@ -89,3 +89,15 @@ describe("DataGridPagination with page sizes in any order", () => {
     expect(screen.getByText("1 - 8 of 8")).toBeTruthy();
   });
 });
+
+test("the pager marks the current page and says where each jump goes", () => {
+  render(<Pager recordCount={120} pageIndex={6} />);
+
+  expect(screen.getByRole("button", { current: "page" }).textContent).toBe("7");
+  expect(
+    ["Go to page 5", "Go to page 11"].map(
+      (name) => screen.getByRole("button", { name }).textContent,
+    ),
+  ).toEqual(["...", "..."]);
+  expect(screen.getByRole("combobox", { name: "Rows per page" })).toBeTruthy();
+});

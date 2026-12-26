@@ -200,7 +200,7 @@ function Sidebar({
 
   return (
     <div
-      className="group hidden text-sidebar-foreground md:block"
+      className="group hidden text-sidebar-foreground min-[768px]:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? "offcanvas" : ""}
       data-side={side}
@@ -219,7 +219,7 @@ function Sidebar({
         data-side={side}
         inert={state === "collapsed"}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-drawer group-data-instant/sidebar-wrapper:duration-0 motion-reduce:duration-0 data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-drawer group-data-instant/sidebar-wrapper:duration-0 motion-reduce:duration-0 data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] min-[768px]:flex",
           className,
         )}
         {...props}

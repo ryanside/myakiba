@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { cabinetStands } from "@/components/homepage/entrance";
+import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import { CUBES } from "./cubes";
 import type { Arrangement, CubeName } from "./cubes";
@@ -24,6 +25,7 @@ export function CubeWall({
   readonly leavesFor?: RefObject<HTMLElement | null>;
 }) {
   const navigate = useNavigate();
+  const { reduce } = useMotionPreference();
   const open = useCallback(
     async (canvas: HTMLCanvasElement) => {
       const [{ ShowcaseWall: Wall }, cast] = await Promise.all([
@@ -70,7 +72,8 @@ export function CubeWall({
         const href = cubeNamed(under(event.nativeEvent) ?? "")?.href;
         if (href === undefined) return;
         if (href === "/signup") await navigate({ to: href });
-        else document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+        else
+          document.querySelector(href)?.scrollIntoView({ behavior: reduce ? "instant" : "smooth" });
       }}
     />
   );

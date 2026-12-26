@@ -84,6 +84,31 @@ test("a count can be emptied and typed again", async () => {
   await waitFor(() => expect(saved).toEqual([5]));
 });
 
+test.each([
+  ["0", "0", 1],
+  ["05", "5", 5],
+])("typing %s over a count shows %s and saves %p", async (typed, shown, kept) => {
+  const saved: number[] = [];
+  render(
+    <InlineCountCell
+      label="Count"
+      value={3}
+      onSubmit={async (count) => {
+        saved.push(count);
+        return Result.ok();
+      }}
+    />,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(screen.getByRole("button", { name: "3, edit Count" }));
+
+  await user.keyboard(`{End}{Backspace}${typed}`);
+  expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe(shown);
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(saved).toEqual([kept]));
+});
+
 test("text that is not a number leaves the count on show as it was", async () => {
   const saved: number[] = [];
   render(

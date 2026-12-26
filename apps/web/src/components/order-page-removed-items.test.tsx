@@ -35,15 +35,8 @@ const OrderPage = Route.options.component as () => ReactNode;
 
 afterEach(cleanup);
 
-function orderItem(id: string): OrderItem {
-  const {
-    itemScale: _scale,
-    createdAt: _created,
-    updatedAt: _updated,
-    ...item
-  } = collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });
-  return item;
-}
+const orderItem = (id: string): OrderItem =>
+  collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });
 
 function around(element: Element, selector: string): HTMLElement {
   const found = element.closest<HTMLElement>(selector);

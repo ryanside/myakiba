@@ -60,6 +60,27 @@ test("a DISTINCT source panics, since its totals would count duplicates", async 
   await expect(page).rejects.toThrow("cannot page a DISTINCT source");
 });
 
+test("a page past the end still answers a total that is a value joined to every row", async () => {
+  await reset([
+    [1, "a"],
+    [2, "a"],
+  ]);
+  const names = db
+    .select({ distinct: sql<number>`COUNT(DISTINCT ${paged.name})`.as("distinct_names") })
+    .from(paged)
+    .as("names");
+  const page = await paginateBy(
+    { limit: 1, offset: 5 },
+    {
+      select: { id: paged.id },
+      rows: (fields) => db.select(fields).from(paged).crossJoin(names).$dynamic(),
+      orderBy: [[paged.id, "asc"]],
+      totals: { nameCount: { value: names.distinct } },
+    },
+  );
+  expect(page).toEqual({ items: [], totalCount: 2, nameCount: 1 });
+});
+
 describe("a page past the end, read while rows arrive and leave", () => {
   const source = (tx: ReadTx) => ({
     select: { id: paged.id },

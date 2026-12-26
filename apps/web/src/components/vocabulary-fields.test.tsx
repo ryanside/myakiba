@@ -26,7 +26,13 @@ const tag = (value: string, uses: number, ownedUses: number): TagTerm => ({
 
 function renderWithVocabulary(ui: ReactElement, vocabulary: Partial<VocabularyResponse>) {
   const client = new QueryClient();
-  client.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [], ...vocabulary });
+  client.setQueryData(["vocabulary"], {
+    shops: [],
+    unassignedShop: { ownedUses: 0, orderUses: 0 },
+    tags: [],
+    scales: [],
+    ...vocabulary,
+  });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
@@ -144,6 +150,26 @@ test("the shop filter lists the shops its records use, with their counts, and ke
 
   await user.click(screen.getByRole("button", { name: "Remove Gone Shop" }));
   expect(screen.queryByText("Gone Shop")).toBeNull();
+});
+
+test.each([
+  ["orderShops", ["Unassigned3", "AmiAmi2", "Mandarake1"]],
+  ["collectionShops", ["AmiAmi3", "amiami1"]],
+] as const)("the %s filter offers Unassigned when a record has no Shop", async (filter, listed) => {
+  renderWithVocabulary(<FilterField filter={filter} initial={[]} />, {
+    shops: SHOPS,
+    unassignedShop: { ownedUses: 0, orderUses: 3 },
+  });
+  const user = userEvent.setup();
+
+  await user.click(screen.getByRole("button", { name: "Select shops" }));
+  const options = await screen.findAllByRole("menuitemcheckbox");
+  expect(options.map((option) => option.textContent)).toEqual([...listed]);
+
+  await user.click(options[0] as HTMLElement);
+  expect(screen.getByLabelText("Chosen").textContent).toBe(
+    filter === "orderShops" ? '[""]' : '["AmiAmi"]',
+  );
 });
 
 test("the shop filter names a chosen blank Shop, and removes it", async () => {

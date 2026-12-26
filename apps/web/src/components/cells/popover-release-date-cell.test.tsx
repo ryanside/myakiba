@@ -40,6 +40,7 @@ function EditOrderCell({
   const [value, setValue] = useState(initial);
   return (
     <PopoverReleaseDateCell
+      dateFormat="MM/DD/YYYY"
       value={value}
       orderId="order-1"
       offerMonths={offerMonths}
@@ -151,6 +152,7 @@ test("the field takes its label's name, as the date field it replaced in Merge d
     <QueryClientProvider client={new QueryClient()}>
       <label htmlFor="release">Release</label>
       <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
         id="release"
         value={JUNE}
         triggerVariant="outline"

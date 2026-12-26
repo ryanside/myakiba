@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
@@ -52,7 +52,6 @@ function serve(answer: (request: AuthRequest) => Response) {
 }
 
 async function openPreferencesStep() {
-  localStorage.setItem("myakiba:onboarding-v2", JSON.stringify({ hasSeen: true }));
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Toaster>
@@ -71,6 +70,13 @@ async function savePreferences() {
   type("Username", "collector");
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
+
+test("the date formats are a group named Date format", async () => {
+  await openPreferencesStep();
+
+  const formats = within(screen.getByRole("group", { name: "Date format" }));
+  expect(formats.getByRole("button", { name: "MM/DD/YYYY" })).toBeTruthy();
+});
 
 test("saved onboarding preferences move on to the next step", async () => {
   const requests = serve(() => Response.json({ status: true }));
@@ -148,4 +154,30 @@ test("a network failure checking an onboarding username shows safe feedback", as
   expect(
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
+});
+
+test("a username check that fails during onboarding lets Continue save", async () => {
+  const requests = answerAuth(({ path }) => {
+    if (path === "/is-username-available") throw new TypeError("Failed to fetch");
+    return Response.json({ status: true });
+  });
+  await openPreferencesStep();
+  type("Username", "collector");
+  expect(
+    await screen.findByText("Couldn't connect. Check your connection and try again."),
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  await screen.findByRole("dialog", { name: "Install the myakiba extension." });
+  expect(requests.filter(({ path }) => path === "/update-user")).toHaveLength(1);
+});
+
+test("a username over 30 characters is told the limit during onboarding", async () => {
+  answerAuth(() => Response.json({ available: true }));
+  await openPreferencesStep();
+  type("Username", "a".repeat(31));
+  fireEvent.blur(screen.getByLabelText("Username"));
+
+  expect(await screen.findByText("Username must be at most 30 characters")).toBeTruthy();
 });

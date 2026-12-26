@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -43,7 +43,12 @@ function vocabularyOf(rows: readonly Saved[]): VocabularyResponse {
       orderUses: term.orderUses + (row.kind === "order" ? 1 : 0),
     });
   }
-  return { shops: [...terms.values()].toSorted((a, b) => b.uses - a.uses), tags: [], scales: [] };
+  return {
+    shops: [...terms.values()].toSorted((a, b) => b.uses - a.uses),
+    unassignedShop: { ownedUses: 0, orderUses: 0 },
+    tags: [],
+    scales: [],
+  };
 }
 
 const realFetch = globalThis.fetch;
@@ -275,6 +280,22 @@ test("a failed rename says so and keeps the dialog open", async () => {
 
   expect(await screen.findByText("Couldn't save “Mandarake Nakano”")).toBeTruthy();
   expect(screen.getByRole("dialog", renameDialog("Mandarake"))).toBe(dialog);
+});
+
+test("a rename and the read after it that both fail keep the dialog with the typed name", async () => {
+  failRenames = true;
+  openShops();
+  const { dialog, input } = await openRename("Mandarake");
+
+  failRead = true;
+  fireEvent.change(input, { target: { value: "Mandarake Nakano" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Rename" }));
+
+  expect(await screen.findByText("Couldn't save “Mandarake Nakano”")).toBeTruthy();
+  await act(() => Bun.sleep(10));
+  expect(input.isConnected).toBe(true);
+  expect(input.getAttribute("value")).toBe("Mandarake Nakano");
+  expect(screen.queryByText("Couldn't load your shops")).toBeNull();
 });
 
 test("a user with no shops sees that there are none", async () => {

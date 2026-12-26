@@ -134,7 +134,7 @@ export const SETTINGS = {
   "view-item-database": {
     section: "layout",
     title: "Item Database",
-    description: "Every item in myakiba.",
+    description: "Every Item you saved.",
     keywords: ["default view", "grid", "list", "gallery", "items"],
   },
   "table-collection": {

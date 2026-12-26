@@ -127,14 +127,14 @@ function EmailRow({ email, isVerified }: { readonly email: string; readonly isVe
 }
 
 function PasswordRow() {
-  const { data, isPending, isError } = useRead(settings.accountType);
+  const { data, isPending, isLoadingError } = useRead(settings.accountType);
 
-  if (isPending || isError) {
+  if (isPending || isLoadingError) {
     return (
       <SettingsRow
         setting="password"
         inline
-        status={isError ? <StatusText tone="muted">Couldn’t check</StatusText> : null}
+        status={isLoadingError ? <StatusText tone="muted">Couldn’t check</StatusText> : null}
       >
         <Button variant="outline" size="sm" disabled>
           Change password
@@ -274,7 +274,7 @@ function showFreshSignInToast() {
 }
 
 function GoogleRow() {
-  const { data: accounts, isPending, isError } = useRead(settings.linkedAccounts);
+  const { data: accounts, isPending, isLoadingError } = useRead(settings.linkedAccounts);
   const [isConnecting, setIsConnecting] = useState(false);
   const unlink = useResourceMutation(settings.unlinkGoogle, {
     onSaved: (_input, result) => {
@@ -312,7 +312,7 @@ function GoogleRow() {
     <Button
       variant="outline"
       size="sm"
-      disabled={isPending || isError || isConnecting}
+      disabled={isPending || isLoadingError || isConnecting}
       onClick={connect}
     >
       <GoogleIcon />

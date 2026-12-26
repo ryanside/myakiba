@@ -180,9 +180,7 @@ function itemCell(Cell: ComponentType<{ readonly row: ItemRow }>) {
 function fieldCell(field: Field) {
   return itemCell(({ row: { row, item, release } }) => {
     const { c } = useAddTable();
-    return (
-      <RowField field={field} row={row} item={item} release={release} c={c} issues={c.issues} />
-    );
+    return <RowField field={field} row={row} item={item} release={release} c={c} />;
   });
 }
 
@@ -276,7 +274,7 @@ const detailsPanelId = (itemId: string) => `add-details-${itemId}`;
 /** Everything the row can hold that has no column: one layout, whatever the destination. */
 function DetailsPanel({ row: { id, row, item, release } }: { readonly row: ItemRow }) {
   const { c } = useAddTable();
-  const shared = { row, item, release, c, issues: c.issues };
+  const shared = { row, item, release, c };
   const isCollection = c.resolvedForm.kind === "collection";
   return (
     <DataGridExpandedPanel

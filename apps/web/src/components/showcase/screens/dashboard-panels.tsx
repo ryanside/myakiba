@@ -94,13 +94,11 @@ function PanelTitle({ children }: { readonly children: ReactNode }) {
 
 export function CollectionBreakdown() {
   const total = CATEGORIES.reduce((sum, category) => sum + category.count, 0);
-  const count: number = CATEGORIES.length;
   return (
     <Panel
       title={
         <PanelTitle>
-          {total} {total === 1 ? "item" : "items"} across {count}{" "}
-          {count === 1 ? "category" : "categories"}
+          {total} items across {CATEGORIES.length} categories
         </PanelTitle>
       }
     >
@@ -178,7 +176,7 @@ export function OrdersBarChart({ now }: { readonly now: Date }) {
     <Panel
       title={
         <PanelTitle>
-          {activeCount} {activeCount === 1 ? "order" : "orders"} releasing in {format(now, "MMMM")}
+          {activeCount} orders releasing in {format(now, "MMMM")}
         </PanelTitle>
       }
     >

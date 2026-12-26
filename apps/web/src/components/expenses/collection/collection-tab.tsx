@@ -16,7 +16,6 @@ import { Breakdown } from "./breakdown";
 export default function CollectionTab({
   data,
   isLoading,
-  isError,
   filters,
   currency,
   locale,
@@ -25,7 +24,6 @@ export default function CollectionTab({
 }: {
   readonly data: ExpensesCollectionResponse | undefined;
   readonly isLoading: boolean;
-  readonly isError: boolean;
   readonly filters: ExpenseFilters;
   readonly currency: Currency;
   readonly locale: string;
@@ -76,9 +74,7 @@ export default function CollectionTab({
       <MonthlySpendChart
         subject="Collection Spend"
         months={data?.months ?? []}
-        allTime={!filters.dateStart}
         isLoading={isLoading}
-        emptyMessage="No dated Collection Spend."
         currency={currency}
         locale={locale}
         onOpenYear={onOpenYear}
@@ -97,7 +93,6 @@ export default function CollectionTab({
           data={data}
           filters={filters}
           isLoading={isLoading}
-          isError={isError}
           currency={currency}
           locale={locale}
         />

@@ -7,7 +7,7 @@ import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { Currency } from "@myakiba/contracts/shared/types";
+import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { MoveToEndItems, RowDragHandle } from "@/components/arranged-rows";
 import { RecordLink } from "@/components/record-link";
 import { useState } from "react";
@@ -37,6 +37,7 @@ export function OrderControls({
   onDeleteOrders,
   onToggleSelection,
   currency,
+  dateFormat,
 }: {
   readonly order: Order;
   readonly itemSize: number;
@@ -47,6 +48,7 @@ export function OrderControls({
   readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
   readonly onToggleSelection: () => void;
   readonly currency: Currency;
+  readonly dateFormat: DateFormat;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
   const [addToListsOpen, setAddToListsOpen] = useState(false);
@@ -75,6 +77,7 @@ export function OrderControls({
           orderData={order}
           callbackFn={onEditOrder}
           currency={currency}
+          dateFormat={dateFormat}
         />
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger

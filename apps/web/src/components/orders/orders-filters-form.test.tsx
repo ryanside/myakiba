@@ -22,7 +22,7 @@ async function openFilters(currentFilters: OrdersPageSearch) {
   const user = userEvent.setup({ delay: null });
   await user.click(screen.getByRole("button", { name: "Filters" }));
   const dialog = await screen.findByRole("dialog");
-  const releaseMonths = within(dialog).getByRole("group", { name: "Release Date" });
+  const releaseMonths = within(dialog).getByRole("group", { name: "Release month" });
   return { user, dialog, releaseMonths, applied };
 }
 
@@ -84,4 +84,40 @@ test("picking a Release Date day replaces the month", async () => {
   const [filters] = applied.map(releaseFilters);
   expect(filters?.releaseMonth).toBeUndefined();
   expect(filters?.releaseDateStart?.endsWith("-15")).toBe(true);
+});
+
+test("each field of the dialog is a group named by its title", async () => {
+  const { dialog } = await openFilters({ status: ["Shipped"] });
+  const controlsOf = (title: string) =>
+    [...within(dialog).getByRole("group", { name: title }).querySelectorAll("button, input")].map(
+      (control) => control.textContent || control.getAttribute("placeholder"),
+    );
+
+  expect(
+    Object.fromEntries(
+      [
+        "Status",
+        "Shipping Method",
+        "Shop",
+        "Release Date",
+        "Order Date",
+        "Payment Date",
+        "Shipping Date",
+        "Collection Date",
+        "Total Range",
+        "Shipping Fee Range",
+      ].map((title) => [title, controlsOf(title)]),
+    ),
+  ).toEqual({
+    Status: ["Shipped"],
+    "Shipping Method": ["Select shipping method"],
+    Shop: ["Select shops"],
+    "Release Date": ["This month", "Next month", "From", "To"],
+    "Order Date": ["From", "To"],
+    "Payment Date": ["From", "To"],
+    "Shipping Date": ["From", "To"],
+    "Collection Date": ["From", "To"],
+    "Total Range": ["Min", "Max"],
+    "Shipping Fee Range": ["Min", "Max"],
+  });
 });

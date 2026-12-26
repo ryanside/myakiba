@@ -1,7 +1,6 @@
 .mk-wishlist {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-wishlist-panel {

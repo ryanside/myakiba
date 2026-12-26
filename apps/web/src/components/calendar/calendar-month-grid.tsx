@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useToday } from "@/hooks/use-today";
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
@@ -14,7 +15,6 @@ const THUMB_STACK_OVERLAP = "-ml-5";
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 interface CalendarDayBucket {
-  readonly date: string;
   readonly thumbs: readonly {
     readonly key: string;
     readonly images: readonly string[];
@@ -49,24 +49,18 @@ export function CalendarMonthGrid({
   selectedDays,
   onToggleDay,
 }: CalendarMonthGridProps): ReactNode {
-  const buckets = useMemo(
-    () => (data ? buildBuckets(calendarReleases(data, wishlist)) : []),
+  const bucketByDate = useMemo(
+    () => buildBuckets(data ? calendarReleases(data, wishlist) : []),
     [data, wishlist],
   );
-  const today = useMemo(() => {
-    const date = new Date();
-    const y = String(date.getFullYear()).padStart(4, "0");
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }, []);
+  const today = useToday();
 
-  const grid = useMemo(() => {
+  const cells = useMemo(() => {
     const leadingDays = utcDay(year, month - 1, 1).getUTCDay();
 
     const daysInMonth = utcDay(year, month, 0).getUTCDate();
     const cellCount = Math.ceil((leadingDays + daysInMonth) / 7) * 7;
-    const cells = Array.from({ length: cellCount }, (_, idx) => {
+    return Array.from({ length: cellCount }, (_, idx) => {
       const date = utcDay(year, month - 1, 1 - leadingDays + idx);
       const y = String(date.getUTCFullYear()).padStart(4, "0");
       const m = String(date.getUTCMonth() + 1).padStart(2, "0");
@@ -76,17 +70,7 @@ export function CalendarMonthGrid({
         inMonth: date.getUTCMonth() === month - 1,
       };
     });
-
-    return { cells };
   }, [month, year]);
-
-  const bucketByDate = useMemo(() => {
-    const map = new Map<string, CalendarDayBucket>();
-    for (const bucket of buckets) {
-      map.set(bucket.date, bucket);
-    }
-    return map;
-  }, [buckets]);
 
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -101,7 +85,7 @@ export function CalendarMonthGrid({
         ))}
       </div>
       <div className="grid grid-cols-7">
-        {grid.cells.map((cell) => {
+        {cells.map((cell) => {
           const bucket = bucketByDate.get(cell.date);
           const { date, inMonth } = cell;
           const isToday = date === today;
@@ -110,7 +94,7 @@ export function CalendarMonthGrid({
           const isSelected = inMonth && selectedDays?.has(dayNumber) === true;
           const isClickable = !isLoading && inMonth && onToggleDay != null;
           const cellClassName = cn(
-            "group/cell relative flex min-h-24 flex-col gap-1 border-b border-r border-border/60 p-2.5 text-left sm:min-h-28",
+            "relative flex min-h-24 flex-col gap-1 border-b border-r border-border/60 p-2.5 text-left sm:min-h-28",
             "nth-[7n]:border-r-0",
             !inMonth && "bg-muted/50 text-muted-foreground",
             inMonth && !isSelected && "hover:bg-muted/30",
@@ -128,9 +112,6 @@ export function CalendarMonthGrid({
               <button
                 key={date}
                 type="button"
-                data-in-month={inMonth}
-                data-today={isToday}
-                data-selected={isSelected}
                 aria-pressed={isSelected}
                 onClick={() => onToggleDay(dayNumber)}
                 aria-label={`${stateLabel} ${date} (${releaseCount} ${releaseLabel}${wishlistLabel})`}
@@ -153,7 +134,7 @@ export function CalendarMonthGrid({
           }
 
           return (
-            <div key={date} data-in-month={inMonth} data-today={isToday} className={cellClassName}>
+            <div key={date} className={cellClassName}>
               <CalendarDayCellContent
                 dayNumber={dayNumber}
                 isToday={isToday}
@@ -274,16 +255,18 @@ function thumbOf(release: CalendarRelease): CalendarDayBucket["thumbs"][number] 
   return { key, images: image ? [image] : [], title, wishlisted };
 }
 
-function buildBuckets(releases: readonly CalendarRelease[]): readonly CalendarDayBucket[] {
-  const map = new Map<string, CalendarDayBucket["thumbs"][number][]>();
+function buildBuckets(
+  releases: readonly CalendarRelease[],
+): ReadonlyMap<string, CalendarDayBucket> {
+  const map = new Map<string, { thumbs: CalendarDayBucket["thumbs"][number][] }>();
   for (const release of releases) {
     if (release.date.precision !== "day") continue;
     const existing = map.get(release.date.start);
     if (existing) {
-      existing.push(thumbOf(release));
+      existing.thumbs.push(thumbOf(release));
     } else {
-      map.set(release.date.start, [thumbOf(release)]);
+      map.set(release.date.start, { thumbs: [thumbOf(release)] });
     }
   }
-  return [...map.entries()].map(([date, thumbs]) => ({ date, thumbs }));
+  return map;
 }

@@ -73,7 +73,8 @@ test("enabling reduced motion during entrance finishes it permanently", () => {
 test("normal motion keeps entrance until animation completion", () => {
   const { result } = renderSortable();
   expect(result.current.entranceAnimationActive).toBe(true);
-  act(() => result.current.finishEntranceAnimation());
+  render(<div data-testid="last" onAnimationEnd={result.current.entranceAnimationEnd("second")} />);
+  fireEvent.animationEnd(screen.getByTestId("last"), { animationName: "data-in" });
   expect(result.current.entranceAnimationActive).toBe(false);
 });
 

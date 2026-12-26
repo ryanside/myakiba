@@ -104,3 +104,15 @@ test("content that arrives after the reader left the page does not hold up the n
   for (let i = 0; i < 6; i += 1) await frame();
   expect(shown(container)).toEqual(["one"]);
 });
+
+test("a browser without Promise.withResolvers shows its places too", async () => {
+  const withResolvers = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  Reflect.deleteProperty(Promise, "withResolvers");
+  try {
+    const { container } = render(LOADS.map((load, i) => <Tile key={i} load={load} />));
+    for (let i = 0; i < 12; i += 1) await frame();
+    expect(shown(container)).toEqual(["one", "two", "three"]);
+  } finally {
+    if (withResolvers) Object.defineProperty(Promise, "withResolvers", withResolvers);
+  }
+});

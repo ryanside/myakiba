@@ -33,6 +33,7 @@ const vocabulary: VocabularyResponse = {
     "Avex Pictures",
   ].map(term),
   tags: [term("Preorder"), term("Prize"), term("Prototype")],
+  unassignedShop: { ownedUses: 0, orderUses: 0 },
   scales: [],
 };
 Object.defineProperty(window, "fetch", {

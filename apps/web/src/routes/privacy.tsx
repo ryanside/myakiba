@@ -2,19 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { pageTags } from "@/lib/page-tags";
 
 export const Route = createFileRoute("/privacy")({
   component: PrivacyPolicy,
-  head: () => ({
-    meta: [
-      { title: "Privacy policy - myakiba" },
-      {
-        name: "description",
-        content:
-          "What the myakiba browser extension reads, where it sends it, and what myakiba keeps.",
-      },
-    ],
-  }),
+  head: () =>
+    pageTags({
+      path: "/privacy",
+      title: "Privacy policy - myakiba",
+      description:
+        "What the myakiba browser extension reads, where it sends it, and what myakiba keeps.",
+    }),
 });
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {

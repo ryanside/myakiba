@@ -85,6 +85,11 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect(queryResetButton()).toBeNull();
   });
 
+  test("stays hidden for a flag that is off", async () => {
+    const { queryResetButton } = await renderToolbar(`${path}?overdue=false&undated=false`);
+    expect(queryResetButton()).toBeNull();
+  });
+
   test("shows as soon as text is typed before the search commits", async () => {
     const { user, router, input, queryResetButton } = await renderToolbar(path);
     await user.type(input(), "mi");
@@ -258,4 +263,9 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
       searchFocused: true,
     });
   });
+});
+
+test("Collection sorted by its Release column names that column in the Sort menu", async () => {
+  await renderToolbar("/collection?sort=releaseDate&order=asc");
+  expect(screen.getByRole("combobox", { name: "Sorted by Release, ascending" })).toBeTruthy();
 });

@@ -7,9 +7,10 @@ export const isManual = (sort: ListFilters["sort"]): sort is "manual" | undefine
   sort === undefined || sort === "manual";
 
 export function hasActiveFilters({ sort: _sort, order: _order, ...filters }: ListFilters): boolean {
-  return Object.values(filters).some((value) =>
-    Array.isArray(value) ? value.length > 0 : value !== undefined,
-  );
+  return Object.entries(filters).some(([key, value]) => {
+    if (key === "overdue" || key === "undated") return value === true;
+    return Array.isArray(value) ? value.length > 0 : value !== undefined;
+  });
 }
 
 export function hasActiveFiltersOrSorting(list: ListFilters): boolean {

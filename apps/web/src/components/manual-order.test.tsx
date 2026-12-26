@@ -104,9 +104,19 @@ function fakeServer(orderCount: number) {
     if (url.pathname.endsWith("/item-releases")) return Response.json([]);
     if (url.pathname.startsWith("/api/collection")) return answerCollection(url, items);
     if (readsOrderItems(url)) return answerOrderItems(url, items);
+    const images = items.map(({ id }) => `https://example.com/${id}.jpg`);
     if (url.pathname === "/api/orders/od-1")
-      return Response.json({ ...baseOrder, orderId: "od-1", title: "An Order", itemCount: 3 });
-    return answerOrders(url, orders);
+      return Response.json({
+        ...baseOrder,
+        orderId: "od-1",
+        title: "An Order",
+        itemCount: 3,
+        images,
+      });
+    return answerOrders(
+      url,
+      orders.map((order) => (order.orderId === "od-1" ? { ...order, images } : order)),
+    );
   };
 
   stubFetch(async (request) => {
@@ -334,6 +344,27 @@ test("an Order first expanded while a move of its items saves shows the move", a
   await waitFor(() => expect(items()).toEqual(["co-2", "co-3", "co-1"]));
 });
 
+test("an item moved to the top gives its Order the first picture there, and on the Orders page after Back", async () => {
+  const list = await open("/orders");
+  const pictureIn = (place: Element | null | undefined) =>
+    place?.querySelector("img")?.getAttribute("src");
+  const onOrders = () => pictureIn(screen.queryAllByRole("link", { name: "View Alpha" })[0]);
+  const onOrderPage = () =>
+    pictureIn(screen.queryByRole("heading", { level: 1 })?.parentElement?.parentElement);
+  await waitFor(() => expect(onOrders()).toContain("co-1.jpg"));
+  await act(async () => list.goTo("/orders_/od-1"));
+  await waitFor(() => expect(onOrderPage()).toContain("co-1.jpg"));
+
+  await list.openRowMenu("Gamma");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to top" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  await list.server.moves[0]?.answer();
+  await waitFor(() => expect(onOrderPage()).toContain("co-3.jpg"));
+
+  await act(async () => list.goTo("/orders"));
+  await waitFor(() => expect(onOrders()).toContain("co-3.jpg"));
+});
+
 describe.each([
   [COLLECTION.name, COLLECTION],
   [ORDER_PAGE.name, ORDER_PAGE],
@@ -516,6 +547,21 @@ test("a saved move does not pass for a newer read of the list", async () => {
   await list.server.moves[0]?.answer();
   expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
   expect(readAt()).toBe(lastRead);
+  await act(async () => answerLists());
+});
+
+test.each([
+  ["/orders?overdue=false&undated=false", ORDERS],
+  ["/collection?undated=false", COLLECTION],
+])("a saved move on %s stays while the list is read again", async (url, page) => {
+  const list = await open(url);
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  const answerLists = list.server.holdLists();
+  await list.server.moves[0]?.answer();
+  expect(list.server.moves[0]?.path).toBe(page.move);
+  expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
   await act(async () => answerLists());
 });
 

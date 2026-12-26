@@ -4,7 +4,7 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 import { planPositionOrderMove, POSITION_UPDATE_CHUNK_SIZE } from "@/lib/position-order";
 import { appendToWishlist, lockWishlist } from "@/lib/wishlist-append";
 import { Result } from "better-result";
-import { command, query } from "@/domain/kernel";
+import { command, paginateBy, query } from "@/domain/kernel";
 import { WishlistItemNotFound } from "./errors/wishlist-item-not-found";
 import type { WishlistPageQuery } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
@@ -36,9 +36,10 @@ export const Wishlist = {
       }[releaseStatus];
       const conditions = and(eq(wishlistItem.userId, scope.viewer.userId), releaseFilter);
 
-      const [rows, countRows] = await Promise.all([
-        scope.tx
-          .select({
+      const { items, totalCount } = await paginateBy(
+        { limit, offset },
+        {
+          select: {
             id: wishlistItem.id,
             itemId: wishlistItem.itemId,
             itemExternalId: item.externalId,
@@ -48,26 +49,26 @@ export const Wishlist = {
             releaseDate: latestRelease.released,
             releasePrice: latestRelease.price,
             releasePriceCurrency: latestRelease.priceCurrency,
-          })
-          .from(wishlistItem)
-          .innerJoin(item, eq(wishlistItem.itemId, item.id))
-          .leftJoinLateral(latestRelease, sql`TRUE`)
-          .where(conditions)
-          .orderBy(asc(wishlistItem.position), asc(wishlistItem.createdAt), asc(wishlistItem.id))
-          .limit(limit)
-          .offset(offset),
-        scope.tx
-          .select({ totalCount: sql<number>`COUNT(*)::integer` })
-          .from(wishlistItem)
-          .innerJoin(item, eq(wishlistItem.itemId, item.id))
-          .leftJoinLateral(latestRelease, sql`TRUE`)
-          .where(conditions),
-      ]);
-      const totalCount = countRows[0]?.totalCount ?? 0;
+          },
+          rows: (fields) =>
+            scope.tx
+              .select(fields)
+              .from(wishlistItem)
+              .innerJoin(item, eq(wishlistItem.itemId, item.id))
+              .leftJoinLateral(latestRelease, sql`TRUE`)
+              .where(conditions)
+              .$dynamic(),
+          orderBy: [
+            [wishlistItem.position, "asc"],
+            [wishlistItem.createdAt, "asc"],
+            [wishlistItem.id, "asc"],
+          ],
+        },
+      );
 
-      scope.log.set({ result: { count: rows.length, totalCount } });
+      scope.log.set({ result: { count: items.length, totalCount } });
       return Result.ok({
-        items: rows.map((row) => ({
+        items: items.map((row) => ({
           id: row.id,
           itemId: row.itemId,
           itemExternalId: row.itemExternalId,

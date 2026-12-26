@@ -634,8 +634,8 @@ const LIST_WRITES: readonly {
       outcome: "error",
       writes: ["delete l1"],
       toasts: ["error: Failed to delete List"],
-      refetchedBeforeResolve: [],
-      refetched: [],
+      refetchedBeforeResolve: ["overview"],
+      refetched: ["overview"],
     },
   },
   {
@@ -652,8 +652,8 @@ const LIST_WRITES: readonly {
       outcome: "error",
       writes: ["delete l1,l2"],
       toasts: ["error: Failed to delete Lists"],
-      refetchedBeforeResolve: [],
-      refetched: [],
+      refetchedBeforeResolve: ["overview"],
+      refetched: ["overview"],
     },
   },
   {
@@ -706,8 +706,8 @@ const LIST_WRITES: readonly {
       outcome: "error",
       writes: ["remove m1,m2 from l1"],
       toasts: ["error: Failed to remove from List"],
-      refetchedBeforeResolve: [],
-      refetched: [],
+      refetchedBeforeResolve: ["l1"],
+      refetched: ["l1"],
     },
   },
 ];

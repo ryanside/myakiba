@@ -2,9 +2,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
 import { buttonVariants } from "@/components/ui/button";
-import { extensionAvailability } from "@/lib/extension-availability";
 import type { ExtensionAvailability, ExtensionListing } from "@/lib/extension-availability";
-import { useExtensionStatus } from "@/lib/extension-gate";
 import type { ExtensionStore } from "@/lib/extension-listings";
 import { EXTENSION_UPDATE_FAQ_ID, STORE_NAMES } from "@/lib/extension-names";
 import { cn } from "@/lib/utils";
@@ -98,15 +96,9 @@ export function pickExtensionCopy(availability: ExtensionAvailability): Extensio
   return noticeCopy(availability, PICK);
 }
 
-export function ExtensionNotice({
-  copy,
-  className,
-}: {
-  readonly copy: ExtensionNoticeCopy;
-  readonly className?: string;
-}) {
+export function ExtensionNotice({ copy }: { readonly copy: ExtensionNoticeCopy }) {
   return (
-    <div className={cn("flex items-start gap-3 rounded-xl border p-4 text-left", className)}>
+    <div className="flex items-start gap-3 rounded-xl border p-4 text-left">
       <HugeiconsIcon
         icon={PuzzleIcon}
         strokeWidth={2}
@@ -144,17 +136,4 @@ export function ExtensionLink({
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
-}
-
-/** Says how to get the extension where it is needed, only while it is not installed. */
-export function MissingExtensionNotice({
-  copyOf,
-  className,
-}: {
-  readonly copyOf: (availability: ExtensionAvailability) => ExtensionNoticeCopy;
-  readonly className?: string;
-}) {
-  const status = useExtensionStatus();
-  if (status.kind !== "absent") return null;
-  return <ExtensionNotice copy={copyOf(extensionAvailability())} className={className} />;
 }

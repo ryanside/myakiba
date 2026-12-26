@@ -13,7 +13,8 @@ import { RecordTitle } from "@/components/record-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
-import { orderItemIdsInput, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { orderItemIdsInput, orders } from "@/data/resources/orders";
 import { InLists } from "@/components/lists/in-lists";
 import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { useOrdersMutations } from "@/hooks/use-orders";
@@ -134,7 +135,6 @@ function RouteComponent(): ReactNode {
 
       <OrderHero
         order={order}
-        isLoading={isPending}
         currency={currency}
         dateFormat={dateFormat}
         onEditField={handleEditField}
@@ -149,7 +149,6 @@ function RouteComponent(): ReactNode {
 
       <OrderSummary
         order={order}
-        isLoading={isPending}
         currency={currency}
         locale={locale}
         dateFormat={dateFormat}

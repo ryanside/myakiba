@@ -109,7 +109,9 @@ const editServerOrder = (values: EditedOrder) => {
   );
 };
 
+const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
+  ...realOrders,
   getOrderIds: async (filters: OrderFilters) => {
     server.listReads++;
     const matching = server.orders.filter((order) => order.title.includes(filters.search ?? ""));
@@ -200,12 +202,12 @@ const { useOrdersMutations, useOrdersQuery } = await import("@/hooks/use-orders"
 const { useRead } = await import("@/data/client");
 const { useRow } = await import("@/data/ordered-list");
 const { useWaitingItemEdits } = await import("@/data/item-edits");
+const { useWaitingEdits } = await import("@/data/order-edits");
 const {
   orderItemIdsInput,
   orderItemsInput,
   orders: orderReads,
   useOrderItemRowRead,
-  useWaitingEdits,
 } = await import("@/data/resources/orders");
 
 const toastAdd = spyOn(toast, "add");

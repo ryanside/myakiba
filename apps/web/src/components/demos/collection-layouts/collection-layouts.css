@@ -8,7 +8,6 @@
 
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-collection-layouts-mask {
@@ -343,10 +342,6 @@
 
     & .mk-collection-layouts-row {
       grid-template-columns: minmax(0, 1fr) 72px;
-    }
-
-    & .mk-collection-layouts-item {
-      padding-left: 52px;
     }
 
     & .mk-collection-layouts-end {

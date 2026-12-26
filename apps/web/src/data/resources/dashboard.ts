@@ -3,7 +3,7 @@ import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import { getDashboard, getMonthlyDashboard } from "@/queries/dashboard";
-import type { DashboardKanbanOrder, MonthlyData } from "@/queries/dashboard";
+import type { MonthlyData } from "@/queries/dashboard";
 import {
   fillOrderPaid,
   moveOrderOnBoard,
@@ -14,7 +14,8 @@ import type { OrderDateChange } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, rootedRead } from "../client";
 import { patchCached } from "../row-edit";
-import { ORDER_EDITS } from "./orders";
+import { confirmOrder, ORDER_EDITS, shownChange } from "../order-edits";
+import type { OrderWrite } from "../order-edits";
 
 type Month = { readonly month: number; readonly year: number };
 
@@ -45,46 +46,38 @@ type PlaceWrite = Drop & { readonly beside: Beside };
 type DateWrite = { readonly orderId: string; readonly change: OrderDateChange };
 type PaidWrite = { readonly orderId: string; readonly paid: boolean };
 
-export type CardWrite = StatusWrite | PlaceWrite | DateWrite | PaidWrite;
-
-function editCard(card: DashboardKanbanOrder, write: DateWrite | PaidWrite): DashboardKanbanOrder {
-  if ("paid" in write) return { ...card, paid: write.paid };
-  const { field, date } = write.change;
-  return { ...card, [field]: date };
-}
-
-export function withCardWrite(board: Board, write: CardWrite): Board {
-  const card = board.orders.find(({ orderId }) => orderId === write.orderId);
+export function withCardWrite(board: Board, write: OrderWrite): Board {
+  const change = shownChange(write);
+  const card = board.orders.find(({ orderId }) => orderId === change?.orderId);
   if (!card) return board;
+  const edited = { ...card, ...change };
+  const columnTotals = { ...board.columnTotals };
+  columnTotals[card.status] -= 1;
+  columnTotals[edited.status] += 1;
   if (!("above" in write)) {
-    const edited = editCard(card, write);
-    return { ...board, orders: board.orders.map((order) => (order === card ? edited : order)) };
+    const orders = board.orders.map((order) => (order === card ? edited : order));
+    return { ...board, orders, columnTotals };
   }
-  const status = "status" in write ? write.status : card.status;
   const above = new Set(write.above);
   const others = board.orders.filter((order) => order !== card);
   const place =
-    others.findLastIndex((order) => order.status === status && above.has(order.orderId)) + 1;
-  const columnTotals = { ...board.columnTotals };
-  columnTotals[card.status] -= 1;
-  columnTotals[status] += 1;
-  return { ...board, orders: others.toSpliced(place, 0, { ...card, status }), columnTotals };
+    others.findLastIndex((order) => order.status === edited.status && above.has(order.orderId)) + 1;
+  return { ...board, orders: others.toSpliced(place, 0, edited), columnTotals };
 }
 
-async function confirmCard(queryClient: QueryClient, write: CardWrite): Promise<void> {
+/** Puts a saved write into every cached copy of its Order: its cards, its row and its page. */
+export async function confirmOrderWrite(queryClient: QueryClient, write: OrderWrite) {
   for (const [queryKey] of queryClient.getQueriesData<Board>({ queryKey: ["dashboard"] })) {
-    patchCached<Board>(queryClient, queryKey, (board) => ({
-      ...board,
-      ...withCardWrite(board, write),
-    }));
+    patchCached<Board>(queryClient, queryKey, (board) => withCardWrite(board, write));
   }
+  confirmOrder(queryClient, write);
 }
 
 const cardWrite = {
   queue: ORDER_EDITS,
   invalidates: collectionWriteFamilies,
   refetchBy: "unawaited",
-  saved: confirmCard,
+  saved: confirmOrderWrite,
 } as const;
 
 export const updateKanbanOrderStatusCommand = defineCommand({

@@ -1,7 +1,7 @@
 import { PickHostUnreachable } from "../errors/pick-host-unreachable";
-import { mfcPageStateSchema } from "../messages";
+import { mfcPageAnswerSchema } from "../messages";
 import type { Origins } from "../origins";
-import type { MfcPageRequest, MfcPageState } from "../pick-host";
+import type { MfcPageAnswer, MfcPageRequest, MfcPageState } from "../pick-host";
 import { capturePage } from "./capture";
 import type { PageFetch } from "./capture";
 import { itemOnPage, keepToggleInPlace } from "./item-page";
@@ -12,7 +12,7 @@ import type { PickRefusal, PickView } from "./ui";
 export type MfcPickingDeps = {
   readonly window: Window & typeof globalThis;
   readonly runtime: {
-    readonly sendMessage: (message: MfcPageRequest) => Promise<MfcPageState | undefined>;
+    readonly sendMessage: (message: MfcPageRequest) => Promise<MfcPageAnswer | undefined>;
   };
   readonly fetch: PageFetch;
   readonly origins: Origins;
@@ -48,10 +48,10 @@ function pickOnPage(item: ItemOnPage, deps: MfcPickingDeps): void {
     ui.render(view);
   }
 
-  async function ask(message: MfcPageRequest): Promise<MfcPageState | null> {
+  async function ask(message: MfcPageRequest): Promise<MfcPageAnswer | null> {
     try {
       const answer = await runtime.sendMessage(message);
-      return mfcPageStateSchema.safeParse(answer).data ?? null;
+      return mfcPageAnswerSchema.safeParse(answer).data ?? null;
     } catch (error) {
       const unreachable = new PickHostUnreachable({ cause: error });
       console.warn(`${unreachable._tag}: ${unreachable.message}`);
@@ -64,7 +64,7 @@ function pickOnPage(item: ItemOnPage, deps: MfcPickingDeps): void {
     latestAsk += 1;
     const asked = latestAsk;
     const state = await ask({ type: "mfc-hello" });
-    if (!state || asked !== latestAsk) return;
+    if (!state || state === "storage_failed" || asked !== latestAsk) return;
     update({ picked: state.picked, count: state.count, full: state.full });
   }
 
@@ -82,12 +82,15 @@ function pickOnPage(item: ItemOnPage, deps: MfcPickingDeps): void {
       return { refusal: captured.error.reason };
     }
     const state = await ask({ type: "mfc-pick", capture: captured.value });
-    return state ? answered(state, state.refused) : { refusal: "failed" };
+    if (!state) return { refusal: "failed" };
+    if (state === "storage_failed") return { refusal: state };
+    return answered(state, state.refused);
   }
 
   async function unpick(): Promise<Partial<PickView>> {
     const state = await ask({ type: "mfc-unpick", mfcItemId: item.mfcItemId });
     if (!state) return { refusal: "failed" };
+    if (state === "storage_failed") return { refusal: state };
     return answered(state, state.picked ? "storage_failed" : null);
   }
 

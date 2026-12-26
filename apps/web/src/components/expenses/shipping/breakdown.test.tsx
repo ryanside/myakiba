@@ -22,7 +22,6 @@ test("each method row shows its paid Orders and its average per Order", () => {
         months: [],
       }}
       isLoading={false}
-      isError={false}
       currency="USD"
       locale="en-US"
     />,

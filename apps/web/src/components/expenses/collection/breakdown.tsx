@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type {
@@ -15,27 +14,21 @@ export function Breakdown({
   data,
   filters,
   isLoading,
-  isError,
   currency,
   locale,
 }: {
   readonly data: ExpensesCollectionResponse | undefined;
   readonly filters: ExpenseFilters;
   readonly isLoading: boolean;
-  readonly isError: boolean;
   readonly currency: Currency;
   readonly locale: string;
 }): ReactNode {
-  const entries = useMemo(
-    () =>
-      (data?.breakdown ?? []).map((entry) => ({
-        ...entry,
-        id: entry.category,
-        label: entry.category,
-        color: getCategoryColor(entry.category),
-      })),
-    [data?.breakdown],
-  );
+  const entries = (data?.breakdown ?? []).map((entry) => ({
+    ...entry,
+    id: entry.category,
+    label: entry.category,
+    color: getCategoryColor(entry.category),
+  }));
   return (
     <ExpensePanel
       title="Spend by category"
@@ -45,7 +38,6 @@ export function Breakdown({
       <BreakdownChart
         data={entries}
         isLoading={isLoading}
-        isError={isError}
         emptyMessage="No collection items."
         variant="scrollable"
       >

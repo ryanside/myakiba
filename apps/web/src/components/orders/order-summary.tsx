@@ -36,7 +36,6 @@ function CostRow({
 
 export function OrderSummary({
   order,
-  isLoading,
   currency,
   locale,
   dateFormat,
@@ -44,7 +43,6 @@ export function OrderSummary({
   onSetPaid,
 }: {
   readonly order: Order | undefined;
-  readonly isLoading: boolean;
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
@@ -57,7 +55,7 @@ export function OrderSummary({
   const feesTotal = order ? FEES.reduce((sum, { field }) => sum + order[field], 0) : 0;
 
   return (
-    <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[3fr_2fr]" aria-busy={isLoading}>
+    <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[3fr_2fr]" aria-busy={!order}>
       <section className="flex flex-col gap-4">
         <h2 className="text-base font-medium text-foreground">Progress</h2>
         <StatusTimeline
@@ -73,9 +71,7 @@ export function OrderSummary({
             )
           }
         />
-        {isLoading || !order ? (
-          <Skeleton className="my-1.5 h-5 w-32" />
-        ) : (
+        {order ? (
           <div className="animate-data-in flex items-center gap-4 text-sm">
             <span className="text-muted-foreground">Payment</span>
             <PaidToggle id={paidId} paid={order.paid} onPaidChange={onSetPaid} />
@@ -90,6 +86,8 @@ export function OrderSummary({
               />
             </div>
           </div>
+        ) : (
+          <Skeleton className="my-1.5 h-5 w-32" />
         )}
       </section>
 
@@ -128,12 +126,12 @@ export function OrderSummary({
         </div>
         <div className="flex min-h-7 items-center justify-between pt-2">
           <span className="text-sm font-medium">Total</span>
-          {isLoading ? (
-            <Skeleton className="h-6 w-24" />
-          ) : (
+          {order ? (
             <span className="animate-data-in text-lg font-medium tracking-tight tabular-nums">
               {formatCurrencyFromMinorUnits(totalAmount, currency, locale)}
             </span>
+          ) : (
+            <Skeleton className="h-6 w-24" />
           )}
         </div>
       </section>

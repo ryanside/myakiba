@@ -5,19 +5,12 @@ import { ExpandIcon } from "@/lib/icons";
 
 type FormSectionProps = {
   readonly title: string;
-  readonly description?: string;
   readonly defaultOpen?: boolean;
   readonly children: React.ReactNode;
   readonly className?: string;
 };
 
-function FormSection({
-  title,
-  description,
-  defaultOpen = true,
-  children,
-  className,
-}: FormSectionProps) {
+function FormSection({ title, defaultOpen = true, children, className }: FormSectionProps) {
   return (
     <CollapsiblePrimitive.Root defaultOpen={defaultOpen} className={className}>
       <CollapsiblePrimitive.Trigger
@@ -34,11 +27,6 @@ function FormSection({
           className="size-3.5 shrink-0 collapse-chevron group-aria-expanded/trigger:rotate-90"
         />
         <span>{title}</span>
-        {description && (
-          <span className="ml-auto text-[10px] font-normal normal-case tracking-normal text-muted-foreground/50">
-            {description}
-          </span>
-        )}
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Panel className="collapse-motion">
         <div className="grid gap-2.5 pt-1.5 pb-0.5">{children}</div>
@@ -48,4 +36,3 @@ function FormSection({
 }
 
 export { FormSection };
-export type { FormSectionProps };

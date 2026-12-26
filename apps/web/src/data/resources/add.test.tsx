@@ -22,6 +22,14 @@ type Answer =
     };
 
 const ok = <Data,>(data: Data): Answer => ({ data, error: null });
+const existing = (picture: string) => async (mfcItemId: number) =>
+  ok({
+    saved: "existing",
+    itemId: `item-${mfcItemId}`,
+    mfcItemId,
+    picture,
+    selections: { moved: 0, cleared: 0 },
+  });
 const refused = (status: number, value: string): Answer => ({
   data: null,
   error: { status, value },
@@ -615,8 +623,7 @@ describe("pick intake", () => {
       expect(result.current.rows.map((row) => row.state)).toEqual(["failed", "failed"]),
     );
 
-    server.uploadAnswer = async (mfcItemId) =>
-      ok({ saved: "existing", itemId: `item-${mfcItemId}`, mfcItemId });
+    server.uploadAnswer = existing("absent");
     const [first, second] = result.current.rows;
     if (!first || !second) throw new Error("expected two failed picks");
     const retried = await act(() => result.current.retry(first.mfcItemId));
@@ -724,8 +731,7 @@ describe("a pick of an Item already saved", () => {
   });
 
   test("that changed nothing refetches only the Item Database", async () => {
-    server.uploadAnswer = async (mfcItemId) =>
-      ok({ saved: "existing", itemId: `item-${mfcItemId}`, mfcItemId });
+    server.uploadAnswer = existing("absent");
 
     expect(await refetchedAfterPick()).toEqual({
       itemDatabase: true,
@@ -771,6 +777,18 @@ describe("a pick of an Item already saved", () => {
           description: "Your pictures already take the 2 GB one account can store.",
         },
       ],
+    ]);
+  });
+
+  test("a new picture over the quota says it was left out when nothing else changed", async () => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = existing("over_quota");
+
+    const { draft } = renderIntake();
+
+    await waitFor(() => expect(draft).toEqual(["item-1"]));
+    expect(toastAdd.mock.calls).toMatchObject([
+      [{ type: "warning", title: "Item details are up to date, without the new picture" }],
     ]);
   });
 });

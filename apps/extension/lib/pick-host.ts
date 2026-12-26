@@ -2,13 +2,15 @@ import type { MfcItemId } from "@myakiba/mfc/page";
 import type * as z from "zod";
 import { PickStoreFull } from "./errors/pick-store-full";
 import { fromMfcPageSchema } from "./messages";
-import type { mfcPageStateSchema } from "./messages";
+import type { mfcPageAnswerSchema, mfcPageStateSchema } from "./messages";
 import { itemIdOfPath } from "./mfc-page/item-page";
 import type { Picks } from "./picks";
 import type { PortSender } from "./port-host";
 import type { TabContext } from "./queue";
 
 export type MfcPageState = z.output<typeof mfcPageStateSchema>;
+
+export type MfcPageAnswer = z.output<typeof mfcPageAnswerSchema>;
 
 export type MfcPageRequest = z.output<typeof fromMfcPageSchema>;
 
@@ -54,10 +56,7 @@ export function pickListener(
   picks: Picks,
   expected: { readonly extensionId: string; readonly mfcOrigin: string },
 ) {
-  async function answer(
-    message: MfcPageRequest,
-    page: ItemPageSender,
-  ): Promise<MfcPageState | null> {
+  async function answer(message: MfcPageRequest, page: ItemPageSender): Promise<MfcPageAnswer> {
     let refused: MfcPageState["refused"] = null;
     if (message.type === "mfc-pick") {
       const added = await picks.add(page.context, message.capture);
@@ -72,7 +71,7 @@ export function pickListener(
     const state = await picks.state(page.context, page.mfcItemId);
     if (state.isErr()) {
       console.warn(`${state.error._tag}: ${state.error.message}`);
-      return null;
+      return "storage_failed";
     }
     return { ...state.value, full: refused === "full", refused };
   }
@@ -80,7 +79,7 @@ export function pickListener(
   return (
     message: MfcPageRequest,
     sender: PortSender,
-    sendResponse: (state: MfcPageState) => void,
+    sendResponse: (answer: MfcPageAnswer) => void,
   ): boolean => {
     const page = itemPageSender(sender, expected);
     const parsed = fromMfcPageSchema.safeParse(message);
@@ -89,8 +88,7 @@ export function pickListener(
     if (itemNamed(request, page) !== page.mfcItemId) return false;
     void (async () => {
       try {
-        const state = await answer(request, page);
-        if (state !== null) sendResponse(state);
+        sendResponse(await answer(request, page));
       } catch (error) {
         console.error("could not answer an MFC page", error);
       }

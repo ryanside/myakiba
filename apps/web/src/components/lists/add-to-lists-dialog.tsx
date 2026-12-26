@@ -408,7 +408,10 @@ export function AddToListsDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const actualOpen = open ?? internalOpen;
   const addMutation = useAddTargetsToListsMutation();
-  const { data, isPending, isError, error } = useListOptionsForTargetsQuery(targets, actualOpen);
+  const { data, isPending, isLoadingError, error } = useListOptionsForTargetsQuery(
+    targets,
+    actualOpen,
+  );
   const lists = data?.lists ?? [];
 
   const handleOpenChange = (nextOpen: boolean): void => {
@@ -447,13 +450,13 @@ export function AddToListsDialog({
             </div>
           ) : null}
 
-          {isError ? (
+          {isLoadingError ? (
             <p className="py-6 text-center text-sm text-destructive" role="alert">
               {shownMessageOf(error)}
             </p>
           ) : null}
 
-          {!isPending && !isError ? (
+          {!isPending && !isLoadingError ? (
             <AddToListsForm
               lists={lists}
               targets={targets}

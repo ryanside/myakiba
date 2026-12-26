@@ -15,8 +15,14 @@ export function CollectionQuickFilters(): React.ReactElement {
     ITEM_CATEGORY_GROUPS[label].every((cat) => activeCategories.has(cat)),
   );
 
-  const handleChange = (labels: GroupLabel[]): void => {
-    const categories: Category[] = labels.flatMap((label) => ITEM_CATEGORY_GROUPS[label]);
+  const inActiveGroup = new Set<Category>(
+    activeGroupLabels.flatMap((label) => ITEM_CATEGORY_GROUPS[label]),
+  );
+  const pickedAlone = [...activeCategories].filter((category) => !inActiveGroup.has(category));
+
+  const handleChange = (labels: GroupLabel[], isAll: boolean): void => {
+    const inGroups: Category[] = labels.flatMap((label) => ITEM_CATEGORY_GROUPS[label]);
+    const categories = isAll ? [] : [...new Set([...pickedAlone, ...inGroups])];
 
     setFilters({
       category: categories.length > 0 ? categories : undefined,

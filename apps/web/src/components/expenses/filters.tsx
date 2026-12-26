@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import FilterResetIcon from "@hugeicons/core-free-icons/FilterResetIcon";
 import { EXPENSE_RANGES } from "@/components/expenses/range";
 import type { ExpenseRange, ExpensesView } from "@/components/expenses/range";
+import { shopName } from "@/lib/shop-name";
 import { Button } from "@/components/ui/button";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import {
@@ -90,9 +91,8 @@ export function ExpensesFilters({
             shop: nextShop.length > 0 ? nextShop : undefined,
           });
         }}
-        onSelect={(event) => event.preventDefault()}
       >
-        {shop}
+        {shopName(shop)}
       </DropdownMenuCheckboxItem>
     ));
   }
@@ -120,7 +120,11 @@ export function ExpensesFilters({
       <Field className="w-36 shrink-0">
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<FieldTrigger>{multiSelectDisplay(filters.shop, "Shops")}</FieldTrigger>}
+            render={
+              <FieldTrigger>
+                {multiSelectDisplay(filters.shop?.map(shopName), "Shops")}
+              </FieldTrigger>
+            }
           />
           <DropdownMenuContent className="w-(--anchor-width)">
             <ScrollArea className="max-h-56" aria-busy={isLoading}>

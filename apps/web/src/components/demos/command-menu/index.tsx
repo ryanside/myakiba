@@ -67,6 +67,7 @@ const NAV: readonly NavItem[] = [
   { title: "Lists", icon: Folder01Icon },
   { title: "Item Database", icon: DatabaseIcon },
   { title: "Calendar", icon: Calendar01Icon },
+  { title: "Trash", icon: Delete02Icon },
   { title: "Settings", icon: Settings01Icon },
 ];
 

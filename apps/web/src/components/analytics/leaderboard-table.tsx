@@ -84,7 +84,11 @@ function leaderboardColumns<TRow extends Record<string, CellValue>>({
       id: ROW_NUMBER_COLUMN_ID,
       header: "#",
       cell: ({ row }) => row.index + 1,
-      meta: { headerClassName: "w-8", skeleton: DATA_TABLE_SKELETON.rank },
+      meta: {
+        headerClassName: "w-8",
+        cellClassName: "text-muted-foreground",
+        skeleton: DATA_TABLE_SKELETON.rank,
+      },
     },
     ...columns.map((column): ColumnDef<TRow, CellValue> => {
       const spec: ColumnSpec = COLUMN_SPECS[column];
@@ -160,19 +164,12 @@ export function LeaderboardTable<TRow extends Record<string, CellValue>>({
   const navigate = useNavigate();
   const { currency, locale } = useUserPreferences();
   const tableData = useMemo(() => [...rows], [rows]);
-  const barMax = useMemo(
-    () => Math.max(0, ...tableData.map((row) => Number(row[rankedBy] ?? 0))),
-    [rankedBy, tableData],
-  );
-  const widestBarFigure = useMemo(
-    () =>
-      tableData
-        .map((row) =>
-          String(formatCell(COLUMN_SPECS[rankedBy], row[rankedBy] ?? null, { currency, locale })),
-        )
-        .reduce((widest, figure) => (figure.length > widest.length ? figure : widest), ""),
-    [currency, locale, rankedBy, tableData],
-  );
+  const barMax = Math.max(0, ...rows.map((row) => Number(row[rankedBy] ?? 0)));
+  const widestBarFigure = rows
+    .map((row) =>
+      String(formatCell(COLUMN_SPECS[rankedBy], row[rankedBy] ?? null, { currency, locale })),
+    )
+    .reduce((widest, figure) => (figure.length > widest.length ? figure : widest), "");
   const tableColumns = useMemo(
     () =>
       leaderboardColumns<TRow>({
@@ -210,9 +207,6 @@ export function LeaderboardTable<TRow extends Record<string, CellValue>>({
         }
       }}
       getRowClassName={(row) => (getRowNavigation?.(row.original) ? undefined : "cursor-default")}
-      getCellClassName={(_, columnId) =>
-        columnId === ROW_NUMBER_COLUMN_ID ? "text-muted-foreground" : undefined
-      }
     />
   );
 }
