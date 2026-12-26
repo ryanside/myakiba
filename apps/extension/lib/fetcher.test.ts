@@ -9,6 +9,7 @@ import {
   INCOGNITO,
   ORIGINS,
   OTHER_WINDOW,
+  advance,
   fakeClock,
   fakeExtension,
   itemId,
@@ -103,13 +104,6 @@ function challengeTab(extension: FakeExtension, id: number): number {
 
 function gaps(times: readonly number[]): number[] {
   return times.slice(1).map((time, index) => time - (times[index] ?? 0));
-}
-
-async function advance(clock: FakeClock, ms: number): Promise<void> {
-  const until = clock.now() + ms;
-  const waited = clock.sleep(ms);
-  await clock.runUntil(() => clock.now() >= until);
-  await waited;
 }
 
 function fetches(calls: readonly { readonly mode: string; readonly mfcItemId: number }[]) {

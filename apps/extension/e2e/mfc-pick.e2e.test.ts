@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { chromium } from "playwright";
 import type { BrowserContext, CDPSession, Page, Worker } from "playwright";
+import { BUILD_TIMEOUT_MS, E2E_OUT_DIR, buildForTest } from "../test/test-build";
 import { checkManifest, manifestSchema } from "../lib/manifest-policy";
 import { GATED_ID, E2E_ORIGINS, PICTURE_SHA256, PUBLIC_ID, SFW_ID, startMocks } from "./mock-mfc";
 
@@ -22,13 +23,7 @@ type AxNode = {
 const mocks = startMocks();
 let context: BrowserContext;
 
-beforeAll(() => {
-  const build = Bun.spawnSync(["bunx", "wxt", "build", "--mode", "e2e"], {
-    cwd: path.join(import.meta.dir, ".."),
-    env: { ...process.env, ...E2E_ORIGINS },
-  });
-  if (build.exitCode !== 0) throw new Error(`the e2e build failed\n${build.stderr.toString()}`);
-});
+beforeAll(() => buildForTest("chrome", E2E_ORIGINS, E2E_OUT_DIR), BUILD_TIMEOUT_MS);
 
 afterEach(async () => {
   await context.close();
@@ -174,7 +169,6 @@ async function openMyakiba(): Promise<Page> {
 }
 
 const pictureRequests = () => mocks.requests.filter((r) => r.path.startsWith("/?_tb=commit"));
-const itemRequests = () => mocks.requests.filter((r) => r.path.startsWith("/item/"));
 
 describe("picking on a mock MFC Item page", () => {
   test(
@@ -233,7 +227,7 @@ describe("picking on a mock MFC Item page", () => {
         `/?_tb=commit&commit=nsp&objectType=item&objectId=${GATED_ID}&size=1`,
       ]);
       expect(pictureRequests()[0]?.site).toBe("same-origin");
-      expect(itemRequests()).toEqual([]);
+      expect(mocks.itemRequests()).toEqual([]);
       const stored = await storedPick(worker, GATED_ID);
       expect(stored.title).toContain("Hello, Good-bye");
       expect(stored.html).not.toContain("fixture_user");
