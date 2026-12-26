@@ -386,13 +386,23 @@ describe("a one-time db-push step's allowance", () => {
   });
 });
 
+const CLIENT = "packages/db/src/client.ts";
+
 test("the client may hand the schema module to Drizzle and write no Item table with it", () => {
-  const CLIENT = "packages/db/src/client.ts";
   const opens = `import * as figure from "./schema/figure"; drizzle({ client, schema: { ...figure } });`;
   expect(strayWrites(CLIENT, itemWrites(CLIENT, opens))).toEqual([]);
   expect(strayWrites("packages/db/src/other.ts", itemWrites("other.ts", opens))).toHaveLength(1);
   const deletes = itemWrites(CLIENT, `${opens} tx.delete(figure.entry);`);
   expect(strayWrites(CLIENT, deletes)).toContainEqual({ line: 1, verb: "delete", table: "entry" });
+});
+
+test("the client exports only its db, so no file gets the schema module from it", async () => {
+  const source = await Bun.file(path.resolve(import.meta.dir, "..", CLIENT)).text();
+  const { staticExports } = parseSync(CLIENT, source).module;
+  const exported = staticExports.flatMap(({ entries }) =>
+    entries.map(({ exportName }) => exportName.name ?? exportName.kind),
+  );
+  expect(exported).toEqual(["db"]);
 });
 
 describe("a production file", () => {
