@@ -4052,6 +4052,14 @@
       "fixed": ["a List that cannot be read stops loading its heading"]
     },
     {
+      "fix": "88e951c4fc1a216edac3f16a401c60c304f52d30",
+      "bug": "a copy that joined an Order showed no link to it, and no error, when the read of the Item's Orders failed after an earlier one worked",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": [
+        "an Item page links a copy to an Order it joined when the read of the Item's Orders then fails"
+      ]
+    },
+    {
       "fix": "b3567121d5562fbfe722b848692660352f88e3e4",
       "bug": "A rename of a shop that failed with the read after it closed the dialog and lost the typed name.",
       "test": "apps/web/src/components/settings/shops.test.tsx",
