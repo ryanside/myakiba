@@ -1,3 +1,4 @@
+import { movedBeside } from "@myakiba/contracts/shared/moved-beside";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { hashKey } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -12,18 +13,8 @@ import type { OrderedIds } from "./ordered-list";
 import { patchCached } from "./row-edit";
 import { inputsSinceOldestWaiting, useInputsSinceOldestWaiting } from "./waiting-inputs";
 
-function withMove(
-  ids: readonly string[],
-  { movedIds, anchorId, placement }: PositionOrderInput,
-): readonly string[] {
-  const moving = new Set(movedIds);
-  const moved = ids.filter((id) => moving.has(id));
-  const rest = ids.filter((id) => !moving.has(id));
-  const anchor = anchorId === null ? -1 : rest.indexOf(anchorId);
-  if (moved.length === 0 || (anchorId !== null && anchor === -1)) return ids;
-  const end = placement === "before" ? 0 : rest.length;
-  const place = anchorId === null ? end : anchor + (placement === "after" ? 1 : 0);
-  return [...rest.slice(0, place), ...moved, ...rest.slice(place)];
+function withMove(ids: readonly string[], move: PositionOrderInput): readonly string[] {
+  return movedBeside(ids, (id) => id, move) ?? ids;
 }
 
 function withMovesPastHiddenRows(
