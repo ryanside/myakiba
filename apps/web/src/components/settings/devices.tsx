@@ -27,7 +27,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 type DeviceSession = Extract<DevicesResult, { kind: "listed" }>["sessions"][number];
 
 export function Devices({ dateFormat }: { readonly dateFormat: DateFormat }) {
-  const { data, isPending, isError, error } = useRead(settings.devices);
+  const { data, isPending, isLoadingError, error } = useRead(settings.devices);
   const refetchDevices = useInvalidateRead(settings.devices);
   const { className: anchorClassName, ...anchor } = useSettingAnchor<HTMLDivElement>("devices");
 
@@ -44,7 +44,7 @@ export function Devices({ dateFormat }: { readonly dateFormat: DateFormat }) {
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-pretty text-sm text-destructive" role="alert">

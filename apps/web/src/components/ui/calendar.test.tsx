@@ -31,6 +31,7 @@ const pickers: readonly (readonly [string, Picker])[] = [
     "a release date cell",
     ({ value, onPick }) => (
       <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
         value={value ? { start: value, precision: "day" } : null}
         onSubmit={async (release) => {
           onPick(release?.start ?? null);

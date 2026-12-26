@@ -50,7 +50,7 @@ import { useId, useMemo, useState } from "react";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { PaidField } from "@/components/orders/payment";
-import type { Currency } from "@myakiba/contracts/shared/types";
+import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 import { formSubmitHandler } from "@/lib/form-submit";
@@ -64,6 +64,7 @@ type MergeOrderFormProps = {
   callbackFn: (value: NewOrder, orderIds: ReadonlySet<string>) => Saving;
   clearSelections: () => void;
   currency: Currency;
+  dateFormat: DateFormat;
 };
 
 type EditOrderFormProps = {
@@ -72,6 +73,7 @@ type EditOrderFormProps = {
   callbackFn: (value: OrderChange, cascadeOptions: CascadeOptions) => Saving;
   orderData: Order;
   currency: Currency;
+  dateFormat: DateFormat;
 };
 
 type OrderFormProps = MergeOrderFormProps | EditOrderFormProps;
@@ -345,6 +347,7 @@ function OrderFormContent(
                 <PopoverReleaseDateCell
                   id={field.name}
                   value={field.state.value ?? null}
+                  dateFormat={props.dateFormat}
                   orderId={props.type === "edit-order" ? props.orderData.orderId : undefined}
                   onSubmit={async (value) => {
                     field.handleChange(value);

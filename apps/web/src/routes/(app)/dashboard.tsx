@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
@@ -26,6 +26,8 @@ const dashboardSearchSchema = z.object({
 function activeTabOf(search: z.infer<typeof dashboardSearchSchema>) {
   return search.tab ?? "overview";
 }
+
+const MONTH_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
 
 export const Route = createFileRoute("/(app)/dashboard")({
   validateSearch: dashboardSearchSchema,
@@ -63,11 +65,6 @@ function RouteComponent(): ReactElement {
   const [kaomoji] = useState(randomKaomoji);
   const activeTab = activeTabOf(search);
   const [visibleMonth, setVisibleMonth] = useState<Date>(getCurrentVisibleMonth);
-
-  const monthYearLabel = useMemo(
-    () => new Intl.DateTimeFormat(userLocale, { month: "short", year: "numeric" }),
-    [userLocale],
-  );
 
   const { month: selectedMonth, year: selectedYear } = monthOf(visibleMonth);
 
@@ -131,7 +128,7 @@ function RouteComponent(): ReactElement {
             aria-label="Select month"
           >
             <h1 className="min-w-28 shrink-0 text-left page-title tabular-nums">
-              {monthYearLabel.format(visibleMonth)}
+              {MONTH_LABEL.format(visibleMonth)}
             </h1>
             <Button
               type="button"

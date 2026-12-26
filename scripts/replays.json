@@ -1155,6 +1155,12 @@
       ]
     },
     {
+      "fix": "b995434c637b2d96cd4dc329a61d4790bde6bbd1",
+      "bug": "The Calendar's month grid kept marking yesterday as today after midnight",
+      "test": "apps/web/src/hooks/use-today.test.tsx",
+      "fixed": ["the Calendar's month grid moves its mark to the new day at midnight"]
+    },
+    {
       "fix": "0f97416af904563f3da19dc1294bdded08a1c6c4",
       "bug": "a failed save's recovery fetch could land last and hide another save that worked",
       "test": "apps/web/src/hooks/use-lists.test.tsx",
@@ -2749,7 +2755,10 @@
       "fix": "52f6a066",
       "bug": "recovering a targeted devices list refocused its remounted element and stole focus from another control",
       "test": "apps/web/src/components/settings/devices.test.tsx",
-      "fixed": ["refreshing targeted devices through unavailable does not steal focus"]
+      "fixed": ["refreshing targeted devices through unavailable does not steal focus"],
+      "testAt": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
+      "reason": "A devices list that fails to load again now stays on the page, so the later test no longer goes through that state.",
+      "atHead": ["refreshing targeted devices through needs-fresh-sign-in does not steal focus"]
     },
     {
       "fix": "07b6bf0c",
@@ -2759,6 +2768,21 @@
         "refreshing targeted sign out others through needs-fresh-sign-in does not steal focus",
         "refreshing targeted sign out others through unavailable does not steal focus",
         "returning to an already focused devices history entry preserves focus"
+      ],
+      "testAt": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
+      "reason": "A devices list that fails to load again now stays on the page, so the later test no longer goes through that state.",
+      "atHead": [
+        "refreshing targeted sign out others through needs-fresh-sign-in does not steal focus",
+        "returning to an already focused devices history entry preserves focus"
+      ]
+    },
+    {
+      "fix": "a92d69fcc730138a3b86ac681661eeceae4cf515",
+      "bug": "A devices list that failed to load again was replaced by its error, and a device just signed out was not taken off it",
+      "test": "apps/web/src/components/settings/devices.test.tsx",
+      "fixed": [
+        "a device signed out leaves the list, and the rest stays, when the list then fails to load",
+        "when the session can't be checked after a password change, no device offers to sign this one out"
       ]
     },
     {
@@ -2790,6 +2814,12 @@
       "bug": "a status button ignored every click until its success state timed out",
       "test": "apps/web/src/components/ui/status-button.test.tsx",
       "fixed": ["a click during success starts another run"]
+    },
+    {
+      "fix": "9a4082a0ae2349f2d408e888f11056fdf0bc518e",
+      "bug": "Add to Wishlist grew by 2px while it saved, because the spinner dropped the attribute its button spaces icons by",
+      "test": "apps/web/src/components/ui/status-button.test.tsx",
+      "fixed": ["a spinner keeps the attributes a button spaces its icon by"]
     },
     {
       "fix": "eb965ba0",
@@ -3625,6 +3655,14 @@
       ]
     },
     {
+      "fix": "f6bd83e32c34c8ac2b84aa22803b2ad567178529",
+      "bug": "A fee field in the Orders table was 12px on a phone, so iOS Safari zoomed in",
+      "test": "apps/web/src/components/cells/cell-editor-size.test.tsx",
+      "fixed": [
+        "an open cell editor is 16px on phones and 13px from md up > in a fees field, 12px from md up"
+      ]
+    },
+    {
       "fix": "9184d20a",
       "bug": "Reset Filters stayed visible after outside navigation cleared a locally typed and committed search",
       "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
@@ -3660,6 +3698,14 @@
       "bug": "a collapsed offcanvas sidebar left its links in the tab order and the accessibility tree",
       "test": "apps/web/src/components/ui/sidebar.test.tsx",
       "fixed": ["offcanvas sidebar links are inert only while collapsed"]
+    },
+    {
+      "fix": "bb7fdfa7488068df718d17cd3e46226fe48cd18e",
+      "bug": "Between 767 and 768 px the sidebar was gone and the first press of its button did nothing",
+      "test": "apps/web/src/components/ui/sidebar.test.tsx",
+      "fixed": [
+        "the phone sidebar starts where the CSS hides the desktop one, at a width that rounds up to it"
+      ]
     },
     {
       "fix": "7539a959",
@@ -3923,6 +3969,21 @@
       ]
     },
     {
+      "fix": "a232655ea4044f5b9902fd934cd35dbe27c6cfe3",
+      "bug": "The Collection's Sort menu lacked Release and showed the raw name releaseDate",
+      "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
+      "fixed": ["Collection sorted by its Release column names that column in the Sort menu"]
+    },
+    {
+      "fix": "178dffc4282d06e8da78088d65e9270cbc69a130",
+      "bug": "overdue=false or undated=false in the address counted as a filter",
+      "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
+      "fixed": [
+        "Reset Filters on /orders > stays hidden for a flag that is off",
+        "Reset Filters on /collection > stays hidden for a flag that is off"
+      ]
+    },
+    {
       "fix": "875312fc",
       "bug": "a failed save on a filtered or sorted Orders list remounted every cell, so the open Edit order sheet vanished with the user's draft",
       "test": "apps/web/src/data/resources/order-fees-toast.test.tsx",
@@ -4080,6 +4141,12 @@
       "bug": "A List that failed to load kept a pulsing heading above its error.",
       "test": "apps/web/src/components/failed-refetch.test.tsx",
       "fixed": ["a List that cannot be read stops loading its heading"]
+    },
+    {
+      "fix": "e76a06542fe85d9526285230c5c3265b2f0ccf41",
+      "bug": "The Dashboard's Monthly heading followed the currency's language, so a baht user saw Thai and the year 2569",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": ["the Dashboard's month is in English, whatever the currency"]
     },
     {
       "fix": "88e951c4fc1a216edac3f16a401c60c304f52d30",
@@ -7561,6 +7628,12 @@
       ]
     },
     {
+      "fix": "3c4c9def1cb4ff974a1ad690aaf1cd9e023e34c8",
+      "bug": "Edit Order listed item releases as MM/DD/YYYY whatever format the user chose",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": ["the edit-order sheet > lists the items' releases in the user's date format"]
+    },
+    {
       "fix": "e1e09e627709342187e2290f9551c0331973c98b",
       "bug": "a new Order was saved with a Title of only spaces",
       "test": "apps/web/src/components/orders/order-submit.test.tsx",
@@ -7853,6 +7926,12 @@
       "bug": "the Release Price filter's fields showed the user's currency, though the filter compares the price in the release's own",
       "test": "apps/web/src/components/collection/filters-form.test.tsx",
       "fixed": ["the release price fields show their one picked currency, and none otherwise"]
+    },
+    {
+      "fix": "268802d1f391ae9d6bfe033a544d0cabb81ada3a",
+      "bug": "A category chip dropped a category picked in the Filters dialog",
+      "test": "apps/web/src/components/collection/collection-quick-filters.test.tsx",
+      "fixed": ["a category chip keeps a category picked in the Filters dialog, and All clears it"]
     },
     {
       "fix": "83bfc749f3a152bc523419a2d420cb5702d8e6ec",
@@ -8167,6 +8246,12 @@
       "bug": "The closed command palette left its heading and description on every signed-in page for screen readers.",
       "test": "apps/web/src/components/command/app-command.test.tsx",
       "fixed": ["the palette's name and description are on the page only while it is open"]
+    },
+    {
+      "fix": "524d031198039c2516b516ea6de4da85c83208e4",
+      "bug": "Closing the command palette with its shortcut kept the old search text",
+      "test": "apps/web/src/components/command/app-command.test.tsx",
+      "fixed": ["the shortcut that closes the palette clears its search, as Escape does"]
     },
     {
       "fix": "d4314df114ec4b621536e6f3462daceb65115327",

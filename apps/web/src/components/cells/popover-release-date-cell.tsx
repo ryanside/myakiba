@@ -35,7 +35,7 @@ interface PopoverReleaseDateCellProps {
   readonly id?: string;
   readonly label?: string;
   readonly value: ReleaseDate | null;
-  readonly dateFormat?: DateFormat;
+  readonly dateFormat: DateFormat;
   readonly onSubmit: (newValue: ReleaseDate | null) => Saving;
   readonly disabled?: boolean;
   readonly trigger?: ReactElement;
@@ -205,7 +205,7 @@ export function PopoverReleaseDateCell({
   id,
   label,
   value,
-  dateFormat = "MM/DD/YYYY",
+  dateFormat,
   onSubmit,
   disabled = false,
   trigger,

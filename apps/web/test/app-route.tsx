@@ -50,6 +50,7 @@ export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
   queryClient: QueryClient,
+  user: NonNullable<Parameters<typeof signedInSession>[0]>["user"] = {},
 ): Promise<
   RenderResult & { readonly goTo: (url: string) => void; readonly currentUrl: () => string }
 > {
@@ -58,7 +59,7 @@ export async function renderAppRoute(
     getParentRoute: () => root,
     id: "(app)",
     component: Outlet,
-    beforeLoad: () => ({ session: signedInSession() }),
+    beforeLoad: () => ({ session: signedInSession({ user }) }),
   });
   const history = createMemoryHistory({ initialEntries: [url] });
   const router = createRouter({

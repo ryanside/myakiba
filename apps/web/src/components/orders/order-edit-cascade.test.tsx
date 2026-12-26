@@ -115,6 +115,7 @@ async function fromEditOrderSheet(): Promise<CascadeOptions | undefined> {
   render(
     <QueryClientProvider client={queryClient}>
       <OrderForm
+        dateFormat="MM/DD/YYYY"
         type="edit-order"
         renderTrigger={<button type="button">Open</button>}
         orderData={order}

@@ -2,15 +2,11 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { flushFrame, renderSidebar } from "../../../test/sidebar-app";
 
-const realInnerWidth = Object.getOwnPropertyDescriptor(window, "innerWidth");
+const realWidth = window.innerWidth;
 
-beforeEach(() => {
-  Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
-});
+beforeEach(() => window.happyDOM.setInnerWidth(375));
 
-afterEach(() => {
-  if (realInnerWidth) Object.defineProperty(window, "innerWidth", realInnerWidth);
-});
+afterEach(() => window.happyDOM.setInnerWidth(realWidth));
 
 async function openSheet() {
   await act(async () => {

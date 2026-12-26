@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { orders } from "@/data/resources/orders";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react/pure";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -186,6 +187,7 @@ const SUBMIT_PATHS: SubmitPath[] = [
     checksWidths: true,
     render: (write) => (
       <OrderForm
+        dateFormat="MM/DD/YYYY"
         type="edit-order"
         renderTrigger={trigger}
         orderData={order}
@@ -204,6 +206,7 @@ const SUBMIT_PATHS: SubmitPath[] = [
     checksWidths: false,
     render: (write, clearSelections) => (
       <OrderForm
+        dateFormat="MM/DD/YYYY"
         type="merge"
         renderTrigger={trigger}
         orderIds={ids}
@@ -412,6 +415,7 @@ describe("the edit-order sheet", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="edit-order"
           renderTrigger={trigger}
           orderData={order}
@@ -447,6 +451,35 @@ describe("the edit-order sheet", () => {
         await user.click(screen.getByRole("checkbox", { name: "Paid" }));
       });
       expect(call?.[1]).toEqual([]);
+    }),
+  );
+
+  test(
+    "lists the items' releases in the user's date format",
+    untilBodyDone(async () => {
+      const queryClient = new QueryClient();
+      queryClient.setQueryData(orders.itemReleases.key("od-alpha"), [
+        { releaseDate: { start: "2026-06-07", precision: "day" }, itemImage: null },
+      ]);
+      render(
+        <QueryClientProvider client={queryClient}>
+          <OrderForm
+            type="edit-order"
+            renderTrigger={trigger}
+            orderData={order}
+            callbackFn={async () => Result.ok()}
+            currency="USD"
+            dateFormat="DD/MM/YYYY"
+          />
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      await user.click(screen.getByRole("button", { name: "Release" }));
+      await user.click(await screen.findByRole("combobox", { name: "From item release" }));
+
+      expect(await screen.findByRole("option", { name: "07/06/2026" })).toBeTruthy();
+      queryClient.clear();
     }),
   );
 
@@ -493,6 +526,7 @@ describe("the edit-order sheet", () => {
       const sheet = (orderData: Order) => (
         <QueryClientProvider client={queryClient}>
           <OrderForm
+            dateFormat="MM/DD/YYYY"
             type="edit-order"
             renderTrigger={trigger}
             orderData={orderData}
@@ -520,6 +554,7 @@ describe("the edit-order sheet", () => {
         render(
           <QueryClientProvider client={queryClient}>
             <OrderForm
+              dateFormat="MM/DD/YYYY"
               type="edit-order"
               renderTrigger={trigger}
               orderData={{ ...order, itemCount }}
@@ -548,6 +583,7 @@ describe("the merge dialog", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="merge"
           renderTrigger={trigger}
           orderIds={ids}
@@ -717,6 +753,7 @@ describe("the merge dialog's Notes", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="merge"
           renderTrigger={trigger}
           orderIds={ids}
@@ -812,6 +849,7 @@ describe("the merge dialog reads its Orders fresh on every open", () => {
     const view = (orderIds: ReadonlySet<string>) => (
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="merge"
           renderTrigger={trigger}
           orderIds={orderIds}
@@ -1302,6 +1340,7 @@ describe("an Order form's Title", () => {
             orderData={{ ...order, title }}
             callbackFn={send}
             currency="USD"
+            dateFormat="MM/DD/YYYY"
           />
         </QueryClientProvider>,
       );

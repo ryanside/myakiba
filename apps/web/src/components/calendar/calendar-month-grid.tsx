@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useToday } from "@/hooks/use-today";
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
@@ -52,13 +53,7 @@ export function CalendarMonthGrid({
     () => buildBuckets(data ? calendarReleases(data, wishlist) : []),
     [data, wishlist],
   );
-  const today = useMemo(() => {
-    const date = new Date();
-    const y = String(date.getFullYear()).padStart(4, "0");
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }, []);
+  const today = useToday();
 
   const cells = useMemo(() => {
     const leadingDays = utcDay(year, month - 1, 1).getUTCDay();
