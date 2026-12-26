@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
@@ -12,9 +12,6 @@ import { collectionItem } from "../../test/collection-item";
 import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 let queryClient = new QueryClient();
 let writes: string[] = [];

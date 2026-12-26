@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
@@ -13,9 +13,6 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { ALL_BACK, movedToTrash } from "../../../test/deleted";
 import { frame } from "../../../test/kanban-drag";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 const ListPage = Route.options.component as RouteComponent;
 const RealIntersectionObserver = globalThis.IntersectionObserver;

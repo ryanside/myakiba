@@ -1,5 +1,5 @@
-import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PickRow } from "@/data/picks";
 import {
@@ -15,9 +15,6 @@ import {
 } from "../../../test/add-app";
 
 const { PickStatus } = await import("./pick-status");
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const YEN_RELEASE = {
   id: "00000000-0000-4000-8000-000000000001",

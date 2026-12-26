@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { act, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "bun:test";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { parseJson } from "@myakiba/utils/parse-json";
@@ -13,9 +13,6 @@ import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
 import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 type User = ReturnType<typeof userEvent.setup>;
 const RemovedIds = z.object({

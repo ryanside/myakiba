@@ -1,11 +1,9 @@
-import { afterEach, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { ReactNode } from "react";
 import type { ApiRejected } from "@/lib/errors/api-rejected";
-
-setDefaultTimeout(20_000);
 
 type Refreshed = Result<
   {

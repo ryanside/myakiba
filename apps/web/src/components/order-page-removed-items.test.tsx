@@ -1,5 +1,5 @@
-import { expect, setDefaultTimeout, test } from "bun:test";
-import { configure, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
@@ -13,9 +13,6 @@ import { mockOrderPage } from "../../test/order-page";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 
 const OrderPage = await mockOrderPage();
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 const orderItem = (id: string): OrderItem =>
   collectionItem({ id, orderId: "od-alpha", itemTitle: id, status: "Ordered" });

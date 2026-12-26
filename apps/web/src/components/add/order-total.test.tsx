@@ -1,5 +1,5 @@
-import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -10,9 +10,6 @@ import {
   seedItems,
   server,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const ITEM_ID = "miku00000001";
 const OTHER_ID = "rem000000002";

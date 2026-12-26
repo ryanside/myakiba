@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -10,9 +10,6 @@ import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 import { stillRouter } from "../../test/still-router";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 Object.defineProperty(document, "fonts", {
   configurable: true,

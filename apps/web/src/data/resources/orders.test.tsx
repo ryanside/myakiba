@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, configure, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -10,9 +10,6 @@ import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { movedToTrash } from "../../../test/deleted";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 type ServerOrder = {
   readonly orderId: string;

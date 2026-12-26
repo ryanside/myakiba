@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
@@ -11,8 +11,6 @@ import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
 import { frame } from "../../test/kanban-drag";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
-
-setDefaultTimeout(20_000);
 
 let queryClient = new QueryClient();
 beforeEach(() => {

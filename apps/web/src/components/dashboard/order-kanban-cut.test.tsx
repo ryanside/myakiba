@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, mock, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, expect, mock, test } from "bun:test";
 import { act, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -43,8 +43,6 @@ await mock.module("@/queries/orders", () => ({
 
 const { OverviewTab } = await import("./overview-tab");
 const { MonthlyTab } = await import("./monthly-tab");
-
-setDefaultTimeout(30_000);
 
 beforeAll(() => stubKanbanLayout(() => 100));
 

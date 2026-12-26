@@ -1,5 +1,5 @@
-import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import {
   draftItemIds,
   item,
@@ -9,9 +9,6 @@ import {
   seedItems,
   signInElsewhere,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const ITEM_ID = "miku00000001";
 const OTHER_ACCOUNT = { id: "other-collector", email: "other@example.com", username: "other" };

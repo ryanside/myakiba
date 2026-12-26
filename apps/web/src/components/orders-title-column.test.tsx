@@ -1,5 +1,5 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { configure, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "bun:test";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
@@ -7,9 +7,6 @@ import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
 import { answerOrders } from "../../test/orders-list";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 let queryClient = new QueryClient();
 

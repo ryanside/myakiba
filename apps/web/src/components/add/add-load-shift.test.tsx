@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, configure, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act, screen, waitFor } from "@testing-library/react";
 import {
   item,
   loadExtension,
@@ -10,9 +10,6 @@ import {
   seedDraft,
 } from "../../../test/add-app";
 import { fakePick } from "../../../test/fake-extension";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const MIKU = "miku00000001";
 const REM = "rem000000002";

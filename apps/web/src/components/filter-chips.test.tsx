@@ -1,5 +1,5 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
@@ -10,9 +10,6 @@ import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
 import { answerCollection } from "../../test/collection-list";
 import { answerOrders } from "../../test/orders-list";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 let listed: URLSearchParams[] = [];

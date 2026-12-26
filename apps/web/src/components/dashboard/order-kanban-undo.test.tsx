@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, expect, test } from "bun:test";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
@@ -20,7 +20,6 @@ import {
 } from "../../../test/kanban-drag";
 import OrderKanban from "./order-kanban";
 
-setDefaultTimeout(30_000);
 beforeAll(() => stubKanbanLayout(() => 100));
 
 let queryClient: QueryClient;

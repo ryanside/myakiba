@@ -1,12 +1,10 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { configure, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
 import { generateUsername } from "@myakiba/contracts/shared/generated-username";
-
-configure({ asyncUtilTimeout: 3000 });
 
 let invalidations = 0;
 const session = {

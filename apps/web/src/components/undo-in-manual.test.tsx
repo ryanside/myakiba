@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
@@ -14,8 +14,6 @@ import { ALL_BACK, movedToTrash } from "../../test/deleted";
 import { frame } from "../../test/kanban-drag";
 import { order } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
-
-setDefaultTimeout(20_000);
 
 let layout: ReturnType<typeof stubRowLayout>;
 let queryClient: QueryClient;

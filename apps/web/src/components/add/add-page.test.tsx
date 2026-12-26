@@ -1,5 +1,5 @@
-import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SAFARI, SUPPORTED_BROWSERS, browseWith, listIn } from "../../../test/extension-browser";
 import { captureIdOf, fakePick } from "../../../test/fake-extension";
@@ -15,9 +15,6 @@ import {
   OTHER_ID,
   startWithTwoItems,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const [CHROME] = SUPPORTED_BROWSERS;
 const STOPPED_NOTICE = "The extension stopped. Reload the page to see your picks.";
