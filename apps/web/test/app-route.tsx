@@ -26,7 +26,12 @@ export function stubFetch(respond: (request: Request) => Response | Promise<Resp
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       if (new URL(request.url).pathname === "/api/vocabulary")
-        return Response.json({ shops: [], tags: [], scales: [] });
+        return Response.json({
+          shops: [],
+          unassignedShop: { ownedUses: 0, orderUses: 0 },
+          tags: [],
+          scales: [],
+        });
       return respond(request);
     },
     { preconnect: realFetch.preconnect },

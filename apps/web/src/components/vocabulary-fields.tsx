@@ -86,15 +86,20 @@ type VocabularyFilter = {
   readonly label?: (value: string) => string;
 };
 
+const shopTerms = ({ shops, unassignedShop }: VocabularyResponse) => [
+  ...shops,
+  { value: "", ...unassignedShop },
+];
+
 const VOCABULARY_FILTERS = {
   collectionShops: {
     noun: "shops",
-    terms: ({ shops }) => shops.map(({ value, ownedUses }) => ({ value, count: ownedUses })),
+    terms: (saved) => shopTerms(saved).map(({ value, ownedUses }) => ({ value, count: ownedUses })),
     label: shopName,
   },
   orderShops: {
     noun: "shops",
-    terms: ({ shops }) => shops.map(({ value, orderUses }) => ({ value, count: orderUses })),
+    terms: (saved) => shopTerms(saved).map(({ value, orderUses }) => ({ value, count: orderUses })),
     label: shopName,
   },
   collectionTags: {

@@ -179,7 +179,15 @@ await mock.module("@/lib/treaty-client", () => ({
         }),
         { get: async () => wishlistAnswer() },
       ),
-      vocabulary: { get: async () => ok({ shops: [], tags: [], scales: [] }) },
+      vocabulary: {
+        get: async () =>
+          ok({
+            shops: [],
+            unassignedShop: { ownedUses: 0, orderUses: 0 },
+            tags: [],
+            scales: [],
+          }),
+      },
       add: {
         items: {
           get: async ({ query }: { readonly query: { readonly ids: readonly string[] } }) => {
