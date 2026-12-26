@@ -6727,7 +6727,11 @@
         "the merge dialog's Notes > takes a paste past 1,000 characters, as the server does"
       ],
       "testAt": "fb0bc89511fb94558bc59cdf13e2155016d21c01",
-      "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix."
+      "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix.",
+      "atHead": [
+        "the merge dialog's Notes > keeps Merge held and its reason tied to it after a blur on another field and a collapse",
+        "the merge dialog's Notes > takes a paste past 1,000 characters, as the server does"
+      ]
     },
     {
       "fix": "a6ebe9f081eeff6928c2c98f979ca1f3f6c56276",
