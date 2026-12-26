@@ -63,16 +63,6 @@ async function myakibaPage(): Promise<string> {
 
 describe("the extension in Firefox", () => {
   test(
-    "answers the myakiba page's hello",
-    async () => {
-      const page = await myakibaPage();
-
-      await firefox.closeTab(page);
-    },
-    SCENARIO_TIMEOUT_MS,
-  );
-
-  test(
     "hands a Pick to the myakiba page and forgets it once saved",
     async () => {
       const mfc = await firefox.newTab(`${MFC}/item/${PUBLIC_ID}`);

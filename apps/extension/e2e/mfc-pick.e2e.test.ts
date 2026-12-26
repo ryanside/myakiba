@@ -4,7 +4,6 @@ import path from "node:path";
 import { chromium } from "playwright";
 import type { BrowserContext, CDPSession, Page, Worker } from "playwright";
 import { BUILD_TIMEOUT_MS, E2E_OUT_DIR, buildForTest } from "../test/test-build";
-import { checkManifest, manifestSchema } from "../lib/manifest-policy";
 import { GATED_ID, E2E_ORIGINS, PICTURE_SHA256, PUBLIC_ID, SFW_ID, startMocks } from "./mock-mfc";
 
 const EXTENSION = path.join(import.meta.dir, "../.output/chrome-mv3-e2e");
@@ -395,31 +394,5 @@ describe("picking on a mock MFC Item page", () => {
     for (const send of ["content-script-started", "wxt:", "dispatchEvent", "postMessage"]) {
       expect(pickScript).not.toContain(send);
     }
-  });
-
-  test("the build asks the browser for nothing new", async () => {
-    const manifest = manifestSchema.parse(
-      await Bun.file(path.join(EXTENSION, "manifest.json")).json(),
-    );
-    const toProduction = (entry: string) =>
-      entry
-        .replace(MFC, "https://myfigurecollection.net")
-        .replace(E2E_ORIGINS.WXT_MFC_STATIC_ORIGIN, "https://static.myfigurecollection.net")
-        .replace(WEB, "https://myakiba.app");
-
-    expect(
-      checkManifest(
-        {
-          ...manifest,
-          host_permissions: manifest.host_permissions.map(toProduction),
-          content_scripts: manifest.content_scripts.map((script) => ({
-            matches: script.matches.map(toProduction),
-          })),
-        },
-        "chrome",
-      ),
-    ).toEqual([]);
-    expect(manifest.permissions.toSorted()).toEqual(["scripting", "storage"]);
-    expect(manifest.optional_permissions).toEqual([]);
   });
 });

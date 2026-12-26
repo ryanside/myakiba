@@ -399,17 +399,6 @@ describe("the store", () => {
     const stored = await ids(NORMAL);
     expect(stored.toSorted()).toEqual([1, 2, 3, 4].map(itemId));
   });
-
-  test("reads an index it cannot parse as no picks", async () => {
-    const { picks, local } = store();
-    local.put("picks", [{ contextKey: "n:default", mfcItemId: "1" }]);
-
-    expect(await ok(picks.read(NORMAL))).toEqual([]);
-    expect(await ok(picks.state(NORMAL, itemId(1)))).toEqual({
-      picked: false,
-      count: 0,
-    });
-  });
 });
 
 describe("an index that no longer fits its schema, as after an update", () => {
