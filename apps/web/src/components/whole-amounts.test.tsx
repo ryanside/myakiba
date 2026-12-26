@@ -167,7 +167,6 @@ function ControlledAmount({ opened }: { readonly opened: string }) {
     <>
       <MaskInput
         aria-label="Amount"
-        mask="currency"
         currency={currency}
         locale={getCurrencyLocale(currency)}
         value={value}
