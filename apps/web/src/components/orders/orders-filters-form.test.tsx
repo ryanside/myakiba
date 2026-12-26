@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { OrdersPageSearch } from "@myakiba/contracts/orders/schema";
+import { pickDay } from "../../../test/pick-day";
 import OrdersFiltersForm from "./orders-filters-form";
 
 afterEach(cleanup);
@@ -120,4 +121,52 @@ test("each field of the dialog is a group named by its title", async () => {
     "Total Range": ["Min", "Max"],
     "Shipping Fee Range": ["Min", "Max"],
   });
+});
+
+test("both ends of every date range reach the filter they are labelled with", async () => {
+  const march = "2026-03-01";
+  const {
+    user,
+    dialog: form,
+    applied,
+  } = await openFilters({
+    releaseDateStart: march,
+    releaseDateEnd: march,
+    orderDateStart: march,
+    orderDateEnd: march,
+    payDateStart: march,
+    payDateEnd: march,
+    shipDateStart: march,
+    shipDateEnd: march,
+    colDateStart: march,
+    colDateEnd: march,
+  });
+  const dialog = within(form);
+  for (const [title, from, to] of [
+    ["Release Date", 4, 5],
+    ["Order Date", 6, 7],
+    ["Payment Date", 8, 9],
+    ["Shipping Date", 10, 11],
+    ["Collection Date", 12, 13],
+  ] as const) {
+    const range = within(dialog.getByRole("group", { name: title }));
+    await pickDay(user, range.getByRole("button", { name: /^From/ }), `March ${from}th, 2026`);
+    await pickDay(user, range.getByRole("button", { name: /^To/ }), `March ${to}th, 2026`);
+  }
+  await user.click(dialog.getByRole("button", { name: "Apply Filters" }));
+
+  expect(applied).toMatchObject([
+    {
+      releaseDateStart: "2026-03-04",
+      releaseDateEnd: "2026-03-05",
+      orderDateStart: "2026-03-06",
+      orderDateEnd: "2026-03-07",
+      payDateStart: "2026-03-08",
+      payDateEnd: "2026-03-09",
+      shipDateStart: "2026-03-10",
+      shipDateEnd: "2026-03-11",
+      colDateStart: "2026-03-12",
+      colDateEnd: "2026-03-13",
+    },
+  ]);
 });

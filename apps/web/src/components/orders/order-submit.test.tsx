@@ -12,6 +12,7 @@ import { useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { WriteFailed } from "@/lib/errors/write-failed";
+import { pickDay } from "../../../test/pick-day";
 
 type Answered = Awaited<Saving>;
 
@@ -1060,6 +1061,134 @@ describe("moving items to a New Order", () => {
       move.queryClient.clear();
     }),
   );
+});
+
+describe("every field of an Order form", () => {
+  const march = "2026-03-01";
+  const opened: OrderDraft = {
+    ...itemsDraft,
+    status: "Ordered",
+    paid: false,
+    releaseDate: { start: "2026-04-01", precision: "month" },
+    orderDate: march,
+    paymentDate: march,
+    shippingDate: march,
+    collectionDate: march,
+  };
+  const filled = {
+    title: "Spring haul",
+    shop: "HLJ",
+    status: "Shipped",
+    paid: true,
+    orderDate: "2026-03-05",
+    paymentDate: "2026-03-06",
+    shippingDate: "2026-03-07",
+    collectionDate: "2026-03-08",
+    shippingMethod: "SAL",
+    shippingFee: 101,
+    taxes: 202,
+    duties: 303,
+    tariffs: 404,
+    miscFees: 505,
+    notes: "Two boxes",
+  };
+  const releaseDate = { start: "2026-04-09", precision: "day" };
+
+  test.each([
+    {
+      name: "Edit Order",
+      form: (send: HeldWrite["send"]) => (
+        <OrderForm
+          dateFormat="MM/DD/YYYY"
+          type="edit-order"
+          renderTrigger={trigger}
+          orderData={{ ...order, ...opened }}
+          callbackFn={send}
+          currency="USD"
+        />
+      ),
+      save: "Update",
+      sent: { orderId: "od-alpha", ...filled, releaseDate },
+    },
+    {
+      name: "Merge Orders",
+      form: (send: HeldWrite["send"]) => (
+        <OrderForm
+          dateFormat="MM/DD/YYYY"
+          type="merge"
+          renderTrigger={trigger}
+          orderIds={ids}
+          callbackFn={send}
+          clearSelections={() => {}}
+          currency="USD"
+        />
+      ),
+      save: "Merge",
+      sent: { ...filled, releaseDate },
+    },
+    {
+      name: "Move to New Order",
+      form: (send: HeldWrite["send"]) => (
+        <UnifiedItemMoveForm
+          renderTrigger={trigger}
+          selectedItems={{ collectionIds: ids, orderIds: new Set(["od-alpha"]) }}
+          onMoveToExisting={async () => Result.ok()}
+          onMoveToNew={send}
+          currency="USD"
+        />
+      ),
+      save: "Move to New Order",
+      sent: { ...filled, releaseDate: opened.releaseDate },
+    },
+  ])("$name saves each field as it was picked or typed", async ({ form, save, sent }) => {
+    const previous = { answerDraft, answerItemsDraft };
+    answerDraft = async () => Result.ok(opened);
+    answerItemsDraft = async () => Result.ok(opened);
+    const queryClient = new QueryClient();
+    try {
+      const send = mock(async (..._args: unknown[]): Saving => Result.ok());
+      render(<QueryClientProvider client={queryClient}>{form(send)}</QueryClientProvider>);
+      const user = userEvent.setup({ delay: null });
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      const newOrder = screen.queryByRole("radio", { name: "New Order" });
+      if (newOrder) await user.click(newOrder);
+      const submit = await screen.findByRole("button", { name: save });
+
+      const retype = async (label: string, text: string) => {
+        const field = screen.getByLabelText(label);
+        await user.clear(field);
+        await user.type(field, text);
+      };
+      await retype("Title", "Spring haul");
+      await retype("Shop", "HLJ");
+      await retype("Shipping", "1.01");
+      await retype("Taxes", "2.02");
+      await retype("Duties", "3.03");
+      await retype("Tariffs", "4.04");
+      await retype("Miscellaneous", "5.05");
+      await user.click(screen.getByRole("checkbox", { name: "Paid" }));
+      await user.click(screen.getByRole("combobox", { name: "Status" }));
+      await user.click(await screen.findByRole("option", { name: "Shipped" }));
+      await user.click(screen.getByRole("combobox", { name: "Shipping Method" }));
+      await user.click(await screen.findByRole("option", { name: "SAL" }));
+      const release = screen.queryByLabelText("Release");
+      if (release) await pickDay(user, release, "April 9th, 2026");
+      await pickDay(user, screen.getByLabelText("Order Date"), "March 5th, 2026");
+      await pickDay(user, screen.getByLabelText("Payment Date"), "March 6th, 2026");
+      await pickDay(user, screen.getByLabelText("Shipping Date"), "March 7th, 2026");
+      await pickDay(user, screen.getByLabelText("Collection Date"), "March 8th, 2026");
+      await user.click(screen.getByRole("button", { name: "Notes" }));
+      await user.type(screen.getByPlaceholderText("Add any notes..."), "Two boxes");
+
+      await user.click(submit);
+      await waitFor(() => expect(send.mock.calls.length).toBe(1));
+      expect(send.mock.calls[0]?.[0]).toEqual(sent);
+    } finally {
+      ({ answerDraft, answerItemsDraft } = previous);
+      cleanup();
+      queryClient.clear();
+    }
+  });
 });
 
 describe("a dialog that reads its draft from the server", () => {

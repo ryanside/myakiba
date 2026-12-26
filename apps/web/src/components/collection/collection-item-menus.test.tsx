@@ -116,15 +116,23 @@ const waitForNo = (role: "menu" | "dialog") =>
     if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
   });
 
-for (const [name, Menu] of MENUS) {
-  test(`choosing Assign order in ${name}'s actions menu closes the menu behind its dialog`, async () => {
+const ACTIONS = [
+  { action: "Assign order", dialog: "Assign Order" },
+  { action: "Add to List", dialog: "Add to List" },
+];
+
+for (const [name, Menu, { action, dialog }] of MENUS.flatMap((menu) =>
+  ACTIONS.map((choice) => [...menu, choice] as const),
+)) {
+  test(`choosing ${action} in ${name}'s actions menu closes the menu behind its dialog`, async () => {
     const root = createRootRoute({ component: Menu });
     const router = createRouter({
       routeTree: root,
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
+    const queryClient = new QueryClient();
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -132,9 +140,11 @@ for (const [name, Menu] of MENUS) {
     const trigger = await screen.findByRole("button", { name: "Open menu" });
 
     await user.click(trigger);
-    await user.click(await screen.findByRole("menuitem", { name: "Assign order" }));
+    await user.click(await screen.findByRole("menuitem", { name: action }));
 
-    await screen.findByRole("dialog");
+    await screen.findByRole("dialog", { name: dialog });
+    const [listsRead] = queryClient.getQueryCache().findAll({ queryKey: ["lists"] });
+    expect(listsRead?.queryKey.at(-1)).toEqual([{ type: "collectionItem", id: "ci-1" }]);
     await waitForNo("menu");
 
     await user.keyboard("{Escape}");

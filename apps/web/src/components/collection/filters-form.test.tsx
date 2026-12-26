@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { SuggestedEntriesResponse } from "@myakiba/contracts/search/schema";
 import { Button } from "@/components/ui/button";
+import { pickDay } from "../../../test/pick-day";
 import FiltersForm from "./filters-form";
 
 afterEach(cleanup);
@@ -163,4 +164,46 @@ test("the release price fields show their one picked currency, and none otherwis
 
   await user.click(screen.getByRole("button", { name: "Apply Filters" }));
   expect(applied).toMatchObject([{ relPriceMin: 1_000_000, relPriceMax: 1_500_050 }]);
+});
+
+test("both ends of every date range reach the filter they are labelled with", async () => {
+  const march = "2026-03-01";
+  const currentFilters = {
+    payDateStart: march,
+    payDateEnd: march,
+    shipDateStart: march,
+    shipDateEnd: march,
+    colDateStart: march,
+    colDateEnd: march,
+    relDateStart: march,
+    relDateEnd: march,
+  };
+  const applied = renderFilters({ entries: [] }, { currentFilters });
+  const user = userEvent.setup({ delay: null });
+  await user.click(screen.getByRole("button", { name: "Filters" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  for (const [title, from, to] of [
+    ["Payment Date", 4, 5],
+    ["Shipping Date", 6, 7],
+    ["Collection Date", 8, 9],
+    ["Release Date", 10, 11],
+  ] as const) {
+    const range = within(dialog.getByRole("group", { name: title }));
+    await pickDay(user, range.getByRole("button", { name: /^From/ }), `March ${from}th, 2026`);
+    await pickDay(user, range.getByRole("button", { name: /^To/ }), `March ${to}th, 2026`);
+  }
+  await user.click(dialog.getByRole("button", { name: "Apply Filters" }));
+
+  expect(applied).toMatchObject([
+    {
+      payDateStart: "2026-03-04",
+      payDateEnd: "2026-03-05",
+      shipDateStart: "2026-03-06",
+      shipDateEnd: "2026-03-07",
+      colDateStart: "2026-03-08",
+      colDateEnd: "2026-03-09",
+      relDateStart: "2026-03-10",
+      relDateEnd: "2026-03-11",
+    },
+  ]);
 });
