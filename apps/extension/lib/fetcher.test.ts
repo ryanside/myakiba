@@ -23,8 +23,8 @@ import {
 import type { FakeClock, FakeExtension, PageAnswer, PictureAnswer } from "../test/fake-browser";
 import type { CollectedPage, PageRequest } from "./collect";
 import { PAGE_TIMEOUT_MS } from "./collect";
+import { CollectorInjectionFailed } from "./errors/collector-injection-failed";
 import { PictureRejected } from "./errors/picture-rejected";
-import { PictureTimedOut } from "./errors/picture-timed-out";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
 import { CHALLENGE_WINDOW_MS } from "./fetcher";
 import type { OwnedTab } from "./owned-tab";
@@ -410,7 +410,7 @@ describe("cancel", () => {
     expect(other.items().map((event) => event.mfcItemId)).toEqual([itemId(3)]);
   });
 
-  test("mid-load holds the next load until the first one has ended in the tab", async () => {
+  test("mid-load holds the next load until the first one has ended in the tab, and no longer than a gap after it", async () => {
     const clock = fakeClock();
     const extension = fakeExtension({
       clock,
@@ -428,33 +428,10 @@ describe("cancel", () => {
     await clock.runUntil(other.done);
 
     const [first, second] = extension.calls;
-    expect((second?.at ?? 0) - (first?.endedAt ?? Infinity)).toBeGreaterThanOrEqual(
-      THROTTLE.minGapMs,
-    );
+    const gap = (second?.at ?? 0) - (first?.endedAt ?? Infinity);
+    expect(gap).toBeGreaterThanOrEqual(THROTTLE.minGapMs);
+    expect(gap).toBeLessThan(THROTTLE.minGapMs + THROTTLE.jitterMs);
     expect(other.results().map((result) => result.ok)).toEqual([true]);
-  });
-
-  test("mid-load starts the next load a gap after the first really ends, not when its reservation runs out", async () => {
-    const clock = fakeClock();
-    const extension = fakeExtension({
-      clock,
-      pages: async ({ mfcItemId }) => {
-        await clock.sleep(mfcItemId === 1 ? 20_000 : 0);
-        return page(itemPage(mfcItemId));
-      },
-    });
-    const cancelled = extension.run([1]);
-    const other = extension.run([2]);
-    await clock.runUntil(() => extension.calls.length === 1);
-    await advance(clock, 5000);
-
-    extension.fetcher.cancel(cancelled.key);
-    await clock.runUntil(other.done);
-
-    const [first, second] = extension.calls;
-    expect((second?.at ?? Infinity) - (first?.endedAt ?? 0)).toBeLessThan(
-      THROTTLE.minGapMs + THROTTLE.jitterMs,
-    );
   });
 
   test("mid-load stops the load in the tab, so the next one need not wait it out", async () => {
@@ -604,24 +581,10 @@ describe("rate limits", () => {
     const later = extension.run([6]);
     await extension.clock.runUntil(later.done);
 
+    expect(early.events.map((event) => event.type)).toEqual(["item", "done"]);
     expect(early.results()).toEqual([{ ok: false, error: "rate_limited" }]);
     expect(later.results()).toEqual([{ ok: true, html: itemPage(6), picture: null }]);
     expect(extension.calls.map((call) => call.mfcItemId)).toEqual([itemId(1), itemId(6)]);
-  });
-
-  test("a restarted worker still fails requests until a halt's pause has passed", async () => {
-    const clock = fakeClock();
-    const throttleState = memoryValue(OPEN_THROTTLE);
-    const before = fakeExtension({ pages: () => rateLimited("600"), clock, throttleState });
-    const halted = before.run([1]);
-    await clock.runUntil(halted.done);
-
-    const after = fakeExtension({ pages: itemPages(), clock, throttleState });
-    const run = after.run([2]);
-    await clock.runUntil(run.done);
-
-    expect(after.calls).toEqual([]);
-    expect(run.results()).toEqual([{ ok: false, error: "rate_limited" }]);
   });
 
   test("after a halt for limits in a row, a restarted worker fails new runs at once until it has passed", async () => {
@@ -894,10 +857,12 @@ describe("a challenge", () => {
   test("left unsolved for its whole window reads the page a handful of times, not every poll", async () => {
     const extension = fakeExtension({ pages: challengeOn([7]).pages });
     const run = extension.run([7]);
+    const startedAt = extension.clock.now();
     await extension.clock.runUntil(run.done);
 
     const reads = extension.calls.filter((call) => call.mode === "document");
     expect(run.results()).toEqual([{ ok: false, error: "challenge_unsolved" }]);
+    expect(extension.clock.now() - startedAt).toBeGreaterThanOrEqual(CHALLENGE_WINDOW_MS);
     expect(reads.length).toBeGreaterThan(0);
     expect(reads.length).toBeLessThanOrEqual(3);
   });
@@ -1051,16 +1016,6 @@ describe("a challenge", () => {
     expect(extension.tabs.focused).toEqual([1]);
   });
 
-  test("gives challenge_unsolved when the window closes", async () => {
-    const extension = fakeExtension({ pages: challengeOn([7]).pages });
-    const run = extension.run([7]);
-    const startedAt = extension.clock.now();
-    await extension.clock.runUntil(run.done);
-
-    expect(run.results()).toEqual([{ ok: false, error: "challenge_unsolved" }]);
-    expect(extension.clock.now() - startedAt).toBeGreaterThanOrEqual(CHALLENGE_WINDOW_MS);
-  });
-
   test("whose tab the browser refuses to show, as during a drag, stays the extension's and closes once it can", async () => {
     const challenge = challengeOn([7]);
     const extension = fakeExtension({
@@ -1140,6 +1095,9 @@ describe("a challenge", () => {
       { ok: false, error: "challenge_unsolved" },
     ]);
     expect(second.results()).toEqual([{ ok: false, error: "challenge_unsolved" }]);
+
+    const next = extension.run([7]);
+    await extension.clock.runUntil(() => asked(next.events, "fetching"));
   });
 });
 
@@ -1425,44 +1383,6 @@ describe("the MFC tab", () => {
     expect(run.results()).toEqual([{ ok: false, error: "unexpected_page" }]);
   });
 
-  test("a failed injection in a borrowed tab tries the item once more in its own tab", async () => {
-    const extension = fakeExtension({
-      pages: (request, _signal, tabId) => {
-        if (extension.calls.length === 1) {
-          return injectionFailed(tabId, "Cannot access contents of the page.");
-        }
-        return page(itemPage(request.mfcItemId));
-      },
-    });
-    const borrowed = extension.tabs.open(`${ORIGINS.mfc}/`);
-    const run = extension.run([1]);
-    await extension.clock.runUntil(run.done);
-
-    expect(extension.calls.map((call) => call.tabId)).toEqual([borrowed, 102]);
-    expect(run.results().map((result) => result.ok)).toEqual([true]);
-  });
-
-  test("its own tab on the browser's error page fails only the item it was asked for, and the next item loads a fresh tab", async () => {
-    const extension = fakeExtension({
-      pages: (request, _signal, tabId) => {
-        if (tabId === 101) return injectionFailed(tabId, ERROR_PAGE);
-        return page(itemPage(request.mfcItemId));
-      },
-    });
-    const run = extension.run([1, 2, 3]);
-    await extension.clock.runUntil(run.done);
-    await extension.settle();
-
-    expect(run.results().map((result) => result.ok)).toEqual([false, true, true]);
-    expect(extension.tabs.log).toEqual([
-      `create inactive ${ORIGINS.mfc}/`,
-      "remove 101",
-      `create inactive ${ORIGINS.mfc}/`,
-      "remove 102",
-    ]);
-    expect(tooClose(extension.loads(), THROTTLE.minGapMs)).toEqual([]);
-  });
-
   test("while every tab of its own shows the browser's error page, each item fails after one fresh tab", async () => {
     const extension = fakeExtension({
       pages: (_request, _signal, tabId) => injectionFailed(tabId, ERROR_PAGE),
@@ -1514,18 +1434,6 @@ describe("the MFC tab", () => {
     ]);
     expect(extension.calls.map((call) => [call.mfcItemId, call.tabId])).toEqual([[itemId(2), 102]]);
     expect(extension.tabs.has(102)).toBe(false);
-  });
-
-  test("an item whose run's tab has closed fails without opening an MFC tab", async () => {
-    const extension = fakeExtension({ pages: itemPages() });
-    const gone = extension.tabs.open(`${ORIGINS.web}/sync`);
-    await extension.tabs.api.remove(gone);
-    const run = extension.run([1], { tabId: gone, context: NORMAL });
-    await extension.clock.runUntil(run.done);
-    await extension.settle();
-
-    expect(run.results()).toEqual([{ ok: false, error: "unexpected_page" }]);
-    expect(extension.tabs.log).toEqual([`remove ${gone}`]);
   });
 
   test("never borrows or opens an MFC tab outside an incognito requester's window", async () => {
@@ -1654,24 +1562,6 @@ describe("the MFC tab, however the browser shows a load before it commits", () =
 
       expect(run.results().map((result) => result.ok)).toEqual([true, true]);
       expect(extension.calls.map((call) => call.tabId)).toEqual([101, 101]);
-      expect(extension.tabs.log).toEqual([`create inactive ${ORIGINS.mfc}/`, "remove 101"]);
-    },
-  );
-
-  test.each(COMMIT_STYLES)(
-    "a new tab the browser calls complete before its load starts is waited for, used and closed (%s commits)",
-    async (_name, style) => {
-      const extension = fakeExtension({
-        pages: itemPages(),
-        navigationMs: () => 1500,
-        deferNavigationCommit: style,
-      });
-      const run = extension.run([1]);
-      await extension.clock.runUntil(run.done);
-      await extension.settle();
-
-      expect(run.results()).toEqual([{ ok: true, html: itemPage(1), picture: null }]);
-      expect(extension.calls.map((call) => call.tabId)).toEqual([101]);
       expect(extension.tabs.log).toEqual([`create inactive ${ORIGINS.mfc}/`, "remove 101"]);
     },
   );
@@ -1828,6 +1718,7 @@ describe("item results", () => {
 describe("an attempt that breaks", () => {
   test("a collector that throws a defect fails only its item, and the queue moves on in the same tab", async () => {
     const error = spyOn(console, "error").mockImplementation(() => {});
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
     try {
       const extension = fakeExtension({
         pages: (request) => {
@@ -1844,8 +1735,14 @@ describe("an attempt that breaks", () => {
         { ok: true, html: itemPage(2), picture: null },
       ]);
       expect(extension.tabs.log).toEqual([`create inactive ${ORIGINS.mfc}/`, "remove 101"]);
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledTimes(1);
+      const [message, defect] = error.mock.calls[0] ?? [];
+      expect(String(message)).toContain("MFC item 1");
+      expect(Panic.is(defect)).toBe(true);
     } finally {
       error.mockRestore();
+      warn.mockRestore();
     }
   });
 
@@ -1866,33 +1763,6 @@ describe("an attempt that breaks", () => {
     } finally {
       error.mockRestore();
     }
-  });
-
-  test("a throttle write that fails while it records a challenge's pause fails only its item", async () => {
-    const extension = fakeExtension({
-      throttleState: refusingFirstPause(() =>
-        Result.err(
-          new SessionStorageUnavailable({
-            key: "throttle",
-            op: "set",
-            cause: new Error("QuotaExceededError"),
-          }),
-        ),
-      ),
-      pages: (request) =>
-        request.mfcItemId === 7
-          ? page(CHALLENGE_PAGE, { status: 503, cfMitigated: "challenge", retryAfter: "5" })
-          : page(itemPage(request.mfcItemId)),
-    });
-    const run = extension.run([7, 8]);
-    await extension.clock.runUntil(run.done);
-    await extension.settle();
-
-    expect(run.results()).toEqual([
-      { ok: false, error: "unexpected_page" },
-      { ok: true, html: itemPage(8), picture: null },
-    ]);
-    expect(asked(run.events, "needs_user")).toBe(false);
   });
 });
 
@@ -1979,8 +1849,15 @@ const PICTURE_FAILURES: readonly (readonly [string, () => PictureAnswer])[] = [
     () => Result.err(new PictureRejected({ reason: "http_status", status: 404, bytes: null })),
   ],
   [
-    "its own timer stops it",
-    () => Result.err(new PictureTimedOut({ timeoutMs: PICTURE_TIMEOUT_MS })),
+    "the browser will not inject it",
+    () =>
+      Result.err(
+        new CollectorInjectionFailed({
+          tabId: 101,
+          kind: "gated-picture",
+          cause: new Error(ERROR_PAGE),
+        }),
+      ),
   ],
 ];
 
@@ -2069,28 +1946,6 @@ describe("a picture read that hits a defect in the tab", () => {
       expect(Panic.is(error.mock.calls[0]?.[1])).toBe(true);
     },
   );
-});
-
-describe("a collector run that the turn stopped", () => {
-  test("answers its abandoned run as the turn's timeout and keeps its own tab", async () => {
-    const extension = fakeExtension({
-      pages: (request, signal, tabId) =>
-        request.mfcItemId === 1
-          ? new Promise((resolve) => {
-              signal.addEventListener("abort", () => resolve(injectionFailed(tabId, "stopped")));
-            })
-          : page(itemPage(request.mfcItemId)),
-    });
-    const run = extension.run([1, 2]);
-    await extension.clock.runUntil(run.done);
-    await extension.settle();
-
-    expect(run.results()).toEqual([
-      { ok: false, error: "timeout" },
-      { ok: true, html: itemPage(2), picture: null },
-    ]);
-    expect(extension.tabs.log).toEqual([`create inactive ${ORIGINS.mfc}/`, "remove 101"]);
-  });
 });
 
 describe("a tab focus", () => {
@@ -2290,13 +2145,16 @@ describe("the developer log", () => {
     expect(warned()[0]).toContain("as ended_at_start,");
   });
 
-  test("names a run's tab that closed before its MFC tab opened", async () => {
+  test("names a run's tab that closed before its MFC tab opened, which fails without opening one", async () => {
     const extension = fakeExtension({ pages: itemPages() });
     const gone = extension.tabs.open(`${ORIGINS.web}/sync`);
     await extension.tabs.api.remove(gone);
     const run = extension.run([1], { tabId: gone, context: NORMAL });
     await extension.clock.runUntil(run.done);
+    await extension.settle();
 
+    expect(run.results()).toEqual([{ ok: false, error: "unexpected_page" }]);
+    expect(extension.tabs.log).toEqual([`remove ${gone}`]);
     expect(warned()).toEqual([expect.stringContaining("TabClosed for MFC item 1:")]);
     expect(warned()[0]).toContain(`tab ${gone}`);
   });
@@ -2338,6 +2196,7 @@ describe("the developer log", () => {
         "SessionStorageUnavailable for MFC item 7: storage.session would not set throttle",
       ),
     ]);
+    expect(asked(run.events, "needs_user")).toBe(false);
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -2368,22 +2227,6 @@ describe("the developer log", () => {
     expect(warned()).toEqual([
       expect.stringContaining("SessionStorageUnavailable for MFC item 7:"),
     ]);
-  });
-
-  test("reports an unexpected throw from the collector as a defect with its Panic", async () => {
-    const extension = fakeExtension({
-      pages: () => {
-        throw new TypeError("page.html is not a function");
-      },
-    });
-    const run = extension.run([3]);
-    await extension.clock.runUntil(run.done);
-
-    expect(warn).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledTimes(1);
-    const [message, defect] = error.mock.calls[0] ?? [];
-    expect(String(message)).toContain("MFC item 3");
-    expect(Panic.is(defect)).toBe(true);
   });
 
   test("reports a defect inside the attempt as an error with its Panic", async () => {

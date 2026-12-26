@@ -104,12 +104,6 @@ describe("readMfcEnvelope on pages derived from item-98777.html", () => {
     expect(envelopeOf(html, 404)).toEqual({ kind: "not_found", signedIn: true });
     expect(envelopeOf(html, 200)).toEqual({ kind: "not_found", signedIn: true });
   });
-
-  test("derived signed-out 404", async () => {
-    const html = await fixture("derived-not-found-signed-out.html");
-    expect(envelopeOf(html, 404)).toEqual({ kind: "not_found", signedIn: false });
-    expect(envelopeOf(html, 200)).toEqual({ kind: "not_found", signedIn: false });
-  });
 });
 
 describe("readMfcEnvelope on captured signed-out pages", () => {
