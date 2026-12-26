@@ -208,7 +208,7 @@ function ReleaseRow({ release }: { readonly release: Release }): ReactNode {
       pad={6}
       className="mk-release-calendar-row"
       lead={<Thumb src={release.src} className="mk-release-calendar-thumb" />}
-      title={<span className="mk-release-calendar-title">{release.title}</span>}
+      title={release.title}
       subtitle={
         <span className="mk-release-calendar-detail">
           <span className="mk-release-calendar-category" data-category={release.category}>

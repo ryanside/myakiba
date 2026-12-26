@@ -5,16 +5,12 @@ const ROWS_CLASS_NAME = "-mx-4 flex flex-col";
 
 type SettingsGroupProps = {
   readonly children: ReactNode;
-  readonly title?: string;
+  readonly title: string;
   readonly variant?: "rows" | "cards";
 };
 
 export function SettingsGroup({ children, title, variant = "rows" }: SettingsGroupProps) {
   const titleId = useId();
-
-  if (!title) {
-    return <div className={ROWS_CLASS_NAME}>{children}</div>;
-  }
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">

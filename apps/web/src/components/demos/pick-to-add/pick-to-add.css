@@ -19,7 +19,6 @@
     overflow: clip;
     overflow-clip-margin: 64px;
     clip-path: inset(-64px);
-    background: transparent;
   }
 
   /* The browser fills the stage, a gutter in on every side: the extension's
@@ -46,7 +45,7 @@
     color: var(--foreground);
   }
 
-  /* ---- Pages: one crossfades to the next, the next rising 8px ---- */
+  /* ---- Pages: one crossfades to the next ---- */
 
   /* A page that has faded out also leaves the layout's hit area and checks */
   & .mk-pick-to-add-page {
@@ -54,27 +53,18 @@
     inset: 0;
     visibility: hidden;
     opacity: 0;
-    transform: translateY(8px);
     will-change: transform;
     transition:
       opacity 0.14s ease-out,
-      transform 0.2s ease,
       visibility 0s linear 0.2s;
   }
 
   & .mk-pick-to-add-page[data-show] {
     visibility: visible;
     opacity: 1;
-    transform: none;
     transition:
       visibility 0s,
-      opacity 0.24s ease 0.1s,
-      transform 0.4s var(--mk-pick-to-add-settle) 0.1s;
-  }
-
-  /* The page that leaves goes in place */
-  & .mk-pick-to-add-page:not([data-show]) {
-    transform: none;
+      opacity 0.24s ease 0.1s;
   }
 
   /* ==== The other site: quiet grays in its own face ==== */
@@ -457,10 +447,6 @@
   & .mk-pick-to-add-quiet {
     flex: none;
     color: var(--muted-foreground);
-  }
-
-  & .mk-pick-to-add-quiet:first-of-type {
-    margin-left: 8px;
   }
 
   /* The select's trigger: the primary cue while nothing is chosen */
@@ -1268,10 +1254,6 @@
 
     & .mk-pick-to-add-body[data-empty] {
       height: 116px;
-    }
-
-    & .mk-pick-to-add-tool-name {
-      color: var(--foreground);
     }
 
     & .mk-pick-to-add-tool[data-field] {

@@ -450,19 +450,6 @@
     min-width: 0;
   }
 
-  /* The title's second line, as ItemTitleCell draws it: the MFC number, then the category */
-  .mk-order-lifecycle-item-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-
-    & .ss-bar {
-      flex: none;
-      margin-top: 0;
-    }
-  }
-
   .mk-order-lifecycle-category {
     font-size: 12px;
     line-height: 16px;
@@ -724,43 +711,6 @@
     background: color-mix(in oklab, var(--primary) 75%, var(--background));
   }
 
-  /* The status list over the trigger */
-  .mk-order-lifecycle-list {
-    --ss-popover-bg: var(--popover);
-    --ss-popover-shadow:
-      0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
-      0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    box-sizing: border-box;
-    padding: 4px;
-    border-radius: 12px;
-    color: var(--popover-foreground);
-  }
-
-  .mk-order-lifecycle-menu .ss-menu__item {
-    position: relative;
-    height: 30px;
-    padding: 0 32px 0 8px;
-    border-radius: 8px;
-    font-size: 13px;
-    color: inherit;
-  }
-
-  .mk-order-lifecycle-menu .ss-menu__item[data-hover] {
-    background: color-mix(in oklab, var(--foreground) 10%, transparent);
-  }
-
-  .mk-order-lifecycle-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .mk-order-lifecycle-tick {
-    position: absolute;
-    right: 8px;
-    display: flex;
-  }
-
   /* The date picker's calendar, opened above its field where there is room */
   .mk-order-lifecycle-calendar {
     position: absolute;
@@ -941,7 +891,7 @@
   }
 
   /* Compact: a phone column. The page, a gutter in from the top, left and
-     bottom and off the right; the totals in front of its foot */
+     bottom and off the right */
   & .ss-stage[data-layout="compact"] {
     .mk-order-lifecycle-panel {
       position: absolute;
@@ -1070,31 +1020,6 @@
 
     .mk-order-lifecycle-sheet-foot {
       padding: 16px 56px 12px 16px;
-    }
-
-    .mk-order-lifecycle-satellite {
-      top: 292px;
-      left: 40px;
-      width: 294px;
-      padding: 12px 16px;
-      border-radius: 14px;
-    }
-
-    .mk-order-lifecycle-totals {
-      gap: 10px 16px;
-    }
-
-    .mk-order-lifecycle-kpi-label {
-      font-size: 11px;
-      line-height: 14px;
-    }
-
-    .mk-order-lifecycle-kpi-value {
-      font-size: 20px;
-    }
-
-    .mk-order-lifecycle-kpi-sub {
-      font-size: 12px;
     }
   }
 }
