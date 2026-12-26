@@ -1,5 +1,13 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
@@ -219,23 +227,40 @@ test("a taken username says so while signing up", async () => {
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 });
 
-test("a username check the server refuses shows its text while signing up", async () => {
-  serve(() => refuse(422, "Unprocessable Entity", { message: "Username is invalid" }));
-  render(<SignUpForm />);
-
-  type("Username", "bad name");
-
+test("a username the check refuses says why and Register sends nothing", async () => {
+  const requests = serve(() =>
+    refuse(422, "Unprocessable Entity", { message: "Username is invalid" }),
+  );
+  const person = await fillSignUp({ Username: "bad name" });
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
+
+  await person.click(screen.getByRole("button", { name: "Register" }));
+  await act(() => Bun.sleep(50));
+
+  expect(sentPasswords(requests, "/sign-up/email")).toEqual([]);
 });
 
-test("a username check that fails says so and lets Register go through", async () => {
+const loseConnection = (): never => {
+  throw new TypeError("Failed to fetch");
+};
+
+test.each([
+  [
+    "loses the connection",
+    "Couldn't connect. Check your connection and try again.",
+    loseConnection,
+  ],
+  [
+    "is refused without a reason",
+    "Couldn't check that username",
+    () => refuse(500, "Internal Server Error"),
+  ],
+])("a username check that %s says so and lets Register go through", async (_case, text, answer) => {
   const requests = serve(({ path }) =>
-    path === "/is-username-available"
-      ? refuse(500, "Internal Server Error")
-      : Response.json({ token: null }),
+    path === "/is-username-available" ? answer() : Response.json({ token: null }),
   );
   const person = await fillSignUp({});
-  expect(await screen.findByText("Couldn't check that username")).toBeTruthy();
+  expect(await screen.findByText(text)).toBeTruthy();
 
   await person.click(screen.getByRole("button", { name: "Register" }));
 
