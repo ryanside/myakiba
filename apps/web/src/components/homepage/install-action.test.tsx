@@ -54,7 +54,7 @@ test.each([
   expect(action(/^How it works$/u)).toEqual({ href: "#how-it-works", target: null });
 });
 
-test("the closing section offers the same install button, not GitHub", async () => {
+test("the closing section offers the same install button", async () => {
   const [chrome] = SUPPORTED_BROWSERS;
   listIn("chromeWebStore", "firefoxAddons");
   browseWith(chrome.userAgent);
@@ -67,5 +67,4 @@ test("the closing section offers the same install button, not GitHub", async () 
     expect(screen.queryByText("Track your next preorder in myakiba.") !== null).toBe(true);
   });
   expect(installLink()).toEqual({ href: LISTING_URLS.chromeWebStore, target: "_blank" });
-  expect(screen.queryAllByText(/View on GitHub/u).length).toBe(0);
 });

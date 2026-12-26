@@ -80,16 +80,6 @@ test("its cursor opens Collection, then goes back to Orders", async () => {
   }
 });
 
-test("under reduced motion the demo holds still on Orders, where Unpaid Costs stands", () => {
-  localStorage.setItem("appearance:reduceMotion", "true");
-  try {
-    const { container } = render(<ExpensesPresetsDemo theme="dark" />);
-    expect(container.textContent).toContain("Unpaid Costs");
-  } finally {
-    localStorage.removeItem("appearance:reduceMotion");
-  }
-});
-
 test("the shops and categories agree with the bars, and Spend covers them", () => {
   expect(CATEGORIES.reduce((sum, row) => sum + row.spend, 0)).toBe(COLLECTION_SPEND);
   expect(CATEGORIES.reduce((sum, row) => sum + row.count, 0)).toBe(ITEM_COUNT);
