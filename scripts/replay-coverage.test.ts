@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { missingPassedTests } from "./replay-reports";
 
 const source = `
 import { describe, test } from "bun:test";
@@ -47,14 +46,8 @@ async function fixture(name: string) {
         ],
       }),
     );
-    for (const file of ["replay-reports.ts", "test-run.ts"]) {
-      const original = Bun.file(path.join(import.meta.dir, file));
-      if (await original.exists()) await Bun.write(path.join(root, "scripts", file), original);
-    }
-    await Bun.write(
-      path.join(root, ".gitignore"),
-      "node_modules\ntest-results.xml\n.test-results/\n",
-    );
+    for (const file of ["replay-reports.ts", "test-run.ts"])
+      await Bun.write(path.join(root, "scripts", file), Bun.file(path.join(import.meta.dir, file)));
     await Bun.write(
       path.join(root, "tooling.test.ts"),
       'import {test} from "bun:test"; test("tooling",()=>{});',
@@ -93,10 +86,6 @@ test("replay coverage rejects names Bun did not actually run", async () => {
   const run = await fixture("uncalled helper");
   expect(run.code).not.toBe(0);
   expect(run.output).toContain("uncalled helper");
-});
-
-test("replay coverage requires an active run handle", async () => {
-  await expect(missingPassedTests(import.meta.dir, [])).rejects.toThrow("No active full test run");
 });
 
 test("replay coverage accepts runtime and finally registrations", async () => {

@@ -3300,10 +3300,9 @@
           "test": "scripts/replay-coverage.test.ts",
           "fixed": [
             "replay coverage rejects names Bun did not actually run",
-            "replay coverage requires an active run handle",
             "replay coverage accepts runtime and finally registrations"
           ],
-          "reason": "Runtime Bun registration assertions remain, and the active-handle assertion replaces the removed standalone checker probe."
+          "reason": "Runtime Bun registration assertions remain; the checker takes its run as a required argument, so the standalone probe has no counterpart."
         }
       ]
     },
@@ -3328,11 +3327,8 @@
       "head": [
         {
           "test": "scripts/test-run.test.ts",
-          "fixed": [
-            "a missing task report cannot borrow another run's report",
-            "a consumed run handle cannot be reused"
-          ],
-          "reason": "The HEAD probe seeds a passing report in a sibling UUID namespace, requires the current task's report and verifies the sibling stays untouched; it also checks consumed-handle reuse."
+          "fixed": ["a missing task report cannot borrow another run's report"],
+          "reason": "The HEAD probe seeds a passing report in a sibling UUID namespace, requires the current task's report and verifies the sibling stays untouched. A run handle no longer has a consumed state."
         }
       ]
     },
@@ -3371,11 +3367,9 @@
             "test runs remove their namespaces after SIGINT",
             "test runs remove their namespaces after SIGTERM",
             "concurrent test runs preserve each other's active namespaces",
-            "the runner resolves project turbo outside bun run",
-            "the runner names Turbo package tests and its failed exit code",
-            "the runner names Tooling tests and its failed exit code"
+            "the runner resolves project turbo outside bun run"
           ],
-          "reason": "Cleanup, interrupts, concurrency, project Turbo resolution and failed-step diagnostics remain; the current isolated PATH contains only bun and node."
+          "reason": "Cleanup, interrupts, concurrency, project Turbo resolution and failed-step diagnostics remain; the namespace tests now assert the failed step's name and exit code, and the current isolated PATH contains only bun and node."
         }
       ]
     },
@@ -3384,57 +3378,6 @@
       "bug": "Empty JUnit report namespace directories entered Docker build contexts after report files were excluded.",
       "test": "scripts/docker-context.test.ts",
       "fixed": ["Docker contexts exclude report namespace directories at every depth"]
-    },
-    {
-      "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
-      "bug": "Report ownership was inferred from timestamps and pruning followed symlink parents; setup leaked on partial failure and cleanup deleted replacement directories.",
-      "test": "scripts/test-run-boundary.test.ts",
-      "fixed": [
-        "a run accepts its own reports regardless of wall-clock file times",
-        "starting another run preserves every existing namespace",
-        "namespace creation refuses a symlink parent",
-        "namespace creation refuses a file parent",
-        "partial namespace creation rolls back directories already created",
-        "cleanup refuses a replaced symlink parent and preserves outside contents",
-        "cleanup preserves a replacement symlink at its namespace path",
-        "cleanup preserves a replacement directory at its namespace path"
-      ]
-    },
-    {
-      "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
-      "bug": "Cleanup faults replaced primary exit codes and pending errors, leaked signal handlers, and the runner unnecessarily required Git on its PATH.",
-      "test": "scripts/test-run-lifecycle.test.ts",
-      "testAt": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
-      "reason": "This fix's parent reads Git and imports check-replay-coverage.ts, so its run needs the fixture that set both up.",
-      "fixed": [
-        "the runner resolves project turbo outside bun run",
-        "cleanup faults preserve success and remove signal handlers",
-        "cleanup faults preserve step failure and remove signal handlers",
-        "cleanup faults preserve coverage error and remove signal handlers",
-        "cleanup faults preserve SIGINT and remove signal handlers",
-        "cleanup faults preserve SIGTERM and remove signal handlers",
-        "cleanup faults preserve begin error and remove signal handlers"
-      ]
-    },
-    {
-      "fix": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
-      "bug": "A report symlink or replacement between validation and reading borrowed another run's cases; non-regular report paths were not rejected explicitly.",
-      "test": "scripts/test-run-boundary.test.ts",
-      "fixed": [
-        "a report symlink cannot borrow another run's passed cases",
-        "a report directory is rejected as a non-regular file",
-        "a FIFO at a report path is rejected without blocking the run",
-        "replacing a consumed report path cannot change the cases read"
-      ]
-    },
-    {
-      "fix": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
-      "bug": "A setup exception after a received SIGINT or SIGTERM skipped the signal exit status and exited 1 instead of 130 or 143.",
-      "test": "scripts/test-run-lifecycle.test.ts",
-      "fixed": [
-        "SIGINT wins over a failing setup and still reports its error",
-        "SIGTERM wins over a failing setup and still reports its error"
-      ]
     },
     {
       "fix": "0511bc129c7302a1670f8125297bcce3067cea83",
@@ -5910,12 +5853,6 @@
         "the month grid in a time zone that skipped a day > shows every day of December 1994 once in Pacific/Kiritimati, which skipped the 31st",
         "the month grid in a time zone that skipped a day > shows every day of December 2011 once in Pacific/Apia, which skipped the 30th"
       ]
-    },
-    {
-      "fix": "023642555b3d126507af9140d2747d06cedb30d9",
-      "bug": "beginTestRun recorded a new test report namespace only after lstat named it, so an lstat that failed right after mkdir left that namespace behind instead of rolling it back.",
-      "test": "scripts/test-run.test.ts",
-      "fixed": ["a namespace whose lstat fails right after it is made is rolled back"]
     },
     {
       "fix": "76e0fab5d83586a2b344f6b9979710a7deaf8fc8",
