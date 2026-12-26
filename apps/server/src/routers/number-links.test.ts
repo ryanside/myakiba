@@ -1,25 +1,12 @@
-import { beforeAll, expect, mock, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import "../../test/session";
+import { readAs } from "../../test/read-as";
 
 const { collection, entry, entry_to_item, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./dashboard/index");
@@ -38,13 +25,7 @@ const collector = "user-collector";
 const neighbor = "user-neighbor";
 const spender = "user-spender";
 
-async function read<Body>(path: string, user = collector): Promise<Body> {
-  const response = await app.handle(
-    new Request(`http://localhost/api/${path}`, { headers: { "x-test-user": user } }),
-  );
-  expect(response.status).toBe(200);
-  return (await response.json()) as Body;
-}
+const read = <Body>(path: string, user = collector) => readAs<Body>(app, user, `/${path}`);
 
 type OrdersPage = {
   readonly totalCount: number;

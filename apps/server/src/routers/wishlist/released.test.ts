@@ -1,26 +1,12 @@
 import { beforeAll, expect, mock, test } from "bun:test";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { item, item_release, wishlistItem } from "@myakiba/db/schema/figure";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
+import "../../../test/session";
 
 const OWNER = "user-released";
 
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        if (!id) return null;
-        return { user: { id, emailVerified: true, currency: "JPY" }, session: { id: `s-${id}` } };
-      },
-    },
-  },
-}));
 await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();

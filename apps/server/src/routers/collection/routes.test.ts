@@ -1,28 +1,15 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { OrderedCollection } from "@myakiba/contracts/collection/types";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 
 const { collection, item, item_release, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");
@@ -159,31 +146,14 @@ test.each([
 );
 
 async function deletingRelease(releaseId: string) {
-  const deleted = Promise.withResolvers<null>();
-  const finish = Promise.withResolvers<null>();
-  const deleting = db.transaction(async (tx) => {
-    await tx.delete(item_release).where(eq(item_release.id, releaseId));
-    deleted.resolve(null);
-    await finish.promise;
-  });
-  await deleted.promise;
+  const finish = await holdOpen((tx) =>
+    tx.delete(item_release).where(eq(item_release.id, releaseId)),
+  );
   return {
     commit: async () => {
-      finish.resolve(null);
-      await deleting;
+      await finish();
     },
   };
-}
-
-async function waitForALockWait() {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count > 0) return;
-    await Bun.sleep(10);
-  }
 }
 
 test("an edit that selects a release an Item Refresh deletes meanwhile answers 404 and changes nothing", async () => {
@@ -195,7 +165,7 @@ test("an edit that selects a release an Item Refresh deletes meanwhile answers 4
   const refresh = await deletingRelease(release);
 
   const edited = call("PUT", { ...edit, releaseId: release });
-  await waitForALockWait();
+  await waitForLockWaits(1);
   await refresh.commit();
 
   expect(await edited).toEqual({
@@ -238,19 +208,13 @@ test.each(["Ordered", "Shipped"] as const)(
 
 test("an edit to Shipped of an Order Item its Order drops meanwhile answers 409 and leaves it Owned", async () => {
   await addToOrder();
-  const detached = Promise.withResolvers<null>();
-  const commit = Promise.withResolvers<null>();
-  const detaching = db.transaction(async (tx) => {
-    await tx.update(collection).set({ orderId: null }).where(eq(collection.id, "c-1"));
-    detached.resolve(null);
-    await commit.promise;
-  });
-  await detached.promise;
+  const commit = await holdOpen((tx) =>
+    tx.update(collection).set({ orderId: null }).where(eq(collection.id, "c-1")),
+  );
 
   const edited = call("PUT", { ...edit, status: "Shipped" });
-  await waitForALockWait();
-  commit.resolve(null);
-  await detaching;
+  await waitForLockWaits(1);
+  await commit();
 
   expect(await edited).toEqual(NEEDS_ORDER);
   expect(await db.select().from(collection)).toMatchObject([

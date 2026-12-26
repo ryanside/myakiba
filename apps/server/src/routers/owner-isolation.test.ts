@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import path from "node:path";
 import { asc, eq } from "drizzle-orm";
 import * as z from "zod";
@@ -21,21 +20,9 @@ import {
 import type { addOwnershipSchema } from "@myakiba/contracts/add/schema";
 
 import { createTestDatabase } from "../../test/database";
+import "../../test/session";
+import { newOrder } from "../../test/trash";
 
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        if (!id) return null;
-        return { user: { id, emailVerified: true, currency: "JPY" }, session: { id: `s-${id}` } };
-      },
-    },
-  },
-}));
 await mock.module("@myakiba/redis/client", () => ({
   redis: { eval: async () => [1, 1800] },
 }));
@@ -148,25 +135,6 @@ function addCommit(
     listIds,
   };
 }
-
-const NEW_ORDER = {
-  status: "Ordered",
-  paid: false,
-  title: "Bob's order",
-  shop: "",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-};
 
 type CollectionRow = typeof collection.$inferSelect;
 
@@ -604,7 +572,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       (held) =>
         call(BOB, "POST", "/orders/merge", {
           orderIds: [held.orderId],
-          newOrder: NEW_ORDER,
+          newOrder,
         }),
       { status: 404, body: "One or more orders not found" },
     ],
@@ -613,7 +581,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       (held) =>
         call(BOB, "POST", "/orders/split", {
           collectionIds: [held.collectionId],
-          newOrder: NEW_ORDER,
+          newOrder,
         }),
       ORDER_ITEMS_NOT_FOUND,
     ],
@@ -833,7 +801,7 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       (held, bobs) =>
         call(BOB, "POST", "/orders/merge", {
           orderIds: [bobs.orderId, held.orderId],
-          newOrder: NEW_ORDER,
+          newOrder,
         }),
       { status: 404, body: "One or more orders not found" },
     ],
