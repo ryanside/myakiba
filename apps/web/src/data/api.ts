@@ -11,7 +11,7 @@ import { ApiUnreadable } from "@/lib/errors/api-unreadable";
  * What an Eden call resolves with. Eden answers a fetch that threw with a synthetic 503 and no
  * `response`, so a 503 without one means nothing answered.
  */
-export type EdenAnswer<Data = unknown> =
+type EdenAnswer<Data = unknown> =
   | { readonly data: Data; readonly error: null; readonly response?: Response }
   | {
       readonly data: null;
