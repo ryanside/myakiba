@@ -20,7 +20,8 @@ export function CountInput({ value, onValueChange, onBlur, ...props }: CountInpu
       placeholder="1"
       {...props}
       type="number"
-      min={1}
+      // The browser refuses to submit a value below min, and a shown 0 already counts as 1.
+      min={isZero ? 0 : 1}
       max={999}
       value={shown}
       onBlur={(event) => {
