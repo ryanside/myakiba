@@ -4216,6 +4216,17 @@
       ]
     },
     {
+      "fix": "a0d87550fe517f410199319531cf1144bd934ac7",
+      "bug": "a bulk delete that failed after another account signed in, or after its page was left, read the list again",
+      "test": "apps/web/src/components/lists/list-selection.test.tsx",
+      "fixed": [
+        "ticks on the Lists page > a delete that fails after changeAccount reads nothing again",
+        "ticks on the Lists page > a delete that fails after leave reads nothing again",
+        "ticks on a List's page > a delete that fails after changeAccount reads nothing again",
+        "ticks on a List's page > a delete that fails after leave reads nothing again"
+      ]
+    },
+    {
       "fix": "dd00a72f",
       "bug": "each kanban lane was its own scroll area, so the turning spinner and the entering cards showed a scrollbar before any card was visible",
       "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
@@ -7631,6 +7642,15 @@
       ]
     },
     {
+      "fix": "f2ad3b653d707d3482124e30c4cd873f11010932",
+      "bug": "an Order saved with a blank Title could not save any other field from the Edit Order sheet",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "an Order form's Title > saved as \"\" does not stop another field from saving",
+        "an Order form's Title > saved as \"   \" does not stop another field from saving"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
@@ -7920,6 +7940,20 @@
       "fixed": [
         "-5 typed over a selected Count saves 5",
         "1.5 typed over a selected Count saves 15"
+      ],
+      "testAt": "83bfc749f3a152bc523419a2d420cb5702d8e6ec",
+      "reason": "Pinned at its fix, which refused the character at a textInput event. Count now refuses the key press, so HEAD's test no longer sends that event."
+    },
+    {
+      "fix": "0d60b466d7b7eb2385679ddd80c49ae146f9180b",
+      "bug": "a space, an accented letter or a minus sign typed over a selected Count joined the old number in Firefox",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "-5 typed over a selected Count saves 5",
+        "1.5 typed over a selected Count saves 15",
+        "a press of \" \" in Count goes through: false",
+        "a press of \"é\" in Count goes through: false",
+        "a press of \"−\" in Count goes through: false"
       ]
     },
     {
