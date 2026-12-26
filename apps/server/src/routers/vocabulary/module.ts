@@ -9,6 +9,7 @@ import type {
 import { Result } from "better-result";
 import { command, query } from "@/domain/kernel";
 import { isAnyOf } from "@/lib/is-any-of";
+import { lockItems } from "@/lib/lock-items";
 
 export const VOCABULARY_LIMIT = 500;
 
@@ -117,12 +118,10 @@ export const Vocabulary = {
         .where(and(eq(order.userId, userId), inArray(order.shop, from)))
         .orderBy(asc(order.id))
         .for("no key update");
-      const collectionItems = await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(and(eq(collection.userId, userId), inArray(collection.shop, from)))
-        .orderBy(asc(collection.id))
-        .for("no key update");
+      const collectionItems = await lockItems(
+        scope.tx,
+        and(eq(collection.userId, userId), inArray(collection.shop, from)),
+      );
       await scope.tx
         .update(order)
         .set({ shop: to, updatedAt })
