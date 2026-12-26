@@ -306,13 +306,13 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                         {(field) => (
                           <div className="flex flex-col gap-2">
                             <div className="flex flex-col gap-1">
-                              <Label htmlFor={field.name}>Date format</Label>
+                              <Label id={`${field.name}-label`}>Date format</Label>
                               <span className="text-xs text-muted-foreground">
                                 e.g. {formatDateOnlyForDisplay(new Date(), field.state.value)}
                               </span>
                             </div>
                             <ToggleGroup
-                              id={field.name}
+                              aria-labelledby={`${field.name}-label`}
                               variant="outline"
                               spacing={1}
                               value={[field.state.value]}
