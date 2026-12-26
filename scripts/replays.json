@@ -419,7 +419,11 @@
         "scrubMfcPage keeps every reading of a page > a barcode link after the price with no bullet still reads its barcode"
       ],
       "testAt": "ad5283a57b0732628d6fe1706d103eab820030d6",
-      "reason": "Later commits in this PR made this file load captured fixtures that do not exist at this fix, so its harness stays at the fix."
+      "reason": "Later commits in this PR made this file load captured fixtures that do not exist at this fix, so its harness stays at the fix. atHead names the two variants' scrub rows, and parse.test.ts asserts their barcode.",
+      "atHead": [
+        "scrubMfcPage keeps every reading of a page > a barcode link with no price and no bullet",
+        "scrubMfcPage keeps every reading of a page > a barcode link after the price with no bullet"
+      ]
     },
     {
       "fix": "e057efc4168586f0fd7657f4ea27445d24fec189",
@@ -2037,6 +2041,10 @@
         "the MFC tab > while every tab of its own shows the browser's error page, each item fails after one fresh tab"
       ],
       "testAt": "90906d964cbedd1d47d642eaedf1e51aa9be0e63",
+      "atHead": [
+        "a collector run that fails > because the browser will not inject it fails the item in its own tab as unexpected_page and closes that tab",
+        "the MFC tab > while every tab of its own shows the browser's error page, each item fails after one fresh tab"
+      ],
       "reason": "Keep the recorded extension lifecycle harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
     {
@@ -2287,6 +2295,9 @@
         "the collector reading a picture in its tab > hands a defect while it reads the picture to the background as a Panic"
       ],
       "testAt": "31e985a6419eb728040f07f7f2bd584469c9b48a",
+      "atHead": [
+        "a defect in the collector's tab > keeps the message of the Panic it hit while it read a picture"
+      ],
       "reason": "The extension's test harness at the head imports the picks code that came after this fix, so it cannot load against it."
     },
     {
@@ -3009,11 +3020,16 @@
         {
           "test": "apps/extension/lib/throttle.test.ts",
           "fixed": [
-            "a throttle turn > whose books storage will not read runs on an open throttle and logs why",
-            "a throttle turn > reads its books from storage once, however many turns it runs",
             "a throttle turn > whose booking storage will not write still keeps the next turn a gap after it, and logs why"
           ],
-          "reason": "The storage-unavailable regression moved from the old nested fetcher suite into the throttle-turn suite."
+          "reason": "The refused turn booking is still tested on the throttle."
+        },
+        {
+          "test": "apps/extension/lib/fetcher.test.ts",
+          "fixed": [
+            "the throttle's books > when storage fails > books storage will not read leave the queue on an open throttle, and are logged once"
+          ],
+          "reason": "One run through the real throttle covers the refused read and the single read."
         }
       ],
       "reason": "Keep the historical names and assertions in the flip; the head groups explain their current coverage."
@@ -3027,6 +3043,10 @@
         "an attempt that breaks > a collector that throws a defect fails only its item, and the queue moves on in the same tab",
         "an attempt that breaks > a collector that throws a defect in a borrowed tab fails its item without a second try",
         "the developer log > reports an unexpected throw from the collector as a defect with its Panic"
+      ],
+      "atHead": [
+        "an attempt that breaks > a collector that throws a defect fails only its item, and the queue moves on in the same tab",
+        "an attempt that breaks > a collector that throws a defect in a borrowed tab fails its item without a second try"
       ],
       "reason": "Use the fix-era harness so later test changes do not alter the historical failing-to-passing assertions."
     },
@@ -4731,9 +4751,9 @@
         "parseMfcItemPage on adversarial pages at the upload limit > sibling Releases fields answers a Result within 1000 ms"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the same pages at HEAD.",
+      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the largest Releases page the tree limits still let through.",
       "atHead": [
-        "parseMfcItemPage on adversarial pages at the upload limit > sibling Releases fields answers too_large:children within 5000 ms"
+        "parseMfcItemPage on adversarial pages at the upload limit > release fields as wide and deep as the tree limits allow answers parsed within 5000 ms"
       ]
     },
     {
@@ -4750,12 +4770,8 @@
         "parseMfcItemPage on adversarial pages at the upload limit > Nendoroid label: repeated number openers answers a Result within 1000 ms"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the same pages at HEAD.",
+      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the page for each limit that stops these at HEAD.",
       "atHead": [
-        "parseMfcItemPage on adversarial pages at the upload limit > Releases followed by sibling unlabelled releases answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > nested data fields answers too_large:depth within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > nested data values answers too_large:depth within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > nested entry groups answers too_large:depth within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > nested elements answers too_large:depth within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > Nendoroid label: whitespace with a failing tail answers too_large:entryNameLength within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > Nendoroid label: repeated number openers answers too_large:entryNameLength within 5000 ms"
@@ -4821,26 +4837,8 @@
       "bug": "A cheerio find costs the element children squared times the depth of the element it searches from, so a 2 MB page of <br> inside a data field held the MFC parser for 518 s, inside the Category value for 226 s and at the page root for 118 s.",
       "test": "packages/mfc/src/parse/adversarial.test.ts",
       "fixed": [
-        "parseMfcItemPage on adversarial pages at the upload limit > version: many links answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > sibling Releases fields answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > Releases followed by sibling unlabelled releases answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > sibling fields with unknown labels answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > entry groups with roles answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > one entry with many distinct roles answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > many distinct entries answers too_large:children within 5000 ms",
+        "parseMfcItemPage on adversarial pages at the upload limit > an element with one element child past the children limit answers too_large:children within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > elements before the page's html element answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > headings before the page's html element answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > elements in the body answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > elements in a data field answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > data values in a data field answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > data labels in a data field answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > elements in the Category value answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > elements in an entry group answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > elements in an entry link answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > elements in a release type answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > entry links nested in an entry link around many names answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > entry groups nested in an entry group around many percentages answers too_large:children within 5000 ms",
-        "parseMfcItemPage on adversarial pages at the upload limit > release types nested in a release type around many parts answers too_large:children within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > comments in the body answers too_large:nodes within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > unmatched paragraph ends at the depth limit answers too_large:children within 5000 ms"
       ]
@@ -5805,9 +5803,7 @@
       "bug": "The zod config banner sat ahead of WXT's `var collector=`, so WXT kept that prefix, executeScript answered with the config object, and every Item Refresh failed as unexpected_page in Chrome and Firefox release builds.",
       "test": "apps/extension/lib/built-scripts.test.ts",
       "fixed": [
-        "a chrome build > starts every script with the wrapper WXT writes, so an injected script answers with its wrapper's value",
         "a chrome build > answers an injected collector run with the collector's answer",
-        "a firefox build > starts every script with the wrapper WXT writes, so an injected script answers with its wrapper's value",
         "a firefox build > answers an injected collector run with the collector's answer"
       ]
     },

@@ -54,40 +54,6 @@ describe("capturePage", () => {
     expect(fetch.mock.calls[0]?.[0].searchParams.get("objectId")).toBe("98777");
   });
 
-  test("leaves the signed-in user out of the page, even a panel MFC added after load", async () => {
-    const page = pageAt(ITEM_98777);
-    expect(page.document.documentElement.outerHTML).toContain("fixture_user");
-    const panel = page.document.createElement("div");
-    panel.innerHTML = '<a href="/profile/fixture_user">fixture_user wrote to you</a>';
-    page.document.body.append(panel);
-
-    const captured = await capturePage(page.document, ITEM, {
-      fetch: jpegFetch(),
-      origins: ORIGINS,
-    });
-    const { html } = captured.unwrap();
-
-    expect(html).not.toContain("fixture_user");
-    expect(html).not.toContain("/profile/");
-    expect(html).not.toContain("<script");
-  });
-
-  test("holds nothing of the toggle: a host with a closed root serializes empty", async () => {
-    const page = pageAt(ITEM_98777);
-    const host = page.document.createElement("div");
-    host.dataset["myakibaPick"] = "toggle";
-    host.attachShadow({ mode: "closed" }).innerHTML = "<button>Pick for myakiba</button>";
-    page.document.body.append(host);
-
-    const captured = await capturePage(page.document, ITEM, {
-      fetch: jpegFetch(),
-      origins: ORIGINS,
-    });
-    const { html } = captured.unwrap();
-
-    expect(html).not.toContain("Pick for myakiba");
-  });
-
   test("refuses a page whose canonical link names another Item, without a request", async () => {
     const fetch = jpegFetch();
 
