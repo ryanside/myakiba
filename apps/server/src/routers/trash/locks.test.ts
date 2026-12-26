@@ -89,9 +89,9 @@ describe("an Undo and another write at once both finish", () => {
     const holdRemoval = await holding({ table: "list_member", id: "m-ordered" });
     const holdMerge = await holding({ table: "list_member", id: "m-order" });
     const removal = remove("/orders/order-1/items/c-ordered");
-    await waitForLockWaits(1, () => false);
+    await waitForLockWaits(1);
     const merged = start(merge);
-    await waitForLockWaits(2, () => false);
+    await waitForLockWaits(2);
     await holdRemoval();
     const undone = start(async () => undo(await removal));
     await removal;
@@ -119,9 +119,9 @@ describe("an Undo and another write at once both finish", () => {
     const holdRefreshedOrders = await holding({ table: "order", id: "order-2" });
     const holdDelete = await holding({ table: "list_member", id: "m-order" });
     const deleting = oneOrder();
-    await waitForLockWaits(1, () => false);
+    await waitForLockWaits(1);
     const refreshed = start(refresh);
-    await waitForLockWaits(2, () => false);
+    await waitForLockWaits(2);
     await holdDelete();
     expect(await undo(await deleting)).toMatchObject({ status: 200 });
     await holdRefreshedOrders();
@@ -235,7 +235,7 @@ describe("a write acts only on the rows it locked, also when an Undo brings one 
     const deleted = await oneOrder();
     const release = await holding({ table: "collection", id: "c-loose" });
     const renamed = send("POST", "/vocabulary/shops/rename", { from: ["AmiAmi"], to: "Amiami JP" });
-    await waitForLockWaits(1, () => false);
+    await waitForLockWaits(1);
     await undo(deleted);
     await release();
 
@@ -249,9 +249,9 @@ describe("the later of two deletes is the one that waited for the other", () => 
     await reset();
     const release = await holding(order2);
     const moved = start(moveItems);
-    await waitForLockWaits(1, () => false);
+    await waitForLockWaits(1);
     const second = start(() => send("DELETE", "/orders", { orderIds: ["order-2"] }));
-    await waitForLockWaits(2, () => false);
+    await waitForLockWaits(2);
     await oneOrder();
     await release();
     expect(await Promise.all([moved.status, second.status])).toEqual([200, 200]);
@@ -266,7 +266,7 @@ describe("the later of two deletes is the one that waited for the other", () => 
     const before = await stored();
     const release = await holding({ table: "collection", id: "c-loose" });
     const items = start(() => send("DELETE", "/collection", { ids: ["c-loose", "c-owned"] }));
-    await waitForLockWaits(1, () => false);
+    await waitForLockWaits(1);
     await oneOrder();
     await release();
     expect(await items.status).toBe(200);
