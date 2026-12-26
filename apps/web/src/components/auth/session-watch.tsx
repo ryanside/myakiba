@@ -6,6 +6,7 @@ import { authClient, classifySession } from "@/lib/auth-client";
 import { forgetDeletions } from "@/data/undo";
 import { useClearServerData, useResetServerData } from "@/data/resources/session";
 import type { SessionSource } from "@/lib/session";
+import { setSignedInAccount } from "@/lib/signed-in-account";
 import { toast } from "@/components/ui/toast";
 import { SessionReloadFailed } from "@/lib/errors/session-reload-failed";
 
@@ -21,6 +22,8 @@ export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions
 
   useEffect(() => {
     if (state === "pending") return;
+    // Before anything reads for this account, and before the last one's page can paint an answer.
+    setSignedInAccount(userId);
     let resetting: Promise<void> | undefined;
     if (confirmedUserId.current !== null && confirmedUserId.current !== userId) {
       forgetAccountStorage();

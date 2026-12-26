@@ -22,6 +22,7 @@ await mock.module("@/lib/extension-bridge", () => ({
 }));
 
 const { refreshItemWithExtension } = await import("./item-refresh");
+const { setSignedInAccount } = await import("@/lib/signed-in-account");
 const { ExtensionPromptNotice } = await import("@/components/extension/extension-prompt-notice");
 
 const runFields = z.object({
@@ -30,6 +31,7 @@ const runFields = z.object({
 
 type Sent = {
   readonly path: string;
+  readonly account: string | null;
   readonly fields: z.output<typeof runFields>;
   readonly formKeys: readonly string[];
   readonly page: File | null;
@@ -39,7 +41,8 @@ let sent: Sent[] = [];
 let answer: (request: Sent) => Promise<Response> | Response = () => Response.json({});
 
 async function readSent(request: Request): Promise<Sent> {
-  const base = { path: new URL(request.url).pathname };
+  const { pathname, searchParams } = new URL(request.url);
+  const base = { path: pathname, account: searchParams.get("account") };
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) {
     const fields = parseJson(runFields, await request.text()).unwrapOr({});
     return { ...base, fields, formKeys: [], page: null };
@@ -104,6 +107,21 @@ describe("refreshing an item", () => {
     const [refresh] = posted("/api/item/98777/resync");
     expect(refresh?.formKeys).toEqual(["page"]);
     expect(await refresh?.page?.text()).toBe("<html>fresh</html>");
+  });
+
+  test("names the account that asked, when another signs in while MFC answers", async () => {
+    fakeFetch();
+    loadExtension((fetch) => {
+      setSignedInAccount("bob");
+      fetch.item(98_777);
+      fetch.done("complete");
+    });
+
+    setSignedInAccount("alice");
+    await refreshItemWithExtension(98_777);
+    setSignedInAccount(null);
+
+    expect(posted("/api/item/98777/resync").map(({ account }) => account)).toEqual(["alice"]);
   });
 
   test("waits for a free upload slot while other refreshes hold both", async () => {

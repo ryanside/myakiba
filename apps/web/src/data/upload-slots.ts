@@ -1,3 +1,5 @@
+import { accountToSendFor, sendFor } from "@/lib/signed-in-account";
+
 const MAX_UPLOADS_IN_FLIGHT = 2;
 
 function uploadSlots(size: number) {
@@ -25,9 +27,10 @@ function uploadSlots(size: number) {
 export const tabUploadSlots = uploadSlots(MAX_UPLOADS_IN_FLIGHT);
 
 export async function inUploadSlot<Value>(upload: () => Promise<Value>): Promise<Value> {
+  const account = accountToSendFor();
   await tabUploadSlots.take();
   try {
-    return await upload();
+    return await sendFor(account, upload);
   } finally {
     tabUploadSlots.give();
   }

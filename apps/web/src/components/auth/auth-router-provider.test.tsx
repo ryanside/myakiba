@@ -56,10 +56,10 @@ let account: NonNullable<Session> = session;
 let ownerLoads = 0;
 
 answerFetch(async (request) => {
-  const { url } = request;
+  const { pathname: url } = new URL(request.url);
   if (url.endsWith("/account-type"))
     return Response.json({ hasCredentialAccount: endFailure === "password" });
-  if (new URL(url).pathname.endsWith("/orders")) {
+  if (url.endsWith("/orders")) {
     return Response.json({
       items: [],
       totalCount: 0,

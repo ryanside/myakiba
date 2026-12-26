@@ -1,13 +1,30 @@
 import { createAuthClient } from "better-auth/react";
 import { adminClient, usernameClient, inferAdditionalFields } from "better-auth/client/plugins";
 import type { auth } from "@myakiba/auth/server";
+import { OTHER_ACCOUNT_STATUS, SHOWN_ACCOUNT_PARAM } from "@myakiba/contracts/shared/shown-account";
 import { env } from "@myakiba/env/web";
 import { Result } from "better-result";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
+import { accountToSendFor } from "@/lib/signed-in-account";
+
+/** What works whoever is signed in: asking who is, and signing in, up or out. */
+const FOR_ANY_ACCOUNT = /\/(?:get-session|sign-(?:in|up|out))(?:\/|$)/u;
 
 export const authClient = createAuthClient({
   baseURL: env.VITE_SERVER_URL,
   plugins: [usernameClient(), adminClient(), inferAdditionalFields<typeof auth>()],
+  fetchOptions: {
+    onRequest: (request) => {
+      const account = accountToSendFor();
+      const url = new URL(request.url);
+      if (account === null || FOR_ANY_ACCOUNT.test(url.pathname)) return;
+      url.searchParams.set(SHOWN_ACCOUNT_PARAM, account);
+      request.url = url;
+    },
+    onError: async ({ error }) => {
+      if (error.status === OTHER_ACCOUNT_STATUS) await recheckSession();
+    },
+  },
 });
 
 export type User = typeof authClient.$Infer.Session.user;

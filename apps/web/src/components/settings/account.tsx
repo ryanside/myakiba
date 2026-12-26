@@ -34,6 +34,7 @@ import { authClient, decodeAuth } from "@/lib/auth-client";
 import type { User } from "@/lib/auth-client";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
+import { signedInAccount, useShownAccount } from "@/lib/signed-in-account";
 import { cn } from "@/lib/utils";
 import { DeleteAccount } from "./delete-account";
 import { Devices } from "./devices";
@@ -281,6 +282,7 @@ function GoogleRow() {
       if (result.kind === "needs-fresh-sign-in") showFreshSignInToast();
     },
   });
+  const shownAccount = useShownAccount();
   const linkError = settingsRoute.useSearch({ select: (search) => search.error });
   const google = accounts?.find((account) => account.providerId === "google");
   const isOnlyMethod = google !== undefined && accounts?.length === 1;
@@ -301,6 +303,7 @@ function GoogleRow() {
     );
     if (linked.isErr()) {
       setIsConnecting(false);
+      if (signedInAccount() !== shownAccount) return;
       toast.add({
         type: "error",
         title: linked.error.message || "Couldn't connect Google",

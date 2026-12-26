@@ -22,6 +22,7 @@ import {
 import { useState } from "react";
 import * as z from "zod";
 import { SettingsRow } from "./settings-row";
+import { signedInAccount, useShownAccount } from "@/lib/signed-in-account";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { FreshSignInNotice } from "./sign-in-again";
 
@@ -33,6 +34,7 @@ export function DeleteAccount() {
   const isTriggerDisabled = isPending || isLoadingError;
   const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
   const { status, run } = useButtonStatus();
+  const account = useShownAccount();
 
   const form = useForm({
     defaultValues: {
@@ -48,6 +50,7 @@ export function DeleteAccount() {
         (ended) => ended.isOk(),
       );
       if (deleted.isErr()) {
+        if (signedInAccount() !== account) return;
         if (isStaleSignIn(deleted.error)) {
           setNeedsFreshSignIn(true);
           return;
