@@ -205,6 +205,5 @@ export {
   FieldLegend,
   FieldSet,
   FieldContent,
-  FieldTitle,
   TitledField,
 };
