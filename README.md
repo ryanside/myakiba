@@ -58,13 +58,13 @@ myakiba also includes these pages:
 - **Wishlist.** Keep a ranked set of items you plan to get.
 - **Lists.** Group items, collection items, and orders into your own lists.
 
-## Development and self-hosting
+## Local development
 
-Read [`SETUP.md`](SETUP.md) to run myakiba locally or self-host it. The guide covers three setups:
+Read [`SETUP.md`](SETUP.md) to run myakiba locally. The guide covers three setups:
 
 - [Local development](SETUP.md#local-development) with `bun dev`.
 - [The production build with Docker Compose](SETUP.md#production-build-with-docker-compose).
-- [The browser extension built for your own site](SETUP.md#build-the-extension-for-your-own-site) for Chrome and Firefox.
+- [The browser extension against a local instance](SETUP.md#run-the-extension-against-a-local-instance) for Chrome and Firefox.
 
 ## Project structure
 
