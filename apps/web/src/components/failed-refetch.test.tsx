@@ -3,6 +3,7 @@ import { Result } from "better-result";
 import { QueryClient } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { format } from "date-fns";
 import userEvent from "@testing-library/user-event";
 import { Route as analyticsRoute } from "@/routes/(app)/analytics";
 import { Route as sectionRoute } from "@/routes/(app)/analytics_.$sectionName";
@@ -175,6 +176,15 @@ async function open(page: AppPage, url: string, loaded: string) {
   await waitFor(() => expect(shows(loaded)).toBe(true));
 }
 
+test("the Dashboard's month is in English, whatever the currency", async () => {
+  stubFetch(() => new Response("Internal failure", { status: 500 }));
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await renderAppRoute("/dashboard?tab=monthly", [dashboard], queryClient, { currency: "THB" });
+
+  const heading = await screen.findByRole("heading", { level: 1 });
+  expect(heading.textContent).toBe(format(new Date(), "MMM yyyy"));
+});
+
 async function failEveryRead() {
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   isDown = true;
@@ -271,7 +281,9 @@ test("Expenses keeps its figures and the typed shop search when a later read fai
 
 test("an Order's release picker keeps its choices when a later read fails", async () => {
   await open(
-    inPage(() => <PopoverReleaseDateCell value={null} orderId="od-1" onSubmit={noop} />),
+    inPage(() => (
+      <PopoverReleaseDateCell dateFormat="MM/DD/YYYY" value={null} orderId="od-1" onSubmit={noop} />
+    )),
     "/part",
     "button",
   );

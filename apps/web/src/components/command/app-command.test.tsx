@@ -363,3 +363,13 @@ test("the palette's name and description are on the page only while it is open",
   await user.click(search);
   expect(await screen.findByRole("dialog", { name: "Global Command Palette" })).toBeTruthy();
 });
+
+test("the shortcut that closes the palette clears its search, as Escape does", async () => {
+  const { user } = await searchFor("miku");
+
+  await user.keyboard("{Meta>}k{/Meta}");
+  await user.keyboard("{Meta>}k{/Meta}");
+
+  const input = await screen.findByRole<HTMLInputElement>("combobox");
+  expect(input.value).toBe("");
+});

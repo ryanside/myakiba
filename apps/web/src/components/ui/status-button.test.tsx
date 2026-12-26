@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MotionGlobalConfig } from "motion/react";
 import { useState } from "react";
+import { Spinner } from "./spinner";
 import { StatusButton, useButtonStatus } from "./status-button";
 
 const SUCCESS_DURATION = 200;
@@ -190,4 +191,9 @@ test("during success, the caller's disabled cancels clicks without fading the bu
     timeout: SUCCESS_DURATION * 5,
   });
   expect(button().hasAttribute("disabled")).toBe(true);
+});
+
+test("a spinner keeps the attributes a button spaces its icon by", () => {
+  render(<Spinner data-icon="inline-start" />);
+  expect(screen.getByRole("status").dataset.icon).toBe("inline-start");
 });
