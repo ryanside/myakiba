@@ -18,15 +18,6 @@ import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
 import "./command-menu.css";
 
-// From the dashboard, Cmd+K opens the command menu and "miku" is typed.
-// Navigate narrows on every key and drops away, one row searches while the
-// query settles, then "Miku preorders" lands under Orders and one item under
-// Items. As in the app, the first result takes the highlight, so Enter opens
-// the order's page. The pointer clicks Back, the cause of the reset. On the
-// empty query the Actions group's "Add items" sits under Navigate, below the
-// list's fold; no word of "miku" starts its title or keywords, so it drops on
-// the first key and never shows with the results.
-//
 // Real strings: the placeholder, the query, the group headings, the Navigate
 // rows the typing filters, the results, and the order page.
 
