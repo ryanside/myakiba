@@ -23,31 +23,31 @@ On a MyFigureCollection item page, click **Pick for myakiba**. Each pick becomes
 
 https://github.com/user-attachments/assets/7b902fd9-fafe-4764-aecc-a6eb026b95cf
 
-![Add](apps/web/public/add-light.webp)
+![Add](readme-assets/add-light.webp)
 
 ### Collection
 
 View your collection as a table, a card grid, or an image gallery. Filter and sort your collection, choose columns, and move, resize, or pin them. Edit prices, scores, counts, releases, shops, and dates in the table.
 
-![Collection](apps/web/public/collection-light.webp)
+![Collection](readme-assets/collection-light.webp)
 
 ### Orders
 
 An order can hold several items, each with its own price, plus shipping, taxes, duties, tariffs, and miscellaneous fees. Track each order as Ordered, Shipped, or Owned, and mark it Paid or Unpaid. The Orders page has the same views, filters, and column controls as the Collection page.
 
-![Orders](apps/web/public/orders-light.webp)
+![Orders](readme-assets/orders-light.webp)
 
 ### Dashboard
 
 The dashboard shows your total items, total spend, active orders, and unpaid costs. It includes a collection breakdown, orders by release month, and a release calendar. Switch to the monthly view for one month's order totals, fees, shop breakdown, and order board.
 
-![Dashboard](apps/web/public/dashboard-light.webp)
+![Dashboard](readme-assets/dashboard-light.webp)
 
 ### Analytics
 
 See your artists, characters, origins, companies, classifications, events, materials, shops, and scales ranked by item count and by spend. Open any section for a searchable table and the collection items behind each result.
 
-![Analytics](apps/web/public/analytics-light.webp)
+![Analytics](readme-assets/analytics-light.webp)
 
 ### Other pages
 
