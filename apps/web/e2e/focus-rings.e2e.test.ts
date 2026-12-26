@@ -154,3 +154,34 @@ test.each([
   expect(overflow).toEqual({ pastWindow: 0, pastSheet: [] });
   await page.close();
 });
+
+test.each([
+  [1280, 700],
+  [360, 640],
+  [900, 360],
+])(
+  "at %p by %p, the List form keeps its title and buttons on screen under a long description",
+  async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(server.href);
+    await page.getByRole("button", { name: "Edit List" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit List" });
+    const description = dialog.getByLabel("Description (optional)");
+    await description.press("ControlOrMeta+End");
+    await description.pressSequentially("The end");
+
+    for (const part of [
+      dialog.getByRole("heading", { name: "Edit List" }),
+      dialog.getByRole("button", { name: "Save" }),
+      dialog.getByRole("button", { name: "Cancel" }),
+    ]) {
+      const box = await part.boundingBox();
+      if (!box) throw new Error("A part of the List form has no box");
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+    }
+    await dialog.getByRole("button", { name: "Save" }).click({ timeout: 5000 });
+    await dialog.waitFor({ state: "hidden" });
+    await page.close();
+  },
+);
