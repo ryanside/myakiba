@@ -1,6 +1,6 @@
 import * as React from "react";
 
-/** Tailwind's `max-md`, so a page switches at the same width as its CSS, fractions included. */
+/** In pixels, as the sidebar's `min-[768px]:`, since a browser's text size moves Tailwind's `md:`. */
 const MOBILE = "(width < 768px)";
 
 function subscribeToMobileBreakpoint(onStoreChange: () => void): () => void {
