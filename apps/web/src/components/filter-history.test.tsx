@@ -1,83 +1,28 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
-import type { AnyRoute } from "@tanstack/react-router";
 import { Route as analyticsSectionRoute } from "@/routes/(app)/analytics_.$sectionName";
 import { Route as calendarRoute } from "@/routes/(app)/calendar";
 import { Route as expensesRoute } from "@/routes/(app)/expenses";
 import { Route as itemsRoute } from "@/routes/(app)/items";
 import { Route as ordersRoute } from "@/routes/(app)/orders";
 import { Route as wishlistRoute } from "@/routes/(app)/wishlist";
+import { openFileRoutes, stubFetch } from "../../test/app-route";
 
-const realFetch = globalThis.fetch;
-beforeAll(() => {
-  globalThis.fetch = Object.assign(() => new Promise<Response>(() => {}), {
-    preconnect: realFetch.preconnect,
-  });
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
-});
+beforeEach(() => stubFetch(() => new Promise<Response>(() => {})));
 
-const queryClients: QueryClient[] = [];
-afterEach(() => {
-  cleanup();
-  for (const client of queryClients.splice(0)) client.clear();
-});
-
-const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "test" } };
-
-const root = createRootRoute({ component: Outlet });
-const app = createRoute({
-  getParentRoute: () => root,
-  id: "(app)",
-  component: Outlet,
-  beforeLoad: () => ({ session }),
-});
-const start = createRoute({
-  getParentRoute: () => app,
-  path: "/start",
-  component: () => <p>Start page</p>,
-});
-// The generated route tree places each file route the same way, under an (app) route without its session check.
-function placeInApp<TRoute extends AnyRoute>(route: TRoute, id: string, path: string): TRoute {
-  Object.assign(route.options, { id, path, getParentRoute: () => app });
-  return route;
-}
-const pages = [
-  placeInApp(analyticsSectionRoute, "/analytics_/$sectionName", "/analytics/$sectionName"),
-  placeInApp(calendarRoute, "/calendar", "/calendar"),
-  placeInApp(expensesRoute, "/expenses", "/expenses"),
-  placeInApp(itemsRoute, "/items", "/items"),
-  placeInApp(ordersRoute, "/orders", "/orders"),
-  placeInApp(wishlistRoute, "/wishlist", "/wishlist"),
-];
-const routeTree = root.addChildren([app.addChildren([start, ...pages])]);
+const PAGES = [
+  [analyticsSectionRoute, "/analytics_/$sectionName", "/analytics/$sectionName"],
+  [calendarRoute, "/calendar", "/calendar"],
+  [expensesRoute, "/expenses", "/expenses"],
+  [itemsRoute, "/items", "/items"],
+  [ordersRoute, "/orders", "/orders"],
+  [wishlistRoute, "/wishlist", "/wishlist"],
+] as const;
 
 async function openFromStart(href: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClients.push(queryClient);
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: ["/start"] }),
-    context: { queryClient },
-  });
-  await router.load();
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  await screen.findByText("Start page");
+  const { router } = await openFileRoutes("/start", PAGES, ["/start"]);
+  await screen.findByText("Page /start");
   await act(() => router.navigate({ href }));
 
   return { router, user: userEvent.setup({ delay: null }) };

@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { item } from "@myakiba/db/schema/figure";
 import { newOrder, trashApp } from "./trash";
+import { holdOpen, waitForLockWaits } from "./lock-waits";
 
 const app = await trashApp();
 export const { db, send, remove, undo, restoreFromPage, stored } = app;
@@ -41,31 +42,9 @@ export async function lockableRow(index: number): Promise<Row> {
 }
 
 export async function holding({ table, id }: Row) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const held = db.transaction(async (tx) => {
-    await tx.execute(
-      sql`SELECT id FROM ${sql.identifier(table)} WHERE id::text = ${id} FOR UPDATE`,
-    );
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
-  return async () => {
-    release.resolve(null);
-    await held;
-  };
-}
-
-export async function waitForLockWaits(count: number, finished: () => boolean) {
-  while (!finished()) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(1);
-  }
+  return holdOpen((tx) =>
+    tx.execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id::text = ${id} FOR UPDATE`),
+  );
 }
 
 export type Request = () => Promise<{ readonly status: number }>;

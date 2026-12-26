@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "@tanstack/react-form";
 import { Result } from "better-result";
@@ -11,8 +11,6 @@ import { MoneyField } from "@/components/money-field";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { getCurrencyLocale } from "@/lib/locale";
 import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
-
-afterEach(cleanup);
 
 /** ICU builds differ: no-break spaces, a full-width yen sign, and a curly apostrophe in Swiss francs. */
 const plain = (text: string) =>

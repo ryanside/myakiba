@@ -1,9 +1,9 @@
 import { DemoStage } from "@/components/homepage/demos";
-import { Booth, SplitSection } from "@/components/homepage/kit";
+import { Booth, Section } from "@/components/homepage/kit";
 
 export function Expenses() {
   return (
-    <SplitSection
+    <Section
       words="left"
       id="expenses"
       title="What you’ve spent, and what’s still unpaid."
@@ -12,6 +12,6 @@ export function Expenses() {
       <Booth cube="Expenses" className="max-[613px]:aspect-[358/350] xl:aspect-[440/350]">
         <DemoStage demo="expenses" />
       </Booth>
-    </SplitSection>
+    </Section>
   );
 }

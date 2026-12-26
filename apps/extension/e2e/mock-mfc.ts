@@ -25,7 +25,7 @@ const signedInItem = signedInFixture.replace(
   "</body>",
   '<div class="notifications"><a href="/profile/fixture_user">fixture_user, you have mail</a></div></body>',
 );
-const signedOutNotFound = await fixture("derived-not-found-signed-out.html");
+const signedOutNotFound = await fixture("not-found-signed-out.html");
 // Derived from derived-public-item.html: the same page as item 98778, so two ids differ.
 const publicFixture = await fixture("derived-public-item.html");
 const derivedItems = new Map(

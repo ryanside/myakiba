@@ -52,7 +52,6 @@ function receive(path: string) {
 }
 
 afterEach(() => {
-  cleanup();
   clear();
 });
 

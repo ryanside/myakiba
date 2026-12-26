@@ -5,6 +5,7 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 import type { PageRequest } from "@myakiba/contracts/shared/pagination";
 import type { Tx } from "@myakiba/db/tx";
 import { planPositionOrderMove } from "@/lib/position-order";
+import type { PositionedRow } from "@/lib/position-order";
 
 export type RankedRow = { readonly id: string; readonly rank: number | null };
 
@@ -40,8 +41,6 @@ export function lockInManualOrder(
     .from(locked)
     .orderBy(desc(locked.rank), desc(locked.createdAt), desc(locked.id));
 }
-
-type PositionedRow = { readonly id: string; readonly position: number };
 
 function positionsFromRanks(rows: readonly RankedRow[], unplacedCount: number): PositionedRow[] {
   const highestRank = rows[unplacedCount]?.rank ?? 0;

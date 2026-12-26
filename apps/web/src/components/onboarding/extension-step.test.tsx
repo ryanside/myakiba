@@ -1,8 +1,6 @@
-import { afterEach, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { delegatingBridge, fakeExtension } from "../../../test/fake-extension";
 import {
   LISTING_URLS,
   SUPPORTED_BROWSERS,
@@ -14,55 +12,15 @@ const [CHROME] = SUPPORTED_BROWSERS;
 browseWith(CHROME.userAgent);
 listIn(CHROME.store);
 
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
-let extension = fakeExtension();
-const { createExtensionBridge } = await import("@/lib/extension-bridge");
-let bridge = createExtensionBridge(extension.window);
-await mock.module("@/lib/extension-bridge", () => ({
-  createExtensionBridge,
-  extensionBridge: delegatingBridge(() => bridge),
-}));
-
-const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "fixture" } };
-const realRouter = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({
-  ...realRouter,
-  useNavigate: () => async () => {},
-  useRouter: () => ({ invalidate: async () => {} }),
-  getRouteApi: () => ({ useRouteContext: () => ({ session }) }),
-}));
-
+const { currentExtension, loadExtension, mockEntryPoints, onboardingDialog, renderWithDialog } =
+  await import("../../../test/extension-entry-points");
+await mockEntryPoints();
 const { ExtensionStep } = await import("./extension-step");
-const { OnboardingProvider, useOpenOnboarding } = await import("./onboarding-dialog");
-
-function GettingStartedButton() {
-  const openOnboarding = useOpenOnboarding();
-  return (
-    <button type="button" onClick={openOnboarding}>
-      Getting Started
-    </button>
-  );
-}
 
 const ONBOARDING_KEY = "myakiba:onboarding-v2";
 const EXTENSION_STEP_TITLE = "Install the myakiba extension.";
 
-function loadExtension(options: Parameters<typeof fakeExtension>[0]) {
-  extension = fakeExtension(options);
-  bridge = createExtensionBridge(extension.window);
-}
-
-function renderOnboarding() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <OnboardingProvider>
-        <GettingStartedButton />
-      </OnboardingProvider>
-    </QueryClientProvider>,
-  );
-}
+const renderOnboarding = () => renderWithDialog(onboardingDialog());
 
 async function openExtensionStep(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Getting Started" }));
@@ -71,14 +29,13 @@ async function openExtensionStep(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole("dialog", { name: EXTENSION_STEP_TITLE });
 }
 
-function reloadWith(options: Parameters<typeof fakeExtension>[0]) {
+function reloadWith(options: Parameters<typeof loadExtension>[0]) {
   cleanup();
   loadExtension(options);
   renderOnboarding();
 }
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 
@@ -118,7 +75,7 @@ test("an update keeps reading as update needed until the page reloads", async ()
   render(<ExtensionStep />);
   await screen.findByText("Update needed");
 
-  extension.setInstalled(false);
+  currentExtension().setInstalled(false);
   cleanup();
   render(<ExtensionStep />);
 

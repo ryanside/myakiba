@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -13,7 +13,6 @@ import type { SettingsSectionId } from "./settings-registry";
 const { checkVisibility } = Element.prototype;
 
 afterEach(() => {
-  cleanup();
   Element.prototype.checkVisibility = checkVisibility;
 });
 

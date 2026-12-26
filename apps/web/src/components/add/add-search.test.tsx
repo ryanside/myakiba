@@ -1,11 +1,8 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { item, refused, renderInApp, resetServer, seedItems, server } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const { AddSearch } = await import("./add-search");
 
@@ -16,7 +13,6 @@ beforeEach(() => {
     item("rem000000002", { title: "Rem" }),
   );
 });
-afterEach(cleanup);
 
 const searchBox = () => screen.findByRole("combobox", { name: "Search myakiba" });
 const isDimmed = ({ className }: Element) => className.split(/\s+/u).includes("opacity-60");

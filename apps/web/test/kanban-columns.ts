@@ -12,3 +12,23 @@ export function uncutColumns(orders: readonly Pick<DashboardKanbanOrder, "status
     ordersPages: { Ordered: {}, Shipped: {}, Owned: {} },
   };
 }
+
+export const order = (
+  orderId: string,
+  status: DashboardKanbanOrder["status"],
+  fields: Partial<DashboardKanbanOrder> = {},
+): DashboardKanbanOrder => ({
+  orderId,
+  title: `${orderId} preorder`,
+  status,
+  shop: "AmiAmi",
+  total: 1000,
+  itemImages: [],
+  releaseDate: null,
+  orderDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  paid: false,
+  ...fields,
+});

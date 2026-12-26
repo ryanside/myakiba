@@ -1,6 +1,6 @@
 import type { OrderedList } from "../shared/ordered-list";
 import type { ReleaseDate } from "../shared/release-date";
-import type { Category, CollectionStatus, Condition, ShippingMethod } from "../shared/types";
+import type { Category, OrderStatus, Condition, ShippingMethod } from "../shared/types";
 
 export type CollectionItem = {
   id: string;
@@ -12,7 +12,7 @@ export type CollectionItem = {
   itemImage: string | null;
   itemCategory: Category | null;
   itemScale: string | null;
-  status: CollectionStatus;
+  status: OrderStatus;
   count: number;
   score: string;
   price: number;
@@ -30,7 +30,6 @@ export type CollectionItem = {
   releasePrice: number | null;
   releaseType: string | null;
   releaseCurrency: string | null;
-  releaseBarcode: string | null;
   createdAt: string;
   updatedAt: string;
 };

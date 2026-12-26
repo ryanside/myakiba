@@ -1,7 +1,7 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
@@ -11,11 +11,12 @@ import {
   cardsIn,
   drag,
   frame,
+  handleOf,
   startDrag,
   stopDrags,
   stubKanbanLayout,
 } from "../../../test/kanban-drag";
-import { countByStatus, uncutColumns } from "../../../test/kanban-columns";
+import { countByStatus, order, uncutColumns } from "../../../test/kanban-columns";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 
@@ -98,32 +99,11 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await stopDrags();
-  cleanup();
   stopFakeTime();
   writes.length = 0;
   server = [];
   heldFetches = Promise.resolve();
   fetchesHeld = false;
-});
-
-const order = (
-  orderId: string,
-  status: DashboardKanbanOrder["status"],
-  fields: Partial<DashboardKanbanOrder> = {},
-): DashboardKanbanOrder => ({
-  orderId,
-  title: `${orderId} preorder`,
-  status,
-  shop: "AmiAmi",
-  total: 1000,
-  itemImages: [],
-  releaseDate: null,
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  paid: false,
-  ...fields,
 });
 
 type Formats = Pick<ComponentProps<typeof OrderKanban>, "currency" | "dateFormat">;
@@ -222,12 +202,6 @@ const card = (orderId: string) => {
   );
   if (!element) throw new Error(`no card for ${orderId}`);
   return element;
-};
-
-const handleOf = (orderId: string) => {
-  const handle = card(orderId).querySelector('[data-slot="kanban-item-handle"]');
-  if (!handle) throw new Error(`no drag handle for ${orderId}`);
-  return handle;
 };
 
 const board = () => ({
@@ -1044,5 +1018,66 @@ describe("a finger that rests on a card", () => {
     };
 
     expect(lifted).toEqual({ title: true, paid: false, date: false });
+  });
+});
+
+describe("a failed dashboard kanban write rolls back only its own change", () => {
+  test("a failed status write returns its card and keeps another card's move that is still in flight", async () => {
+    await renderBoard([
+      order("miku", "Ordered"),
+      order("luka", "Ordered"),
+      order("rin", "Shipped"),
+    ]);
+
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
+    await drag(handleOf("luka"), { x: 100, y: 10 }, { x: 700, y: 50 });
+    const releaseFetches = holdFetches();
+    await settle(writes[0], "fail");
+    const afterFailure = board();
+    await settle(writes[1]);
+    await releaseFetches();
+
+    expect({ sent: sentWrites(), afterFailure, afterRefetch: board() }).toEqual({
+      sent: [
+        { orderId: "miku", change: { status: "Shipped", anchorId: "rin", placement: "after" } },
+        { orderId: "luka", change: { status: "Owned" } },
+      ],
+      afterFailure: { Ordered: ["miku"], Shipped: ["rin"], Owned: ["luka"] },
+      afterRefetch: { Ordered: ["miku"], Shipped: ["rin"], Owned: ["luka"] },
+    });
+  });
+
+  test("a failed date write restores its date and keeps another card's move that is still in flight", async () => {
+    await renderBoard([
+      order("miku", "Ordered"),
+      order("rin", "Shipped", { paymentDate: "2026-03-10" }),
+    ]);
+
+    await pickPaymentDate("rin", /March 20th, 2026/);
+    await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 700, y: 50 });
+    const releaseFetches = holdFetches();
+    await settle(writes[0], "fail");
+    const afterFailure = { board: board(), paid: shownDate("rin", "Payment") };
+    await settle(writes[1]);
+    await releaseFetches();
+
+    expect({
+      sent: sentWrites(),
+      afterFailure,
+      afterRefetch: { board: board(), paid: shownDate("rin", "Payment") },
+    }).toEqual({
+      sent: [
+        { orderId: "rin", change: { paymentDate: "2026-03-20" } },
+        { orderId: "miku", change: { status: "Owned" } },
+      ],
+      afterFailure: {
+        board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] },
+        paid: "03/10/2026",
+      },
+      afterRefetch: {
+        board: { Ordered: [], Shipped: ["rin"], Owned: ["miku"] },
+        paid: "03/10/2026",
+      },
+    });
   });
 });

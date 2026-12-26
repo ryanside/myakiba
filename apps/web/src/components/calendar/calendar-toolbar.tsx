@@ -4,22 +4,8 @@ import type { CalendarView } from "@myakiba/contracts/calendar/schema";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MONTH_NAMES } from "@/lib/date-display";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
-
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
 
 interface CalendarToolbarProps {
   readonly view: CalendarView;

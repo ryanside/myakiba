@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { stubLoadedFonts, stubOnScreen } from "../../../test/stage";
 import { DemoStage } from "./demos";
 
@@ -10,7 +10,6 @@ beforeEach(() => {
   sight = stubOnScreen();
 });
 afterEach(() => {
-  cleanup();
   sight.restore();
 });
 

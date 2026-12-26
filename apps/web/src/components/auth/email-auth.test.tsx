@@ -1,21 +1,11 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
 import { PassingTurnstile } from "../../../test/turnstile";
-
-configure({ asyncUtilTimeout: 3000 });
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 type Navigation = { readonly to: string; readonly search?: Record<string, string> };
@@ -34,7 +24,6 @@ const { default: SignUpForm } = await import("./sign-up-form");
 window.location.href = "http://localhost:3001/login";
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   navigations.length = 0;
 });

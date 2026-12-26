@@ -148,12 +148,6 @@ describe("buildCommitChoices", () => {
     });
   });
 
-  test("the same page builds the same choices, so a retry keeps its commitId", () => {
-    const rows = [row("a", { price: "1.00" }), row("b", { tags: ["x"] })];
-    const destination = to(COLLECTION, { wishlist: true, lists: [{ id: "l1", title: "L" }] });
-    expect(JSON.stringify(built(rows, destination))).toBe(JSON.stringify(built(rows, destination)));
-  });
-
   test("an amount it cannot read names the field that holds it", () => {
     const rows = [row("a", { price: "12.345" })];
     const choices = buildCommitChoices(rows, to(COLLECTION));

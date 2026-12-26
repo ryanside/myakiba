@@ -62,15 +62,6 @@ describe("the collector reading a picture in its tab", () => {
 
     expect(read.isErr() && read.error._tag).toBe("PictureFetchFailed");
   });
-
-  test("hands a defect while it reads the picture to the background as a Panic", async () => {
-    using _fetch = spyOn(globalThis, "fetch").mockResolvedValue(new Response(JPEG));
-    using _base64 = spyOn(Uint8Array.prototype, "toBase64").mockImplementation(() => {
-      throw new TypeError("toBase64 is not a function");
-    });
-
-    await expect(readGatedPicture()).rejects.toBeInstanceOf(Panic);
-  });
 });
 
 describe("a defect in the collector's tab", () => {

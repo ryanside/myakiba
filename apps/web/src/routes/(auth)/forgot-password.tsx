@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
@@ -10,8 +10,8 @@ import { StatusButton, formSubmitStatus, useButtonStatus } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Captcha, useCaptcha } from "@/components/auth/captcha";
-import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { useState } from "react";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
@@ -68,14 +68,7 @@ function RouteComponent() {
     return (
       <AuthLayout>
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col items-center justify-center gap-2">
-            <Link to="/">
-              <MyAkibaLogo size="full" className="size-28" />
-            </Link>
-            <div className="text-center">
-              <h1 className="text-2xl font-medium">Check your email</h1>
-            </div>
-          </div>
+          <AuthHeading title="Check your email" />
           <div className="text-center space-y-4">
             <div className="mx-auto size-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
               <HugeiconsIcon
@@ -103,17 +96,10 @@ function RouteComponent() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col items-center justify-center gap-2">
-          <Link to="/">
-            <MyAkibaLogo size="full" className="size-28" />
-          </Link>
-          <div className="text-center">
-            <h1 className="text-2xl font-medium">Forgot your password?</h1>
-            <p className="text-sm text-muted-foreground mt-2">
-              Enter your email address and we&apos;ll send you a link to reset your password.
-            </p>
-          </div>
-        </div>
+        <AuthHeading
+          title="Forgot your password?"
+          subtitle="Enter your email address and we'll send you a link to reset your password."
+        />
         <form onSubmit={formSubmitHandler(form)} className="grid gap-4">
           <form.Field name="email">
             {(field) => (

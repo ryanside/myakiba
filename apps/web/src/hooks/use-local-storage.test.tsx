@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import * as z from "zod";
 import { removeLocalStorage, useHasLocalStorage, useLocalStorage } from "./use-local-storage";
 
@@ -8,7 +8,6 @@ const schema = z.object({ step: z.number() });
 const INITIAL = { step: 0 };
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

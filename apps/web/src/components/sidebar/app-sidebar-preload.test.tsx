@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { collectionItem } from "../../../test/collection-item";
 import {
-  answerFetch,
+  answerApi,
   apiRequests,
   flushFrame,
   images,
@@ -27,7 +27,7 @@ function collectionRequests() {
 }
 
 function answerCollection(answer: () => Response | Promise<Response>) {
-  answerFetch((request) => {
+  answerApi((request) => {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/api/collection/")) return answer();
     if (pathname === "/api/vocabulary") return Response.json({ shops: [] });

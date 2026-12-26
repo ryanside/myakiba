@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderInApp, resetServer } from "../../../test/add-app";
 import type { ItemCollectionEntry, ItemDetail } from "@/components/item/types";
@@ -10,7 +10,6 @@ const { ItemNotFound } = await import("@/components/item/item-not-found");
 const { AddLink } = await import("./add-link");
 
 beforeEach(resetServer);
-afterEach(cleanup);
 
 const pending = async () => ({ isOk: () => true }) as never;
 

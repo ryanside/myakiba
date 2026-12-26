@@ -2,7 +2,6 @@ import { getTableColumns, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import * as z from "zod";
 import {
-  COLLECTION_STATUSES,
   CONDITIONS,
   ORDER_STATUSES,
   RELEASE_DATE_PRECISIONS,
@@ -49,7 +48,7 @@ const collectionRow = z.object({
   userId: z.string(),
   itemId: z.string(),
   orderId: z.string().nullable(),
-  status: z.enum(COLLECTION_STATUSES),
+  status: z.enum(ORDER_STATUSES),
   count: z.number(),
   releaseId: z.string().nullable(),
   score: z.string(),

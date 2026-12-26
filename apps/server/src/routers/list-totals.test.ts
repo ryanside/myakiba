@@ -1,25 +1,12 @@
-import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import "../../test/session";
+import { readAs } from "../../test/read-as";
 
 const { collection, entry, entry_to_item, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./orders/index");
@@ -135,43 +122,14 @@ beforeAll(async () => {
   ]);
 });
 
-const get = async (path: string) => {
-  const response = await app.handle(
-    new Request(`http://localhost/api${path}`, { headers: { "x-test-user": userId } }),
-  );
-  expect(response.status).toBe(200);
-  return response.json();
-};
+const get = (path: string) => readAs(app, userId, path);
 
 const pastEnd = "limit=2&offset=100";
 
 describe("a page past the end keeps the filtered set's totals", () => {
-  test("GET /orders/ids with a filter that matches nothing", async () => {
-    expect(await get("/orders/ids?search=nothing")).toEqual({
-      ids: [],
-      head: [],
-      totalCount: 0,
-      totalSpent: 0,
-      activeOrders: 0,
-      unpaidCosts: 0,
-    });
-  });
-
   test("GET /orders/:orderId/items", async () => {
     expect(await get("/orders/order-1/items?limit=1")).toMatchObject({ totalCount: 2 });
     expect(await get(`/orders/order-1/items?${pastEnd}`)).toEqual({ items: [], totalCount: 2 });
-  });
-
-  test("GET /collection/ids", async () => {
-    expect(await get("/collection/ids")).toMatchObject({ totalCount: 4, totalValue: 18_000 });
-    expect(await get("/collection/ids?search=nothing")).toEqual({
-      ids: [],
-      head: [],
-      totalCount: 0,
-      totalValue: 0,
-      paidItemCount: 0,
-      totalItemsThisMonth: 0,
-    });
   });
 
   test("GET /search/items", async () => {

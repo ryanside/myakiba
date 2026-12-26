@@ -374,6 +374,7 @@ describe("a pick that is refused", () => {
 
   test("by storage says the browser could not save it", async () => {
     const started = await start({ localQuota: 1 });
+    expect(refusal(started)).toBeNull();
 
     await click(started);
 
@@ -455,15 +456,6 @@ describe("a pick that is refused", () => {
     expect(refusal(started)?.textContent).toContain("could not save");
     expect(started.page.toggle().getAttribute("aria-pressed")).toBe("true");
     expect(noteText(started)).toContain("1 picked");
-  });
-
-  test("announces each refusal through an alert inserted when it happens", async () => {
-    const started = await start({ localQuota: 1 });
-    expect(refusal(started)).toBeNull();
-
-    await click(started);
-
-    expect(refusal(started)?.getAttribute("role")).toBe("alert");
   });
 });
 

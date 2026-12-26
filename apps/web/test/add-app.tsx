@@ -1,7 +1,7 @@
 // The Add page in a real router, with a fake server and extension, for the tests that drive it.
 import { mock } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -105,7 +105,7 @@ const answerOf = (body: CommitBody) =>
     listIds: body.listIds,
   });
 
-export const server = {
+const freshServer = () => ({
   releases: new Map<string, readonly ItemRelease[]>(),
   releasesGate: null as Promise<void> | null,
   /** What a stub page shows under its heading, by its path. */
@@ -133,33 +133,12 @@ export const server = {
   createdLists: [] as string[],
   unwished: [] as string[],
   unwishAnswer: (_itemId: string): Answer => ok({ removedCount: 1 }),
-};
+});
+
+export const server = freshServer();
 
 export function resetServer() {
-  server.releases.clear();
-  server.releasesGate = null;
-  server.pages.clear();
-  server.items.clear();
-  server.itemsFailure = null;
-  server.itemsGate = null;
-  server.searches.length = 0;
-  server.search = async (text) => searchAnswer(text);
-  server.commits.length = 0;
-  server.commitAnswer = async (body) => answerOf(body);
-  server.uploads.length = 0;
-  server.uploadAnswer = async (mfcItemId) =>
-    ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
-  server.orders.clear();
-  server.orderImages.clear();
-  server.orderTotals.clear();
-  server.orderGate = null;
-  server.orderFailure = null;
-  server.ordersFailure = null;
-  server.listsFailure = null;
-  server.lists.length = 0;
-  server.createdLists.length = 0;
-  server.unwished.length = 0;
-  server.unwishAnswer = () => ok({ removedCount: 1 });
+  Object.assign(server, freshServer());
 }
 
 await mock.module("@/lib/treaty-client", () => ({
@@ -343,6 +322,21 @@ export const USER = {
   hasSeenOnboarding: true,
 };
 
+export const ITEM_ID = "miku00000001";
+export const OTHER_ID = "rem000000002";
+
+/** An empty tab and server, the extension installed, and two Items in the Item Database. */
+export function startWithTwoItems() {
+  sessionStorage.clear();
+  localStorage.clear();
+  resetServer();
+  loadExtension({});
+  seedItems(
+    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
+    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
+  );
+}
+
 /** Where the Add draft lives in sessionStorage. */
 export const DRAFT_KEY = "myakiba:account:add-draft";
 
@@ -351,14 +345,30 @@ export function seedDraft(rows: readonly DraftRow[]) {
   sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId: USER.id, value: rows }));
 }
 
+/** Leaves the Items in the tab as selected rows with nothing typed. */
+export const draft = (...itemIds: readonly string[]) =>
+  seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
+
+export const rowsLoaded = () => screen.findAllByRole("checkbox", { name: /^Select (?!all)/u });
+
 /** The Items of the Add draft the tab holds, or null when it holds none. */
 export function draftItemIds(): readonly string[] | null {
   const stored = sessionStorage.getItem(DRAFT_KEY);
   if (stored === null) return null;
-  const draft = z.object({ value: z.array(z.object({ itemId: z.string() })) });
-  return parseJson(draft, stored)
+  const saved = z.object({ value: z.array(z.object({ itemId: z.string() })) });
+  return parseJson(saved, stored)
     .unwrap()
     .value.map(({ itemId }) => itemId);
+}
+
+/** Holds the commit's answer until the returned function runs. */
+export function holdAnswer(settle = server.commitAnswer) {
+  const held = Promise.withResolvers<null>();
+  server.commitAnswer = async (body) => {
+    await held.promise;
+    return settle(body);
+  };
+  return () => held.resolve(null);
 }
 
 /** The account the open page's route reads, which `signInElsewhere` changes without a reload. */

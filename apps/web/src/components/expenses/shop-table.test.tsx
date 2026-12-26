@@ -1,10 +1,8 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { expenses } from "@/data/resources/expenses";
 import { ShopTable } from "./shop-table";
-
-afterEach(cleanup);
 
 // The rows rise 3 px as they fade in, and a box that scrolls sideways also scrolls down, so a
 // scroller that let them overflow showed a vertical scrollbar that shifted the table for a moment.

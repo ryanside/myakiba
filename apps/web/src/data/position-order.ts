@@ -1,3 +1,4 @@
+import { movedBeside } from "@myakiba/contracts/shared/moved-beside";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { hashKey } from "@tanstack/react-query";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
@@ -41,25 +42,11 @@ function listMovesOf(queryClient: QueryClient) {
 }
 
 function applyMove(items: OrderedItems, intent: PositionOrderInput): OrderedItems | undefined {
-  const movedIdSet = new Set(intent.movedIds);
-  const movedItems = items.filter((item) => movedIdSet.has(item.id));
-  if (movedItems.length !== intent.movedIds.length) return undefined;
-  if (intent.anchorId !== null && movedIdSet.has(intent.anchorId)) return items;
-
-  const remainingItems = items.filter((item) => !movedIdSet.has(item.id));
-  let insertionIndex: number;
-  if (intent.anchorId === null) {
-    insertionIndex = intent.placement === "before" ? 0 : remainingItems.length;
-  } else {
-    const anchorIndex = remainingItems.findIndex((item) => item.id === intent.anchorId);
-    if (anchorIndex === -1) return undefined;
-    insertionIndex = anchorIndex + (intent.placement === "after" ? 1 : 0);
-  }
-  return [
-    ...remainingItems.slice(0, insertionIndex),
-    ...movedItems,
-    ...remainingItems.slice(insertionIndex),
-  ];
+  const moving = new Set(intent.movedIds);
+  if (items.filter((item) => moving.has(item.id)).length !== intent.movedIds.length)
+    return undefined;
+  if (intent.anchorId !== null && moving.has(intent.anchorId)) return items;
+  return movedBeside(items, (item) => item.id, intent);
 }
 
 function withMoves(list: OrderedPages, intents: readonly PositionOrderInput[]): OrderedPages {

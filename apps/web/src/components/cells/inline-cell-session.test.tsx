@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Result } from "better-result";
 import type { Saving } from "@/data/client";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -11,10 +11,6 @@ import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
 import { InlineNotesCell } from "./inline-notes-cell";
 import { InlineTextCell } from "./inline-text-cell";
-
-afterEach(() => {
-  cleanup();
-});
 
 function recordedWrites<Value>() {
   const writes: Value[] = [];
@@ -83,6 +79,17 @@ describe.each([textCell, countCell, currencyCell] as CellCase<unknown>[])(
       cell.open(screen.getByRole("button", { name: cell.trigger }));
       fireEvent.change(cell.editor(), { target: { value: cell.typed } });
       fireEvent.keyDown(cell.editor(), { key: "Enter" });
+
+      await waitFor(() => expect(writes).toEqual([cell.saved]));
+    });
+
+    test("saves what was typed when focus leaves", async () => {
+      const { writes, onSubmit } = recordedWrites<unknown>();
+      render(cell.render(onSubmit));
+
+      cell.open(screen.getByRole("button", { name: cell.trigger }));
+      fireEvent.change(cell.editor(), { target: { value: cell.typed } });
+      fireEvent.blur(cell.editor());
 
       await waitFor(() => expect(writes).toEqual([cell.saved]));
     });

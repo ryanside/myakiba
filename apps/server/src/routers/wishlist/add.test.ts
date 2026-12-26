@@ -4,6 +4,7 @@ import { createRequestLogger, initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { item } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import { waitForLockWaits } from "../../../test/lock-waits";
 
 initLogger({ enabled: false });
 
@@ -14,18 +15,6 @@ const { lockWishlist } = await import("@/lib/wishlist-append");
 const { Wishlist } = await import("./module");
 
 const userId = "user-1";
-
-async function waitForLockWaiters(count: number) {
-  const deadline = Date.now() + 5000;
-  while (true) {
-    const [waiting] = await db.execute<{ count: number }>(
-      "SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-    );
-    if ((waiting?.count ?? 0) >= count) return;
-    if (Date.now() > deadline) throw new Error(`${waiting?.count} queries wait on locks`);
-    await Bun.sleep(10);
-  }
-}
 
 test("wishlisting an item deleted while the wishlist lock is held answers 404", async () => {
   await db
@@ -42,7 +31,7 @@ test("wishlisting an item deleted while the wishlist lock is held answers 404", 
       Wishlist.add,
       { itemId: "item-1" },
     );
-    await waitForLockWaiters(1);
+    await waitForLockWaits(1);
     await tx.delete(item).where(eq(item.id, "item-1"));
     return { pending };
   });

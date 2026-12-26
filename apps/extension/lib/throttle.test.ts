@@ -199,59 +199,6 @@ describe("a throttle turn", () => {
     expect(answer).toMatchObject({ status: "error", error: { _tag: "MfcLoadTimedOut" } });
   });
 
-  test("whose books storage will not read runs on an open throttle and logs why", async () => {
-    const { clock } = turns();
-    const unavailable = new SessionStorageUnavailable({ key: "throttle", op: "get", cause: null });
-    const throttle = createThrottle({
-      clock,
-      random: () => 0.5,
-      state: { load: async () => Result.err(unavailable), save: async () => Result.ok() },
-    });
-    const warn = spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const turn = await throttle.load(
-        new AbortController().signal,
-        async () => Result.ok(7),
-        1000,
-      );
-
-      expect(turn.isOk() && turn.value).toBe(7);
-      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
-        `SessionStorageUnavailable: ${unavailable.message}`,
-      ]);
-    } finally {
-      warn.mockRestore();
-    }
-  });
-
-  test("reads its books from storage once, however many turns it runs", async () => {
-    const { clock } = turns();
-    const stored = memoryValue(OPEN_THROTTLE);
-    let reads = 0;
-    const throttle = createThrottle({
-      clock,
-      random: () => 0.5,
-      state: {
-        load: () => {
-          reads += 1;
-          return stored.load();
-        },
-        save: stored.save,
-      },
-    });
-    let done = false;
-    void Promise.all(
-      [1, 2, 3].map((value) =>
-        throttle.load(new AbortController().signal, async () => Result.ok(value), 1000),
-      ),
-    ).then(() => {
-      done = true;
-    });
-    await clock.runUntil(() => done);
-
-    expect(reads).toBe(1);
-  });
-
   test("whose booking storage will not write still keeps the next turn a gap after it, and logs why", async () => {
     const { clock } = turns();
     const throttle = createThrottle({

@@ -18,17 +18,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { DragHandle, SortableMediaCollection } from "@/components/sortable-media-collection";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { cn } from "@/lib/utils";
+import { TARGET_NOUNS } from "@/hooks/use-lists";
 import { useSortableItems } from "@/hooks/use-sortable-items";
 import type { Saving } from "@/data/client";
 
 type ListMembersPage = NonNullable<InferOk<Awaited<ReturnType<typeof getListMembers>>>>;
 type ListMember = ListMembersPage["items"][number];
-
-const MEMBER_TYPE_LABELS = {
-  item: "Item",
-  collectionItem: "Collection Item",
-  order: "Order",
-} as const;
 
 export function memberImages(member: ListMember): readonly string[] {
   if (member.type === "order") return member.images;
@@ -81,7 +76,7 @@ function SortableListMember({
   const destination = memberDestination(member);
   const typeLabel = (
     <span className="truncate text-xs leading-4 text-muted-foreground">
-      {MEMBER_TYPE_LABELS[member.type]}
+      {TARGET_NOUNS[member.type]}
     </span>
   );
 

@@ -16,17 +16,10 @@ import { useForm } from "@tanstack/react-form";
 import { useId, useState } from "react";
 import type { ReactElement } from "react";
 import { FieldContent, FieldDescription, TitledField } from "@/components/ui/field";
+import { CheckboxMenuField, DateRangeField } from "@/components/filter-fields";
 import { VocabularyFilterField } from "@/components/vocabulary-fields";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
-import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Badge } from "@/components/reui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { SearchEntryResult } from "@myakiba/contracts/search/schema";
@@ -161,12 +154,6 @@ function FiltersDraft({
     },
   });
 
-  const getMultiSelectDisplay = (items: string[] | undefined, label: string): string => {
-    if (!items || items.length === 0) return `Select ${label}`;
-    if (items.length === 1 && items[0] !== undefined) return items[0];
-    return `${items.length} selected`;
-  };
-
   const [entrySearch, setEntrySearch] = useState("");
 
   const {
@@ -207,116 +194,31 @@ function FiltersDraft({
 
       <ScrollArea className="overflow-auto max-h-[60vh] pb-4 w-full">
         <div className="grid gap-4 px-4">
-          {/* Shipping Method */}
-          <form.Field
+          <CheckboxMenuField
+            form={form}
             name="shipMethod"
-            children={(field) => (
-              <TitledField title="Shipping Method">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <FieldTrigger>
-                        {getMultiSelectDisplay(field.state.value, "shipping method")}
-                      </FieldTrigger>
-                    }
-                  />
-                  <DropdownMenuContent className="w-(--anchor-width)">
-                    <ScrollArea className="h-[200px]">
-                      {SHIPPING_METHODS.map((method) => (
-                        <DropdownMenuCheckboxItem
-                          key={method}
-                          checked={field.state.value?.includes(method)}
-                          onCheckedChange={(checked) => {
-                            const current = field.state.value || [];
-                            const updated = checked
-                              ? [...current, method]
-                              : current.filter((m) => m !== method);
-                            field.handleChange(updated);
-                          }}
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          {method}
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                    </ScrollArea>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TitledField>
-            )}
+            title="Shipping Method"
+            placeholder="Select shipping method"
+            options={SHIPPING_METHODS}
+            scrolls
           />
 
-          {/* Condition */}
-          <form.Field
+          <CheckboxMenuField
+            form={form}
             name="condition"
-            children={(field) => (
-              <TitledField title="Condition">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <FieldTrigger>
-                        {getMultiSelectDisplay(field.state.value, "condition")}
-                      </FieldTrigger>
-                    }
-                  />
-                  <DropdownMenuContent className="w-(--anchor-width)">
-                    {CONDITIONS.map((condition) => (
-                      <DropdownMenuCheckboxItem
-                        key={condition}
-                        checked={field.state.value?.includes(condition)}
-                        onCheckedChange={(checked) => {
-                          const current = field.state.value || [];
-                          const updated = checked
-                            ? [...current, condition]
-                            : current.filter((c) => c !== condition);
-                          field.handleChange(updated);
-                        }}
-                        onSelect={(e) => e.preventDefault()}
-                      >
-                        {condition}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TitledField>
-            )}
+            title="Condition"
+            placeholder="Select condition"
+            options={CONDITIONS}
           />
 
-          {/* Category */}
-          <form.Field
+          <CheckboxMenuField
+            form={form}
             name="category"
-            children={(field) => (
-              <TitledField title="Category">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <FieldTrigger>
-                        {getMultiSelectDisplay(field.state.value, "category")}
-                      </FieldTrigger>
-                    }
-                  />
-                  <DropdownMenuContent className="w-(--anchor-width)">
-                    <ScrollArea className="h-[200px]">
-                      {CATEGORIES.map((category) => (
-                        <DropdownMenuCheckboxItem
-                          key={category}
-                          checked={field.state.value?.includes(category)}
-                          onCheckedChange={(checked) => {
-                            const current = field.state.value || [];
-                            const updated = checked
-                              ? [...current, category]
-                              : current.filter((c) => c !== category);
-                            field.handleChange(updated);
-                          }}
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          <span style={{ color: getCategoryColor(category) }}>{category}</span>
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                    </ScrollArea>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TitledField>
-            )}
+            title="Category"
+            placeholder="Select category"
+            options={CATEGORIES}
+            colorOf={getCategoryColor}
+            scrolls
           />
 
           <TitledField title="Paid Price Range">
@@ -533,109 +435,23 @@ function FiltersDraft({
           />
 
           <div className="space-y-4">
-            {/* Payment Date */}
-            <TitledField title="Payment Date">
-              <div className="grid grid-cols-2 gap-2">
-                <form.Field
-                  name="payDateStart"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="From"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-                <form.Field
-                  name="payDateEnd"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="To"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-              </div>
-            </TitledField>
+            <DateRangeField form={form} title="Payment Date" from="payDateStart" to="payDateEnd" />
 
-            {/* Shipping Date */}
-            <TitledField title="Shipping Date">
-              <div className="grid grid-cols-2 gap-2">
-                <form.Field
-                  name="shipDateStart"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="From"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-                <form.Field
-                  name="shipDateEnd"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="To"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-              </div>
-            </TitledField>
+            <DateRangeField
+              form={form}
+              title="Shipping Date"
+              from="shipDateStart"
+              to="shipDateEnd"
+            />
 
-            {/* Collection Date */}
-            <TitledField title="Collection Date">
-              <div className="grid grid-cols-2 gap-2">
-                <form.Field
-                  name="colDateStart"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="From"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-                <form.Field
-                  name="colDateEnd"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="To"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-              </div>
-            </TitledField>
+            <DateRangeField
+              form={form}
+              title="Collection Date"
+              from="colDateStart"
+              to="colDateEnd"
+            />
 
-            {/* Release Date */}
-            <TitledField title="Release Date">
-              <div className="grid grid-cols-2 gap-2">
-                <form.Field
-                  name="relDateStart"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="From"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-                <form.Field
-                  name="relDateEnd"
-                  children={(field) => (
-                    <DatePicker
-                      placeholder="To"
-                      value={field.state.value || null}
-                      onChange={(value) => field.handleChange(value || "")}
-                    />
-                  )}
-                />
-              </div>
-            </TitledField>
+            <DateRangeField form={form} title="Release Date" from="relDateStart" to="relDateEnd" />
           </div>
 
           <TitledField title="Release Price Range">
@@ -656,42 +472,13 @@ function FiltersDraft({
             </form.Subscribe>
           </TitledField>
 
-          {/* Release Currency */}
-          <form.Field
+          <CheckboxMenuField
+            form={form}
             name="relCurrency"
-            children={(field) => (
-              <TitledField title="Release Price Currency">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <FieldTrigger>
-                        {getMultiSelectDisplay(field.state.value, "currency")}
-                      </FieldTrigger>
-                    }
-                  />
-                  <DropdownMenuContent className="w-(--anchor-width)">
-                    <ScrollArea className="h-[200px]">
-                      {CURRENCIES.map((currencyOption) => (
-                        <DropdownMenuCheckboxItem
-                          key={currencyOption}
-                          checked={field.state.value?.includes(currencyOption)}
-                          onCheckedChange={(checked) => {
-                            const current = field.state.value || [];
-                            const updated = checked
-                              ? [...current, currencyOption]
-                              : current.filter((c) => c !== currencyOption);
-                            field.handleChange(updated);
-                          }}
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          {currencyOption}
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                    </ScrollArea>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TitledField>
-            )}
+            title="Release Price Currency"
+            placeholder="Select currency"
+            options={CURRENCIES}
+            scrolls
           />
         </div>
       </ScrollArea>

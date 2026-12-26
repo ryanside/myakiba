@@ -1,8 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render } from "@testing-library/react";
 import { Breakdown } from "./breakdown";
-
-afterEach(cleanup);
 
 const method = (
   name: "EMS" | "SAL" | "DHL",

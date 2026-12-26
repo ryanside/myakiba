@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, jest, setDefaultTimeout, test } from "bun:test";
-import { configure, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   LISTING_URLS,
@@ -11,18 +11,17 @@ import {
 import { elapse, stopFakeTime } from "../../../test/fake-time";
 import type { SupportedBrowser } from "../../../test/extension-browser";
 
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
 const {
   ADD_STEP_TITLE,
   loadExtension,
   onboardingDialog,
   openOnboardingStep,
+  mockEntryPoints,
   openAddStep,
   renderWithDialog,
   resetEntryPoints,
 } = await import("../../../test/extension-entry-points");
+await mockEntryPoints();
 const { default: FAQsSection } = await import("@/components/homepage/faqs");
 const { HowItWorks } = await import("@/components/homepage/how-it-works");
 

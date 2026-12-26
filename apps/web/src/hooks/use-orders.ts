@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
 import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
 import type { Saving } from "@/data/client";
@@ -24,13 +24,11 @@ import {
 import { fillCollectionItemsCommand } from "@/data/resources/collection";
 import type { OrderItemsMove } from "@/data/resources/orders";
 import type { OrderChange } from "@/queries/orders";
+import { useAsRef } from "@/hooks/use-as-ref";
 import { useFilters } from "@/hooks/use-filters";
 import { hasActiveFilters, isManual } from "@/lib/filters";
 import { useToday } from "@/hooks/use-today";
-import {
-  holdRowsPending,
-  holdRowsPendingThroughFill,
-} from "@/hooks/hold-rows-pending-through-fill";
+import { holdRowsPending, holdRowsPendingWithToast } from "@/hooks/hold-rows-pending";
 import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -92,37 +90,15 @@ export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => 
   const arrangeItemsMutation = useResourceMutation(arrangeOrderItemsCommand);
   const fillOrdersMutation = useResourceMutation(fillOrdersCommand);
   const fillItemsMutation = useResourceMutation(fillCollectionItemsCommand);
-  const editOrderMutationRef = useRef(editOrderMutation);
-  const setOrderPaidMutationRef = useRef(setOrderPaidMutation);
-  const deleteOrdersMutationRef = useRef(deleteOrdersMutation);
-  const editItemMutationRef = useRef(editItemMutation);
-  const deleteItemMutationRef = useRef(deleteItemMutation);
-  const moveOrdersMutationRef = useRef(moveOrdersMutation);
-  const arrangeItemsMutationRef = useRef(arrangeItemsMutation);
-  const fillOrdersMutationRef = useRef(fillOrdersMutation);
-  const fillItemsMutationRef = useRef(fillItemsMutation);
-
-  useLayoutEffect(() => {
-    editOrderMutationRef.current = editOrderMutation;
-    setOrderPaidMutationRef.current = setOrderPaidMutation;
-    deleteOrdersMutationRef.current = deleteOrdersMutation;
-    editItemMutationRef.current = editItemMutation;
-    deleteItemMutationRef.current = deleteItemMutation;
-    moveOrdersMutationRef.current = moveOrdersMutation;
-    arrangeItemsMutationRef.current = arrangeItemsMutation;
-    fillOrdersMutationRef.current = fillOrdersMutation;
-    fillItemsMutationRef.current = fillItemsMutation;
-  }, [
-    editOrderMutation,
-    setOrderPaidMutation,
-    deleteOrdersMutation,
-    editItemMutation,
-    deleteItemMutation,
-    moveOrdersMutation,
-    arrangeItemsMutation,
-    fillOrdersMutation,
-    fillItemsMutation,
-  ]);
+  const editOrderMutationRef = useAsRef(editOrderMutation);
+  const setOrderPaidMutationRef = useAsRef(setOrderPaidMutation);
+  const deleteOrdersMutationRef = useAsRef(deleteOrdersMutation);
+  const editItemMutationRef = useAsRef(editItemMutation);
+  const deleteItemMutationRef = useAsRef(deleteItemMutation);
+  const moveOrdersMutationRef = useAsRef(moveOrdersMutation);
+  const arrangeItemsMutationRef = useAsRef(arrangeItemsMutation);
+  const fillOrdersMutationRef = useAsRef(fillOrdersMutation);
+  const fillItemsMutationRef = useAsRef(fillItemsMutation);
 
   const isOrderPending = useCallback(
     (orderId: string): boolean => fillingOrderIds.has(orderId) || deletingOrderIds.has(orderId),
@@ -150,13 +126,13 @@ export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => 
   const handleEditOrder = useCallback(
     (values: OrderChange, cascadeOptions: CascadeOptions): Saving =>
       editOrderMutationRef.current.run({ values, cascadeOptions }),
-    [],
+    [editOrderMutationRef],
   );
 
   const handleSetOrderPaid = useCallback(
     (orderId: string, paid: boolean): Saving =>
       setOrderPaidMutationRef.current.run({ orderId, paid }),
-    [],
+    [setOrderPaidMutationRef],
   );
 
   const handleDeleteOrders = useCallback(
@@ -164,19 +140,19 @@ export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => 
       holdRowsPending(orderIds, setDeletingOrderIdList, () =>
         deleteOrdersMutationRef.current.run({ orderIds: new Set(orderIds) }),
       ),
-    [],
+    [deleteOrdersMutationRef],
   );
 
   const handleEditItem = useCallback(
     (orderId: string, change: CollectionItemChange): Saving =>
       editItemMutationRef.current.run({ orderId, change }),
-    [],
+    [editItemMutationRef],
   );
 
   const handleDeleteItem = useCallback(
     (orderId: string, itemId: string): Saving =>
       deleteItemMutationRef.current.run({ orderId, itemId }),
-    [],
+    [deleteItemMutationRef],
   );
 
   const handleDeleteItems = useCallback(
@@ -203,31 +179,31 @@ export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => 
 
   const handleMoveOrders = useCallback(
     (move: PositionOrderInput): Saving => moveOrdersMutationRef.current.run(move),
-    [],
+    [moveOrdersMutationRef],
   );
 
   const handleArrangeItems = useCallback(
     (move: OrderItemsMove): Saving => arrangeItemsMutationRef.current.run(move),
-    [],
+    [arrangeItemsMutationRef],
   );
 
   const handleFillOrders = useCallback(
     (orderIds: ReadonlySet<string>, fill: OrderFill): Saving =>
-      holdRowsPendingThroughFill("Filling orders...", orderIds, setFillingOrderIdList, () =>
+      holdRowsPendingWithToast("Filling orders...", orderIds, setFillingOrderIdList, () =>
         fillOrdersMutationRef.current.run({ orderIds: [...orderIds], fill }),
       ),
-    [],
+    [fillOrdersMutationRef],
   );
 
   const handleFillItems = useCallback(
     (collectionIds: ReadonlySet<string>, fill: ItemFill): Saving =>
-      holdRowsPendingThroughFill(
+      holdRowsPendingWithToast(
         "Filling items...",
         collectionIds,
         setPendingCollectionItemIdList,
         () => fillItemsMutationRef.current.run({ ids: [...collectionIds], fill }),
       ),
-    [],
+    [fillItemsMutationRef],
   );
 
   return {

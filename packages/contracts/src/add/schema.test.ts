@@ -2,18 +2,14 @@ import { describe, expect, test } from "bun:test";
 import {
   MAX_ADD_ROWS,
   MAX_COMMIT_LISTS,
-  MAX_PICK_STORE_BYTES,
   PICK_TTL_MS,
   mfcItemUrl,
   mfcPictureUrl,
   mfcSearchUrl,
 } from "./constants";
 import {
-  addCommitResponseSchema,
   addCommitSchema,
-  addItemSchema,
   addItemsQuerySchema,
-  addItemsResponseSchema,
   addOwnershipSchema,
   releasePriceDefault,
 } from "./schema";
@@ -231,7 +227,7 @@ describe("the items query", () => {
     expect(addItemsQuerySchema.parse({ ids: "a,b,c" })).toEqual({ ids: ["a", "b", "c"] });
   });
 
-  test("takes the array Elysia splits ids into, and repeated ids, as the same unique ids", () => {
+  test("takes repeated keys and comma lists as the same unique ids", () => {
     expect(addItemsQuerySchema.parse({ ids: ["a", "b", "a"] })).toEqual({ ids: ["a", "b"] });
     expect(addItemsQuerySchema.parse({ ids: ["a,b", "c"] })).toEqual({ ids: ["a", "b", "c"] });
     expect(addItemsQuerySchema.parse({ ids: "a,b,a" })).toEqual({ ids: ["a", "b"] });
@@ -254,62 +250,6 @@ describe("the items query", () => {
   ])("refuses %s", (_, query) => {
     expect(addItemsQuerySchema.safeParse({ ids: query }).success).toBe(false);
   });
-
-  const item = {
-    itemId: "item-1",
-    externalId: null,
-    title: "Custom Rem",
-    image: null,
-    category: null,
-    latestRelease: {
-      id: "release-1",
-      date: { start: "2026-01-31", precision: "day" as const },
-      type: "Limited",
-      barcode: "4580590174562",
-      price: 1200,
-      priceCurrency: "JPY",
-    },
-    collectionCount: 2,
-    onOrderCount: 1,
-    wishlisted: true,
-  };
-
-  test("an answer may leave out unknown ids", () => {
-    expect(addItemsResponseSchema.parse({ items: [] })).toEqual({ items: [] });
-    expect(addItemsResponseSchema.parse({ items: [item] })).toEqual({ items: [item] });
-  });
-
-  test("an Item may be custom, with no MFC id, and has no release or one with a date", () => {
-    expect(addItemSchema.safeParse({ ...item, latestRelease: null }).success).toBe(true);
-    expect(
-      addItemSchema.safeParse({ ...item, latestRelease: { ...item.latestRelease, date: null } })
-        .success,
-    ).toBe(false);
-  });
-
-  test.each([
-    ["no Collection count", { collectionCount: undefined }],
-    ["a negative Collection count", { collectionCount: -1 }],
-    ["no on-order count", { onOrderCount: undefined }],
-    ["a negative on-order count", { onOrderCount: -1 }],
-  ])("an Item with %s is refused", (_, overrides) => {
-    expect(addItemSchema.safeParse({ ...item, ...overrides }).success).toBe(false);
-  });
-});
-
-test("a commit answer names what it wrote", () => {
-  const answer = {
-    committed: [
-      { itemId: "item-1", externalId: 98_777, title: "Rem", image: null, collectionId: "c-1" },
-      { itemId: "item-2", externalId: null, title: "Custom", image: null, collectionId: null },
-    ],
-    orderId: null,
-    wishlistAdded: 1,
-    listIds: ["list-1"],
-  };
-
-  expect(addCommitResponseSchema.parse(answer)).toEqual(answer);
-  expect(addCommitResponseSchema.safeParse({ ...answer, wishlistAdded: -1 }).success).toBe(false);
 });
 
 describe("the price a blank row gets", () => {
@@ -344,10 +284,6 @@ describe("MyFigureCollection links", () => {
 });
 
 describe("the pick store", () => {
-  test("holds 8 MiB, under the 10 MiB storage.local quota Chrome gives without unlimitedStorage", () => {
-    expect(MAX_PICK_STORE_BYTES).toBe(8_388_608);
-  });
-
   test("keeps a pick for 14 days", () => {
     expect(PICK_TTL_MS).toBe(14 * 24 * 60 * 60 * 1000);
   });

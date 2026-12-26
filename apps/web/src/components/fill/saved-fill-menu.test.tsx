@@ -1,13 +1,5 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -18,11 +10,6 @@ import type { Saving } from "@/data/client";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { MONEY_INPUT_HINT } from "@/lib/money-input";
 import { SavedFillMenu } from "./saved-fill-menu";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
-
-afterEach(cleanup);
 
 type User = ReturnType<typeof userEvent.setup>;
 type Sent = { readonly ids: readonly string[]; readonly fill: ItemFill };

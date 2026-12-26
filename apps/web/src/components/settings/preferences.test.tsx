@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -15,6 +15,7 @@ import type { User } from "@/lib/auth-client";
 import { stopFakeTime } from "../../../test/fake-time";
 import { signedInSession } from "../../../test/session";
 import { DEFAULT_SUCCESS_DURATION } from "@/components/ui/status-button";
+import { answerFetch } from "../../../test/fetch";
 
 const user = signedInSession().user;
 
@@ -24,28 +25,23 @@ const savedChanges: unknown[] = [];
 let holdNextSave = false;
 let releaseHeldSave = () => {};
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/update-user")) {
-      const changes: object = await request.json();
-      savedChanges.push(changes);
-      if (holdNextSave) {
-        holdNextSave = false;
-        await new Promise<void>((resolve) => {
-          releaseHeldSave = resolve;
-        });
-      }
-      server = { ...server, ...changes };
-      return Response.json({ status: true });
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  if (pathname.endsWith("/update-user")) {
+    const changes: object = await request.json();
+    savedChanges.push(changes);
+    if (holdNextSave) {
+      holdNextSave = false;
+      await new Promise<void>((resolve) => {
+        releaseHeldSave = resolve;
+      });
     }
-    if (pathname.endsWith("/get-session")) return Response.json(null);
-    throw new Error(`Unexpected ${request.url}`);
-  },
-  { preconnect: realFetch.preconnect },
-);
+    server = { ...server, ...changes };
+    return Response.json({ status: true });
+  }
+  if (pathname.endsWith("/get-session")) return Response.json(null);
+  throw new Error(`Unexpected ${request.url}`);
+});
 
 let session: User = user;
 const sessionListeners = new Set<() => void>();
@@ -66,15 +62,11 @@ beforeEach(() => {
   jest.useFakeTimers();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   server = { ...SAVED };
   savedChanges.length = 0;
   holdNextSave = false;
   session = user;
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 let renderAgain = () => {};

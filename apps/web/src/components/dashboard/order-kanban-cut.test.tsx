@@ -1,5 +1,5 @@
-import { afterEach, beforeAll, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, expect, mock, test } from "bun:test";
+import { act, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -11,11 +11,18 @@ import {
 import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { Result } from "better-result";
-import type { DashboardKanbanOrder, DashboardResponse, MonthlyData } from "@/queries/dashboard";
+import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { useSyncExternalStore } from "react";
-import { countByStatus } from "../../../test/kanban-columns";
-import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
+import { countByStatus, order } from "../../../test/kanban-columns";
+import {
+  cardsIn,
+  drag,
+  frame,
+  handleOf,
+  stopDrags,
+  stubKanbanLayout,
+} from "../../../test/kanban-drag";
 
 const answers: ((saved: boolean) => void)[] = [];
 
@@ -37,31 +44,15 @@ await mock.module("@/queries/orders", () => ({
 const { OverviewTab } = await import("./overview-tab");
 const { MonthlyTab } = await import("./monthly-tab");
 
-setDefaultTimeout(30_000);
-
 beforeAll(() => stubKanbanLayout(() => 100));
 
 afterEach(async () => {
   await stopDrags();
-  cleanup();
   answers.length = 0;
 });
 
-const cards = (status: OrderStatus, ids: readonly string[]): DashboardKanbanOrder[] =>
-  ids.map((orderId) => ({
-    orderId,
-    title: orderId,
-    status,
-    shop: "AmiAmi",
-    total: 1000,
-    itemImages: [],
-    releaseDate: null,
-    orderDate: null,
-    paymentDate: null,
-    shippingDate: null,
-    collectionDate: null,
-    paid: false,
-  }));
+const cards = (status: OrderStatus, ids: readonly string[]) =>
+  ids.map((orderId) => order(orderId, status, { title: orderId }));
 
 type Board = Pick<DashboardResponse, "orders" | "columnTotals"> &
   Partial<Pick<DashboardResponse, "ordered">>;
@@ -165,22 +156,14 @@ const badgeOf = (status: OrderStatus) =>
   document.querySelector(`[data-slot="kanban-column"][data-value="${status}"] [data-slot="badge"]`)
     ?.textContent;
 
-const handleOf = (orderId: string) => {
-  const handle = document.querySelector(
-    `[data-value="${orderId}"] [data-slot="kanban-item-handle"]`,
-  );
-  if (!handle) throw new Error(`no drag handle for ${orderId}`);
-  return handle;
-};
-
 const answer = async (saved: boolean) => {
   await act(async () => answers.shift()?.(saved));
   await frame();
 };
 
 test("a card's pictures wait until the card is near the window", async () => {
-  const orders = cards("Ordered", ["miku"]).map((order) => ({
-    ...order,
+  const orders = cards("Ordered", ["miku"]).map((card) => ({
+    ...card,
     itemImages: ["/figure-1.jpg", "/figure-2.jpg"],
   }));
   await renderTab("overview", { orders, columnTotals: countByStatus(orders) });

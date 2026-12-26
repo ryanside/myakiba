@@ -56,7 +56,6 @@ export function MoneyField<Name extends string>({
       children={(field) => {
         const input = (
           <MaskInput
-            mask="currency"
             currency={showsCurrency ? currency : NO_CURRENCY}
             locale={getCurrencyLocale(currency)}
             placeholder={placeholder}

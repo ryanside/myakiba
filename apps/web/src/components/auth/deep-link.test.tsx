@@ -22,7 +22,6 @@ const { Route: signupRoute } = await import("@/routes/(auth)/signup");
 window.location.href = "http://localhost:3001/login";
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
 });
 

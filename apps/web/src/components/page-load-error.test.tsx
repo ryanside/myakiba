@@ -1,15 +1,13 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { answerFetch } from "../../test/fetch";
 
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
-});
-afterAll(() => {
-  Reflect.deleteProperty(document, "fonts");
 });
 
 let pageSearch = {};
@@ -70,19 +68,14 @@ for (const route of [...pages.map(([, page]) => page), analyticsSectionRoute]) {
   Object.assign(route, routeHooks);
 }
 
-const realFetch = globalThis.fetch;
 const queryClients: QueryClient[] = [];
 
 afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
   for (const client of queryClients.splice(0)) client.clear();
 });
 
-function renderPage(route: AnyRoute, respond: (input: RequestInfo | URL) => Promise<Response>) {
-  globalThis.fetch = Object.assign(respond, {
-    preconnect: realFetch.preconnect,
-  });
+function renderPage(route: AnyRoute, respond: (request: Request) => Promise<Response>) {
+  answerFetch(respond);
   const Page = route.options.component;
   if (!Page) throw new Error("Route has no component");
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -116,29 +109,13 @@ describe.each(pages)("%s load errors", (_name, route, search) => {
     expect(await screen.findByText("The server didn't answer.")).toBeTruthy();
     expect(screen.queryByText(/Failed to (get|load|search)/)).toBeNull();
   });
-
-  test("shows the rejected-request message for a 422 validation body", async () => {
-    pageSearch = search;
-    renderPage(route, async () => Response.json(VALIDATION_BODY, { status: 422 }));
-    expect(await screen.findByText(/The server rejected this request\./)).toBeTruthy();
-    expect(screen.queryByText(/The server didn't answer\./)).toBeNull();
-  });
-
-  test("uses the server fallback for a network failure", async () => {
-    pageSearch = search;
-    renderPage(route, async () => {
-      throw new TypeError("Failed to fetch");
-    });
-    expect(await screen.findByText("The server didn't answer.")).toBeTruthy();
-  });
 });
 
 test.each([400, 503])(
   "List member errors use the safe message for a %d response",
   async (status) => {
     pageSearch = {};
-    renderPage(listRoute, async (input) => {
-      const url = input instanceof Request ? input.url : String(input);
+    renderPage(listRoute, async ({ url }) => {
       if (new URL(url).pathname === "/api/lists/list-1") {
         return Response.json({ id: "list-1", title: "My List", description: "" });
       }

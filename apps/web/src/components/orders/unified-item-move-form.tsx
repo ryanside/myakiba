@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
+import { feeDrafts, orderOf } from "@/lib/order-form-values";
 import { MoneyField } from "@/components/money-field";
 import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import { useForm } from "@tanstack/react-form";
@@ -24,14 +24,7 @@ import { useId, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { ShopInput } from "@/components/vocabulary-fields";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateField, EnumSelect, LabeledField, OrderStatusSelect } from "@/components/form-fields";
 import { FieldError } from "@/components/ui/field";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
@@ -53,9 +46,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { ScrollArea } from "../ui/scroll-area";
-import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
+import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { PaidField } from "@/components/orders/payment";
 import type { Saving } from "@/data/client";
 import { formSubmitHandler } from "@/lib/form-submit";
@@ -414,32 +406,10 @@ function NewOrderForm({
     defaultValues: {
       ...initial,
       title: "New Order",
-      shippingFee: moneyDraft(initial.shippingFee, currency),
-      taxes: moneyDraft(initial.taxes, currency),
-      duties: moneyDraft(initial.duties, currency),
-      tariffs: moneyDraft(initial.tariffs, currency),
-      miscFees: moneyDraft(initial.miscFees, currency),
+      ...feeDrafts(initial, currency),
     },
     onSubmit: async ({ value }) => {
-      const transformedValue: NewOrder = {
-        title: value.title,
-        shop: value.shop,
-        orderDate: value.orderDate || null,
-        releaseDate: value.releaseDate || null,
-        paymentDate: value.paymentDate || null,
-        shippingDate: value.shippingDate || null,
-        collectionDate: value.collectionDate || null,
-        status: value.status,
-        paid: value.paid,
-        shippingMethod: value.shippingMethod,
-        shippingFee: acceptedMoneyToMinorUnits(value.shippingFee),
-        taxes: acceptedMoneyToMinorUnits(value.taxes),
-        duties: acceptedMoneyToMinorUnits(value.duties),
-        tariffs: acceptedMoneyToMinorUnits(value.tariffs),
-        miscFees: acceptedMoneyToMinorUnits(value.miscFees),
-        notes: value.notes,
-      };
-      const moved = await run(() => onMoveToNew(transformedValue, collectionIds), closesOnSuccess);
+      const moved = await run(() => onMoveToNew(orderOf(value), collectionIds), closesOnSuccess);
       if (moved.isErr()) return;
       clearSelections?.();
       close();
@@ -492,40 +462,13 @@ function NewOrderForm({
               <newOrderForm.Field
                 name="status"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Status</Label>
-                    <Select
+                  <LabeledField id={field.name} label="Status">
+                    <OrderStatusSelect
+                      id={field.name}
                       value={field.state.value}
-                      onValueChange={(value) =>
-                        field.handleChange(value as typeof field.state.value)
-                      }
-                    >
-                      <SelectTrigger id={field.name} className="w-full">
-                        <SelectValue placeholder="Select status">
-                          {field.state.value && (
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`size-1.5 shrink-0 rounded-full ${ORDER_STATUS_COLORS[field.state.value]}`}
-                              />
-                              {field.state.value}
-                            </span>
-                          )}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ORDER_STATUSES.map((status) => (
-                          <SelectItem key={status} value={status}>
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`size-1.5 shrink-0 rounded-full ${ORDER_STATUS_COLORS[status]}`}
-                              />
-                              {status}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                      onChange={field.handleChange}
+                    />
+                  </LabeledField>
                 )}
               />
               <newOrderForm.Field
@@ -542,24 +485,14 @@ function NewOrderForm({
             <newOrderForm.Field
               name="shippingMethod"
               children={(field) => (
-                <div className="grid gap-1.5">
-                  <Label htmlFor={field.name}>Shipping Method</Label>
-                  <Select
-                    value={field.state.value ?? ""}
-                    onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
-                  >
-                    <SelectTrigger id={field.name} className="w-full">
-                      <SelectValue placeholder="Select method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SHIPPING_METHODS.map((method) => (
-                        <SelectItem key={method} value={method}>
-                          {method}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <LabeledField id={field.name} label="Shipping Method">
+                  <EnumSelect
+                    id={field.name}
+                    value={field.state.value}
+                    options={SHIPPING_METHODS}
+                    onChange={field.handleChange}
+                  />
+                </LabeledField>
               )}
             />
           </FormSection>
@@ -569,65 +502,45 @@ function NewOrderForm({
               <newOrderForm.Field
                 name="orderDate"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Order Date</Label>
-                    <DatePicker
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value ?? null}
-                      onBlur={field.handleBlur}
-                      onChange={(value) => field.handleChange(value ?? "")}
-                      placeholder="Select date"
-                    />
-                  </div>
+                  <DateField
+                    id={field.name}
+                    label="Order Date"
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
                 )}
               />
               <newOrderForm.Field
                 name="paymentDate"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Payment Date</Label>
-                    <DatePicker
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value ?? null}
-                      onBlur={field.handleBlur}
-                      onChange={(value) => field.handleChange(value ?? "")}
-                      placeholder="Select date"
-                    />
-                  </div>
+                  <DateField
+                    id={field.name}
+                    label="Payment Date"
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
                 )}
               />
               <newOrderForm.Field
                 name="shippingDate"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Shipping Date</Label>
-                    <DatePicker
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value ?? null}
-                      onBlur={field.handleBlur}
-                      onChange={(value) => field.handleChange(value ?? "")}
-                      placeholder="Select date"
-                    />
-                  </div>
+                  <DateField
+                    id={field.name}
+                    label="Shipping Date"
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
                 )}
               />
               <newOrderForm.Field
                 name="collectionDate"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Collection Date</Label>
-                    <DatePicker
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value ?? null}
-                      onBlur={field.handleBlur}
-                      onChange={(value) => field.handleChange(value ?? "")}
-                      placeholder="Select date"
-                    />
-                  </div>
+                  <DateField
+                    id={field.name}
+                    label="Collection Date"
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
                 )}
               />
             </div>

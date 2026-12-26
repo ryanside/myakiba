@@ -1,46 +1,21 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "board-"));
-let server: ReturnType<typeof Bun.serve>;
+let server: Awaited<ReturnType<typeof serveHarness>>;
 let browser: Browser;
 
 beforeAll(async () => {
-  const build = Bun.spawnSync(
-    ["bun", "run", "e2e:build:board", "--outDir", out, "--emptyOutDir", "--logLevel", "error"],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The board harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const file = Bun.file(path.join(out, new URL(request.url).pathname));
-      return new Response((await file.exists()) ? file : Bun.file(path.join(out, "index.html")));
-    },
-  });
+  server = await serveHarness("board");
   browser = await chromium.launch();
 });
 
 afterAll(async () => {
   await browser.close();
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
+  await server.stop();
 });
 
 const PHONE = { width: 360, height: 740 };
@@ -54,7 +29,7 @@ const scrollToBoard = (page: Page) =>
 async function openOnPhone(cards: number) {
   const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
   const page = await context.newPage();
-  await page.goto(`${server.url}dashboard?cards=${cards}`);
+  await page.goto(`${server.href}dashboard?cards=${cards}`);
   await page.locator('[data-slot="kanban-item"]').first().waitFor();
   await scrollToBoard(page);
   const client = await context.newCDPSession(page);
@@ -174,7 +149,7 @@ test("the Overdue badge stays inside a card with a long title and a long Shop", 
 
 async function openWithKeys(width: number) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
-  await page.goto(`${server.url}dashboard?cards=3`);
+  await page.goto(`${server.href}dashboard?cards=3`);
   await page.locator('[data-slot="kanban-item"]').first().waitFor();
   await scrollToBoard(page);
   return page;

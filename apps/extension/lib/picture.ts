@@ -1,3 +1,4 @@
+import { MAX_ITEM_PICTURE_BYTES, pictureFormatOf } from "@myakiba/contracts/mfc-items/picture";
 import type { PortPicture } from "@myakiba/mfc/bridge";
 import { isItemPicturePath } from "@myakiba/mfc/page";
 import { Result } from "better-result";
@@ -6,37 +7,6 @@ import { toConfiguredUrl } from "./origins";
 import type { Origins } from "./origins";
 
 export const PICTURE_TIMEOUT_MS = 20_000;
-const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
-
-const ascii = (text: string) => [...new TextEncoder().encode(text)];
-
-const startsWith = (bytes: Uint8Array, signature: readonly number[], offset = 0) =>
-  signature.every((byte, index) => bytes[offset + index] === byte);
-
-const FORMATS = [
-  { contentType: "image/jpeg", matches: (b) => startsWith(b, [0xff, 0xd8, 0xff]) },
-  {
-    contentType: "image/png",
-    matches: (b) => startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  },
-  {
-    contentType: "image/gif",
-    matches: (b) => startsWith(b, ascii("GIF87a")) || startsWith(b, ascii("GIF89a")),
-  },
-  {
-    contentType: "image/webp",
-    matches: (b) => startsWith(b, ascii("RIFF")) && startsWith(b, ascii("WEBP"), 8),
-  },
-  {
-    contentType: "image/avif",
-    matches: (b) =>
-      startsWith(b, ascii("ftyp"), 4) &&
-      (startsWith(b, ascii("avif"), 8) || startsWith(b, ascii("avis"), 8)),
-  },
-] as const satisfies readonly {
-  readonly contentType: string;
-  readonly matches: (bytes: Uint8Array) => boolean;
-}[];
 
 function rejected(
   reason: PictureRejected["reason"],
@@ -79,14 +49,14 @@ export async function readPicture(
   if (!response.ok) return rejected("http_status", status);
   if (!body) return rejected("no_body", status);
   const declared = Number(response.headers.get("content-length"));
-  if (declared > MAX_PICTURE_BYTES) {
+  if (declared > MAX_ITEM_PICTURE_BYTES) {
     await body.cancel();
     return rejected("too_large", status, declared);
   }
-  const read = await readAtMost(body, MAX_PICTURE_BYTES, status);
+  const read = await readAtMost(body, MAX_ITEM_PICTURE_BYTES, status);
   return read.andThen((bytes) => {
     if (bytes.byteLength === 0) return rejected("no_body", status, 0);
-    const format = FORMATS.find((candidate) => candidate.matches(bytes));
+    const format = pictureFormatOf(bytes);
     return format
       ? Result.ok({ base64: bytes.toBase64(), contentType: format.contentType })
       : rejected("unknown_format", status, bytes.byteLength);

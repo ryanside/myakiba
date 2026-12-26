@@ -1,4 +1,4 @@
-import { tagged } from "./tagged";
+import { explained } from "./explained";
 
 type Unavailability = "taken" | "closed" | "left_origin" | "ended_at_start";
 
@@ -9,15 +9,8 @@ const WHY = {
   ended_at_start: "its load ended back on the page it started from, as a 204 or a download does",
 } as const satisfies Record<Unavailability, string>;
 
-export class MfcTabUnavailable extends tagged("MfcTabUnavailable")<{
-  tabId: number;
-  reason: Unavailability;
-  message: string;
-}> {
-  constructor(args: { tabId: number; reason: Unavailability }) {
-    super({
-      ...args,
-      message: `The extension gave up MFC tab ${args.tabId} as ${args.reason}, because ${WHY[args.reason]}. The item was not fetched, and a tab the user took is left to them. The next item opens a fresh tab.`,
-    });
-  }
-}
+export class MfcTabUnavailable extends explained(
+  "MfcTabUnavailable",
+  (args: { tabId: number; reason: Unavailability }) =>
+    `The extension gave up MFC tab ${args.tabId} as ${args.reason}, because ${WHY[args.reason]}. The item was not fetched, and a tab the user took is left to them. The next item opens a fresh tab.`,
+) {}

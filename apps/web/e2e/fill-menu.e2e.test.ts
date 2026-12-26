@@ -1,47 +1,21 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "fill-menu-"));
-let server: ReturnType<typeof Bun.serve>;
+let server: Awaited<ReturnType<typeof serveHarness>>;
 let browser: Browser;
 
 beforeAll(async () => {
-  const build = Bun.spawnSync(
-    ["bun", "run", "e2e:build:fill-menu", "--outDir", out, "--emptyOutDir", "--logLevel", "error"],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The Fill menu harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const file = Bun.file(path.join(out, pathname === "/" ? "index.html" : pathname));
-      return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
-    },
-  });
+  server = await serveHarness("fill-menu");
   browser = await chromium.launch();
 });
 
 afterAll(async () => {
   await browser.close();
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
+  await server.stop();
 });
 
 function takesClicks(element: Element): boolean {
@@ -62,7 +36,7 @@ function takesClicks(element: Element): boolean {
 }
 
 async function openField(page: Page, trigger: string, field: "Shop" | "Tags") {
-  await page.goto(server.url.href);
+  await page.goto(server.href);
   await page.getByRole("button", { name: trigger }).click();
   await page.getByRole("dialog", { name: "Fill all" }).getByRole("button", { name: field }).click();
   const id = `fill-${field.toLowerCase()}`;

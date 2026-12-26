@@ -152,16 +152,6 @@ export const searchOrdersQuerySchema = z.object({
   offset: paginationOffsetSchema.optional(),
 });
 
-export const searchOrderIdAndTitleSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  images: z.array(z.string()),
-});
-
-export const searchOrdersResponseSchema = z.object({
-  orderIdsAndTitles: z.array(searchOrderIdAndTitleSchema),
-});
-
 export type SearchCommandData = z.infer<typeof searchCommandDataSchema>;
 export type ItemDatabaseSearch = z.infer<typeof itemDatabaseSearchSchema>;
 export type ItemDatabaseItem = z.infer<typeof itemDatabaseItemSchema>;
@@ -171,5 +161,5 @@ export type SearchEntryResult = z.infer<typeof searchEntryResultSchema>;
 export type SearchEntriesResponse = z.infer<typeof searchEntriesResponseSchema>;
 export type SuggestedEntriesResponse = z.infer<typeof suggestedEntriesResponseSchema>;
 export type SearchOrdersQuery = z.infer<typeof searchOrdersQuerySchema>;
-export type SearchOrderIdAndTitle = z.infer<typeof searchOrderIdAndTitleSchema>;
-export type SearchOrdersResponse = z.infer<typeof searchOrdersResponseSchema>;
+export type SearchOrderIdAndTitle = { id: string; title: string; images: string[] };
+export type SearchOrdersResponse = { orderIdsAndTitles: SearchOrderIdAndTitle[] };

@@ -1,4 +1,6 @@
+import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
+import { releaseCalendarOrder } from "@/lib/date-display";
 import type {
   CalendarItem,
   CalendarOrder,
@@ -45,4 +47,24 @@ export function calendarReleases(
     ...data.items.map((item) => itemRelease(item, wishlisted.has(item.releaseId))),
     ...wishlist.filter((item) => !shown.has(item.releaseId)).map((item) => itemRelease(item, true)),
   ];
+}
+
+export function groupByReleaseDate<T>(
+  releases: readonly T[],
+  dateOf: (release: T) => ReleaseDate,
+): readonly (readonly [string, ReleaseDate, readonly T[]])[] {
+  const groups = new Map<string, { date: ReleaseDate; items: T[] }>();
+  for (const release of releases) {
+    const date = dateOf(release);
+    const key = releaseDateKey(date);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.items.push(release);
+    } else {
+      groups.set(key, { date, items: [release] });
+    }
+  }
+  return [...groups.entries()]
+    .toSorted(([, a], [, b]) => releaseCalendarOrder(a.date, b.date))
+    .map(([key, { date, items }]) => [key, date, items] as const);
 }

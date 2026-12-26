@@ -28,18 +28,11 @@ beforeAll(async () => {
 }, BUILD_TIMEOUT_MS);
 
 describe.each(BROWSERS)("a %s build", (browser) => {
-  test("starts every script with the wrapper WXT writes, so an injected script answers with its wrapper's value", async () => {
+  test("turns off zod's eval probe in every script before zod sets up its config", async () => {
     const scripts = await builtScripts(browser);
 
     expect(scripts.map(({ file }) => file).toSorted()).toEqual(SCRIPTS);
     for (const { file, text } of scripts) {
-      const start = file === "background.js" ? "var background=(function(){" : "(function(){";
-      expect({ file, start: text.slice(0, start.length) }).toEqual({ file, start });
-    }
-  });
-
-  test("turns off zod's eval probe in every script before zod sets up its config", async () => {
-    for (const { file, text } of await builtScripts(browser)) {
       const jitless = text.indexOf(JITLESS);
       const firstRead = text.indexOf("__zod_globalConfig") - "globalThis.".length;
 

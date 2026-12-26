@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { compile } from "tailwindcss";
@@ -8,8 +8,6 @@ import { DataGridColumnHeader } from "./data-grid-column-header";
 import { DataGridTable } from "./data-grid-table";
 
 const utilities = await compile("@tailwind utilities;");
-
-afterEach(cleanup);
 
 type Item = { name: string; price: number };
 

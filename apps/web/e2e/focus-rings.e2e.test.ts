@@ -1,58 +1,23 @@
 // A focused field's ring, laid out by a real browser with the app's stylesheet. Unit tests run in a
 // DOM that applies no CSS, so they cannot see an overflow container cut a ring off at its edge.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "focus-rings-"));
-let server: ReturnType<typeof Bun.serve>;
+let server: Awaited<ReturnType<typeof serveHarness>>;
 let browser: Browser;
 
 beforeAll(async () => {
-  const build = Bun.spawnSync(
-    [
-      "bun",
-      "run",
-      "e2e:build:focus-rings",
-      "--outDir",
-      out,
-      "--emptyOutDir",
-      "--logLevel",
-      "error",
-    ],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The focus ring harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const file = Bun.file(path.join(out, pathname === "/" ? "index.html" : pathname));
-      return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
-    },
-  });
+  server = await serveHarness("focus-rings");
   browser = await chromium.launch();
 });
 
 afterAll(async () => {
   await browser.close();
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
+  await server.stop();
 });
 
 type Cut = { readonly control: string; readonly clippedBy: string; readonly px: number };
@@ -119,7 +84,7 @@ function cutsOfFocused(): { control: string; cuts: Cut[] } | null {
 
 test("neither a container nor the window cuts off the focus ring of a field, cell, header or card", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto(server.url.href);
+  await page.goto(server.href);
   await page.getByRole("textbox", { name: "Shop" }).first().waitFor();
 
   const visited: string[] = [];
@@ -157,7 +122,7 @@ test.each([
   ["Edit Item", ["orderDate", "paymentDate", "shippingDate", "collectionDate"]],
 ] as const)("at 360 px, %s shows each date whole, inside its own column", async (sheet, dates) => {
   const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
-  await page.goto(server.url.href);
+  await page.goto(server.href);
   await page.getByRole("button", { name: sheet, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: sheet });
   await dialog.waitFor();

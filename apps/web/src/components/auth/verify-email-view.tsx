@@ -1,8 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
-import { Link } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
-import { MyAkibaLogo } from "@/components/myakiba-logo";
+import { AuthHeading } from "@/components/auth/auth-heading";
 
 type VerifyEmailViewProps = {
   readonly email?: string;
@@ -12,14 +11,7 @@ type VerifyEmailViewProps = {
 export function VerifyEmailView({ email, redirectTo }: VerifyEmailViewProps) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-center justify-center gap-2">
-        <Link to="/">
-          <MyAkibaLogo size="full" className="size-28" />
-        </Link>
-        <div className="text-center">
-          <h1 className="text-2xl font-medium">Verify your email</h1>
-        </div>
-      </div>
+      <AuthHeading title="Verify your email" />
 
       <div className="text-center space-y-4">
         <div className="mx-auto size-12 bg-primary/10 rounded-full flex items-center justify-center">

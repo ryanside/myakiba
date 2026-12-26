@@ -94,7 +94,6 @@ export function AmountInput({
   return (
     <MaskInput
       id={id}
-      mask="currency"
       currency={currency}
       locale={getCurrencyLocale(currency)}
       placeholder={placeholder}

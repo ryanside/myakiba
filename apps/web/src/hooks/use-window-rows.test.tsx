@@ -63,7 +63,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   resizeObserver.restore();
   for (const scroll of scrolls) scroll.mockRestore();
   document.documentElement.scrollTop = 0;

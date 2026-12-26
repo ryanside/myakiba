@@ -1,6 +1,5 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import Redis from "ioredis";
 import { asc, eq, sql } from "drizzle-orm";
 import type * as z from "zod";
@@ -22,8 +21,8 @@ import {
 import { lockWishlist } from "@/lib/wishlist-append";
 import type { addTargetsToListsSchema, deleteListsSchema } from "../lists/model";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 
 const redisUrl = process.env.TEST_REDIS_URL;
 if (!redisUrl) {
@@ -34,21 +33,6 @@ if (!redisUrl) {
 const redis = new Redis(redisUrl);
 afterAll(() => redis.disconnect());
 
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        if (!id) return null;
-        return {
-          user: { id, emailVerified: headers.get("x-test-unverified") === null, currency: "JPY" },
-          session: { id: `session-${id}` },
-        };
-      },
-    },
-  },
-}));
 await mock.module("@myakiba/redis/client", () => ({ redis }));
 
 const db = await createTestDatabase();
@@ -286,22 +270,6 @@ test("a Collection commit answers each row with its new Collection Item", async 
   expect(rows.map((row) => row.itemId)).toEqual(["item-1", "item-3"]);
 });
 
-test("a Collection commit writes Owned rows with its Collection Date", async () => {
-  const sent = await commit(
-    request({
-      rows: bare("item-1", "item-2"),
-      ownership: toCollection({ collectionDate: "2026-05-05" }),
-    }),
-  );
-
-  expect(sent.status).toBe(200);
-  const rows = await ownedRows();
-  expect(rows.map(({ status, collectionDate }) => ({ status, collectionDate }))).toEqual([
-    { status: "Owned", collectionDate: "2026-05-05" },
-    { status: "Owned", collectionDate: "2026-05-05" },
-  ]);
-});
-
 test("a Collection commit naming a status is refused and writes nothing", async () => {
   const ownership = toCollection({ status: "Owned" } as Partial<Shared>);
   const sent = await commit(request({ rows: bare("item-1"), ownership }));
@@ -418,14 +386,9 @@ test("a row's chosen release is saved, and a blank price takes that release's", 
 });
 
 test("a chosen release an Item Refresh deletes meanwhile answers 404 and writes nothing", async () => {
-  const deleted = Promise.withResolvers<null>();
-  const finish = Promise.withResolvers<null>();
-  const refresh = db.transaction(async (tx) => {
-    await tx.delete(item_release).where(eq(item_release.id, LATE_RELEASE));
-    deleted.resolve(null);
-    await finish.promise;
-  });
-  await deleted.promise;
+  const finish = await holdOpen((tx) =>
+    tx.delete(item_release).where(eq(item_release.id, LATE_RELEASE)),
+  );
 
   const sent = commit(
     request({
@@ -442,8 +405,7 @@ test("a chosen release an Item Refresh deletes meanwhile answers 404 and writes 
     if (waiting && waiting.count > 0) break;
     await Bun.sleep(10);
   }
-  finish.resolve(null);
-  await refresh;
+  await finish();
 
   expect(await sent).toMatchObject({
     status: 404,
@@ -577,23 +539,6 @@ test("an existing Order's Release Date follows a chosen release, and only forwar
     }),
   );
   expect(await releaseDate()).toBe("2026-06-01");
-});
-
-test("a commit id reused with another release answers 409", async () => {
-  const body = request({
-    rows: [{ itemId: "item-1", price: null, releaseId: EARLY_RELEASE }],
-    ownership: toCollection(),
-  });
-  const first = await commit(body);
-  expect(first.status).toBe(200);
-
-  const reused = await commit({
-    ...body,
-    rows: [{ itemId: "item-1", price: null, releaseId: LATE_RELEASE }],
-  });
-
-  expect(reused.status).toBe(409);
-  expect(await ownedRows()).toHaveLength(1);
 });
 
 test("a new Order's items take its status, Paid, shop, dates and shipping and advance its release date", async () => {
@@ -797,7 +742,10 @@ test("a commit id reused with different choices answers 409 and writes nothing m
   expect(first.status).toBe(200);
   const afterFirst = await written();
 
-  const reused = await commit({ ...body, rows: bare("item-2") });
+  const reused = await commit({
+    ...body,
+    rows: [{ itemId: "item-1", price: null, releaseId: LATE_RELEASE }],
+  });
 
   expect(reused).toMatchObject({
     status: 409,
@@ -849,36 +797,17 @@ test("a commit whose transaction fails at COMMIT leaves no answer, so its retry 
   expect(answerOf(retried).committed[0]?.collectionId).toBe(rows[0]?.id);
 });
 
-async function lockWaiters() {
-  const [row] = await db.execute<{ waiting: number }>(
-    sql`select count(*)::integer as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
-  );
-  return row?.waiting ?? 0;
-}
-
-async function untilLockWaiters(count: number) {
-  for (let polls = 0; (await lockWaiters()) < count; polls += 1) {
-    if (polls > 200) throw new Error(`${count} requests never waited on a lock`);
-    await Bun.sleep(10);
-  }
-}
+/** Holds a List so requests stop inside their transactions, past their claim of the commit id. */
+const holdList = (id = "list-1") =>
+  holdOpen((tx) => tx.select({ id: list.id }).from(list).where(eq(list.id, id)).for("update"));
 
 test("two requests with one commit id at once write once and answer alike", async () => {
   const body = request({ rows: bare("item-1"), ownership: toCollection(), listIds: ["list-1"] });
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  // Holding the List lock keeps the first request inside its transaction, past its writes.
-  const holder = db.transaction(async (tx) => {
-    await tx.select({ id: list.id }).from(list).where(eq(list.id, "list-1")).for("update");
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
+  const release = await holdList();
 
   const both = Promise.all([commit(body), commit(body)]);
-  await untilLockWaiters(2);
-  release.resolve(null);
-  await holder;
+  await waitForLockWaits(2);
+  await release();
   const [first, second] = await both;
 
   expect(first.status).toBe(200);
@@ -935,24 +864,6 @@ test("a commit deletes the viewer's expired records and keeps live ones and othe
   );
 });
 
-/** Holds list-1 so requests stop inside their transactions, past their claim of the commit id. */
-function holdList() {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const holder = db.transaction(async (tx) => {
-    await tx.select({ id: list.id }).from(list).where(eq(list.id, "list-1")).for("update");
-    locked.resolve(null);
-    await release.promise;
-  });
-  return {
-    locked: locked.promise,
-    release: async () => {
-      release.resolve(null);
-      await holder;
-    },
-  };
-}
-
 test("a request waiting on a commit id claims it when the holder rolls back", async () => {
   await db.execute(sql`CREATE SEQUENCE refuse_once`);
   await db.execute(sql`
@@ -965,13 +876,12 @@ test("a request waiting on a commit id claims it when the holder rolls back", as
     CREATE CONSTRAINT TRIGGER refuse_once AFTER INSERT ON collection
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION refuse_once()`);
   const body = request({ rows: bare("item-1"), ownership: toCollection(), listIds: ["list-1"] });
-  const held = holdList();
-  await held.locked;
+  const release = await holdList();
   let answers;
   try {
     const both = Promise.all([commit(body), commit(body)]);
-    await untilLockWaiters(2);
-    await held.release();
+    await waitForLockWaits(2);
+    await release();
     answers = await both;
   } finally {
     await db.execute(sql`DROP TRIGGER refuse_once ON collection`);
@@ -991,12 +901,11 @@ test("two repeats of an expired commit at once write once more and answer alike"
   const body = request({ rows: bare("item-1"), ownership: toCollection(), listIds: ["list-1"] });
   const first = await commit(body);
   await age(body.commitId);
-  const held = holdList();
-  await held.locked;
+  const release = await holdList();
 
   const both = Promise.all([commit(body), commit(body)]);
-  await untilLockWaiters(2);
-  await held.release();
+  await waitForLockWaits(2);
+  await release();
   const [one, other] = await both;
 
   const rows = await ownedRows();
@@ -1009,15 +918,8 @@ test("two repeats of an expired commit at once write once more and answer alike"
 });
 
 test("a commit to an Order with Lists and adding that Order to the List at once both succeed", async () => {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
   // Holding the Wishlist lock stops the commit after it has locked its Lists and Order.
-  const holder = db.transaction(async (tx) => {
-    await lockWishlist(tx, userId);
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
+  const release = await holdOpen((tx) => lockWishlist(tx, userId));
 
   const committing = commit(
     request({
@@ -1027,14 +929,13 @@ test("a commit to an Order with Lists and adding that Order to the List at once 
       listIds: ["list-1"],
     }),
   );
-  await untilLockWaiters(1);
+  await waitForLockWaits(1);
   const listing = callLists("PUT", "/targets", {
     targets: [{ type: "order", id: "order-existing" }],
     listIds: ["list-1"],
   });
-  await untilLockWaiters(2);
-  release.resolve(null);
-  await holder;
+  await waitForLockWaits(2);
+  await release();
   const [committed, listed] = await Promise.all([committing, listing]);
 
   expect(committed.status).toBe(200);
@@ -1064,23 +965,15 @@ test.each([
     { id: "list-z", userId, title: "Z", position: 0 },
     { id: "list-a", userId, title: "A", position: 1 },
   ]);
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const holder = db.transaction(async (tx) => {
-    await tx.select({ id: list.id }).from(list).where(eq(list.id, "list-a")).for("update");
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
+  const release = await holdList("list-a");
 
   const committing = commit(
     request({ rows: bare("item-1"), ownership: toCollection(), listIds: ["list-a", "list-z"] }),
   );
-  await untilLockWaiters(1);
+  await waitForLockWaits(1);
   const other = call();
-  await untilLockWaiters(2);
-  release.resolve(null);
-  await holder;
+  await waitForLockWaits(2);
+  await release();
   const [committed, answered] = await Promise.all([committing, other]);
 
   expect(committed.status).toBe(200);

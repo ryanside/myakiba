@@ -1,13 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 import type { CalendarOrder, WishlistRelease } from "@/queries/calendar";
 import { openCalendarPage } from "../../../test/calendar-page";
 import type { CalendarAnswer } from "../../../test/calendar-page";
-
-afterEach(cleanup);
 
 const order = (title: string, paid: boolean, total: number): CalendarOrder => ({
   orderId: title,

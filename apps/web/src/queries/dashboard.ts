@@ -1,5 +1,5 @@
 import type { Result } from "better-result";
-import { call } from "@/data/api";
+import { dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { app } from "@/lib/treaty-client";
 
@@ -18,21 +18,18 @@ export type ReleaseCalendarData = NonNullable<
 export type ReleaseItem = ReleaseCalendarData["releaseCalendar"]["releases"][number];
 
 export function getDashboard(): Promise<Result<DashboardResponse, ApiFailure>> {
-  return call(app.api.dashboard.get(), {
-    fallback: "Failed to get dashboard",
-    empty: "Failed to get dashboard",
-  });
+  return dataOf(app.api.dashboard.get(), "Failed to get dashboard");
 }
 
 export function getMonthlyDashboard(
   month: number,
   year: number,
 ): Promise<Result<MonthlyData, ApiFailure>> {
-  return call(
+  return dataOf(
     app.api.dashboard["monthly"].get({
       query: { month, year },
     }),
-    { fallback: "Failed to get monthly dashboard", empty: "Failed to get monthly dashboard" },
+    "Failed to get monthly dashboard",
   );
 }
 
@@ -40,8 +37,8 @@ export function getReleaseCalendar(
   month: number,
   year: number,
 ): Promise<Result<ReleaseCalendarData, ApiFailure>> {
-  return call(app.api.dashboard["release-calendar"].get({ query: { month, year } }), {
-    fallback: "Failed to get release calendar",
-    empty: "Failed to get release calendar",
-  });
+  return dataOf(
+    app.api.dashboard["release-calendar"].get({ query: { month, year } }),
+    "Failed to get release calendar",
+  );
 }

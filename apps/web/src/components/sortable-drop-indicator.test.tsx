@@ -1,21 +1,14 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { Result } from "better-result";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
+import { renderAppRoute } from "../../test/app-route";
 import { frame } from "../../test/kanban-drag";
 import { ListMemberGrid } from "./lists/list-member-grid";
 import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { Route as ListsRoute } from "@/routes/(app)/lists";
+import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
 
 const TITLES = ["Miku", "Rin", "Len"];
 const ListsScreen = ListsRoute.options.component;
@@ -34,21 +27,10 @@ function wishlist(viewMode: MediaViewMode): ReactNode {
   })) satisfies ComponentProps<typeof WishlistItemGrid>["items"];
   return (
     <WishlistItemGrid
+      {...IDLE_WISHLIST_GRID}
       items={items}
-      releaseStatus="all"
       viewMode={viewMode}
-      currency="JPY"
-      dateFormat="MM/DD/YYYY"
       totalCount={items.length}
-      isPending={false}
-      isSaving={false}
-      sortingDisabled={false}
-      removingItemId={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={async () => Result.ok()}
-      onMove={async () => Result.ok()}
     />
   );
 }
@@ -65,20 +47,10 @@ function listDetail(viewMode: MediaViewMode): ReactNode {
   })) satisfies ComponentProps<typeof ListMemberGrid>["members"];
   return (
     <ListMemberGrid
+      {...IDLE_LIST_GRID}
       members={members}
       viewMode={viewMode}
       totalCount={members.length}
-      isSaving={false}
-      sortingDisabled={false}
-      removingMemberIds={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      selectedIds={new Set()}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={async () => Result.ok()}
-      onMove={async () => Result.ok()}
-      onClearSelection={() => {}}
-      onToggleSelection={() => {}}
     />
   );
 }
@@ -103,28 +75,14 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
     ],
     pageParams: [0],
   });
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: { user: { currency: "JPY", dateFormat: "MM/DD/YYYY" } } }),
-  });
-  const route = createRoute({ getParentRoute: () => app, path: "/", component: () => ui });
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([route])]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-  });
-  await router.load();
-  return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+  return renderAppRoute(
+    "/",
+    [{ path: "/", component: () => ui, validateSearch: () => ({}) }],
+    client,
   );
 }
 
 const TILE = { width: 180, height: 160, step: 200 };
-const originalRect = HTMLElement.prototype.getBoundingClientRect;
 
 function collectionChild(element: HTMLElement): HTMLElement | null {
   const parent = element.parentElement;
@@ -212,11 +170,7 @@ function expectCentredInGap(indicator: HTMLElement, side: "left" | "right"): voi
 }
 
 beforeAll(stubRowLayout);
-afterAll(() => {
-  HTMLElement.prototype.getBoundingClientRect = originalRect;
-});
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

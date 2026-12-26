@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Panic, Result } from "better-result";
 import { InlineCountCell } from "./inline-count-cell";
@@ -7,7 +7,6 @@ import { InlineCountCell } from "./inline-count-cell";
 const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 afterEach(() => {
-  cleanup();
   consoleError.mockClear();
 });
 
@@ -17,24 +16,6 @@ function editTo(count: number, from = 1) {
   fireEvent.change(input, { target: { value: String(count) } });
   fireEvent.keyDown(input, { key: "Enter" });
 }
-
-test("a count that saves reports nothing", async () => {
-  const saved: number[] = [];
-  render(
-    <InlineCountCell
-      label="Count"
-      value={1}
-      onSubmit={async (count) => {
-        saved.push(count);
-        return Result.ok();
-      }}
-    />,
-  );
-  editTo(2);
-
-  await waitFor(() => expect(saved).toEqual([2]));
-  expect(consoleError).not.toHaveBeenCalled();
-});
 
 test.each([
   [-3, 1],

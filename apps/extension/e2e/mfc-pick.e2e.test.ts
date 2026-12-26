@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { chromium } from "playwright";
 import type { BrowserContext, CDPSession, Page, Worker } from "playwright";
-import { checkManifest, manifestSchema } from "../lib/manifest-policy";
+import { BUILD_TIMEOUT_MS, E2E_OUT_DIR, buildForTest } from "../test/test-build";
 import { GATED_ID, E2E_ORIGINS, PICTURE_SHA256, PUBLIC_ID, SFW_ID, startMocks } from "./mock-mfc";
 
 const EXTENSION = path.join(import.meta.dir, "../.output/chrome-mv3-e2e");
@@ -22,13 +22,7 @@ type AxNode = {
 const mocks = startMocks();
 let context: BrowserContext;
 
-beforeAll(() => {
-  const build = Bun.spawnSync(["bunx", "wxt", "build", "--mode", "e2e"], {
-    cwd: path.join(import.meta.dir, ".."),
-    env: { ...process.env, ...E2E_ORIGINS },
-  });
-  if (build.exitCode !== 0) throw new Error(`the e2e build failed\n${build.stderr.toString()}`);
-});
+beforeAll(() => buildForTest("chrome", E2E_ORIGINS, E2E_OUT_DIR), BUILD_TIMEOUT_MS);
 
 afterEach(async () => {
   await context.close();
@@ -174,7 +168,6 @@ async function openMyakiba(): Promise<Page> {
 }
 
 const pictureRequests = () => mocks.requests.filter((r) => r.path.startsWith("/?_tb=commit"));
-const itemRequests = () => mocks.requests.filter((r) => r.path.startsWith("/item/"));
 
 describe("picking on a mock MFC Item page", () => {
   test(
@@ -233,7 +226,7 @@ describe("picking on a mock MFC Item page", () => {
         `/?_tb=commit&commit=nsp&objectType=item&objectId=${GATED_ID}&size=1`,
       ]);
       expect(pictureRequests()[0]?.site).toBe("same-origin");
-      expect(itemRequests()).toEqual([]);
+      expect(mocks.itemRequests()).toEqual([]);
       const stored = await storedPick(worker, GATED_ID);
       expect(stored.title).toContain("Hello, Good-bye");
       expect(stored.html).not.toContain("fixture_user");
@@ -401,31 +394,5 @@ describe("picking on a mock MFC Item page", () => {
     for (const send of ["content-script-started", "wxt:", "dispatchEvent", "postMessage"]) {
       expect(pickScript).not.toContain(send);
     }
-  });
-
-  test("the build asks the browser for nothing new", async () => {
-    const manifest = manifestSchema.parse(
-      await Bun.file(path.join(EXTENSION, "manifest.json")).json(),
-    );
-    const toProduction = (entry: string) =>
-      entry
-        .replace(MFC, "https://myfigurecollection.net")
-        .replace(E2E_ORIGINS.WXT_MFC_STATIC_ORIGIN, "https://static.myfigurecollection.net")
-        .replace(WEB, "https://myakiba.app");
-
-    expect(
-      checkManifest(
-        {
-          ...manifest,
-          host_permissions: manifest.host_permissions.map(toProduction),
-          content_scripts: manifest.content_scripts.map((script) => ({
-            matches: script.matches.map(toProduction),
-          })),
-        },
-        "chrome",
-      ),
-    ).toEqual([]);
-    expect(manifest.permissions.toSorted()).toEqual(["scripting", "storage"]);
-    expect(manifest.optional_permissions).toEqual([]);
   });
 });

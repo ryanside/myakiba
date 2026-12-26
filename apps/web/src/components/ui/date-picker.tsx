@@ -9,21 +9,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 interface DatePickerProps {
   id?: string;
-  name?: string;
   value?: string | null;
   onChange?: (value: string | null) => void;
-  onBlur?: () => void;
   placeholder?: string;
 }
 
-export function DatePicker({
-  id,
-  name,
-  value,
-  onChange,
-  onBlur,
-  placeholder = "Pick a date",
-}: DatePickerProps) {
+export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }: DatePickerProps) {
   const dateValue = value ? parseDateOnly(value) : undefined;
   const valueId = useId();
 
@@ -44,10 +35,8 @@ export function DatePicker({
         render={
           <Button
             id={id}
-            name={name}
             variant="outline"
             data-empty={!dateValue}
-            onBlur={onBlur}
             className="data-[empty=true]:text-muted-foreground press-none w-full min-w-0 justify-start overflow-hidden text-left font-normal"
             // Only an id lets a <label htmlFor> name the trigger. Without one, its content names it
             // with the date already, so a description, or a title on the trigger, would repeat it.

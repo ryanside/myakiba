@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import type * as CastFile from "./cast";
 
 const models = await Bun.file(new URL("cast.bin", import.meta.url)).arrayBuffer();
@@ -38,7 +38,6 @@ beforeEach(() => {
     value: async () => ({}),
   });
 });
-afterAll(() => logged.mockRestore());
 afterEach(() => {
   globalThis.fetch = realFetch;
   if (realDecode) Object.defineProperty(globalThis, "createImageBitmap", realDecode);

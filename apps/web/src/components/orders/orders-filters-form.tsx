@@ -9,17 +9,11 @@ import {
 import { DraftDialog } from "@/components/draft-dialog";
 import { useForm } from "@tanstack/react-form";
 import { FieldContent, TitledField } from "@/components/ui/field";
+import { CheckboxMenuField, DateRangeField } from "@/components/filter-fields";
 import { VocabularyFilterField } from "@/components/vocabulary-fields";
 import { MoneyField } from "@/components/money-field";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
-import { FieldTrigger } from "@/components/ui/field-trigger";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { RELEASE_MONTHS } from "@myakiba/contracts/orders/schema";
@@ -142,48 +136,16 @@ function OrdersFiltersDraft({
     },
   });
 
-  const getMultiSelectDisplay = (items: string[] | undefined, label: string): string => {
-    if (!items || items.length === 0) return `Select ${label}`;
-    if (items.length === 1 && items[0] !== undefined) return items[0];
-    return `${items.length} selected`;
-  };
-
   const handleSubmit = formSubmitHandler(form);
 
   const formFieldsContent = (
     <div className="grid gap-4">
-      {/* Status */}
-      <form.Field
+      <CheckboxMenuField
+        form={form}
         name="status"
-        children={(field) => (
-          <TitledField title="Status">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <FieldTrigger>{getMultiSelectDisplay(field.state.value, "status")}</FieldTrigger>
-                }
-              />
-              <DropdownMenuContent className="w-(--anchor-width)">
-                {ORDER_STATUSES.map((status) => (
-                  <DropdownMenuCheckboxItem
-                    key={status}
-                    checked={field.state.value?.includes(status)}
-                    onCheckedChange={(checked) => {
-                      const current = field.state.value || [];
-                      const updated = checked
-                        ? [...current, status]
-                        : current.filter((s) => s !== status);
-                      field.handleChange(updated);
-                    }}
-                    onSelect={(e) => e.preventDefault()}
-                  >
-                    {status}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TitledField>
-        )}
+        title="Status"
+        placeholder="Select status"
+        options={ORDER_STATUSES}
       />
 
       <form.Field
@@ -209,42 +171,13 @@ function OrdersFiltersDraft({
         )}
       />
 
-      {/* Shipping Method */}
-      <form.Field
+      <CheckboxMenuField
+        form={form}
         name="shipMethod"
-        children={(field) => (
-          <TitledField title="Shipping Method">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <FieldTrigger>
-                    {getMultiSelectDisplay(field.state.value, "shipping method")}
-                  </FieldTrigger>
-                }
-              />
-              <DropdownMenuContent className="w-(--anchor-width)">
-                <ScrollArea className="h-[200px]">
-                  {SHIPPING_METHODS.map((method) => (
-                    <DropdownMenuCheckboxItem
-                      key={method}
-                      checked={field.state.value?.includes(method)}
-                      onCheckedChange={(checked) => {
-                        const current = field.state.value || [];
-                        const updated = checked
-                          ? [...current, method]
-                          : current.filter((m) => m !== method);
-                        field.handleChange(updated);
-                      }}
-                      onSelect={(e) => e.preventDefault()}
-                    >
-                      {method}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </ScrollArea>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TitledField>
-        )}
+        title="Shipping Method"
+        placeholder="Select shipping method"
+        options={SHIPPING_METHODS}
+        scrolls
       />
 
       <form.Field
@@ -319,109 +252,13 @@ function OrdersFiltersDraft({
           </div>
         </TitledField>
 
-        {/* Order Date */}
-        <TitledField title="Order Date">
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="orderDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="orderDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </TitledField>
+        <DateRangeField form={form} title="Order Date" from="orderDateStart" to="orderDateEnd" />
 
-        {/* Payment Date */}
-        <TitledField title="Payment Date">
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="payDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="payDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </TitledField>
+        <DateRangeField form={form} title="Payment Date" from="payDateStart" to="payDateEnd" />
 
-        {/* Shipping Date */}
-        <TitledField title="Shipping Date">
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="shipDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="shipDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </TitledField>
+        <DateRangeField form={form} title="Shipping Date" from="shipDateStart" to="shipDateEnd" />
 
-        {/* Collection Date */}
-        <TitledField title="Collection Date">
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="colDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="colDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </TitledField>
+        <DateRangeField form={form} title="Collection Date" from="colDateStart" to="colDateEnd" />
       </div>
 
       <TitledField title="Total Range">

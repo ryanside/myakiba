@@ -1,6 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -10,8 +10,6 @@ import { createOrdersColumns } from "@/components/orders/orders-columns";
 import { DataGrid } from "@/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { DataGridColumnCombobox } from "./data-grid-column-combobox";
-
-afterEach(cleanup);
 
 const saved = async () => Result.ok();
 const formats = { currency: "USD", locale: "en-US", dateFormat: "MM/DD/YYYY" } as const;

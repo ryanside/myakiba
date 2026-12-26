@@ -1,13 +1,4 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  jest,
-  setDefaultTimeout,
-  spyOn,
-  test,
-} from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from "bun:test";
 import { cleanup, renderHook } from "@testing-library/react";
 import {
   hashKey,
@@ -26,12 +17,10 @@ import { stopFakeTime } from "../../test/fake-time";
 import { offsetAfterLoaded } from "./client";
 import { positionOrderCommand, usePositionOrderMutation } from "./position-order";
 
-setDefaultTimeout(30_000);
 beforeEach(() => {
   jest.useFakeTimers();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
 });
 
@@ -39,8 +28,8 @@ type Page = { items: { id: string }[]; totalCount: number; limit: number; offset
 type Pages = InfiniteData<Page, number>;
 type Outcome = "saved" | "failed";
 
-const LIST_KEY = ["resource", "wishlist", "items", { releaseStatus: "all" }] as const;
-const OTHER_KEY = ["resource", "wishlist", "items", { releaseStatus: "upcoming" }] as const;
+const LIST_KEY = ["wishlist", "items", { releaseStatus: "all" }] as const;
+const OTHER_KEY = ["wishlist", "items", { releaseStatus: "upcoming" }] as const;
 
 const tick = () =>
   new Promise<void>((resolve) => {

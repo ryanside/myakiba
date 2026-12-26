@@ -2,13 +2,13 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:te
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, CDPSession, Locator, Page } from "playwright";
 import { testIn } from "./browser-test";
-import { serveHarness } from "./ordered-list/serve";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(60_000);
 
 let server: Awaited<ReturnType<typeof serveHarness>>;
 beforeAll(async () => {
-  server = await serveHarness();
+  server = await serveHarness("ordered-list");
 });
 afterAll(() => server.stop());
 

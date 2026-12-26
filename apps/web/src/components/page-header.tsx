@@ -25,7 +25,3 @@ export function PageHeader({
     </div>
   );
 }
-
-export function formatCount(count: number, singular: string, plural: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
-}

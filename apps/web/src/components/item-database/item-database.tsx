@@ -8,7 +8,8 @@ import { DataTablePagination, pageRange } from "@/components/data-table/data-tab
 import { SearchPill } from "@/components/search-pill";
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { MediaViewCollection, MediaViewSkeletons } from "@/components/media-tile";
-import { PageHeader, formatCount } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { ReleaseItemTile } from "@/components/release-item-tile";
 import { AddLink } from "@/components/add/add-link";
 import { Button } from "@/components/ui/button";

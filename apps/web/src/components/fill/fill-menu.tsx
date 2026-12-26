@@ -1,9 +1,5 @@
-import {
-  COLLECTION_STATUSES,
-  CONDITIONS,
-  SHIPPING_METHODS,
-} from "@myakiba/contracts/shared/constants";
-import type { CollectionStatus, Currency } from "@myakiba/contracts/shared/types";
+import { ORDER_STATUSES, CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
+import type { OrderStatus, Currency } from "@myakiba/contracts/shared/types";
 import type { Result } from "better-result";
 import { Fragment, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
@@ -28,7 +24,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 /** The one value a fill writes, as its editor holds it. */
 export type FillDraft = {
-  readonly status: CollectionStatus;
+  readonly status: OrderStatus;
   readonly paid: boolean;
   readonly text: string;
   readonly condition: (typeof CONDITIONS)[number];
@@ -153,7 +149,7 @@ function FillEditor({
           <EnumSelect
             id={id}
             value={draft.status}
-            options={COLLECTION_STATUSES}
+            options={ORDER_STATUSES}
             onChange={(status) => set({ status })}
           />
         </LabeledField>

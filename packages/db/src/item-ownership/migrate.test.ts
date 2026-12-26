@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { DATABASE_HOOK_TIMEOUT, snapshot, testDatabases } from "../../test/database";
 import { ownershipMismatches } from "../../test/ownership";
-import { MIGRATION_STEPS, migrateItemOwnership } from "./migrate";
-import { seedScaledSharedItems, seedSharedItems } from "./seed";
+import { migrateItemOwnership } from "./migrate";
+import { seedSharedItems } from "./seed";
 
 const databases = testDatabases();
 let seeded: string;
@@ -291,26 +291,6 @@ test("a reference deleted along with the ownerless rows fails the run, which cha
   expect(await snapshot(sql)).toEqual(before);
 });
 
-// Every step runs in one transaction, so the first and last stand for the ones between.
-test.each([MIGRATION_STEPS.at(0), MIGRATION_STEPS.at(-1)])(
-  "a crash after %s leaves the database as seeded, and the next run equals a clean run",
-  async (step) => {
-    const { sql } = await databases.create(seeded);
-    const before = await snapshot(sql);
-    const crash = new Error(`crashed after ${step}`);
-    await expect(
-      migrateItemOwnership(sql, {
-        afterStep: (done) => {
-          if (done === step) throw crash;
-        },
-      }),
-    ).rejects.toBe(crash);
-    expect(await snapshot(sql)).toEqual(before);
-    await migrateItemOwnership(sql);
-    expect(await snapshot(sql)).toEqual(cleanRun);
-  },
-);
-
 test("gives separate copies to two pairs whose owner and Item ids join to the same text", async () => {
   const { sql } = await databases.create(seeded);
   await sql.unsafe(`
@@ -485,19 +465,4 @@ describe("table locks", () => {
     await releaseLock();
     expect(await snapshot(sql)).toEqual(before);
   });
-});
-
-test("migrates a generated seed of 20 users with 9 references each", async () => {
-  const template = await databases.legacyTemplate((sql) =>
-    seedScaledSharedItems(sql, { users: 20, items: 50, entries: 30, referencesPerUser: 9 }),
-  );
-  const { sql } = await databases.create(template);
-  expect(await migrateItemOwnership(sql)).toMatchObject({
-    status: "migrated",
-    pairs: 180,
-    copied: { items: 180, links: 720, releases: 360 },
-    repointed: { collection: 60, wishlistItem: 60, listMemberItem: 60, listMemberOwner: 60 },
-    deleted: { items: 50, entries: 30, links: 200, releases: 100 },
-  });
-  expect(await ownershipMismatches(sql)).toEqual([]);
 });

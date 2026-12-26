@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { snapshot, testDatabases } from "../../test/database";
-import { MAIN_SCHEMA } from "../../test/main-schema";
 import { PUSH_TIMEOUT, dbPush, pushSchema } from "../../test/push";
 
 const databases = testDatabases();
@@ -235,60 +234,6 @@ test(
     });
   },
   PUSH_TIMEOUT * 2,
-);
-
-test(
-  "db-push from the shape before the paid columns runs both Paid steps in one go, setting each Order's Paid from what its items' statuses made them",
-  async () => {
-    const template = await databases.legacyTemplate(async (sql) => {
-      await sql`
-        INSERT INTO "user" (id, name, email, email_verified, username)
-        VALUES ('u1', 'User One', 'u1@example.com', true, 'user_one')
-      `;
-      await sql`INSERT INTO item (id, external_id, source, title) VALUES ('item-a', 1001, 'mfc', 'Item A')`;
-      await sql`
-        INSERT INTO "order" (id, user_id, title, status) VALUES
-          ('items-sent', 'u1', 'Items sent', 'Ordered'),
-          ('one-item-waiting', 'u1', 'One item waiting', 'Owned'),
-          ('empty', 'u1', 'Empty', 'Ordered')
-      `;
-      await sql`
-        INSERT INTO collection (id, user_id, item_id, order_id, status, price, tags) VALUES
-          ('sent-1', 'u1', 'item-a', 'items-sent', 'Shipped', 100, '{}'),
-          ('sent-2', 'u1', 'item-a', 'items-sent', 'Paid', 100, '{}'),
-          ('waiting-1', 'u1', 'item-a', 'one-item-waiting', 'Ordered', 100, '{}'),
-          ('waiting-2', 'u1', 'item-a', 'one-item-waiting', 'Owned', 100, '{}')
-      `;
-    }, MAIN_SCHEMA);
-    const { sql, url } = await databases.create(template);
-
-    const pushed = await dbPush(url);
-    expect(pushed.exitCode).toBe(0);
-    expect(pushed.output).toContain('Paid migration: {"status":"migrated"');
-    expect(pushed.output).toContain(
-      'Paid-on-Order migration: {"status":"migrated","ordersRead":3,"turnedPaid":1,"turnedUnpaid":1,"leftAlone":1}',
-    );
-    expect(await orderPaid(sql)).toEqual([
-      { id: "empty", paid: false },
-      { id: "items-sent", paid: true },
-      { id: "one-item-waiting", paid: false },
-    ]);
-    expect([...(await collectionPaidColumn(sql))]).toEqual([]);
-  },
-  PUSH_TIMEOUT * 2,
-);
-
-test(
-  "db-push on a brand-new database has nothing to convert and never makes an item Paid column",
-  async () => {
-    const { sql, url } = await databases.create();
-
-    const pushed = await dbPush(url);
-    expect(pushed.exitCode).toBe(0);
-    expect(pushed.output).toContain('Paid-on-Order migration: {"status":"fresh-database"}');
-    expect([...(await collectionPaidColumn(sql))]).toEqual([]);
-  },
-  PUSH_TIMEOUT,
 );
 
 test(

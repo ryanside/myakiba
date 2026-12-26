@@ -1,10 +1,9 @@
 import { mfcItemId } from "@myakiba/mfc/page";
 import type { MfcItemId } from "@myakiba/mfc/page";
-import { matchErrorPartial, Result } from "better-result";
+import { Result } from "better-result";
 import type { InferOk } from "better-result";
 import { ExtensionStopped } from "@/lib/errors/extension-stopped";
 import { InvalidMfcItemId } from "@/lib/errors/invalid-mfc-item-id";
-import type { MfcItemFetchFailed } from "@/lib/errors/mfc-item-fetch-failed";
 import { extensionBridge } from "@/lib/extension-bridge";
 import { requireExtension } from "@/lib/extension-gate";
 import type { ExtensionFetchEvent, ItemFetchFailure } from "@/lib/extension-bridge";
@@ -17,19 +16,6 @@ import { inUploadSlot } from "./upload-slots";
 const QUEUED_PROMPT_DELAY_MS = 1000;
 
 type StatusEvent = Extract<ExtensionFetchEvent, { readonly type: "status" }>;
-type ItemError = MfcItemFetchFailed["code"];
-
-const ITEM_ERROR_MESSAGE = {
-  mfc_signed_out: "Sign in to MyFigureCollection to refresh this item",
-  hidden_or_missing:
-    "MyFigureCollection did not find this item. It may be gone, or your Content level in MyFigureCollection's Settings > Account may hide it",
-  challenge_unsolved: "The MyFigureCollection security check was not completed",
-  rate_limited: "MyFigureCollection asked us to slow down. Try again later",
-  timeout: "MyFigureCollection took too long to answer",
-  unexpected_page: "MyFigureCollection showed an unexpected page",
-  extension_stopped: "The extension stopped. Reload the page and try again",
-  unknown: "The extension could not fetch this item",
-} as const satisfies Record<ItemError | "extension_stopped", string>;
 
 type ItemPage = { readonly page: File; readonly picture?: File };
 
@@ -92,19 +78,6 @@ type RefreshFailure = InvalidMfcItemId | ItemFetchFailure;
 
 type Refreshed = InferOk<Awaited<ReturnType<typeof requestRefresh>>>;
 
-/** The text an Item Refresh shows for its failure. A server answer shows its own message. */
-export function refreshFailureText(failure: RefreshFailure | ApiFailure): string {
-  return matchErrorPartial(
-    failure,
-    {
-      InvalidMfcItemId: () => "Item not found",
-      ExtensionStopped: () => ITEM_ERROR_MESSAGE.extension_stopped,
-      MfcItemFetchFailed: ({ code }) => ITEM_ERROR_MESSAGE[code],
-    },
-    ({ message }) => message,
-  );
-}
-
 type RefreshClock = {
   readonly after: (ms: number, fire: () => void) => () => void;
 };
@@ -121,7 +94,7 @@ async function fetchForRefresh(
   clock: RefreshClock,
 ): Promise<Result<ItemPage, RefreshFailure>> {
   const id = mfcItemId(externalId);
-  if (id === null) return Result.err(new InvalidMfcItemId({ externalId }));
+  if (id === null) return Result.err(new InvalidMfcItemId());
   const controller = new AbortController();
   let timedOut = false;
   const cancelDeadline = clock.after(5000, () => {

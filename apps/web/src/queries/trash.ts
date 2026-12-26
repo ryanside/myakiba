@@ -1,19 +1,13 @@
 import type { PurgeBody, RestoreBody } from "@myakiba/contracts/trash/schema";
-import { call } from "@/data/api";
+import { call, dataOf } from "@/data/api";
 import { app } from "@/lib/treaty-client";
 
 export function getTrash(limit: number, offset: number) {
-  return call(app.api.trash.get({ query: { limit, offset } }), {
-    fallback: "Failed to load Trash",
-    empty: "Failed to load Trash",
-  });
+  return dataOf(app.api.trash.get({ query: { limit, offset } }), "Failed to load Trash");
 }
 
 export function restoreTrash(body: RestoreBody) {
-  return call(app.api.trash.restore.post(body), {
-    fallback: "Failed to restore",
-    empty: "Failed to restore",
-  });
+  return dataOf(app.api.trash.restore.post(body), "Failed to restore");
 }
 
 export function purgeTrash(body: PurgeBody) {

@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/button";
 import { DataGridColumnCombobox } from "@/components/ui/data-grid-column-combobox";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type {
-  ColumnPinningState,
-  ColumnSizingState,
   RowSelectionState,
   SortingState,
   Table,
@@ -19,13 +17,12 @@ import type { OrderItem } from "@myakiba/contracts/orders/types";
 import type { CollectionItemChange } from "@/queries/collection";
 import { createOrderItemSubColumns } from "./order-item-sub-columns";
 import { AddLink } from "@/components/add/add-link";
-import { useLocalStorage } from "@/hooks/use-local-storage";
-import { withNewColumns } from "@/lib/column-order";
+import { useTableLayout } from "@/hooks/use-table-layout";
 import { countOf, listSummary } from "@/lib/list-text";
-import { TABLE_LAYOUTS } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { Saving } from "@/data/client";
 
+const DEFAULT_VISIBILITY: VisibilityState = { orderDate: false };
 const DEFAULT_COLUMN_ORDER = [
   "select",
   "drag",
@@ -74,25 +71,10 @@ export function useOrderItemTable({
     readonly state: Partial<TableState> & { readonly sorting: SortingState };
   }) {
   const { currency, locale, dateFormat } = useUserPreferences();
-  const [savedColumnOrder, setColumnOrder] = useLocalStorage<string[]>(
-    TABLE_LAYOUTS.orderItems.order,
+  const { layout, layoutHandlers } = useTableLayout(
+    "orderItems",
     DEFAULT_COLUMN_ORDER,
-  );
-  const columnOrder = useMemo(
-    () => withNewColumns(savedColumnOrder, DEFAULT_COLUMN_ORDER),
-    [savedColumnOrder],
-  );
-  const [columnSizing, setColumnSizing] = useLocalStorage<ColumnSizingState>(
-    TABLE_LAYOUTS.orderItems.sizing,
-    {},
-  );
-  const [columnPinning, setColumnPinning] = useLocalStorage<ColumnPinningState>(
-    TABLE_LAYOUTS.orderItems.pinning,
-    {},
-  );
-  const [columnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>(
-    TABLE_LAYOUTS.orderItems.visibility,
-    { orderDate: false },
+    DEFAULT_VISIBILITY,
   );
   const rowSelection = useMemo(
     () => asRowSelection(selectedOrderIdByCollectionId),
@@ -116,7 +98,7 @@ export function useOrderItemTable({
     ...options,
     columns,
     meta: { matchingIds: itemIds },
-    state: { ...state, rowSelection, columnOrder, columnSizing, columnPinning, columnVisibility },
+    state: { ...state, rowSelection, ...layout },
     columnResizeMode: "onChange",
     onRowSelectionChange: (updater) => {
       setSelectedOrderIdByCollectionId((current) => {
@@ -129,10 +111,7 @@ export function useOrderItemTable({
         return next;
       });
     },
-    onColumnOrderChange: setColumnOrder,
-    onColumnSizingChange: setColumnSizing,
-    onColumnPinningChange: setColumnPinning,
-    onColumnVisibilityChange: setColumnVisibility,
+    ...layoutHandlers,
     manualSorting: true,
     enableMultiSort: false,
     getCoreRowModel: getCoreRowModel(),

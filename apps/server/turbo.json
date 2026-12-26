@@ -12,7 +12,7 @@
         "@myakiba/redis#check-types",
         "@myakiba/utils#check-types"
       ],
-      "outputs": ["dist/src/**", "dist/test/**", "dist/tsconfig.tsbuildinfo"]
+      "outputs": ["node_modules/.tsc/**"]
     }
   }
 }

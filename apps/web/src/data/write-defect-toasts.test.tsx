@@ -1,6 +1,6 @@
 import { answerAuth, resetAuthAnswers } from "../../test/better-auth";
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result, UnhandledException } from "better-result";
 import type { ReactNode } from "react";
@@ -30,7 +30,6 @@ const { defineCommand, messageAs, useResourceMutation } = await import("./client
 const DEFECT_TEXT = "Something went wrong. Reload the page and try again";
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
 });
 

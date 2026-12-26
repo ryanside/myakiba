@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -27,7 +27,6 @@ const OrderPage = Route.options.component as () => ReactNode;
 const realFetch = globalThis.fetch;
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
 });
 

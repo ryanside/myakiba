@@ -1,13 +1,7 @@
-import { tagged } from "./tagged";
+import { explained } from "./explained";
 
-export class MfcLoadTimedOut extends tagged("MfcLoadTimedOut")<{
-  timeoutMs: number;
-  message: string;
-}> {
-  constructor(args: { timeoutMs: number }) {
-    super({
-      ...args,
-      message: `An MFC load did not finish within its ${args.timeoutMs} ms turn. The throttle still books the load until it ends. Check MFC's latency.`,
-    });
-  }
-}
+export class MfcLoadTimedOut extends explained(
+  "MfcLoadTimedOut",
+  (args: { timeoutMs: number }) =>
+    `An MFC load did not finish within its ${args.timeoutMs} ms turn. The throttle still books the load until it ends. Check MFC's latency.`,
+) {}

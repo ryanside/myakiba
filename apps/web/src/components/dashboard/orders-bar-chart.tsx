@@ -10,23 +10,9 @@ import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart"
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MONTH_NAMES } from "@/lib/date-display";
 
 const CHART_MARGIN = 35;
-
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 const chartConfig = {
   desktop: {

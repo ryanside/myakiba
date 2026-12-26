@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -31,7 +31,6 @@ const NOTICE = "A new version is available";
 
 afterEach(() => {
   act(() => toast.close());
-  cleanup();
   document.querySelector('meta[name="build-id"]')?.remove();
 });
 

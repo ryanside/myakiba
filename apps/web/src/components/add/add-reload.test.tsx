@@ -1,41 +1,26 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { forgetAccountStorage } from "@/lib/account-storage";
 import { fakePick } from "../../../test/fake-extension";
 import {
   draftItemIds,
-  item,
   loadExtension,
   openAddPage,
   refused,
   reloadAddPage,
-  resetServer,
   seedDraft,
-  seedItems,
   server,
   signInElsewhere,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
+  holdAnswer,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 
 type User = ReturnType<typeof userEvent.setup>;
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
-});
-afterEach(cleanup);
+beforeEach(startWithTwoItems);
 
 const field = (name: string) =>
   screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>(name, { exact: true });
@@ -50,15 +35,6 @@ const chooseList = async (user: User, title: string) => {
   await user.click(await screen.findByRole("checkbox", { name: title }));
   await user.keyboard("{Escape}");
 };
-
-function holdAnswer(settle = server.commitAnswer) {
-  const held = Promise.withResolvers<null>();
-  server.commitAnswer = async (body) => {
-    await held.promise;
-    return settle(body);
-  };
-  return () => held.resolve(null);
-}
 
 const isHeld = (element: HTMLElement) => element.closest("[inert]") !== null;
 

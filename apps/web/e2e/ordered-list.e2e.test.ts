@@ -2,13 +2,13 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:te
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Locator, Page } from "playwright";
 import { testIn } from "./browser-test";
-import { serveHarness } from "./ordered-list/serve";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
 let server: Awaited<ReturnType<typeof serveHarness>>;
 beforeAll(async () => {
-  server = await serveHarness();
+  server = await serveHarness("ordered-list");
 });
 afterAll(() => server.stop());
 
@@ -44,23 +44,29 @@ const placeOf = async (element: Locator) => {
   return { x: box.x, y: box.y };
 };
 
-async function openOrders(
+async function openList(
   browser: Browser,
-  view = "table",
-  search = "",
-  width = 1280,
+  url: string,
+  first: string,
+  view: string,
+  width: number,
 ): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
   page.setDefaultTimeout(30_000);
   await page.addInitScript((mode) => {
     const isMasonry = mode === "masonry";
-    localStorage.setItem("orders:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
-    localStorage.setItem("orders:galleryLayout", JSON.stringify(isMasonry ? mode : "square"));
+    for (const list of ["orders", "collection"]) {
+      localStorage.setItem(`${list}:viewMode`, JSON.stringify(isMasonry ? "gallery" : mode));
+      localStorage.setItem(`${list}:galleryLayout`, JSON.stringify(isMasonry ? mode : "square"));
+    }
   }, view);
-  await page.goto(`${server.href}orders${search}`);
-  await page.getByText("Order 0000").first().waitFor();
+  await page.goto(`${server.href}${url}`);
+  await page.getByText(first).first().waitFor();
   return page;
 }
+
+const openOrders = (browser: Browser, view = "table", search = "", width = 1280) =>
+  openList(browser, `orders${search}`, "Order 0000", view, width);
 
 async function rowInView(page: Page): Promise<{ readonly id: string; readonly row: Locator }> {
   const found = await page.waitForFunction(() => {
@@ -338,23 +344,8 @@ const ORDER_PAGE: ItemList = {
   },
 };
 
-async function openItems(
-  browser: Browser,
-  list: ItemList,
-  view = "table",
-  width = 1280,
-): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width, height: 800 } });
-  page.setDefaultTimeout(10_000);
-  await page.addInitScript((mode) => {
-    const isMasonry = mode === "masonry";
-    localStorage.setItem("collection:viewMode", JSON.stringify(isMasonry ? "gallery" : mode));
-    localStorage.setItem("collection:galleryLayout", JSON.stringify(isMasonry ? mode : "square"));
-  }, view);
-  await page.goto(`${server.href}${list.url}`);
-  await page.getByText(list.first, { exact: true }).first().waitFor();
-  return page;
-}
+const openItems = (browser: Browser, list: ItemList, view = "table", width = 1280) =>
+  openList(browser, list.url, list.first, view, width);
 
 async function expectUndoInPlace(
   page: Page,

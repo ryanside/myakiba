@@ -1,9 +1,7 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster, createToastManager, toast, useToastManager } from "./toast";
-
-afterEach(cleanup);
 
 test("F6 twice still lets Shift+Tab return to where the keyboard was", async () => {
   const manager = createToastManager();

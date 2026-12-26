@@ -1,5 +1,5 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -9,42 +9,34 @@ import {
 } from "@tanstack/react-router";
 import * as z from "zod";
 import { signedInSession } from "../../../test/session";
+import { answerFetch } from "../../../test/fetch";
 
 const user = signedInSession().user;
 
 const savedChanges: unknown[] = [];
 let checksFail = false;
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/is-username-available")) {
-      if (checksFail) return new Response(null, { status: 500 });
-      const { username } = z.object({ username: z.string() }).parse(await request.json());
-      return Response.json({ available: username !== "taken.name" });
-    }
-    if (pathname.endsWith("/update-user")) {
-      savedChanges.push(await request.json());
-      return Response.json({ status: true });
-    }
-    if (pathname.endsWith("/get-session")) return Response.json(null);
-    throw new Error(`Unexpected ${request.url}`);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  if (pathname.endsWith("/is-username-available")) {
+    if (checksFail) return new Response(null, { status: 500 });
+    const { username } = z.object({ username: z.string() }).parse(await request.json());
+    return Response.json({ available: username !== "taken.name" });
+  }
+  if (pathname.endsWith("/update-user")) {
+    savedChanges.push(await request.json());
+    return Response.json({ status: true });
+  }
+  if (pathname.endsWith("/get-session")) return Response.json(null);
+  throw new Error(`Unexpected ${request.url}`);
+});
 
 const { Profile } = await import("./profile");
 const { Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  cleanup();
   savedChanges.length = 0;
   checksFail = false;
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function renderProfile() {

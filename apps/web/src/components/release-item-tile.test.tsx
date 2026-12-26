@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -7,43 +7,10 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { ReleaseItemTile } from "./release-item-tile";
-
-const realSetTimeout = globalThis.setTimeout;
-const realClearTimeout = globalThis.clearTimeout;
-const realTimeZone = process.env.TZ;
-type HeldTimer = { readonly due: number; readonly callback: () => void };
-let midnightTimers: HeldTimer[] = [];
-
-function holdLongTimers() {
-  globalThis.setTimeout = ((callback: () => void, delay = 0, ...args: unknown[]) => {
-    if (delay < 60_000) return realSetTimeout(callback, delay, ...args);
-    const timer: HeldTimer = { due: Date.now() + delay, callback };
-    midnightTimers.push(timer);
-    return timer;
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = ((timer: HeldTimer | ReturnType<typeof setTimeout> | undefined) => {
-    midnightTimers = midnightTimers.filter((entry) => entry !== timer);
-    if (timer && !("due" in timer)) realClearTimeout(timer);
-  }) as typeof clearTimeout;
-}
-
-function advanceTo(iso: string) {
-  act(() => {
-    setSystemTime(new Date(iso));
-    const due = midnightTimers.filter((timer) => timer.due <= Date.now());
-    midnightTimers = midnightTimers.filter((timer) => timer.due > Date.now());
-    for (const timer of due) timer.callback();
-  });
-}
+import { advanceTo, holdLongTimers, releaseTimers } from "../../test/held-midnight";
 
 afterEach(() => {
-  cleanup();
-  globalThis.setTimeout = realSetTimeout;
-  globalThis.clearTimeout = realClearTimeout;
-  if (realTimeZone === undefined) delete process.env.TZ;
-  else process.env.TZ = realTimeZone;
-  midnightTimers = [];
-  setSystemTime();
+  releaseTimers();
 });
 
 test("a tile releasing today reads Released after midnight passes with no other update", async () => {

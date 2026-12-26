@@ -75,7 +75,6 @@ export function InlineCurrencyCell({
             <MaskInput
               {...edit.editorHandlers}
               ref={handleInputRef}
-              mask="currency"
               currency={currency}
               locale={locale}
               value={draft}

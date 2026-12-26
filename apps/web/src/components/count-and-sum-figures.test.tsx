@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -6,14 +6,12 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { CalendarOrderRow } from "./calendar/calendar-order-row";
 import { OverviewTab } from "./dashboard/overview-tab";
 import type { CalendarOrder } from "@/queries/calendar";
 import type { DashboardResponse } from "@/queries/dashboard";
-
-afterEach(cleanup);
 
 async function renderInApp(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });

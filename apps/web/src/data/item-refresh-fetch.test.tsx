@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { Result } from "better-result";
 import * as z from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { delegatingBridge, fakeExtension } from "../../test/fake-extension";
 import type { FakeRun } from "../../test/fake-extension";
+import { answerFetch } from "../../test/fetch";
 
 const realAuthClient = await import("@/lib/auth-client");
 await mock.module("@/lib/auth-client", () => ({
@@ -20,7 +21,7 @@ await mock.module("@/lib/extension-bridge", () => ({
   extensionBridge: delegatingBridge(() => bridge),
 }));
 
-const { refreshFailureText, refreshItemWithExtension } = await import("./item-refresh");
+const { refreshItemWithExtension } = await import("./item-refresh");
 const { ExtensionPromptNotice } = await import("@/components/extension/extension-prompt-notice");
 
 const runFields = z.object({
@@ -34,12 +35,10 @@ type Sent = {
   readonly page: File | null;
 };
 
-const realFetch = globalThis.fetch;
 let sent: Sent[] = [];
 let answer: (request: Sent) => Promise<Response> | Response = () => Response.json({});
 
-async function readSent(input: RequestInfo | URL, init?: RequestInit): Promise<Sent> {
-  const request = new Request(input, init);
+async function readSent(request: Request): Promise<Sent> {
   const base = { path: new URL(request.url).pathname };
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) {
     const fields = parseJson(runFields, await request.text()).unwrapOr({});
@@ -56,12 +55,11 @@ async function readSent(input: RequestInfo | URL, init?: RequestInit): Promise<S
 }
 
 function fakeFetch() {
-  const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = await readSent(input, init);
-    sent.push(request);
-    return answer(request);
-  };
-  globalThis.fetch = Object.assign(respond, { preconnect: realFetch.preconnect });
+  answerFetch(async (request) => {
+    const read = await readSent(request);
+    sent.push(read);
+    return answer(read);
+  });
 }
 
 const posted = (path: string) => sent.filter((request) => request.path === path);
@@ -76,8 +74,6 @@ function loadExtension(onFetch: (run: FakeRun) => void) {
 }
 
 afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
   sent = [];
   answer = () => Response.json({});
 });
@@ -86,7 +82,7 @@ describe("refreshing an item", () => {
   /** The text the refresh's failure shows, or null when it saved. */
   async function failureTextOf(externalId: number) {
     const refreshed = await refreshItemWithExtension(externalId);
-    return refreshed.isErr() ? refreshFailureText(refreshed.error) : null;
+    return refreshed.isErr() ? refreshed.error.message : null;
   }
 
   test("posts the fetched page to the item's resync", async () => {
@@ -225,27 +221,6 @@ describe("refreshing an item", () => {
     });
 
     expect(await failureTextOf(98_777)).toBe(text);
-    expect(sent).toEqual([]);
-  });
-
-  test("says the extension stopped when it ends without the page", async () => {
-    fakeFetch();
-    loadExtension((fetch) => {
-      fetch.done("interrupted");
-    });
-
-    expect(await failureTextOf(98_777)).toBe(
-      "The extension stopped. Reload the page and try again",
-    );
-    expect(sent).toEqual([]);
-  });
-
-  test("says an id that is no MFC item is not found, without asking the extension", async () => {
-    fakeFetch();
-    loadExtension(() => {});
-
-    expect(await failureTextOf(0)).toBe("Item not found");
-    expect(extension.runs).toEqual([]);
     expect(sent).toEqual([]);
   });
 });

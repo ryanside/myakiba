@@ -1,26 +1,12 @@
 import { beforeAll, expect, mock, test } from "bun:test";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { item, item_release, wishlistItem } from "@myakiba/db/schema/figure";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
+import "../../../test/session";
 
 const OWNER = "user-released";
 
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        if (!id) return null;
-        return { user: { id, emailVerified: true, currency: "JPY" }, session: { id: `s-${id}` } };
-      },
-    },
-  },
-}));
 await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();
@@ -99,4 +85,24 @@ test("a day-precise release is Upcoming before its day and Released on it", asyn
 test("an Item with no release date is only under All", async () => {
   expect(await view("Undated", "2027-06-01")).toEqual({ upcoming: false, released: false });
   expect(await titles("all", "2027-06-01")).toContain("Undated");
+});
+
+test("a move puts an Item after the one named, and the Wishlist reads in that order", async () => {
+  const rows = await db
+    .select({ id: wishlistItem.id, itemId: wishlistItem.itemId })
+    .from(wishlistItem);
+  const idOf = (itemId: string) => rows.find((row) => row.itemId === itemId)?.id;
+  const response = await app.handle(
+    new Request("http://localhost/api/wishlist/order", {
+      method: "PATCH",
+      headers: { "x-test-user": OWNER, "content-type": "application/json" },
+      body: JSON.stringify({
+        movedIds: [idOf("item-0")],
+        anchorId: idOf("item-2"),
+        placement: "after",
+      }),
+    }),
+  );
+  expect(await response.text()).toBe("Wishlist order saved");
+  expect(await titles("all", "2026-06-02")).toEqual(["2026", "June 18", "June", "Undated"]);
 });

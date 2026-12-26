@@ -1,0 +1,130 @@
+/* Parts of the app that several demos draw: an orders table's cells and the
+   sidebar. One class a rule, so a demo's own rules win. */
+.mk-app-cell {
+  min-width: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-app-paid {
+  display: flex;
+  align-items: center;
+}
+
+.mk-app-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+
+  .ss-stage[data-theme="dark"] &:not([data-checked]) {
+    background: color-mix(in oklab, var(--input) 30%, transparent);
+  }
+
+  &[data-checked] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+.mk-app-expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+
+  &[data-open] svg {
+    rotate: 90deg;
+  }
+}
+
+/* An order: its item images as one tile, then its title */
+.mk-app-order {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mk-app-order-title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.mk-app-thumbs {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--muted);
+
+  & img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  &[data-count="1"] {
+    grid-template-columns: 1fr;
+  }
+
+  &[data-count="3"] {
+    grid-template-rows: 1fr 1fr;
+  }
+
+  &[data-count="3"] img:first-child {
+    grid-row: span 2;
+  }
+}
+
+.mk-app-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mk-app-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mk-ordered);
+
+  &[data-status="Shipped"] {
+    background: var(--mk-shipped);
+  }
+
+  &[data-status="Owned"] {
+    background: var(--mk-owned);
+  }
+}
+
+/* The sidebar: chrome under a demo's card, quiet bars only */
+.mk-app-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 20px 22px;
+  border-right: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted) 45%, var(--card));
+
+  & > div {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+}

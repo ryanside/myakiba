@@ -1,11 +1,11 @@
 import * as z from "zod";
 import { countSchema } from "../add/schema";
-import { COLLECTION_STATUSES, CONDITIONS, SHIPPING_METHODS } from "../shared/constants";
+import { ORDER_STATUSES, CONDITIONS, SHIPPING_METHODS } from "../shared/constants";
 import { WRITE_LIMITS } from "../shared/write-limits";
 
 /** The value a client may write to each field of a Collection Item. */
 export const COLLECTION_FIELD = {
-  status: z.enum(COLLECTION_STATUSES),
+  status: z.enum(ORDER_STATUSES),
   count: countSchema,
   score: z.string().max(WRITE_LIMITS.label),
   price: z.number().int(),

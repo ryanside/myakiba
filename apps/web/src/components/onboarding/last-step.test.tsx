@@ -1,13 +1,5 @@
-import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -28,9 +20,6 @@ import {
 const [CHROME] = SUPPORTED_BROWSERS;
 browseWith(CHROME.userAgent);
 listIn(CHROME.store);
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 let extension = fakeExtension();
 const { createExtensionBridge } = await import("@/lib/extension-bridge");
@@ -132,7 +121,6 @@ const PICK_HOW_TO =
   "Click Pick for myakiba on any MyFigureCollection item and it lands on the Add page.";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

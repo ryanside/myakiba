@@ -6,7 +6,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useInvalidateRead, useRead, useResourceMutation } from "@/data/client";
+import { useRead, useResourceMutation } from "@/data/client";
 import { settings } from "@/data/resources/settings";
 import type { Devices as DevicesResult } from "@/data/resources/settings";
 import { formatDateOnlyForDisplay, formatRelativeTimeToNow } from "@/lib/date-display";
@@ -27,8 +27,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 type DeviceSession = Extract<DevicesResult, { kind: "listed" }>["sessions"][number];
 
 export function Devices({ dateFormat }: { readonly dateFormat: DateFormat }) {
-  const { data, isPending, isLoadingError, error } = useRead(settings.devices);
-  const refetchDevices = useInvalidateRead(settings.devices);
+  const { data, isPending, isLoadingError, error, refetch } = useRead(settings.devices);
   const { className: anchorClassName, ...anchor } = useSettingAnchor<HTMLDivElement>("devices");
 
   if (isPending) {
@@ -50,7 +49,7 @@ export function Devices({ dateFormat }: { readonly dateFormat: DateFormat }) {
         <p className="text-pretty text-sm text-destructive" role="alert">
           {error.message}
         </p>
-        <Button variant="outline" size="sm" onClick={() => refetchDevices()}>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
           Try again
         </Button>
       </div>

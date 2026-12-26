@@ -1,5 +1,5 @@
-import { afterAll, afterEach, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import * as z from "zod";
 import { signedInSession } from "../../../test/session";
+import { answerFetch } from "../../../test/fetch";
 
 await mock.module("@/lib/auth-redirect-url", () => ({
   getAuthRedirectUrl: (path: string) => `http://localhost:3001${path}`,
@@ -53,67 +54,59 @@ function resetServer(checkAfterChange: Server["checkAfterChange"]) {
   };
 }
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { pathname } = new URL(new Request(input, init).url);
-    if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
-    if (pathname.endsWith("/list-accounts")) {
-      return Response.json([
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
+  if (pathname.endsWith("/list-accounts")) {
+    return Response.json([
+      {
+        id: "credential-account",
+        providerId: "credential",
+        accountId: user.id,
+        userId: user.id,
+        scopes: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+  }
+  if (pathname.endsWith("/list-sessions")) {
+    await pendingDevices;
+    if (server.devices !== "listed") {
+      return Response.json(
         {
-          id: "credential-account",
-          providerId: "credential",
-          accountId: user.id,
-          userId: user.id,
-          scopes: [],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          code: server.devices === "needs-fresh-sign-in" ? "SESSION_NOT_FRESH" : "UNKNOWN_ERROR",
+          message: "Couldn't load your devices",
         },
-      ]);
+        { status: 403 },
+      );
     }
-    if (pathname.endsWith("/list-sessions")) {
-      await pendingDevices;
-      if (server.devices !== "listed") {
-        return Response.json(
-          {
-            code: server.devices === "needs-fresh-sign-in" ? "SESSION_NOT_FRESH" : "UNKNOWN_ERROR",
-            message: "Couldn't load your devices",
-          },
-          { status: 403 },
-        );
-      }
-      return Response.json(server.sessions);
+    return Response.json(server.sessions);
+  }
+  if (pathname.endsWith("/revoke-session")) return Response.json({ status: true });
+  if (pathname.endsWith("/get-session")) {
+    if (server.changed && server.checkAfterChange === "unavailable") {
+      return new Response(null, { status: 503 });
     }
-    if (pathname.endsWith("/revoke-session")) return Response.json({ status: true });
-    if (pathname.endsWith("/get-session")) {
-      if (server.changed && server.checkAfterChange === "unavailable") {
-        return new Response(null, { status: 503 });
-      }
-      const current = server.sessions.find(({ id }) => id === server.current);
-      return Response.json(current ? { session: current, user } : null);
-    }
-    // Better Auth signs every session out and gives this browser a new one.
-    if (pathname.endsWith("/change-password")) {
-      const rotated = session("new-session", MAC_FIREFOX);
-      server.sessions = [rotated];
-      server.current = rotated.id;
-      server.changed = true;
-      return Response.json({ token: rotated.token, user });
-    }
-    throw new Error(`Unexpected ${pathname}`);
-  },
-  { preconnect: realFetch.preconnect },
-);
+    const current = server.sessions.find(({ id }) => id === server.current);
+    return Response.json(current ? { session: current, user } : null);
+  }
+  // Better Auth signs every session out and gives this browser a new one.
+  if (pathname.endsWith("/change-password")) {
+    const rotated = session("new-session", MAC_FIREFOX);
+    server.sessions = [rotated];
+    server.current = rotated.id;
+    server.changed = true;
+    return Response.json({ token: rotated.token, user });
+  }
+  throw new Error(`Unexpected ${pathname}`);
+});
 
 const { Account } = await import("./account");
 const { Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  cleanup();
   pendingDevices = undefined;
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function openAccount(location = "/settings") {
@@ -205,24 +198,32 @@ test("a link to devices focuses the list when the pending devices finish loading
   await waitFor(() => expect(document.activeElement === devices).toBe(true));
 });
 
-test("refreshing targeted devices through needs-fresh-sign-in does not steal focus", async () => {
-  resetServer("ok");
-  const { client } = openAccount("/settings#setting-devices");
-  await screen.findByText("This device");
-  expect(document.activeElement === document.querySelector("#setting-devices")).toBe(true);
+test.each([
+  ["devices", "setting-devices"],
+  ["sign out others", "setting-sign-out-others"],
+])(
+  "refreshing targeted %s through needs-fresh-sign-in does not steal focus",
+  async (_target, anchor) => {
+    resetServer("ok");
+    const { client } = openAccount(`/settings#${anchor}`);
+    await screen.findByText("This device");
+    expect(document.activeElement?.id).toBe(anchor);
 
-  const password = screen.getByRole("button", { name: "Change password" });
-  password.focus();
-  server.devices = "needs-fresh-sign-in";
-  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-  await screen.findByText("Sign in again to see your devices");
-  expect(document.activeElement === password).toBe(true);
+    const password = screen.getByRole("button", { name: "Change password" });
+    password.focus();
+    server.devices = "needs-fresh-sign-in";
+    await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
+    await screen.findByText("Sign in again to see your devices");
+    expect(document.querySelector("#setting-sign-out-others")).toBeNull();
+    expect(document.activeElement === password).toBe(true);
 
-  server.devices = "listed";
-  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-  await screen.findByText("This device");
-  expect(document.activeElement === password).toBe(true);
-});
+    server.devices = "listed";
+    await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
+    await screen.findByText("This device");
+    expect(document.querySelector("#setting-sign-out-others")).not.toBeNull();
+    expect(document.activeElement === password).toBe(true);
+  },
+);
 
 test("a devices anchor focuses again after its hash is deactivated and reactivated", async () => {
   resetServer("ok");
@@ -234,29 +235,6 @@ test("a devices anchor focuses again after its hash is deactivated and reactivat
   screen.getByRole("button", { name: "Change password" }).focus();
   await act(() => router.navigate({ to: "/settings", hash: "setting-devices" }));
   expect(document.activeElement === document.querySelector("#setting-devices")).toBe(true);
-});
-
-test("refreshing targeted sign out others through needs-fresh-sign-in does not steal focus", async () => {
-  resetServer("ok");
-  const { client } = openAccount("/settings#setting-sign-out-others");
-  await screen.findByText("This device");
-  const row = document.querySelector("#setting-sign-out-others");
-  expect(row).not.toBeNull();
-  expect(document.activeElement === row).toBe(true);
-
-  const password = screen.getByRole("button", { name: "Change password" });
-  password.focus();
-  server.devices = "needs-fresh-sign-in";
-  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-  await screen.findByText("Sign in again to see your devices");
-  expect(document.querySelector("#setting-sign-out-others")).toBeNull();
-  expect(document.activeElement === password).toBe(true);
-
-  server.devices = "listed";
-  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-  await screen.findByText("This device");
-  expect(document.querySelector("#setting-sign-out-others")).not.toBeNull();
-  expect(document.activeElement === password).toBe(true);
 });
 
 test("returning to an already focused devices history entry preserves focus", async () => {

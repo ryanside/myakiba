@@ -1,61 +1,21 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  jest,
-  mock,
-  spyOn,
-  test,
-} from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
+import { act, render } from "@testing-library/react";
+import { stubReducedMotion } from "../../../test/reduced-motion";
+import { stubLoadedFonts, stubOnScreen } from "../../../test/stage";
 import { AddSentence } from "./add-sentence";
 
-let deviceReduces = false;
-const matchMedia = window.matchMedia.bind(window);
-spyOn(window, "matchMedia").mockImplementation((query) => {
-  const mediaQuery = matchMedia(query);
-  Object.defineProperty(mediaQuery, "matches", {
-    get: () => deviceReduces && query.includes("prefers-reduced-motion"),
-  });
-  return mediaQuery;
-});
-
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
-
-const realIntersectionObserver = globalThis.IntersectionObserver;
-let setOnScreen: (isIntersecting: boolean) => void = () => {};
-class OnScreen extends realIntersectionObserver {
-  readonly #onChange: IntersectionObserverCallback;
-  constructor(onChange: IntersectionObserverCallback) {
-    super(onChange);
-    this.#onChange = onChange;
-  }
-  override observe(target: Element) {
-    setOnScreen = (isIntersecting) => {
-      this.#onChange([{ isIntersecting, target } as IntersectionObserverEntry], this);
-    };
-    setOnScreen(true);
-  }
-}
+const setPrefersReducedMotion = stubReducedMotion();
+stubLoadedFonts();
+let onScreen: ReturnType<typeof stubOnScreen>;
 
 beforeEach(() => {
-  deviceReduces = false;
-  globalThis.IntersectionObserver = OnScreen;
+  setPrefersReducedMotion(false);
+  onScreen = stubOnScreen();
   jest.useFakeTimers();
 });
 afterEach(() => {
-  cleanup();
   jest.useRealTimers();
-  globalThis.IntersectionObserver = realIntersectionObserver;
-});
-afterAll(() => {
-  mock.restore();
-  Reflect.deleteProperty(document, "fonts");
+  onScreen.restore();
 });
 
 async function renderSentence() {
@@ -106,19 +66,19 @@ describe("AddSentence", () => {
     wait(1300);
     expect(sentence().phase).toBe("thrown");
 
-    act(() => setOnScreen(false));
+    act(() => onScreen.setOnScreen(false));
     wait(590);
     expect(sentence()).toEqual({ phase: "caught", pick: "an artbook", flyers: 1, caught: true });
     wait(5000);
     expect(sentence().phase).toBe("caught");
 
-    act(() => setOnScreen(true));
+    act(() => onScreen.setOnScreen(true));
     wait(1500);
     expect(sentence()).toEqual({ phase: "shown", pick: "3 figures", flyers: 0, caught: false });
   });
 
   test("holds the first pick still when motion is reduced", async () => {
-    deviceReduces = true;
+    setPrefersReducedMotion(true);
     const { sentence, wait } = await renderSentence();
     wait(20_000);
     expect(sentence()).toEqual({ phase: "shown", pick: "an artbook", flyers: 0, caught: false });

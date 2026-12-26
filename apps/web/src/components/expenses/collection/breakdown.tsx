@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type {
-  ExpenseFilters,
-  ExpensesCollectionResponse,
-} from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { BreakdownChart } from "@/components/breakdown-chart";
 import { ExpensePanel } from "@/components/expenses/dashboard-shell";
 import { getCategoryColor } from "@/lib/category-colors";
+import type { ExpensesCollectionResponse } from "@/queries/expenses";
 
 export function Breakdown({
   data,

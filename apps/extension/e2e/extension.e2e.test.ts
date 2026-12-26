@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import path from "node:path";
 import { chromium } from "playwright";
 import type { BrowserContext, Page } from "playwright";
+import { BUILD_TIMEOUT_MS, E2E_OUT_DIR, buildForTest } from "../test/test-build";
 import {
   DEFAULT_SCENARIO,
   E2E_ORIGINS,
@@ -76,13 +77,7 @@ const mocks = startMocks();
 let context: BrowserContext;
 let openedPages: Page[] = [];
 
-beforeAll(() => {
-  const build = Bun.spawnSync(["bunx", "wxt", "build", "--mode", "e2e"], {
-    cwd: path.join(import.meta.dir, ".."),
-    env: { ...process.env, ...E2E_ORIGINS },
-  });
-  if (build.exitCode !== 0) throw new Error(`the e2e build failed\n${build.stderr.toString()}`);
-});
+beforeAll(() => buildForTest("chrome", E2E_ORIGINS, E2E_OUT_DIR), BUILD_TIMEOUT_MS);
 
 afterEach(async () => {
   await context.close();

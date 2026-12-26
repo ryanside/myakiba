@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { CalendarResponse } from "@/queries/calendar";
 
@@ -11,8 +11,6 @@ await mock.module("@tanstack/react-router", () => ({
 
 const { CalendarReleasePanel } = await import("./calendar-release-list");
 const { CalendarMonthGrid } = await import("./calendar-month-grid");
-
-afterEach(cleanup);
 
 const releases: CalendarResponse = {
   view: "items",

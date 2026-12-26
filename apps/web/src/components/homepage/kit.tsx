@@ -15,42 +15,32 @@ import { cn } from "@/lib/utils";
 export const LEAD =
   "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2.125rem] lg:text-[2.5rem]";
 
-type SectionProps = {
-  readonly id: string;
-  readonly title: string;
-  readonly line?: string;
-  readonly children: ReactNode;
-};
-
-export function SplitSection({
+/** With `words`, a wide window sets the heading on that side of the children, not above them. */
+export function Section({
   id,
   title,
   line,
   words,
   children,
-}: SectionProps & { readonly words: "left" | "right" }) {
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly line?: string;
+  readonly words?: "left" | "right";
+  readonly children: ReactNode;
+}) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        "home-section xl:grid xl:items-start xl:gap-10",
-        words === "left"
-          ? "xl:grid-cols-[minmax(0,1fr)_min(40rem,100%-22rem)]"
-          : "xl:grid-cols-[min(40rem,100%-22rem)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
+        "home-section",
+        words !== undefined && "xl:grid xl:items-start xl:gap-10",
+        words === "left" && "xl:grid-cols-[minmax(0,1fr)_min(40rem,100%-22rem)]",
+        words === "right" &&
+          "xl:grid-cols-[min(40rem,100%-22rem)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
       )}
     >
-      <Lead id={`${id}-title`} title={title} line={line}>
-        <HeadingItem chapter={id} />
-      </Lead>
-      {children}
-    </section>
-  );
-}
-
-export function Section({ id, title, line, children }: SectionProps) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="home-section">
       <Lead id={`${id}-title`} title={title} line={line}>
         <HeadingItem chapter={id} />
       </Lead>

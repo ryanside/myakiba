@@ -11,6 +11,7 @@ import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { MoveToEndItems, RowDragHandle } from "@/components/arranged-rows";
 import CollectionItemForm from "@/components/collection/collection-item-form";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
@@ -30,25 +31,7 @@ import { cn } from "@/lib/utils";
 import type { Saving } from "@/data/client";
 import { RecordLink } from "@/components/record-link";
 
-export function CollectionItemControls({
-  item,
-  itemSize,
-  variant,
-  isPending,
-  isSelected,
-  onEditCollectionItem,
-  onDeleteCollectionItems,
-  onAddCollectionItemsToOrder,
-  onAddCollectionItemsToNewOrder,
-  onToggleSelection,
-  currency,
-  dateFormat,
-}: {
-  readonly item: CollectionItem;
-  readonly itemSize: number;
-  readonly variant: "card" | "media";
-  readonly isPending: boolean;
-  readonly isSelected: boolean;
+export type CollectionItemHandlers = {
   readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
   readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
   readonly onAddCollectionItemsToOrder: (
@@ -60,106 +43,152 @@ export function CollectionItemControls({
     values: NewOrder,
     collectionIds: ReadonlySet<string>,
   ) => Saving;
-  readonly onToggleSelection: () => void;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
+};
+
+export function CollectionItemControls({
+  item,
+  itemSize,
+  variant,
+  isPending,
+  isSelected,
+  onToggleSelection,
+  ...handlers
+}: CollectionItemHandlers & {
+  readonly item: CollectionItem;
+  readonly itemSize: number;
+  readonly variant: "card" | "media";
+  readonly isPending: boolean;
+  readonly isSelected: boolean;
+  readonly onToggleSelection: () => void;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [addToListsOpen, setAddToListsOpen] = useState(false);
-  const [assignOrderOpen, setAssignOrderOpen] = useState(false);
-  const selectedItems = {
-    collectionIds: new Set([item.id]),
-    orderIds: item.orderId ? new Set([item.orderId]) : new Set<string>(),
-  };
   let controlsSize: "xs" | "sm" | "md" | "lg" = "lg";
   if (itemSize < 150) controlsSize = "xs";
   else if (itemSize < 180) controlsSize = "sm";
   else if (itemSize < 240) controlsSize = "md";
 
   return (
+    <ItemControls variant={variant} size={controlsSize} active={isSelected || menuOpen}>
+      <ItemControlsSelection
+        checked={isSelected}
+        onCheckedChange={onToggleSelection}
+        label={`${isSelected ? "Deselect" : "Select"} ${item.itemTitle}`}
+      />
+      <RowDragHandle id={item.id} title={item.itemTitle} surface="tile" />
+      <CollectionItemActions
+        item={item}
+        {...handlers}
+        menuOpen={menuOpen}
+        onMenuOpenChange={setMenuOpen}
+        editTrigger={
+          <ItemControl disabled={isPending} title="Edit item">
+            <HugeiconsIcon icon={Edit03Icon} />
+            <span className="sr-only">Edit item</span>
+          </ItemControl>
+        }
+        menuTrigger={
+          <ItemControl disabled={isPending} title="More actions">
+            <HugeiconsIcon
+              icon={isPending ? Loading03Icon : MoreHorizontalIcon}
+              className={cn(isPending && "animate-spin")}
+            />
+            <span className="sr-only">Open menu</span>
+          </ItemControl>
+        }
+      />
+    </ItemControls>
+  );
+}
+
+export function CollectionItemActions({
+  item,
+  menuOpen,
+  onMenuOpenChange: setMenuOpen,
+  editTrigger,
+  menuTrigger,
+  onEditCollectionItem,
+  onDeleteCollectionItems,
+  onAddCollectionItemsToOrder,
+  onAddCollectionItemsToNewOrder,
+  currency,
+  dateFormat,
+}: CollectionItemHandlers & {
+  readonly item: CollectionItem;
+  readonly menuOpen: boolean;
+  readonly onMenuOpenChange: (open: boolean) => void;
+  readonly editTrigger: ReactElement;
+  readonly menuTrigger: ReactElement;
+}): React.JSX.Element {
+  const [addToListsOpen, setAddToListsOpen] = useState(false);
+  const [assignOrderOpen, setAssignOrderOpen] = useState(false);
+  const selectedItems = {
+    collectionIds: new Set([item.id]),
+    orderIds: item.orderId ? new Set([item.orderId]) : new Set<string>(),
+  };
+
+  return (
     <>
-      <ItemControls variant={variant} size={controlsSize} active={isSelected || menuOpen}>
-        <ItemControlsSelection
-          checked={isSelected}
-          onCheckedChange={onToggleSelection}
-          label={`${isSelected ? "Deselect" : "Select"} ${item.itemTitle}`}
-        />
-        <RowDragHandle id={item.id} title={item.itemTitle} surface="tile" />
-        <CollectionItemForm
-          renderTrigger={
-            <ItemControl disabled={isPending} title="Edit item">
-              <HugeiconsIcon icon={Edit03Icon} />
-              <span className="sr-only">Edit item</span>
-            </ItemControl>
-          }
-          itemData={item}
-          callbackFn={onEditCollectionItem}
-          currency={currency}
-          dateFormat={dateFormat}
-        />
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <ItemControl disabled={isPending} title="More actions">
-                <HugeiconsIcon
-                  icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-                  className={cn(isPending && "animate-spin")}
-                />
-                <span className="sr-only">Open menu</span>
-              </ItemControl>
-            }
-          />
-          {menuOpen ? (
-            <DropdownMenuContent align="end">
-              <DropdownMenuGroup>
-                <DropdownMenuLinkItem
-                  render={
-                    <RecordLink
-                      record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={ViewIcon} />
-                  View details
-                </DropdownMenuLinkItem>
-                <OpenOnMfcMenuItem externalId={item.itemExternalId} />
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setAddToListsOpen(true);
-                  }}
-                >
-                  <HugeiconsIcon icon={FolderAddIcon} />
-                  Add to List
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setAssignOrderOpen(true);
-                  }}
-                >
-                  <HugeiconsIcon icon={MoveIcon} />
-                  Assign order
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <MoveToEndItems id={item.id} />
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    return onDeleteCollectionItems(new Set([item.id]));
-                  }}
-                >
-                  <HugeiconsIcon icon={Delete02Icon} />
-                  Delete item
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          ) : null}
-        </DropdownMenu>
-      </ItemControls>
+      <CollectionItemForm
+        renderTrigger={editTrigger}
+        itemData={item}
+        callbackFn={onEditCollectionItem}
+        currency={currency}
+        dateFormat={dateFormat}
+      />
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger render={menuTrigger} />
+        {menuOpen ? (
+          <DropdownMenuContent align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLinkItem
+                render={
+                  <RecordLink
+                    record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
+                  />
+                }
+              >
+                <HugeiconsIcon icon={ViewIcon} />
+                View details
+              </DropdownMenuLinkItem>
+              <OpenOnMfcMenuItem externalId={item.itemExternalId} />
+              <DropdownMenuItem
+                onClick={() => {
+                  setMenuOpen(false);
+                  setAddToListsOpen(true);
+                }}
+              >
+                <HugeiconsIcon icon={FolderAddIcon} />
+                Add to List
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setMenuOpen(false);
+                  setAssignOrderOpen(true);
+                }}
+              >
+                <HugeiconsIcon icon={MoveIcon} />
+                Assign order
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <MoveToEndItems id={item.id} />
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => {
+                  setMenuOpen(false);
+                  return onDeleteCollectionItems(new Set([item.id]));
+                }}
+              >
+                <HugeiconsIcon icon={Delete02Icon} />
+                Delete item
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        ) : null}
+      </DropdownMenu>
       <UnifiedItemMoveForm
         open={assignOrderOpen}
         onOpenChange={setAssignOrderOpen}

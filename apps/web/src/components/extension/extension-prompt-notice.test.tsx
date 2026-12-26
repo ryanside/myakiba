@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { ExtensionPrompt } from "@/lib/extension-prompt";
 import { ExtensionPromptNotice } from "./extension-prompt-notice";
 import { setExtensionPrompt } from "@/lib/extension-prompt";
@@ -13,7 +13,6 @@ function prompt(refreshId: string, next: ExtensionPrompt) {
 }
 
 afterEach(() => {
-  cleanup();
   for (const refreshId of refreshes) setExtensionPrompt(refreshId, null);
   refreshes.clear();
 });

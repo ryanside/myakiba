@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { useStage } from "./use-stage";
 import type { Stage } from "./use-stage";
 import { elapse, stopFakeTime } from "../../../../test/fake-time";
@@ -81,7 +81,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   globalThis.IntersectionObserver = real.IntersectionObserver;
   if (real.fonts) Object.defineProperty(document, "fonts", real.fonts);

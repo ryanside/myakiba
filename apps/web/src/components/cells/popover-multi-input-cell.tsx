@@ -138,7 +138,6 @@ function PopoverMultiInputForm({
                 <MaskInput
                   id={input.name}
                   name={input.name}
-                  mask="currency"
                   currency={currency}
                   locale={locale}
                   value={field.state.value}

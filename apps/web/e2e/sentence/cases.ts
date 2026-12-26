@@ -16,14 +16,13 @@ export type SentenceCase = {
   readonly wishlist: boolean;
 };
 
-export function caseQuery(sentence: SentenceCase, theme: "dark" | "light" = "dark"): string {
+export function caseQuery(sentence: SentenceCase): string {
   const params = new URLSearchParams({
     to: sentence.to,
     rows: String(sentence.rows),
     selected: String(sentence.selected),
     lists: sentence.lists.join(","),
     wishlist: sentence.wishlist ? "1" : "0",
-    theme,
   });
   return `?${params}`;
 }

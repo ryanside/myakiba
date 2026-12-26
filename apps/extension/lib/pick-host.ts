@@ -5,6 +5,7 @@ import { fromMfcPageSchema } from "./messages";
 import type { mfcPageAnswerSchema, mfcPageStateSchema } from "./messages";
 import { itemIdOfPath } from "./mfc-page/item-page";
 import type { Picks } from "./picks";
+import { trustedRequester } from "./port-host";
 import type { PortSender } from "./port-host";
 import type { TabContext } from "./queue";
 
@@ -21,19 +22,10 @@ function itemPageSender(
   sender: PortSender,
   expected: { readonly extensionId: string; readonly mfcOrigin: string },
 ): ItemPageSender | null {
-  if (sender.id !== expected.extensionId || sender.frameId !== 0) return null;
-  const url = URL.parse(sender.url ?? "");
-  // Firefox gives no sender.origin.
-  const origin = sender.origin ?? url?.origin;
-  const page = url ? itemIdOfPath(url.pathname) : null;
-  const tab = sender.tab;
-  if (origin !== expected.mfcOrigin || page === null || tab?.incognito === undefined) {
-    return null;
-  }
-  return {
-    mfcItemId: page,
-    context: { incognito: tab.incognito, cookieStoreId: tab.cookieStoreId ?? null },
-  };
+  const { extensionId, mfcOrigin: origin } = expected;
+  const requester = trustedRequester(sender, { extensionId, origin });
+  const mfcItemId = itemIdOfPath(URL.parse(sender.url ?? "")?.pathname ?? "");
+  return requester && mfcItemId ? { mfcItemId, context: requester.context } : null;
 }
 
 /** The Item a message is about. A page may only pick or unpick its own. */

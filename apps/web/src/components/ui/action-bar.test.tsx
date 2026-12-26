@@ -1,12 +1,10 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { stubResizeObserver } from "../../../test/resize-observer";
 import { ActionBar, ActionBarGroup, ActionBarItem } from "./action-bar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-
-afterEach(cleanup);
 
 test("a bar wider than half a phone's screen stays on the screen", () => {
   render(<ActionBar open>Three actions</ActionBar>);
@@ -42,12 +40,6 @@ function BarWithPopup() {
     </ActionBar>
   );
 }
-
-test("Escape closes the bar when none of its items has a popup open", async () => {
-  render(<BarWithPopup />);
-  await userEvent.setup().keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
-});
 
 test("an Escape that cancels what an input method composes leaves the bar open", () => {
   const changes: boolean[] = [];

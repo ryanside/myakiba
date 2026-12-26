@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { MAX_TAGS } from "@/components/vocabulary-fields";
 import { readCount } from "@/lib/count-input";
 import { FILL_FIELD } from "@/lib/fill-fields";
+import { countOf } from "@/lib/list-text";
 import type { AddController } from "./add-controller";
 import type { RowOverrides } from "./add-draft";
 import type { SharedFields } from "./commit-input";
@@ -116,8 +117,6 @@ function writeFill(c: AddController, field: FieldId, draft: FillDraft) {
   }
 }
 
-const rowCount = (count: number) => (count === 1 ? "1 row" : `${count} rows`);
-
 export function AddFillMenu({
   fields,
   c,
@@ -138,7 +137,7 @@ export function AddFillMenu({
     hint: (field) => {
       if (field === "tags") return "Adds to the tags each row already has.";
       const own = c.commitRows.filter(({ row }) => hasOwnValue(row, field)).length;
-      return own === 0 ? null : `Replaces the value in ${rowCount(own)}.`;
+      return own === 0 ? null : `Replaces the value in ${countOf(own, "row")}.`;
     },
     prepare: (field, draft) => {
       const overfull =
@@ -148,7 +147,7 @@ export function AddFillMenu({
             ).length
           : 0;
       if (overfull > 0) {
-        return Result.err(`${rowCount(overfull)} would have more than ${MAX_TAGS} tags.`);
+        return Result.err(`${countOf(overfull, "row")} would have more than ${MAX_TAGS} tags.`);
       }
       return Result.ok({
         run: async () => {

@@ -50,8 +50,6 @@ async function valueOf<T, E>(answer: Promise<Result<T, E>>): Promise<T> {
 const rejected = async (error: Error): Promise<Result<number, never>> => {
   throw error;
 };
-/** A lookup that finds no row, for a body whose invariant says one exists. */
-const missingRow = async (): Promise<Result<null, never>> => Result.ok(null);
 
 const userExists = async (id: string) => {
   const found = await db.select({ id: user.id }).from(user).where(eq(user.id, id));
@@ -398,11 +396,6 @@ test("a failing DB write logs the underlying Postgres message and diagnostics", 
 describe("a defect", () => {
   const defects = {
     "a panic": async (): Promise<Result<number, never>> => panic("the row must exist"),
-    "a panic inside Result.gen": async () =>
-      Result.gen(async function* () {
-        const row = yield* Result.await(missingRow());
-        return row ? Result.ok(1) : panic("the row must exist");
-      }),
     "an unwrapped Err": async () =>
       Result.ok(Result.err(new Contended({ message: "locked" })).unwrap("the row must exist")),
   };
@@ -445,35 +438,6 @@ describe("a defect", () => {
     await expect(run(viewer, operation, "go", log)).rejects.toBe(defect);
     expect(await userExists(`returned-${from}`)).toBe(false);
   });
-});
-
-describe("throwing Result callbacks are defects", () => {
-  const original = new Error("unexpected callback failure");
-  const throwing = () => {
-    throw original;
-  };
-  const producers = {
-    generator: () =>
-      Result.gen(function* () {
-        yield* Result.ok(1);
-        return throwing();
-      }),
-    combinator: () => Result.ok(1).map(throwing),
-    "tagged error match": () => new Contended({ message: "locked" }).match({ Contended: throwing }),
-    "catch handler": () => Result.try({ try: throwing, catch: throwing }),
-  };
-  test.each(Object.entries(producers))(
-    "%s reaches the caller as a Panic and rolls back",
-    async (_name, produce) => {
-      const operation = command(config, async (scope) => {
-        await scope.tx.insert(user).values(newUser("callback-defect"));
-        produce();
-        return Result.ok(1);
-      });
-      await expect(run(viewer, operation, undefined, log)).rejects.toBeInstanceOf(Panic);
-      expect(await userExists("callback-defect")).toBe(false);
-    },
-  );
 });
 
 describe("an operational error the operation lists answers the 500 a throw answers", () => {

@@ -9,15 +9,8 @@ import {
 import { Field } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { QUIET_SELECT_TRIGGER_CLASS_NAME } from "./cell-trigger";
-import { useMemo } from "react";
 import type { Saving } from "@/data/client";
 import { EmptyValue } from "./empty-value";
-
-type ColoredOption<Value extends string> = {
-  readonly value: Value;
-  readonly label: string;
-  readonly color: string;
-};
 
 interface SelectCellProps<Value extends string> {
   id?: string;
@@ -45,58 +38,15 @@ export function SelectCell<Value extends string>({
   fitContent = false,
   blank,
 }: SelectCellProps<Value>) {
-  const coloredItems = useMemo(() => {
-    if (!colorMap) return null;
-    return options.map((option) => ({
-      value: option,
-      label: option,
-      color: colorMap[option] ?? "bg-muted",
-    }));
-  }, [options, colorMap]);
-
-  if (coloredItems) {
-    const currentItem = coloredItems.find((item) => item.value === value);
-
-    return (
-      <Field className={cn(fitContent && FIT_FIELD)}>
-        <Select
-          value={currentItem}
-          onValueChange={(item: ColoredOption<Value> | null) => {
-            if (item && item.value !== value) return onSubmit(item.value);
-          }}
-          disabled={disabled}
-          items={coloredItems}
-        >
-          <SelectTrigger
-            id={id}
-            className={cn(QUIET_SELECT_TRIGGER_CLASS_NAME, fitContent && "mx-0")}
-            aria-label={label}
-          >
-            <SelectValue>
-              {(item: ColoredOption<Value>) => (
-                <span className="flex items-center gap-2">
-                  <span className={cn("size-1.5 rounded-full", item?.color)} />
-                  <span>{item?.label}</span>
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {coloredItems.map((item) => (
-                <SelectItem key={item.value} value={item}>
-                  <span className="flex items-center gap-2">
-                    <span className={cn("size-1.5 rounded-full", item.color)} />
-                    <span>{item.label}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </Field>
+  const shownOption = (option: Value) =>
+    colorMap ? (
+      <span className="flex items-center gap-2">
+        <span className={cn("size-1.5 rounded-full", colorMap[option] ?? "bg-muted")} />
+        <span>{option}</span>
+      </span>
+    ) : (
+      option
     );
-  }
 
   return (
     <Field className={cn(fitContent && FIT_FIELD)}>
@@ -114,7 +64,11 @@ export function SelectCell<Value extends string>({
         >
           <SelectValue>
             {(shown: Value) =>
-              shown === blank?.value ? <EmptyValue placeholder={blank.placeholder} /> : shown
+              shown === blank?.value ? (
+                <EmptyValue placeholder={blank.placeholder} />
+              ) : (
+                shownOption(shown)
+              )
             }
           </SelectValue>
         </SelectTrigger>
@@ -122,7 +76,7 @@ export function SelectCell<Value extends string>({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option} value={option}>
-                {option}
+                {shownOption(option)}
               </SelectItem>
             ))}
           </SelectGroup>

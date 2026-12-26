@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -19,7 +19,6 @@ import { signedInSession } from "../../../test/session";
 const session = signedInSession();
 
 afterEach(() => {
-  cleanup();
   localStorage.removeItem("theme");
   delete document.documentElement.dataset.theme;
   document.documentElement.style.colorScheme = "";

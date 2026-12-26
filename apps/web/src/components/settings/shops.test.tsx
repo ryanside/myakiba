@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -13,6 +13,7 @@ import type {
   ShopTerm,
   VocabularyResponse,
 } from "@myakiba/contracts/vocabulary/schema";
+import { answerFetch } from "../../../test/fetch";
 
 type Saved = { readonly kind: "collection" | "order"; shop: string };
 
@@ -51,30 +52,25 @@ function vocabularyOf(rows: readonly Saved[]): VocabularyResponse {
   };
 }
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
-    if (pathname === "/api/vocabulary") {
-      if (failRead) return new Response(null, { status: 500 });
-      return Response.json(vocabularyOf(saved));
-    }
-    if (pathname === "/api/vocabulary/shops/rename") {
-      if (failRenames) return new Response(null, { status: 500 });
-      const rename: RenameShop = await request.json();
-      renames.push(rename);
-      const changed = saved.filter((row) => rename.from.includes(row.shop));
-      for (const row of changed) row.shop = rename.to;
-      return Response.json({
-        collectionItems: changed.filter((row) => row.kind === "collection").length,
-        orders: changed.filter((row) => row.kind === "order").length,
-      });
-    }
-    throw new Error(`Unexpected ${pathname}`);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  if (pathname === "/api/vocabulary") {
+    if (failRead) return new Response(null, { status: 500 });
+    return Response.json(vocabularyOf(saved));
+  }
+  if (pathname === "/api/vocabulary/shops/rename") {
+    if (failRenames) return new Response(null, { status: 500 });
+    const rename: RenameShop = await request.json();
+    renames.push(rename);
+    const changed = saved.filter((row) => rename.from.includes(row.shop));
+    for (const row of changed) row.shop = rename.to;
+    return Response.json({
+      collectionItems: changed.filter((row) => row.kind === "collection").length,
+      orders: changed.filter((row) => row.kind === "order").length,
+    });
+  }
+  throw new Error(`Unexpected ${pathname}`);
+});
 
 const { Shops } = await import("./shops");
 const { Toaster } = await import("@/components/ui/toast");
@@ -85,10 +81,6 @@ beforeEach(() => {
   renames = [];
   failRenames = false;
   failRead = false;
-});
-afterEach(cleanup);
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function openShops(client = new QueryClient()) {

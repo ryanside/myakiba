@@ -1,11 +1,11 @@
 import { mock } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { sql } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, item_release, list, listMember, order } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "./database";
+import "./session";
 
 export const ALICE = "user-alice";
 export const BOB = "user-bob";
@@ -54,19 +54,6 @@ type JsonObject = { readonly [key: string]: Json };
 const micros = (text: string) => sql`${text}::timestamp`;
 
 export async function trashApp() {
-  initLogger({ enabled: false });
-  await mock.module("@myakiba/auth/server", () => ({
-    auth: {
-      handler: () => new Response(null, { status: 404 }),
-      api: {
-        getSession: async ({ headers }: { headers: Headers }) => {
-          const id = headers.get("x-test-user");
-          if (!id) return null;
-          return { user: { id, emailVerified: true, currency: "JPY" }, session: { id: `s-${id}` } };
-        },
-      },
-    },
-  }));
   await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
   const db = await createTestDatabase();

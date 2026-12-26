@@ -33,7 +33,7 @@ const catalog = {
   releases: { kind: "persisted", roots: ["itemReleases"], collectionWrites: false },
   trash: { kind: "persisted", roots: ["trash"], collectionWrites: true },
   vocabulary: { kind: "persisted", roots: ["vocabulary"], collectionWrites: true },
-  wishlist: { kind: "persisted", roots: ["wishlistReleases"], collectionWrites: false },
+  wishlist: { kind: "persisted", roots: ["wishlist", "wishlistReleases"], collectionWrites: false },
   accountType: { kind: "account", roots: ["account-type"] },
   devices: { kind: "account", roots: ["devices"] },
   linkedAccounts: { kind: "account", roots: ["linked-accounts"] },
@@ -45,7 +45,7 @@ const catalog = {
 
 export type Family = keyof typeof catalog;
 export type RootOf<F extends Family> = (typeof catalog)[F]["roots"][number];
-export type PersistedFamily = {
+type PersistedFamily = {
   [F in Family]: (typeof catalog)[F]["kind"] extends "persisted" ? F : never;
 }[Family];
 
@@ -74,12 +74,9 @@ export const collectionWriteFamilies = nonEmpty(
   refreshResultFamilies.filter((family) => catalog[family].collectionWrites),
 );
 
-/** Matches a resource key `["resource", family, ...]` or a hand-built key under one of the family's roots. */
+/** Matches a hand-built key under one of the families' roots. */
 export function inFamilies(queryKey: QueryKey, families: readonly Family[]): boolean {
-  const [root, family] = queryKey;
-  return families.some((candidate) =>
-    root === "resource"
-      ? family === candidate
-      : (catalog[candidate].roots as readonly unknown[]).includes(root),
+  return families.some((family) =>
+    (catalog[family].roots as readonly unknown[]).includes(queryKey[0]),
   );
 }

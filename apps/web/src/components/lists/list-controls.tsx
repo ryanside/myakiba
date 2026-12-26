@@ -21,7 +21,7 @@ import { ItemControl, ItemControls, ItemControlsSelection } from "@/components/u
 import type { Saving } from "@/data/client";
 
 type ListsPage = NonNullable<InferOk<Awaited<ReturnType<typeof getLists>>>>;
-type ListRecord = ListsPage["items"][number];
+export type ListRecord = ListsPage["items"][number];
 
 export function ListControls({
   list,

@@ -7,7 +7,7 @@ export const stringArraySchema = z
   .union([z.array(z.string()), z.string()])
   .transform((value) => (Array.isArray(value) ? value : [value]));
 
-export const commaSeparatedStringArraySchema = z.preprocess((value) => {
+const splitAtCommas = z.transform((value) => {
   if (Array.isArray(value)) {
     return value;
   }
@@ -18,24 +18,12 @@ export const commaSeparatedStringArraySchema = z.preprocess((value) => {
       .map((part) => part.trim())
       .filter((part) => part.length > 0);
   }
-}, z.array(z.string()).optional());
+});
+
+export const commaSeparatedStringArraySchema = splitAtCommas.pipe(z.array(z.string()).optional());
 
 export function createCommaSeparatedEnumArraySchema<const TValues extends NonEmptyStringTuple>(
   values: TValues,
 ) {
-  return z.preprocess(
-    (value) => {
-      if (Array.isArray(value)) {
-        return value;
-      }
-      const stringValue = z.string().min(1).safeParse(value);
-      if (stringValue.success) {
-        return stringValue.data
-          .split(",")
-          .map((part) => part.trim())
-          .filter((part) => part.length > 0);
-      }
-    },
-    z.array(z.enum(values)).optional(),
-  );
+  return splitAtCommas.pipe(z.array(z.enum(values)).optional());
 }

@@ -1,26 +1,14 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { asc, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
 import { boardOrder } from "@/lib/board-order";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
+import { newOrder } from "../../../test/trash";
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
@@ -111,25 +99,6 @@ const itemsOf = async (orderId: string) => {
   const { items } = pageSchema.parse(await response.json());
   expect(items.map(({ id }) => id)).toEqual(ids);
   return ids;
-};
-
-const NEW_ORDER = {
-  status: "Ordered",
-  paid: false,
-  title: "Another Order",
-  shop: "",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
 };
 
 test("until something is moved, Manual lists Orders as Date added does, newest first", async () => {
@@ -257,7 +226,7 @@ describe("where a row lands once the lists are arranged", () => {
   test("merged Orders become one on top, with their items newest first", async () => {
     await send("POST", "/orders/merge", {
       orderIds: ["order-1", "order-2"],
-      newOrder: NEW_ORDER,
+      newOrder,
     });
 
     const [merged = "", ...rest] = await listed();
@@ -266,7 +235,7 @@ describe("where a row lands once the lists are arranged", () => {
   });
 
   test("a split makes an Order on top, with its items newest first", async () => {
-    await send("POST", "/orders/split", { collectionIds: ["d", "a"], newOrder: NEW_ORDER });
+    await send("POST", "/orders/split", { collectionIds: ["d", "a"], newOrder });
 
     const [split = "", ...rest] = await listed();
     expect(rest).toEqual(["order-4", "order-1", "order-2", "order-3"]);
@@ -275,32 +244,10 @@ describe("where a row lands once the lists are arranged", () => {
   });
 });
 
-async function waitForLockWaits(count: number) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(10);
-  }
-}
-
 async function holding(table: "order" | "collection", id: string) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const held = db.transaction(async (tx) => {
-    await tx.execute(
-      sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR NO KEY UPDATE`,
-    );
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
-  return async () => {
-    release.resolve(null);
-    await held;
-  };
+  return holdOpen((tx) =>
+    tx.execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR NO KEY UPDATE`),
+  );
 }
 
 const today = "?today=2026-06-15";
@@ -428,18 +375,10 @@ test.each([
 });
 
 test("two cards dropped in one gap at once leave room between them for a third", async () => {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const held = db.transaction(async (tx) => {
-    await tx.execute(sql`LOCK TABLE "order" IN SHARE MODE`);
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
+  const release = await holdOpen((tx) => tx.execute(sql`LOCK TABLE "order" IN SHARE MODE`));
   const drops = ["order-2", "order-3"].map((id) => dropOnBoard([id], "order-4", "before"));
   await waitForLockWaits(2);
-  release.resolve(null);
-  await held;
+  await release();
   expect(await Promise.all(drops)).toMatchObject([{ status: 200 }, { status: 200 }]);
   const [upper = "", lower = ""] = await onBoard();
 

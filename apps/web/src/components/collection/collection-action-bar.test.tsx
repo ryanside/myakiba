@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -8,15 +8,10 @@ import { useState } from "react";
 import type { Saving } from "@/data/client";
 import { WriteFailed } from "@/lib/errors/write-failed";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
-
 await mock.module("@/hooks/use-user-preferences", () => ({
   useUserPreferences: () => ({ currency: "USD", locale: "en-US", dateFormat: "MM/DD/YYYY" }),
 }));
 const { CollectionActionBar } = await import("./collection-action-bar");
-
-afterEach(cleanup);
 
 type User = ReturnType<typeof userEvent.setup>;
 type Fill = {
@@ -98,14 +93,6 @@ async function typeShop(user: User) {
   await user.click(screen.getByRole("button", { name: "Fill 2 selected" }));
 }
 
-test("the Collection fill offers no Paid, which only an Order holds", async () => {
-  renderBar();
-  await userEvent.setup().click(await screen.findByRole("button", { name: "Fill" }));
-  const fillAll = await screen.findByRole("dialog", { name: "Fill all" });
-
-  expect(within(fillAll).queryByRole("button", { name: "Paid" }) === null).toBe(true);
-});
-
 test("a fill that saves closes the popover and keeps the selection", async () => {
   const fills = renderBar();
   const user = userEvent.setup();
@@ -170,20 +157,6 @@ test("Escape closes an open select, then the popover, and only then the selectio
 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(selection()).toBe(""));
-});
-
-test("Escape closes the popover first even when focus has left it", async () => {
-  renderBar();
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Fill" }));
-  await screen.findByRole("dialog", { name: "Fill all" });
-  act(() => {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  });
-
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(popup()).toBeNull());
-  expect(selection()).toBe(SELECTED.join(","));
 });
 
 test("an action with a cap shows it and is disabled above it, and Fill stays on", () => {

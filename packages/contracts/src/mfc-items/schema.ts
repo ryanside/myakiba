@@ -1,9 +1,8 @@
 import * as z from "zod";
 import { MAX_MFC_ITEM_ID } from "../shared/constants";
+import { MAX_ITEM_PICTURE_BYTES } from "./picture";
 
 export const MAX_ITEM_PAGE_BYTES = 2 * 1024 * 1024;
-
-export const MAX_ITEM_PICTURE_BYTES = 10 * 1024 * 1024;
 
 const mfcItemIdField = z.int().min(1).max(MAX_MFC_ITEM_ID);
 

@@ -1,11 +1,9 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { ChipsInput } from "./chips-input";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
-
-afterEach(cleanup);
 
 const TAGS = ["Favorite", "fan art", "limited"];
 const suggest = (query: string) =>

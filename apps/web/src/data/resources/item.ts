@@ -1,8 +1,6 @@
-import { Result } from "better-result";
 import type { InferOk } from "better-result";
 import { createElement } from "react";
 import { ViewItemLink } from "@/components/item/view-item-link";
-import { requireExtension } from "@/lib/extension-gate";
 import { PICTURE_QUOTA_FULL } from "@/lib/pick-failure";
 import {
   getItem,
@@ -11,9 +9,9 @@ import {
   getItemReleases,
 } from "@/queries/item";
 import { refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead, useResourceMutation } from "../client";
+import { defineCommand, rootedRead } from "../client";
 import type { FailureToast } from "../client";
-import { refreshFailureText, refreshItemWithExtension } from "../item-refresh";
+import { refreshItemWithExtension } from "../item-refresh";
 
 const cache = { staleTime: 1000 * 60 * 5, retry: false } as const;
 
@@ -87,17 +85,6 @@ export const refreshItemCommand = defineCommand({
   warningToast: refreshWarning,
   failureToast: (_externalId, failure) => ({
     title: "Failed to request item refresh",
-    ...(failure && { description: refreshFailureText(failure) }),
+    ...(failure && { description: failure.message }),
   }),
 });
-
-/** Asks for the extension first, so a refused refresh writes nothing and shows the notice that says why. */
-export function useRefreshItem() {
-  const refresh = useResourceMutation(refreshItemCommand);
-  const run = async (externalId: number) => {
-    const ready = await requireExtension();
-    if (ready.isErr()) return Result.err(ready.error);
-    return refresh.run(externalId);
-  };
-  return { run, isPending: refresh.isPending } as const;
-}

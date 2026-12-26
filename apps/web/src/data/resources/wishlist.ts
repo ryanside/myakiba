@@ -6,7 +6,7 @@ import type { getItem } from "@/queries/item";
 import type { InferOk, Result } from "better-result";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
-import { defineCommand, defineResource, infiniteRead } from "../client";
+import { defineCommand, offsetAfterLoaded, rootedInfiniteRead } from "../client";
 import { positionOrderCommand } from "../position-order";
 import { items } from "./item";
 
@@ -20,19 +20,27 @@ type Membership = {
   readonly wishlisted: boolean;
 };
 
-export const wishlist = defineResource("wishlist", {
-  items: infiniteRead({
-    pageSize: WISHLIST_PAGE_SIZE,
-    staleTime: 30_000,
-    failure: "Failed to load Wishlist",
+export const wishlist = {
+  items: rootedInfiniteRead("wishlist", {
     // The server filters by today only for the dated views. Keying All by day would
     // refetch it at midnight and drop a move that is still saving.
-    identify: ({ releaseStatus, today }: ItemsInput) =>
-      releaseStatus === "all" ? { releaseStatus } : { releaseStatus, today },
-    request: ({ releaseStatus, today }, { limit, offset }) =>
-      app.api.wishlist.get({ query: { limit, offset, releaseStatus, today } }),
+    key: ({ releaseStatus, today }: ItemsInput) =>
+      [
+        "wishlist",
+        "items",
+        releaseStatus === "all" ? { releaseStatus } : { releaseStatus, today },
+      ] as const,
+    loadPage: ({ releaseStatus, today }, offset) =>
+      call(
+        app.api.wishlist.get({
+          query: { limit: WISHLIST_PAGE_SIZE, offset, releaseStatus, today },
+        }),
+        { fallback: "Failed to load Wishlist", empty: "Failed to load Wishlist" },
+      ),
+    nextOffset: offsetAfterLoaded,
+    staleTime: 30_000,
   }),
-});
+};
 
 export type WishlistPage = NonNullable<Awaited<ReturnType<typeof app.api.wishlist.get>>["data"]>;
 
@@ -64,10 +72,10 @@ export const setWishlistMembership = defineCommand({
 
 export const moveWishlistItemsCommand = positionOrderCommand({
   family: "wishlist",
-  queryKey: wishlist.items.key({ releaseStatus: "all" }),
+  queryKey: ["wishlist", "items", { releaseStatus: "all" }],
   additionalInvalidations: [
-    { queryKey: wishlist.items.partialKey({ releaseStatus: "upcoming" }) },
-    { queryKey: wishlist.items.partialKey({ releaseStatus: "released" }) },
+    { queryKey: ["wishlist", "items", { releaseStatus: "upcoming" }] },
+    { queryKey: ["wishlist", "items", { releaseStatus: "released" }] },
   ],
   persist: (intent: PositionOrderInput) =>
     call(app.api.wishlist.order.patch({ ...intent, movedIds: [...intent.movedIds] }), {

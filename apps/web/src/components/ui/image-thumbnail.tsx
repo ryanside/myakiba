@@ -71,34 +71,18 @@ export function ImageThumbnail({
         className,
       )}
     >
-      <img
-        src={displayImages[0]}
-        alt={decorative ? "" : `${title} item 1`}
-        className={cn(pictureClassName, displayImages.length === 3 && "row-span-2")}
-        loading={loading}
-      />
-      <img
-        src={displayImages[1]}
-        alt={decorative ? "" : `${title} item 2`}
-        className={pictureClassName}
-        loading={loading}
-      />
-      {displayImages[2] ? (
+      {displayImages.map((src, index) => (
         <img
-          src={displayImages[2]}
-          alt={decorative ? "" : `${title} item 3`}
-          className={pictureClassName}
+          key={index}
+          src={src}
+          alt={decorative ? "" : `${title} item ${index + 1}`}
+          className={cn(
+            pictureClassName,
+            index === 0 && displayImages.length === 3 && "row-span-2",
+          )}
           loading={loading}
         />
-      ) : null}
-      {displayImages[3] ? (
-        <img
-          src={displayImages[3]}
-          alt={decorative ? "" : `${title} item 4`}
-          className={pictureClassName}
-          loading={loading}
-        />
-      ) : null}
+      ))}
       {hasRemainingCountOverlay ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
           <span className="text-xs font-medium text-white">+{remainingCount}</span>

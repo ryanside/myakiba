@@ -9,6 +9,11 @@ async function kept(response: Response) {
   return read.unwrapOr(null);
 }
 
+async function rejection(response: Response) {
+  const read = await readPicture(response);
+  return read.isErr() && read.error;
+}
+
 describe("readPicture", () => {
   test.each([
     ["image/jpeg", [0xff, 0xd8, 0xff, 0xe0, ...ascii("JFIF")]],
@@ -40,7 +45,10 @@ describe("readPicture", () => {
       },
     });
 
-    expect(await kept(new Response(endless))).toBeNull();
+    expect(await rejection(new Response(endless))).toMatchObject({
+      reason: "too_large",
+      bytes: 11 * MB,
+    });
     expect(cancelled).toBe(true);
   });
 
@@ -56,17 +64,12 @@ describe("readPicture", () => {
     });
     const response = new Response(body, { headers: { "content-length": String(10 * MB + 1) } });
 
-    expect(await kept(response)).toBeNull();
+    expect(await rejection(response)).toMatchObject({ reason: "too_large", bytes: 10 * MB + 1 });
     expect(cancelled).toBe(true);
   });
 });
 
 describe("readPicture's rejections", () => {
-  async function rejection(response: Response) {
-    const read = await readPicture(response);
-    return read.isErr() && read.error;
-  }
-
   test("an error status is http_status", async () => {
     const response = new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 404 });
 
@@ -90,27 +93,11 @@ describe("readPicture's rejections", () => {
     });
   });
 
-  test("a body over 10 MB is too_large, by its declared length or by what was read", async () => {
-    const declared = new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
-      headers: { "content-length": String(10 * MB + 1) },
-    });
-    const endless = new ReadableStream<Uint8Array>({
-      pull(controller) {
-        controller.enqueue(new Uint8Array(MB).fill(0xff));
-      },
-    });
-
-    expect(await rejection(declared)).toMatchObject({ reason: "too_large", bytes: 10 * MB + 1 });
-    expect(await rejection(new Response(endless))).toMatchObject({
-      reason: "too_large",
-      bytes: 11 * MB,
-    });
-  });
-
-  test("bytes of no known image format are unknown_format, with their count", async () => {
+  test("bytes of no known image format are unknown_format, with their count, whatever type they declare", async () => {
     const html = "<!DOCTYPE html><title>Sign in</title>";
+    const response = new Response(html, { headers: { "content-type": "image/jpeg" } });
 
-    expect(await rejection(new Response(html))).toMatchObject({
+    expect(await rejection(response)).toMatchObject({
       reason: "unknown_format",
       status: 200,
       bytes: html.length,

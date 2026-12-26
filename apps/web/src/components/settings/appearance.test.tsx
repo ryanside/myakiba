@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,7 +10,6 @@ import { ThemeProvider } from "next-themes";
 import { Appearance } from "./appearance";
 
 afterEach(() => {
-  cleanup();
   localStorage.removeItem("theme");
   delete document.documentElement.dataset.theme;
   document.documentElement.style.colorScheme = "";

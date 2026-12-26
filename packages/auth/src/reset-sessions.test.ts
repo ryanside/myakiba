@@ -2,23 +2,8 @@ import { expect, mock, test } from "bun:test";
 import { initLogger } from "evlog";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
+import "../test/redis";
 
-process.env.REDIS_HOST = "127.0.0.1";
-process.env.REDIS_PORT = "1";
-process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unused";
-const storage = new Map<string, string>();
-await mock.module("@myakiba/redis/client", () => ({
-  redis: {
-    get: async (key: string) => storage.get(key) ?? null,
-    set: async (key: string, value: string) => storage.set(key, value),
-    del: async (key: string) => storage.delete(key),
-    getdel: async (key: string) => {
-      const value = storage.get(key) ?? null;
-      storage.delete(key);
-      return value;
-    },
-  },
-}));
 const mails: string[] = [];
 await mock.module("resend", () => ({
   Resend: class {

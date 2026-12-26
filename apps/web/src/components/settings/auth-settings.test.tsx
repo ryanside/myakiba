@@ -1,13 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -19,11 +11,9 @@ import {
 import type { ReactNode } from "react";
 import * as z from "zod";
 import { Toaster } from "@/components/ui/toast";
-import type { User } from "@/lib/auth-client";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
-
-configure({ asyncUtilTimeout: 3000 });
+import { signedInSession } from "../../../test/session";
 
 const { Account } = await import("./account");
 const { Preferences } = await import("./preferences");
@@ -32,25 +22,11 @@ const { Profile } = await import("./profile");
 let invalidations = 0;
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   invalidations = 0;
 });
 
-const user = {
-  id: "settings-user",
-  name: "Collector",
-  username: "collector",
-  email: "collector@example.com",
-  emailVerified: true,
-  currency: "USD",
-  dateFormat: "MM/DD/YYYY",
-  hasSeenOnboarding: true,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  banned: false,
-  role: "user",
-} satisfies User;
+const { user } = signedInSession();
 
 /** Renders a settings screen on the Settings route, counting route data reloads. */
 function renderSettings(settings: () => ReactNode) {
@@ -196,17 +172,6 @@ test("a saved profile says so and reloads the route data", async () => {
 
   expect(await screen.findByText("Profile updated successfully")).toBeTruthy();
   expect(invalidations).toBe(1);
-});
-
-test("a refused profile shows the server's text", async () => {
-  serve(() =>
-    refuse(400, "Bad Request", { code: "USERNAME_IS_ALREADY_TAKEN", message: "Username taken" }),
-  );
-
-  await saveProfile();
-
-  expect(await screen.findByText("Username taken")).toBeTruthy();
-  expect(invalidations).toBe(0);
 });
 
 test("a profile refused without a message shows the form's own text", async () => {

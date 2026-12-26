@@ -187,7 +187,8 @@ export const snapshots = new WeakSet<AnyOp>();
 /**
  * A read. The body takes the scope and one input object, never positional params, and
  * returns a Result whose errors are all Failures or listed in `operational`. Without
- * `snapshot` it reads the pool; with it, one repeatable-read, read-only snapshot.
+ * `snapshot` it reads the pool, where parallel reads may see different commits; with it, one
+ * repeatable-read, read-only snapshot.
  */
 export function query<
   I,

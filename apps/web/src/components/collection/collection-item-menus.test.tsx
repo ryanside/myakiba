@@ -1,6 +1,6 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -22,8 +22,7 @@ await mock.module("@/queries/search", () => ({
 
 const { CollectionItemControls } = await import("./collection-item-controls");
 const { createCollectionColumns } = await import("./collection-columns");
-
-afterEach(cleanup);
+const { lists } = await import("@/data/resources/lists");
 
 const item: CollectionItem = {
   id: "ci-1",
@@ -53,7 +52,6 @@ const item: CollectionItem = {
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -116,15 +114,25 @@ const waitForNo = (role: "menu" | "dialog") =>
     if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
   });
 
-for (const [name, Menu] of MENUS) {
-  test(`choosing Assign order in ${name}'s actions menu closes the menu behind its dialog`, async () => {
+const ACTIONS = [
+  { action: "Assign order", dialog: "Assign Order" },
+  { action: "Add to List", dialog: "Add to List" },
+];
+
+for (const [name, Menu, { action, dialog }] of MENUS.flatMap((menu) =>
+  ACTIONS.map((choice) => [...menu, choice] as const),
+)) {
+  test(`choosing ${action} in ${name}'s actions menu closes the menu behind its dialog`, async () => {
     const root = createRootRoute({ component: Menu });
     const router = createRouter({
       routeTree: root,
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
+    const queryClient = new QueryClient();
+    const itemLists = lists.targetOptions.key([{ type: "collectionItem", id: "ci-1" }]);
+    queryClient.setQueryData(itemLists, { lists: [] });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -132,9 +140,13 @@ for (const [name, Menu] of MENUS) {
     const trigger = await screen.findByRole("button", { name: "Open menu" });
 
     await user.click(trigger);
-    await user.click(await screen.findByRole("menuitem", { name: "Assign order" }));
+    await user.click(await screen.findByRole("menuitem", { name: action }));
 
-    await screen.findByRole("dialog");
+    await screen.findByRole("dialog", { name: dialog });
+    const listsRead = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: ["lists"], predicate: (query) => query.getObserversCount() > 0 });
+    expect(listsRead.map(({ queryKey }) => queryKey)).toEqual([itemLists]);
     await waitForNo("menu");
 
     await user.keyboard("{Escape}");

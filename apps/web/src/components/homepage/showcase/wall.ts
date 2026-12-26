@@ -1,14 +1,13 @@
-import { PASSES, StickerPass, same } from "./composite";
+import { same } from "./composite";
 import { CUBES } from "./cubes";
 import type { Arrangement, Cube, CubeName } from "./cubes";
+import { DrawnStage } from "./drawn-stage";
 import { FONT, drawn, roundedRect } from "./geometry";
 import { breathe } from "./gl/breathe";
 import { ink, mixed, shadeOf, written } from "./gl/color";
 import { Outline } from "./gl/outline";
 import { pictured, plate } from "./gl/plates";
-import { Renderer } from "./gl/renderer";
 import { Camera } from "./gl/camera";
-import { Scene } from "./gl/scene";
 import type { Coat } from "./gl/scene";
 import { plane } from "./gl/solids";
 import type { Solid } from "./gl/solids";
@@ -16,7 +15,7 @@ import { ease, minus, placed, undo } from "./gl/space";
 import { Group } from "./gl/group";
 import type { Cast } from "./items/cast";
 import { MAKERS } from "./items/makers";
-import { Painter, SHADERS, castShadows, makeCoat } from "./toon";
+import { Painter, castShadows, makeCoat } from "./toon";
 
 const BAR = 0.11;
 const DEPTH = 0.72;
@@ -68,14 +67,9 @@ function nameTag(frame: Painter, name: string) {
   return { width, tag: frame.mesh(label, "#16181d", { map, flat: true, night: "#16181d" }) };
 }
 
-export class ShowcaseWall {
+export class ShowcaseWall extends DrawnStage {
   private readonly camera = new Camera(17);
-  private readonly rig = new Group();
-  private readonly scene = new Scene(this.rig);
   private readonly booths: Booth[] = [];
-  private readonly renderer: Renderer;
-  private readonly pass: StickerPass;
-  private readonly dark = { value: 0 };
   private readonly pointer = { x: 0, y: 0 };
   private readonly lean = { x: 0, y: 0 };
   private readonly home = { x: 0, y: 0 };
@@ -85,16 +79,12 @@ export class ShowcaseWall {
   private focus: string | null = null;
   private readonly plan: Arrangement;
   private readonly cast: Cast;
-  private eased: readonly number[] = [];
-  onlySways = false;
-  still = false;
 
   private constructor(canvas: HTMLCanvasElement, plan: Arrangement, cast: Cast) {
+    super(canvas, "high-performance");
     this.cast = cast;
     this.plan = plan;
-    this.renderer = new Renderer(canvas, "high-performance");
-    this.pass = new StickerPass(this.renderer, this.dark);
-    this.rig.turnOrder = "yxz";
+    this.root.turnOrder = "yxz";
   }
 
   static async open(
@@ -103,30 +93,11 @@ export class ShowcaseWall {
     cast: Cast,
   ): Promise<ShowcaseWall> {
     const wall = new ShowcaseWall(canvas, plan, cast);
-    wall.renderer.make([...SHADERS, ...PASSES]);
+    wall.makeShaders();
     await breathe();
     await wall.build();
     await wall.ready();
     return wall;
-  }
-
-  sleep(): Promise<void> {
-    return this.renderer.sleep();
-  }
-
-  async wake(): Promise<void> {
-    await this.renderer.wake();
-    await this.ready();
-  }
-
-  private async ready(): Promise<void> {
-    this.renderer.make([...SHADERS, ...PASSES]);
-    await this.scene.preload(this.renderer);
-    await this.renderer.ready();
-  }
-
-  setDark(dark: boolean): void {
-    this.dark.value = dark ? 1 : 0;
   }
 
   private async build(): Promise<void> {
@@ -149,7 +120,7 @@ export class ShowcaseWall {
       roundedRect(hole, x0 + col * STEP, y0 - row * STEP - h, w, h, 0.07);
       front.holes.push(hole);
     }
-    this.rig.add(
+    this.root.add(
       frame.mesh(plate(front, 0.1, 0.018), "#ffffff", { shade: "#e3e6f1", night: "#26262a" }),
     );
     await breathe();
@@ -170,7 +141,7 @@ export class ShowcaseWall {
       night: "#1b1b1e",
     });
     body.position.z = -DEPTH / 2 - 0.045;
-    this.rig.add(body);
+    this.root.add(body);
 
     for (const [i, { cube, col, row }] of standing.entries()) {
       await breathe();
@@ -178,7 +149,7 @@ export class ShowcaseWall {
       const h = cube.tall * STEP - BAR;
       const root = new Group();
       root.position.set(x0 + col * STEP + w / 2, y0 - row * STEP - h, -DEPTH / 2);
-      this.rig.add(root);
+      this.root.add(root);
       const coat = makeCoat(this.dark, h);
       const inside = new Painter(coat, 1);
       const back = ink(cube.back);
@@ -333,14 +304,18 @@ export class ShowcaseWall {
     if (this.gone === 1 && this.empty) return;
     this.empty = this.gone === 1;
     if (this.plan.view === "strip") {
-      this.rig.rotation.set(0.1, 0, 0);
+      this.root.rotation.set(0.1, 0, 0);
     } else if (this.plan.view === "shelf") {
-      this.rig.position.set(this.home.x, this.home.y, 0);
-      this.rig.rotation.set(0.2 - this.lean.y * 0.02, this.lean.x * 0.07, 0);
+      this.root.position.set(this.home.x, this.home.y, 0);
+      this.root.rotation.set(0.2 - this.lean.y * 0.02, this.lean.x * 0.07, 0);
     } else {
       const out = this.gone ** 1.5;
-      this.rig.position.set(this.home.x + out * 5.6, this.home.y + out * 0.5, 0);
-      this.rig.rotation.set(0.26 - this.lean.y * 0.035, 0.42 + this.lean.x * 0.06 + out * 0.5, 0.1);
+      this.root.position.set(this.home.x + out * 5.6, this.home.y + out * 0.5, 0);
+      this.root.rotation.set(
+        0.26 - this.lean.y * 0.035,
+        0.42 + this.lean.x * 0.06 + out * 0.5,
+        0.1,
+      );
     }
     const eased = [this.lean.x, this.lean.y, this.gone];
     const sway: number[] = [];
@@ -374,12 +349,8 @@ export class ShowcaseWall {
     }
     this.onlySways = this.focus === null && same(eased, this.eased);
     this.eased = eased;
-    this.rig.place();
+    this.root.place();
     for (const { coat, root } of this.booths) coat.inverse = undo(root.world);
     this.pass.renderIfMoved(this.scene, this.camera, [...eased, ...sway]);
-  }
-
-  dispose(): void {
-    this.renderer.dispose();
   }
 }

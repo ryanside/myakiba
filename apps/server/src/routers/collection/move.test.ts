@@ -1,20 +1,12 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: { getSession: async () => ({ user: { id: "user-1" }, session: { id: "session-1" } }) },
-  },
-}));
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 
 const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");
@@ -54,7 +46,7 @@ const request = <Body>(method: string, path: string, body?: Body) =>
   app.handle(
     new Request(`http://localhost/api${path}`, {
       method,
-      headers: { "content-type": "application/json" },
+      headers: { "x-test-user": userId, "content-type": "application/json" },
       ...(body && { body: JSON.stringify(body) }),
     }),
   );
@@ -129,36 +121,19 @@ test("an item that is not in the Collection is not moved", async () => {
   expect(await listed()).toEqual(["a", "b", "c"]);
 });
 
-async function waitForLockWaits(count: number) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(10);
-  }
-}
-
 async function meetingAtB<Answer>(first: () => Promise<Answer>, second: () => Promise<Answer>) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const held = db.transaction(async (tx) => {
-    await tx
+  const release = await holdOpen((tx) =>
+    tx
       .select({ id: collection.id })
       .from(collection)
       .where(eq(collection.id, "b"))
-      .for("no key update");
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
+      .for("no key update"),
+  );
   const earlier = first();
   await waitForLockWaits(1);
   const later = second();
   await Promise.race([waitForLockWaits(2), later]);
-  release.resolve(null);
-  await held;
+  await release();
   return Promise.all([earlier, later]);
 }
 

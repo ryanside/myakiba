@@ -66,14 +66,6 @@ interface BoardView {
   readonly cutCounts: Readonly<Record<OrderStatus, number>>;
 }
 
-type KanbanColumnMetadata = Record<OrderStatus, { readonly title: string; readonly color: string }>;
-
-const COLUMNS = {
-  Ordered: { title: "Ordered", color: ORDER_STATUS_COLORS.Ordered },
-  Shipped: { title: "Shipped", color: ORDER_STATUS_COLORS.Shipped },
-  Owned: { title: "Owned", color: ORDER_STATUS_COLORS.Owned },
-} satisfies KanbanColumnMetadata;
-
 const DATE_FIELDS: readonly { readonly field: OrderDateField; readonly label: string }[] = [
   { field: "releaseDate", label: "Release" },
   { field: "orderDate", label: "Ordered" },
@@ -305,21 +297,19 @@ function OrderColumn({
   onDateChange,
   onPaidChange,
 }: OrderColumnProps) {
-  const col = COLUMNS[columnId];
-
   return (
     <KanbanColumn value={columnId} className="snap-start">
       <Frame variant="ghost" className="h-full min-h-0">
         <FrameHeader className="flex flex-col gap-1 px-0.5 pt-0">
           <div className="flex min-h-5 items-center gap-2">
-            <div className={cn("size-2 rounded-full", col.color)} />
-            <FrameTitle>{col.title}</FrameTitle>
+            <div className={cn("size-2 rounded-full", ORDER_STATUS_COLORS[columnId])} />
+            <FrameTitle>{columnId}</FrameTitle>
             {cutCount > 0 ? (
               <>
                 <Link
                   to="/orders"
                   search={ordersPage}
-                  aria-label={`View all ${col.title} orders`}
+                  aria-label={`View all ${columnId} orders`}
                   className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
                 >
                   View all

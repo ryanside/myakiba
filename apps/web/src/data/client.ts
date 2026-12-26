@@ -11,15 +11,13 @@ import {
 } from "@tanstack/react-query";
 import type { InvalidateQueryFilters, QueryFunctionContext } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
 import { WriteFailed } from "@/lib/errors/write-failed";
-import { call } from "./api";
-import type { EdenAnswer } from "./api";
 import { inFamilies } from "./catalog";
-import type { Family, PersistedFamily, RootOf, WritableFamily } from "./catalog";
+import type { Family, RootOf, WritableFamily } from "./catalog";
 
 /**
  * The app's one cache. A read defect is reported here, once its query has failed for good, so a
@@ -90,106 +88,20 @@ export async function preloadPage(
   if (cause === "preload") await loading;
 }
 
-type PageCursor = { readonly limit: number; readonly offset: number };
 type OffsetPage = { readonly items: readonly unknown[]; readonly totalCount: number };
-
-type InfiniteReadSpec<Input, Identity, Page extends OffsetPage> = {
-  readonly pageSize: number;
-  readonly staleTime?: number;
-  readonly failure: string;
-  /** The part of the input that changes the result. It becomes the key. */
-  readonly identify: (input: Input) => Identity;
-  readonly request: (input: Input, cursor: PageCursor) => PromiseLike<EdenAnswer<Page>>;
-};
-
-export function infiniteRead<Input, Identity, Page extends OffsetPage>(
-  spec: InfiniteReadSpec<Input, Identity, Page>,
-): InfiniteReadSpec<Input, Identity, Page> {
-  return spec;
-}
 
 export function offsetAfterLoaded(lastPage: OffsetPage, allPages: readonly OffsetPage[]) {
   const loadedCount = allPages.reduce((count, page) => count + page.items.length, 0);
   return loadedCount < lastPage.totalCount ? loadedCount : undefined;
 }
 
-function stampInfiniteRead<F extends PersistedFamily, Input, Identity, Page extends OffsetPage>(
-  family: F,
-  view: string,
-  spec: InfiniteReadSpec<Input, Identity, Page>,
-) {
-  const key = (identity: Identity) => ["resource", family, view, identity] as const;
-  const options = (input: Input) =>
-    infiniteQueryOptions({
-      ...(spec.staleTime !== undefined && { staleTime: spec.staleTime }),
-      queryKey: key(spec.identify(input)),
-      queryFn: ({ pageParam }): Promise<Page> =>
-        settle(() =>
-          call(spec.request(input, { limit: spec.pageSize, offset: pageParam }), {
-            fallback: spec.failure,
-            empty: spec.failure,
-          }),
-        ),
-      initialPageParam: 0,
-      getNextPageParam: offsetAfterLoaded,
-    });
-  return {
-    key,
-    /** A filter that matches every key whose identity contains these fields. */
-    partialKey: (identity: Partial<Identity>) => ["resource", family, view, identity] as const,
-    options,
-    [prefetch]: (queryClient: QueryClient, input: Input) =>
-      queryClient.prefetchInfiniteQuery(options(input)),
-  };
-}
-
-type InfiniteRead<
-  Input,
-  Identity,
-  Page extends OffsetPage,
-  F extends PersistedFamily = PersistedFamily,
-> = ReturnType<typeof stampInfiniteRead<F, Input, Identity, Page>>;
-
-/** Each read's key is `["resource", family, <its entry name>, identity]`, so two reads never share a key. */
-export function defineResource<
-  const F extends PersistedFamily,
-  const Reads extends Record<string, InfiniteReadSpec<never, unknown, OffsetPage>>,
->(
-  family: F,
-  reads: Reads,
-): {
-  readonly [View in keyof Reads]: Reads[View] extends InfiniteReadSpec<
-    infer Input,
-    infer Identity,
-    infer Page
-  >
-    ? InfiniteRead<Input, Identity, Page, F>
-    : never;
-} {
-  return Object.fromEntries(
-    Object.entries(reads).map(([view, spec]) => [view, stampInfiniteRead(family, view, spec)]),
-  ) as never;
-}
-
-export function useInfiniteRead<
-  F extends PersistedFamily,
-  Input,
-  Identity,
-  Page extends OffsetPage,
->(read: InfiniteRead<Input, Identity, Page, F>, input: Input) {
-  return useInfiniteQuery(read.options(input));
-}
-
 type ReadCache = {
   readonly staleTime?: number;
   readonly gcTime?: number;
-  readonly retry?: false;
-  readonly refetchOnWindowFocus?: true;
   readonly refetchInterval?: number;
-  readonly refetchIntervalInBackground?: false;
 };
 
-type RootedReadSpec<F extends Family, Input, Data, Failure> = Omit<ReadCache, "retry"> & {
+type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
   readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
   /** A hand-built key under one of the family's cataloged roots, so an Item Refresh and the family's writes refresh it. */
   readonly key: (input: Input) => readonly [RootOf<F>, ...unknown[]];
@@ -304,18 +216,6 @@ export function useRootedInfiniteRead<F extends Family, Input, Page, Failure>(
   });
 }
 
-/** Refetches one read's query the way an invalidation does, for a retry button. */
-export function useInvalidateRead<F extends Family, Input, Data, Failure>(
-  read: RootedRead<F, Input, Data, Failure>,
-) {
-  const queryClient = useQueryClient();
-  return useCallback(
-    (...[input]: undefined extends Input ? [input?: Input] : [input: Input]) =>
-      queryClient.invalidateQueries({ queryKey: read.key(input as Input) }),
-    [queryClient, read],
-  );
-}
-
 /**
  * Marks queries stale and refetches the ones on screen. It first stops their loads still running,
  * since react-query would take the answer of a first load, or of a page left behind, as fresh,
@@ -367,7 +267,7 @@ export function messageAs<Input>(place: "title" | "description", title: (input: 
 }
 
 export type RefetchKey<F extends WritableFamily> = {
-  readonly queryKey: readonly [RootOf<F>, ...unknown[]] | readonly ["resource", F, ...unknown[]];
+  readonly queryKey: readonly [RootOf<F>, ...unknown[]];
   readonly exact?: true;
   /** Marks the queries stale without refetching them. */
   readonly refetchType?: "none";
@@ -387,7 +287,7 @@ type RefetchTiming<Input, Output, F extends WritableFamily> =
       /**
        * `"settled"` refetches every invalidated family once the write settles, saved or failed.
        * `"unawaited"` does too, and lets `run` resolve and the write's queue move on without it.
-       * `"caller"` leaves it to the caller's `refetch`, like a queue that settles several writes.
+       * `"caller"` leaves it to the command's own `settled`, like a queue that settles several writes.
        */
       readonly refetchBy: "settled" | "unawaited" | "caller";
       readonly refetchKeys?: never;
@@ -667,7 +567,5 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
     last: mutation.data,
     reset: mutation.reset,
     pendingInput: mutation.isPending ? mutation.variables : undefined,
-    /** Only for a `refetchBy: "caller"` command, after its writes settle. */
-    refetch: () => invalidateFamilies(queryClient, familiesOf(spec)),
   } as const;
 }

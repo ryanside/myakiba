@@ -1,8 +1,6 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MonthlySpendChart, spendByYear, spendChart } from "./monthly-spend-chart";
-
-afterEach(cleanup);
 
 const series = (first: string, count: number) => {
   const [year, month] = first.split("-").map(Number) as [number, number];

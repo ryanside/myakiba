@@ -1,23 +1,9 @@
-import { afterAll, beforeAll, expect, mock, setSystemTime, test } from "bun:test";
+import { afterAll, beforeAll, expect, setSystemTime, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { order } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
+import "../../../test/session";
 
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./index");

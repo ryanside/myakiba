@@ -1,9 +1,9 @@
 import { DemoStage } from "@/components/homepage/demos";
-import { Booth, SplitSection } from "@/components/homepage/kit";
+import { Booth, Section } from "@/components/homepage/kit";
 
 export function Analytics() {
   return (
-    <SplitSection
+    <Section
       words="right"
       id="analytics"
       title="See which artists and characters you collect most."
@@ -12,6 +12,6 @@ export function Analytics() {
       <Booth cube="Analytics" className="max-[613px]:aspect-[358/350] xl:aspect-[440/350]">
         <DemoStage demo="analytics" />
       </Booth>
-    </SplitSection>
+    </Section>
   );
 }

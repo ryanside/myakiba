@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Command } from "../client";
@@ -14,8 +14,6 @@ await mock.module("@/lib/treaty-client", () => ({
 const { useResourceMutation } = await import("../client");
 const { createListCommand, createListQuietlyCommand, deleteListsCommand, updateListCommand } =
   await import("./lists");
-
-afterEach(cleanup);
 
 const PALETTE_SEARCH = ["app-command", "search", "grails"];
 

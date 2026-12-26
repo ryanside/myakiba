@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
@@ -34,7 +34,6 @@ let deleteRequests = 0;
 let orderGone = false;
 
 afterEach(() => {
-  cleanup();
   globalThis.fetch = realFetch;
   navigations.length = 0;
   deleteRequests = 0;

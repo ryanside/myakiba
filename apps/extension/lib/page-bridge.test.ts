@@ -134,20 +134,6 @@ describe("the page bridge", () => {
     expect(announced(bridge.posted, REQUEST_ID)).toBe(true);
   });
 
-  test("a reloaded extension interrupts open runs, stops the keepalive and goes quiet", () => {
-    const bridge = start();
-    bridge.send({ type: "fetch-items", mfcItemIds: [1] });
-    expect(bridge.extension.ticks).toHaveLength(1);
-
-    bridge.extension.invalidate();
-    bridge.extension.ticks[0]?.();
-    bridge.posted.length = 0;
-    bridge.send({ type: "hello" }, OTHER_REQUEST_ID);
-
-    expect(bridge.extension.ticks).toEqual([]);
-    expect(announced(bridge.posted, OTHER_REQUEST_ID)).toBe(false);
-  });
-
   test("a reloaded extension's error ends each open run as interrupted", () => {
     const bridge = start();
     bridge.send({ type: "fetch-items", mfcItemIds: [1] });

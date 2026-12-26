@@ -1,9 +1,7 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Result } from "better-result";
 import { InlineCurrencyCell } from "./inline-currency-cell";
-
-afterEach(cleanup);
 
 const PAST_SAFE_INTEGER = "90071992547409.92";
 

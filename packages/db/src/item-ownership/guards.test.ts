@@ -33,10 +33,11 @@ async function migrated() {
   return database;
 }
 
-/** migrated() with an Order and a Collection Item each for u1 and u2, and a second of each for u1. */
+/** migrated() with an Order and a Collection Item each for u1 and u2, and for u1 a second of each and of the Item. */
 async function withTargets() {
   const database = await migrated();
   await database.sql.unsafe(`
+    INSERT INTO item (id, owner_id, title) VALUES ('item-u1-other', 'u1', 'Also mine');
     INSERT INTO "order" (id, user_id, title) VALUES
       ('order-u1', 'u1', 'Mine'), ('order-u1-other', 'u1', 'Also mine'), ('order-u2', 'u2', 'Theirs');
     INSERT INTO collection (id, user_id, item_id, tags) VALUES
@@ -382,33 +383,6 @@ async function waitsForALock(sql: SQL, marker: string): Promise<boolean> {
   return waiting > 0;
 }
 
-test("a guard locks the Item it checks, so an id deleted and reissued to another user mid-write cannot pass it", async () => {
-  const { sql } = await migrated();
-  await sql`INSERT INTO item (id, owner_id, title) VALUES ('item-u1-other', 'u1', 'Also mine')`;
-  const reissued = Promise.withResolvers<true>();
-  const release = Promise.withResolvers<true>();
-  const reissuing = sql.begin(async (tx) => {
-    await tx`SELECT pg_advisory_xact_lock(${REISSUE_LOCK})`;
-    await tx`DELETE FROM item WHERE id = 'item-u1'`;
-    await tx`INSERT INTO item (id, owner_id, title) VALUES ('item-u1', 'u2', 'Reissued')`;
-    reissued.resolve(true);
-    await release.promise;
-  });
-  await reissued.promise;
-  // Postgres runs a statement's foreign key checks after its last row, so they find the reissued Item.
-  const write = outcome(sql`
-    INSERT INTO collection (id, user_id, item_id, tags)
-    SELECT v.id, 'u1', v.item_id, '{}'
-    FROM (VALUES ('col-x', 'item-u1', 0), ('col-y', 'item-u1-other', ${REISSUE_LOCK}::int)) v(id, item_id, waits_for)
-    WHERE v.waits_for = 0 OR (SELECT true FROM pg_advisory_xact_lock(v.waits_for))
-  `);
-  while (!(await waitsForALock(sql, "col-x"))) await Bun.sleep(10);
-  release.resolve(true);
-  await reissuing;
-  expect(await write).toBe("collection_item_owner");
-  expect(await ownershipMismatches(sql)).toEqual([]);
-});
-
 type Reissue = {
   readonly target: string;
   readonly check: Check;
@@ -417,6 +391,19 @@ type Reissue = {
 };
 
 const REISSUES: readonly Reissue[] = [
+  {
+    target: "Item it checks",
+    check: "collection_item_owner",
+    reissue: `DELETE FROM item WHERE id = 'item-u1';
+      INSERT INTO item (id, owner_id, title) VALUES ('item-u1', 'u2', 'Reissued')`,
+    // Postgres runs a statement's foreign key checks after its last row, so they find the reissued Item.
+    write: (sql) => sql`
+      INSERT INTO collection (id, user_id, item_id, tags)
+      SELECT v.id, 'u1', v.item_id, '{}'
+      FROM (VALUES ('col-x', 'item-u1', 0), ('col-y', 'item-u1-other', ${REISSUE_LOCK}::int)) v(id, item_id, waits_for)
+      WHERE v.waits_for = 0 OR (SELECT true FROM pg_advisory_xact_lock(v.waits_for))
+    `,
+  },
   {
     target: "Order a Collection Item points at",
     check: "collection_order_owner",

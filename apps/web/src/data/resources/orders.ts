@@ -48,7 +48,7 @@ import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
 import { ORDER_EDITS, orderKey } from "../order-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
-import { layEdit, patchUntilRead } from "../row-edit";
+import { layPrice, patchUntilRead } from "../row-edit";
 import { offersUndo } from "../undo";
 import { inputsSinceOldestWaiting } from "../waiting-inputs";
 import { manualOrderCommand } from "../manual-order";
@@ -61,7 +61,6 @@ export const itemIdsKey = (orderId: string) => ["orderItems", orderId, "ids"] as
 const itemRowKey = (orderId: string, id: string) => ["orderItems", orderId, "row", id] as const;
 
 export const ORDER_ITEM_PAGE_SIZE = 12;
-const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
 export function ordersListInput(
   { releaseMonth, sort, order, overdue, undated, ...rest }: OrdersPageSearch,
@@ -79,10 +78,7 @@ type ItemSort = { readonly id: string; readonly desc: boolean };
 
 export function orderItemsInput(
   orderId: string,
-  {
-    pageIndex,
-    pageSize,
-  }: { readonly pageIndex: number; readonly pageSize: number } = FIRST_ORDER_ITEMS_PAGE,
+  { pageIndex, pageSize }: { readonly pageIndex: number; readonly pageSize: number },
   sort?: ItemSort,
 ) {
   return {
@@ -398,17 +394,16 @@ export const editOrderItemCommand = defineCommand({
     const oldPrice = countedPrice(queryClient, orderId, id, edit);
     if (oldPrice === undefined) return Result.ok(null);
 
-    const counted = layEdit(queryClient, orderKey(orderId), { id, price }, { id, price: oldPrice });
+    const counted = layPrice(queryClient, orderKey(orderId), { id, price }, oldPrice);
     const undoTotal = patchUntilRead(
       queryClient,
       orderKey(orderId),
-      adding(price - counted.before.price),
+      adding(price - counted.before),
     );
     return Result.ok(() => {
       const before = counted.takeOff();
-      if (before.price === undefined || countedPrice(queryClient, orderId, id) === undefined)
-        return;
-      undoTotal(adding(before.price - price));
+      if (before === undefined || countedPrice(queryClient, orderId, id) === undefined) return;
+      undoTotal(adding(before - price));
     });
   },
   saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),

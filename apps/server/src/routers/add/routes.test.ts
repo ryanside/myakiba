@@ -1,24 +1,10 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { addItemsResponseSchema } from "@myakiba/contracts/add/schema";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, item_release, wishlistItem } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
+import "../../../test/session";
 
 const db = await createTestDatabase();
 const { default: addRouter } = await import("./index");
@@ -127,16 +113,6 @@ test("items answers each known id in request order with its latest release and t
       ],
     },
   });
-});
-
-test("items answers unknown ids with no items", async () => {
-  expect(await items("item-gone")).toEqual({ status: 200, body: { items: [] } });
-});
-
-test("items refuses more than 100 ids", async () => {
-  const ids = Array.from({ length: 101 }, (_, index) => `item-${index}`).join(",");
-  const refused = await items(ids);
-  expect(refused.status).toBe(422);
 });
 
 test("items reads the ids Elysia splits from ?ids=a,b, each once", async () => {

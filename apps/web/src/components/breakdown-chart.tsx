@@ -10,7 +10,8 @@ export interface BreakdownChartData {
   readonly label: string;
   readonly color: string;
   readonly percentage: number;
-  readonly tooltip?: ReactNode;
+  /** With it, the item's segment gets a tooltip of its label, this text and its percentage. */
+  readonly detail?: string;
 }
 
 interface BreakdownChartRenderState<TData extends BreakdownChartData> {
@@ -148,11 +149,21 @@ export function BreakdownChart<TData extends BreakdownChartData>({
                 onMouseLeave={() => setHoveredItemId(null)}
               />
             );
-            if (item.tooltip === undefined) return <Fragment key={item.id}>{segment}</Fragment>;
+            if (item.detail === undefined) return <Fragment key={item.id}>{segment}</Fragment>;
             return (
               <Tooltip key={item.id} open={hoveredItemId === item.id}>
                 <TooltipTrigger render={segment} />
-                <TooltipContent side="top">{item.tooltip}</TooltipContent>
+                <TooltipContent side="top">
+                  <div className="flex flex-col gap-0.5">
+                    <p className="text-xs font-medium">{item.label}</p>
+                    <p className="flex items-baseline gap-3 text-xs">
+                      <span className="tabular-nums">{item.detail}</span>
+                      <span className="text-background/70 tabular-nums">
+                        {item.percentage.toFixed(1)}%
+                      </span>
+                    </p>
+                  </div>
+                </TooltipContent>
               </Tooltip>
             );
           })}

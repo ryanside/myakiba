@@ -88,8 +88,6 @@
             event.picks.map((pick) => ({
               captureId: pick.captureId,
               mfcItemId: pick.mfcItemId,
-              title: pick.title,
-              html: pick.html,
               pictureBytes: pick.picture && pick.picture.bytes.byteLength,
             })),
           );
@@ -105,16 +103,7 @@
       });
     },
     async rogue(waitMs) {
-      const requestId = crypto.randomUUID();
-      window.postMessage(
-        {
-          channel: CHANNEL,
-          protocol: 2,
-          requestId,
-          request: { type: "fetch-url", url: "http://127.0.0.1:4601/item/98777" },
-        },
-        location.origin,
-      );
+      const requestId = send({ type: "fetch-url", url: "http://127.0.0.1:4601/item/98777" });
       await new Promise((resolve) => setTimeout(resolve, waitMs));
       return seen.filter((message) => message.requestId === requestId).length;
     },

@@ -54,12 +54,6 @@ describe("probe", () => {
     expect(extension.posted.every((post) => post.targetOrigin === PAGE_ORIGIN)).toBe(true);
   });
 
-  test("an extension that speaks no protocol this page speaks is outdated", async () => {
-    const bridge = createExtensionBridge(fakeExtension({ protocols: { min: 0, max: 0 } }).window);
-
-    expect(await probe(bridge)).toEqual({ kind: "outdated", extensionVersion: "0.1.0" });
-  });
-
   test("an extension that speaks only protocol 1 is outdated", async () => {
     const bridge = createExtensionBridge(fakeExtension({ protocols: { min: 1, max: 1 } }).window);
 

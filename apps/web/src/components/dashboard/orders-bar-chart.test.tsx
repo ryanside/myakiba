@@ -1,5 +1,7 @@
-import { afterAll, afterEach, expect, jest, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, expect, jest, mock, spyOn, test } from "bun:test";
+import { act, fireEvent, render } from "@testing-library/react";
+import { stubAnimationClock } from "../../../test/animation-clock";
+import { stubReducedMotion } from "../../../test/reduced-motion";
 
 const navigate = mock(() => Promise.resolve());
 const router = await import("@tanstack/react-router");
@@ -10,27 +12,10 @@ spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
   () => new DOMRect(0, 0, 700, 200),
 );
 
-let prefersReducedMotion = false;
-const mediaQueries = new Set<MediaQueryList>();
-const matchMedia = window.matchMedia.bind(window);
-spyOn(window, "matchMedia").mockImplementation((query) => {
-  const mediaQuery = matchMedia(query);
-  Object.defineProperty(mediaQuery, "matches", {
-    get: () => prefersReducedMotion && query.includes("prefers-reduced-motion"),
-  });
-  mediaQueries.add(mediaQuery);
-  return mediaQuery;
-});
-function setPrefersReducedMotion(value: boolean) {
-  prefersReducedMotion = value;
-  for (const mediaQuery of mediaQueries) mediaQuery.dispatchEvent(new Event("change"));
-}
+const setPrefersReducedMotion = stubReducedMotion();
+const frame = stubAnimationClock();
 
 jest.setSystemTime(new Date(2026, 9, 21));
-afterAll(() => {
-  jest.setSystemTime();
-  mock.restore();
-});
 function chartMonths(counts: Readonly<Record<string, number>>, firstMonth = new Date(2026, 7, 1)) {
   return Array.from({ length: 12 }, (_, offset) => {
     const start = new Date(firstMonth.getFullYear(), firstMonth.getMonth() + offset, 1);
@@ -41,32 +26,8 @@ function chartMonths(counts: Readonly<Record<string, number>>, firstMonth = new 
 }
 const data = chartMonths({ "2026-8": 2, "2026-10": 1 });
 afterEach(() => {
-  cleanup();
   navigate.mockClear();
 });
-let now = 0;
-let nextFrame = 0;
-const callbacks = new Map<number, FrameRequestCallback>();
-spyOn(performance, "now").mockImplementation(() => now);
-spyOn(globalThis, "requestAnimationFrame").mockImplementation((onFrame) => {
-  const id = ++nextFrame;
-  callbacks.set(id, onFrame);
-  return id;
-});
-spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
-  callbacks.delete(id);
-});
-const frame = async (ms = 32) => {
-  for (let elapsed = 0; elapsed < ms; elapsed += 16) {
-    now += 16;
-    const timestamp = now;
-    const pending = [...callbacks.values()];
-    callbacks.clear();
-    await act(async () => {
-      for (const onFrame of pending) onFrame(timestamp);
-    });
-  }
-};
 function bar(container: HTMLElement, index: number) {
   const path = container.querySelectorAll(".recharts-bar-rectangle path").item(index);
   if (!path) throw new Error(`Missing order bar ${index}`);

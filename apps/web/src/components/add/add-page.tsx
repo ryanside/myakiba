@@ -1,5 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { PageHeader, formatCount } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { cn } from "@/lib/utils";
 import type { AddSearch as AddSearchParams } from "@/lib/add-search";
 import { useAddController } from "./add-controller";

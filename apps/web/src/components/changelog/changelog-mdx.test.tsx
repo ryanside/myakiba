@@ -1,8 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ChangelogCoverImage } from "./changelog-mdx";
-
-afterEach(cleanup);
 
 test.each(["load", "error"] as const)(
   "a cover is hidden until its %s event, then shows its picture or its alt text",

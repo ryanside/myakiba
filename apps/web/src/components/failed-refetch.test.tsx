@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { Result } from "better-result";
 import { QueryClient } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { format } from "date-fns";
 import userEvent from "@testing-library/user-event";
 import { Route as analyticsRoute } from "@/routes/(app)/analytics";
@@ -27,7 +27,6 @@ import { order } from "../../test/order";
 
 let queryClient = new QueryClient();
 afterEach(() => {
-  cleanup();
   queryClient.clear();
 });
 

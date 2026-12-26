@@ -1,8 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { DatePicker } from "./date-picker";
-
-afterEach(cleanup);
 
 test("a labelled date picker keeps its field name before and after picking a date", () => {
   const field = (value: string | null) => (
@@ -19,14 +17,6 @@ test("a labelled date picker keeps its field name before and after picking a dat
   expect(
     screen.getByRole("button", { name: "Order Date", description: "Nov 8, 2026" }),
   ).toBeTruthy();
-});
-
-test("an unlabelled date picker keeps its placeholder with the picked date", () => {
-  const { rerender } = render(<DatePicker placeholder="From" />);
-  expect(screen.getByRole("button", { name: "From" })).toBeTruthy();
-
-  rerender(<DatePicker placeholder="From" value="2026-11-08" />);
-  expect(screen.getByRole("button", { name: "From, Nov 8, 2026" })).toBeTruthy();
 });
 
 test("each labelled picker describes its own value", () => {

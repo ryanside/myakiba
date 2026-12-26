@@ -377,21 +377,7 @@ describe("POST /api/item/:id/resync refreshes the item from the page the extensi
     ]);
   });
 
-  test("a material share finer than the stored 2 decimals reads unchanged on the next refresh", async () => {
-    const thirds = edit(
-      page98777,
-      '<span switch="塩ビ">PVC</span></a></div>',
-      '<span switch="塩ビ">PVC</span></a> <small class="light">33.333%</small></div>',
-    );
-    await upload(thirds);
-    const before = await itemRows();
-
-    expect(await resync(thirds)).toMatchObject(refreshed("unchanged"));
-
-    expect(await itemRows()).toEqual(before);
-  });
-
-  test.each(["1.005", "33.335", "0.0000001"])(
+  test.each(["1.005", "33.333", "33.335", "0.0000001"])(
     "a material share of %s percent rounds as Postgres after import",
     async (percentage) => {
       const page = edit(
@@ -424,7 +410,10 @@ describe("POST /api/item/:id/resync refreshes the item from the page the extensi
     await upload(page98777, JPEG);
     const before = await itemRows();
 
-    expect(await resync(page98777, JPEG)).toMatchObject(refreshed("unchanged"));
+    expect(await resync(page98777, JPEG)).toEqual({
+      status: 200,
+      body: { saved: "unchanged", picture: "stored", selections: { moved: 0, cleared: 0 } },
+    });
 
     expect(await itemRows()).toEqual(before);
   });
@@ -660,17 +649,6 @@ describe("Item Refresh has no cooldown", () => {
     });
   });
 
-  test("two refreshes in a row both write", async () => {
-    await upload(page98777);
-
-    expect(await resync(derivedRetitledPage)).toMatchObject(refreshed("refreshed"));
-    expect(await resync(derivedRescheduledPage)).toMatchObject(refreshed("refreshed"));
-
-    const { item: row, releases } = await itemRows();
-    expect(row?.title).toBe(RETITLED);
-    expect(releases).toEqual([{ id: expect.any(String), ...RESCHEDULED_98777 }]);
-  });
-
   test("two concurrent refreshes of one item run one after the other and both write", async () => {
     const itemId = await upload(page98777);
     await collectEveryRelease(itemId, "2018-11-15");
@@ -889,18 +867,6 @@ describe("the posted picture", () => {
       CacheControl: "public, max-age=31536000, immutable",
     });
     expect(store.objects.size).toBe(2);
-  });
-
-  test("the same bytes again change nothing", async () => {
-    await upload(page98777, JPEG);
-    const { item: before } = await itemRows();
-
-    expect(await resync(page98777, JPEG)).toEqual({
-      status: 200,
-      body: { saved: "unchanged", picture: "stored", selections: { moved: 0, cleared: 0 } },
-    });
-    const { item: after } = await itemRows();
-    expect(after).toEqual(before);
   });
 
   test("a refresh with the same bytes stores a picture whose object went missing", async () => {

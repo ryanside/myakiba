@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
@@ -7,8 +7,6 @@ import { toast } from "@/components/ui/toast";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { order } from "../../../test/order";
 import { answerOrders } from "../../../test/orders-list";
-
-afterEach(cleanup);
 
 const FILTERED_LIST = "/orders?order=asc";
 

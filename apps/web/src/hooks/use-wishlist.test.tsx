@@ -1,28 +1,9 @@
-import {
-  afterEach,
-  describe,
-  expect,
-  mock,
-  setDefaultTimeout,
-  setSystemTime,
-  test,
-} from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { afterEach, describe, expect, mock, setSystemTime, test } from "bun:test";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { Result } from "better-result";
-import { useEffect, useRef } from "react";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
+import { useEffect } from "react";
+import { finishRefresh, mockItemRefresh } from "../../test/item-refresh";
 
 type WishlistQuery = { limit: number; offset: number; releaseStatus: string; today: string };
 type ServerItem = { id: string; title: string; releaseDate: string };
@@ -41,7 +22,6 @@ const server = {
   heldWishlist: [] as (() => void)[],
   holdOrderPatch: false,
   heldOrderPatch: [] as ((outcome?: "failed") => void)[],
-  finishRefresh: () => {},
 };
 
 function applyMove({ movedIds, anchorId, placement }: PositionOrderInput) {
@@ -109,21 +89,7 @@ await mock.module("@/lib/treaty-client", () => ({
   getErrorMessage,
   getUserErrorMessage: getErrorMessage,
 }));
-const realRefresh = await import("@/data/item-refresh");
-await mock.module("@/data/item-refresh", () => ({
-  ...realRefresh,
-  refreshItemWithExtension: () =>
-    new Promise((resolve) => {
-      server.finishRefresh = () =>
-        resolve(
-          Result.ok({
-            saved: "refreshed",
-            picture: "absent",
-            selections: { moved: 0, cleared: 0 },
-          }),
-        );
-    }),
-}));
+const ItemRefresh = await mockItemRefresh();
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
@@ -131,12 +97,9 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 const { useMoveWishlistItemsMutation, useWishlistItemsQuery } = await import("./use-wishlist");
-const { refreshItemCommand } = await import("@/data/resources/item");
-const { useResourceMutation } = await import("@/data/client");
 const { useClearServerData, useResetServerData } = await import("@/data/resources/session");
 
 afterEach(() => {
-  cleanup();
   setSystemTime();
   server.items = [MIKU_BEFORE_REFRESH];
   server.wishlistRequests.length = 0;
@@ -177,16 +140,6 @@ function CollectionRow() {
   return <p aria-label="collection row">{data}</p>;
 }
 
-/** An Item Refresh in flight from the moment this mounts, until the test finishes it. */
-function ItemRefresh() {
-  const { run } = useResourceMutation(refreshItemCommand);
-  const start = useRef(run);
-  useEffect(() => {
-    void start.current(98_777);
-  }, []);
-  return null;
-}
-
 const shownIn = (label: string) =>
   [...(screen.queryByRole("list", { name: label })?.querySelectorAll("li") ?? [])].map(
     (li) => li.textContent,
@@ -213,7 +166,7 @@ describe("wishlist after an Item Refresh rewrites item metadata", () => {
     await waitFor(() => expect(shownIn("wishlist all")).toEqual(["Miku (title before refresh)"]));
 
     server.items = [{ ...MIKU_BEFORE_REFRESH, title: "Nendoroid Hatsune Miku" }];
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() =>
       expect(screen.getByLabelText("collection row").textContent).toBe("Nendoroid Hatsune Miku"),
     );
@@ -290,11 +243,11 @@ describe("wishlist release filters across midnight", () => {
   });
 });
 
-describe("wishlist reorder", () => {
-  const KAGAMINE_RIN = { id: "w2", title: "Kagamine Rin", releaseDate: "2026-11-01" };
-  const KAGAMINE_LEN = { id: "w3", title: "Kagamine Len", releaseDate: "2026-12-01" };
-  const lenFirst: PositionOrderInput = { movedIds: ["w3"], anchorId: "w1", placement: "before" };
+const KAGAMINE_RIN = { id: "w2", title: "Kagamine Rin", releaseDate: "2026-11-01" };
+const KAGAMINE_LEN = { id: "w3", title: "Kagamine Len", releaseDate: "2026-12-01" };
+const lenFirst: PositionOrderInput = { movedIds: ["w3"], anchorId: "w1", placement: "before" };
 
+describe("wishlist reorder", () => {
   function renderReorderableAll(extra?: React.ReactNode) {
     let move: (intent: PositionOrderInput) => Promise<void> = async () => {};
     function ReorderableAll() {
@@ -321,6 +274,21 @@ describe("wishlist reorder", () => {
     return (intent: PositionOrderInput) => move(intent);
   }
 
+  async function startTwoMoves(extra?: React.ReactNode) {
+    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
+    const move = renderReorderableAll(extra);
+    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
+
+    server.holdOrderPatch = true;
+    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
+    let savingBoth: Promise<unknown> = Promise.resolve();
+    act(() => {
+      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
+    });
+    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
+    return { savingBoth };
+  }
+
   test("moving an item in the All view shows the new order and saves it", async () => {
     server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
     const move = renderReorderableAll();
@@ -338,44 +306,8 @@ describe("wishlist reorder", () => {
     expect(server.orderPatches).toEqual([lenFirst]);
   });
 
-  test("a second move made while the first is saving stays in place when the first save finishes", async () => {
-    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
-    const move = renderReorderableAll();
-    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
-
-    server.holdOrderPatch = true;
-    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
-    let savingBoth: Promise<unknown> = Promise.resolve();
-    act(() => {
-      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
-    });
-    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
-    await act(async () => server.heldOrderPatch[0]?.());
-    await fetchesSettled();
-    const afterFirstSave = shownIn("wishlist all");
-    await act(async () => {
-      server.heldOrderPatch[1]?.();
-      await savingBoth;
-    });
-
-    expect({ afterFirstSave, afterBothSaves: shownIn("wishlist all") }).toEqual({
-      afterFirstSave: ["Kagamine Len", "Kagamine Rin", "Miku (title before refresh)"],
-      afterBothSaves: ["Kagamine Len", "Kagamine Rin", "Miku (title before refresh)"],
-    });
-  });
-
   test("a second move still saving stays in place when the list refetches on focus after the first save", async () => {
-    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
-    const move = renderReorderableAll();
-    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
-
-    server.holdOrderPatch = true;
-    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
-    let savingBoth: Promise<unknown> = Promise.resolve();
-    act(() => {
-      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
-    });
-    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
+    const { savingBoth } = await startTwoMoves();
     await act(async () => server.heldOrderPatch[0]?.());
     await fetchesSettled();
     const requestsBeforeFocus = server.wishlistRequests.length;
@@ -400,17 +332,7 @@ describe("wishlist reorder", () => {
   });
 
   test("a second move still saving stays in place when the first save fails", async () => {
-    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
-    const move = renderReorderableAll();
-    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
-
-    server.holdOrderPatch = true;
-    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
-    let savingBoth: Promise<unknown> = Promise.resolve();
-    act(() => {
-      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
-    });
-    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
+    const { savingBoth } = await startTwoMoves();
     await act(async () => server.heldOrderPatch[0]?.("failed"));
     await fetchesSettled();
     const afterFirstFails = shownIn("wishlist all");
@@ -492,19 +414,9 @@ describe("wishlist reorder", () => {
   });
 
   test("two saves that finish together after an Item Refresh show the saved order", async () => {
-    server.items = [MIKU_BEFORE_REFRESH, KAGAMINE_RIN, KAGAMINE_LEN];
-    const move = renderReorderableAll(<ItemRefresh />);
-    await waitFor(() => expect(shownIn("wishlist all")).toHaveLength(3));
-
-    server.holdOrderPatch = true;
-    const mikuLast: PositionOrderInput = { movedIds: ["w1"], anchorId: "w2", placement: "after" };
-    let savingBoth: Promise<unknown> = Promise.resolve();
-    act(() => {
-      savingBoth = Promise.all([move(lenFirst), move(mikuLast)]);
-    });
-    await waitFor(() => expect(server.heldOrderPatch).toHaveLength(2));
+    const { savingBoth } = await startTwoMoves(<ItemRefresh />);
     const requestsBeforeRefresh = server.wishlistRequests.length;
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() =>
       expect(server.wishlistRequests.length).toBeGreaterThan(requestsBeforeRefresh),
     );
@@ -537,7 +449,7 @@ describe("wishlist reorder", () => {
     });
     await waitFor(() => expect(server.heldOrderPatch).toHaveLength(1));
     const requestsBeforeRefresh = server.wishlistRequests.length;
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() =>
       expect(server.wishlistRequests.length).toBeGreaterThan(requestsBeforeRefresh),
     );
@@ -589,10 +501,7 @@ describe("wishlist reorder", () => {
 });
 
 describe("wishlist reorder across accounts", () => {
-  const KAGAMINE_RIN = { id: "w2", title: "Kagamine Rin", releaseDate: "2026-11-01" };
-  const KAGAMINE_LEN = { id: "w3", title: "Kagamine Len", releaseDate: "2026-12-01" };
   const NEXT_ACCOUNTS_ITEM = { id: "n1", title: "Next account's Saber", releaseDate: "2026-11-01" };
-  const lenFirst: PositionOrderInput = { movedIds: ["w3"], anchorId: "w1", placement: "before" };
 
   let move: (intent: PositionOrderInput) => Promise<void> = async () => {};
 

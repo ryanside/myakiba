@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
+import { addMonths, startOfMonth } from "date-fns";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { calendar, monthOf } from "@/data/resources/calendar";
@@ -14,11 +15,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 import { readSearch } from "@/lib/read-search";
-
-function getCurrentVisibleMonth(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1);
-}
 
 const dashboardSearchSchema = z.object({
   tab: z.enum(["overview", "monthly"]).optional(),
@@ -65,7 +61,7 @@ function RouteComponent(): ReactElement {
   // eslint-disable-next-line react/hook-use-state -- Keep one kaomoji for this route instance (until 2027-04-16, approved by root, pending operator review)
   const [kaomoji] = useState(randomKaomoji);
   const activeTab = activeTabOf(search);
-  const [visibleMonth, setVisibleMonth] = useState<Date>(getCurrentVisibleMonth);
+  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(new Date()));
 
   const { month: selectedMonth, year: selectedYear } = monthOf(visibleMonth);
 
@@ -85,11 +81,7 @@ function RouteComponent(): ReactElement {
   }
 
   function shiftMonth(delta: number): void {
-    setVisibleMonth((prev) => {
-      const next = new Date(prev);
-      next.setMonth(next.getMonth() + delta);
-      return next;
-    });
+    setVisibleMonth((prev) => addMonths(prev, delta));
   }
 
   const { isPending, isLoadingError, data, error } = useRead(dashboard.overview, undefined, {

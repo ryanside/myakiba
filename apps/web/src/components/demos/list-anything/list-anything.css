@@ -93,14 +93,14 @@
     height: 34px;
   }
 
-  & .ss-stage[data-layout="compact"] .mk-list-anything-cell {
+  & .ss-stage[data-layout="compact"] .mk-app-cell {
     padding: 0 6px;
   }
 
-  & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-list-anything-expand,
+  & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-app-expand,
   & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-list-anything-col-items,
   & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-list-anything-col-status,
-  & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-list-anything-col-paid,
+  & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-app-paid,
   & .ss-stage[data-layout="compact"] .mk-list-anything-row > .mk-list-anything-cell-more,
   & .ss-stage[data-layout="compact"] .mk-list-anything-head > span:empty {
     display: none;
@@ -137,13 +137,6 @@
     color: var(--muted-foreground);
   }
 
-  & .mk-list-anything-cell {
-    min-width: 0;
-    padding: 0 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   & .mk-list-anything-num {
     text-align: right;
   }
@@ -160,13 +153,6 @@
     padding-right: 12px;
     color: var(--muted-foreground);
     opacity: 0.8;
-  }
-
-  & .mk-list-anything-expand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted-foreground);
   }
 
   /* The checkbox: an outlined square that fills and ticks */
@@ -205,88 +191,6 @@
   & .mk-list-anything-check[data-on] svg {
     opacity: 1;
     scale: 1;
-  }
-
-  & .mk-list-anything-order {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  /* An order's photos: the app's ImageThumbnail, one to four in a grid */
-  & .mk-list-anything-thumbs,
-  & .mk-list-anything-mosaic {
-    display: grid;
-    flex: none;
-    grid-template-columns: 1fr 1fr;
-    gap: 1px;
-    overflow: hidden;
-    background: var(--muted);
-  }
-
-  & .mk-list-anything-thumbs {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-  }
-
-  & .mk-list-anything-thumbs img,
-  & .mk-list-anything-mosaic img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  & .mk-list-anything-thumbs[data-count="1"],
-  & .mk-list-anything-mosaic[data-count="1"] {
-    grid-template-columns: 1fr;
-  }
-
-  & .mk-list-anything-thumbs[data-count="3"],
-  & .mk-list-anything-mosaic[data-count="3"] {
-    grid-template-rows: 1fr 1fr;
-  }
-
-  & .mk-list-anything-thumbs[data-count="3"] img:first-child,
-  & .mk-list-anything-mosaic[data-count="3"] img:first-child {
-    grid-row: span 2;
-  }
-
-  & .mk-list-anything-order-title {
-    min-width: 0;
-    overflow: hidden;
-    font-weight: 500;
-    text-overflow: ellipsis;
-  }
-
-  & .mk-list-anything-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  & .mk-list-anything-dot {
-    flex: none;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--mk-ordered);
-  }
-
-  & .mk-list-anything-col-paid {
-    display: flex;
-    align-items: center;
-  }
-
-  & .mk-list-anything-dot[data-status="Shipped"] {
-    background: var(--mk-shipped);
-  }
-
-  & .mk-list-anything-dot[data-status="Owned"] {
-    background: var(--mk-owned);
   }
 
   /* ── The action bar: fixed to the foot of the view, centered ──────── */
@@ -646,7 +550,7 @@
   }
 
   & .mk-list-anything-button-spin svg {
-    animation: mk-list-anything-spin 0.8s linear infinite;
+    animation: ss-spin 0.8s linear infinite;
   }
 
   & .mk-list-anything-button[data-pending] .mk-list-anything-button-label {
@@ -926,6 +830,7 @@
   & .mk-list-anything-mosaic {
     width: 100%;
     height: 100%;
+    border-radius: 0;
   }
 
   & .mk-list-anything-card-body {
@@ -1092,12 +997,6 @@
   & .ss-stage[data-layout="compact"] .mk-list-anything-rest {
     top: 252px;
     left: 250px;
-  }
-}
-
-@keyframes mk-list-anything-spin {
-  to {
-    rotate: 360deg;
   }
 }
 

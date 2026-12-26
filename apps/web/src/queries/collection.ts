@@ -1,4 +1,4 @@
-import { call } from "@/data/api";
+import { call, dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
@@ -11,22 +11,19 @@ import type { Result } from "better-result";
 
 export type CollectionItemChange = CollectionItemEdit & { readonly id: string };
 
-const LOAD_FAILED = {
-  fallback: "Failed to get collection",
-  empty: "Failed to get collection",
-} as const;
+const LOAD_FAILED = "Failed to get collection";
 
 export function getCollectionIds(
   filters: CollectionFilters,
 ): Promise<Result<OrderedCollection, ApiFailure>> {
   const { sort = "manual", order = "desc" } = filters;
-  return call(app.api.collection.ids.get({ query: { ...filters, sort, order } }), LOAD_FAILED);
+  return dataOf(app.api.collection.ids.get({ query: { ...filters, sort, order } }), LOAD_FAILED);
 }
 
 export function getCollectionRows(
   ids: readonly string[],
 ): Promise<Result<readonly CollectionItem[], ApiFailure>> {
-  return call(app.api.collection.rows.get({ query: { ids: [...ids] } }), LOAD_FAILED);
+  return dataOf(app.api.collection.rows.get({ query: { ids: [...ids] } }), LOAD_FAILED);
 }
 
 export function moveCollectionItems(move: PositionOrderInput) {

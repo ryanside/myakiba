@@ -1,11 +1,9 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { useState } from "react";
 import { InlineTextCell } from "./inline-text-cell";
-
-afterEach(cleanup);
 
 /** A cell whose save disables it until `finish` runs, as the Orders table's pending rows do. */
 function PendingCell({ onReady }: { readonly onReady: (finish: () => void) => void }) {
