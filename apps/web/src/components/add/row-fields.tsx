@@ -192,7 +192,6 @@ export function RowField({
         <LabeledField id={id} label={cellLabel} error={issue?.message} className={cellGap}>
           <MaskInput
             id={id}
-            mask="currency"
             currency={c.currency}
             locale={getCurrencyLocale(c.currency)}
             placeholder={pricePlaceholder(release, c.currency)}
