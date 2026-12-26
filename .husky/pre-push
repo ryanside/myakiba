@@ -1,2 +1,5 @@
 bun run check
 bun run knip
+bun run audit
+bun scripts/check-deploy-config.ts
+bash scripts/test-pushed.sh
