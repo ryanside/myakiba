@@ -163,6 +163,10 @@ describe("each orders route answers as before", () => {
     },
   );
 
+  test.each(["sort=nope", "order=up"])("ids refuses %s", async (query) => {
+    expect(await call("GET", `/ids?${query}`)).toMatchObject({ status: 422 });
+  });
+
   test("ids stops at 20,000 and still counts every match in its totals", async () => {
     await db.execute(
       `INSERT INTO "order" (id, user_id, title, shipping_fee)

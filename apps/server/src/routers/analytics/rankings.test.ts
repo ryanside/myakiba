@@ -114,6 +114,39 @@ test.each(["%2C", "a,b"])("a section search for %s answers with no rows", async 
   expect(section.totalCount).toBe(0);
 });
 
+test("the artists section counts an item with two artists once in its totals", async () => {
+  const owner = { ownerId: userId };
+  await db.insert(item).values(
+    ["solo", "duet"].map((id, index) => ({
+      ...owner,
+      id,
+      externalId: 201 + index,
+      title: id,
+      category: "Prepainted" as const,
+    })),
+  );
+  await db
+    .insert(entry)
+    .values(["Ann", "Bea"].map((name) => ({ ...owner, id: name, name, category: "Artists" })));
+  await db.insert(entry_to_item).values([
+    { ...owner, entryId: "Ann", itemId: "solo" },
+    { ...owner, entryId: "Ann", itemId: "duet" },
+    { ...owner, entryId: "Bea", itemId: "duet" },
+  ]);
+  await db.insert(collection).values([
+    { id: "c-solo", userId, itemId: "solo", status: "Owned", price: 2000 },
+    { id: "c-duet", userId, itemId: "duet", status: "Owned", price: 3000 },
+  ]);
+
+  expect(await get("/analytics/artists")).toMatchObject({
+    kpis: { uniqueCount: 2, totalItemCount: 2, totalSpent: 5000, averageSpent: 2500 },
+    rows: [
+      { name: "Ann", itemCount: 2, totalSpent: 5000 },
+      { name: "Bea", itemCount: 1, totalSpent: 3000 },
+    ],
+  });
+});
+
 test.each([
   { relatedSection: "shops", id: null, name: "AmiAmi" },
   { relatedSection: "scales", id: null, name: "1/8" },

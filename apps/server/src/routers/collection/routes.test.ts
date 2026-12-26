@@ -266,6 +266,10 @@ describe("the ids and rows of the Collection", () => {
     expect(body.totalCount).toBe(2);
   });
 
+  test.each(["sort=nope", "order=up"])("ids refuses %s", async (query) => {
+    expect(await readIds(query)).toMatchObject({ status: 422 });
+  });
+
   test.each([
     { filter: "shop=Foo%2C%20Inc.", lists: ["comma"] },
     { filter: "shop=Foo%2C%20Inc.&shop=Bar", lists: ["bar", "comma"] },
