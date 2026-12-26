@@ -4,7 +4,7 @@ import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TRASH_DAYS } from "@myakiba/contracts/trash/schema";
-import { formatCount } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { Button } from "@/components/ui/button";
 import type { TrashPage } from "@/data/resources/trash";
 

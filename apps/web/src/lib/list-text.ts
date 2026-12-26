@@ -3,6 +3,10 @@ const grouped = (count: number): string => count.toLocaleString("en-US");
 export const countOf = (count: number, noun: string): string =>
   `${grouped(count)} ${noun}${count === 1 ? "" : "s"}`;
 
+export function formatCount(count: number, singular: string, plural: string): string {
+  return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
+}
+
 export const capPassed = (count: number, max: number): string =>
   count > max ? ` (max ${grouped(max)})` : "";
 
