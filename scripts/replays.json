@@ -6435,6 +6435,22 @@
       "fixed": [
         "a failed pick > Discard of a pick the site's other address has since taken drops the row and says it was not discarded"
       ]
+    },
+    {
+      "fix": "d94e6a48d619e335f48af8dc07cae0490031c452",
+      "bug": "The Add page still up after a sign-out took the extension's picks for nobody, and the next account opened on a failed row.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > another account signs in > an Add page still up after its sign-out leaves the picks for whoever signs in next"
+      ]
+    },
+    {
+      "fix": "d94e6a48d619e335f48af8dc07cae0490031c452",
+      "bug": "A Discard that failed after another account signed in showed its error on that account's page.",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > Discard that fails after another account signed in tells that account nothing"
+      ]
     }
   ]
 }
