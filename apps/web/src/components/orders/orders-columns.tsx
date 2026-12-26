@@ -77,6 +77,39 @@ export function createOrdersColumns({
     onEditOrder({ orderId: order.orderId, [field]: value }, cascadeToItems([field])),
   );
 
+  const dateColumn = (
+    field: "orderDate" | "paymentDate" | "shippingDate" | "collectionDate",
+    headerTitle: string,
+  ): ColumnDef<Order> => ({
+    accessorKey: field,
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
+    cell: editOrder(field, (order, edit) => (
+      <PopoverDatePickerCell value={order[field]} dateFormat={dateFormat} {...edit} />
+    )),
+    size: 108,
+    meta: { headerTitle, skeleton: <Skeleton className="h-6" /> },
+  });
+
+  const feeColumn = (
+    field: "shippingFee" | "taxes" | "duties" | "tariffs" | "miscFees",
+    label: string,
+    headerTitle = label,
+  ): ColumnDef<Order> => ({
+    accessorKey: field,
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
+    cell: editOrder(field, (order, edit) => (
+      <InlineCurrencyCell
+        label={label}
+        value={order[field]}
+        currency={currency}
+        locale={locale}
+        {...edit}
+      />
+    )),
+    size: 90,
+    meta: { ...NUMERIC_COLUMN_META, headerTitle, skeleton: <Skeleton className="h-6" /> },
+  });
+
   return [
     selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
     DRAG_COLUMN,
@@ -211,70 +244,10 @@ export function createOrdersColumns({
         skeleton: <Skeleton className="h-6" />,
       },
     },
-    {
-      accessorKey: "orderDate",
-      id: "orderDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("orderDate", (order, edit) => (
-        <PopoverDatePickerCell value={order.orderDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Order Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "paymentDate",
-      id: "paymentDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("paymentDate", (order, edit) => (
-        <PopoverDatePickerCell value={order.paymentDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Payment Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "shippingDate",
-      id: "shippingDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("shippingDate", (order, edit) => (
-        <PopoverDatePickerCell value={order.shippingDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Shipping Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "collectionDate",
-      id: "collectionDate",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("collectionDate", (order, edit) => (
-        <PopoverDatePickerCell value={order.collectionDate} dateFormat={dateFormat} {...edit} />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 108,
-      meta: {
-        headerTitle: "Collection Date",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
+    dateColumn("orderDate", "Order Date"),
+    dateColumn("paymentDate", "Payment Date"),
+    dateColumn("shippingDate", "Shipping Date"),
+    dateColumn("collectionDate", "Collection Date"),
     {
       accessorKey: "itemCount",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
@@ -343,126 +316,11 @@ export function createOrdersColumns({
         skeleton: <Skeleton className="h-6" />,
       },
     },
-    {
-      accessorKey: "shippingFee",
-      accessorFn: (row) => Number(row.shippingFee),
-      id: "shippingFee",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("shippingFee", (order, edit) => (
-        <InlineCurrencyCell
-          label="Shipping fee"
-          value={order.shippingFee}
-          currency={currency}
-          locale={locale}
-          {...edit}
-        />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 90,
-      meta: {
-        ...NUMERIC_COLUMN_META,
-        headerTitle: "Shipping Fee",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "taxes",
-      accessorFn: (row) => Number(row.taxes),
-      id: "taxes",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("taxes", (order, edit) => (
-        <InlineCurrencyCell
-          label="Taxes"
-          value={order.taxes}
-          currency={currency}
-          locale={locale}
-          {...edit}
-        />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 90,
-      meta: {
-        ...NUMERIC_COLUMN_META,
-        headerTitle: "Taxes",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "duties",
-      accessorFn: (row) => Number(row.duties),
-      id: "duties",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("duties", (order, edit) => (
-        <InlineCurrencyCell
-          label="Duties"
-          value={order.duties}
-          currency={currency}
-          locale={locale}
-          {...edit}
-        />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 90,
-      meta: {
-        ...NUMERIC_COLUMN_META,
-        headerTitle: "Duties",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "tariffs",
-      accessorFn: (row) => Number(row.tariffs),
-      id: "tariffs",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("tariffs", (order, edit) => (
-        <InlineCurrencyCell
-          label="Tariffs"
-          value={order.tariffs}
-          currency={currency}
-          locale={locale}
-          {...edit}
-        />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 90,
-      meta: {
-        ...NUMERIC_COLUMN_META,
-        headerTitle: "Tariffs",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
-    {
-      accessorKey: "miscFees",
-      accessorFn: (row) => Number(row.miscFees),
-      id: "miscFees",
-      header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editOrder("miscFees", (order, edit) => (
-        <InlineCurrencyCell
-          label="Other fees"
-          value={order.miscFees}
-          currency={currency}
-          locale={locale}
-          {...edit}
-        />
-      )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
-      size: 90,
-      meta: {
-        ...NUMERIC_COLUMN_META,
-        headerTitle: "Misc Fees",
-        skeleton: <Skeleton className="h-6" />,
-      },
-    },
+    feeColumn("shippingFee", "Shipping fee", "Shipping Fee"),
+    feeColumn("taxes", "Taxes"),
+    feeColumn("duties", "Duties"),
+    feeColumn("tariffs", "Tariffs"),
+    feeColumn("miscFees", "Other fees", "Misc Fees"),
     {
       accessorKey: "status",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,

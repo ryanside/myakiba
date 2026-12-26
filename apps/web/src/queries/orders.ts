@@ -28,37 +28,8 @@ export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 export type OrdersListInput = OrderFilters & { readonly today?: string };
 
 export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
-  const queryParams = {
-    sort: filters.sort ?? "manual",
-    order: filters.order ?? "desc",
-    search: filters.search,
-    shop: filters.shop,
-    releaseDateStart: filters.releaseDateStart,
-    releaseDateEnd: filters.releaseDateEnd,
-    shipMethod: filters.shipMethod,
-    orderDateStart: filters.orderDateStart,
-    orderDateEnd: filters.orderDateEnd,
-    payDateStart: filters.payDateStart,
-    payDateEnd: filters.payDateEnd,
-    expenseDateStart: filters.expenseDateStart,
-    expenseDateEnd: filters.expenseDateEnd,
-    shipDateStart: filters.shipDateStart,
-    shipDateEnd: filters.shipDateEnd,
-    colDateStart: filters.colDateStart,
-    colDateEnd: filters.colDateEnd,
-    status: filters.status,
-    paid: filters.paid,
-    overdue: filters.overdue,
-    undated: filters.undated,
-    today: filters.today,
-    totalMin: filters.totalMin,
-    totalMax: filters.totalMax,
-    paidItemsMin: filters.paidItemsMin,
-    shippingFeeMin: filters.shippingFeeMin,
-    shippingFeeMax: filters.shippingFeeMax,
-  };
-
-  return call(app.api.orders.ids.get({ query: queryParams }), {
+  const { sort = "manual", order = "desc" } = filters;
+  return call(app.api.orders.ids.get({ query: { ...filters, sort, order } }), {
     fallback: "Failed to get orders",
     empty: "Failed to get orders",
   });
