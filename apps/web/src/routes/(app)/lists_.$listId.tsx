@@ -117,7 +117,13 @@ function RouteComponent(): React.JSX.Element {
                     : null
                 }
               />
-            ) : (
+            ) : null}
+            {!isPending && !data ? (
+              <div className={LIST_HEADING_CLASS_NAME}>
+                <h1 className="page-title">List</h1>
+              </div>
+            ) : null}
+            {isPending ? (
               <div className={LIST_HEADING_CLASS_NAME}>
                 <h1 className="flex h-8 items-center">
                   <Skeleton className="h-7 w-48 max-w-full" />
@@ -129,7 +135,7 @@ function RouteComponent(): React.JSX.Element {
                   <Skeleton className="h-3.5 w-24" />
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
 
           <div className="flex items-center justify-between gap-2 sm:h-18 sm:justify-end">
