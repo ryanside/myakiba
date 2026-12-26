@@ -13,7 +13,10 @@ import { cn } from "@/lib/utils";
 // The app sidebar's links, as `components/sidebar/app-sidebar.tsx` lists them.
 const NAV_GROUPS = [
   { label: "Overview", items: ["Dashboard", "Calendar", "Analytics", "Expenses"] },
-  { label: "Library", items: ["Collection", "Orders", "Wishlist", "Lists", "Item Database"] },
+  {
+    label: "Library",
+    items: ["Collection", "Orders", "Wishlist", "Lists", "Item Database", "Trash"],
+  },
   { label: "Account", items: ["Settings"] },
 ] as const;
 
