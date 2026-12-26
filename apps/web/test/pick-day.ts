@@ -6,5 +6,6 @@ export async function pickDay(user: UserEvent, trigger: HTMLElement, day: string
   await user.click(trigger);
   const calendar = await screen.findByRole("grid");
   await user.click(within(calendar).getByRole("button", { name: new RegExp(day) }));
-  await user.keyboard("{Escape}");
+  // A Release picker closes by itself, and Escape would then close the form.
+  if (trigger.getAttribute("aria-expanded") === "true") await user.keyboard("{Escape}");
 }

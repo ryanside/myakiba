@@ -1182,7 +1182,7 @@ describe("every field of an Order form", () => {
     miscFees: 505,
     notes: "Two boxes",
   };
-  const created = { ...filled, releaseDate: opened.releaseDate };
+  const releaseDate = { start: "2026-04-09", precision: "day" };
 
   test.each([
     {
@@ -1198,7 +1198,7 @@ describe("every field of an Order form", () => {
         />
       ),
       save: "Update",
-      sent: { orderId: "od-alpha", ...filled },
+      sent: { orderId: "od-alpha", ...filled, releaseDate },
     },
     {
       name: "Merge Orders",
@@ -1214,7 +1214,7 @@ describe("every field of an Order form", () => {
         />
       ),
       save: "Merge",
-      sent: created,
+      sent: { ...filled, releaseDate },
     },
     {
       name: "Move to New Order",
@@ -1228,7 +1228,7 @@ describe("every field of an Order form", () => {
         />
       ),
       save: "Move to New Order",
-      sent: created,
+      sent: { ...filled, releaseDate: opened.releaseDate },
     },
   ])("$name saves each field as it was picked or typed", async ({ form, save, sent }) => {
     const previous = { answerDraft, answerItemsDraft };
@@ -1261,6 +1261,8 @@ describe("every field of an Order form", () => {
       await user.click(await screen.findByRole("option", { name: "Shipped" }));
       await user.click(screen.getByRole("combobox", { name: "Shipping Method" }));
       await user.click(await screen.findByRole("option", { name: "SAL" }));
+      const release = screen.queryByLabelText("Release");
+      if (release) await pickDay(user, release, "April 9th, 2026");
       await pickDay(user, screen.getByLabelText("Order Date"), "March 5th, 2026");
       await pickDay(user, screen.getByLabelText("Payment Date"), "March 6th, 2026");
       await pickDay(user, screen.getByLabelText("Shipping Date"), "March 7th, 2026");

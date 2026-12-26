@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
+import { lists } from "@/data/resources/lists";
 import type { OrderChange } from "@/queries/orders";
 import { createOrdersColumns } from "./orders-columns";
 import { OrderPendingContext } from "./order-pending-context";
@@ -219,14 +220,15 @@ test("Add to List in the row's menu opens its dialog for that Order", async () =
         <OrderPendingContext
           value={{ isOrderPending: () => false, isCollectionItemPending: () => false }}
         >
-          <ColumnCells orders={[order("o1")]} columnId="actions" />
+          <ColumnCells orders={[{ ...order("o1"), title: "Spring haul" }]} columnId="actions" />
         </OrderPendingContext>
       ),
     }),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
+  const queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -235,5 +237,7 @@ test("Add to List in the row's menu opens its dialog for that Order", async () =
   await user.click(await screen.findByRole("menuitem", { name: "Add to List" }));
 
   const dialog = await screen.findByRole("dialog", { name: "Add to List" });
-  expect(dialog.textContent).toContain("o1");
+  expect(dialog.textContent).toContain("Spring haul");
+  const read = lists.targetOptions.key([{ type: "order", id: "o1" }]);
+  expect(queryClient.getQueryState(read)).toBeDefined();
 });
