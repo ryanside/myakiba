@@ -9,7 +9,7 @@ import { useResetServerData } from "@/data/resources/session";
 import { restoreTrashCommand, trash } from "@/data/resources/trash";
 import { forgetDeletions } from "@/data/undo";
 import { stubFetch } from "../../test/app-route";
-import { movedToTrash } from "../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../test/deleted";
 
 afterEach(() => {
   act(() => {
@@ -25,12 +25,6 @@ const trashOf = (...titles: string[]) => ({
   totalCount: titles.length,
 });
 const cached = (...titles: string[]) => ({ pageParams: [0], pages: [trashOf(...titles)] });
-const BACK = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
-};
 const restoreAlice = { body: { ids: ["Alice"] }, title: "Restored", describe: () => "Alice" };
 
 function inClient(client: QueryClient) {
@@ -45,7 +39,7 @@ const newClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
 test.each([
-  ["saved", () => Response.json(BACK)],
+  ["saved", () => Response.json(ALL_BACK)],
   ["failed", () => new Response("Not found", { status: 404 })],
 ])(
   "a write that %s after its account went away says and changes nothing",
@@ -87,7 +81,7 @@ test("a first read that started before a restore cannot land after it", async ()
   const stale = Promise.withResolvers<Response>();
   let reads = 0;
   stubFetch((request) => {
-    if (request.method !== "GET") return Response.json(BACK);
+    if (request.method !== "GET") return Response.json(ALL_BACK);
     reads += 1;
     return reads === 1 ? stale.promise : Response.json(trashOf());
   });

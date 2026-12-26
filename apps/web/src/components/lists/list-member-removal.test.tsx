@@ -11,7 +11,6 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
-import type { Restored } from "@myakiba/contracts/trash/schema";
 import * as z from "zod";
 import { toast, Toaster } from "@/components/ui/toast";
 import { createQueryClient } from "@/data/client";
@@ -20,7 +19,7 @@ import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { Route } from "@/routes/(app)/lists_.$listId";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { movedToTrash } from "../../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../../test/deleted";
 import { frame } from "../../../test/kanban-drag";
 
 configure({ asyncUtilTimeout: 4000 });
@@ -69,13 +68,6 @@ afterEach(() => {
   HTMLElement.prototype.getBoundingClientRect = realRect;
   Reflect.deleteProperty(document, "fonts");
 });
-
-const ALL_BACK: Restored = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
-};
 
 const namesOf = (count: number) =>
   Array.from({ length: count }, (_, index) => `Figure ${String(index + 1).padStart(2, "0")}`);

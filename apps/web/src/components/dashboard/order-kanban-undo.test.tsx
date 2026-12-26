@@ -8,7 +8,7 @@ import { dashboard } from "@/data/resources/dashboard";
 import { deleteOrdersCommand } from "@/data/resources/orders";
 import { forgetDeletions, undoNewest } from "@/data/undo";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { movedToTrash } from "../../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../../test/deleted";
 import { countByStatus, order, uncutColumns } from "../../../test/kanban-columns";
 import {
   cardsIn,
@@ -59,18 +59,7 @@ async function openBoard() {
     }
     if (path === "/api/trash/restore") {
       trashed = new Set();
-      return Response.json({
-        restored: 1,
-        left: [],
-        missing: 0,
-        skipped: {
-          itemsInAnotherOrder: 0,
-          itemsGone: 0,
-          ordersGone: 0,
-          releasesGone: 0,
-          listPlaces: 0,
-        },
-      });
+      return Response.json(ALL_BACK);
     }
     const body = (await request.json()) as BoardMove;
     const id = path.split("/").at(-2);

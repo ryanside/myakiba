@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
-import type { Restored } from "@myakiba/contracts/trash/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { toast, Toaster } from "@/components/ui/toast";
@@ -14,7 +13,7 @@ import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { answerCollection } from "../../test/collection-list";
 import { collectionItem } from "../../test/collection-item";
-import { movedToTrash } from "../../test/deleted";
+import { ALL_BACK, movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 import { answerOrders } from "../../test/orders-list";
 
@@ -65,12 +64,6 @@ const LISTS = [
 ] as const;
 
 const IDS = Array.from({ length: 2000 }, (_, index) => `row-${String(index).padStart(4, "0")}`);
-const ALL_BACK: Restored = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
-};
 
 async function openList({ path, Grid, search, answer }: (typeof LISTS)[number], query = "") {
   localStorage.setItem("collection:viewMode", JSON.stringify("table"));
