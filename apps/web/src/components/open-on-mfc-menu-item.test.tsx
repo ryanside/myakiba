@@ -50,7 +50,6 @@ const collectionItem = (itemExternalId: number | null): CollectionItem => ({
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
@@ -81,7 +80,6 @@ const orderItem = (itemExternalId: number | null): OrderItem => ({
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
 });
 
 const saved = async () => Result.ok();

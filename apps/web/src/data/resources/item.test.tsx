@@ -80,7 +80,7 @@ test("an Item Refresh refetches the dashboard, analytics, searches, Wishlist, li
     ["app-command", "search", "miku"],
     ["item-database-items", { search: "miku" }],
     ["entries", "miku"],
-    ["resource", "wishlist", "items", { releaseStatus: "all" }],
+    ["wishlist", "items", { releaseStatus: "all" }],
     ["lists", "overview"],
     ["expenses", "filter-options"],
   ];

@@ -39,8 +39,8 @@ type Page = { items: { id: string }[]; totalCount: number; limit: number; offset
 type Pages = InfiniteData<Page, number>;
 type Outcome = "saved" | "failed";
 
-const LIST_KEY = ["resource", "wishlist", "items", { releaseStatus: "all" }] as const;
-const OTHER_KEY = ["resource", "wishlist", "items", { releaseStatus: "upcoming" }] as const;
+const LIST_KEY = ["wishlist", "items", { releaseStatus: "all" }] as const;
+const OTHER_KEY = ["wishlist", "items", { releaseStatus: "upcoming" }] as const;
 
 const tick = () =>
   new Promise<void>((resolve) => {

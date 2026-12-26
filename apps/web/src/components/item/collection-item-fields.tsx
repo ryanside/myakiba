@@ -172,13 +172,7 @@ export function CollectionItemFields({
                     placeholder={ADD}
                     releaseId={value}
                     itemId={item.id}
-                    fallback={{
-                      releaseDate: release?.date ?? null,
-                      releaseType: release?.type ?? null,
-                      releasePrice: release?.price ?? null,
-                      releaseCurrency: release?.priceCurrency ?? null,
-                      releaseBarcode: release?.barcode ?? null,
-                    }}
+                    releaseDate={release?.date ?? null}
                     currency={currency}
                     dateFormat={dateFormat}
                     onSubmit={onSubmit}

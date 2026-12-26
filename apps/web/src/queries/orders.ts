@@ -1,6 +1,6 @@
 import type { Result } from "better-result";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { call } from "@/data/api";
+import { call, dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
@@ -29,19 +29,16 @@ export type OrdersListInput = OrderFilters & { readonly today?: string };
 
 export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
   const { sort = "manual", order = "desc" } = filters;
-  return call(app.api.orders.ids.get({ query: { ...filters, sort, order } }), {
-    fallback: "Failed to get orders",
-    empty: "Failed to get orders",
-  });
+  return dataOf(
+    app.api.orders.ids.get({ query: { ...filters, sort, order } }),
+    "Failed to get orders",
+  );
 }
 
 export function getOrderRows(
   ids: readonly string[],
 ): Promise<Result<readonly Order[], ApiFailure>> {
-  return call(app.api.orders.rows.get({ query: { ids: [...ids] } }), {
-    fallback: "Failed to get orders",
-    empty: "Failed to get orders",
-  });
+  return dataOf(app.api.orders.rows.get({ query: { ids: [...ids] } }), "Failed to get orders");
 }
 
 type OrdersClient = ReturnType<typeof app.api.orders>;
@@ -52,36 +49,33 @@ export type OrderItemRelease = NonNullable<
 export function getOrderItemReleases(
   orderId: string,
 ): Promise<Result<readonly OrderItemRelease[], ApiFailure>> {
-  return call(app.api.orders({ orderId })["item-releases"].get(), {
-    fallback: "Failed to get order item releases",
-    empty: "Failed to get order item releases",
-  });
+  return dataOf(
+    app.api.orders({ orderId })["item-releases"].get(),
+    "Failed to get order item releases",
+  );
 }
 
-const ITEMS_LOAD_FAILED = {
-  fallback: "Failed to get order items",
-  empty: "Failed to get order items",
-} as const;
+const ITEMS_LOAD_FAILED = "Failed to get order items";
 
 export function getOrderItems(
   orderId: string,
   query: OrderItemsQuery,
 ): Promise<Result<Page<OrderItem>, ApiFailure>> {
-  return call(app.api.orders({ orderId }).items.get({ query }), ITEMS_LOAD_FAILED);
+  return dataOf(app.api.orders({ orderId }).items.get({ query }), ITEMS_LOAD_FAILED);
 }
 
 export function getOrderItemIds(
   orderId: string,
   query: OrderItemIdsQuery,
 ): Promise<Result<OrderedList<OrderItem>, ApiFailure>> {
-  return call(app.api.orders({ orderId }).items.ids.get({ query }), ITEMS_LOAD_FAILED);
+  return dataOf(app.api.orders({ orderId }).items.ids.get({ query }), ITEMS_LOAD_FAILED);
 }
 
 export function getOrderItemRows(
   orderId: string,
   ids: readonly string[],
 ): Promise<Result<readonly OrderItem[], ApiFailure>> {
-  return call(
+  return dataOf(
     app.api.orders({ orderId }).items.rows.get({ query: { ids: [...ids] } }),
     ITEMS_LOAD_FAILED,
   );
@@ -90,19 +84,19 @@ export function getOrderItemRows(
 export function getMergeDraft(
   orderIds: readonly string[],
 ): Promise<Result<OrderDraft, ApiFailure>> {
-  return call(app.api.orders["merge-draft"].post({ orderIds: [...orderIds] }), {
-    fallback: "Couldn't load the orders to merge.",
-    empty: "Couldn't load the orders to merge.",
-  });
+  return dataOf(
+    app.api.orders["merge-draft"].post({ orderIds: [...orderIds] }),
+    "Couldn't load the orders to merge.",
+  );
 }
 
 export function getNewOrderDraft(
   collectionIds: readonly string[],
 ): Promise<Result<OrderDraft, ApiFailure>> {
-  return call(app.api.orders["new-order-draft"].post({ collectionIds: [...collectionIds] }), {
-    fallback: "Couldn't load the selected items.",
-    empty: "Couldn't load the selected items.",
-  });
+  return dataOf(
+    app.api.orders["new-order-draft"].post({ collectionIds: [...collectionIds] }),
+    "Couldn't load the selected items.",
+  );
 }
 
 export function mergeOrders(values: NewOrder, orderIds: Set<string>) {

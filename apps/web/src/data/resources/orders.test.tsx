@@ -241,7 +241,9 @@ function AlphaItemsOnItsPage() {
 }
 
 function AlphaItemsInItsRow() {
-  const items = useRead(orderReads.items, orderItemsInput(ALPHA.orderId)).data?.items ?? [];
+  const items =
+    useRead(orderReads.items, orderItemsInput(ALPHA.orderId, { pageIndex: 0, pageSize: 12 })).data
+      ?.items ?? [];
   const withWaitingEdits = useWaitingItemEdits();
   return items
     .map(withWaitingEdits)

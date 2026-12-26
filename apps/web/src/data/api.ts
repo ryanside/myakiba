@@ -93,6 +93,11 @@ export async function call(
   return decode(answered, wording);
 }
 
+/** A call that must answer with data. An answer without any fails with the same text. */
+export function dataOf<Answer extends EdenAnswer>(request: PromiseLike<Answer>, failed: string) {
+  return call(request, { fallback: failed, empty: failed });
+}
+
 /** The text the server wrote for the user: a 4xx body with visible text. */
 function serverTextOf(failure: ApiFailure): string | undefined {
   switch (failure._tag) {

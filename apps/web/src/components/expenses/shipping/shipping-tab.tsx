@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type { ExpenseFilters, ExpensesShippingResponse } from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
@@ -8,6 +8,7 @@ import { KpiStrip } from "@/components/expenses/dashboard-shell";
 import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
 import type { OpenYear } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
+import type { ExpensesShippingResponse } from "@/queries/expenses";
 import { Breakdown } from "./breakdown";
 
 export default function ShippingTab({

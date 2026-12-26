@@ -5,8 +5,10 @@ import { paginateBy } from "@/domain/kernel";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import type {
   ExpenseFilters,
+  ExpenseOrder,
   ExpenseShopFilters,
   ExpenseShopsResponse,
+  ShopExpansionItem,
   ShopExpansionResponse,
 } from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
@@ -18,6 +20,7 @@ import {
   paidOrderWhere,
   realizedOrderDateWithPrecisionSql,
 } from "./expense-queries";
+import type { Selected } from "./expense-queries";
 import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
 import { containing } from "@/lib/searched-text";
@@ -340,7 +343,7 @@ function loadCollectionItems(tx: ReadTx, userId: string, filters: ExpenseFilters
       externalId: item.externalId,
       title: item.title,
       image: itemImageSql().as("image"),
-    })
+    } satisfies Selected<keyof ShopExpansionItem>)
     .from(collection)
     .innerJoin(item, eq(collection.itemId, item.id))
     .leftJoin(...itemOrderJoin)
@@ -381,7 +384,7 @@ async function loadTopOrders(
       images: orderPreviewImagesSql,
       itemSpend: sql<number>`COALESCE(${orderItems.itemSpend}, 0)::double precision`,
       feeSpend: orderFeeSpend,
-    })
+    } satisfies Partial<Selected<keyof ExpenseOrder | "itemSpend">>)
     .from(order)
     .leftJoin(orderItems, eq(order.id, orderItems.orderId))
     .where(paidOrderWhere(userId, filters, "total"))

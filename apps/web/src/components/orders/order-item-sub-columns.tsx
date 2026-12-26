@@ -199,13 +199,7 @@ export function createOrderItemSubColumns({
         <InlineReleaseCell
           releaseId={item.releaseId}
           itemId={item.itemId}
-          fallback={{
-            releaseDate: item.releaseDate,
-            releaseType: item.releaseType,
-            releasePrice: item.releasePrice,
-            releaseCurrency: item.releaseCurrency,
-            releaseBarcode: item.releaseBarcode,
-          }}
+          releaseDate={item.releaseDate}
           currency={currency}
           dateFormat={dateFormat}
           {...edit}

@@ -171,7 +171,6 @@ const orderItemRow = jsonRow(collection.id, {
   releaseType: item_release.type,
   releasePrice: item_release.price,
   releaseCurrency: item_release.priceCurrency,
-  releaseBarcode: item_release.barcode,
   condition: collection.condition,
   tags: collection.tags,
   notes: collection.notes,

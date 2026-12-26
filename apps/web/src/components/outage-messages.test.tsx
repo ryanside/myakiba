@@ -93,14 +93,6 @@ const analyticsRow = {
   totalSpent: 12_000,
 } satisfies AnalyticsSectionRow;
 
-const releaseFallback = {
-  releaseDate: null,
-  releaseType: null,
-  releasePrice: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-};
-
 const collectionItem = {
   id: "collection-1",
   orderId: null,
@@ -122,7 +114,10 @@ const collectionItem = {
   tags: [],
   notes: "",
   releaseId: null,
-  ...releaseFallback,
+  releaseDate: null,
+  releaseType: null,
+  releasePrice: null,
+  releaseCurrency: null,
 } satisfies CollectionItemFormValues;
 
 type Surface = {
@@ -222,7 +217,7 @@ const SURFACES: readonly Surface[] = [
       <InlineReleaseCell
         releaseId={null}
         itemId="item-1"
-        fallback={releaseFallback}
+        releaseDate={null}
         currency="USD"
         onSubmit={noop}
       />

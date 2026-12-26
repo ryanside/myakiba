@@ -13,7 +13,7 @@ import {
 import { refreshResultFamilies } from "../catalog";
 import { defineCommand, rootedRead, useResourceMutation } from "../client";
 import type { FailureToast } from "../client";
-import { refreshFailureText, refreshItemWithExtension } from "../item-refresh";
+import { refreshItemWithExtension } from "../item-refresh";
 
 const cache = { staleTime: 1000 * 60 * 5, retry: false } as const;
 
@@ -87,7 +87,7 @@ export const refreshItemCommand = defineCommand({
   warningToast: refreshWarning,
   failureToast: (_externalId, failure) => ({
     title: "Failed to request item refresh",
-    ...(failure && { description: refreshFailureText(failure) }),
+    ...(failure && { description: failure.message }),
   }),
 });
 
