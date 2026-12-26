@@ -177,6 +177,7 @@ describe.each([
   describe.each([
     [WWW, SITE],
     [SITE, WWW],
+    [SITE, SITE],
   ])("an Add tab at %s, then one at %s", (firstOrigin, secondOrigin) => {
     test(
       "save a pick both ask for at once a single time",
@@ -245,8 +246,10 @@ describe.each([
           if ((await picksLeft(second)) === 0) break;
         }
 
-        // The second save is a refresh of the same Item, because the server keeps one Item per MFC id for a user.
-        expect(site.saves.map((save) => save.mfcItemId)).toEqual([PUBLIC_ID, PUBLIC_ID]);
+        // Only a tab at the same address knows of the save. The other address saves again, which refreshes the same
+        // Item, because the server keeps one Item per MFC id for a user.
+        const saves = firstOrigin === secondOrigin ? [PUBLIC_ID] : [PUBLIC_ID, PUBLIC_ID];
+        expect(site.saves.map((save) => save.mfcItemId)).toEqual(saves);
         expect(await picksLeft(second)).toBe(0);
       },
       SCENARIO_TIMEOUT_MS,
