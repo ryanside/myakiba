@@ -133,6 +133,8 @@ async function stepMonths(a: Act<State>): Promise<void> {
   await a.wait(1200);
 }
 
+const script = (a: Act<State>) => (a.layout === "wide" ? pickDays(a) : stepMonths(a));
+
 function Thumb({ src, className }: { readonly src: string; readonly className: string }) {
   return (
     <span className={className}>
@@ -297,7 +299,7 @@ export function ReleaseCalendarDemo({ theme }: DemoProps): ReactNode {
       compact={{ below: 560, width: 358, height: 460 }}
       initial={initial}
       poster={initial}
-      script={(a) => (a.layout === "wide" ? pickDays(a) : stepMonths(a))}
+      script={script}
       play="loop"
       theme={theme}
       cursor={{ at: REST }}

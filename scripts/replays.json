@@ -4311,6 +4311,118 @@
       ]
     },
     {
+      "fix": "22e3470f2a4b1cde1c1a4c5a0e29b386490cf27c",
+      "bug": "The homepage's pick demo ended on a \"Showing the item you just added\" notice, which the app had replaced with a filter chip.",
+      "test": "apps/web/src/components/demos/pick-to-add/pick-to-add.test.tsx",
+      "fixed": ["the Collection it ends on names its filter with the app's chip"]
+    },
+    {
+      "fix": "b412dce55aab49e4a4f041b79beec1210c6d01a5",
+      "bug": "A theme switch started the homepage's release calendar demo over, because each render gave its stage a new script.",
+      "test": "apps/web/src/components/demos/release-calendar/release-calendar.test.tsx",
+      "fixed": ["a theme switch does not start the demo over"]
+    },
+    {
+      "fix": "969d651e45a9147f5f881b92cb4aa5ea2d021828",
+      "bug": "The homepage's picture of the sidebar left out Trash.",
+      "test": "apps/web/src/components/showcase/app-shell.test.tsx",
+      "fixed": ["the homepage's picture of the sidebar lists the app's pages in its order"]
+    },
+    {
+      "fix": "969d651e45a9147f5f881b92cb4aa5ea2d021828",
+      "bug": "The homepage's Cmd+K demo left Trash out of its Navigate list.",
+      "test": "apps/web/src/components/demos/command-menu/command-menu.test.tsx",
+      "fixed": ["the demo's Navigate list has the app's pages in its order"]
+    },
+    {
+      "fix": "72e497b6f0cdb0c7c6b4df7ba0394d1d09502ea7",
+      "bug": "A finished demo's faded cursor came back for good when the reader scrolled away and back.",
+      "test": "apps/web/src/components/stageshow/kit/stage-idle.test.tsx",
+      "fixed": ["a finished demo's cursor stays faded when the reader scrolls away and back"]
+    },
+    {
+      "fix": "b3f88a28cc35ed5a6a302a2990a04333ae2272b6",
+      "bug": "No homepage demo appeared in Chrome before 119 or Safari before 17.4, which have no Promise.withResolvers.",
+      "test": "apps/web/src/components/homepage/later.test.tsx",
+      "fixed": ["a browser without Promise.withResolvers shows its places too"]
+    },
+    {
+      "fix": "a31e07afd35392cb5756d85e49403d24a7add86a",
+      "bug": "The homepage read an HTTP error for its 3D models as the models, and kept a failed download until a reload, so its canvases stayed without figures or blank.",
+      "test": "apps/web/src/components/homepage/showcase/items/cast.test.ts",
+      "fixed": [
+        "the figures are asked for again after an HTTP error",
+        "a canvas that opens after a lost connection gets the figures"
+      ]
+    },
+    {
+      "fix": "c85647471c3ae6b7648d335c81ab5e8dfc8b238a",
+      "bug": "The homepage asked for its 3D models twice at once, so an outage of a moment left its canvases empty until a reload.",
+      "test": "apps/web/src/components/homepage/showcase/items/cast.test.ts",
+      "fixed": [
+        "the figures come after four HTTP errors in a row",
+        "HTTP errors without end leave a canvas its other items",
+        "lost connections without end leave a canvas its other items"
+      ]
+    },
+    {
+      "fix": "cc5a2361edf07ba6b92d7f7b413f0f4a0bdcdf7b",
+      "bug": "A 3D download on the homepage that broke off after more than 4 seconds was never asked for again, so its canvases stayed without figures until a reload.",
+      "test": "apps/web/src/components/homepage/showcase/items/cast.test.ts",
+      "fixed": ["the figures are asked for again after a download that broke off late"]
+    },
+    {
+      "fix": "aa0f2ec8537232d99ff7da7a3892abf670099d5d",
+      "bug": "The homepage's header still slid on scroll with the app's Reduce motion switch on.",
+      "test": "apps/web/src/components/homepage/header-motion.test.ts",
+      "fixed": ["the header does not slide when motion is reduced"]
+    },
+    {
+      "fix": "d27fa00afa4d26dd74cbd88b3c4d0fe26365b9ce",
+      "bug": "A click on a homepage cube or on a dot under a demo row scrolled smoothly when motion was reduced.",
+      "test": "apps/web/src/components/homepage/reduced-scroll.test.tsx",
+      "fixed": [
+        "a dot under a demo row jumps when motion is reduced",
+        "a cube on the shelf jumps when motion is reduced to its section"
+      ]
+    },
+    {
+      "fix": "694e6547d849f76205a1611e2f85e51ab73ef5c3",
+      "bug": "Screen readers read the hidden toasts and closed sheets of the homepage's demos as real content.",
+      "test": "apps/web/src/components/homepage/demo-stage.test.tsx",
+      "fixed": ["a screen reader does not meet a demo's toast, which only plays a part"]
+    },
+    {
+      "fix": "2f4ea255c5873e01cdaf87d2c1371b73f8f2cdc9",
+      "bug": "A changelog cover that failed to load stayed transparent, so its place was empty and its alt text could not be seen.",
+      "test": "apps/web/src/components/changelog/changelog-mdx.test.tsx",
+      "fixed": ["a cover is hidden until its error event, then shows its picture or its alt text"]
+    },
+    {
+      "fix": "75c1d93ece6f9b77d91dfabce8238b1e57b7e539",
+      "bug": "The changelog and privacy pages named the homepage as their canonical address and carried its description and share tags before their own.",
+      "test": "apps/web/src/lib/page-tags.test.tsx",
+      "fixed": [
+        "/privacy names its own address",
+        "/privacy has one share tag of each kind, for itself",
+        "/changelog names its own address",
+        "/changelog has one share tag of each kind, for itself",
+        "/changelog/new-orders-page names its own address",
+        "/changelog/new-orders-page has one share tag of each kind, for itself"
+      ]
+    },
+    {
+      "fix": "2da3cec84c24554c688a0ac761edf92bb9493efc",
+      "bug": "A public page kept the homepage's language links after a move, and the homepage had no address, description or share tags when a reader came back to it.",
+      "test": "apps/web/src/lib/page-tags.test.tsx",
+      "fixed": [
+        "/ has the same tags when a reader comes from another page",
+        "/privacy has the same tags when a reader comes from another page",
+        "/changelog has the same tags when a reader comes from another page",
+        "/changelog/new-orders-page has the same tags when a reader comes from another page"
+      ]
+    },
+    {
       "fix": "d846980d3fa445fa1075c0430b6ff1c64b8aac71",
       "bug": "The MFC price, barcode and material-percentage patterns retried a long run of digits or barcode characters from every character, so one 2 MB page held the server for about an hour.",
       "test": "packages/mfc/src/parse/adversarial.test.ts",

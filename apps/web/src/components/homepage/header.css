@@ -151,10 +151,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .home-nav-bar,
-  .home-nav-start,
-  .home-nav-end {
-    transition: none !important;
-  }
+:root[data-reduce-motion] :is(.home-nav-bar, .home-nav-start, .home-nav-end) {
+  transition: none !important;
 }
