@@ -82,12 +82,7 @@ test("every Order edit, Paid change and Order Fill waits for the one before it, 
   ];
   for (const [index, body] of expected.entries()) {
     await waitFor(() => expect(sent.length).toBeGreaterThan(index));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 10);
-        }),
-    );
+    await act(() => Bun.sleep(10));
     expect(sent).toHaveLength(index + 1);
     expect(sent[index]?.body).toMatchObject(body);
     sent[index]?.answer(200);

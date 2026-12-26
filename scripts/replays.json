@@ -1966,6 +1966,7 @@
       "fixed": [
         "an Item Refresh refetches the item, its releases, and the collection, orders and calendar that show it"
       ],
+      "atHead": ["an Item Refresh refetches the item, its releases and every page that shows it"],
       "testAt": "5296da28181978c2fba2f91c3c0e7703ad4489ab",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
@@ -2145,6 +2146,7 @@
       "fixed": [
         "an Item Refresh refetches the dashboard, analytics, searches, Wishlist, lists and expenses that show it"
       ],
+      "atHead": ["an Item Refresh refetches the item, its releases and every page that shows it"],
       "testAt": "5296da28181978c2fba2f91c3c0e7703ad4489ab",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },

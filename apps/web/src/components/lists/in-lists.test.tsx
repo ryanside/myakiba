@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
+import { order } from "../../../test/order";
 import { answerOrderItems } from "../../../test/orders-list";
 import { stillRouter } from "../../../test/still-router";
 
@@ -90,27 +91,13 @@ const collectionItem = (id: string) => ({
 });
 
 const ORDER = {
+  ...order,
   orderId: "od-alpha",
   title: "Alpha Order",
-  shop: "AmiAmi",
   orderDate: "2026-10-01",
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  status: "Ordered",
   paid: true,
   total: 0,
   shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-  images: [],
-  createdAt: "2026-10-01T00:00:00.000Z",
-  updatedAt: "2026-10-01T00:00:00.000Z",
   itemCount: 0,
 };
 

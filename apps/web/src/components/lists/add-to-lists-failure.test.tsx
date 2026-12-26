@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { order } from "../../../test/order";
 import { mockOrderPage } from "../../../test/order-page";
 import { answerOrderItems } from "../../../test/orders-list";
 
@@ -17,27 +18,13 @@ afterEach(() => {
 });
 
 const ORDER = {
+  ...order,
   orderId: "od-alpha",
   title: "Alpha Order",
-  shop: "AmiAmi",
   orderDate: "2026-10-01",
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  status: "Ordered",
   paid: true,
   total: 0,
   shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-  images: [],
-  createdAt: "2026-10-01T00:00:00.000Z",
-  updatedAt: "2026-10-01T00:00:00.000Z",
   itemCount: 0,
 };
 

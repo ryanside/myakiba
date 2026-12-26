@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { format } from "date-fns";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { stubFetch } from "../../test/app-route";
 import { order as baseOrder } from "../../test/order";
@@ -80,13 +81,7 @@ async function type(user: UserEvent, trigger: string, text: string) {
   await user.keyboard(`${text}{Enter}`);
 }
 
-const today = () => {
-  const now = new Date();
-  const [month, day] = [now.getMonth() + 1, now.getDate()].map((part) =>
-    `${part}`.padStart(2, "0"),
-  );
-  return `${now.getFullYear()}-${month}-${day}`;
-};
+const today = () => format(new Date(), "yyyy-MM-dd");
 const pickToday = async (user: UserEvent, trigger: string) => {
   await press(user, trigger);
   await press(user, /^Today, /);

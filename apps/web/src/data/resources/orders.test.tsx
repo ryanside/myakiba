@@ -596,13 +596,6 @@ describe("a Paid click on the orders page", () => {
 describe("a fill on the orders page", () => {
   const FILL_SHOP: OrderFill = { field: "shop", value: "Mandarake" };
   const pendingItems = () => screen.getByLabelText("pending items").textContent;
-  const wait = (ms: number) =>
-    act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, ms);
-        }),
-    );
 
   test("an Order fill sends the ids in one request and keeps the Orders and their items pending through the refetch", async () => {
     const orders = renderOrdersPage({});
@@ -621,7 +614,7 @@ describe("a fill on the orders page", () => {
 
     const releaseReads = holdListReads();
     await answer(0, "finish");
-    await wait(50);
+    await act(() => Bun.sleep(50));
     expect({ orders: shown().orders, items: pendingItems() }).toEqual({
       orders: ["Alpha 1000 saving", "Bravo 500", "Charlie 200"],
       items: "Alpha Miku",
@@ -747,12 +740,7 @@ describe("a failed Order write after the filter changes", () => {
     await waitFor(() =>
       expect(toastTitles()).toContain("error: Failed to delete order(s). Please try again."),
     );
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await act(() => Bun.sleep(50));
     expect(shown()).toEqual({ count: "1", orders: ["Alpha 1000"] });
 
     await releaseReads();

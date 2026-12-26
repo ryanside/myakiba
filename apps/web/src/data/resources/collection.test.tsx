@@ -461,12 +461,7 @@ describe("a fill on the collection page", () => {
 
     const releaseReads = holdListReads();
     await answer(0, "finish");
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await act(() => Bun.sleep(50));
     expect(pending()).toBe("Miku");
 
     await releaseReads();
@@ -572,12 +567,7 @@ describe("a failed Collection Item write after the filter changes", () => {
         "error: Failed to delete collection item(s). Please try again.",
       ),
     );
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await act(() => Bun.sleep(50));
     expect(shown()).toEqual({
       totals: "1 items worth 500",
       items: ["Rin 500"],
