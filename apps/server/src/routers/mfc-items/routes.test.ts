@@ -355,7 +355,7 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
 
     const again = await upload({ mfcItemId: 98_777, page: page98777, picture: JPEG });
 
-    expect(again).toEqual({
+    expect(again).toMatchObject({
       status: 200,
       body: { saved: "existing", itemId: saved(first).itemId, mfcItemId: 98_777 },
     });
@@ -856,7 +856,7 @@ describe("POST /api/mfc-items holds at most 20,000 Items per account", () => {
     await holdItems(19_999);
     const first = await upload({ mfcItemId: 98_777, page: page98777 });
 
-    expect(await upload({ mfcItemId: 98_777, page: page98777 })).toEqual({
+    expect(await upload({ mfcItemId: 98_777, page: page98777 })).toMatchObject({
       status: 200,
       body: { saved: "existing", itemId: saved(first).itemId, mfcItemId: 98_777 },
     });
@@ -1017,14 +1017,20 @@ describe("POST /api/mfc-items refreshes an Item its sender already holds", () =>
     expect(store.puts()).toBe(1);
   });
 
-  test("an unchanged page whose new picture is over the quota answers existing and changes nothing", async () => {
+  test("an unchanged page whose new picture is over the quota answers existing, says so and changes nothing", async () => {
     const itemId = await hold(page98777, JPEG);
     await recordPictures(QUOTA - JPEG.byteLength);
     const rows = await itemRows(98_777);
 
     expect(await upload({ mfcItemId: 98_777, page: page98777, picture: PNG })).toEqual({
       status: 200,
-      body: { saved: "existing", itemId, mfcItemId: 98_777 },
+      body: {
+        saved: "existing",
+        itemId,
+        mfcItemId: 98_777,
+        picture: "over_quota",
+        selections: { moved: 0, cleared: 0 },
+      },
     });
 
     expect(await itemRows(98_777)).toEqual(rows);

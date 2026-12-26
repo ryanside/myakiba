@@ -9,7 +9,13 @@ import FiltersForm from "./filters-form";
 
 afterEach(cleanup);
 
-function renderFilters(suggested: SuggestedEntriesResponse, { refetchFailed = false } = {}) {
+function renderFilters(
+  suggested: SuggestedEntriesResponse,
+  {
+    refetchFailed = false,
+    currentFilters,
+  }: { readonly refetchFailed?: boolean; readonly currentFilters?: CollectionFilters } = {},
+) {
   const applied: CollectionFilters[] = [];
   const client = new QueryClient();
   client.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [] });
@@ -25,6 +31,7 @@ function renderFilters(suggested: SuggestedEntriesResponse, { refetchFailed = fa
     <QueryClientProvider client={client}>
       <FiltersForm
         renderTrigger={<Button>Filters</Button>}
+        currentFilters={currentFilters}
         onApplyFilters={(filters) => applied.push(filters)}
         currency="USD"
       />
@@ -133,4 +140,27 @@ test("each field of the dialog is a group named by its title", async () => {
     "Release Price Range": ["Min", "Max"],
     "Release Price Currency": ["Select currency"],
   });
+});
+
+test("the release price fields show their one picked currency, and none otherwise", async () => {
+  const applied = renderFilters(
+    { entries: [] },
+    { currentFilters: { relPriceMin: 1_000_000, relCurrency: ["JPY"] } },
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Filters" }));
+  const range = within(await screen.findByRole("group", { name: "Release Price Range" }));
+  const [min, max] = range.getAllByRole<HTMLInputElement>("textbox");
+  if (!min || !max) throw new Error("the Release Price filter has no Min and Max");
+  expect(min.value).toMatch(/^[\u00A5\uFFE5]10,000$/);
+
+  await user.click(screen.getByRole("button", { name: "JPY" }));
+  await user.click(await screen.findByRole("menuitemcheckbox", { name: "JPY" }));
+  await user.keyboard("{Escape}");
+  expect(min.value).toBe("10,000");
+  await user.type(max, "15000.5");
+  expect(max.value).toBe("15,000.5");
+
+  await user.click(screen.getByRole("button", { name: "Apply Filters" }));
+  expect(applied).toMatchObject([{ relPriceMin: 1_000_000, relPriceMax: 1_500_050 }]);
 });

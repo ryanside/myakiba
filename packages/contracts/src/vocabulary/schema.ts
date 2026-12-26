@@ -31,6 +31,8 @@ export type TagTerm = z.infer<typeof tagTermSchema>;
 
 export const vocabularyResponseSchema = z.object({
   shops: z.array(shopTermSchema),
+  /** The records with no Shop, which the Shop filters list as Unassigned. */
+  unassignedShop: shopTermSchema.pick({ ownedUses: true, orderUses: true }),
   tags: z.array(tagTermSchema),
   scales: z.array(scaleTermSchema),
 });

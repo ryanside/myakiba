@@ -43,7 +43,12 @@ function vocabularyOf(rows: readonly Saved[]): VocabularyResponse {
       orderUses: term.orderUses + (row.kind === "order" ? 1 : 0),
     });
   }
-  return { shops: [...terms.values()].toSorted((a, b) => b.uses - a.uses), tags: [], scales: [] };
+  return {
+    shops: [...terms.values()].toSorted((a, b) => b.uses - a.uses),
+    unassignedShop: { ownedUses: 0, orderUses: 0 },
+    tags: [],
+    scales: [],
+  };
 }
 
 const realFetch = globalThis.fetch;

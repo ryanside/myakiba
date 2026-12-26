@@ -3598,6 +3598,12 @@
       ]
     },
     {
+      "fix": "10a05119d19b2cb8f859fb141d40e70078655e52",
+      "bug": "the Dashboard's Monthly tab showed a month's Orders with no Shop as a row without a name, and counted them as a shop",
+      "test": "apps/web/src/components/dashboard/overview-tab.test.tsx",
+      "fixed": ["the month's Orders with no Shop are Unassigned, and are no shop in the count"]
+    },
+    {
       "fix": "2c83af1a",
       "bug": "the shared currency formatter left the full-width yen sign unnormalized",
       "test": "packages/utils/src/currency.test.ts",
@@ -4228,6 +4234,15 @@
       "fixed": [
         "orders filtered by no Shop asks for those records under one chip, and its removal lists every Shop",
         "collection filtered by no Shop asks for those records under one chip, and its removal lists every Shop"
+      ]
+    },
+    {
+      "fix": "328deba1fcb946f3036cc88bec955136e267195c",
+      "bug": "an Orders or Collection URL with a filter typed by hand, such as ?shop=AmiAmi, showed an error page",
+      "test": "apps/web/src/components/filter-chips.test.tsx",
+      "fixed": [
+        "/orders?shop=AmiAmi&status=Bogus&totalMin=abc, typed by hand, filters by what it can read",
+        "/collection?tags=Miku&search=39&paidMin=abc, typed by hand, filters by what it can read"
       ]
     },
     {
@@ -6508,6 +6523,12 @@
       "fixed": ["a Google link that failed with email_does_not_match says why"]
     },
     {
+      "fix": "befa52994a4a829fd22a3389a293f7144c293f76",
+      "bug": "a failed later read hid the loaded password status and turned off Change password, Connect and Delete Account",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": ["a failed later read keeps the sign-in methods and Delete Account"]
+    },
+    {
       "fix": "dbfbb9ba7e50e89d398c024ea03e1a4077abbc8d",
       "bug": "An Order's tab read 'Order <internal id> - myakiba', an Item's 'Item <MFC id> - myakiba' and every List's 'List - myakiba', because each route built its title in head from params, which never sees the record.",
       "test": "apps/web/src/components/record-title.test.tsx",
@@ -7182,6 +7203,14 @@
       ]
     },
     {
+      "fix": "d3eac9b81cef8ee14cf6520ad2736393572092b1",
+      "bug": "a pick of an Item already saved lost its new picture over the picture quota, and nothing said so when the rest of the page was unchanged",
+      "test": "apps/server/src/routers/mfc-items/routes.test.ts",
+      "fixed": [
+        "POST /api/mfc-items refreshes an Item its sender already holds > an unchanged page whose new picture is over the quota answers existing, says so and changes nothing"
+      ]
+    },
+    {
       "fix": "6786905087fcff5caa70e8c247a6f7676ae0042d",
       "bug": "A pick of an MFC Item page the collector had already saved answered the saved Item untouched, so a new title, a new release, a changed date or a new picture on the picked page never reached the Item.",
       "test": "apps/server/src/routers/owner-isolation.test.ts",
@@ -7197,6 +7226,14 @@
         "a pick of an Item already saved > that refreshed it refetches what an Item Refresh refetches, and shows no toast",
         "a pick of an Item already saved > a refresh that cleared a release choice says so as the Item page's Refresh does",
         "a pick of an Item already saved > a refresh over the picture quota says the new picture was left out"
+      ]
+    },
+    {
+      "fix": "d3eac9b81cef8ee14cf6520ad2736393572092b1",
+      "bug": "the Add page showed no toast when a pick's new picture was left out of an Item that did not change",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "a pick of an Item already saved > a new picture over the quota says it was left out when nothing else changed"
       ]
     },
     {
@@ -7810,6 +7847,12 @@
       "bug": "Both Filters dialogs held several date buttons and price fields with the same names, and nothing told a screen reader which filter each one set.",
       "test": "apps/web/src/components/collection/filters-form.test.tsx",
       "fixed": ["each field of the dialog is a group named by its title"]
+    },
+    {
+      "fix": "98659a43891aca631d182876cd3b8e68f9d1f466",
+      "bug": "the Release Price filter's fields showed the user's currency, though the filter compares the price in the release's own",
+      "test": "apps/web/src/components/collection/filters-form.test.tsx",
+      "fixed": ["the release price fields show their one picked currency, and none otherwise"]
     },
     {
       "fix": "83bfc749f3a152bc523419a2d420cb5702d8e6ec",
@@ -8750,6 +8793,14 @@
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
     },
     {
+      "fix": "37db1c33d461e1c322c775b69ed342bf901cb07e",
+      "bug": "the vocabulary answer left out how many records have no Shop",
+      "test": "apps/server/src/routers/vocabulary/routes.test.ts",
+      "fixed": [
+        "GET /api/vocabulary > counts the viewer's Orders and Owned Collection Items with no Shop"
+      ]
+    },
+    {
       "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
       "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
       "test": "apps/web/src/components/manual-order.test.tsx",
@@ -8820,6 +8871,12 @@
         "Removing from a List > two removals that both fail, the first one first, put every row back at its place, across a page's edge",
         "Removing from a List > a row moved while a removal is out keeps its new place when the removal fails"
       ]
+    },
+    {
+      "fix": "37db1c33d461e1c322c775b69ed342bf901cb07e",
+      "bug": "the Shop filters never listed Unassigned, though Orders and Collection Items without a Shop exist and links use that filter",
+      "test": "apps/web/src/components/vocabulary-fields.test.tsx",
+      "fixed": ["the orderShops filter offers Unassigned when a record has no Shop"]
     }
   ],
   "lint": [

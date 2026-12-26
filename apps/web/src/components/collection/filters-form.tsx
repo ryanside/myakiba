@@ -1,4 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
+import { releasePriceCurrency } from "@/lib/filter-chips";
 import { moneyDraft, optionalMinorUnits } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
@@ -99,6 +100,7 @@ function FiltersDraft({
   const entriesListId = useId();
   const [entriesPopoverOpen, setEntriesPopoverOpen] = useState(false);
 
+  const openingReleaseCurrency = releasePriceCurrency(currentFilters?.relCurrency) ?? currency;
   const form = useForm({
     defaultValues: {
       paidMin:
@@ -118,11 +120,11 @@ function FiltersDraft({
       relPriceMin:
         currentFilters?.relPriceMin === undefined
           ? ""
-          : moneyDraft(currentFilters.relPriceMin, currency),
+          : moneyDraft(currentFilters.relPriceMin, openingReleaseCurrency),
       relPriceMax:
         currentFilters?.relPriceMax === undefined
           ? ""
-          : moneyDraft(currentFilters.relPriceMax, currency),
+          : moneyDraft(currentFilters.relPriceMax, openingReleaseCurrency),
       relCurrency: currentFilters?.relCurrency ?? [],
       category: currentFilters?.category ?? [],
       entries: currentFilters?.entries ?? [],
@@ -637,10 +639,21 @@ function FiltersDraft({
           </div>
 
           <TitledField title="Release Price Range">
-            <div className="grid grid-cols-2 gap-2">
-              <MoneyField form={form} name="relPriceMin" currency={currency} placeholder="Min" />
-              <MoneyField form={form} name="relPriceMax" currency={currency} placeholder="Max" />
-            </div>
+            <form.Subscribe selector={(state) => releasePriceCurrency(state.values.relCurrency)}>
+              {(releaseCurrency) => {
+                const amount = {
+                  form,
+                  currency: releaseCurrency ?? currency,
+                  showsCurrency: releaseCurrency !== undefined,
+                };
+                return (
+                  <div className="grid grid-cols-2 gap-2">
+                    <MoneyField {...amount} name="relPriceMin" placeholder="Min" />
+                    <MoneyField {...amount} name="relPriceMax" placeholder="Max" />
+                  </div>
+                );
+              }}
+            </form.Subscribe>
           </TitledField>
 
           {/* Release Currency */}
