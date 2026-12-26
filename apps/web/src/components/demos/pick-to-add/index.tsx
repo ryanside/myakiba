@@ -640,8 +640,8 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
           </span>
         </div>
         <p className={cls("chip")}>
-          Showing the item you just added
-          <span className={cls("chip-link")}>Show all</span>
+          Just added: 1 item
+          <Icon icon={Cancel01Icon} size={14} />
         </p>
         <div className={cls("table")} data-collection>
           <div className={cls("thead")}>
