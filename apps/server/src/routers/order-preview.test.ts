@@ -97,6 +97,7 @@ test.each([
   "/search/orders",
   "/search/command?search=Pictured",
   "/lists/list-1/members",
+  "/lists?limit=20&offset=0",
   "/expenses/shops/shop:AmiAmi/expansion?scope=orders",
 ])("%s shows an Order's pictures in the order its items were moved into", async (path) => {
   const response = await app.handle(new Request(`http://localhost/api${path}`));
