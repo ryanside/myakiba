@@ -148,3 +148,28 @@ test("a network failure checking an onboarding username shows safe feedback", as
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
 });
+
+test("a username check that fails during onboarding lets Continue save", async () => {
+  const requests = answerAuth(({ path }) =>
+    path === "/is-username-available"
+      ? refuse(500, "Internal Server Error")
+      : Response.json({ status: true }),
+  );
+  await openPreferencesStep();
+  type("Username", "collector");
+  expect(await screen.findByText("Couldn't check that username")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  await screen.findByRole("dialog", { name: "Install the myakiba extension." });
+  expect(requests.filter(({ path }) => path === "/update-user")).toHaveLength(1);
+});
+
+test("a username over 30 characters is told the limit during onboarding", async () => {
+  answerAuth(() => Response.json({ available: true }));
+  await openPreferencesStep();
+  type("Username", "a".repeat(31));
+  fireEvent.blur(screen.getByLabelText("Username"));
+
+  expect(await screen.findByText("Username must be at most 30 characters")).toBeTruthy();
+});

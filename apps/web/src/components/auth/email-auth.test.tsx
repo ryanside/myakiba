@@ -92,6 +92,18 @@ test("a sign-in with an unverified email asks to verify it instead of the server
   expect(screen.queryByText("Email not verified")).toBeNull();
 });
 
+test.each([
+  ["a refused captcha", "VERIFICATION_FAILED", "Captcha verification failed"],
+  ["a ban", "BANNED_USER", "You have been banned from this application."],
+])("a sign-in refused for %s says so, not to verify the email", async (_case, code, message) => {
+  serve(() => refuse(403, "Forbidden", { code, message }));
+
+  signIn();
+
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.queryByText(/verify your email/u)).toBeNull();
+});
+
 test("a sign-in sends a short password to the server and shows its answer", async () => {
   const requests = serve(() =>
     refuse(401, "Unauthorized", {
@@ -216,6 +228,20 @@ test("a username check the server refuses shows its text while signing up", asyn
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
 });
 
+test("a username check that fails says so and lets Register go through", async () => {
+  const requests = serve(({ path }) =>
+    path === "/is-username-available"
+      ? refuse(500, "Internal Server Error")
+      : Response.json({ token: null }),
+  );
+  const person = await fillSignUp({});
+  expect(await screen.findByText("Couldn't check that username")).toBeTruthy();
+
+  await person.click(screen.getByRole("button", { name: "Register" }));
+
+  await waitFor(() => expect(sentPasswords(requests, "/sign-up/email")).toEqual(["12345678"]));
+});
+
 async function fillSignUp(values: { readonly [label: string]: string }) {
   render(
     <Toaster>
@@ -231,7 +257,7 @@ async function fillSignUp(values: { readonly [label: string]: string }) {
 }
 
 test.each([
-  ["Username", "a".repeat(31), "Username must be less than 30 characters", "{Backspace}"],
+  ["Username", "a".repeat(31), "Username must be at most 30 characters", "{Backspace}"],
   ["Email", "bad", "Invalid email address", "@example.com"],
   ["Password", "12345", "Password must be at least 8 characters", "678"],
 ])(
