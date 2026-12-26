@@ -25,8 +25,8 @@ export function CountInput({ value, onValueChange, onBlur, ...props }: CountInpu
       max={999}
       value={shown}
       // Refused before it replaces a selection. Putting the count back afterwards would lose that.
-      onBeforeInput={(event) => {
-        if (/^[-+.,a-z]$/i.test(event.data)) event.preventDefault();
+      onKeyPress={(event) => {
+        if (/^\P{Nd}$/u.test(event.key)) event.preventDefault();
       }}
       onBlur={(event) => {
         setIsZero(false);
