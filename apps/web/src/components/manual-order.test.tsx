@@ -551,7 +551,7 @@ test("a saved move does not pass for a newer read of the list", async () => {
 });
 
 test.each([
-  ["/orders?overdue=false", ORDERS],
+  ["/orders?overdue=false&undated=false", ORDERS],
   ["/collection?undated=false", COLLECTION],
 ])("a saved move on %s stays while the list is read again", async (url, page) => {
   const list = await open(url);

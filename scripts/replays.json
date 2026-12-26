@@ -8971,7 +8971,7 @@
       "bug": "with overdue=false or undated=false in the address, a row moved by hand jumped back until the list was read again",
       "test": "apps/web/src/components/manual-order.test.tsx",
       "fixed": [
-        "a saved move on /orders?overdue=false stays while the list is read again",
+        "a saved move on /orders?overdue=false&undated=false stays while the list is read again",
         "a saved move on /collection?undated=false stays while the list is read again"
       ]
     },
