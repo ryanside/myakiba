@@ -238,8 +238,13 @@ export function usePickIntake({
       // A write still waiting for the network when its account goes away never answers.
       await Promise.race([savePick.run({ ...pick, send }), gone]);
       // The server's own answer, because an Item it saved is saved whoever is signed in by now.
-      const saved = await (answer ?? accountGone());
-      return saved.mapError(pickFailureOf);
+      try {
+        const saved = await (answer ?? accountGone());
+        return saved.mapError(pickFailureOf);
+      } catch (error) {
+        // The command has reported the defect.
+        return Result.err(pickFailureOf(error));
+      }
     },
   };
   const addToDraft = useEffectEvent(onSaved);

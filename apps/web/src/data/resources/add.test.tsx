@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Panic } from "better-result";
 import type { ReactNode } from "react";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
 import {
@@ -765,6 +766,23 @@ describe("pick intake", () => {
       expect(byTheOldPull).toEqual([]);
       expect(uploaded()).toEqual([1]);
     });
+  });
+
+  test("a pick whose upload hits a defect fails as any other, and the pull still reports the picks it saved", async () => {
+    loadExtension([fakePick(1), fakePick(2)]);
+    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    const defect = new Panic({ message: "The upload broke." });
+    server.uploadAnswer = async (mfcItemId) => {
+      if (mfcItemId === 1) throw defect;
+      return ok({ saved: "created", itemId: "item-2", mfcItemId });
+    };
+    const { result, draft } = renderIntake();
+
+    await waitFor(() => expect(extension.picks()).toHaveLength(1));
+    expect(result.current.rows).toMatchObject([{ state: "failed", reason: { kind: "unsaved" } }]);
+    expect(draft).toEqual(["item-2"]);
+    expect(consoleError.mock.calls.map(([, cause]) => cause)).toEqual([defect]);
+    consoleError.mockRestore();
   });
 
   test("Retry and Discard act on a failed pick", async () => {
