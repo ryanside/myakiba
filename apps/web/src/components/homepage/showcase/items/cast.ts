@@ -39,13 +39,19 @@ async function calmly(work: Generator<undefined, Body>): Promise<Sculpt> {
   }
 }
 
+async function fetchFile(url: string, init?: RequestInit): Promise<Response> {
+  const answer = await fetch(url, init);
+  if (!answer.ok) throw new Error(`${url} answered ${answer.status}`);
+  return answer;
+}
+
 async function fetchModels(): Promise<Uint8Array> {
-  const answer = await fetch(modelsUrl);
+  const answer = await fetchFile(modelsUrl);
   return new Uint8Array(await answer.arrayBuffer());
 }
 
 async function fetchSheet(): Promise<Picture> {
-  const answer = await fetch(sheetUrl, { priority: "low" });
+  const answer = await fetchFile(sheetUrl, { priority: "low" });
   // From the file's bytes the browser reads the colours beside the page's work, not in the first picture.
   const source = await createImageBitmap(
     new Blob([await answer.arrayBuffer()], { type: "image/avif" }),
@@ -65,15 +71,20 @@ async function retryOnce<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
-async function fetchCast(): Promise<Cast> {
-  const [file, sheet] = await Promise.all([retryOnce(fetchModels), retryOnce(fetchSheet)]);
-  const read = bodiesOf(file);
-  const figure = await calmly(read());
-  const plush = await calmly(read());
-  return { figure, plush, mecha: await calmly(read()), sheet };
-}
-
 let cast: Promise<Cast> | undefined;
+
+async function fetchCast(): Promise<Cast> {
+  try {
+    const [file, sheet] = await Promise.all([retryOnce(fetchModels), retryOnce(fetchSheet)]);
+    const read = bodiesOf(file);
+    const figure = await calmly(read());
+    const plush = await calmly(read());
+    return { figure, plush, mecha: await calmly(read()), sheet };
+  } catch (error) {
+    cast = undefined;
+    throw error;
+  }
+}
 
 export function loadCast(): Promise<Cast> {
   cast ??= fetchCast();
