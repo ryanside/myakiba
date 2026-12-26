@@ -6,13 +6,12 @@ import type { FocusEvent, ReactNode } from "react";
 import { CELL_TRIGGER_CLASS_NAME } from "@/components/cells/cell-trigger";
 import { SelectCell } from "@/components/cells/select-cell";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input } from "@/components/ui/input";
+import { CountInput } from "@/components/ui/count-input";
 import { ShopInput } from "@/components/vocabulary-fields";
 import { Label } from "@/components/ui/label";
 import { MaskInput } from "@/components/ui/mask-input";
 import { Rating } from "@/components/ui/rating";
 import { Textarea } from "@/components/ui/textarea";
-import { readCount } from "@/lib/count-input";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { getCurrencyLocale } from "@/lib/locale";
 import { parseMoneyInputToMinorUnits } from "@/lib/money-input";
@@ -224,21 +223,18 @@ export function RowField({
     case "count":
       return (
         <LabeledField id={id} label={cellLabel} className={cellGap}>
-          <Input
+          <CountInput
             id={id}
-            type="number"
             inputMode="numeric"
-            min={1}
-            max={999}
             className={cn(
               INLINE_CELL,
               // The stepper shows only once the cell is in use, as it does in the grid.
               "tabular-nums [appearance:textfield] hover:[appearance:auto] focus-visible:[appearance:auto]",
             )}
             onFocus={selectAll}
-            value={overrides.count ?? ""}
+            value={overrides.count}
             placeholder={String(shared?.count ?? 1)}
-            onChange={(event) => onEdit({ count: readCount(event.target.value) })}
+            onValueChange={(count) => onEdit({ count })}
           />
         </LabeledField>
       );
