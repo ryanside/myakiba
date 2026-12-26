@@ -37,8 +37,10 @@ const rowKey = (id: string) => ["collection", "row", id] as const;
 export function collectionListInput({
   sort,
   order,
-  ...filters
+  undated,
+  ...rest
 }: CollectionFilters): CollectionFilters {
+  const filters = undated ? { ...rest, undated } : rest;
   return isManual(sort) ? filters : { ...filters, sort, order };
 }
 
