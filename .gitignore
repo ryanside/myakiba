@@ -20,7 +20,7 @@ skills-lock.json
 .vscode/
 
 .env*
-.dev.vars
+.dev.vars*
 
 logs/
 *.log
