@@ -1,8 +1,7 @@
 import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
 import { item, wishlistItem } from "@myakiba/db/schema/figure";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { writeRanks } from "@/lib/manual-rank";
-import { planPositionOrderMove } from "@/lib/position-order";
+import { planPositionOrderMove, writePositions } from "@/lib/position-order";
 import { appendToWishlist, lockWishlist } from "@/lib/wishlist-append";
 import { Result } from "better-result";
 import { command, paginateBy, query } from "@/domain/kernel";
@@ -93,11 +92,7 @@ export const Wishlist = {
       const plan = planPositionOrderMove(currentItems, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new WishlistItemNotFound());
 
-      await writeRanks(
-        scope.tx,
-        wishlistItem.position,
-        plan.updates.map(({ id, position }) => ({ id, rank: position })),
-      );
+      await writePositions(scope.tx, wishlistItem, eq(wishlistItem.userId, userId), plan.updates);
 
       return Result.ok("Wishlist order saved" as const);
     },

@@ -10,9 +10,8 @@ import {
   lockListOrder,
   splitTargets,
 } from "@/lib/list-members";
-import { writeRanks } from "@/lib/manual-rank";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
-import { planPositionOrderMove } from "@/lib/position-order";
+import { planPositionOrderMove, writePositions } from "@/lib/position-order";
 import { Result, panic } from "better-result";
 import { command, paginateBy, query } from "@/domain/kernel";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
@@ -172,11 +171,7 @@ export const Lists = {
       const plan = planPositionOrderMove(currentLists, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new ListNotFound());
 
-      await writeRanks(
-        scope.tx,
-        list.position,
-        plan.updates.map(({ id, position }) => ({ id, rank: position })),
-      );
+      await writePositions(scope.tx, list, eq(list.userId, userId), plan.updates);
 
       return Result.ok("List order saved" as const);
     },
@@ -518,11 +513,7 @@ export const Lists = {
       const plan = planPositionOrderMove(currentMembers, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new ListOrSelectionNotFound());
 
-      await writeRanks(
-        scope.tx,
-        listMember.position,
-        plan.updates.map(({ id, position }) => ({ id, rank: position })),
-      );
+      await writePositions(scope.tx, listMember, eq(listMember.listId, listId), plan.updates);
 
       return Result.ok("List order saved" as const);
     },
