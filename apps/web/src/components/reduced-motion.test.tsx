@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { Mock } from "bun:test";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -14,6 +14,8 @@ import type {
   AnalyticsSectionSort,
   AnalyticsSectionSortOrder,
 } from "@myakiba/contracts/analytics/schema";
+import { StatusButton } from "@/components/ui/status-button";
+import type { ButtonStatus } from "@/components/ui/status-button";
 import { stubAnimationClock } from "../../test/animation-clock";
 import { stubReducedMotion } from "../../test/reduced-motion";
 
@@ -111,6 +113,37 @@ describe("analytics sort icons", () => {
     await renderInApp(SortableArtists);
     expect(await sortIconsAfterSortClick(32)).toEqual(settled);
   });
+});
+
+function MoveItems() {
+  const [status, setStatus] = useState<ButtonStatus>("idle");
+  return (
+    <div data-testid="page">
+      <StatusButton
+        status={status}
+        onClick={async () => {
+          setStatus("loading");
+          for (let step = 0; step < 10; step += 1) await Promise.resolve();
+          setStatus("idle");
+        }}
+      >
+        Move Items
+      </StatusButton>
+    </div>
+  );
+}
+
+test("a button whose check fails at once keeps its text under reduced motion", async () => {
+  setPrefersReducedMotion(true);
+  await renderInApp(MoveItems);
+  const button = screen.getByRole("button", { name: "Move Items" });
+
+  fireEvent.click(button);
+  await waitFor(() => expect(button.dataset.status).toBe("idle"));
+  await frame(600);
+
+  const texts = screen.getAllByText("Move Items", { selector: "span:not([aria-hidden])" });
+  expect(texts.map((text) => text.style.opacity || "1")).toEqual(["1"]);
 });
 
 const loadingConfig = { value: { label: "Value" } };

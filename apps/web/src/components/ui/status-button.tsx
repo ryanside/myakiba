@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { Transition, Variants } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useMotionPreference } from "@/hooks/use-appearance";
 
 export type ButtonStatus = "idle" | "loading" | "success";
 
@@ -91,6 +92,9 @@ export function StatusButton({
   onClick,
   ...props
 }: StatusButtonProps) {
+  // Not AnimatePresence with its animations skipped: a status that comes back before the next frame
+  // would keep the hidden look of the exit it skipped.
+  const { reduce } = useMotionPreference();
   const isBusy = status !== "idle";
   const ignoresClicks = status === "loading" || (status === "success" && Boolean(disabled));
 
@@ -100,6 +104,9 @@ export function StatusButton({
       {successLabel ?? <span className="sr-only">Success</span>}
     </>
   );
+
+  const content = { idle: children, loading: <Spinner />, success: successContent }[status];
+  const role = status === "success" ? "status" : undefined;
 
   return (
     <Button
@@ -123,47 +130,25 @@ export function StatusButton({
         <ReservedWidth>{children}</ReservedWidth>
         <ReservedWidth>{successContent}</ReservedWidth>
 
-        <AnimatePresence initial={false}>
-          {status === "idle" && (
+        {reduce ? (
+          <span key={status} role={role}>
+            {content}
+          </span>
+        ) : (
+          <AnimatePresence initial={false}>
             <motion.span
-              key="idle"
-              variants={swapVariants}
+              key={status}
+              role={role}
+              variants={status === "success" ? successVariants : swapVariants}
               initial="initial"
               animate="animate"
               exit="exit"
               transition={swapTransition}
             >
-              {children}
+              {content}
             </motion.span>
-          )}
-
-          {status === "loading" && (
-            <motion.span
-              key="loading"
-              variants={swapVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              transition={swapTransition}
-            >
-              <Spinner />
-            </motion.span>
-          )}
-
-          {status === "success" && (
-            <motion.span
-              key="success"
-              role="status"
-              variants={successVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              transition={swapTransition}
-            >
-              {successContent}
-            </motion.span>
-          )}
-        </AnimatePresence>
+          </AnimatePresence>
+        )}
       </span>
     </Button>
   );

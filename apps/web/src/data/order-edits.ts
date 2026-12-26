@@ -29,10 +29,15 @@ export function shownChange(write: OrderWrite): OrderChange | null {
   return { orderId };
 }
 
-const feesOf = ({ shippingFee, taxes, duties, tariffs, miscFees }: Order): number =>
+type Totaled = Pick<
+  Order,
+  "orderId" | "total" | "shippingFee" | "taxes" | "duties" | "tariffs" | "miscFees"
+>;
+
+const feesOf = ({ shippingFee, taxes, duties, tariffs, miscFees }: Totaled): number =>
   shippingFee + taxes + duties + tariffs + miscFees;
 
-function withWrite(order: Order, write: OrderWrite): Order {
+export function withWrite<Copy extends Totaled>(order: Copy, write: OrderWrite): Copy {
   const change = shownChange(write);
   if (change?.orderId !== order.orderId) return order;
   const changed = { ...order, ...change };

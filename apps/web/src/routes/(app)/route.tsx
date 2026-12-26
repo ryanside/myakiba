@@ -10,6 +10,7 @@ import { SessionUnavailable as SessionUnavailableView } from "@/components/auth/
 import { RouteError } from "@/components/errors/route-error";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { OnboardingProvider } from "@/components/onboarding/onboarding-dialog";
+import { OutOfDateSign } from "@/components/out-of-date-sign";
 import { PageBackground } from "@/components/page-background";
 import { buildId } from "@/lib/build-id";
 import { preparePageBackground } from "@/lib/page-background";
@@ -124,6 +125,7 @@ function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
                   <AppCommand />
                   <ExtensionPromptPopover />
                 </div>
+                <OutOfDateSign />
                 <div className="flex items-center gap-2">
                   <Link to="/add" className={buttonVariants({ size: "icon" })} aria-label="Add">
                     <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
