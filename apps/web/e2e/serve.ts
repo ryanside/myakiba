@@ -11,13 +11,16 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-/** Builds and serves the page in `e2e/<name>/`. A path with no file answers the page. */
-export async function serveHarness(name: string) {
+/**
+ * Builds and serves the page in `e2e/<name>/`. A route answers the page, and a missing file 404. The
+ * mode "test" keeps React's development warnings, for a check that reads the console.
+ */
+export async function serveHarness(name: string, mode: "production" | "test" = "production") {
   const out = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const build = Bun.spawnSync(
     [
       "env",
-      "NODE_ENV=production",
+      `NODE_ENV=${mode}`,
       "VITE_SERVER_URL=http://127.0.0.1:9",
       "VITE_TURNSTILE_SITE_KEY=e2e",
       "bun",
@@ -43,7 +46,9 @@ export async function serveHarness(name: string) {
       const picture = /^\/pictures\/(\d+)/u.exec(pathname);
       if (picture) return await latePicture(Number(picture[1]));
       const file = Bun.file(path.join(out, pathname));
-      return new Response((await file.exists()) ? file : Bun.file(path.join(out, "index.html")));
+      if (await file.exists()) return new Response(file);
+      if (path.extname(pathname)) return new Response("", { status: 404 });
+      return new Response(Bun.file(path.join(out, "index.html")));
     },
   });
   return {
