@@ -37,6 +37,7 @@ export const app = treaty<App>(env.VITE_SERVER_URL, {
   onRequest: (_path, { method }) =>
     isSafeToSendAgain(method) ? { signal: AbortSignal.timeout(REQUEST_LIMIT_MS) } : {},
   onResponse: async (response) => {
-    if (response.status === 401 || response.status === OTHER_ACCOUNT_STATUS) await recheckSession();
+    if (response.status === 401) await recheckSession("signed-out");
+    if (response.status === OTHER_ACCOUNT_STATUS) await recheckSession("other-account");
   },
 });

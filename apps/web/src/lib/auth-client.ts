@@ -27,7 +27,7 @@ const client = createAuthClient({
       },
     ],
     onError: async ({ error }) => {
-      if (error.status === OTHER_ACCOUNT_STATUS) await recheckSession();
+      if (error.status === OTHER_ACCOUNT_STATUS) await recheckSession("other-account");
     },
   },
 });
@@ -158,11 +158,33 @@ function settleSignedOut() {
 export const REQUEST_LIMIT_MS = 30_000;
 
 let checkingSession: Promise<void> | undefined;
+let checkingAgain: Promise<void> | undefined;
 
-export async function recheckSession() {
+/**
+ * Checks the session after a refused request. A check already out answers for a session that
+ * ended, but it can be too old to know of another account's.
+ */
+export async function recheckSession(refusal: "signed-out" | "other-account") {
   if (classifySession(sessionStore.get()) === "signed-out") return;
-  checkingSession ??= checkSession();
-  await checkingSession;
+  await (refusal === "other-account" ? checkFromNow() : check());
+}
+
+const check = (): Promise<void> => (checkingSession ??= checkSession());
+
+/** Checks the session once more after the check that is out, if one is. Calls meanwhile share it. */
+function checkFromNow(): Promise<void> {
+  if (checkingSession === undefined) return check();
+  checkingAgain ??= checkAfter(checkingSession);
+  return checkingAgain;
+}
+
+async function checkAfter(running: Promise<void>) {
+  try {
+    await running;
+  } finally {
+    checkingAgain = undefined;
+  }
+  await check();
 }
 
 async function checkSession() {
@@ -188,20 +210,19 @@ export function recheckOnReturn(): () => void {
   let returnedAt = -Infinity;
   let checkedAt = -Infinity;
   let waiting: ReturnType<typeof setTimeout> | undefined;
-  const check = () => {
+  const checkReturn = () => {
     waiting = undefined;
     checkedAt = Date.now();
-    checkingSession ??= checkSession();
+    void checkFromNow();
   };
   const onReturn = ({ type }: Event) => {
     if (document.visibilityState === "hidden") return;
-    const state = classifySession(sessionStore.get());
     // On a sign-in page the captcha takes the focus and gives it back.
-    if (state === "pending" || (state === "signed-out" && type === "focus")) return;
+    if (type === "focus" && classifySession(sessionStore.get()) === "signed-out") return;
     const now = Date.now();
     if (now - returnedAt < SAME_RETURN_MS) return;
     returnedAt = now;
-    waiting ??= setTimeout(check, Math.max(0, checkedAt + RETURN_CHECK_MS - now));
+    waiting ??= setTimeout(checkReturn, Math.max(0, checkedAt + RETURN_CHECK_MS - now));
   };
   window.addEventListener("focus", onReturn);
   document.addEventListener("visibilitychange", onReturn);

@@ -14,10 +14,17 @@ const { SessionWatch } = await import("./session-watch");
 let signedIn = true;
 let checks: readonly AuthRequest[] = [];
 let settled: SessionCheck | null = null;
+/** Keeps the answer of the checks sent while it is set, each with who was signed in when it was sent. */
+let hold: Promise<unknown> | null = null;
 
 beforeEach(async () => {
   signedIn = true;
-  const answer = () => Response.json(signedIn ? signedInSession() : null);
+  hold = null;
+  const answer = async () => {
+    const session = signedIn ? signedInSession() : null;
+    if (hold) await hold;
+    return Response.json(session);
+  };
   answerAuth(answer);
   const auth = renderHook(() => authClient.useSession());
   await act(() => auth.result.current.refetch());
@@ -97,5 +104,23 @@ test("a signed-out page is checked when its tab shows again, not when a captcha 
   turn("hidden");
   turn("visible");
   await later(50);
+  expect(checks).toHaveLength(2);
+});
+
+test("a return while a check is still out has the session checked once more after it", async () => {
+  const slow = Promise.withResolvers<null>();
+  hold = slow.promise;
+  focus();
+  await later(50);
+  signedIn = false;
+  for (let returns = 0; returns < 3; returns += 1) {
+    focus();
+    await later(1050);
+  }
+  expect(checks).toHaveLength(1);
+  hold = null;
+  await act(async () => slow.resolve(null));
+  await waitFor(() => expect(settled?.session).toBeNull());
+  await later(1100);
   expect(checks).toHaveLength(2);
 });

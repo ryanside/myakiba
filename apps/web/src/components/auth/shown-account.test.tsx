@@ -552,6 +552,20 @@ test("a write that saved after Bob signed in does not let its handler go on in h
   expect(wentOn).toBe(0);
 });
 
+test("a refusal is not settled by a session check that began before Bob signed in", async () => {
+  const page = await openAsAlice();
+  const check = Promise.withResolvers<null>();
+  held = { path: "/api/auth/get-session", until: check.promise };
+  window.dispatchEvent(new Event("focus"));
+  await act(() => Bun.sleep(30));
+  signInAsBobElsewhere();
+  press("Refetch");
+  await waitFor(() => expect(refused).toBe(1));
+  held = null;
+  await act(async () => check.resolve(null));
+  await expectBobUntouched(page);
+});
+
 test("after a sign-out, a request about no signed-in account is not refused", async () => {
   await openAsAlice();
   hear(null);
