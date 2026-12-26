@@ -159,11 +159,11 @@ Email and password sign-up requires a verified email, and no mail arrives with a
   docker compose exec postgres psql -U postgres -d myakiba -c 'UPDATE "user" SET email_verified = true;'
   ```
 
-## Run the extension against a local instance
+## Build the extension for your own site
 
-The store extension connects only to [myakiba.app](https://myakiba.app), and you need the extension to add items to a local instance.
+The store extension connects only to [myakiba.app](https://myakiba.app), and you need the extension to add items. A site at any other address, on your computer or on the internet, needs its own build, and each person who uses the site loads that build in their browser.
 
-1. Build a local copy that connects to your web app. For the Docker Compose stack, pass `WXT_WEB_ORIGIN=http://localhost:3000` instead of port 3001. Keep `--mode e2e`, because a build without it allows only production origins.
+1. Build a copy that connects to your site. `WXT_WEB_ORIGIN` is the address in your browser's address bar, without a path: `http://localhost:3001` with `bun dev`, `http://localhost:3000` with the Docker Compose stack, or your public address, such as `https://myakiba.example.com`. Keep `--mode e2e`, because a build without it allows only production origins.
 
    - **Chrome.**
 
@@ -183,3 +183,5 @@ The store extension connects only to [myakiba.app](https://myakiba.app), and you
 
    - **Chrome.** Open `chrome://extensions` and turn on **Developer mode**. Click **Load unpacked** and select `apps/extension/.output/chrome-mv3-e2e/`.
    - **Firefox.** Open `about:debugging#/runtime/this-firefox`. Click **Load Temporary Add-on…** and select `manifest.json` in `apps/extension/.output/firefox-mv3-e2e/`. Firefox removes a temporary add-on when it closes.
+
+Build and load it again after you upgrade myakiba.

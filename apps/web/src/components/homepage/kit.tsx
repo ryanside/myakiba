@@ -158,6 +158,7 @@ function listingFor(availability: ExtensionAvailability): string | null {
       return availability.url;
     case "in_review":
       return availability.alternative?.url ?? null;
+    case "own_build":
     case "unsupported":
       return null;
   }
