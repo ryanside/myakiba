@@ -65,16 +65,7 @@ async function addOtherUser() {
   });
 }
 
-/** An edit body as a client may send it, with release details the edit may refuse. */
-type SentEdit = CollectionItemEdit & {
-  readonly releaseDate?: string | null;
-  readonly releasePrice?: number | null;
-  readonly releaseCurrency?: string | null;
-  readonly releaseBarcode?: string | null;
-  readonly releaseType?: string | null;
-};
-
-const call = async (method: string, body?: SentEdit) => {
+const call = async (method: string, body?: CollectionItemEdit) => {
   const response = await app.handle(
     new Request("http://localhost/api/collection/c-1?today=2026-06-15", {
       method,
@@ -86,60 +77,12 @@ const call = async (method: string, body?: SentEdit) => {
   return { status: response.status, body: json ? await response.json() : await response.text() };
 };
 
-test("an edit that selects another Item's release answers 404 and leaves the Collection Item as it was", async () => {
-  await db
-    .insert(item)
-    .values({ id: "item-2", ownerId: userId, externalId: 187, title: "Nendoroid Kagamine Rin" });
-  await db.insert(item_release).values([
-    {
-      id: "00000000-0000-0000-0000-000000000001",
-      itemId: "item-1",
-      date: "2026-03-01",
-      datePrecision: "day",
-    },
-    {
-      id: "00000000-0000-0000-0000-000000000002",
-      itemId: "item-2",
-      date: "2026-04-01",
-      datePrecision: "day",
-    },
-  ]);
-  const own = { ...edit, releaseId: "00000000-0000-0000-0000-000000000001" };
-  const foreign = { ...edit, notes: "foreign", releaseId: "00000000-0000-0000-0000-000000000002" };
-  expect(await call("PUT", own)).toMatchObject({ status: 200 });
-  const before = await db.select().from(collection);
-
-  expect(await call("PUT", foreign)).toEqual({
-    status: 404,
-    body: "A chosen release is not a release of its item",
-  });
-
-  expect(await db.select().from(collection)).toEqual(before);
-});
-
 test.each([1.5, 0, -3, 1000])(
   "an edit with count %p answers 422 and leaves the Collection Item as it was",
   async (count) => {
     const before = await db.select().from(collection);
 
     expect(await call("PUT", { ...edit, count })).toMatchObject({ status: 422 });
-
-    expect(await db.select().from(collection)).toEqual(before);
-  },
-);
-
-test.each([
-  "releaseDate",
-  "releasePrice",
-  "releaseCurrency",
-  "releaseBarcode",
-  "releaseType",
-] as const)(
-  "an edit that sends %s answers 422, since the edit chooses a release only by its id",
-  async (field) => {
-    const before = await db.select().from(collection);
-
-    expect(await call("PUT", { ...edit, [field]: null })).toMatchObject({ status: 422 });
 
     expect(await db.select().from(collection)).toEqual(before);
   },
@@ -222,29 +165,6 @@ test("an edit to Shipped of an Order Item its Order drops meanwhile answers 409 
   ]);
 });
 
-test("a bulk delete of an own and another user's item answers 404 and deletes nothing", async () => {
-  await addOtherUser();
-  await db
-    .insert(collection)
-    .values({ id: "c-other", userId: "user-2", itemId: "item-aki", status: "Ordered" });
-  const readItems = () => db.select().from(collection).orderBy(collection.id);
-  const before = await readItems();
-
-  const response = await app.handle(
-    new Request("http://localhost/api/collection", {
-      method: "DELETE",
-      headers: { "x-test-user": userId, "content-type": "application/json" },
-      body: JSON.stringify({ ids: ["c-1", "c-other"] }),
-    }),
-  );
-
-  expect({ status: response.status, body: await response.text() }).toEqual({
-    status: 404,
-    body: "Collection item(s) not found",
-  });
-  expect(await readItems()).toEqual(before);
-});
-
 const bulkDelete = async (ids: string[]) => {
   const response = await app.handle(
     new Request("http://localhost/api/collection", {
@@ -255,6 +175,21 @@ const bulkDelete = async (ids: string[]) => {
   );
   return { status: response.status, body: await response.text() };
 };
+
+test("a bulk delete of an own and another user's item answers 404 and deletes nothing", async () => {
+  await addOtherUser();
+  await db
+    .insert(collection)
+    .values({ id: "c-other", userId: "user-2", itemId: "item-aki", status: "Ordered" });
+  const readItems = () => db.select().from(collection).orderBy(collection.id);
+  const before = await readItems();
+
+  expect(await bulkDelete(["c-1", "c-other"])).toEqual({
+    status: 404,
+    body: "Collection item(s) not found",
+  });
+  expect(await readItems()).toEqual(before);
+});
 
 test("a bulk delete that repeats an own item deletes it once", async () => {
   expect(await bulkDelete(["c-1", "c-1"])).toMatchObject({ status: 200 });

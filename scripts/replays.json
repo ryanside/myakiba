@@ -1749,7 +1749,12 @@
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 0.0000001 percent rounds as Postgres after import"
       ],
       "testAt": "76db84ea763498c531ee6e549c1669c4163a136a",
-      "reason": "Keep the recorded router and operation harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded router and operation harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
+      "atHead": [
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 33.333 percent rounds as Postgres after import",
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 33.335 percent rounds as Postgres after import",
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 0.0000001 percent rounds as Postgres after import"
+      ]
     },
     {
       "fix": "95e0582eb92797fdfcdce8d1ce734286a8b1d48b",
@@ -4800,7 +4805,16 @@
       "test": "apps/server/src/routers/item/routes.test.ts",
       "fixed": ["POST /api/item/custom is not a route, so it creates no Item, Entry or release"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
+      "head": [
+        {
+          "test": "scripts/item-writers.test.ts",
+          "fixed": [
+            "only apps/server/src/lib/item-database.ts writes item, item_release, entry, entry_to_item"
+          ],
+          "reason": "The route is gone, so the check that no other file writes an Item stands in for it."
+        }
+      ]
     },
     {
       "fix": "10cd59403523c9bb425f9d4c6f8b1a3edc6be7ed",
@@ -4816,7 +4830,6 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
       "atHead": [
         "Item Refresh has no cooldown > a refresh answers whether it saved and what became of its picture",
-        "Item Refresh has no cooldown > two refreshes in a row both write",
         "Item Refresh has no cooldown > two concurrent refreshes of one item run one after the other and both write",
         "pages the refresh refuses or rewrites > a legacy scraper row reads as changed, is rewritten, and then reads unchanged"
       ]
@@ -4839,7 +4852,16 @@
         "an edit that selects another Item's release answers 404 and leaves the Collection Item as it was"
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/collection/edit.test.ts",
+          "fixed": [
+            "the rules of a Collection Item edit hold for the fields it sends > another Item's release is refused and writes nothing"
+          ],
+          "reason": "An edit sends only the fields it changes, and the edit's own tests cover this refusal."
+        }
+      ]
     },
     {
       "bug": "On Postgres 18.6, drizzle-kit 0.31.10 read the composite owner keys' unique targets in reverse column order, so a push of the owned schema asked to truncate item on a migrated database and failed 2BP01 on an empty database's second push.",
@@ -5098,7 +5120,6 @@
         "Item Refresh has no cooldown > a picture store that throws answers 500 and leaves the item as it was",
         "the per-user resync rate limit > the 61st resync in an hour answers 429 and refreshes nothing",
         "the posted picture > a different picture replaces the item's image with one at its content's key",
-        "the posted picture > the same bytes again change nothing",
         "the posted picture > a legacy picture refreshed with new bytes moves to their content's key",
         "the posted picture > a rejected picture keeps the old image",
         "the posted picture > no picture keeps the old image",
@@ -5618,7 +5639,16 @@
         "an edit that sends releaseType answers 422, since the edit chooses a release only by its id"
       ],
       "testAt": "390204ff0c9912a8e07bd866cfbed33a19e15898",
-      "reason": "The change that made Paid its own yes/no seeds this file with a paid column and three statuses that do not exist at this fix, so its harness stays at the fix."
+      "reason": "The change that made Paid its own yes/no seeds this file with a paid column and three statuses that do not exist at this fix, so its harness stays at the fix.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/collection/edit.test.ts",
+          "fixed": [
+            "the rules of a Collection Item edit hold for the fields it sends > a field an edit cannot write is refused and writes nothing"
+          ],
+          "reason": "The edit body is one strict object, so one field it does not know stands for the five release fields."
+        }
+      ]
     },
     {
       "fix": "675db33899e0985b3bc480261a145cec88d07986",
@@ -6854,7 +6884,7 @@
         "an Item Refresh keeps each selection on the release it became > a slipped release beside a removed one moves its selection and clears the removed one's",
         "an Item Refresh keeps each selection on the release it became > a release with two equally near successors clears its selection and leaves the order's date",
         "Item Refresh has no cooldown > a refresh answers whether it saved and what became of its picture",
-        "the posted picture > the same bytes again change nothing",
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > the page as it is stored answers unchanged and writes nothing",
         "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > an over-quota refresh keeps the Item's picture"
       ]
     },

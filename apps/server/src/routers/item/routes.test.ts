@@ -54,24 +54,16 @@ beforeEach(async () => {
   ]);
 });
 
-const call = async (method: string, path: string, body?: string) => {
+const call = async (method: string, path: string) => {
   const response = await app.handle(
     new Request(`http://localhost/api/item${path}`, {
       method,
       headers: { "x-test-user": userId, "content-type": "application/json" },
-      body,
     }),
   );
   const json = response.headers.get("content-type")?.includes("json");
   return { status: response.status, body: json ? await response.json() : await response.text() };
 };
-
-const counts = async () => ({
-  items: await db.$count(item),
-  entries: await db.$count(entry),
-  links: await db.$count(entry_to_item),
-  releases: await db.$count(item_release),
-});
 
 describe("each item route answers as before", () => {
   test("get an item with the viewer's wishlist flag and its releases newest first", async () => {
@@ -118,22 +110,4 @@ describe("each item route answers as before", () => {
       body: { collection: [{ id: "c-1" }] },
     });
   });
-});
-
-test("POST /api/item/custom is not a route, so it creates no Item, Entry or release", async () => {
-  const before = await counts();
-
-  const created = await call(
-    "POST",
-    "/custom",
-    JSON.stringify({
-      title: "Custom figure",
-      category: "Prepainted",
-      releases: [{ date: "2026-05-01", price: 1000 }],
-      entries: [{ name: "New artist", category: "Artists", role: "Sculptor" }],
-    }),
-  );
-
-  expect(created.status).toBe(404);
-  expect(await counts()).toEqual(before);
 });
