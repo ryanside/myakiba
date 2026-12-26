@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
@@ -70,6 +70,13 @@ async function savePreferences() {
   type("Username", "collector");
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
+
+test("the date formats are a group named Date format", async () => {
+  await openPreferencesStep();
+
+  const formats = within(screen.getByRole("group", { name: "Date format" }));
+  expect(formats.getByRole("button", { name: "MM/DD/YYYY" })).toBeTruthy();
+});
 
 test("saved onboarding preferences move on to the next step", async () => {
   const requests = serve(() => Response.json({ status: true }));

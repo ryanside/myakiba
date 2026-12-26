@@ -550,6 +550,21 @@ test("a saved move does not pass for a newer read of the list", async () => {
   await act(async () => answerLists());
 });
 
+test.each([
+  ["/orders?overdue=false", ORDERS],
+  ["/collection?undated=false", COLLECTION],
+])("a saved move on %s stays while the list is read again", async (url, page) => {
+  const list = await open(url);
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  const answerLists = list.server.holdLists();
+  await list.server.moves[0]?.answer();
+  expect(list.server.moves[0]?.path).toBe(page.move);
+  expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
+  await act(async () => answerLists());
+});
+
 test("clearing a sort from its column header returns to Manual Order", async () => {
   const list = await open("/orders?sort=title&order=asc");
   await list.user.click(screen.getByRole("button", { name: "Order" }));
