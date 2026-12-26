@@ -65,9 +65,10 @@ Chrome has no field for release notes, so this text goes at the end of the descr
 ```text
 What's new in 1.0.2
 • The extension now also works at https://www.myakiba.app, myakiba's other address.
-• Chrome turns the extension off with this update until you accept the new address. Click the browser's menu button, which says "Action Required", or open chrome://extensions. Turn myakiba on, then click "Re-enable". Chrome lists the site as myakiba.app.
+• Chrome turns the extension off with this update until you accept the new address. The browser's menu button then says "Action Required". Open chrome://extensions, turn myakiba on, then click "Re-enable". Chrome lists the site as myakiba.app.
 • The new address is the only access it adds. The extension needs it to talk to myakiba's own page there.
-• If the list of your picks breaks while the browser is open, the extension rebuilds it from the saved pages. If it cannot read your picks, the Add page says so at once.
+• If the list of your picks breaks while the browser is open, the extension rebuilds it from the saved pages.
+• If your browser cannot read your saved picks, clicking "Pick for myakiba" on a MyFigureCollection page now says at once that the change was not saved. Before, the button stayed on "Working".
 ```
 
 ## Single purpose
@@ -177,10 +178,10 @@ Works at https://www.myakiba.app too. Fixes for stored picks. No other new acces
 ```text
 The extension now also works at https://www.myakiba.app, myakiba's other address.
 
-- If you had 1.0.1 and open myakiba at www.myakiba.app, Firefox may ask you to allow that site, because an update cannot add a site on its own. Open https://www.myakiba.app, click the Extensions button (the puzzle piece) in the toolbar, click the gear next to myakiba and choose "Always Allow on www.myakiba.app". Then reload the page.
+- If you had 1.0.1 and use myakiba at www.myakiba.app, you need to allow that site once, because Firefox does not allow a new site with an update. Open https://www.myakiba.app, click the Extensions button (the puzzle piece) in the toolbar, click the gear next to myakiba and choose "Always Allow on www.myakiba.app". Then reload the page.
 - https://myakiba.app keeps working without this. The new address is the only access this version adds, and the extension needs it to talk to myakiba's own page there.
 - If the list of your picks breaks while the browser is open, the extension rebuilds it from the saved pages.
-- If the extension cannot read your picks, the Add page says so at once.
+- If your browser cannot read your saved picks, clicking "Pick for myakiba" on a MyFigureCollection page now says at once that the change was not saved. Before, the button stayed on "Working".
 ```
 
 ## Screenshots, promo tiles and video
