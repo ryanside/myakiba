@@ -11,6 +11,8 @@ export const Route = createFileRoute("/(auth)/signup")({
     redirect: z.string().optional(),
     /** Better Auth's code for a Google sign-in that failed, on the way back from Google. */
     error: z.coerce.string().optional(),
+    /** The words that come with it, only so the page can drop them from its URL. */
+    error_description: z.coerce.string().optional(),
   }),
   head: () => ({
     meta: [

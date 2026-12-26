@@ -120,7 +120,9 @@ function openAccount({
   const router = createRouter({
     routeTree: root.addChildren([app.addChildren([settings])]),
     history: createMemoryHistory({
-      initialEntries: [`/settings?section=account${linkError ? `&error=${linkError}` : ""}`],
+      initialEntries: [
+        `/settings?section=account${linkError ? `&error=${linkError}&error_description=The+user+denied+access` : ""}`,
+      ],
     }),
   });
   render(

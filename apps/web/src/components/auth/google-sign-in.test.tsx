@@ -133,7 +133,9 @@ test.each([
     const router = createRouter({
       routeTree: root.addChildren([route as AnyRoute]),
       history: createMemoryHistory({
-        initialEntries: [`${path}?redirect=%2Forders&error=${code}`],
+        initialEntries: [
+          `${path}?redirect=%2Forders&error=${code}&error_description=The+user+denied+access`,
+        ],
       }),
       context: {
         queryClient: new QueryClient(),

@@ -293,7 +293,7 @@ function GoogleRow() {
     if (urlError === undefined) return;
     void navigate({
       to: "/settings",
-      search: ({ error: _error, ...search }) => search,
+      search: ({ error: _error, error_description: _description, ...search }) => search,
       replace: true,
     });
   }, [urlError, navigate]);

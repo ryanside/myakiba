@@ -34,6 +34,8 @@ const settingsSearchSchema = z.object({
   q: searchText,
   /** Better Auth's code for a Google link that failed, on the way back from Google. */
   error: searchText,
+  /** The words that come with it, only so the page can drop them from its URL. */
+  error_description: searchText,
 });
 
 export const Route = createFileRoute("/(app)/settings")({
