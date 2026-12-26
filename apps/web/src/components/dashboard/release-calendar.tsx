@@ -6,7 +6,7 @@ import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/fr
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/reui/badge";
 import type { Currency } from "@myakiba/contracts/shared/types";
-import { useInvalidateRead, useRead } from "@/data/client";
+import { useRead } from "@/data/client";
 import { calendar, monthOf } from "@/data/resources/calendar";
 import {
   CALENDAR_SKELETON_ROWS,
@@ -39,7 +39,6 @@ function ReleaseCalendar({
   year: controlledYear,
 }: ReleaseCalendarProps): React.ReactNode {
   const [internalMonth, setInternalMonth] = useState(() => startOfMonth(new Date()));
-  const invalidateReleases = useInvalidateRead(calendar.releases);
 
   const isControlled = controlledMonth != null && controlledYear != null;
   const { month: apiMonth, year: apiYear } = isControlled
@@ -47,7 +46,7 @@ function ReleaseCalendar({
     : monthOf(internalMonth);
   const displayDate = isControlled ? new Date(controlledYear, controlledMonth - 1) : internalMonth;
 
-  const { isPending, isLoadingError, data, error } = useRead(calendar.releases, {
+  const { isPending, isLoadingError, data, error, refetch } = useRead(calendar.releases, {
     month: apiMonth,
     year: apiYear,
   });
@@ -65,10 +64,6 @@ function ReleaseCalendar({
   const goToNextMonth = useCallback((): void => {
     setInternalMonth((prev) => addMonths(prev, 1));
   }, []);
-
-  const refetch = useCallback((): void => {
-    void invalidateReleases({ month: apiMonth, year: apiYear });
-  }, [invalidateReleases, apiMonth, apiYear]);
 
   return (
     <Frame className="min-h-[320px]" aria-busy={isPending}>
@@ -116,7 +111,8 @@ function ReleaseCalendar({
       <FramePanel className="flex flex-col">
         {(() => {
           if (isPending) return <ReleaseCalendarSkeleton />;
-          if (isLoadingError) return <ReleaseCalendarError error={error} onRetry={refetch} />;
+          if (isLoadingError)
+            return <ReleaseCalendarError error={error} onRetry={() => refetch()} />;
           if (grouped.length > 0) {
             return (
               <div className="animate-data-in">

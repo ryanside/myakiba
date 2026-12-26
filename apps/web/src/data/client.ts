@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import type { InvalidateQueryFilters, QueryFunctionContext } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
@@ -302,18 +302,6 @@ export function useRootedInfiniteRead<F extends Family, Input, Page, Failure>(
     ...read.options(input as Input),
     ...(enabled !== undefined && { enabled }),
   });
-}
-
-/** Refetches one read's query the way an invalidation does, for a retry button. */
-export function useInvalidateRead<F extends Family, Input, Data, Failure>(
-  read: RootedRead<F, Input, Data, Failure>,
-) {
-  const queryClient = useQueryClient();
-  return useCallback(
-    (...[input]: undefined extends Input ? [input?: Input] : [input: Input]) =>
-      queryClient.invalidateQueries({ queryKey: read.key(input as Input) }),
-    [queryClient, read],
-  );
 }
 
 /**

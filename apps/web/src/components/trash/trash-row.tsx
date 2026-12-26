@@ -1,4 +1,3 @@
-import type { InferOk } from "better-result";
 import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
@@ -7,9 +6,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { TRASH_DAYS } from "@myakiba/contracts/trash/schema";
 import { formatCount } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import type { getTrash } from "@/queries/trash";
+import type { TrashPage } from "@/data/resources/trash";
 
-type TrashPage = InferOk<Awaited<ReturnType<typeof getTrash>>>;
 export type TrashRow = TrashPage["items"][number];
 
 const DAY_MS = 86_400_000;
