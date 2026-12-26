@@ -8,6 +8,7 @@ import type { AnalyticsSectionRow } from "@/queries/analytics";
 import type { ExpenseShopRow } from "@myakiba/contracts/expenses/schema";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ReactElement, ReactNode } from "react";
+import { answerFetch } from "../../test/fetch";
 
 const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "test" } };
 const params = { externalId: 123, sectionName: "shops" };
@@ -306,17 +307,15 @@ const SURFACES: readonly Surface[] = [
   },
 ];
 
-const realFetch = globalThis.fetch;
 const queryClients: QueryClient[] = [];
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
   for (const client of queryClients.splice(0)) client.clear();
   localStorage.clear();
 });
 
 async function renderDuringFailure(surface: Surface, response: () => Response) {
-  globalThis.fetch = Object.assign(async () => response(), { preconnect: realFetch.preconnect });
+  answerFetch(response);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClients.push(queryClient);
   render(<QueryClientProvider client={queryClient}>{surface.ui()}</QueryClientProvider>);

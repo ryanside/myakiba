@@ -1,20 +1,16 @@
-import { afterAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
+import { answerFetch } from "../../test/fetch";
 
-const realFetch = globalThis.fetch;
 const requested: { url: URL; method: string; body: unknown }[] = [];
 let respond = () => new Response("Order updated successfully");
-globalThis.fetch = Object.assign(
-  async (input: string | URL | Request, init?: RequestInit) => {
-    const request = new Request(input, init);
-    requested.push({
-      url: new URL(request.url),
-      method: request.method,
-      body: request.method === "GET" ? null : await request.json(),
-    });
-    return respond();
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  requested.push({
+    url: new URL(request.url),
+    method: request.method,
+    body: request.method === "GET" ? null : await request.json(),
+  });
+  return respond();
+});
 
 const {
   editOrder,
@@ -25,10 +21,6 @@ const {
   updateOrderDate,
   updateOrderStatus,
 } = await import("./orders");
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
-});
 
 const editable = {
   status: "Shipped",

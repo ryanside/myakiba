@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach } from "bun:test";
+import { afterEach, beforeEach } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import {
@@ -14,13 +14,13 @@ import { OnboardingProvider } from "@/components/onboarding/onboarding-dialog";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { routerOptions } from "@/router-options";
 import type { RouterAppContext } from "@/routes/__root";
+import { answerFetch } from "./fetch";
 import { signedInSession } from "./session";
 
 const session = signedInSession();
 
 const realRequestAnimationFrame = globalThis.requestAnimationFrame;
 const realCancelAnimationFrame = globalThis.cancelAnimationFrame;
-const realFetch = globalThis.fetch;
 const realDecode = Image.prototype.decode;
 const realImageSource = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
 export const frames = new Map<number, FrameRequestCallback>();
@@ -37,19 +37,15 @@ type Respond = (request: Request) => Response | Promise<Response>;
 const answerWithSession: Respond = () => Response.json(session);
 let respond = answerWithSession;
 
-export function answerFetch(answer: Respond) {
+export function answerApi(answer: Respond) {
   respond = answer;
 }
 
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) apiRequests.push(url.pathname + url.search);
-    return respond(request);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch((request) => {
+  const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/")) apiRequests.push(url.pathname + url.search);
+  return respond(request);
+});
 const { AppSidebar } = await import("@/components/sidebar/app-sidebar");
 const { Route: appRoute } = await import("@/routes/(app)/route");
 const { Route: collectionRoute } = await import("@/routes/(app)/collection");
@@ -92,10 +88,6 @@ afterEach(() => {
   globalThis.cancelAnimationFrame = realCancelAnimationFrame;
   Image.prototype.decode = realDecode;
   if (realImageSource) Object.defineProperty(HTMLImageElement.prototype, "src", realImageSource);
-});
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function isStalled(source: string) {

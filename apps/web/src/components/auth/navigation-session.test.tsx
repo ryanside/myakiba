@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { act, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
@@ -11,24 +11,18 @@ import {
 import { QueryClient } from "@tanstack/react-query";
 import type { RouterAppContext } from "@/routes/__root";
 import { signedInSession } from "../../../test/session";
+import { answerFetch } from "../../../test/fetch";
 
 let sessionRequests = 0;
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async () => {
-    sessionRequests++;
-    return Response.json(signedInSession());
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async () => {
+  sessionRequests++;
+  return Response.json(signedInSession());
+});
 const { Route: loginRoute } = await import("@/routes/(auth)/login");
 const { Route: signupRoute } = await import("@/routes/(auth)/signup");
 
 afterEach(() => {
   sessionRequests = 0;
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function makeRouter(path: string) {

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, jest, mock, test } from "bun:test";
+import { afterEach, expect, jest, mock, test } from "bun:test";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { TurnstileProps } from "@marsidev/react-turnstile";
 import { useEffect } from "react";
@@ -14,6 +14,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/toast";
 import type { RouterAppContext } from "@/routes/__root";
+import { answerFetch } from "../../../test/fetch";
 
 let widget: TurnstileProps | undefined;
 
@@ -40,18 +41,13 @@ type Sent = { readonly path: string; readonly captcha: string | null };
 const sent: Sent[] = [];
 let signInReply = () => Response.json({ message: "Invalid email or password" }, { status: 401 });
 const initialURL = window.location.href;
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const path = new URL(request.url).pathname;
-    if (path.endsWith("/is-username-available")) return Response.json({ available: true });
-    sent.push({ path, captcha: request.headers.get("x-captcha-response") });
-    if (path.endsWith("/sign-in/email")) return signInReply();
-    return Response.json({ status: true });
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  const path = new URL(request.url).pathname;
+  if (path.endsWith("/is-username-available")) return Response.json({ available: true });
+  sent.push({ path, captcha: request.headers.get("x-captcha-response") });
+  if (path.endsWith("/sign-in/email")) return signInReply();
+  return Response.json({ status: true });
+});
 
 const { default: SignInForm } = await import("./sign-in-form");
 const { default: SignUpForm } = await import("./sign-up-form");
@@ -63,9 +59,6 @@ afterEach(() => {
   sent.length = 0;
   widget = undefined;
   signInReply = () => Response.json({ message: "Invalid email or password" }, { status: 401 });
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function renderAt(path: string, Screen: RouteComponent) {

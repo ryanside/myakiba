@@ -12,32 +12,27 @@ import {
 } from "@tanstack/react-router";
 import type { AnyRoute, AnyValidator, RouteComponent } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { answerFetch } from "./fetch";
 import { signedInSession } from "./session";
 
-const realFetch = globalThis.fetch;
 const queryClients: QueryClient[] = [];
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
   for (const client of queryClients.splice(0)) client.clear();
 });
 
-/** Answers every request the app sends until the test ends. Shop and tag fields find no saved terms. */
+/** Answers every request the app sends, as `answerFetch` does. Shop and tag fields find no saved terms. */
 export function stubFetch(respond: (request: Request) => Response | Promise<Response>): void {
-  globalThis.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = new Request(input, init);
-      if (new URL(request.url).pathname === "/api/vocabulary")
-        return Response.json({
-          shops: [],
-          unassignedShop: { ownedUses: 0, orderUses: 0 },
-          tags: [],
-          scales: [],
-        });
-      return respond(request);
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch((request) => {
+    if (new URL(request.url).pathname === "/api/vocabulary")
+      return Response.json({
+        shops: [],
+        unassignedShop: { ownedUses: 0, orderUses: 0 },
+        tags: [],
+        scales: [],
+      });
+    return respond(request);
+  });
 }
 
 export type AppPage = {

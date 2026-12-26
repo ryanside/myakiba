@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, mock, test } from "bun:test";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import * as z from "zod";
 import { signedInSession } from "../../../test/session";
+import { answerFetch } from "../../../test/fetch";
 
 await mock.module("@/lib/auth-redirect-url", () => ({
   getAuthRedirectUrl: (path: string) => `http://localhost:3001${path}`,
@@ -53,66 +54,59 @@ function resetServer(checkAfterChange: Server["checkAfterChange"]) {
   };
 }
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { pathname } = new URL(new Request(input, init).url);
-    if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
-    if (pathname.endsWith("/list-accounts")) {
-      return Response.json([
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
+  if (pathname.endsWith("/list-accounts")) {
+    return Response.json([
+      {
+        id: "credential-account",
+        providerId: "credential",
+        accountId: user.id,
+        userId: user.id,
+        scopes: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+  }
+  if (pathname.endsWith("/list-sessions")) {
+    await pendingDevices;
+    if (server.devices !== "listed") {
+      return Response.json(
         {
-          id: "credential-account",
-          providerId: "credential",
-          accountId: user.id,
-          userId: user.id,
-          scopes: [],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          code: server.devices === "needs-fresh-sign-in" ? "SESSION_NOT_FRESH" : "UNKNOWN_ERROR",
+          message: "Couldn't load your devices",
         },
-      ]);
+        { status: 403 },
+      );
     }
-    if (pathname.endsWith("/list-sessions")) {
-      await pendingDevices;
-      if (server.devices !== "listed") {
-        return Response.json(
-          {
-            code: server.devices === "needs-fresh-sign-in" ? "SESSION_NOT_FRESH" : "UNKNOWN_ERROR",
-            message: "Couldn't load your devices",
-          },
-          { status: 403 },
-        );
-      }
-      return Response.json(server.sessions);
+    return Response.json(server.sessions);
+  }
+  if (pathname.endsWith("/revoke-session")) return Response.json({ status: true });
+  if (pathname.endsWith("/get-session")) {
+    if (server.changed && server.checkAfterChange === "unavailable") {
+      return new Response(null, { status: 503 });
     }
-    if (pathname.endsWith("/revoke-session")) return Response.json({ status: true });
-    if (pathname.endsWith("/get-session")) {
-      if (server.changed && server.checkAfterChange === "unavailable") {
-        return new Response(null, { status: 503 });
-      }
-      const current = server.sessions.find(({ id }) => id === server.current);
-      return Response.json(current ? { session: current, user } : null);
-    }
-    // Better Auth signs every session out and gives this browser a new one.
-    if (pathname.endsWith("/change-password")) {
-      const rotated = session("new-session", MAC_FIREFOX);
-      server.sessions = [rotated];
-      server.current = rotated.id;
-      server.changed = true;
-      return Response.json({ token: rotated.token, user });
-    }
-    throw new Error(`Unexpected ${pathname}`);
-  },
-  { preconnect: realFetch.preconnect },
-);
+    const current = server.sessions.find(({ id }) => id === server.current);
+    return Response.json(current ? { session: current, user } : null);
+  }
+  // Better Auth signs every session out and gives this browser a new one.
+  if (pathname.endsWith("/change-password")) {
+    const rotated = session("new-session", MAC_FIREFOX);
+    server.sessions = [rotated];
+    server.current = rotated.id;
+    server.changed = true;
+    return Response.json({ token: rotated.token, user });
+  }
+  throw new Error(`Unexpected ${pathname}`);
+});
 
 const { Account } = await import("./account");
 const { Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
   pendingDevices = undefined;
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 function openAccount(location = "/settings") {

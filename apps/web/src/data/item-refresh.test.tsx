@@ -5,8 +5,8 @@ import { Panic } from "better-result";
 import type { ReactNode } from "react";
 import { fakeExtension } from "../../test/fake-extension";
 import type { FakeRun } from "../../test/fake-extension";
+import { answerFetch } from "../../test/fetch";
 
-const realFetch = globalThis.fetch;
 let onFetch = (run: FakeRun) => {
   for (const id of run.mfcItemIds) run.item(id);
   run.done("complete");
@@ -35,7 +35,6 @@ const toastAdd = spyOn(toast, "add");
 const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
   onFetch = (run) => {
     for (const id of run.mfcItemIds) run.item(id);
     run.done("complete");
@@ -44,10 +43,6 @@ afterEach(() => {
   toastAdd.mockClear();
   consoleError.mockClear();
 });
-
-function serverAnswers(respond: () => Response) {
-  globalThis.fetch = Object.assign(async () => respond(), { preconnect: realFetch.preconnect });
-}
 
 async function refresh(externalId = 98_777) {
   const client = new QueryClient();
@@ -102,7 +97,7 @@ test("an id that is no MFC item says it is not found under the title", async () 
 
 test("a refusal with text from the server shows its safe text under the title", async () => {
   const text = "Rate limit exceeded, try again in 60 seconds";
-  serverAnswers(() => new Response(text, { status: 429 }));
+  answerFetch(() => new Response(text, { status: 429 }));
   await refresh();
 
   expect(toastAdd.mock.calls).toEqual([[failed(text)]]);

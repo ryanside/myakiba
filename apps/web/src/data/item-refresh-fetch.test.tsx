@@ -5,6 +5,7 @@ import * as z from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { delegatingBridge, fakeExtension } from "../../test/fake-extension";
 import type { FakeRun } from "../../test/fake-extension";
+import { answerFetch } from "../../test/fetch";
 
 const realAuthClient = await import("@/lib/auth-client");
 await mock.module("@/lib/auth-client", () => ({
@@ -34,12 +35,10 @@ type Sent = {
   readonly page: File | null;
 };
 
-const realFetch = globalThis.fetch;
 let sent: Sent[] = [];
 let answer: (request: Sent) => Promise<Response> | Response = () => Response.json({});
 
-async function readSent(input: RequestInfo | URL, init?: RequestInit): Promise<Sent> {
-  const request = new Request(input, init);
+async function readSent(request: Request): Promise<Sent> {
   const base = { path: new URL(request.url).pathname };
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) {
     const fields = parseJson(runFields, await request.text()).unwrapOr({});
@@ -56,12 +55,11 @@ async function readSent(input: RequestInfo | URL, init?: RequestInit): Promise<S
 }
 
 function fakeFetch() {
-  const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = await readSent(input, init);
-    sent.push(request);
-    return answer(request);
-  };
-  globalThis.fetch = Object.assign(respond, { preconnect: realFetch.preconnect });
+  answerFetch(async (request) => {
+    const read = await readSent(request);
+    sent.push(read);
+    return answer(read);
+  });
 }
 
 const posted = (path: string) => sent.filter((request) => request.path === path);
@@ -76,7 +74,6 @@ function loadExtension(onFetch: (run: FakeRun) => void) {
 }
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
   sent = [];
   answer = () => Response.json({});
 });

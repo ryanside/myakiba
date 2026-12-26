@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -9,6 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { answerFetch } from "../../../test/fetch";
 
 type UserUpdate = {
   readonly username?: string;
@@ -18,19 +19,14 @@ type UserUpdate = {
 };
 
 const updates: UserUpdate[] = [];
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    if (request.url.endsWith("/update-user")) {
-      updates.push((await request.json()) as UserUpdate);
-      return Response.json({ status: true });
-    }
-    if (request.url.endsWith("/is-username-available")) return Response.json({ available: true });
-    return Response.json(null);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  if (request.url.endsWith("/update-user")) {
+    updates.push((await request.json()) as UserUpdate);
+    return Response.json({ status: true });
+  }
+  if (request.url.endsWith("/is-username-available")) return Response.json({ available: true });
+  return Response.json(null);
+});
 
 const { OnboardingProvider, useOpenOnboarding } = await import("./onboarding-dialog");
 const { generateUsername } = await import("@myakiba/contracts/shared/generated-username");
@@ -48,10 +44,6 @@ afterEach(() => {
   localStorage.removeItem("myakiba:onboarding-v2");
   updates.length = 0;
   delete (navigator as { language?: string }).language;
-});
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 type OnboardingStatus = { hasSeenOnboarding?: boolean };

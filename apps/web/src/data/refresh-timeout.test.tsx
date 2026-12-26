@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 import type { ExtensionStatus } from "@/lib/extension-bridge";
 import { fakeExtension } from "../../test/fake-extension";
 import { SUPPORTED_BROWSERS, listIn, browseWith } from "../../test/extension-browser";
+import { answerFetch } from "../../test/fetch";
 
 const [CHROME] = SUPPORTED_BROWSERS;
 browseWith(CHROME.userAgent);
 listIn(CHROME.store);
 
-const realFetch = globalThis.fetch;
 const deadlines = new Set<() => void>();
 const delays: number[] = [];
 const clock = {
@@ -49,7 +49,6 @@ const { dismissMissingExtension } = await import("@/lib/extension-gate");
 const { Toaster, toast } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
   dismissMissingExtension();
   deadlines.clear();
   delays.length = 0;
@@ -155,17 +154,14 @@ test("an answering refresh keeps waiting for the MFC security check without a re
 test("an answered refresh clears its deadline and uploads the page once", async () => {
   status = { kind: "ready", extensionVersion: "0.1.0" };
   let uploads = 0;
-  globalThis.fetch = Object.assign(
-    async () => {
-      uploads += 1;
-      return Response.json({
-        saved: "refreshed",
-        picture: "absent",
-        selections: { moved: 0, cleared: 0 },
-      });
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async () => {
+    uploads += 1;
+    return Response.json({
+      saved: "refreshed",
+      picture: "absent",
+      selections: { moved: 0, cleared: 0 },
+    });
+  });
   const { result } = renderRefresh();
   const saving = result.current.run(98_777);
   try {

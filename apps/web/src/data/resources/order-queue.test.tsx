@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -13,27 +13,19 @@ import {
   updateKanbanOrderStatusCommand,
 } from "./dashboard";
 import { orders } from "./orders";
-
-const realFetch = globalThis.fetch;
-afterEach(() => {
-  globalThis.fetch = realFetch;
-});
+import { answerFetch } from "../../../test/fetch";
 
 const alpha: Order = { ...baseOrder, orderId: "od-alpha", title: "Alpha" };
 
 function openPages() {
   const sent: { readonly body: unknown; readonly answer: (status: number) => void }[] = [];
-  globalThis.fetch = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const request = new Request(input, init);
-      if (request.method !== "PUT") return Response.json(alpha);
-      const body: unknown = await request.json();
-      return new Promise<Response>((resolve) => {
-        sent.push({ body, answer: (status) => resolve(new Response("Answered", { status })) });
-      });
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async (request) => {
+    if (request.method !== "PUT") return Response.json(alpha);
+    const body: unknown = await request.json();
+    return new Promise<Response>((resolve) => {
+      sent.push({ body, answer: (status) => resolve(new Response("Answered", { status })) });
+    });
+  });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -109,15 +101,11 @@ test("a delete that never answers holds the next Order edit for 30 seconds, not 
   const { limits, restore } = heldLimits();
   const { orderPage, ordersTable } = openPages();
   const sent: string[] = [];
-  globalThis.fetch = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const request = new Request(input, init);
-      if (request.method !== "GET") sent.push(request.method);
-      if (request.method === "DELETE") return unanswered(request);
-      return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async (request) => {
+    if (request.method !== "GET") sent.push(request.method);
+    if (request.method === "DELETE") return unanswered(request);
+    return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
+  });
   try {
     const settling: Saving[] = [];
     act(() => {
@@ -148,15 +136,11 @@ test.each([
   const { queryClient, orderPage, ordersTable, wrapper } = openPages();
   const saves: string[] = [];
   let answering = false;
-  globalThis.fetch = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const request = new Request(input, init);
-      if (request.method === "PUT") saves.push(request.url);
-      if (request.method === silent && !answering) return unanswered(request);
-      return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async (request) => {
+    if (request.method === "PUT") saves.push(request.url);
+    if (request.method === silent && !answering) return unanswered(request);
+    return request.method === "GET" ? Response.json(alpha) : new Response("Saved");
+  });
   try {
     queryClient.setQueryData(orders.detail.key("od-alpha"), alpha);
     renderHook(() => useRead(orders.detail, "od-alpha"), { wrapper });

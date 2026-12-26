@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Panic, UnhandledException } from "better-result";
 import type { Result } from "better-result";
 import { ApiInvalid } from "@/lib/errors/api-invalid";
@@ -10,15 +10,7 @@ import { WriteFailed } from "@/lib/errors/write-failed";
 import { createList, getLists } from "@/queries/lists";
 import { shownMessageOf } from "./api";
 import type { ApiFailure } from "./api";
-
-const realFetch = globalThis.fetch;
-afterEach(() => {
-  globalThis.fetch = realFetch;
-});
-
-function answerWith(respond: () => Promise<Response>) {
-  globalThis.fetch = Object.assign(respond, { preconnect: realFetch.preconnect });
-}
+import { answerFetch } from "../../test/fetch";
 
 async function failureOf<Value>(
   load: () => Promise<Result<Value, ApiFailure>>,
@@ -32,7 +24,7 @@ test.each([
   [400, "ApiRejected"],
   [500, "ApiServerError"],
 ])("a failed List save keeps its %d status and the server's body", async (status, tag) => {
-  answerWith(async () => new Response("Server detail", { status }));
+  answerFetch(async () => new Response("Server detail", { status }));
 
   const failure = await failureOf(() => createList({ title: "My List", description: "" }));
 
@@ -41,7 +33,7 @@ test.each([
 
 test("a request that never reaches the server keeps the network error as its cause", async () => {
   const offline = new TypeError("Failed to fetch");
-  answerWith(async () => {
+  answerFetch(async () => {
     throw offline;
   });
 
