@@ -8,6 +8,7 @@ import type {
   ExpenseFilters,
   ExpenseShopFilters,
   ExpenseShopRow,
+  ShopExpansionResponse,
 } from "@myakiba/contracts/expenses/schema";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ExpenseOrderRow, ExpenseOrderRowSkeleton } from "@/components/expenses/order-row";
@@ -16,7 +17,6 @@ import { CHART_COLORS } from "@/lib/chart-colors";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shownMessageOf } from "@/data/api";
-import type { ShopExpansionResponse } from "@/queries/expenses";
 
 type OrdersExpansion = Extract<ShopExpansionResponse, { scope: "orders" }>;
 type ShippingExpansion = Extract<ShopExpansionResponse, { scope: "shipping" }>;
