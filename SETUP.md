@@ -37,6 +37,7 @@ You need these tools and services:
    | `AWS_BUCKET_NAME`, `AWS_BUCKET_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Your bucket name, region, and credentials.                                                                                                        |
    | `AWS_BUCKET_URL`                                                                     | Optional. Set to the bucket's public base URL, such as a CDN or custom domain, when you do not use the default AWS URL.                           |
    | `S3_ENDPOINT_URL`                                                                    | Optional. Set only for an S3-compatible store other than AWS. If you set it, also set `AWS_BUCKET_URL`.                                           |
+   | `CLIENT_IP_HEADER`                                                                   | Optional. Leave empty. A public site behind its own proxy needs it. See [Put the site on the internet](#put-the-site-on-the-internet).            |
    | `POSTHOG_API_KEY`, `BETTER_AUTH_API_KEY`                                             | Optional. Leave empty.                                                                                                                            |
 
 3. Fill in `apps/web/.env`:
@@ -88,6 +89,49 @@ The root `docker-compose.yml` builds and runs Postgres, Redis, the schema push, 
    ```
 
 Open the app at [http://localhost:3000](http://localhost:3000). Run `docker compose down` to stop the stack.
+
+## Put the site on the internet
+
+Set `CORS_ORIGIN`, `BETTER_AUTH_URL`, and `VITE_SERVER_URL` in `.env` to the site's public `https` address, such as `https://myakiba.example.com`, and use your own [Turnstile](https://developers.cloudflare.com/turnstile/get-started/) keys. Then run `docker compose up -d --build`, because the web app is built with that address.
+
+Put a reverse proxy in front of the server. Nobody may reach the server around the proxy, or they could send any address they like and avoid the sign-in limits. The compose file publishes port 3000 on `127.0.0.1` only, so a proxy on the same machine is the only way in. If you publish the port in another way, close it to everything but the proxy.
+
+Sign-in limits count each visitor by address, and only the proxy can tell the server that address. `CLIENT_IP_HEADER` names the header the proxy puts it in:
+
+- **Behind Cloudflare.** Leave `CLIENT_IP_HEADER` empty. The server reads `cf-connecting-ip`, which Cloudflare overwrites on every request. Let only Cloudflare reach your machine, such as with a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+- **Behind your own proxy.** Set `CLIENT_IP_HEADER=x-real-ip`, and have the proxy overwrite that header as below. Without this, all visitors share one limit, so a few sign-ins lock everyone out for a while, and a visitor who sends their own `cf-connecting-ip` avoids it.
+
+The proxy must overwrite the header on every request. If it passes on what the visitor sent, the visitor can avoid the limits. When a header lists several addresses, as `X-Forwarded-For` can, the server uses the last one.
+
+nginx:
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name myakiba.example.com;
+  ssl_certificate /etc/ssl/myakiba.example.com.pem;
+  ssl_certificate_key /etc/ssl/myakiba.example.com.key;
+
+  # An Item's page and picture can be 12 MB together.
+  client_max_body_size 13m;
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+  }
+}
+```
+
+Caddy:
+
+```caddy
+myakiba.example.com {
+  reverse_proxy 127.0.0.1:3000 {
+    header_up X-Real-IP {remote_host}
+  }
+}
+```
 
 ## Upgrade
 

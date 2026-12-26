@@ -1,12 +1,12 @@
 import { Elysia } from "elysia";
 import type { Context } from "elysia";
 import * as z from "zod";
-import { auth } from "@myakiba/auth/server";
+import { handleAuth } from "@myakiba/auth/handle-auth";
 import { env } from "@myakiba/env/server";
 import { unavailableDependencies } from "@/lib/health";
 
 function authResponse({ request, set }: Context) {
-  return auth.handler(request).then((response) => {
+  return handleAuth(request).then((response) => {
     // evlog 2.27 logs `set.status || 200` and ignores a returned Response's status; remove once evlog reads it.
     set.status = response.status;
     return response;
