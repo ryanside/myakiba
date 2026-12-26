@@ -1,183 +1,58 @@
-import {
-  getPayloadConfigFromPayload,
-  getColorsCount,
-  useChart,
-} from "@/components/evilcharts/ui/recharts-chart";
+import { getPayloadConfigFromPayload, useChart } from "@/components/evilcharts/ui/recharts-chart";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import * as RechartsPrimitive from "recharts";
 import * as z from "zod";
-import { cn } from "@/lib/utils";
 import * as React from "react";
 
-type TooltipRoundness = "sm" | "md" | "lg" | "xl";
-type TooltipVariant = "default" | "frosted-glass";
-
-const roundnessMap = {
-  sm: "rounded-sm",
-  md: "rounded-md",
-  lg: "rounded-lg",
-  xl: "rounded-xl",
-} satisfies Record<TooltipRoundness, string>;
-
-const variantMap = {
-  default: "bg-background",
-  "frosted-glass": "bg-background/70 backdrop-blur-sm",
-} satisfies Record<TooltipVariant, string>;
+type ContentProps = RechartsPrimitive.DefaultTooltipContentProps<ValueType, NameType>;
 
 function ChartTooltipContent({
   active,
   payload,
-  className,
-  indicator = "dot",
-  hideLabel = false,
-  hideIndicator = false,
   label,
   labelFormatter,
-  labelClassName,
   formatter,
-  labelKey,
-  selected,
-  roundness = "lg",
-  variant = "default",
-}: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
-  React.ComponentProps<"div"> & {
-    hideLabel?: boolean;
-    hideIndicator?: boolean;
-    indicator?: "line" | "dot" | "dashed";
-    labelKey?: string;
-    selected?: string | null;
-    roundness?: TooltipRoundness;
-    variant?: TooltipVariant;
-  } & Omit<
-    RechartsPrimitive.DefaultTooltipContentProps<ValueType, NameType>,
-    "accessibilityLayer"
-  >) {
+}: Partial<ContentProps> &
+  Required<Pick<ContentProps, "labelFormatter" | "formatter">> & { active?: boolean }) {
   const { config } = useChart();
 
   const tooltipLabel = React.useMemo(() => {
-    if (hideLabel || !payload?.[0]) {
+    if (!payload?.[0]) {
       return null;
     }
 
     const item = payload[0];
-    const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`;
+    const key = `${item?.dataKey ?? item?.name ?? "value"}`;
     const itemConfig = getPayloadConfigFromPayload(config, item, key);
     const stringLabel = z.string().safeParse(label);
-    const value =
-      !labelKey && stringLabel.success
-        ? (config[stringLabel.data]?.label ?? stringLabel.data)
-        : itemConfig?.label;
+    const value = stringLabel.success
+      ? (config[stringLabel.data]?.label ?? stringLabel.data)
+      : itemConfig?.label;
 
-    if (labelFormatter) {
-      return (
-        <div className={cn("font-medium", labelClassName)}>{labelFormatter(value, payload)}</div>
-      );
-    }
-
-    if (!value) {
-      return null;
-    }
-
-    return <div className={cn("font-medium", labelClassName)}>{value}</div>;
-  }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey]);
+    return <div className="font-medium">{labelFormatter(value, payload)}</div>;
+  }, [label, labelFormatter, payload, config]);
 
   if (!active || !payload?.length) {
     // Empty tooltip - to prevent position getting 0.0 so it doesnt animate tooltip every time from 0.0 origin
     return <span className="p-4" />;
   }
 
-  const nestLabel = payload.length === 1 && indicator !== "dot";
-
   return (
-    <div
-      className={cn(
-        "border-border/50 grid min-w-32 items-start gap-1.5 border px-2.5 py-1.5 text-xs shadow-xl",
-        roundnessMap[roundness],
-        variantMap[variant],
-        className,
-      )}
-    >
-      {nestLabel ? null : tooltipLabel}
+    <div className="border-border/50 grid min-w-32 items-start gap-1.5 border px-2.5 py-1.5 text-xs shadow-xl rounded-lg bg-background">
+      {tooltipLabel}
       <div className="grid gap-1.5">
         {payload
           .filter((item) => item.type !== "none")
-          .map((item, index) => {
-            const key = `${item.name ?? item.dataKey ?? "value"}`;
-            const itemConfig = getPayloadConfigFromPayload(config, item, key);
-            const numericValue = z.number().safeParse(item.value);
-
-            const colorsCount = itemConfig ? getColorsCount(itemConfig) : 1;
-
-            return (
-              <div
-                key={index}
-                className={cn(
-                  "[&>svg]:text-muted-foreground flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5",
-                  indicator === "dot" && "items-center",
-                  selected != null && selected !== item.dataKey && "opacity-30",
-                )}
-              >
-                {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
-                ) : (
-                  <>
-                    {itemConfig?.icon ? (
-                      <itemConfig.icon />
-                    ) : (
-                      !hideIndicator && (
-                        <div
-                          className={cn("shrink-0 rounded-[2px]", {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent!":
-                              indicator === "dashed",
-                            "my-0.5": nestLabel && indicator === "dashed",
-                          })}
-                          style={getIndicatorColorStyle(key, colorsCount)}
-                        />
-                      )
-                    )}
-                    <div
-                      className={cn(
-                        "flex flex-1 justify-between gap-4 leading-none",
-                        nestLabel ? "items-end" : "items-center",
-                      )}
-                    >
-                      <div className="grid gap-1.5">
-                        {nestLabel ? tooltipLabel : null}
-                        <span className="text-muted-foreground">
-                          {itemConfig?.label ?? item.name}
-                        </span>
-                      </div>
-                      {item.value != null && (
-                        <span className="text-foreground font-mono font-medium tabular-nums">
-                          {numericValue.success
-                            ? numericValue.data.toLocaleString()
-                            : String(item.value)}
-                        </span>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
+          .map((item, index) => (
+            <div key={index} className="flex w-full flex-wrap gap-2 items-center">
+              {item.value !== undefined && item.name
+                ? formatter(item.value, item.name, item, index, item.payload)
+                : null}
+            </div>
+          ))}
       </div>
     </div>
   );
-}
-
-function getIndicatorColorStyle(dataKey: string, colorsCount: number): React.CSSProperties {
-  if (colorsCount <= 1) {
-    return { background: `var(--color-${dataKey}-0)` };
-  }
-
-  const stops = Array.from({ length: colorsCount }, (_, index) => {
-    const offset = (index / (colorsCount - 1)) * 100;
-    return `var(--color-${dataKey}-${index}) ${offset}%`;
-  }).join(", ");
-
-  return { background: `linear-gradient(to right, ${stops})` };
 }
 
 const ChartTooltip = ({
@@ -188,4 +63,3 @@ const ChartTooltip = ({
 );
 
 export { ChartTooltip, ChartTooltipContent };
-export type { TooltipRoundness, TooltipVariant };

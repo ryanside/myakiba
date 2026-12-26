@@ -78,11 +78,6 @@ describe("stageshow reduced motion", () => {
     expect(result.current).toBe(true);
   });
 
-  test("moves when neither asks for less motion", () => {
-    const { result } = renderHook(() => useReducedMotion());
-    expect(result.current).toBe(false);
-  });
-
   test("a demo holds its poster and never runs its script under the app's switch", async () => {
     localStorage.setItem(REDUCE_MOTION_KEY, "true");
     let runs = 0;

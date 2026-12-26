@@ -66,8 +66,6 @@ const wishlistItem = {
   title: "Hatsune Miku",
   image,
   category: "Prepainted",
-  position: 0,
-  createdAt: "2026-01-01T00:00:00.000Z",
   latestRelease: {
     date: { start: "2026-01-02", precision: "day" },
     price: 12_000,
@@ -78,7 +76,6 @@ const wishlistItem = {
 const members = [
   {
     id: "member-item",
-    position: 0,
     type: "item",
     targetId: "item-1",
     title: "Hatsune Miku",
@@ -87,7 +84,6 @@ const members = [
   },
   {
     id: "member-order",
-    position: 1,
     type: "order",
     targetId: "order-1",
     title: "Miku order",
@@ -696,7 +692,7 @@ describe.each(SCREENS)("$name", (screen) => {
   });
 });
 
-test.each(["card", "gallery", "row"] as const)(
+test.each(["card", "gallery"] as const)(
   "every %s surface takes the same hover classes",
   async (surface) => {
     const classes = new Set<string>();
@@ -713,10 +709,6 @@ test.each([
   [
     "Collection cards",
     () => <CollectionCardGrid {...collectionProps} isLoading cardWidth={200} locale="en-US" />,
-  ],
-  [
-    "Orders cards",
-    () => <OrdersCardGrid {...ordersProps} isLoading cardWidth={200} locale="en-US" />,
   ],
   [
     "Collection gallery",

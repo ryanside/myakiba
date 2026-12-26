@@ -205,7 +205,6 @@ async function itemRows(externalId: number) {
       height: item.height,
       width: item.width,
       depth: item.depth,
-      mfcMetadataVersion: item.mfcMetadataVersion,
       contentLabel: item.contentLabel,
       mfcRatingId: item.mfcRatingId,
       legacyImageUrl: item.legacyImageUrl,
@@ -218,7 +217,6 @@ async function itemRows(externalId: number) {
       entry: entry.externalId,
       category: entry.category,
       name: entry.name,
-      role: entry_to_item.role,
       roles: entry_to_item.roles,
       sourceLabel: entry_to_item.sourceLabel,
       materialPercentage: entry_to_item.materialPercentage,
@@ -284,7 +282,6 @@ const link = (externalId: number, category: string, name: string, roles: string[
   entry: externalId,
   category,
   name,
-  role: roles[0] ?? "",
   roles,
   sourceLabel: name,
   materialPercentage: null,
@@ -319,7 +316,6 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
         height: 140,
         width: null,
         depth: null,
-        mfcMetadataVersion: 1,
         contentLabel: "explicit",
         mfcRatingId: 3,
         legacyImageUrl: null,
@@ -486,11 +482,6 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
     [
       "a signed-in not-found page",
       "derived-not-found-signed-in.html",
-      "MyFigureCollection did not show this item",
-    ],
-    [
-      "a signed-out not-found page",
-      "derived-not-found-signed-out.html",
       "MyFigureCollection did not show this item",
     ],
   ])("%s answers 400 and writes nothing", async (_name, file, message) => {

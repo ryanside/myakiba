@@ -4,7 +4,7 @@ import type {
   ExpensesCollectionResponse,
   ExpensesOrdersResponse,
   ExpensesShippingResponse,
-} from "../model";
+} from "@myakiba/contracts/expenses/schema";
 import type {
   CollectionCategoryRow,
   CollectionSummaryRow,

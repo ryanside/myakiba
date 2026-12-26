@@ -28,7 +28,7 @@ export const Trash = {
         itemCount,
         deletedAt: trash.deletedAt,
       };
-      const page = await paginateBy(scope, input, {
+      const page = await paginateBy(input, {
         select,
         rows: (fields: typeof select) =>
           scope.tx.select(fields).from(trash).where(shownTo(scope.viewer.userId)).$dynamic(),
@@ -41,8 +41,6 @@ export const Trash = {
       return Result.ok({
         ...page,
         items: page.items.map((row) => ({ ...row, deletedAt: row.deletedAt.toISOString() })),
-        limit: input.limit,
-        offset: input.offset,
       });
     },
   ),

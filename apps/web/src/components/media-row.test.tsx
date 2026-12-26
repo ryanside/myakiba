@@ -20,7 +20,6 @@ afterEach(() => {
 const members = [
   {
     id: "member-miku",
-    position: 0,
     type: "item",
     targetId: "item-miku",
     title: "Miku",
@@ -29,7 +28,6 @@ const members = [
   },
   {
     id: "member-rin",
-    position: 1,
     type: "item",
     targetId: "item-rin",
     title: "Rin",

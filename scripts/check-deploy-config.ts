@@ -19,7 +19,6 @@ type Dockerfile = {
 };
 
 type Build = {
-  where: string;
   argsAt: string;
   envAt: string;
   fileAt: string;
@@ -271,7 +270,6 @@ function workflowBuilds(): Build[] {
             ? nestedKeyLine(file, ...entryAt, `${fileKey}:`)
             : nestedKeyLine(file, ...jobAt, inputs.file ? "file:" : "context:");
           builds.push({
-            where: `${file}:${nestedKeyLine(file, ...entryAt)} (${label})`,
             argsAt: `${file}:${argsLine} (${label} ${argsKey ?? "build-args"})`,
             envAt: `${file}:${nestedKeyLine(file, ...entryAt)} (${label})`,
             fileAt: `${file}:${fileLine} (${label} ${fileKey ?? "file"})`,
@@ -308,7 +306,6 @@ function composeBuilds(deployedByWorkflow: Set<string>): Build[] {
         ? nestedKeyLine(file, "services:", `  ${service}:`, "args:")
         : nestedKeyLine(file, "services:", `  ${service}:`, "build:");
       builds.push({
-        where: `${file}:${nestedKeyLine(file, "services:", `  ${service}:`)} (services.${service})`,
         argsAt: `${file}:${line} (services.${service}.build.args)`,
         fileAt: `${file}:${nestedKeyLine(file, "services:", `  ${service}:`, build.dockerfile ? "dockerfile:" : "build:")} (services.${service}.build)`,
         envAt: `${file}:${nestedKeyLine(file, "services:", `  ${service}:`, "environment:")} (services.${service}.environment)`,

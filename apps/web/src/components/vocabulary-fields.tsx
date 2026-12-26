@@ -1,6 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { useMemo } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -20,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { useRead } from "@/data/client";
 import { vocabulary } from "@/data/resources/vocabulary";
+import { shopName } from "@/lib/shop-name";
 import { rankTerms } from "@/lib/vocabulary-suggestions";
 
 export const MAX_TAGS = 20;
@@ -34,10 +34,7 @@ const NO_SUGGESTIONS = () => [];
 
 function useSuggestions(kind: "shops" | "tags"): (query: string) => readonly string[] {
   const { data } = useRead(vocabulary);
-  return useMemo(
-    () => (data ? (query: string) => rankTerms(data[kind], query) : NO_SUGGESTIONS),
-    [data, kind],
-  );
+  return data ? (query) => rankTerms(data[kind], query) : NO_SUGGESTIONS;
 }
 
 type ShopInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange"> & {
@@ -93,10 +90,12 @@ const VOCABULARY_FILTERS = {
   collectionShops: {
     noun: "shops",
     terms: ({ shops }) => shops.map(({ value, ownedUses }) => ({ value, count: ownedUses })),
+    label: shopName,
   },
   orderShops: {
     noun: "shops",
     terms: ({ shops }) => shops.map(({ value, orderUses }) => ({ value, count: orderUses })),
+    label: shopName,
   },
   collectionTags: {
     noun: "tags",

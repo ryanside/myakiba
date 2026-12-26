@@ -13,16 +13,12 @@
   }
 
   /* A unit after the figure keeps a box of its own, a hair from the last
-     digit (a word space when the format writes one), so "21°" and "240ms"
-     read as one figure without the unit sitting on the digit. Restyle it
-     here (a smaller, lighter degree sign); widen the hair with the token */
+     digit, so "21°" and "240ms" read as one figure without the unit sitting
+     on the digit. Restyle it here (a smaller, lighter degree sign); widen the
+     hair with the token */
   .ss-count__unit {
     display: inline-block;
     margin-left: var(--ss-count-unit-gap, 0.08em);
-  }
-
-  .ss-count__unit[data-space] {
-    margin-left: 0.28em;
   }
 
   /* One digit: a window one line tall over a strip of 0 to 9. The strip

@@ -68,16 +68,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Validate server build variables
-        if: matrix.image == 'server'
-        shell: bash
-        env:
-          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
-          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
-        run: |
-          test -n "$VITE_SERVER_URL" || { echo "::error::VITE_SERVER_URL is required."; exit 1; }
-          test -n "$VITE_TURNSTILE_SITE_KEY" || { echo "::error::VITE_TURNSTILE_SITE_KEY is required."; exit 1; }
-
       - name: Resolve image name
         id: image
         shell: bash

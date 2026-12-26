@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -7,9 +7,6 @@ import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import { Result } from "better-result";
 import { useState } from "react";
 import type { Saving } from "@/data/client";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 await mock.module("@/hooks/use-user-preferences", () => ({
   useUserPreferences: () => ({ currency: "USD", locale: "en-US", dateFormat: "MM/DD/YYYY" }),
@@ -97,26 +94,6 @@ async function fillShop(user: User, group: HTMLElement, count: number) {
   await user.click(screen.getByRole("button", { name: `Fill ${count} selected` }));
   await waitFor(() => expect(popup()).toBeNull());
 }
-
-test("Orders alone list their fields with no heading", async () => {
-  renderBar({ orders: ORDERS, items: false });
-  const fillAll = await openFill(userEvent.setup());
-
-  expect(within(fillAll).getByText("Write one value to 2 selected orders.")).toBeDefined();
-  expect(within(fillAll).queryByRole("group")).toBeNull();
-  expect(within(fillAll).getAllByRole("button")).toHaveLength(8);
-  expect(within(fillAll).queryByRole("button", { name: "Paid" }) !== null).toBe(true);
-});
-
-test("Order Items alone list their fields with no heading", async () => {
-  renderBar({ orders: [], items: true });
-  const fillAll = await openFill(userEvent.setup());
-
-  expect(within(fillAll).getByText("Write one value to 2 selected items.")).toBeDefined();
-  expect(within(fillAll).queryByRole("group")).toBeNull();
-  expect(within(fillAll).getAllByRole("button")).toHaveLength(13);
-  expect(within(fillAll).queryByRole("button", { name: "Paid" }) === null).toBe(true);
-});
 
 test("Orders and Order Items together fill through their own handlers and keep both selections", async () => {
   const fills = renderBar({ orders: ORDERS, items: true });

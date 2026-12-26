@@ -203,7 +203,6 @@ function OrderBarsChart({
       config={chartConfig}
       data={chartData}
       isLoading={isLoading}
-      loadingBars={MONTH_NAMES.length}
       className="animate-data-in w-full h-full"
       chartProps={{
         // Each bar is its own tab stop, so the surface is not one.

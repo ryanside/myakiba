@@ -37,6 +37,13 @@ export const MANUAL_ORDER = [
   `ALTER TABLE "order" ADD COLUMN "board_date_place" numeric`,
 ];
 
+export const COLLECTION_KEY_INDEXES = [
+  `CREATE INDEX "collection_item_id_idx" ON "collection" USING btree ("item_id")`,
+  `CREATE INDEX "collection_release_id_idx" ON "collection" USING btree ("release_id") WHERE "collection"."release_id" IS NOT NULL`,
+];
+
+export const COVERED_LINK_INDEX = [`DROP INDEX "entry_to_item_item_id_idx"`];
+
 /** Pushes the app schema as push-schema.ts does: no TTY, so any prompt fails. */
 export async function pushSchema(url: string) {
   const child = Bun.spawn(

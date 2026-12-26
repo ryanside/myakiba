@@ -30,13 +30,6 @@ export const OWNER_CHECKS = {
 
 export type OwnerCheck = keyof typeof OWNER_CHECKS;
 
-const OWNER_COLUMNS = [
-  "item.owner_id",
-  "entry.owner_id",
-  "entry_to_item.owner_id",
-  "list_member.user_id",
-] as const;
-
 function raise(check: OwnerCheck, detail: string): string {
   return `RAISE EXCEPTION USING ERRCODE = '${OWNER_MISMATCH}', CONSTRAINT = '${check}',
     MESSAGE = ${literal(OWNER_CHECKS[check])}, DETAIL = ${detail}, TABLE = TG_TABLE_NAME, SCHEMA = TG_TABLE_SCHEMA;`;
@@ -149,20 +142,8 @@ const GUARDS_SQL = [
  * Creates or replaces the triggers that keep every reference to an Item, Item Entry, List,
  * Collection Item or Order with its owner. drizzle-kit push does not read triggers, so db-push
  * runs this after every push.
- * Idempotent, and atomic: one statement batch, which Postgres runs as one transaction. A database
- * without the owner columns has nothing to guard and is left alone.
+ * Idempotent, and atomic: one statement batch, which Postgres runs as one transaction.
  */
-export async function installOwnerGuards(sql: SQL): Promise<"installed" | "pre-ownership"> {
-  const columns = await sql<{ name: string }[]>`
-    SELECT table_name || '.' || column_name AS name FROM information_schema.columns
-    WHERE table_schema = 'public'
-  `;
-  const found = new Set(columns.map((column) => column.name));
-  const missing = OWNER_COLUMNS.filter((owner) => !found.has(owner));
-  if (missing.length === OWNER_COLUMNS.length) return "pre-ownership";
-  if (missing.length > 0) {
-    throw new Error(`Cannot guard Item ownership without ${missing.join(", ")}`);
-  }
+export async function installOwnerGuards(sql: SQL): Promise<void> {
   await sql.unsafe(GUARDS_SQL);
-  return "installed";
 }

@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, CDPSession, Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { serveHarness } from "./ordered-list/serve";
 
 setDefaultTimeout(60_000);
@@ -199,15 +200,11 @@ describe.each<[string, BrowserType]>([
   ["Firefox", firefox],
   ["WebKit", webkit],
 ])("in %s", (_name, type) => {
-  let browser: Browser;
-  beforeAll(async () => {
-    browser = await type.launch();
-  });
-  afterAll(() => browser.close());
+  const test = testIn(type, 60_000);
 
   test.each<[string, List]>(EVERY_LIST)(
     "a mouse drags the first row of %s far past the first screen",
-    async (_place, list) => {
+    async (browser, _place, list) => {
       const page = await open(browser, list);
       const { x, y } = await centreOf(page, list.title);
       await page.mouse.move(x, y);
@@ -233,90 +230,96 @@ describe.each<[string, BrowserType]>([
     ["the Orders table", ordersIn("table")],
     ["the Collection gallery", collectionIn("gallery")],
     ["an Order's own page", ORDER_PAGE],
-  ])("a drag while a reload loads %s scrolls on from where it is", async (_place, list) => {
-    const page = await open(browser, list);
-    await page.evaluate(() => window.scrollTo(0, 3000));
-    await page.waitForTimeout(300);
-    await page.addInitScript(() => {
-      window.latency = 400;
-    });
-    await page.reload();
-    await page.waitForFunction(() => window.scrollY > 2500);
-    const inView = await page.waitForFunction(() => {
-      for (const button of document.querySelectorAll('button[aria-label^="Reorder "]')) {
-        const { x, y, width, height } = button.getBoundingClientRect();
-        if (y > 150 && y < 650) return { x: x + width / 2, y: y + height / 2 };
+  ])(
+    "a drag while a reload loads %s scrolls on from where it is",
+    async (browser, _place, list) => {
+      const page = await open(browser, list);
+      await page.evaluate(() => window.scrollTo(0, 3000));
+      await page.waitForTimeout(300);
+      await page.addInitScript(() => {
+        window.latency = 400;
+      });
+      await page.reload();
+      await page.waitForFunction(() => window.scrollY > 2500);
+      const inView = await page.waitForFunction(() => {
+        for (const button of document.querySelectorAll('button[aria-label^="Reorder "]')) {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          if (y > 150 && y < 650) return { x: x + width / 2, y: y + height / 2 };
+        }
+        return null;
+      });
+      const start = await inView.jsonValue();
+      if (!start) throw new Error("No handle is in view");
+      const from = await page.evaluate(() => window.scrollY);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x, start.y + 20, { steps: 4 });
+      await page.mouse.move(start.x, 795, { steps: 10 });
+      let last = from;
+      while (last < from + 1500) {
+        await page.waitForTimeout(50);
+        const now = await page.evaluate(() => window.scrollY);
+        expect(now).toBeGreaterThanOrEqual(last);
+        last = now;
       }
-      return null;
-    });
-    const start = await inView.jsonValue();
-    if (!start) throw new Error("No handle is in view");
-    const from = await page.evaluate(() => window.scrollY);
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.mouse.move(start.x, start.y + 20, { steps: 4 });
-    await page.mouse.move(start.x, 795, { steps: 10 });
-    let last = from;
-    while (last < from + 1500) {
-      await page.waitForTimeout(50);
-      const now = await page.evaluate(() => window.scrollY);
-      expect(now).toBeGreaterThanOrEqual(last);
-      last = now;
-    }
-    await page.mouse.move(start.x, 400, { steps: 4 });
-    await page.waitForTimeout(900);
-    const scrolledTo = await page.evaluate(() => window.scrollY);
-    expect(scrolledTo).toBeGreaterThanOrEqual(last);
-    await page.mouse.up();
-    await moveSaved(page, list);
-    await page.waitForTimeout(1000);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
-    await page.close();
-  });
+      await page.mouse.move(start.x, 400, { steps: 4 });
+      await page.waitForTimeout(900);
+      const scrolledTo = await page.evaluate(() => window.scrollY);
+      expect(scrolledTo).toBeGreaterThanOrEqual(last);
+      await page.mouse.up();
+      await moveSaved(page, list);
+      await page.waitForTimeout(1000);
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+      await page.close();
+    },
+  );
 
   test.each<[string, List]>([
     ["Orders cards", ordersIn("grid")],
     ["the Orders gallery", ordersIn("gallery")],
     ["Collection cards", collectionIn("grid")],
     ["the Collection gallery", collectionIn("gallery")],
-  ])("in one column of %s the drop line lies between the two tiles", async (_place, list) => {
-    const page = await open(browser, list, { width: 360, tileWidth: 280 });
-    await page.setViewportSize({ width: 360, height: 2400 });
-    const tiles = () =>
-      page.locator("[data-tile]").evaluateAll((elements) =>
-        elements.slice(0, 3).map((element) => {
-          const { top, bottom, width } = element.getBoundingClientRect();
-          return { top, bottom, width };
-        }),
-      );
-    for (const [from, over, above] of [
-      [0, 1, 1],
-      [2, 1, 0],
-    ] as const) {
-      const { x, y } = await centreOf(page, list.title.replace("0000", `000${from}`));
-      const before = await tiles();
-      const target = before[over];
-      if (!target) throw new Error("The tile to drop on is not shown");
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x, (target.top + target.bottom) / 2, { steps: 6 });
-      const indicator = page.locator("[data-tile] > [aria-hidden].bg-primary");
-      await indicator.waitFor();
-      const line = await indicator.boundingBox();
-      const shown = await tiles();
-      const [upper, lower] = [shown[above], shown[above + 1]];
-      if (!line || !upper || !lower) throw new Error("The line or a tile beside it is not shown");
-      expect(line.width).toBeGreaterThan(upper.width / 2);
-      expect(line.y + line.height / 2).toBeCloseTo((upper.bottom + lower.top) / 2, 0);
-      await page.keyboard.press("Escape");
-      await page.mouse.up();
-    }
-    await page.close();
-  });
+  ])(
+    "in one column of %s the drop line lies between the two tiles",
+    async (browser, _place, list) => {
+      const page = await open(browser, list, { width: 360, tileWidth: 280 });
+      await page.setViewportSize({ width: 360, height: 2400 });
+      const tiles = () =>
+        page.locator("[data-tile]").evaluateAll((elements) =>
+          elements.slice(0, 3).map((element) => {
+            const { top, bottom, width } = element.getBoundingClientRect();
+            return { top, bottom, width };
+          }),
+        );
+      for (const [from, over, above] of [
+        [0, 1, 1],
+        [2, 1, 0],
+      ] as const) {
+        const { x, y } = await centreOf(page, list.title.replace("0000", `000${from}`));
+        const before = await tiles();
+        const target = before[over];
+        if (!target) throw new Error("The tile to drop on is not shown");
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, (target.top + target.bottom) / 2, { steps: 6 });
+        const indicator = page.locator("[data-tile] > [aria-hidden].bg-primary");
+        await indicator.waitFor();
+        const line = await indicator.boundingBox();
+        const shown = await tiles();
+        const [upper, lower] = [shown[above], shown[above + 1]];
+        if (!line || !upper || !lower) throw new Error("The line or a tile beside it is not shown");
+        expect(line.width).toBeGreaterThan(upper.width / 2);
+        expect(line.y + line.height / 2).toBeCloseTo((upper.bottom + lower.top) / 2, 0);
+        await page.keyboard.press("Escape");
+        await page.mouse.up();
+      }
+      await page.close();
+    },
+  );
 
   test.each<[string, List]>(EVERY_LIST)(
     "at 360 px the whole label of a drag of %s stays on screen, by the pointer",
-    async (_place, list) => {
+    async (browser, _place, list) => {
       const titleEnd = " Laboratory Member Ver.";
       const page = await open(browser, list, { width: 360, titleEnd });
       const title = list.title + titleEnd;
@@ -336,11 +339,35 @@ describe.each<[string, BrowserType]>([
     },
   );
 
+  test("the label stays by a pointer that moves on before the page draws the label", async (browser) => {
+    const list = ordersIn("table");
+    const page = await open(browser, list, { width: 360 });
+    await handle(page, list.title).scrollIntoViewIfNeeded();
+    const { x, y } = await centreOf(page, list.title);
+    await page.mouse.move(x, y);
+    await handle(page, list.title).evaluate(
+      (element, { clientX, clientY }) => {
+        const at = (event: string, movedBy: number) =>
+          new MouseEvent(event, { bubbles: true, clientX, clientY: clientY + movedBy });
+        element.dispatchEvent(at("mousedown", 0));
+        document.dispatchEvent(at("mousemove", 10));
+        document.dispatchEvent(at("mousemove", 25));
+      },
+      { clientX: x, clientY: y },
+    );
+    const label = page.locator("[aria-hidden].bg-popover", { hasText: list.title });
+    await label.waitFor();
+    await page.mouse.move(180, 400, { steps: 4 });
+    expect(await labelOffBy(page, label, { x: 180, y: 400 })).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await page.close();
+  });
+
   test.each<[string, List, string, number]>([
     ["the Orders table", ordersIn("table"), "ArrowDown", 25],
     ["the Collection gallery", collectionIn("gallery"), "ArrowRight", 3],
     ["an Order's own page", ORDER_PAGE, "ArrowDown", 25],
-  ])("the arrow keys move the first row of %s", async (_place, list, key, presses) => {
+  ])("the arrow keys move the first row of %s", async (browser, _place, list, key, presses) => {
     const page = await open(browser, list);
     const before = await savedIds(page, list);
     await handle(page, list.title).focus();
@@ -366,7 +393,7 @@ describe.each<[string, BrowserType]>([
     ["an Order's items", ORDER_PAGE, 271],
   ])(
     "%s keeps the room titles had without handles, the row menu in view and every label whole in a 992 px table",
-    async (_list, list, titleRoom) => {
+    async (browser, _list, list, titleRoom) => {
       const page = await open(browser, list);
       const table = page.locator("[data-slot=scroll-area]", { has: handle(page, list.title) });
       await table.evaluate((element) => {
@@ -384,7 +411,7 @@ describe.each<[string, BrowserType]>([
     },
   );
 
-  test("a selected row brings the whole selection, which stays selected", async () => {
+  test("a selected row brings the whole selection, which stays selected", async (browser) => {
     const list = ordersIn("table");
     const page = await open(browser, list);
     const boxes = page.getByRole("checkbox", { name: "Select row" });
@@ -407,7 +434,7 @@ describe.each<[string, BrowserType]>([
     await page.close();
   });
 
-  test("Escape gives up a drag and sends nothing", async () => {
+  test("Escape gives up a drag and sends nothing", async (browser) => {
     const list = ordersIn("table");
     const page = await open(browser, list);
     const { x, y } = await centreOf(page, list.title);
@@ -425,11 +452,7 @@ describe.each<[string, BrowserType]>([
 });
 
 describe("by touch in Chromium", () => {
-  let browser: Browser;
-  beforeAll(async () => {
-    browser = await chromium.launch();
-  });
-  afterAll(() => browser.close());
+  const test = testIn(chromium, 60_000);
 
   const touch = (session: CDPSession, type: string, x: number, y: number) =>
     session.send("Input.dispatchTouchEvent", {
@@ -437,7 +460,7 @@ describe("by touch in Chromium", () => {
       touchPoints: type === "touchEnd" ? [] : [{ x, y }],
     });
 
-  test("a swipe that starts on a handle scrolls, and a touch that holds drags past the first screen", async () => {
+  test("a swipe that starts on a handle scrolls, and a touch that holds drags past the first screen", async (browser) => {
     const list = ordersIn("grid");
     const page = await open(browser, list, { width: 360 });
     const session = await page.context().newCDPSession(page);

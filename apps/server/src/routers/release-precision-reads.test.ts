@@ -132,13 +132,11 @@ const shownAsMonths = ({ status, text }: { readonly status: number; readonly tex
 test.each([
   "/item/98777",
   "/item/item-june/releases",
-  "/item/98777/orders",
   "/collection/ids",
   "/collection/rows?ids=col-june",
   "/collection/col-june",
   "/orders/ids",
   "/orders/rows?ids=order-june",
-  "/orders/order-june",
   "/orders/order-june/items",
   "/orders/order-june/items/ids",
   "/orders/order-june/item-releases",

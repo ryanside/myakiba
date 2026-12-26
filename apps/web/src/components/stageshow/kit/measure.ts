@@ -86,48 +86,6 @@ export function targetRectOf(
   return { x: r.x - ox * (1 - a), y: r.y - oy * (1 - d), width: w, height: h };
 }
 
-// The untransformed layout box: offsets up to the stage, ignoring any scale
-// or slide an element is part way through. When nothing between the element
-// and the stage is transformed, the drawn box is the layout box, measured
-// exactly; offsets round to whole pixels. Otherwise it walks the offsets. An
-// offset is measured from the inside of its parent's border and before its
-// scroll, so each parent's border is added and its scroll taken off on the way
-// up: without that, an element in a bordered box measured a pixel up and left,
-// and whatever landed on it (a flyer) jumped that pixel on the handoff.
-const transformed = (n: Element) => {
-  const c = getComputedStyle(n);
-  return (
-    c.transform !== "none" ||
-    (c.translate && c.translate !== "none") ||
-    (c.scale && c.scale !== "none") ||
-    (c.rotate && c.rotate !== "none")
-  );
-};
-export function layoutRectOf(root: HTMLElement, el: HTMLElement): Rect {
-  let still = true;
-  for (let a: Element | null = el; a && a !== root; a = a.parentElement)
-    if (transformed(a)) {
-      still = false;
-      break;
-    }
-  if (still) return rectOf(root, el, 1);
-  let x = 0;
-  let y = 0;
-  let n: HTMLElement | null = el;
-  while (n && n !== root) {
-    x += n.offsetLeft;
-    y += n.offsetTop;
-    const parent: Element | null = n.offsetParent;
-    if (!parent || !root.contains(parent)) break;
-    n = parent as HTMLElement;
-    if (n !== root) {
-      x += n.clientLeft - n.scrollLeft;
-      y += n.clientTop - n.scrollTop;
-    }
-  }
-  return { x, y, width: el.offsetWidth, height: el.offsetHeight };
-}
-
 export function sameRects(a: Record<string, Rect>, b: Record<string, Rect>) {
   const ka = Object.keys(a);
   if (ka.length !== Object.keys(b).length) return false;

@@ -104,13 +104,7 @@ export function ownedTab(deps: {
 
   async function windowOf(tabId: number): Promise<Result<number, TabClosed>> {
     const tab = await tabs.get(tabId);
-    if (tab.isErr()) return Result.err(tab.error);
-    return Result.ok(
-      tab.value.windowId ??
-        panic(
-          `Opening an MFC tab needs the run's tab to have a window, but the browser answered tab ${tabId} with no windowId.`,
-        ),
-    );
+    return tab.map(({ windowId }) => windowId);
   }
 
   async function landedTab(): Promise<

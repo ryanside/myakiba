@@ -3,7 +3,7 @@ import { act, cleanup, configure, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { searchSchema as ordersSearchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import type { Restored } from "@myakiba/contracts/trash/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
@@ -41,7 +41,7 @@ const LISTS = [
     deleteOne: "Delete order",
     deleteAll: "Delete Orders",
     Grid: OrdersDataGrid,
-    search: ordersSearchSchema,
+    search: orderFiltersSchema,
     answer: (url: URL, ids: readonly string[]) =>
       answerOrders(
         url,

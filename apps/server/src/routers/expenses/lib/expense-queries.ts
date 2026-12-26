@@ -13,8 +13,8 @@ import {
   selectSpend,
   selectUnpaidCosts,
 } from "@/lib/order-money";
-import { ownItemDate, realizedOrderDate } from "@/lib/realized-date";
-import type { ExpenseFilters } from "../model";
+import { ownItemDate, realizedItemDate, realizedOrderDate } from "@/lib/realized-date";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 
 export interface SpendRow {
   readonly spend: number;
@@ -71,10 +71,6 @@ export function realizedOrderDateWithPrecisionSql() {
     WHEN ${order.releaseDate} IS NOT NULL
       THEN jsonb_build_object('start', ${order.releaseDate}, 'precision', ${order.releaseDatePrecision})
   END`;
-}
-
-function realizedItemDateSql(): SQL {
-  return sql`CASE WHEN ${collection.orderId} IS NULL THEN ${ownItemDate} ELSE ${realizedOrderDate} END`;
 }
 
 function inRange(day: SQL, filters: ExpenseFilters): SQL | undefined {
@@ -171,19 +167,7 @@ export function collectionWhere(
     eq(collection.userId, userId),
     eq(collection.status, "Owned"),
     collectionShopWhere(filters.shop),
-    dateWhere(realizedItemDateSql(), filters, mode),
-  );
-}
-
-function matchingOrderWhere(
-  userId: string,
-  filters: ExpenseFilters,
-  mode: DateMode,
-): SQL | undefined {
-  return and(
-    eq(order.userId, userId),
-    shopWhere(filters.shop),
-    dateWhere(realizedOrderDate, filters, mode),
+    dateWhere(realizedItemDate, filters, mode),
   );
 }
 
@@ -192,7 +176,12 @@ export function paidOrderWhere(
   filters: ExpenseFilters,
   mode: DateMode,
 ): SQL | undefined {
-  return and(matchingOrderWhere(userId, filters, mode), orderIsPaid);
+  return and(
+    eq(order.userId, userId),
+    shopWhere(filters.shop),
+    dateWhere(realizedOrderDate, filters, mode),
+    orderIsPaid,
+  );
 }
 
 export function createOrderItemSpendByOrder(tx: ReadTx, userId: string, filters: ExpenseFilters) {
@@ -206,15 +195,13 @@ export function createOrderItemSpendByOrder(tx: ReadTx, userId: string, filters:
     })
     .from(collection)
     .innerJoin(order, eq(collection.orderId, order.id))
-    .where(
-      and(eq(collection.userId, userId), matchingOrderWhere(userId, filters, "total"), orderIsPaid),
-    )
+    .where(and(eq(collection.userId, userId), paidOrderWhere(userId, filters, "total")))
     .groupBy(collection.orderId)
     .as("order_items");
 }
 
 function feeSpend(fee: SQL | AnyColumn): SQL<number> {
-  return sql<number>`COALESCE(SUM(${fee}) FILTER (WHERE ${orderIsPaid}), 0)::double precision`;
+  return sql<number>`COALESCE(SUM(${fee}), 0)::double precision`;
 }
 
 export function orderSpendSums(orderItems: ReturnType<typeof createOrderItemSpendByOrder>) {
@@ -225,7 +212,7 @@ export function orderSpendSums(orderItems: ReturnType<typeof createOrderItemSpen
     orderItemCount: sql<number>`COALESCE(${sum(sql`COALESCE(${orderItems.itemCount}, 0)`)}, 0)::integer`,
     fees,
     orderSpend: sql<number>`${orderItemSpend} + ${fees}`,
-    paidOrderCount: sql<number>`(COUNT(*) FILTER (WHERE ${orderIsPaid}))::integer`,
+    paidOrderCount: sql<number>`COUNT(*)::integer`,
   };
 }
 
@@ -246,7 +233,7 @@ export function getOwnedItemMonths(
   userId: string,
   filters: ExpenseFilters,
 ): Promise<MonthRow[]> {
-  const month = monthSql(realizedItemDateSql());
+  const month = monthSql(realizedItemDate);
   return tx
     .select({ month, spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision` })
     .from(collection)

@@ -29,7 +29,6 @@ import { RelatedSectionSameAsSource } from "./errors/related-section-same-as-sou
 import type {
   AnalyticsResult,
   AnalyticsSectionItemsResult,
-  AnalyticsSectionKpis,
   AnalyticsSectionRow,
   AnalyticsSectionRelationshipPreviewItem,
   AnalyticsSectionRelationshipValue,
@@ -42,13 +41,6 @@ import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/o
 import { searchedText } from "@/lib/searched-text";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
-
-const EMPTY_SECTION_KPIS: AnalyticsSectionKpis = {
-  uniqueCount: 0,
-  totalItemCount: 0,
-  totalSpent: 0,
-  averageSpent: 0,
-};
 
 type SectionOrderFields = {
   readonly name: SQLWrapper;
@@ -377,6 +369,7 @@ async function getSectionAnalytics(
         and(
           eq(collection.userId, userId),
           eq(collection.status, "Owned"),
+          eq(item.ownerId, userId),
           eq(item.category, "Prepainted"),
           trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
         ),
@@ -422,12 +415,10 @@ async function getSectionAnalytics(
     const entryFilters = and(
       eq(collection.userId, userId),
       eq(collection.status, "Owned"),
+      eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
       trimmedSearch
-        ? and(
-            eq(entry.ownerId, userId),
-            ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`),
-          )
+        ? ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`)
         : undefined,
     );
 
@@ -495,25 +486,14 @@ async function getSectionAnalytics(
   }
 
   return {
-    section,
-    limit,
-    offset,
     totalCount,
-    kpis:
-      totalCount === 0
-        ? EMPTY_SECTION_KPIS
-        : {
-            uniqueCount: totalCount,
-            totalItemCount,
-            totalSpent,
-            averageSpent: totalPaidItemCount === 0 ? 0 : totalSpent / totalPaidItemCount,
-          },
-    rows: rows.map(({ id, name, itemCount, totalSpent: rowTotalSpent }) => ({
-      id,
-      name,
-      itemCount,
-      totalSpent: rowTotalSpent,
-    })),
+    kpis: {
+      uniqueCount: totalCount,
+      totalItemCount,
+      totalSpent,
+      averageSpent: totalPaidItemCount === 0 ? 0 : totalSpent / totalPaidItemCount,
+    },
+    rows,
   };
 }
 
@@ -540,7 +520,6 @@ async function getSectionItems(
     .as("analytics_section_items");
 
   const page = await paginateBy(
-    { tx },
     { limit, offset },
     {
       select: {
@@ -557,7 +536,7 @@ async function getSectionItems(
     },
   );
 
-  return { ...page, limit, offset };
+  return page;
 }
 
 async function getSectionRelationships(
@@ -601,7 +580,6 @@ async function getSectionRelationships(
         .as("analytics_shop_relationship_summary");
 
       return paginateBy(
-        { tx },
         { limit, offset },
         {
           select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
@@ -628,7 +606,6 @@ async function getSectionRelationships(
         .as("analytics_scale_relationship_summary");
 
       return paginateBy(
-        { tx },
         { limit, offset },
         {
           select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
@@ -656,7 +633,6 @@ async function getSectionRelationships(
       .as("analytics_entry_relationship_summary");
 
     return paginateBy(
-      { tx },
       { limit, offset },
       {
         select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
@@ -795,8 +771,6 @@ async function getSectionRelationships(
       previewItems: previewItemsByRelationship.get(id ?? name) ?? [],
     })),
     totalCount: page.totalCount,
-    limit,
-    offset,
   };
 }
 

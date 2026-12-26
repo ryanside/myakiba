@@ -14,7 +14,6 @@ import type { Tx } from "@myakiba/db/tx";
 import type { PageRequest } from "@myakiba/contracts/shared/pagination";
 import { betterAuth } from "@/middleware/better-auth";
 import { privateApi } from "@/boundary/private-api";
-import { DependencyUnavailable } from "@/lib/errors/dependency-unavailable";
 import { Orders } from "@/routers/orders/module";
 import { Failure } from "./failure";
 import { command, paginate, query, serve } from "./kernel";
@@ -59,9 +58,9 @@ query(config, async (scope, input: PageRequest<"title" | "shop">) => {
   const sortBy = { title: order.title, shop: order.shop };
 
   // @ts-expect-error a1f6ff78: pages ordered by a non-unique key repeated rows; end on a primary key
-  void paginate(scope, input, { select, rows, sortBy, tiebreak: [order.createdAt] });
+  void paginate(input, { select, rows, sortBy, tiebreak: [order.createdAt] });
 
-  void paginate(scope, input, {
+  void paginate(input, {
     select,
     rows,
     // @ts-expect-error a sort key without a column fell back to createdAt; sortBy names every key
@@ -70,7 +69,7 @@ query(config, async (scope, input: PageRequest<"title" | "shop">) => {
   });
 
   return Result.ok(
-    await paginate(scope, input, { select, rows, sortBy, tiebreak: [order.createdAt, order.id] }),
+    await paginate(input, { select, rows, sortBy, tiebreak: [order.createdAt, order.id] }),
   );
 });
 
@@ -226,8 +225,9 @@ void (true satisfies Equal<
   { saved: "existing" } | { saved: "created"; length: number }
 >);
 
+const DependencyUnavailable = tagged("DependencyUnavailable")<{ readonly message: string }>;
 declare function helper(): Promise<
-  Result<number, InstanceType<typeof NoId> | DependencyUnavailable>
+  Result<number, InstanceType<typeof NoId | typeof DependencyUnavailable>>
 >;
 const composed = command({ ...config, operational: [DependencyUnavailable] }, async () =>
   Result.gen(async function* () {
@@ -288,7 +288,7 @@ void (true satisfies Equal<ProbeData, "saved">);
 type PlainError = ErrorOf<ReturnType<typeof client.plain.get>>;
 void (true satisfies Equal<Extract<PlainError, { status: 404 }>, never>);
 
-const unreachable = () => new DependencyUnavailable({ dependency: "redis", reason: "down" });
+const unreachable = () => new DependencyUnavailable({ message: "Redis is down" });
 
 // An operation that lists an internal error's class answers it with its logged 500.
 const outage = query(

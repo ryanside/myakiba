@@ -35,17 +35,10 @@ function parseDateOnlyInUtc(value: string): UTCDate | undefined {
   return date;
 }
 
-function parseTimestampValue(value: string | Date): Date | null {
-  const date = value instanceof Date ? new Date(value) : parseISO(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 export function formatDateOnlyForDisplay(
-  value: string | Date | null | undefined,
+  value: string | Date,
   format: DateFormat = "MM/DD/YYYY",
 ): string {
-  if (!value) return "n/a";
-
   const date = value instanceof Date ? value : parseDateOnlyInUtc(value);
   if (!date) return "Invalid date";
 
@@ -106,23 +99,12 @@ export function releaseCalendarOrder(a: ReleaseDate, b: ReleaseDate): number {
   return a.start.localeCompare(b.start) || breadth(b) - breadth(a);
 }
 
-export function formatTimestampForDisplay(
-  value: string | Date | null | undefined,
-  format: DateFormat = "MM/DD/YYYY",
-): string {
-  if (!value) return "n/a";
-
-  const date = parseTimestampValue(value);
-  if (!date) return "Invalid date";
-
-  return formatDateFns(date, TIMESTAMP_PATTERN_BY_FORMAT[format]);
+export function formatTimestampForDisplay(value: string, format: DateFormat): string {
+  return formatDateFns(parseISO(value), TIMESTAMP_PATTERN_BY_FORMAT[format]);
 }
 
 export function formatRelativeTimeToNow(date: Date): string {
-  const timestamp = new Date(date).getTime();
-  if (Number.isNaN(timestamp)) return "-";
-
-  const diffSeconds = Math.round((timestamp - Date.now()) / 1000);
+  const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
   const absSeconds = Math.abs(diffSeconds);
   if (absSeconds < 60) return "just now";
 

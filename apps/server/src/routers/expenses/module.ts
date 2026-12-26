@@ -2,7 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { collection, order } from "@myakiba/db/schema/figure";
 import { Result } from "better-result";
 import { query } from "@/domain/kernel";
-import type { ExpenseFilters, ExpenseShopFilters } from "./model";
+import type { ExpenseFilters, ExpenseShopFilters } from "@myakiba/contracts/expenses/schema";
 import {
   projectCollectionDashboard,
   projectOrdersDashboard,

@@ -8,9 +8,9 @@ import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/comp
 import { TrashListRow } from "@/components/trash/trash-row";
 import type { TrashRow } from "@/components/trash/trash-row";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import type { PurgeBody } from "@myakiba/contracts/trash/schema";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage, useResourceMutation, useRootedInfiniteRead } from "@/data/client";
@@ -106,7 +106,7 @@ function RouteComponent(): React.JSX.Element {
       {query.data && rows.length === 0 ? (
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+            <EmptyMedia className={STATE_ICON_CLASS_NAME}>
               <HugeiconsIcon icon={Delete02Icon} className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>Trash is empty</EmptyTitle>
@@ -127,7 +127,7 @@ function RouteComponent(): React.JSX.Element {
         </ul>
       ) : null}
 
-      <WriteConfirmDialog
+      <ConfirmDialog
         open={emptying}
         onOpenChange={setEmptying}
         title="Empty Trash?"
@@ -136,7 +136,7 @@ function RouteComponent(): React.JSX.Element {
         finalFocus={takeNextFocus}
         onConfirm={() => purge({ all: true }, pageContent())}
       />
-      <WriteConfirmDialog
+      <ConfirmDialog
         open={purging !== null}
         onOpenChange={(open) => {
           if (!open) setPurging(null);

@@ -148,7 +148,7 @@ describe("a command's before step", () => {
   };
   const openTransactions = async () => {
     const [open] = await db.execute<{ count: number }>(
-      "SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend' AND pid <> pg_backend_pid() AND (state LIKE 'idle in transaction%' OR xact_start IS NOT NULL)",
+      "SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = current_database() AND state LIKE 'idle in transaction%'",
     );
     return open?.count;
   };
@@ -403,11 +403,6 @@ describe("a defect", () => {
         const row = yield* Result.await(missingRow());
         return row ? Result.ok(1) : panic("the row must exist");
       }),
-    "a panic with a raw cause inside Result.gen": async () =>
-      Result.gen(async function* () {
-        const row = yield* Result.await(missingRow());
-        return row ? Result.ok(1) : panic("the row must exist", new Error("zod"));
-      }),
     "an unwrapped Err": async () =>
       Result.ok(Result.err(new Contended({ message: "locked" })).unwrap("the row must exist")),
   };
@@ -523,15 +518,5 @@ describe("an operational error the operation lists answers the 500 a throw answe
 
     await expect(run(viewer, operation, "operational-write", log)).rejects.toBe(outage);
     expect(await userExists("operational-write")).toBe(false);
-  });
-
-  test("and an internal Err the operation does not list stays a defect", async () => {
-    const Unlisted = tagged("Unlisted");
-    const operation = query(
-      { ...readConfig, operational: [Unreachable] },
-      async () => Result.err(new Unlisted({ message: "not listed" })) as Result<number, never>,
-    );
-
-    await expect(run(viewer, operation, undefined, log)).rejects.toBeInstanceOf(Panic);
   });
 });

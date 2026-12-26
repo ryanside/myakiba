@@ -45,13 +45,9 @@ import type { CollectionQuery } from "./model";
 import { isAnyOf } from "@/lib/is-any-of";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
-import { ownItemDate } from "@/lib/realized-date";
+import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
-
-const withTimestampStrings = <T extends { readonly createdAt: Date; readonly updatedAt: Date }>(
-  row: T,
-) => ({ ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
 
 /** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
 const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
@@ -138,6 +134,8 @@ export const Collection = {
         input.paidMax === undefined ? undefined : lte(collection.price, input.paidMax),
         input.payDateStart ? gte(collection.paymentDate, input.payDateStart) : undefined,
         input.payDateEnd ? lte(collection.paymentDate, input.payDateEnd) : undefined,
+        input.expenseDateStart ? gte(realizedItemDate, input.expenseDateStart) : undefined,
+        input.expenseDateEnd ? lte(realizedItemDate, input.expenseDateEnd) : undefined,
         input.shipDateStart ? gte(collection.shippingDate, input.shipDateStart) : undefined,
         input.shipDateEnd ? lte(collection.shippingDate, input.shipDateEnd) : undefined,
         input.colDateStart ? gte(collection.collectionDate, input.colDateStart) : undefined,
@@ -169,7 +167,6 @@ export const Collection = {
       );
 
       const page = await paginate(
-        scope,
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: rowLookedUpAfterSort(scope.tx),
@@ -322,7 +319,7 @@ export const Collection = {
             updatedAt: new Date(),
           })
           .where(selected)
-          .returning(),
+          .returning({ id: collection.id }),
         { collection_release_of_item: () => new ReleaseNotOfItem() },
       );
       if (written.isErr()) return written;
@@ -335,8 +332,7 @@ export const Collection = {
         );
       }
 
-      const [update] = updated;
-      return Result.ok({ update: update && withTimestampStrings(update) });
+      return Result.ok("Collection item saved" as const);
     },
   ),
 

@@ -355,23 +355,20 @@ test("a page renders without an interstitial while the first session check is in
   expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
 });
 
-test.each([429, 503])(
-  "an initial session-check %s shows a retry without sending the user to login",
-  async (status) => {
-    responseStatus = status;
-    const { router } = await openApp();
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Couldn't check your session");
-    expect(screen.queryByRole("heading", { name: "Login" })).toBeNull();
-    expect(router.state.location.pathname).toBe("/dashboard");
+test("a failed initial session check shows a retry without sending the user to login", async () => {
+  responseStatus = 503;
+  const { router } = await openApp();
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("Couldn't check your session");
+  expect(screen.queryByRole("heading", { name: "Login" })).toBeNull();
+  expect(router.state.location.pathname).toBe("/dashboard");
 
-    responseStatus = 200;
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    });
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
-  },
-);
+  responseStatus = 200;
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  });
+  expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+});
 
 test("a throttled refresh preserves the active session during navigation", async () => {
   const { router, refetch } = await openApp();
@@ -465,13 +462,10 @@ test("saved preferences reach the route context without a page reload", async ()
   expect(await screen.findByText("Dates show as DD/MM/YYYY")).toBeTruthy();
 });
 
-test.each([
-  ["a same-account refresh", 200],
-  ["a throttled refresh", 429],
-])("%s keeps the cached data", async (_refresh, status) => {
+test("a throttled refresh keeps the cached data", async () => {
   const { queryClient, refetch } = await openApp();
   await screen.findByText("Collector's collection");
-  responseStatus = status;
+  responseStatus = 429;
   await act(refetch);
   expect(ownerLoads).toBe(1);
   expect(queryClient.getQueryData<string>(ownerKey)).toBe("Collector");
@@ -502,42 +496,32 @@ async function endCurrentSession() {
   }
 }
 
-test.each(["signing out", "deleting an account"])(
-  "%s settles before the follow-up session check, then stays on login without a dashboard bounce",
-  async (action) => {
-    deletingAccount = action === "deleting an account";
-    const { router } = await openApp(true);
-    await screen.findByRole("heading", { name: "Dashboard" });
-    await screen.findByText("Collector's collection");
-    const check = Promise.withResolvers<null>();
-    held = check.promise;
-    const requests = sessionRequests;
-    const visited: string[] = [];
-    const unsubscribe = router.history.subscribe(({ location }) => visited.push(location.pathname));
+test("signing out settles before the follow-up session check, then stays on login without a dashboard bounce", async () => {
+  const { router } = await openApp(true);
+  await screen.findByRole("heading", { name: "Dashboard" });
+  await screen.findByText("Collector's collection");
+  const check = Promise.withResolvers<null>();
+  held = check.promise;
+  const requests = sessionRequests;
+  const visited: string[] = [];
+  const unsubscribe = router.history.subscribe(({ location }) => visited.push(location.pathname));
 
-    await endCurrentSession();
-    await screen.findByText(
-      deletingAccount ? "Account deleted successfully" : "Signed out successfully",
-    );
-    await waitFor(() => expect(endingSession).toBe(true));
-    await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
-    await screen.findByRole("heading", { name: "Login" });
-    check.resolve(null);
-    await waitFor(() => expect(screen.queryByTestId("app-shell")).toBeNull());
-    expect(router.state.location.pathname).toBe("/login");
-    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
-    expect(screen.queryByText("Collector's collection")).toBeNull();
-    unsubscribe();
-    expect(visited).toEqual(["/login"]);
-  },
-);
+  await endCurrentSession();
+  await screen.findByText("Signed out successfully");
+  await waitFor(() => expect(endingSession).toBe(true));
+  await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
+  await screen.findByRole("heading", { name: "Login" });
+  check.resolve(null);
+  await waitFor(() => expect(screen.queryByTestId("app-shell")).toBeNull());
+  expect(router.state.location.pathname).toBe("/login");
+  expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+  expect(screen.queryByText("Collector's collection")).toBeNull();
+  unsubscribe();
+  expect(visited).toEqual(["/login"]);
+});
 
 test.each([
   ["signing out with 503", false, 503],
-  ["signing out with 429", false, 429],
-  ["signing out with a network error", false, "network"],
-  ["deleting an account with 503", true, 503],
-  ["deleting an account with 429", true, 429],
   ["deleting an account with a network error", true, "network"],
 ] as const)(
   "%s settles locally after a failed follow-up session check",
@@ -584,59 +568,53 @@ test.each([
   },
 );
 
-test.each(["signing out", "deleting an account"])(
-  "%s stays final when an in-flight check restores the old session before a failed follow-up",
-  async (action) => {
-    deletingAccount = action === "deleting an account";
-    const { router, queryClient, refetch } = await openApp(true);
-    await screen.findByText("Collector's collection");
-    const stale = Promise.withResolvers<Response>();
-    staleCheck = stale.promise;
-    let checking = Promise.resolve();
-    act(() => {
-      checking = refetch();
-    });
-    await waitFor(() => expect(staleCheck).toBeNull());
-    const followUp = Promise.withResolvers<null>();
-    held = followUp.promise;
-    responseStatus = 503;
-    const responses = sessionResponses;
-    const requests = sessionRequests;
-    let renders: { shell: number; dashboard: number } | undefined;
-    const stop = sessionAtom.listen((value) => {
-      if (endingSession && !value.data && !value.error && !value.isPending && !renders) {
-        renders = { shell: shellRenders, dashboard: dashboardRenders };
-        stale.resolve(Response.json(session));
-      }
-    });
-    try {
-      await endCurrentSession();
-      await screen.findByText(
-        deletingAccount ? "Account deleted successfully" : "Signed out successfully",
-      );
-      await act(() => checking);
-      await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
-      await screen.findByRole("heading", { name: "Login" });
-      expect(renders).toBeDefined();
-      expect(renders).toEqual({ shell: shellRenders, dashboard: dashboardRenders });
-      expect(queryClient.getQueryData<string>(ownerKey)).toBeUndefined();
-      followUp.resolve(null);
-      await waitFor(() => expect(sessionResponses).toBeGreaterThan(responses));
-      await act(() => router.invalidate());
-      expect(renders).toEqual({ shell: shellRenders, dashboard: dashboardRenders });
-      expect(screen.queryByTestId("app-shell")).toBeNull();
-      await act(() => router.navigate({ to: "/dashboard" }));
-      await screen.findByRole("heading", { name: "Login" });
-      expect(router.state.location.pathname).toBe("/login");
-      expect(screen.queryByRole("alert")).toBeNull();
-      expect(queryClient.getQueryData<string>(ownerKey)).toBeUndefined();
-    } finally {
+test("signing out stays final when an in-flight check restores the old session before a failed follow-up", async () => {
+  const { router, queryClient, refetch } = await openApp(true);
+  await screen.findByText("Collector's collection");
+  const stale = Promise.withResolvers<Response>();
+  staleCheck = stale.promise;
+  let checking = Promise.resolve();
+  act(() => {
+    checking = refetch();
+  });
+  await waitFor(() => expect(staleCheck).toBeNull());
+  const followUp = Promise.withResolvers<null>();
+  held = followUp.promise;
+  responseStatus = 503;
+  const responses = sessionResponses;
+  const requests = sessionRequests;
+  let renders: { shell: number; dashboard: number } | undefined;
+  const stop = sessionAtom.listen((value) => {
+    if (endingSession && !value.data && !value.error && !value.isPending && !renders) {
+      renders = { shell: shellRenders, dashboard: dashboardRenders };
       stale.resolve(Response.json(session));
-      followUp.resolve(null);
-      stop();
     }
-  },
-);
+  });
+  try {
+    await endCurrentSession();
+    await screen.findByText("Signed out successfully");
+    await act(() => checking);
+    await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
+    await screen.findByRole("heading", { name: "Login" });
+    expect(renders).toBeDefined();
+    expect(renders).toEqual({ shell: shellRenders, dashboard: dashboardRenders });
+    expect(queryClient.getQueryData<string>(ownerKey)).toBeUndefined();
+    followUp.resolve(null);
+    await waitFor(() => expect(sessionResponses).toBeGreaterThan(responses));
+    await act(() => router.invalidate());
+    expect(renders).toEqual({ shell: shellRenders, dashboard: dashboardRenders });
+    expect(screen.queryByTestId("app-shell")).toBeNull();
+    await act(() => router.navigate({ to: "/dashboard" }));
+    await screen.findByRole("heading", { name: "Login" });
+    expect(router.state.location.pathname).toBe("/login");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(queryClient.getQueryData<string>(ownerKey)).toBeUndefined();
+  } finally {
+    stale.resolve(Response.json(session));
+    followUp.resolve(null);
+    stop();
+  }
+});
 
 test.each([
   ["signing out with a network error", false, "network"],

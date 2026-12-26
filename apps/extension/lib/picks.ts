@@ -80,7 +80,6 @@ const totalBytes = (index: Index) =>
 type PicksState = {
   readonly picked: boolean;
   readonly count: number;
-  readonly full: boolean;
 };
 
 export type Picks = ReturnType<typeof createPicks>;
@@ -261,7 +260,7 @@ export function createPicks(deps: {
         });
       }),
 
-    /** Whether this context picked the Item, how many picks it has, and whether its area is at the byte cap. */
+    /** Whether this context picked the Item, and how many picks it has. */
     state: (context: TabContext, mfcItemId: MfcItemId) =>
       serialized(async (): Promise<Result<PicksState, PickStorageFailed>> => {
         const read = await current(areaOf(context));
@@ -271,7 +270,6 @@ export function createPicks(deps: {
           return {
             picked: own.some((entry) => entry.mfcItemId === mfcItemId),
             count: own.length,
-            full: totalBytes(index) >= MAX_PICK_STORE_BYTES,
           };
         });
       }),

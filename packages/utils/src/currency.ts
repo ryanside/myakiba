@@ -1,24 +1,7 @@
 import { Result } from "better-result";
 import { MoneyInputInvalid } from "./errors/money-input-invalid";
 
-/**
- * Formats an integer minor-unit amount as a localized currency string.
- *
- * Input:
- * - `valueMinorUnits`: whole minor units, where `100` means `1.00`
- * - `currency`: ISO currency code, such as `"USD"` or `"JPY"`
- * - `locale`: locale used by `Intl.NumberFormat`, such as `"en-US"` or `"ja-JP"`
- * - `options.compact`: compact notation with at most one decimal, for chart axes
- *
- * Output:
- * - a display-ready currency string for the given locale and currency
- *
- * Examples:
- * - `formatCurrencyFromMinorUnits(12345, "USD", "en-US")` -> `"$123.45"`
- * - `formatCurrencyFromMinorUnits(12345, "EUR", "de-DE")` -> `"123,45\u00A0€"`
- * - `formatCurrencyFromMinorUnits(5000, "JPY", "ja-JP")` -> `"¥50"`
- * - `formatCurrencyFromMinorUnits(825000, "USD", "en-US", { compact: true })` -> `"$8.3K"`
- */
+/** Formats a stored amount, which is times 100 in every currency: 5000 JPY is "¥50". `compact` is for chart axes. */
 export function formatCurrencyFromMinorUnits(
   valueMinorUnits: number,
   currency: string,
@@ -64,20 +47,7 @@ export function parseMoneyInputToMinorUnits(input: string): Result<number, Money
     : Result.err(new MoneyInputInvalid(input, "unsafe_integer"));
 }
 
-/**
- * Converts integer minor units into a normalized major-unit string with 2 decimals.
- *
- * Input:
- * - `valueMinorUnits`: an integer amount in minor units
- *
- * Output:
- * - a base-10 string with exactly 2 decimal places
- *
- * Examples:
- * - `minorUnitsToMajorString(12345)` -> `"123.45"`
- * - `minorUnitsToMajorString(5000)` -> `"50.00"`
- * - `minorUnitsToMajorString(-999)` -> `"-9.99"`
- */
+/** Writes a stored amount as major units with 2 decimals: 5000 is "50.00". */
 export function minorUnitsToMajorString(valueMinorUnits: number): string {
   const isNegative = valueMinorUnits < 0;
   const absValue = Math.abs(valueMinorUnits);

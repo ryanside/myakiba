@@ -18,7 +18,7 @@ export function orderDraft(sources: readonly OrderDraft[]): OrderDraft {
       "",
     ),
     status: ORDER_STATUSES[stage] ?? "Ordered",
-    paid: sources.length > 0 && sources.every((source) => source.paid),
+    paid: sources.every((source) => source.paid),
     orderDate: dates(sources.map((source) => source.orderDate)).at(0) ?? null,
     releaseDate: latestReleaseDate(sources.map((source) => source.releaseDate)),
     paymentDate: dates(sources.map((source) => source.paymentDate)).at(-1) ?? null,

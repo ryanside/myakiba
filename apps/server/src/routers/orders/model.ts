@@ -2,9 +2,9 @@ import * as z from "zod";
 import { ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import {
   createCommaSeparatedEnumArraySchema,
-  commaSeparatedStringArraySchema,
+  stringArraySchema,
 } from "@myakiba/contracts/search/query-params";
-import { searchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import { orderSearchSortSchema } from "@myakiba/contracts/search/schema";
 import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
 import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -12,11 +12,11 @@ import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limi
 const commaSeparatedShipMethodArray = createCommaSeparatedEnumArraySchema(SHIPPING_METHODS);
 const commaSeparatedStatusArray = createCommaSeparatedEnumArraySchema(ORDER_STATUSES);
 
-export const ordersQuerySchema = searchSchema
+export const ordersQuerySchema = orderFiltersSchema
   .extend({
     sort: orderSearchSortSchema.default("manual"),
     order: sortDirectionSchema.default("desc"),
-    shop: commaSeparatedStringArraySchema,
+    shop: stringArraySchema.optional(),
     shipMethod: commaSeparatedShipMethodArray,
     status: commaSeparatedStatusArray,
     paid: z.stringbool().optional(),

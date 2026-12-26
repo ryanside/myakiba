@@ -2,10 +2,10 @@ import { status } from "elysia";
 import type { ElysiaCustomStatusResponse } from "elysia";
 import * as z from "zod";
 import type { RequestLogger } from "evlog";
-import { SQL, asc, desc, is, sql } from "drizzle-orm";
-import type { AnyColumn } from "drizzle-orm";
+import { asc, desc, sql } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
-import { Panic, Result, UnhandledException, panic } from "better-result";
+import { Result, panic } from "better-result";
 import type { AnyTaggedError, Err } from "better-result";
 import { db } from "@myakiba/db/client";
 import type { ReadTx } from "@myakiba/db/tx";
@@ -20,7 +20,6 @@ import {
   bodies,
   poolBodies,
   befores,
-  operationals,
   reservations,
   SNAPSHOT,
   snapshots,
@@ -95,26 +94,11 @@ class Stop {
   }
 }
 
-/** How an operation ended, before `run` turns it into a Result or a throw. */
-type Settled =
-  | { readonly kind: "answer"; readonly result: Result<unknown, AnyFailure> }
-  /** A deliberate `panic` or `unwrap`. */
-  | { readonly kind: "defect"; readonly panic: Panic }
-  /** An internal Err or a thrown value. */
-  | { readonly kind: "left"; readonly error: AnyTaggedError };
-
-function classify(cause: unknown): Exclude<Settled, { readonly kind: "answer" }> {
-  if (Panic.is(cause)) return { kind: "defect", panic: cause };
-  if (UnhandledException.is(cause)) return { kind: "left", error: cause };
-  return { kind: "left", error: new UnhandledException({ cause }) };
-}
-
-/** Sorts what a body or `before` returned. A returned Panic is a defect. */
-function settle(result: AnyResult): Settled {
-  if (result.isOk()) return { kind: "answer", result: Result.ok(result.value) };
-  if (Panic.is(result.error)) return { kind: "defect", panic: result.error };
-  if (isFailure(result.error)) return { kind: "answer", result: Result.err(result.error) };
-  return { kind: "left", error: result.error };
+/** What a body or `before` answers: its value or its Failure. Any other Err ends like a throw. */
+function settle(result: AnyResult): Result<unknown, AnyFailure> {
+  if (result.isOk()) return Result.ok(result.value);
+  if (isFailure(result.error)) return Result.err(result.error);
+  throw result.error;
 }
 
 function bodyOf(op: AnyOp) {
@@ -127,11 +111,7 @@ function bodyOf(op: AnyOp) {
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
-  try {
-    return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
-  } catch (error) {
-    return classify(error);
-  }
+  return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
 }
 
 /** Runs `before`, then `reserve` and `store`, each if declared, then the body in one transaction. */
@@ -140,39 +120,29 @@ async function runInTransaction(
   viewer: Viewer,
   input: never,
   log: RequestLogger,
-): Promise<Settled> {
+): Promise<Result<unknown, AnyFailure>> {
   let handoff: unknown = input;
   const before = befores.get(op);
   if (before) {
-    let first: AnyResult;
-    try {
-      first = await before(
-        {
-          viewer,
-          tx: pool,
-          read: readPrepared,
-          log,
-          proceed: (value) => Result.ok(proceeding(value)),
-        },
-        input,
-      );
-    } catch (error) {
-      return classify(error);
-    }
+    const first = await before(
+      {
+        viewer,
+        tx: pool,
+        read: readPrepared,
+        log,
+        proceed: (value) => Result.ok(proceeding(value)),
+      },
+      input,
+    );
     if (!isProceed(first)) return settle(first);
     handoff = first.value["~proceed"];
   }
   const reservation = reservations.get(op);
   if (reservation) {
-    let stored: AnyResult;
-    try {
-      const reserved = await db.transaction((tx) =>
-        reservation.reserve(tx, viewer, handoff as never),
-      );
-      stored = await reservation.store(reserved as never);
-    } catch (error) {
-      return classify(error);
-    }
+    const reserved = await db.transaction((tx) =>
+      reservation.reserve(tx, viewer, handoff as never),
+    );
+    const stored = await reservation.store(reserved as never);
     if (stored.isErr()) return settle(stored);
     handoff = stored.value;
   }
@@ -189,47 +159,16 @@ async function runInTransaction(
     );
     return settle(result);
   } catch (error) {
-    return error instanceof Stop ? settle(error.result) : classify(error);
+    if (error instanceof Stop) return settle(error.result);
+    throw error;
   }
-}
-
-async function evaluate(
-  op: AnyOp,
-  viewer: Viewer,
-  input: never,
-  log: RequestLogger,
-): Promise<Settled> {
-  const settled = poolBodies.has(op)
-    ? await readPool(op, viewer, input, log)
-    : await runInTransaction(op, viewer, input, log);
-  if (
-    settled.kind === "left" &&
-    !UnhandledException.is(settled.error) &&
-    !operationals.get(op)?.some((declared) => settled.error instanceof declared)
-  ) {
-    return {
-      kind: "defect",
-      panic: new Panic({
-        message: `${op.action} answered an internal error it does not list in operational; only a public failure may reach serve`,
-        cause: settled.error,
-      }),
-    };
-  }
-  return settled;
-}
-
-function answer(settled: Settled): Result<unknown, AnyFailure> {
-  if (settled.kind === "answer") return settled.result;
-  if (settled.kind === "defect") throw settled.panic;
-  if (UnhandledException.is(settled.error)) throw settled.error.cause;
-  throw settled.error;
 }
 
 /**
  * Runs `op` and returns its Result. Routes call `serve`; tests call this.
  *
- * Expected failures come back as Err. A defect throws its Panic, a throw throws the
- * value originally thrown, and an operational error throws itself.
+ * Expected failures come back as Err. A defect throws its Panic, and an operational error
+ * throws itself.
  */
 export async function run<I, T, F extends AnyFailure, M extends string>(
   viewer: Viewer,
@@ -237,7 +176,10 @@ export async function run<I, T, F extends AnyFailure, M extends string>(
   input: NoInfer<I>,
   log: RequestLogger,
 ): Promise<Result<T, F>> {
-  return answer(await evaluate(op as AnyOp, viewer, input as never, log)) as Result<T, F>;
+  const settled = poolBodies.has(op as AnyOp)
+    ? await readPool(op as AnyOp, viewer, input as never, log)
+    : await runInTransaction(op as AnyOp, viewer, input as never, log);
+  return settled as Result<T, F>;
 }
 
 const loggedCauseSchema = z.object({
@@ -348,55 +290,26 @@ function windowTotal(total: Total): SQL<number> {
   return sql<number>`COALESCE(SUM(${total.sum})${filter} OVER (), 0)`.mapWith(Number);
 }
 
-/** Fields renamed by `named`, as a CTE selects them. */
-type NamedFields = Readonly<Record<string, SQL.Aliased>>;
+const valuesOf = <T>(row: Readonly<Record<string, T>>, names: readonly string[]) =>
+  Object.fromEntries(names.map((name) => [name, row[name]]));
 
-/** A subquery's aliased field, which renders as a reference to its alias. */
-const isSubqueryField = (field: SQL.Aliased) =>
-  "isSelectionField" in field && field.isSelectionField === true;
-
-/** Names a field, so rows read through a CTE decode by name. */
-function named(field: SortColumn, name: string): SQL.Aliased {
-  if (is(field, SQL.Aliased)) {
-    if (field.fieldAlias === name) return field;
-    return isSubqueryField(field) ? sql`${field}`.as(name) : field.sql.as(name);
-  }
-  if (is(field, SQL)) return field.as(name);
-  return sql`${field}`.mapWith(field).as(name);
-}
-
-/** Reads a named field of a CTE, which keeps the field's decoder. */
-function fieldOf(source: NamedFields, name: string): SQL.Aliased {
-  const field = source[name];
-  if (!field) panic(`paginateBy read ${name} from a CTE that does not name it`);
-  return field;
-}
-
-const fieldsOf = (source: NamedFields, names: readonly string[]): NamedFields =>
-  Object.fromEntries(names.map((name) => [name, fieldOf(source, name)]));
-
-const valuesOf = <T>(row: Readonly<Record<string, T>>, names: readonly string[], prefix = "") =>
-  Object.fromEntries(names.map((name) => [name, row[`${prefix}${name}`]]));
-
-/** Names the kernel gives the totals, sort keys and page marker it adds to a list's own fields. */
-const RESERVED_NAME = /^(?:sort_\d+|total_|on_page$)/u;
+/** Prefix the kernel gives the totals it adds to a list's own fields. */
+const RESERVED_NAME = /^total_/u;
 
 /**
  * Cuts one page of `rows` in `orderBy` order, with `totalCount` and `totals`
  * over the whole filtered set. One statement reads the page with each total as
  * a window over the filtered rows, so the page and its totals share a snapshot.
  * A page with no rows reads nothing more at offset 0, where the filtered set is
- * empty. Past the end, one more statement reads the totals, and only when rows
- * have arrived up to the offset does one statement read the totals and the page
- * together. `orderBy` must end in a key that is unique within `rows`. A list
- * the user sorts goes through `paginate`.
+ * empty. Past the end, one more statement reads the totals, and when rows have
+ * arrived up to the offset the page is read again. `orderBy` must end in a key
+ * that is unique within `rows`. A list the user sorts goes through `paginate`.
  */
 export async function paginateBy<
   TFields extends Fields,
   TRows extends PgSelect,
   TTotals extends Totals = Record<never, never>,
 >(
-  scope: { readonly tx: ReadTx },
   window: { readonly limit: number; readonly offset: number },
   source: PageSource<TFields, TRows, TTotals> & {
     readonly orderBy: readonly (readonly [SortColumn, Direction])[];
@@ -416,8 +329,8 @@ export async function paginateBy<
   const orderBy = source.orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by));
   const fields = { ...source.select, ...totalFields } satisfies Fields;
   const rows = source.rows(fields as TFields);
-  // Postgres computes windows before DISTINCT, so a distinct source is paged as a CTE of its rows.
-  if (rows["config"].distinct) return paginateDistinct(scope, window, source);
+  // Postgres computes windows before DISTINCT, so the totals would count duplicates.
+  if (rows["config"].distinct) panic("paginateBy cannot page a DISTINCT source; page a subquery");
   const cut = (limit: number, offset: number) =>
     source
       .rows(fields as TFields)
@@ -436,49 +349,8 @@ export async function paginateBy<
   const [head] = await cut(1, 0);
   if (!head) return pageOf([], {});
   if (Number(head["total_totalCount"]) <= window.offset) return pageOf([], head);
-  // Rows arrived, so one statement reads the totals and the page from one snapshot.
-  const sorts = source.orderBy.map(([by], index) => [`sort_${index}`, by] as const);
-  const pageSelection: NamedFields = Object.fromEntries([
-    ...Object.entries(source.select).map(([key, field]) => [key, named(field, key)]),
-    ...sorts.map(([name, by]) => [name, named(by, name)]),
-    ["on_page", sql<boolean>`true`.as("on_page")],
-  ]);
-  const totalsSelection: NamedFields = Object.fromEntries(
-    Object.entries(totalFields).map(([key, total]) => [key, total.as(key)]),
-  );
-  const pageRows = scope.tx.$with("page_rows", pageSelection).as(
-    source
-      .rows(pageSelection as TFields)
-      .orderBy(...orderBy)
-      .limit(window.limit)
-      .offset(window.offset)
-      .getSQL(),
-  );
-  const pageTotals = scope.tx.$with("page_totals", totalsSelection).as(
-    source
-      .rows(totalsSelection as TFields)
-      .limit(1)
-      .getSQL(),
-  );
-  const together = await scope.tx
-    .with(pageRows, pageTotals)
-    .select({
-      ...fieldsOf(pageRows, [...keys, "on_page"]),
-      ...fieldsOf(pageTotals, Object.keys(totalsSelection)),
-    })
-    .from(pageTotals)
-    .leftJoin(pageRows, sql`true`)
-    .orderBy(
-      ...source.orderBy.map(([, direction], index) =>
-        (direction === "asc" ? asc : desc)(fieldOf(pageRows, `sort_${index}`)),
-      ),
-    );
-  const [latest] = together;
-  if (!latest) return pageOf([], {});
-  return pageOf(
-    together.filter((row) => row["on_page"]),
-    latest,
-  );
+  // Rows arrived, so read again: each page statement carries its own totals.
+  return paginateBy(window, source);
 
   function pageOf<T>(
     items: readonly Readonly<Record<string, T>>[],
@@ -494,39 +366,6 @@ export async function paginateBy<
 }
 
 /**
- * Pages a DISTINCT source through a CTE of its distinct rows, so the window
- * totals count rows after DISTINCT removes duplicates. A total other than the
- * count would read the source's own columns, which the CTE no longer exposes.
- */
-function paginateDistinct<TFields extends Fields, TRows extends PgSelect, TTotals extends Totals>(
-  scope: { readonly tx: ReadTx },
-  window: { readonly limit: number; readonly offset: number },
-  source: PageSource<TFields, TRows, TTotals> & {
-    readonly orderBy: readonly (readonly [SortColumn, Direction])[];
-  },
-): Promise<PageOf<TRows, TTotals>> {
-  if (Object.keys(source.totals ?? {}).length > 0) {
-    panic("paginateBy counts a DISTINCT source but cannot total its columns");
-  }
-  const keys = Object.keys(source.select);
-  const selection: NamedFields = Object.fromEntries([
-    ...Object.entries(source.select).map(([key, field]) => [key, named(field, key)]),
-    ...source.orderBy.map(([by], index) => [`sort_${index}`, named(by, `sort_${index}`)]),
-  ]);
-  const distinctRows = scope.tx
-    .$with("distinct_rows", selection)
-    .as(source.rows(selection as TFields).getSQL());
-  const page: Promise<Page<unknown>> = paginateBy(scope, window, {
-    select: fieldsOf(distinctRows, keys),
-    rows: (fields) => scope.tx.with(distinctRows).select(fields).from(distinctRows).$dynamic(),
-    orderBy: source.orderBy.map(
-      ([, direction], index) => [fieldOf(distinctRows, `sort_${index}`), direction] as const,
-    ),
-  });
-  return page as Promise<PageOf<TRows, TTotals>>;
-}
-
-/**
  * Orders `rows` by the requested sort, then by `tiebreak`, and cuts the page.
  * `sortBy` names a column for every sort key the contract accepts, and the
  * tiebreak ends in a primary key, so the order is total and pages never overlap.
@@ -539,7 +378,6 @@ export function paginate<
   TRows extends PgSelect,
   TTotals extends Totals = Record<never, never>,
 >(
-  scope: { readonly tx: ReadTx },
   request: PageRequest<TSort>,
   source: PageSource<TFields, TRows, TTotals> & {
     readonly sortBy: { readonly [K in TSort]: SortColumn };
@@ -561,7 +399,7 @@ export function paginate<
         ]),
       )
     : source.select;
-  return paginateBy(scope, request, {
+  return paginateBy(request, {
     select: select as TFields,
     rows: source.rows,
     orderBy: columns.map((column) => [column, request.order] as const),

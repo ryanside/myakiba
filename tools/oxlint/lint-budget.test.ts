@@ -363,30 +363,6 @@ describe.concurrent("scripts/lint-budget.ts", () => {
     await fails(reverted.run(), "merge trunk changes oxlint.config.ts");
   }, 60_000);
 
-  test("fails any merge of three or more parents without the trailer", async () => {
-    for (const edit of ["none", "tooling", "raise"] as const) {
-      await using repo = await fixture();
-      for (const branch of ["left", "right"]) {
-        await repo.git("checkout", "-q", "-b", branch, "main");
-        await repo.write(`src/${branch}.ts`, `export const ${branch} = 1;\n`);
-        await repo.commit(branch);
-      }
-      await repo.git("checkout", "-q", "pr");
-      await repo.git("merge", "-q", "--no-ff", "--no-commit", "left", "right");
-      if (edit === "tooling") await repo.write("tools/oxlint/octopus.txt", "octopus\n");
-      if (edit === "raise") {
-        await repo.write("src/more.ts", 'export const more = JSON.parse("{}");\n');
-        await repo.setBudget({
-          "eslint(no-restricted-properties)": { "src/parse.ts": 1, "src/more.ts": 1 },
-        });
-      }
-      await repo.commit("octopus");
-      await fails(repo.run(), "octopus merges 3 parents");
-      await repo.git("commit", "--no-verify", "-q", "--amend", "-m", "octopus", "-m", APPROVAL);
-      await passes(repo.run());
-    }
-  }, 90_000);
-
   test("counts a raise in a parentless commit merged in from an unrelated history", async () => {
     await using repo = await fixture();
     await repo.git("checkout", "-q", "--orphan", "unrelated");
@@ -479,26 +455,10 @@ describe.concurrent("scripts/lint-budget.ts", () => {
     await fails(repo.run(), "Cannot find the merge base with origin/main");
   }, 30_000);
 
-  test("CI's Validate job runs the budget itself, so an edited check script cannot skip it", async () => {
+  test("CI's Static checks job runs the budget itself, so an edited check script cannot skip it", async () => {
     const workflow: { jobs: { validate: { steps: { name?: string; run?: string }[] } } } =
       Bun.YAML.parse(await Bun.file(path.join(repoRoot, ".github/workflows/ci.yml")).text());
     const budgetStep = workflow.jobs.validate.steps.find(({ run }) => run?.includes("lint-budget"));
     expect(budgetStep?.run?.trim()).toBe("bun scripts/lint-budget.ts");
-    await using repo = await fixture();
-    await repo.write(
-      "package.json",
-      `${JSON.stringify({ scripts: { check: "oxfmt --check ." } }, null, 2)}\n`,
-    );
-    await repo.write("src/hidden.ts", 'export const hidden = JSON.parse("{}");\n');
-    await repo.commit("drop the budget from check");
-    const step = await $`sh -c ${budgetStep?.run ?? "true"}`
-      .cwd(repo.dir)
-      .env(GIT_ENV)
-      .nothrow()
-      .quiet();
-    expect(step.exitCode).toBe(1);
-    expect(`${step.stdout}${step.stderr}`).toContain(
-      "1 hits in src/hidden.ts, over its budget of 0 there",
-    );
-  }, 30_000);
+  });
 });

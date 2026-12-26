@@ -1,16 +1,5 @@
 import * as z from "zod";
 
-export const entriesWithRolesSchema = z.object({
-  id: z.string(),
-  category: z.string(),
-  name: z.string(),
-  role: z.string().nullable(),
-  roles: z.array(z.string()),
-  sourceLabel: z.string().nullable(),
-  materialPercentage: z.number().min(0).max(100).nullable(),
-  inCollection: z.boolean(),
-});
-
 export const itemParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -19,4 +8,12 @@ export const itemIdParamSchema = z.object({
   id: z.string().trim().min(1),
 });
 
-export type EntriesWithRoles = z.infer<typeof entriesWithRolesSchema>;
+export type EntriesWithRoles = {
+  id: string;
+  category: string;
+  name: string;
+  roles: string[];
+  sourceLabel: string | null;
+  materialPercentage: number | null;
+  inCollection: boolean;
+};

@@ -3,7 +3,7 @@ import { cleanup, configure, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
-import { searchSchema } from "@myakiba/contracts/orders/schema";
+import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
@@ -49,8 +49,8 @@ test("Back to Orders finds the expanded Order still expanded without a request, 
   await renderAppRoute(
     "/orders",
     [
-      { path: "/orders", component: OrdersDataGrid, validateSearch: searchSchema },
-      { path: "/orders/$id", component: OrderStub, validateSearch: searchSchema },
+      { path: "/orders", component: OrdersDataGrid, validateSearch: orderFiltersSchema },
+      { path: "/orders/$id", component: OrderStub, validateSearch: orderFiltersSchema },
     ],
     queryClient,
   );

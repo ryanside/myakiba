@@ -4,7 +4,11 @@ import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { query } from "@/domain/kernel";
-import type { CalendarMoneyQuery, CalendarMonth, CalendarQuery } from "./model";
+import type {
+  CalendarMoneyQuery,
+  CalendarMonth,
+  CalendarQuery,
+} from "@myakiba/contracts/calendar/schema";
 import { itemImageSql } from "@/lib/item-image-url";
 import { latestRelease } from "@/lib/latest-release";
 import { itemIsPaid, itemOrderJoin, orderTotal, selectOrderTotals } from "@/lib/order-money";
@@ -92,20 +96,7 @@ export const Calendar = {
         .from(order)
         .leftJoin(collection, eq(order.id, collection.orderId))
         .where(ordersReleasingIn(scope.viewer.userId, input))
-        .groupBy(
-          order.id,
-          order.title,
-          order.shop,
-          order.status,
-          order.paid,
-          order.releaseDate,
-          order.releaseDatePrecision,
-          order.shippingFee,
-          order.taxes,
-          order.duties,
-          order.tariffs,
-          order.miscFees,
-        )
+        .groupBy(order.id)
         .orderBy(asc(order.releaseDate), asc(order.title), asc(order.id));
 
       const orders = rows.map((row) => ({ ...row, images: row.images.slice(0, 4) }));

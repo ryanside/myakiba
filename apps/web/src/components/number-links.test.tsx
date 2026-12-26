@@ -11,13 +11,17 @@ import {
 } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import { toast, Toaster } from "@/components/ui/toast";
+import { expenses } from "@/data/resources/expenses";
 import { refreshWarning } from "@/data/resources/item";
 import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import { signedInSession } from "../../test/session";
 import { MonthlyTab } from "./dashboard/monthly-tab";
 import { OverviewTab } from "./dashboard/overview-tab";
+import CollectionTab from "./expenses/collection/collection-tab";
 import { SpendHeadline } from "./expenses/dashboard-shell";
+import { ShopTableRowExpansion } from "./expenses/shop-table-row-expansion";
 import { ItemDetails } from "./item/item-details";
 import type { ItemDetail } from "./item/types";
 
@@ -26,8 +30,10 @@ afterEach(() => {
   cleanup();
 });
 
-async function renderInApp(ui: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+async function renderInApp(
+  ui: ReactNode,
+  client = new QueryClient({ defaultOptions: { queries: { enabled: false } } }),
+) {
   const root = createRootRoute({
     component: () => (
       <>
@@ -64,8 +70,9 @@ async function renderInApp(ui: ReactNode) {
   return router;
 }
 
-const opened = (name: string | RegExp) => {
-  const link = screen.getByRole("link", { name });
+/** A Button that renders a link has the button role. */
+const opened = (name: string | RegExp, role: "link" | "button" = "link") => {
+  const link = screen.getByRole(role, { name });
   const { pathname, search } = new URL(link.getAttribute("href") ?? "", "http://myakiba.test");
   return { page: pathname, search: defaultParseSearch(search) };
 };
@@ -192,11 +199,126 @@ async function renderHeadline(undatedSpend: { readonly orders: number; readonly 
   return { container: screen.getByRole("main") };
 }
 
+const inShop = (shop: string) => ({
+  id: shop ? `shop:${shop}` : "unassigned",
+  shop,
+  spend: 100,
+  share: 100,
+});
+const noFees = { shipping: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 };
+
+const expandedShop = {
+  collection: {
+    page: "/collection",
+    row: { scope: "collection", itemCount: 1, averageItemCost: 100 },
+    data: { scope: "collection", items: [] },
+  },
+  orders: {
+    page: "/orders",
+    row: { scope: "orders", orderCount: 1, averageOrder: 100, orderItemCount: 1, fees: 0 },
+    data: { scope: "orders", feeBreakdown: noFees, topOrders: [] },
+  },
+  shipping: {
+    page: "/orders",
+    row: { scope: "shipping", orderCount: 1, averageShipping: 100 },
+    data: { scope: "shipping", methods: [], topOrders: [] },
+  },
+} as const;
+
+async function renderExpandedShop(
+  scope: keyof typeof expandedShop,
+  shop: string,
+  filters: ExpenseFilters,
+) {
+  const { data } = expandedShop[scope];
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const row = { ...inShop(shop), ...expandedShop[scope].row };
+  client.setQueryData(
+    expenses.shopExpansion.key({ shopId: row.id, filters: { scope, ...filters } }),
+    data,
+  );
+  await renderInApp(
+    <ShopTableRowExpansion
+      row={row}
+      filters={filters}
+      currency="USD"
+      locale="en-US"
+      dateFormat="MM/DD/YYYY"
+    />,
+    client,
+  );
+}
+
+test.each([
+  { scope: "collection", shop: "Foo, Inc." },
+  { scope: "collection", shop: "" },
+  { scope: "orders", shop: "Foo, Inc." },
+  { scope: "orders", shop: "" },
+  { scope: "shipping", shop: "Foo, Inc." },
+  { scope: "shipping", shop: "" },
+] as const)(
+  "View all in the $scope row of Shop '$shop' opens that Shop's records alone",
+  async ({ scope, shop }) => {
+    await renderExpandedShop(scope, shop, {});
+
+    expect(opened("View all", "button")).toMatchObject({
+      page: expandedShop[scope].page,
+      search: { shop: [shop] },
+    });
+  },
+);
+
+test.each(["orders", "shipping"] as const)(
+  "View all in the %s row leaves out the Unpaid Orders the row does not count",
+  async (scope) => {
+    await renderExpandedShop(scope, "HLJ", {});
+
+    expect(opened("View all", "button").search).toEqual({ shop: ["HLJ"], paid: true });
+  },
+);
+
+const in2026 = { dateStart: "2026-01-01", dateEnd: "2026-12-31" };
+const spentIn2026 = { expenseDateStart: "2026-01-01", expenseDateEnd: "2026-12-31" };
+
+test.each(["collection", "orders", "shipping"] as const)(
+  "View all in the %s row keeps the range by Realized Expense Date",
+  async (scope) => {
+    await renderExpandedShop(scope, "HLJ", in2026);
+
+    expect(opened("View all", "button").search).toMatchObject({ shop: ["HLJ"], ...spentIn2026 });
+  },
+);
+
+test("each number on the Expenses Collection tab opens the items spent in its range", async () => {
+  await renderInApp(
+    <CollectionTab
+      {...shown}
+      data={{
+        headline: { spend: 0, undatedSpend: { orders: 0, items: 0 } },
+        summary: { spend: 1200 },
+        kpis: { itemCount: 5, averageItemCost: 300, shopCount: 2 },
+        breakdown: [{ category: "Prepainted", count: 4, spend: 1000, percentage: 100 }],
+        months: [],
+      }}
+      filters={{ ...in2026, shop: ["HLJ"] }}
+      onOpenYear={() => {}}
+    />,
+  );
+
+  const counted = { shop: ["HLJ"], ...spentIn2026 };
+  for (const number of ["5", "$3.00", "2"]) {
+    expect(opened(number)).toEqual({ page: "/collection", search: counted });
+  }
+  expect(opened(/^Prepainted/)).toEqual({
+    page: "/collection",
+    search: { category: ["Prepainted"], ...counted },
+  });
+});
+
 const entry = (fields: Partial<ItemDetail["entries"][number]>): ItemDetail["entries"][number] => ({
   id: "entry-miku",
   category: "Characters",
   name: "Hatsune Miku",
-  role: null,
   roles: [],
   sourceLabel: null,
   materialPercentage: null,

@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { Panic, Result } from "better-result";
+import { Panic, Result, panic } from "better-result";
 import { fakeClock, memoryValue } from "../test/fake-browser";
 import { MfcQueueHalted } from "./errors/mfc-queue-halted";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
@@ -292,19 +292,14 @@ describe("a throttle turn", () => {
 
   test("whose reservation panics lets the next load run", async () => {
     const { clock } = turns();
-    const stored = memoryValue(OPEN_THROTTLE);
-    let reads = 0;
+    let draws = 0;
     const throttle = createThrottle({
       clock,
-      random: () => 0.5,
-      state: {
-        load: () => {
-          reads += 1;
-          if (reads === 1) throw new Error("the books broke");
-          return stored.load();
-        },
-        save: stored.save,
+      random: () => {
+        draws += 1;
+        return draws === 1 ? panic("the reservation broke") : 0.5;
       },
+      state: memoryValue(OPEN_THROTTLE),
     });
 
     await expect(
@@ -394,7 +389,7 @@ describe("a throttle turn", () => {
         save: (next) => {
           saves += 1;
           // The first load's reservation is the first save, and the end of its turn the second.
-          if (saves === 2) throw new Error("the books broke");
+          if (saves === 2) panic("the books broke");
           return stored.save(next);
         },
       },
@@ -427,7 +422,6 @@ describe("a throttle turn", () => {
   test.each([
     ["pauseOrHalt", (throttle: Throttle) => throttle.pauseOrHalt(START + 5000)],
     ["rateLimited", (throttle: Throttle) => throttle.rateLimited(START + 5000)],
-    ["noteLoad", (throttle: Throttle) => throttle.noteLoad()],
   ] as const)(
     "%s answers a write it could not make as SessionStorageUnavailable",
     async (_name, book) => {

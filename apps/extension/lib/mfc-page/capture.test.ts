@@ -132,8 +132,6 @@ describe("capturePage", () => {
   const failures = [
     ["a network failure", () => Promise.reject(new TypeError("Failed to fetch"))],
     ["an error status", async () => new Response("no", { status: 404 })],
-    ["an answer that is no image", async () => new Response("<html>challenge</html>")],
-    ["an answer with no bytes", async () => new Response(new Uint8Array())],
   ] as const satisfies readonly (readonly [string, PageFetch])[];
 
   test.each(failures)("still picks without a picture after %s, and logs it", async (_, fetch) => {

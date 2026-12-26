@@ -108,12 +108,10 @@ const writes = {
   merge: (body: NewOrderBody) => ({
     orderIds: ["order-1", "order-2"],
     newOrder: body,
-    cascadeOptions: [],
   }),
   split: (body: NewOrderBody) => ({
     collectionIds: ["collection-1"],
     newOrder: body,
-    cascadeOptions: [],
   }),
 };
 type Route = keyof typeof writes;

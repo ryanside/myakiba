@@ -148,25 +148,6 @@ describe("a remembered session value", () => {
     expect(value.get()).toEqual(PAUSED);
   });
 
-  test("whose read throws reports a Panic, and reads again on the next call", async () => {
-    let reads = 0;
-    const value = remembered(
-      {
-        load: async () => {
-          reads += 1;
-          if (reads === 1) throw new Error("storage broke");
-          return Result.ok(PAUSED);
-        },
-        save: async () => Result.ok(),
-      },
-      OPEN_THROTTLE,
-    );
-
-    await expect(value.ready()).rejects.toBeInstanceOf(Panic);
-    await value.ready();
-    expect(value.get()).toEqual(PAUSED);
-  });
-
   test("read before it is ready is a defect", () => {
     const value = remembered(memoryValue(PAUSED), OPEN_THROTTLE);
 

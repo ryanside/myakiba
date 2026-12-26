@@ -30,7 +30,7 @@ import {
 } from "@/lib/mfc-item-ingest";
 import type { EntriesWithRoles } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
-import { optionalReleaseDateOf, releaseDateOf } from "@/lib/release-date";
+import { releaseDateOf } from "@/lib/release-date";
 
 async function findResyncItem(tx: ReadTx, viewer: Viewer, externalId: number) {
   const id = mfcItemId(externalId);
@@ -87,7 +87,6 @@ const itemRead = prepared("item", (tx) =>
                 'id', e.id,
                 'category', e.category,
                 'name', e.name,
-                'role', eti.role,
                 'roles', CASE
                   WHEN CARDINALITY(eti.roles) > 0 THEN eti.roles
                   WHEN NULLIF(eti.role, '') IS NOT NULL THEN ARRAY[eti.role]
@@ -185,13 +184,6 @@ export const Items = {
         .select({
           id: order.id,
           title: order.title,
-          shop: order.shop,
-          releaseDate: optionalReleaseDateOf(order.releaseDate, order.releaseDatePrecision),
-          shippingFee: order.shippingFee,
-          taxes: order.taxes,
-          duties: order.duties,
-          tariffs: order.tariffs,
-          miscFees: order.miscFees,
         })
         .from(order)
         .innerJoin(collection, eq(order.id, collection.orderId))
@@ -246,7 +238,6 @@ export const Items = {
             eq(collection.userId, scope.viewer.userId),
           ),
         )
-        .groupBy(collection.id)
         .orderBy(desc(collection.createdAt), desc(collection.id));
 
       const result = { collection: collectionItems };

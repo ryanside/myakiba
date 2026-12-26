@@ -42,10 +42,7 @@ export function ListsActionBar({
       <ActionBarGroup>
         <ActionBarItem
           disabled={selectedCount === 0 || isDeleting}
-          onSelect={(event) => {
-            event.preventDefault();
-            return deleteSelected();
-          }}
+          onClick={() => deleteSelected()}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete02Icon} />

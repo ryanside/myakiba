@@ -18,13 +18,7 @@ export function createList(input: ListInput) {
 }
 
 export function moveLists(intent: PositionOrderInput) {
-  return call(
-    app.api.lists.order.patch({
-      ...intent,
-      movedIds: [...intent.movedIds],
-    }),
-    { fallback: "Failed to move lists" },
-  );
+  return call(app.api.lists.order.patch(intent), { fallback: "Failed to move lists" });
 }
 
 export function updateList(listId: string, input: ListInput) {
@@ -92,11 +86,7 @@ export function removeListMembers(listId: string, memberIds: readonly string[]) 
 }
 
 export function moveListMembers(listId: string, intent: PositionOrderInput) {
-  return call(
-    app.api.lists({ listId }).members.order.patch({
-      ...intent,
-      movedIds: [...intent.movedIds],
-    }),
-    { fallback: "Failed to save List order" },
-  );
+  return call(app.api.lists({ listId }).members.order.patch(intent), {
+    fallback: "Failed to save List order",
+  });
 }

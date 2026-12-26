@@ -117,7 +117,10 @@ const user = {
   updatedAt: new Date(),
 } satisfies User;
 
-function openAccount({ emailVerified = false }: { readonly emailVerified?: boolean } = {}) {
+function openAccount({
+  emailVerified = false,
+  linkError,
+}: { readonly emailVerified?: boolean; readonly linkError?: string } = {}) {
   const root = createRootRoute();
   const app = createRoute({
     getParentRoute: () => root,
@@ -132,7 +135,9 @@ function openAccount({ emailVerified = false }: { readonly emailVerified?: boole
   });
   const router = createRouter({
     routeTree: root.addChildren([app.addChildren([settings])]),
-    history: createMemoryHistory({ initialEntries: ["/settings?section=account"] }),
+    history: createMemoryHistory({
+      initialEntries: [`/settings?section=account${linkError ? `&error=${linkError}` : ""}`],
+    }),
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -177,6 +182,20 @@ test("an unverified email says so beside its resend", async () => {
 
   expect(await screen.findByText("Not verified")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Resend verification email" }) !== null).toBe(true);
+});
+
+test.each([
+  ["email_does_not_match", "That Google account uses a different email address."],
+  [
+    "account_already_linked_to_different_user",
+    "That Google account is connected to another myakiba account.",
+  ],
+  ["unable_to_link_account", "Google wasn't connected. Try again."],
+])("a Google link that failed with %s says why", async (linkError, reason) => {
+  openAccount({ linkError });
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe(reason);
 });
 
 test("Disconnect unlinks the Google account by its local id", async () => {

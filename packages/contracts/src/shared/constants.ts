@@ -70,8 +70,6 @@ export const ITEM_CATEGORY_GROUPS = {
   Media: ["Books", "Music", "Video", "Games", "Software"],
 } as const satisfies Readonly<Record<string, readonly (typeof CATEGORIES)[number][]>>;
 
-export const MFC_ITEM_METADATA_VERSION = 1;
-
 /** MFC item ids fit `item.external_id`, a Postgres integer. */
 export const MAX_MFC_ITEM_ID = 2 ** 31 - 1;
 
@@ -129,7 +127,6 @@ export const ANALYTICS_SECTIONS = [
   "scales",
 ] as const;
 
-export const DEFAULT_PAGE_INDEX = 0;
 export const DEFAULT_PAGE_SIZE = 24;
 export const DEFAULT_LIMIT = 24;
 export const MAX_LIMIT = 100;

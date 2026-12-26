@@ -1,6 +1,3 @@
-// @better-auth/infra puts jose types in the type of `auth`. Without this
-// reference tsc cannot name them in the declaration (TS2883).
-/// <reference types="jose" />
 import "dotenv/config";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -47,6 +44,14 @@ const capProfileText = createAuthMiddleware(async (ctx) => {
   });
 });
 
+/** Every Better Auth route here that deletes a user through `internalAdapter.deleteUser`. */
+const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
+  "/delete-user",
+  "/delete-user/callback",
+  "/admin/remove-user",
+  "/dash/delete-user",
+]);
+
 export const auth = betterAuth({
   appName: "myakiba",
   secondaryStorage: {
@@ -92,11 +97,21 @@ export const auth = betterAuth({
         },
       },
     },
+    account: {
+      delete: {
+        // Better Auth deletes a user's account rows first, in a statement of their own, so a user
+        // delete that then fails would leave a person who cannot sign in. Skipped here, the rows go
+        // with the user row, by their foreign key.
+        async before(_account, context) {
+          return !USER_DELETION_PATHS.has(context?.path ?? "");
+        },
+      },
+    },
   },
   hooks: {
     before: capProfileText,
   },
-  trustedOrigins: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()) || [],
+  trustedOrigins: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
   rateLimit: {
     enabled: true,
     storage: "secondary-storage",
@@ -216,15 +231,7 @@ type OpenAPIPaths = Record<string, Record<string, OpenAPIOperation>>;
 type OpenAPIComponents = NonNullable<OpenAPISchema["components"]>;
 
 let schemaPromise: ReturnType<typeof auth.api.generateOpenAPISchema> | undefined;
-const getSchema = async (): Promise<OpenAPISchema> => {
-  schemaPromise ??= auth.api.generateOpenAPISchema();
-  try {
-    return await schemaPromise;
-  } catch (error) {
-    schemaPromise = undefined;
-    throw error;
-  }
-};
+const getSchema = () => (schemaPromise ??= auth.api.generateOpenAPISchema());
 
 export const OpenAPI = {
   getPaths: async (prefix = "/auth/api"): Promise<OpenAPIPaths> => {

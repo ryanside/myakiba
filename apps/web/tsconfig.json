@@ -4,8 +4,6 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
     "types": ["vite/client"],
     "jsx": "react-jsx",
-    "rootDirs": ["."],
-    "outDir": "../server/dist",
     "paths": {
       "@/*": ["./src/*"],
       "@server/*": ["../server/src/*"]

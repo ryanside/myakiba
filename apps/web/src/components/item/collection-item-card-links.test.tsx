@@ -60,13 +60,6 @@ const entry = (fields: Partial<ItemCollectionEntry>): ItemCollectionEntry => ({
 const alphaOrder: ItemRelatedOrder = {
   id: "order-alpha",
   title: "Alpha Figure + 2 more",
-  shop: "",
-  releaseDate: null,
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
 };
 
 async function card(collectionItem: ItemCollectionEntry, relatedOrder?: ItemRelatedOrder) {

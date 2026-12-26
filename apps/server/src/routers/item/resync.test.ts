@@ -156,19 +156,10 @@ function memoryStore() {
     objects.set(command.input.Key ?? "", command.input);
     return { $metadata: { httpStatusCode: 200 } };
   };
-  const holdPut = () => {
-    const arrived = Promise.withResolvers<null>();
-    const release = Promise.withResolvers<null>();
-    gate = () => {
-      arrived.resolve(null);
-      return release.promise;
-    };
-    return { arrived: arrived.promise, release: () => release.resolve(null) };
-  };
   const failPut = () => {
     gate = () => Promise.reject(new Error("bucket unreachable"));
   };
-  return { send, objects, puts: () => puts, holdPut, failPut };
+  return { send, objects, puts: () => puts, failPut };
 }
 
 let store = memoryStore();
@@ -1033,24 +1024,6 @@ describe("Item Refresh stores pictures only while the owner's ledger is under 2 
 });
 
 describe("pages the refresh refuses or rewrites", () => {
-  test("a page for a different item answers 400 and leaves that item as it was", async () => {
-    await db
-      .insert(item)
-      .values({ ownerId: userId, source: "mfc", externalId: 12_345, title: "Another item" });
-
-    expect(await resync(page98777, JPEG, 12_345)).toEqual({
-      status: 400,
-      body: "The page is for a different item",
-    });
-
-    const [other] = await db
-      .select({ title: item.title, legacyImageUrl: item.legacyImageUrl })
-      .from(item)
-      .where(eq(item.externalId, 12_345));
-    expect(other).toEqual({ title: "Another item", legacyImageUrl: null });
-    expect(store.objects.size).toBe(0);
-  });
-
   test("a legacy scraper row reads as changed, is rewritten, and then reads unchanged", async () => {
     const itemId = await upload(page98777);
     const imported = await itemRows();

@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { testDatabases } from "../test/database";
 import {
+  COLLECTION_KEY_INDEXES,
+  COVERED_LINK_INDEX,
   MANUAL_ORDER,
   PICTURE_LEDGER,
   PUSH_TIMEOUT,
@@ -119,6 +121,8 @@ test.skipIf(template === undefined)(
         ...RELEASE_PRECISION,
         ...TRASH,
         ...MANUAL_ORDER,
+        ...COLLECTION_KEY_INDEXES,
+        ...COVERED_LINK_INDEX,
       ].toSorted(),
     });
     expect(await commitRecords(sql)).toEqual(before);
@@ -149,6 +153,8 @@ test.skipIf(template === undefined)(
         ...RELEASE_PRECISION,
         ...TRASH,
         ...MANUAL_ORDER,
+        ...COLLECTION_KEY_INDEXES,
+        ...COVERED_LINK_INDEX,
       ].toSorted(),
     });
     expect(await pushSchema(url)).toMatchObject({

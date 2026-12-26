@@ -62,26 +62,16 @@ function RouteComponent() {
     <div className="mx-auto flex flex-col gap-8 max-w-352">
       <PageHeader title="Collection" />
       <KPIGroup>
-        <KPICard
-          title="Total Items"
-          value={isPending ? undefined : totalCount}
-          isLoading={isPending}
-        />
+        <KPICard title="Total Items" value={totalCount} isLoading={isPending} />
         <KPICard
           title="Item Spend"
-          value={isPending ? undefined : formatCurrencyFromMinorUnits(totalValue, currency, locale)}
+          value={formatCurrencyFromMinorUnits(totalValue, currency, locale)}
           isLoading={isPending}
         />
-        <KPICard
-          title="Added This Month"
-          value={isPending ? undefined : totalItemsThisMonth}
-          isLoading={isPending}
-        />
+        <KPICard title="Added This Month" value={totalItemsThisMonth} isLoading={isPending} />
         <KPICard
           title="Average Cost"
-          value={
-            isPending ? undefined : formatCurrencyFromMinorUnits(averageItemCost, currency, locale)
-          }
+          value={formatCurrencyFromMinorUnits(averageItemCost, currency, locale)}
           isLoading={isPending}
         />
       </KPIGroup>

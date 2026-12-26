@@ -1,6 +1,273 @@
 {
   "test": [
     {
+      "fix": "5f14e0106910ad0e868e529b8d5b10d1f91be5e6",
+      "bug": "A euro field, or any other whose decimals follow a comma, read a typed comma as certain, so 1,234.50 typed in euros saved 1.23.",
+      "test": "apps/web/src/components/typed-amounts.test.tsx",
+      "fixed": [
+        "a EUR cell typed 12,999 shows 12.999 € and saves it",
+        "a EUR cell typed 1,234.50 shows 1.234,50 € and saves it",
+        "a EUR cell typed 1,234,567.89 shows 1.234.567,89 € and saves it",
+        "a ZAR cell typed 1,234.50 shows R 1 234,50 and saves it",
+        "EUR saves a grouped amount typed with either separator",
+        "BRL saves a grouped amount typed with either separator",
+        "RUB saves a grouped amount typed with either separator",
+        "PLN saves a grouped amount typed with either separator",
+        "SEK saves a grouped amount typed with either separator",
+        "NOK saves a grouped amount typed with either separator",
+        "DKK saves a grouped amount typed with either separator",
+        "CZK saves a grouped amount typed with either separator",
+        "RON saves a grouped amount typed with either separator",
+        "TRY saves a grouped amount typed with either separator",
+        "ZAR saves a grouped amount typed with either separator"
+      ]
+    },
+    {
+      "fix": "73dd3203ba94af3ab3eb931851d39f1b7aa0399a",
+      "bug": "A money field kept its guess about a separator when its decimals were replaced or pasted onto, so 9 typed after 12,50 dollars became 12.75 saved 12,759. It also dropped the separator a pasted 12. ended with, so 5 typed after it saved 125.",
+      "test": "apps/web/src/components/typed-amounts.test.tsx",
+      "fixed": [
+        "a digit typed after 75 is typed over the decimals of 12,50 dollars is ignored",
+        "a digit typed after 75 is pasted over the decimals of 12,50 dollars is ignored",
+        "digits pasted behind 12,50 dollars are ignored",
+        "5 typed after 12. is pasted in a USD field goes on from its separator",
+        "5 typed after 12. is pasted in a EUR field goes on from its separator",
+        "56 typed after $1,234. is pasted in a USD field goes on from its separator",
+        "5 typed after 12. is pasted in a JPY field goes on from its separator",
+        "000 typed after 12. is pasted in a JPY field goes on from its separator",
+        "a digit typed after composing １２。 in a dollar field is a decimal"
+      ]
+    },
+    {
+      "fix": "9775be4dc21205290629920c8fab3cc082501f8f",
+      "bug": "A money field read its currency's own decimal separator as certain, so 50,000 typed or pasted in dong saved 50, and 1.234 pasted in dollars or 1,234 in euros saved 1.23.",
+      "test": "apps/web/src/components/typed-amounts.test.tsx",
+      "fixed": [
+        "a JPY cell typed 12.999 shows ¥12,999 and saves it",
+        "1.234 pasted over a USD amount shows $1,234 and is saved",
+        "1,234 pasted over a EUR amount shows 1.234 € and is saved",
+        "1.234,50 pasted over a JPY amount shows ¥1,234.50 and is saved",
+        "50,000.00 pasted over a VND amount shows 50.000,00 ₫ and is saved",
+        "USD saves a grouped amount pasted with either separator",
+        "JPY saves a grouped amount pasted with either separator",
+        "KRW saves a grouped amount pasted with either separator",
+        "CNY saves a grouped amount pasted with either separator",
+        "EUR saves a grouped amount pasted with either separator",
+        "GBP saves a grouped amount pasted with either separator",
+        "CAD saves a grouped amount pasted with either separator",
+        "AUD saves a grouped amount pasted with either separator",
+        "NZD saves a grouped amount pasted with either separator",
+        "BRL saves a grouped amount pasted with either separator",
+        "HKD saves a grouped amount pasted with either separator",
+        "TWD saves a grouped amount pasted with either separator",
+        "PHP saves a grouped amount pasted with either separator",
+        "RUB saves a grouped amount pasted with either separator",
+        "SGD saves a grouped amount pasted with either separator",
+        "THB saves a grouped amount pasted with either separator",
+        "IDR saves a grouped amount pasted with either separator",
+        "MYR saves a grouped amount pasted with either separator",
+        "VND saves a grouped amount pasted with either separator",
+        "INR saves a grouped amount pasted with either separator",
+        "MXN saves a grouped amount pasted with either separator",
+        "PLN saves a grouped amount pasted with either separator",
+        "CHF saves a grouped amount pasted with either separator",
+        "SEK saves a grouped amount pasted with either separator",
+        "NOK saves a grouped amount pasted with either separator",
+        "DKK saves a grouped amount pasted with either separator",
+        "CZK saves a grouped amount pasted with either separator",
+        "HUF saves a grouped amount pasted with either separator",
+        "RON saves a grouped amount pasted with either separator",
+        "TRY saves a grouped amount pasted with either separator",
+        "ZAR saves a grouped amount pasted with either separator",
+        "AED saves a grouped amount pasted with either separator",
+        "SAR saves a grouped amount pasted with either separator",
+        "ILS saves a grouped amount pasted with either separator",
+        "CLP saves a grouped amount pasted with either separator",
+        "COP saves a grouped amount pasted with either separator",
+        "PEN saves a grouped amount pasted with either separator",
+        "JPY saves a grouped amount typed with either separator",
+        "KRW saves a grouped amount typed with either separator",
+        "IDR saves a grouped amount typed with either separator",
+        "VND saves a grouped amount typed with either separator",
+        "HUF saves a grouped amount typed with either separator",
+        "CLP saves a grouped amount typed with either separator",
+        "COP saves a grouped amount typed with either separator"
+      ]
+    },
+    {
+      "fix": "666644bab891bd3d9c1d45af84a6a3a76d170a7d",
+      "bug": "A money field guessed from digit counts what each separator in its own text meant, so Backspace on $1,234 saved 1.23, 12345 euros saved 1,234.50, a third decimal made thousands and the dot in kr. counted as a separator. It also never saved a paste, lost digits composed with an input method, and moved the caret to the end when the first digit was deleted.",
+      "test": "apps/web/src/components/typed-amounts.test.tsx",
+      "fixed": [
+        "a EUR cell typed 0,999 shows 0,99 € and saves it",
+        "a USD cell typed 1234{Backspace} shows $123 and saves it",
+        "a USD cell typed 12345{Backspace}{Backspace} shows $123 and saves it",
+        "a USD cell typed 12.999 shows $12.99 and saves it",
+        "a USD cell typed 12.507 shows $12.50 and saves it",
+        "a USD cell typed 1,234,50 shows $1,234.50 and saves it",
+        "a USD cell typed 0,999 shows $0.99 and saves it",
+        "a USD cell typed .50 shows $0.50 and saves it",
+        "a GBP cell typed 1234{Backspace} shows £123 and saves it",
+        "a EUR cell typed 12345 shows 12.345 € and saves it",
+        "a EUR cell typed 123456 shows 123.456 € and saves it",
+        "a EUR cell typed 1234{Backspace} shows 123 € and saves it",
+        "a EUR cell typed 12.5 shows 12,5 € and saves it",
+        "a EUR cell typed 12.50 shows 12,50 € and saves it",
+        "a EUR cell typed 1.234 shows 1.234 € and saves it",
+        "a EUR cell typed 1.234.567,89 shows 1.234.567,89 € and saves it",
+        "a DKK cell typed 12 shows 12 kr. and saves it",
+        "a DKK cell typed 12,50 shows 12,50 kr. and saves it",
+        "a DKK cell typed 12.50 shows 12,50 kr. and saves it",
+        "a DKK cell typed 1234,56 shows 1.234,56 kr. and saves it",
+        "a SEK cell typed 99.99 shows 99,99 kr and saves it",
+        "a PLN cell typed 1234.56 shows 1234,56 zł and saves it",
+        "a BRL cell typed 12345 shows R$ 12.345 and saves it",
+        "a TRY cell typed 123456 shows ₺123.456 and saves it",
+        "75.25 pasted over a USD amount shows $75.25 and is saved",
+        "$1,234.50 pasted over a USD amount shows $1,234.50 and is saved",
+        "1.234,50 pasted over a USD amount shows $1,234.50 and is saved",
+        "1,234 pasted over a USD amount shows $1,234 and is saved",
+        "12,5 pasted over a USD amount shows $12.5 and is saved",
+        "1.234.567 pasted over a USD amount shows $1,234,567 and is saved",
+        "Rs.500 pasted over a USD amount shows $500 and is saved",
+        "12.50 - 15.00 pasted over a USD amount shows $12.50 and is saved",
+        "75,25 € pasted over a EUR amount shows 75,25 € and is saved",
+        "75.25 pasted over a EUR amount shows 75,25 € and is saved",
+        "1.234 pasted over a EUR amount shows 1.234 € and is saved",
+        "0.999 pasted over a EUR amount shows 0,99 € and is saved",
+        "€1,234.50 pasted over a EUR amount shows 1.234,50 € and is saved",
+        "1.234,50 kr. pasted over a DKK amount shows 1.234,50 kr. and is saved",
+        "kr.12,50 pasted over a DKK amount shows 12,50 kr. and is saved",
+        "1 234,50 kr pasted over a SEK amount shows 1 234,50 kr and is saved",
+        "10 000 pasted over a SEK amount shows 10 000 kr and is saved",
+        "1’234.50 pasted over a CHF amount shows CHF 1'234.50 and is saved",
+        "12 345,67 zł pasted over a PLN amount shows 12 345,67 zł and is saved",
+        "R$ 1.234,56 pasted over a BRL amount shows R$ 1.234,56 and is saved",
+        "￥12,345 pasted over a JPY amount shows ¥12,345 and is saved",
+        "１２３４ pasted over a JPY amount shows ¥1,234 and is saved",
+        "1,234.50 pasted over a JPY amount shows ¥1,234.50 and is saved",
+        "50.000 ₫ pasted over a VND amount shows 50.000 ₫ and is saved",
+        "9 pasted after $1 in a USD form field is saved and leaves the caret behind it",
+        "9 pasted after 1 in a EUR form field is saved and leaves the caret behind it",
+        ".50 pasted after $12 in a USD form field is saved and leaves the caret behind it",
+        ".50 pasted after 12 in a EUR form field is saved and leaves the caret behind it",
+        "00 pasted after ¥1 in a JPY form field is saved and leaves the caret behind it",
+        "a paste over part of a selection replaces only that part",
+        "a digit typed after Backspace takes off the first one of a USD amount replaces it",
+        "a digit typed after Delete takes off the first one of a USD amount replaces it",
+        "a digit typed after Backspace takes off the first one of a EUR amount replaces it",
+        "a digit typed after Delete takes off the first one of a EUR amount replaces it",
+        "a digit typed after Backspace takes off the first one of a DKK amount replaces it",
+        "a digit typed after Delete takes off the first one of a DKK amount replaces it",
+        "the first digit taken off a DKK amount saves what is left",
+        "a digit typed after Backspace takes off the first one of a SEK amount replaces it",
+        "a digit typed after Delete takes off the first one of a SEK amount replaces it",
+        "a digit typed after Backspace takes off the first one of a CHF amount replaces it",
+        "a digit typed after Delete takes off the first one of a CHF amount replaces it",
+        "a digit typed after Backspace takes off the first one of a BRL amount replaces it",
+        "a digit typed after Delete takes off the first one of a BRL amount replaces it",
+        "a digit typed after Backspace takes off the first one of a JPY amount replaces it",
+        "a digit typed after Delete takes off the first one of a JPY amount replaces it",
+        "the first digit taken off a JPY amount saves what is left",
+        "a digit typed inside the decimals pushes out the last one",
+        "Backspace beside a group separator or in the currency symbol deletes no digit",
+        "a digit typed after 12,50 no longer makes thousands once the field loses focus",
+        "a digit typed after 12,50 no longer makes thousands once another amount is set from outside and set back",
+        "a digit typed after 12,50 no longer makes thousands once the currency changes",
+        "50 composed with an input method in a JPY field is kept",
+        "１２３４ composed with an input method in a JPY field is kept",
+        "１２。５ composed with an input method in a USD field is kept",
+        "98 composed with an input method in a EUR field is kept",
+        "USD saves a whole amount as typed, and what is left after each Backspace",
+        "USD saves an amount with decimals as typed, and what is left after each Backspace",
+        "CNY saves a whole amount as typed, and what is left after each Backspace",
+        "CNY saves an amount with decimals as typed, and what is left after each Backspace",
+        "EUR saves a whole amount as typed, and what is left after each Backspace",
+        "EUR saves an amount with decimals as typed, and what is left after each Backspace",
+        "GBP saves a whole amount as typed, and what is left after each Backspace",
+        "GBP saves an amount with decimals as typed, and what is left after each Backspace",
+        "CAD saves a whole amount as typed, and what is left after each Backspace",
+        "CAD saves an amount with decimals as typed, and what is left after each Backspace",
+        "AUD saves a whole amount as typed, and what is left after each Backspace",
+        "AUD saves an amount with decimals as typed, and what is left after each Backspace",
+        "NZD saves a whole amount as typed, and what is left after each Backspace",
+        "NZD saves an amount with decimals as typed, and what is left after each Backspace",
+        "BRL saves a whole amount as typed, and what is left after each Backspace",
+        "BRL saves an amount with decimals as typed, and what is left after each Backspace",
+        "HKD saves a whole amount as typed, and what is left after each Backspace",
+        "HKD saves an amount with decimals as typed, and what is left after each Backspace",
+        "TWD saves a whole amount as typed, and what is left after each Backspace",
+        "TWD saves an amount with decimals as typed, and what is left after each Backspace",
+        "PHP saves a whole amount as typed, and what is left after each Backspace",
+        "PHP saves an amount with decimals as typed, and what is left after each Backspace",
+        "SGD saves a whole amount as typed, and what is left after each Backspace",
+        "SGD saves an amount with decimals as typed, and what is left after each Backspace",
+        "THB saves a whole amount as typed, and what is left after each Backspace",
+        "THB saves an amount with decimals as typed, and what is left after each Backspace",
+        "IDR saves a whole amount as typed, and what is left after each Backspace",
+        "IDR saves an amount with decimals as typed, and what is left after each Backspace",
+        "MYR saves a whole amount as typed, and what is left after each Backspace",
+        "MYR saves an amount with decimals as typed, and what is left after each Backspace",
+        "INR saves a whole amount as typed, and what is left after each Backspace",
+        "INR saves an amount with decimals as typed, and what is left after each Backspace",
+        "MXN saves a whole amount as typed, and what is left after each Backspace",
+        "MXN saves an amount with decimals as typed, and what is left after each Backspace",
+        "DKK saves a whole amount as typed, and what is left after each Backspace",
+        "DKK saves an amount with decimals as typed, and what is left after each Backspace",
+        "RON saves a whole amount as typed, and what is left after each Backspace",
+        "RON saves an amount with decimals as typed, and what is left after each Backspace",
+        "TRY saves a whole amount as typed, and what is left after each Backspace",
+        "TRY saves an amount with decimals as typed, and what is left after each Backspace",
+        "AED saves a whole amount as typed, and what is left after each Backspace",
+        "AED saves an amount with decimals as typed, and what is left after each Backspace",
+        "SAR saves a whole amount as typed, and what is left after each Backspace",
+        "SAR saves an amount with decimals as typed, and what is left after each Backspace",
+        "ILS saves a whole amount as typed, and what is left after each Backspace",
+        "ILS saves an amount with decimals as typed, and what is left after each Backspace",
+        "COP saves a whole amount as typed, and what is left after each Backspace",
+        "COP saves an amount with decimals as typed, and what is left after each Backspace",
+        "PEN saves a whole amount as typed, and what is left after each Backspace",
+        "PEN saves an amount with decimals as typed, and what is left after each Backspace",
+        "a JPY cell typed 0.999 shows ¥0.99 and saves it",
+        "0.999 pasted over a USD amount shows $0.99 and is saved",
+        "12.9999 pasted over a USD amount shows $12.99 and is saved",
+        "USD saves a grouped amount typed with either separator",
+        "CNY saves a grouped amount typed with either separator",
+        "GBP saves a grouped amount typed with either separator",
+        "CAD saves a grouped amount typed with either separator",
+        "AUD saves a grouped amount typed with either separator",
+        "NZD saves a grouped amount typed with either separator",
+        "HKD saves a grouped amount typed with either separator",
+        "TWD saves a grouped amount typed with either separator",
+        "PHP saves a grouped amount typed with either separator",
+        "SGD saves a grouped amount typed with either separator",
+        "THB saves a grouped amount typed with either separator",
+        "MYR saves a grouped amount typed with either separator",
+        "INR saves a grouped amount typed with either separator",
+        "MXN saves a grouped amount typed with either separator",
+        "CHF saves a grouped amount typed with either separator",
+        "AED saves a grouped amount typed with either separator",
+        "SAR saves a grouped amount typed with either separator",
+        "ILS saves a grouped amount typed with either separator",
+        "PEN saves a grouped amount typed with either separator",
+        "a third decimal typed after a stored yen fraction is ignored"
+      ]
+    },
+    {
+      "fix": "4d0c2e118edf301778d07ce5b9542b4f38b57110",
+      "bug": "Deleting an account removed its sign-in rows before the user row, in a separate statement, so a deletion that then failed or was cancelled kept all the data but left the person unable to sign in.",
+      "test": "apps/server/src/boundary/account-deletion.test.ts",
+      "fixed": [
+        "an account deletion that fails partway > leaves the account whole, and the person signs in and deletes it again",
+        "an account deletion that fails partway > keeps the Google sign-in of a person who has no password",
+        "an account deletion that fails partway > by an admin leaves the account whole, and the admin removes it again",
+        "an account deletion that is cancelled > leaves the account whole, and the person signs in and deletes it again",
+        "an account deletion that is cancelled > keeps the Google sign-in of a person who has no password",
+        "an account deletion that is cancelled > by an admin leaves the account whole, and the admin removes it again",
+        "an account deletion that is cancelled before the user row leaves the account whole"
+      ]
+    },
+    {
       "fix": "b08c43f89e5059961bc90c5bec7625a19b6d53b2",
       "bug": "The Collection Filters dialog kept the names of picked Item Entries in component state, so after a reload or from an Analytics link it showed their raw ids.",
       "test": "apps/web/src/components/collection-entry-filter.test.tsx",
@@ -350,25 +617,6 @@
     },
     {
       "fix": "82f5e98ad8b705e6da0d44f7d2c44c6e6d7efd3d",
-      "bug": "A commit bar stayed on an empty page, where it could cover the page's one action.",
-      "test": "apps/web/src/components/add/add-page.test.tsx",
-      "fixed": [
-        "the commit bar shows only with something to commit, and a row with nothing selected keeps it"
-      ],
-      "testAt": "6904ffa738455276998056f7b55c506b5620289f",
-      "reason": "The commit footer this case drove is gone, so its harness stays at the last build that had it.",
-      "head": [
-        {
-          "test": "apps/web/src/components/add/add-page.test.tsx",
-          "fixed": [
-            "the commit button stays at the end of the sentence, disabled whenever it has nothing to commit"
-          ],
-          "reason": "The commit footer is gone, and the button that took its place stays at the end of the sentence with nothing to commit."
-        }
-      ]
-    },
-    {
-      "fix": "82f5e98ad8b705e6da0d44f7d2c44c6e6d7efd3d",
       "bug": "An Existing Order's title joined the commit's summary once the Order loaded, which moved everything near it.",
       "test": "apps/web/src/components/add/commit-input.test.ts",
       "fixed": [
@@ -657,6 +905,18 @@
         "every API route requires a session unless it is listed as public > GET /api/item/:externalId",
         "every API route requires a session unless it is listed as public > GET /api/search/releases",
         "every API route requires a session unless it is listed as public > GET /api/search/entries"
+      ],
+      "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
+      "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
+      "head": [
+        {
+          "test": "apps/server/src/boundary/private-api.test.ts",
+          "fixed": [
+            "every route outside public-routes.ts needs a session > GET /api/item/:id",
+            "every route outside public-routes.ts needs a session > GET /api/search/entries"
+          ],
+          "reason": "It sends every route of the composed app a request without a session. The item route's parameter was renamed and the release search is gone."
+        }
       ]
     },
     {
@@ -665,6 +925,17 @@
       "test": "apps/server/src/route-auth.test.ts",
       "fixed": [
         "every API route requires a session unless it is listed as public > GET /api/items/:itemId/resync-status"
+      ],
+      "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
+      "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
+      "head": [
+        {
+          "test": "apps/server/src/boundary/private-api.test.ts",
+          "fixed": [
+            "every route outside public-routes.ts needs a session > a privateApi handler that never reads the user still needs a session"
+          ],
+          "reason": "The route is gone, so the case for any handler that forgets its session check stands in for it."
+        }
       ]
     },
     {
@@ -992,18 +1263,6 @@
       ]
     },
     {
-      "fix": "bcefafcf17ea8cbec3e55d19e10a558be945260b",
-      "bug": "every kanban reconcile published a new board and four new column arrays even when no card changed, so pickup and release re-rendered the board",
-      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
-      "fixed": [
-        "reconciling the board with a fetch > keeps the board's columns when picking up or releasing a card changes nothing",
-        "reconciling the board with a fetch > returns new columns for a real change and keeps the columns it did not touch"
-      ],
-      "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip. The board no longer copies its columns, so the function these tests called is gone; the board now shows the order the server read.",
-      "atHead": ["a read puts a card whose date changed where the server has it"]
-    },
-    {
       "fix": "0e06a016c9b7cbc4a39f78b2b8e145e2f3104c4b",
       "bug": "each /health call left another Redis ping pending while packets dropped",
       "test": "apps/server/src/lib/readiness.test.ts",
@@ -1025,15 +1284,6 @@
         "a write that names any id the caller does not own answers 404 and changes nothing > move only another user's item",
         "a write with an empty id list answers 404 and changes nothing > move"
       ],
-      "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
-    },
-    {
-      "fix": "6951e768644864d684020559b34af7a0aaf9450a",
-      "bug": "collection edit and delete returned Date timestamps that the wire sends as strings",
-      "test": "apps/server/src/routers/collection/routes.test.ts",
-      "fixed": ["the edit and delete operations return strings, so Eden types them as strings"],
-      "atHead": ["the edit operation returns strings, so Eden types them as strings"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
@@ -1327,19 +1577,6 @@
       "fixed": ["pageRange > names the rows on a page, and no rows on a page past the end"],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
-    },
-    {
-      "fix": "abc05395f63485d3cf3852ae5b233397f1847d5c",
-      "bug": "the data grid read an offset that was not a page start as page 1, so an offset past the rows inside the last page hid the pager and printed rows the table did not show",
-      "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
-      "fixed": [
-        "DataGridPagination at an offset that is not a page start > an offset past the rows of the only page offers page 1, not marked current",
-        "DataGridPagination at an offset that is not a page start > an empty result at an offset inside page 1 offers page 1",
-        "DataGridPagination at an offset that is not a page start > previous from an offset past the rows of page 1 goes to page 1",
-        "DataGridPagination at an offset that is not a page start > an offset past the rows of the only page shows no rows of the total",
-        "DataGridPagination at an offset that is not a page start > an offset inside the rows names the rows from that offset",
-        "DataGridPagination at an offset that is not a page start > a short result at an offset past its first row names the rows from that offset"
-      ]
     },
     {
       "fix": "abc05395f63485d3cf3852ae5b233397f1847d5c",
@@ -1911,8 +2148,7 @@
       "test": "packages/auth/src/openapi.test.ts",
       "fixed": [
         "importing auth does not generate OpenAPI",
-        "OpenAPI generation failures reach the requesting caller",
-        "OpenAPI requests retry failed generation and share the successful schema"
+        "OpenAPI requests share one generated schema"
       ]
     },
     {
@@ -2351,9 +2587,7 @@
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
         "analytics sort icons > swap at once under the device's reduced-motion setting",
-        "analytics sort icons > swap at once under the app's Reduce motion switch",
-        "chart brush > jumps to a new range under the device's reduced-motion setting",
-        "chart brush > jumps to a new range under the app's Reduce motion switch"
+        "analytics sort icons > swap at once under the app's Reduce motion switch"
       ]
     },
     {
@@ -2361,29 +2595,17 @@
       "bug": "the chart loading shimmers kept looping when reduced motion turned on after they mounted",
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
-        "chart loading shimmer > stops when the device's reduced-motion setting turns on after the charts mount",
-        "chart loading shimmer > stops when the app's Reduce motion switch turns on after the charts mount"
+        "chart loading shimmer > stops when the device's reduced-motion setting turns on after the chart mounts",
+        "chart loading shimmer > stops when the app's Reduce motion switch turns on after the chart mounts"
       ]
-    },
-    {
-      "fix": "b0a3f124",
-      "bug": "reduced motion hid rotating homepage text while waiting for a removed fade",
-      "test": "apps/web/src/components/homepage/text-loop.test.tsx",
-      "fixed": [
-        "reduced motion switches loop text without waiting for a fade",
-        "enabling reduced motion during a fade keeps loop text visible"
-      ],
-      "testAt": "b0a3f124a3a46fea02a0bdc0505a608f387a2f2c",
-      "reason": "The rotating homepage text went with the old hero, so HEAD has no TextLoop to test. The fix's own test still proves the bug.",
-      "head": []
     },
     {
       "fix": "ed092193",
       "bug": "reduced motion emptied chart skeleton masks instead of keeping the loading skeletons visible",
       "test": "apps/web/src/components/reduced-motion.test.tsx",
       "fixed": [
-        "chart loading shimmer > keeps both skeletons visible and still when reduced motion is on at mount",
-        "chart loading shimmer > keeps both skeletons visible and still when reduced motion turns on live"
+        "chart loading shimmer > keeps the skeleton visible and still when reduced motion is on at mount",
+        "chart loading shimmer > keeps the skeleton visible and still when reduced motion turns on live"
       ]
     },
     {
@@ -2597,10 +2819,8 @@
           "fixed": [
             "a JSON content type whose body is not JSON > a safe read shows the server's 4xx text or its fallback",
             "a JSON content type whose body is not JSON > a write shows safe server text or its own fallback",
-            "a JSON content type whose body is not JSON > the version read shows a body's message",
             "an error status whose JSON body is not JSON > a safe read shows the server's 4xx text or its fallback",
             "an error status whose JSON body is not JSON > a write shows safe server text or its own fallback",
-            "an error status whose JSON body is not JSON > the version read shows a body's message",
             "a defect while the answer is read stays a defect"
           ],
           "reason": "CSV, MyFigureCollection Imports and Import History were retired in R2; the job status stream cases are gone, and the write cases now use the Item Refresh request."
@@ -3069,21 +3289,6 @@
       "reason": "Pinned at its fix because HEAD's copy also copies main's replay-config.ts and worktree-snapshot.ts, which the fix's revision does not have."
     },
     {
-      "fix": "90fcfa1f913c58ebd82bbc1a873ee24052fed49c",
-      "testAt": "6c222ecec923782dbcdd4e26e93f0929945513a9",
-      "bug": "the extension sources zip took in the test-results.xml reports bun run test writes, so verify-sources refused it",
-      "test": "apps/extension/lib/sources-zip.test.ts",
-      "fixed": ["the sources zip leaves out the test reports bun run test writes"],
-      "reason": "The test file was added in 6c222ece, after this fix; run it as first written.",
-      "head": [
-        {
-          "test": "apps/extension/lib/sources-zip.test.ts",
-          "fixed": ["the sources zip leaves out legacy test reports at package roots"],
-          "reason": "bun run test now writes reports under .test-results/<run>/, which the sources zip never takes, so the test was retitled to the legacy package-root reports it guards."
-        }
-      ]
-    },
-    {
       "fix": "bd27794ce93711a82984e0ff70056d007067057b",
       "bug": "Stale fixed-path JUnit reports could authorize standalone or partial coverage checks after source or revision changes.",
       "test": "scripts/test-run.test.ts",
@@ -3105,10 +3310,10 @@
       ]
     },
     {
-      "fix": "9eb45e51de8b258d83f2ebc29f91cf1186283dcd",
-      "bug": "Bun JUnit reports entered Docker build contexts and pruned database images.",
-      "test": "scripts/docker-context.test.ts",
-      "fixed": ["Docker contexts exclude test-results.xml at every depth"]
+      "fix": "5e115bc5ace52d349a51070d09161c5f9fc5f84e",
+      "bug": "The dev compose files published Postgres, Redis and RedisInsight on every network interface, so another host on the network could reach a developer's databases.",
+      "test": "scripts/compose-ports.test.ts",
+      "fixed": ["every compose file publishes its ports on loopback alone"]
     },
     {
       "fix": "e24d7c7a2d10a6471b7c5f0ecbbf259c59ad8f53",
@@ -3172,6 +3377,8 @@
       "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
       "bug": "Cleanup faults replaced primary exit codes and pending errors, leaked signal handlers, and the runner unnecessarily required Git on its PATH.",
       "test": "scripts/test-run-lifecycle.test.ts",
+      "testAt": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
+      "reason": "This fix's parent reads Git and imports check-replay-coverage.ts, so its run needs the fixture that set both up.",
       "fixed": [
         "the runner resolves project turbo outside bun run",
         "cleanup faults preserve success and remove signal handlers",
@@ -3331,10 +3538,9 @@
     },
     {
       "fix": "09df27eb",
-      "bug": "the footer hid at a nonzero offset or when unsorted page sizes started with a larger size",
+      "bug": "the footer hid when unsorted page sizes started with a larger size",
       "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
       "fixed": [
-        "DataGridPagination at an offset that is not a page start > a short result at an offset past its first row names the rows from that offset",
         "DataGridPagination with page sizes in any order > a result larger than the smallest page size keeps its footer"
       ]
     },
@@ -3379,14 +3585,6 @@
       "bug": "a repeated error updated its toast in place and stayed hidden behind newer errors",
       "test": "apps/web/src/components/ui/toast.test.tsx",
       "fixed": ["a repeated error returns to the visible front after newer errors"]
-    },
-    {
-      "fix": "344abfc9",
-      "bug": "a short result at a nonzero offset kept its footer but offered no way back to the skipped rows",
-      "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
-      "fixed": [
-        "DataGridPagination at an offset that is not a page start > a short result at an offset can return to its first row"
-      ]
     },
     {
       "fix": "1760b4ea",
@@ -3611,18 +3809,6 @@
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
     {
-      "fix": "d338a94b",
-      "bug": "a fresh snapshot index dropped tracked files that matched ignore rules",
-      "test": "scripts/replay.test.ts",
-      "fixed": [
-        "a WORKTREE replay keeps tracked files even when Git ignores them",
-        "a WORKTREE replay keeps tracked ignored files with no index file"
-      ],
-      "testAt": "5adeea02",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
-    },
-    {
       "fix": "79e474c1",
       "bug": "a failed Reset left focus on the page body instead of the remounted search field",
       "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
@@ -3630,27 +3816,6 @@
         "Reset Filters on /orders > shows an error and returns focus to the search when Reset's navigation rejects",
         "Reset Filters on /collection > shows an error and returns focus to the search when Reset's navigation rejects"
       ]
-    },
-    {
-      "fix": "28c946cc",
-      "bug": "empty HEAD aliases disabled the pinned guard, and unpinned aliases were silently ignored",
-      "test": "scripts/replay.test.ts",
-      "fixed": [
-        "a pinned replay rejects an empty HEAD alias list before running tests",
-        "an unpinned replay rejects HEAD aliases before running tests"
-      ],
-      "testAt": "28c946cc",
-      "atHead": ["a pinned replay fails when an explicit HEAD alias is missing"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
-    },
-    {
-      "fix": "e1cffa5d",
-      "bug": "WORKTREE snapshots dropped force-staged ignored files that were not yet committed",
-      "test": "scripts/replay.test.ts",
-      "fixed": ["a WORKTREE replay keeps force-staged ignored files and preserves the real index"],
-      "testAt": "e1cffa5d",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
     {
       "fix": "875312fc",
@@ -3678,15 +3843,6 @@
       "reason": "Pinned to main's last copy of this test, because the merge added the branch's WriteFailed cases to HEAD's copy, which the fix's revisions cannot load."
     },
     {
-      "fix": "920dab4b",
-      "bug": "a WORKTREE replay crashed with ENOENT in a checkout that had no index file yet",
-      "test": "scripts/replay.test.ts",
-      "fixed": ["a WORKTREE replay works in a checkout with no index file"],
-      "testAt": "920dab4b",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
-    },
-    {
       "fix": "611d239c",
       "bug": "on a filtered list, a pending item save rebuilt the item and Collection grid columns, remounting the Edit item sheet so it vanished and lost its draft",
       "test": "apps/web/src/data/resources/item-edit-draft.test.tsx",
@@ -3707,15 +3863,6 @@
       ],
       "testAt": "9a853b04",
       "reason": "Pinned at its fix because the merge with main changed this test file for the other side's code, so HEAD's copy no longer loads at the fix's revisions."
-    },
-    {
-      "fix": "5adeea02",
-      "bug": "with no index file, a WORKTREE snapshot dropped tracked files that match .gitignore",
-      "test": "scripts/replay.test.ts",
-      "fixed": ["a WORKTREE replay keeps tracked ignored files with no index file"],
-      "testAt": "5adeea02",
-      "atHead": ["a WORKTREE replay detects a real behavior change"],
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
     {
       "fix": "037f912d",
@@ -3747,14 +3894,6 @@
         "changing a page's own search state leaves Back pointing at the previous page > Expenses date preset, then browser Back"
       ],
       "testAt": "24a766af",
-      "atHead": [
-        "changing a page's own search state leaves Back pointing at the previous page > analytics section search, then its Back link",
-        "changing a page's own search state leaves Back pointing at the previous page > orders search and Reset Filters, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Item Database search, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Wishlist release filter, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Calendar month change, then browser Back",
-        "changing a page's own search state leaves Back pointing at the previous page > Expenses date preset, then browser Back"
-      ],
       "reason": "Pinned to the fix's copy of this test, because Expenses later replaced its 3M preset with This year, Last year and All time, which the fix's revision does not have."
     },
     {
@@ -3862,6 +4001,43 @@
       "bug": "the section and shop tables sized columns from their content, so the headers moved when data loaded",
       "test": "apps/web/src/components/expenses/shop-table.test.tsx",
       "fixed": ["the Shops table holds each column to a fixed share of its width in every scope"]
+    },
+    {
+      "fix": "63f521dd5",
+      "bug": "View all in the Unassigned Shop row on Expenses opened the records of every Shop.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the collection row of Shop '' opens that Shop's records alone",
+        "View all in the orders row of Shop '' opens that Shop's records alone",
+        "View all in the shipping row of Shop '' opens that Shop's records alone"
+      ]
+    },
+    {
+      "fix": "2d4f2b146",
+      "bug": "Every link on the Expenses Collection tab filtered Collection by each item's own Payment Date, so items counted by another date were left out.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the collection row keeps the range by Realized Expense Date",
+        "each number on the Expenses Collection tab opens the items spent in its range"
+      ]
+    },
+    {
+      "fix": "689d21f34",
+      "bug": "View all in a Shop row on the Expenses Orders and Shipping tabs also listed the Shop's Unpaid Orders, which the row does not count.",
+      "test": "apps/web/src/components/number-links.test.tsx",
+      "fixed": [
+        "View all in the orders row leaves out the Unpaid Orders the row does not count",
+        "View all in the shipping row leaves out the Unpaid Orders the row does not count"
+      ]
+    },
+    {
+      "fix": "63f521dd5",
+      "bug": "Orders and Collection filtered to records with no Shop showed a chip with no Shop name.",
+      "test": "apps/web/src/components/filter-chips.test.tsx",
+      "fixed": [
+        "orders filtered by no Shop asks for those records under one chip, and its removal lists every Shop",
+        "collection filtered by no Shop asks for those records under one chip, and its removal lists every Shop"
+      ]
     },
     {
       "fix": "7ee19a9e",
@@ -4379,10 +4555,7 @@
         "POST /api/mfc-items saves an MFC item page as a new item > a page past a size limit answers 400 and logs the limit and what it measured"
       ],
       "testAt": "74e90c71d9d768dfc9851daee202592e620a4f3c",
-      "reason": "A later fix raised the children limit to 1024, so HEAD's copy sends 1,025 children, which this fix's revision measures as 513. It keeps its own harness.",
-      "atHead": [
-        "POST /api/mfc-items saves an MFC item page as a new item > a page past a size limit answers 400 and logs the limit and what it measured"
-      ]
+      "reason": "A later fix raised the children limit to 1024, so HEAD's copy sends 1,025 children, which this fix's revision measures as 513. It keeps its own harness."
     },
     {
       "fix": "93f981f5",
@@ -4635,17 +4808,6 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
     },
     {
-      "bug": "The Item ownership migration made the owner keys' targets unique indexes, which no Drizzle schema drizzle-kit 0.31 can push onto a migrated database.",
-      "fix": "dbf1eaf6c1810ed416832a28cfb081321de8935e",
-      "fixed": [
-        "pushes the owned schema onto a migrated database with no prompt and no lost row",
-        "an empty database pushed twice ends with the schema a migrated database gets"
-      ],
-      "test": "packages/db/src/item-ownership/push.test.ts",
-      "testAt": "dbf1eaf6c1810ed416832a28cfb081321de8935e",
-      "reason": "The composite owner keys this fix made pushable are gone, replaced by owner guards, so HEAD's push test expects no composite keys. Its own test passes only on Postgres 17, because drizzle-kit 0.31.10 reads the keys' targets in reverse on 18."
-    },
-    {
       "bug": "On Postgres 18.6, drizzle-kit 0.31.10 read the composite owner keys' unique targets in reverse column order, so a push of the owned schema asked to truncate item on a migrated database and failed 2BP01 on an empty database's second push.",
       "fix": "5f00011df6bfe1d4d8637b31f20d3dc8880fb8ed",
       "fixed": [
@@ -4852,7 +5014,6 @@
         "POST /api/mfc-items saves an MFC item page as a new item > two Items whose pages list the same release each get their own release id",
         "POST /api/mfc-items saves an MFC item page as a new item > uploading it again answers existing and writes nothing",
         "POST /api/mfc-items saves an MFC item page as a new item > a picture that is not an image is rejected and the item is still created",
-        "POST /api/mfc-items saves a page's text without NUL characters > a NUL in the title, the Title field, a release type and an entry name is dropped",
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > the ledger row is committed when the picture is stored",
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > pictures no Item shows still count, so one past the quota is not recorded or stored",
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > a picture that exactly fills the quota is stored",
@@ -4897,17 +5058,10 @@
       "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename. HEAD drops the case where two repriced releases clear both selections, since an Item Refresh now moves each to its repriced release.",
       "atHead": [
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a new title and one rescheduled release remap the selection and advance the order",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share finer than the stored 2 decimals reads unchanged on the next refresh",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > the page as it is stored answers unchanged and writes nothing",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > an Item whose release ids are not derived from its page refreshes that page as unchanged and keeps every selection",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page that lists one release twice stores it once and refreshes as unchanged",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page that lists the stored releases in another order refreshes as unchanged",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a challenge page answers 400 and leaves the item as it was",
-        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page whose picture SFW mode hides answers 400 and leaves the item as it was",
-        "Item Refresh has no cooldown > two refreshes in a row both write",
-        "Item Refresh has no cooldown > two concurrent refreshes of one item run one after the other and both write",
         "Item Refresh has no cooldown > a picture store that throws answers 500 and leaves the item as it was",
-        "who may refresh an Item > an account without a verified email gets 403 and refreshes nothing",
         "the per-user resync rate limit > the 61st resync in an hour answers 429 and refreshes nothing",
         "the posted picture > a different picture replaces the item's image with one at its content's key",
         "the posted picture > the same bytes again change nothing",
@@ -4915,8 +5069,7 @@
         "the posted picture > a rejected picture keeps the old image",
         "the posted picture > no picture keeps the old image",
         "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > a refresh loop with new bytes stops storing once the ledger reaches the quota",
-        "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > an over-quota refresh keeps the Item's picture",
-        "pages the refresh refuses or rewrites > a legacy scraper row reads as changed, is rewritten, and then reads unchanged"
+        "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > an over-quota refresh keeps the Item's picture"
       ]
     },
     {
@@ -5029,10 +5182,7 @@
         "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > saving a picture the owner already recorded stamps its reservation again"
       ],
       "testAt": "927d98c66706877e85306535d3fe20f335cc8f6b",
-      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this revision's parent lacks, so the replay takes the test file as this fix left it.",
-      "atHead": [
-        "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > saving a picture the owner already recorded stamps its reservation again"
-      ]
+      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this revision's parent lacks, so the replay takes the test file as this fix left it."
     },
     {
       "fix": "7a2e3386d1f8577e97001e0e5a47d25411ac4d71",
@@ -5264,7 +5414,6 @@
         "removing picks > a settled capture that a re-pick replaced leaves the re-pick",
         "removing picks > settles only the context's own captures",
         "a pick > keeps the captured page, title and picture, stamped with when it was picked",
-        "the byte cap > reads as full once its picks and their index take the whole cap, as Chrome counts them",
         "a store call stopped partway > counts a replacement page an add wrote without its index at the page's own size",
         "a store call stopped partway > drops an index entry whose page was never written"
       ]
@@ -5392,6 +5541,17 @@
       ]
     },
     {
+      "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
+      "bug": "A corrected reset password field kept its error until it lost focus, so Enter did nothing, and Confirm Password showed a mismatch from the first letter of New Password.",
+      "test": "apps/web/src/components/auth/password-reset.test.tsx",
+      "fixed": [
+        "a reset Confirm Password corrected from 12345678 and 1234567 clears its error, and Enter submits",
+        "a reset New Password corrected from 1234567 and 12345678 clears its error, and Enter submits",
+        "a reset New Password corrected from 12345 and 12345678 clears its error, and Enter submits",
+        "no reset field shows an error while it is first typed"
+      ]
+    },
+    {
       "fix": "5055a70e7525b16d1b6e4611ed7981665374ba08",
       "bug": "A Collection edit answered 200 to a count of 1.5, 0, -3 or 1000 and stored it, rounding 1.5 to 2.",
       "test": "apps/server/src/routers/collection/routes.test.ts",
@@ -5426,6 +5586,18 @@
         "a typed count of -3 saves as 1, inside what a Collection edit takes",
         "a typed count of 1500 saves as 999, inside what a Collection edit takes"
       ]
+    },
+    {
+      "fix": "8d54017e642aace67edd6d09083585954a2430ab",
+      "bug": "An emptied Count turned into 1 at once, in Edit Item and in the inline Count cell, so clearing a 3 and typing 5 saved 15.",
+      "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
+      "fixed": ["a count can be emptied and typed again"]
+    },
+    {
+      "fix": "8c3d6bb77c0254c578b5d05045106c83467ac08b",
+      "bug": "Text that is not a number, such as 2e, stayed on show in the inline Count cell while Enter saved 1.",
+      "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
+      "fixed": ["text that is not a number leaves the count on show as it was"]
     },
     {
       "fix": "c5a3c7e1eb6393b0f6e09d4ea3b52a88bd600db9",
@@ -5497,26 +5669,6 @@
       ]
     },
     {
-      "fix": "c2a294c312bef8571c3a593f2f7798d76c5cd885",
-      "bug": "The Expenses Unpaid Costs figure linked to Unpaid Orders, a list that left out a Paid Order holding an unpaid item, and the Orders list had no way to keep only the Orders with Unpaid Costs.",
-      "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-      "fixed": [
-        "the Orders page lists the Orders behind Unpaid Costs > Unpaid Costs of at least 1 leaves out an Order with nothing unpaid",
-        "the Orders page lists the Orders behind Unpaid Costs > an Unpaid Costs range keeps only the Orders inside it"
-      ],
-      "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, and each test asserts the one rule, which fails at this fix on both sides. Main's copy replays the fix.",
-      "head": [
-        {
-          "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-          "fixed": [
-            "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Orders page's Paid and Unpaid filters keep the Orders its money totals count"
-          ],
-          "reason": "PR #303 cut the Unpaid Costs range from the Orders filters, so only the Paid and Unpaid filters that keep the Orders behind each money total run at the head."
-        }
-      ]
-    },
-    {
       "fix": "755f4c1e033dc5e0c39d3b8bb6d75ddbe95dfdf9",
       "bug": "The contract types an Order Total as a number, but the Orders page, the Order page, both Dashboard kanbans and the Calendar sent it as a JSON string, because Postgres types a sum of bigints as numeric and the driver returns numeric as a string.",
       "test": "apps/server/src/routers/order-total-json.test.ts",
@@ -5572,26 +5724,6 @@
       "reason": "Paid lives on the Order alone dropped payment from this file's Order fixture and replaced its Partly paid test. At this fix the Paid cell still reads payment, so HEAD's fixture leaves it unset there; main's copy replays the fix. The listed tests are unchanged at HEAD."
     },
     {
-      "fix": "c63a42f18fceedbf6f0b1e3aa3e6d1f1d42b86b2",
-      "bug": "The Expenses Order Items count linked to Paid Orders, a list that left out an Unpaid Order holding a paid item, and the Orders list had no way to keep only the Orders with Order Spend.",
-      "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-      "fixed": [
-        "the Orders page lists the Orders behind Order Spend > Order Spend of at least 1 leaves out an Order with nothing paid",
-        "the Orders page lists the Orders behind Order Spend > an Order Spend range keeps only the Orders inside it"
-      ],
-      "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, and each test asserts the one rule, which fails at this fix on both sides. Main's copy replays the fix.",
-      "head": [
-        {
-          "test": "apps/server/src/routers/unpaid-agreement.test.ts",
-          "fixed": [
-            "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Orders page's Paid and Unpaid filters keep the Orders its money totals count"
-          ],
-          "reason": "PR #303 cut the Order Spend range from the Orders filters, so only the Paid and Unpaid filters that keep the Orders behind each money total run at the head."
-        }
-      ]
-    },
-    {
       "fix": "a304b7a9c88ceaed2dccda0017e989a177ac9d86",
       "bug": "The Expenses Order Items count linked to Orders with Order Spend, which left out a Paid Order whose only paid item costs nothing although the count includes that item.",
       "test": "apps/server/src/routers/order-items-link.test.ts",
@@ -5631,6 +5763,23 @@
       "reason": "Paid lives on the Order alone dropped paid from this file's edit body and expected row. At this fix the strict edit contract still requires paid, so HEAD's body answers 422 there; main's copy replays the fix. The listed tests are unchanged at HEAD."
     },
     {
+      "fix": "6c879341d",
+      "bug": "Filtering Collection by one Shop or tag with a comma in its name listed nothing, or the items of a Shop named by one part of it.",
+      "test": "apps/server/src/routers/collection/routes.test.ts",
+      "fixed": [
+        "the ids and rows of the Collection > shop=Foo%2C%20Inc. lists only what has the whole name",
+        "the ids and rows of the Collection > tags=big%2C%20heavy lists only what has the whole name"
+      ]
+    },
+    {
+      "fix": "6c879341d",
+      "bug": "Filtering Orders by one Shop with a comma in its name listed nothing, or the Orders of a Shop named by one part of it.",
+      "test": "apps/server/src/routers/orders/routes.test.ts",
+      "fixed": [
+        "each orders route answers as before > a Shop filter with a comma lists that Shop alone, picked by itself or with another"
+      ]
+    },
+    {
       "fix": "ffe35d1290d6e05827218619b708f8ed3397412b",
       "bug": "A Collection Item outside an Order could be edited or filled to Ordered or Shipped, which hid it from the Collection page and every Order while it still counted as on order.",
       "test": "apps/server/src/routers/collection/fill.test.ts",
@@ -5650,7 +5799,9 @@
         "deleting an Order never leaves an Ordered or Shipped Collection Item outside an Order > an Owned Order Item shipped meanwhile is deleted with its Order",
         "deleting an Order never leaves an Ordered or Shipped Collection Item outside an Order > an Ordered item added to the Order meanwhile is deleted with it",
         "merging Orders moves an Ordered item added to one of them meanwhile"
-      ]
+      ],
+      "testAt": "af119b48d93fec6dd114c030c50c59aedf3e3964",
+      "reason": "The merge route at this fix still requires cascadeOptions, which the test no longer sends, so the test file and harness stay at the commit that added these tests."
     },
     {
       "fix": "a7068815d1d8fbadf82fd79537a48b24e1325ca2",
@@ -5927,19 +6078,6 @@
       ]
     },
     {
-      "fix": "a77c570486e3cd984e0f9b833ddb9330922b3917",
-      "bug": "The Collection list returned no paid item count, so the Collection page had no count of paid items to divide Item Spend by or to lower on an optimistic delete.",
-      "test": "apps/web/src/data/resources/collection.test.tsx",
-      "fixed": [
-        "a Collection Item write on the collection page > an unfiltered delete lowers the paid item count before the server answers"
-      ],
-      "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone removed the optimistic lowering of the paid item count on delete, for the same reason the totals wait for the server: a row no longer says whether its Order is Paid. The test this fix added asserted that lowering and has no HEAD equivalent; main's copy replays it. atHead names the HEAD test of the other half of this fix, Average Cost divided by the paid item count the list returns.",
-      "atHead": [
-        "a Collection Item write on the collection page > Average Cost is the mean of the paid prices, before and after a delete"
-      ]
-    },
-    {
       "fix": "fce52ba86687e643a5e556fc16b84294ed81218a",
       "bug": "useCollectionQuery returned no averageItemCost, so the Collection page's Average Cost was computed in the route, where no test reached it. The route already divided by the paid item count; the test fails before the fix only because the hook did not return the average.",
       "test": "apps/web/src/data/resources/collection.test.tsx",
@@ -6030,10 +6168,37 @@
       "fixed": ["only sign-in offers Forgot password?"]
     },
     {
+      "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
+      "bug": "A corrected sign-up field kept its error until it lost focus, which disabled Register, so Enter did nothing. A username check still waiting disabled it too.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username corrected after leaving the field clears its error, and Enter submits",
+        "a sign-up Email corrected after leaving the field clears its error, and Enter submits",
+        "a sign-up Password corrected after leaving the field clears its error, and Enter submits",
+        "a password refused on Enter keeps its error until it is long enough",
+        "after a refused submit, a valid field typed wrong shows no error until it loses focus"
+      ]
+    },
+    {
+      "fix": "ee7d5f38e17a2b55174d4c8a77530136b7628ac2",
+      "bug": "A sign-up field made invalid while submit waited for the username check was sent to the server without an error on the page.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username made invalid while submit waits for the username check sends nothing",
+        "a sign-up Password made invalid while submit waits for the username check sends nothing"
+      ]
+    },
+    {
       "fix": "f17b75d1f09432f1141ae526821e7a92afb52e81",
       "bug": "Settings showed a Verified tick on the email row, though only a verified email can sign in with a password.",
       "test": "apps/web/src/components/settings/account.test.tsx",
       "fixed": ["a verified email shows no status and no resend"]
+    },
+    {
+      "fix": "57e5a7c9a49a78fdffb460b90ffb1b6770038e1b",
+      "bug": "Settings mapped a Google link error code Better Auth does not send, so linking a Google account with another email said to try again instead of naming the email.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": ["a Google link that failed with email_does_not_match says why"]
     },
     {
       "fix": "dbfbb9ba7e50e89d398c024ea03e1a4077abbc8d",
@@ -6250,12 +6415,6 @@
       "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix."
     },
     {
-      "fix": "bee538fa5be066ccaa26060141a93522a81ab7b3",
-      "bug": "orderDraft of no sources answered Paid, because every() of nothing is true.",
-      "test": "apps/server/src/routers/orders/order-draft.test.ts",
-      "fixed": ["a draft of no sources is unpaid"]
-    },
-    {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
       "bug": "Paid was stored on the Order for its fees and on every Collection Item for its price, so the Dashboard, the Orders page, Expenses, the Collection page and Analytics counted a Paid Order's items as Unpaid Costs unless each item was marked paid, an Owned item outside any Order counted as Spend only when marked paid, and a Collection Item edit could still set an item's own Paid.",
       "test": "apps/server/src/routers/unpaid-agreement.test.ts",
@@ -6295,6 +6454,15 @@
           ],
           "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head."
         }
+      ]
+    },
+    {
+      "fix": "2d4f2b146",
+      "bug": "The Expenses Collection tab counts items by Realized Expense Date, but Collection had no such filter, so no link could list the items it counted.",
+      "test": "apps/server/src/routers/number-links.test.ts",
+      "fixed": [
+        "the Expenses Collection tab counts the items its links list from 2026-03-01 to 2026-03-31",
+        "the Expenses Collection tab counts the items its links list from 2026-04-01 to 2026-04-30"
       ]
     },
     {
@@ -6735,7 +6903,9 @@
         "a write that could reach a status needs the collector's today > a Collection fill without it answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection fill on a day that is no date answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit without it answers 422 and writes nothing"
-      ]
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
       "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
@@ -6760,7 +6930,9 @@
         "a write that could reach a status needs the collector's today > an Order fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection fill in year zero answers 422 and writes nothing",
         "a write that could reach a status needs the collector's today > a Collection Item edit in year zero answers 422 and writes nothing"
-      ]
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
       "fix": "6961843293a9e7a9c44bba488337da635617b4b9",
@@ -6997,6 +7169,15 @@
       "reason": "An Order edit then also took the list it was made on, which the head's test no longer passes."
     },
     {
+      "fix": "adeabefad1fe6855e5da0d0455be860e5be71e46",
+      "bug": "Move Items and Assign Order looked the chosen Order's title up in the current search results, so after another search the button read \"Select target order\" while submit still moved the items there.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "the picker keeps showing the chosen Order after another search",
+        "the picker keeps showing the chosen Order after a cleared search"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
@@ -7229,6 +7410,16 @@
       "fixed": ["a click on the star an item already has saves nothing"]
     },
     {
+      "fix": "8d54017e642aace67edd6d09083585954a2430ab",
+      "bug": "An emptied Count turned into 1 at once, in Edit Item and in the inline Count cell, so clearing a 3 and typing 5 saved 15.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "a Count that is emptied and typed again saves the new number",
+        "a Count that is emptied and left empty saves 1",
+        "a Count that is emptied and typed back saves nothing"
+      ]
+    },
+    {
       "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
       "bug": "A refetch that failed replaced the Item page with its error, so an open editor and its draft were lost, and a refused Collection Item edit never said why.",
       "test": "apps/web/src/components/item-edit.test.tsx",
@@ -7287,6 +7478,18 @@
         "an inline count cell > gives focus back to the closed cell on Escape",
         "an inline currency cell > gives focus back to the closed cell on Enter",
         "an inline currency cell > gives focus back to the closed cell on Escape"
+      ]
+    },
+    {
+      "fix": "d1cee1d19bee41a5c6fff853d2388b0fe0dcd78d",
+      "bug": "Escape in an open inline cell editor closed the editor and the action bar with it, so every ticked row was deselected.",
+      "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
+      "fixed": [
+        "Escape in an open title editor closes it first, and only then the selection",
+        "Escape in an open Shop editor closes it first, and only then the selection",
+        "Escape in an open fee editor closes it first, and only then the selection",
+        "Escape in an open Count editor closes it first, and only then the selection",
+        "Escape in an open Notes editor closes it first, and only then the selection"
       ]
     },
     {
@@ -7773,6 +7976,14 @@
       "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
     },
     {
+      "fix": "d1cee1d19bee41a5c6fff853d2388b0fe0dcd78d",
+      "bug": "Escape in an open inline cell editor closed the editor and the action bar with it, so every ticked row was deselected.",
+      "test": "apps/web/src/components/expanded-row-keys.test.tsx",
+      "fixed": [
+        "Escape in an open Price editor inside an expanded row closes it first, and only then the selection"
+      ]
+    },
+    {
       "fix": "669a4eeb415b39501050f0598c290807711259ef",
       "bug": "Undoing a delete of several records said the delete's own count after one of them was deleted forever or had come back before, and an account change left the next account's Undos waiting behind one that would never answer, with Restoring… on screen.",
       "test": "apps/web/src/data/undo.test.tsx",
@@ -8006,6 +8217,50 @@
       "bug": "Two cards dropped in one gap of the Dashboard board at the same moment saved the same place, so a third card could not be dropped between them.",
       "test": "apps/server/src/routers/orders/move.test.ts",
       "fixed": ["two cards dropped in one gap at once leave room between them for a third"]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "dragging an Order > keeps the label on a mouse that moves on before the label first renders"
+      ]
+    },
+    {
+      "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
+      "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
+      "test": "apps/web/src/components/sortable-drop-indicator.test.tsx",
+      "fixed": ["the label stays centred on a pointer that moves on before the label first renders"]
+    },
+    {
+      "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
+      "bug": "A row removed from a List stayed on the page until the server answered and every loaded page of the List was read again, about 1.7 seconds on a slow link with 4 pages loaded.",
+      "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
+      "fixed": [
+        "Removing from a List > the row is gone and the count is down before the server answers, and one press removes one row",
+        "Removing from a List > a failed removal puts its rows back at their places, on each page, before the List is read again",
+        "Removing from a List > the last row leaves an empty List at once, and a failure brings it back",
+        "Removing from a List > the only row of the last page leaves at once, and stays gone",
+        "Removing from a List > two removals that both fail, the last one first, put every row back at its place, across a page's edge"
+      ]
+    },
+    {
+      "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
+      "bug": "A move cut a list into pages by each page's offset, so a list with a row taken off an earlier page lost another row from the screen until it was read again.",
+      "test": "apps/web/src/data/position-order.test.ts",
+      "fixed": [
+        "position order moves > a move keeps every row on screen after a row was taken off an earlier page"
+      ]
+    },
+    {
+      "fix": "9d49764aca727fcf1b8139eb95af6d335641e812",
+      "bug": "A row whose removal from a List failed came back at its old index, below its neighbour when a later removal had taken out a row above it, and a read during a removal showed the row again.",
+      "test": "apps/web/src/components/lists/list-member-removal.test.tsx",
+      "fixed": [
+        "Removing from a List > a removal that fails while a later one is still out puts its row back between its neighbours",
+        "Removing from a List > two removals that both fail, the first one first, put every row back at its place, across a page's edge",
+        "Removing from a List > a row moved while a removal is out keeps its new place when the removal fails"
+      ]
     }
   ],
   "lint": [

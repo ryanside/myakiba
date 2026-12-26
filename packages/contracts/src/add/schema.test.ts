@@ -3,7 +3,6 @@ import {
   MAX_ADD_ROWS,
   MAX_COMMIT_LISTS,
   MAX_PICK_STORE_BYTES,
-  MFC_SIGN_IN_URL,
   PICK_TTL_MS,
   mfcItemUrl,
   mfcPictureUrl,
@@ -201,7 +200,6 @@ describe("an Add commit", () => {
     ["a score over 10", { rows: [{ ...bareRow("item-1"), score: "10.5" }] }],
     ["a count of 0", { rows: [{ ...bareRow("item-1"), count: 0 }] }],
     ["an empty item id", { rows: [bareRow("")] }],
-    ["a missing wishlist flag", { wishlist: undefined }],
   ])("refuses %s", (_, overrides) => {
     expect(addCommitSchema.safeParse(commit(overrides)).success).toBe(false);
   });
@@ -294,7 +292,6 @@ describe("the items query", () => {
     ["a negative Collection count", { collectionCount: -1 }],
     ["no on-order count", { onOrderCount: undefined }],
     ["a negative on-order count", { onOrderCount: -1 }],
-    ["no Wishlist badge", { wishlisted: undefined }],
   ])("an Item with %s is refused", (_, overrides) => {
     expect(addItemSchema.safeParse({ ...item, ...overrides }).success).toBe(false);
   });
@@ -343,7 +340,6 @@ describe("MyFigureCollection links", () => {
     expect(mfcPictureUrl(98_777)).toBe(
       "https://myfigurecollection.net/?_tb=commit&commit=nsp&objectType=item&objectId=98777&size=1",
     );
-    expect(MFC_SIGN_IN_URL).toBe("https://myfigurecollection.net/session/signin/");
   });
 });
 

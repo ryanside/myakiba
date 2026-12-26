@@ -40,13 +40,6 @@ export type CollectionItemFormValues = Omit<
   "createdAt" | "updatedAt" | "itemCategory" | "itemScale" | "orderTitle"
 >;
 
-export type CollectionStats = {
-  totalItems: number;
-  totalSpent: number;
-  totalItemsThisMonth: number;
-  totalSpentThisMonth: number;
-};
-
 export type OrderedCollection = OrderedList<CollectionItem> & {
   readonly totalValue: number;
   readonly paidItemCount: number;

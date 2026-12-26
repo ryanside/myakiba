@@ -222,49 +222,49 @@ const pages = [
   },
 ] as const;
 
+const [itemPage] = pages;
+
+test("an Item page held by no List shows no List line", async () => {
+  const asked = answerPage([
+    { id: "list-grails", title: "Grails", memberCount: 0 },
+    { id: "list-gifts", title: "Gifts", memberCount: 0 },
+  ]);
+  await open(ItemPage, itemPage.heading, itemPage.targets);
+
+  expect(asked).toEqual([{ targets: itemPage.targets }]);
+  expect(shownLabel()).toBe(false);
+  expect(listLinks()).toEqual([]);
+});
+
+test("an Item page held by one List links that List", async () => {
+  answerPage([
+    { id: "list-grails", title: "Grails", memberCount: 1 },
+    { id: "list-gifts", title: "Gifts", memberCount: 0 },
+  ]);
+  await open(ItemPage, itemPage.heading, itemPage.targets);
+
+  expect(shownLabel()).toBe(true);
+  expect(listLinks()).toEqual([["Grails", "/lists/list-grails"]]);
+});
+
+test("an Item page held by several Lists links each once, in List order", async () => {
+  answerPage([
+    { id: "list-grails", title: "Grails", memberCount: 1 },
+    { id: "list-gifts", title: "Gifts", memberCount: 0 },
+    { id: "list-shelf", title: "Display shelf", memberCount: 2 },
+    { id: "list-2027", title: "Preorders 2027", memberCount: 1 },
+  ]);
+  await open(ItemPage, itemPage.heading, itemPage.targets);
+
+  expect(shownLabel()).toBe(true);
+  expect(listLinks()).toEqual([
+    ["Grails", "/lists/list-grails"],
+    ["Display shelf", "/lists/list-shelf"],
+    ["Preorders 2027", "/lists/list-2027"],
+  ]);
+});
+
 for (const { page, Page, hover, hoverWaitsForLists, heading, targets } of pages) {
-  const openPage = () => open(Page, heading, targets);
-
-  test(`an ${page} page held by no List shows no List line`, async () => {
-    const asked = answerPage([
-      { id: "list-grails", title: "Grails", memberCount: 0 },
-      { id: "list-gifts", title: "Gifts", memberCount: 0 },
-    ]);
-    await openPage();
-
-    expect(asked).toEqual([{ targets }]);
-    expect(shownLabel()).toBe(false);
-    expect(listLinks()).toEqual([]);
-  });
-
-  test(`an ${page} page held by one List links that List`, async () => {
-    answerPage([
-      { id: "list-grails", title: "Grails", memberCount: 1 },
-      { id: "list-gifts", title: "Gifts", memberCount: 0 },
-    ]);
-    await openPage();
-
-    expect(shownLabel()).toBe(true);
-    expect(listLinks()).toEqual([["Grails", "/lists/list-grails"]]);
-  });
-
-  test(`an ${page} page held by several Lists links each once, in List order`, async () => {
-    answerPage([
-      { id: "list-grails", title: "Grails", memberCount: 1 },
-      { id: "list-gifts", title: "Gifts", memberCount: 0 },
-      { id: "list-shelf", title: "Display shelf", memberCount: 2 },
-      { id: "list-2027", title: "Preorders 2027", memberCount: 1 },
-    ]);
-    await openPage();
-
-    expect(shownLabel()).toBe(true);
-    expect(listLinks()).toEqual([
-      ["Grails", "/lists/list-grails"],
-      ["Display shelf", "/lists/list-shelf"],
-      ["Preorders 2027", "/lists/list-2027"],
-    ]);
-  });
-
   test(`an ${page} page after a hover shows the Lists its loader read, without asking again`, async () => {
     const asked = answerPage([{ id: "list-grails", title: "Grails", memberCount: 1 }]);
     const queryClient = newQueryClient();

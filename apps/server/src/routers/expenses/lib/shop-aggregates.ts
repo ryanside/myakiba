@@ -8,7 +8,7 @@ import type {
   ExpenseShopFilters,
   ExpenseShopsResponse,
   ShopExpansionResponse,
-} from "../model";
+} from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
 import {
   collectionWhere,
@@ -18,13 +18,7 @@ import {
   paidOrderWhere,
   realizedOrderDateWithPrecisionSql,
 } from "./expense-queries";
-import {
-  itemOrderJoin,
-  orderFees,
-  orderIsPaid,
-  paidItemCount,
-  paidItemPrice,
-} from "@/lib/order-money";
+import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
 
 const EMPTY_FEE_BREAKDOWN = {
@@ -64,11 +58,6 @@ async function getCollectionShopRows(
   userId: string,
   filters: ExpenseShopFilters,
 ): Promise<ExpenseShopsResponse> {
-  const scopedFilters: ExpenseFilters = {
-    dateStart: filters.dateStart,
-    dateEnd: filters.dateEnd,
-    shop: filters.shop,
-  };
   const grouped = tx.$with("shop_agg").as(
     tx
       .select({
@@ -79,7 +68,7 @@ async function getCollectionShopRows(
       })
       .from(collection)
       .leftJoin(...itemOrderJoin)
-      .where(collectionWhere(userId, scopedFilters, "total"))
+      .where(collectionWhere(userId, filters, "total"))
       .groupBy(collection.shop),
   );
   const scopedShops = tx.$with("scoped_shops").as(
@@ -98,7 +87,6 @@ async function getCollectionShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -146,12 +134,7 @@ async function getOrdersShopRows(
   userId: string,
   filters: ExpenseShopFilters,
 ): Promise<ExpenseShopsResponse> {
-  const scopedFilters: ExpenseFilters = {
-    dateStart: filters.dateStart,
-    dateEnd: filters.dateEnd,
-    shop: filters.shop,
-  };
-  const orderItems = createOrderItemSpendByOrder(tx, userId, scopedFilters);
+  const orderItems = createOrderItemSpendByOrder(tx, userId, filters);
   const sums = orderSpendSums(orderItems);
   const grouped = tx.$with("shop_agg").as(
     tx
@@ -164,7 +147,7 @@ async function getOrdersShopRows(
       })
       .from(order)
       .leftJoin(orderItems, eq(order.id, orderItems.orderId))
-      .where(paidOrderWhere(userId, scopedFilters, "total"))
+      .where(paidOrderWhere(userId, filters, "total"))
       .groupBy(order.shop),
   );
   const scopedShops = tx.$with("scoped_shops").as(
@@ -184,7 +167,6 @@ async function getOrdersShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -235,11 +217,6 @@ async function getShippingShopRows(
   userId: string,
   filters: ExpenseShopFilters,
 ): Promise<ExpenseShopsResponse> {
-  const scopedFilters: ExpenseFilters = {
-    dateStart: filters.dateStart,
-    dateEnd: filters.dateEnd,
-    shop: filters.shop,
-  };
   const grouped = tx.$with("shop_agg").as(
     tx
       .select({
@@ -248,7 +225,7 @@ async function getShippingShopRows(
         orderCount: sql<number>`${count(order.id)}::integer`.as("order_count"),
       })
       .from(order)
-      .where(paidOrderWhere(userId, scopedFilters, "total"))
+      .where(paidOrderWhere(userId, filters, "total"))
       .groupBy(order.shop),
   );
   const scopedShops = tx.$with("scoped_shops").as(
@@ -266,7 +243,6 @@ async function getShippingShopRows(
       .from(grouped),
   );
   const page = await paginateBy(
-    { tx },
     { limit: filters.limit ?? 10, offset: filters.offset ?? 0 },
     {
       select: {
@@ -394,7 +370,7 @@ async function loadTopOrders(
   scope: "orders" | "shipping",
 ) {
   const orderItems = createOrderItemSpendByOrder(tx, userId, filters);
-  const orderFeeSpend = sql<number>`(CASE WHEN ${orderIsPaid} THEN ${orderFees} ELSE 0 END)::double precision`;
+  const orderFeeSpend = sql<number>`${orderFees}::double precision`;
   const rows = await tx
     .select({
       orderId: order.id,
@@ -407,25 +383,7 @@ async function loadTopOrders(
     })
     .from(order)
     .leftJoin(orderItems, eq(order.id, orderItems.orderId))
-    .leftJoin(collection, eq(order.id, collection.orderId))
     .where(paidOrderWhere(userId, filters, "total"))
-    .groupBy(
-      order.id,
-      order.title,
-      order.shop,
-      order.paymentDate,
-      order.collectionDate,
-      order.shippingDate,
-      order.orderDate,
-      order.releaseDate,
-      order.releaseDatePrecision,
-      order.shippingFee,
-      order.taxes,
-      order.duties,
-      order.tariffs,
-      order.miscFees,
-      orderItems.itemSpend,
-    )
     .orderBy(
       desc(
         scope === "shipping"

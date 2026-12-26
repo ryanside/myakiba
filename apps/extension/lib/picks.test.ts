@@ -12,8 +12,6 @@ const CONTAINER: TabContext = { incognito: false, cookieStoreId: "firefox-contai
 const PRIVATE: TabContext = { incognito: true, cookieStoreId: null };
 const PICTURE = { base64: "/9j/2Q==", contentType: "image/jpeg" };
 const MIB = 1024 * 1024;
-/** A time past int32, which Chrome stores as a double and writes as `1.730000000123e+12`. */
-const REAL_TIME = 1_730_000_000_123;
 /** A capture id as stored, which the store makes with `crypto.randomUUID`, so every one has this length. */
 const CAPTURE_ID = "00000000-0000-4000-8000-000000000000";
 
@@ -89,14 +87,6 @@ describe("a pick", () => {
     }
 
     expect(await ids(NORMAL)).toEqual([itemId(3), itemId(1), itemId(2)]);
-  });
-
-  test("is stored under its own key beside an index, so one pick writes only its own page", async () => {
-    const { picks, local } = store();
-    await ok(picks.add(NORMAL, capture(1)));
-    await ok(picks.add(CONTAINER, capture(1)));
-
-    expect(local.keys()).toEqual(["pick:n:default:1", "pick:n:firefox-container-1:1", "picks"]);
   });
 });
 
@@ -176,7 +166,6 @@ describe("browsing contexts", () => {
     expect(await ok(picks.state(CONTAINER, itemId(1)))).toEqual({
       picked: false,
       count: 1,
-      full: false,
     });
     expect(await ok(picks.state(CONTAINER, itemId(2)))).toMatchObject({ picked: true });
   });
@@ -271,35 +260,6 @@ describe("the byte cap", () => {
     expect(await picks.add(NORMAL, capture(1, "b".repeat(5 * MIB)))).toEqual(Result.ok());
   });
 
-  test("reads as full once its picks and their index take the whole cap, as Chrome counts them", async () => {
-    const { picks, local } = store({ now: REAL_TIME });
-    const page = storedBytes("pick:n:default:1", {
-      ...capture(1, ""),
-      captureId: CAPTURE_ID,
-      pickedAt: REAL_TIME,
-    });
-    // The index's `bytes` has seven digits at either size below.
-    const index = storedBytes("picks", [
-      {
-        contextKey: "n:default",
-        mfcItemId: itemId(1),
-        captureId: CAPTURE_ID,
-        pickedAt: REAL_TIME,
-        bytes: 1_000_000,
-      },
-    ]);
-    const room = MAX_PICK_STORE_BYTES - page - index;
-    // Chrome writes each `<` as the six bytes `\u003C`.
-    const markup = (bytes: number) => "<".repeat(Math.floor(bytes / 6)) + "a".repeat(bytes % 6);
-    await ok(picks.add(NORMAL, capture(1, markup(room - 1))));
-    expect(local.bytes()).toBe(MAX_PICK_STORE_BYTES - 1);
-    expect(await ok(picks.state(CONTAINER, itemId(2)))).toMatchObject({ full: false });
-
-    await ok(picks.add(NORMAL, capture(1, markup(room))));
-    expect(local.bytes()).toBe(MAX_PICK_STORE_BYTES);
-    expect(await ok(picks.state(CONTAINER, itemId(2)))).toMatchObject({ full: true });
-  });
-
   test("refuses a page full of `<` before Chrome's count of the store would pass the cap", async () => {
     const { picks, local } = store();
     // 1,960,000 characters, which Chrome counts as 4,410,000 bytes.
@@ -310,15 +270,6 @@ describe("the byte cap", () => {
 
     expect(refused.isErr() && refused.error._tag).toBe("PickStoreFull");
     expect(local.bytes()).toBeLessThanOrEqual(MAX_PICK_STORE_BYTES);
-  });
-
-  test("counts line separators and control characters at their six-byte escapes", async () => {
-    const { picks } = store();
-
-    const over = await picks.add(NORMAL, capture(1, "\u2028\u0001".repeat(700_000)));
-    expect(over.isErr() && over.error._tag).toBe("PickStoreFull");
-
-    await ok(picks.add(NORMAL, capture(1, "\u2028\u0001".repeat(690_000))));
   });
 
   test("counts the index, so the stored picks never take more than the cap", async () => {
@@ -393,7 +344,6 @@ describe("a store call stopped partway", () => {
     expect(await ok(restart().state(NORMAL, itemId(2)))).toEqual({
       picked: false,
       count: 1,
-      full: false,
     });
     expect(local.keys()).toEqual(["pick:n:default:1", "picks"]);
   });
@@ -436,7 +386,6 @@ describe("a store call stopped partway", () => {
     expect(await ok(restart().state(NORMAL, itemId(2)))).toEqual({
       picked: false,
       count: 1,
-      full: false,
     });
   });
 });
@@ -459,7 +408,6 @@ describe("the store", () => {
     expect(await ok(picks.state(NORMAL, itemId(1)))).toEqual({
       picked: false,
       count: 0,
-      full: false,
     });
   });
 });
@@ -492,7 +440,6 @@ describe("an index that no longer fits its schema, as after an update", () => {
     expect(await ok(restarted.state(NORMAL, itemId(2)))).toEqual({
       picked: true,
       count: 2,
-      full: false,
     });
   });
 

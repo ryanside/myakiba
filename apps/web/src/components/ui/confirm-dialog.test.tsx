@@ -3,7 +3,6 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { Panic, Result } from "better-result";
 import { MotionGlobalConfig } from "motion/react";
-import { WriteConfirmDialog } from "@/components/write-confirm-dialog";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { ConfirmDialog } from "./confirm-dialog";
 
@@ -29,7 +28,7 @@ async function confirm() {
 
 test("a write that fails keeps the dialog open and reports nothing new", async () => {
   render(
-    <WriteConfirmDialog
+    <ConfirmDialog
       title="Delete order?"
       renderTrigger={<button type="button">Delete</button>}
       onConfirm={async () =>
@@ -45,7 +44,7 @@ test("a write that fails keeps the dialog open and reports nothing new", async (
 
 test("a write that saves closes the dialog", async () => {
   render(
-    <WriteConfirmDialog
+    <ConfirmDialog
       title="Delete order?"
       renderTrigger={<button type="button">Delete</button>}
       onConfirm={async () => Result.ok()}

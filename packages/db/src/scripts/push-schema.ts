@@ -128,17 +128,12 @@ if (exitCode !== 0 || !completed) {
   ]);
 }
 
-// Push does not read triggers, so the owner guards are installed after every push. A database
-// without the owner columns yet has none to install.
+// Push does not read triggers, so the owner guards are installed after every push.
 const afterPush = new SQL({ url: databaseUrl });
 try {
   await markOrderPaid(afterPush);
-  const guards = await installOwnerGuards(afterPush);
-  console.log(
-    guards === "installed"
-      ? "Item owner guards installed."
-      : "Item owner guards skipped: no owner columns.",
-  );
+  await installOwnerGuards(afterPush);
+  console.log("Item owner guards installed.");
 } finally {
   await afterPush.close();
 }

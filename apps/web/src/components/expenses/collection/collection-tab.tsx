@@ -34,8 +34,8 @@ export default function CollectionTab({
 }): ReactNode {
   const collectionSearch = {
     shop: filters.shop,
-    payDateStart: filters.dateStart,
-    payDateEnd: filters.dateEnd,
+    expenseDateStart: filters.dateStart,
+    expenseDateEnd: filters.dateEnd,
   } satisfies CollectionFilters;
 
   return (

@@ -1,14 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { Mock } from "bun:test";
 import { ORIGINS, itemId } from "../../test/fake-browser";
-import {
-  ITEM_98777,
-  PUBLIC_ITEM,
-  edit,
-  fakeBackground,
-  pageAt,
-  settled,
-} from "../../test/mfc-page";
+import { ITEM_98777, edit, fakeBackground, pageAt, settled } from "../../test/mfc-page";
 import type { MfcTestPage } from "../../test/mfc-page";
 import type { MfcPageState } from "../pick-host";
 import type { PageFetch } from "./capture";
@@ -86,11 +79,8 @@ function setVisibility(page: MfcTestPage, state: "visible" | "hidden") {
 }
 
 describe("a page load", () => {
-  test.each([
-    ["a gated Item", ITEM_98777],
-    ["a public Item", PUBLIC_ITEM],
-  ])("on %s sends one field-less mfc-hello and makes no request", async (_, html) => {
-    const started = await start({ html });
+  test("sends one field-less mfc-hello and makes no request", async () => {
+    const started = await start({ html: ITEM_98777 });
 
     expect(started.background.sent).toEqual([{ type: "mfc-hello" }]);
     expect(started.fetch).not.toHaveBeenCalled();

@@ -18,37 +18,6 @@ type RollProps = {
   style?: CSSProperties;
 };
 
-/**
- * Text that rolls when it changes. Only the part that differs moves: in
- * "$0.01 per 1,000" to "$0.0098 per 1,000", "$0.0" and " per 1,000" hold still
- * while the old digits slide up and out and the new ones rise in one by one.
- * Words move whole: "Checking calendars" to "Everyone can make it" rolls word
- * by word, and a change never splits a word.
- * The changing part eases to its new width, so the text after it moves with it.
- * For prices, counts in words, statuses and labels.
- */
-export function Roll({
-  delay = 0,
-  children,
-  ...rest
-}: RollProps & {
-  /** Hold the old text this many ms before rolling: a total that changes
-   * after the row that caused it has landed, not on the same frame. */
-  delay?: number;
-}) {
-  const reduced = useReducedMotion();
-  const [held, setHeld] = useState(children);
-  const holds = delay > 0 && !reduced;
-  // With nothing to hold, the held text follows the live text at once
-  if (!holds && held !== children) setHeld(children);
-  useEffect(() => {
-    if (!holds) return;
-    const id = setTimeout(() => setHeld(children), delay);
-    return () => clearTimeout(id);
-  }, [children, delay, holds]);
-  return <RollNow {...rest}>{holds ? held : children}</RollNow>;
-}
-
 // Inline text has no computed width. Use the line box's scale to convert
 // its painted width back to local CSS pixels, including inside a Phone or
 // Camera. offsetWidth rounds away the fractions that keep a suffix still.
@@ -82,7 +51,23 @@ const settled = (text: string): View => ({
   from: null,
 });
 
-function RollNow({ children, stagger = 45, variant = "roll", align, className, style }: RollProps) {
+/**
+ * Text that rolls when it changes. Only the part that differs moves: in
+ * "$0.01 per 1,000" to "$0.0098 per 1,000", "$0.0" and " per 1,000" hold still
+ * while the old digits slide up and out and the new ones rise in one by one.
+ * Words move whole: "Checking calendars" to "Everyone can make it" rolls word
+ * by word, and a change never splits a word.
+ * The changing part eases to its new width, so the text after it moves with it.
+ * For prices, counts in words, statuses and labels.
+ */
+export function Roll({
+  children,
+  stagger = 45,
+  variant = "roll",
+  align,
+  className,
+  style,
+}: RollProps) {
   const reduced = useReducedMotion();
   const [view, setView] = useState(() => settled(children));
   const mid = useRef<HTMLSpanElement>(null);

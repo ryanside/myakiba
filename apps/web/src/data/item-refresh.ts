@@ -145,6 +145,5 @@ export async function refreshItemWithExtension(
 ): Promise<Result<Refreshed, RefreshFailure | ApiFailure>> {
   const fetched = await fetchForRefresh(externalId, clock);
   if (fetched.isErr()) return Result.err(fetched.error);
-  const { page, picture } = fetched.value;
-  return inUploadSlot(() => requestRefresh(externalId, picture ? { page, picture } : { page }));
+  return inUploadSlot(() => requestRefresh(externalId, fetched.value));
 }

@@ -1,20 +1,10 @@
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  jest,
-  mock,
-  setDefaultTimeout,
-  test,
-} from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { elapse, stopFakeTime } from "../../../test/fake-time";
 import {
@@ -88,16 +78,18 @@ await mock.module("@/queries/dashboard", () => ({
   ...realDashboard,
   getReleaseCalendar: () => new Promise(() => {}),
 }));
+const drawnLinks: ReactNode[] = [];
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
-  Link: ({ children }: { children: ReactNode }) => <a href="#order">{children}</a>,
+  Link: ({ children }: { children: ReactNode }) => {
+    drawnLinks.push(children);
+    return <a href="#order">{children}</a>;
+  },
 }));
 
 const { default: OrderKanban } = await import("./order-kanban");
 const { MonthlyTab } = await import("./monthly-tab");
-
-setDefaultTimeout(30_000);
 
 beforeAll(() => stubKanbanLayout(() => 100));
 
@@ -134,7 +126,10 @@ const order = (
   ...fields,
 });
 
-function Dashboard() {
+type Formats = Pick<ComponentProps<typeof OrderKanban>, "currency" | "dateFormat">;
+const US_FORMATS: Formats = { currency: "USD", dateFormat: "MM/DD/YYYY" };
+
+function Dashboard({ formats = US_FORMATS }: { readonly formats?: Formats }) {
   const { data, isPending } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
@@ -148,8 +143,7 @@ function Dashboard() {
       {...uncutColumns([])}
       {...(data ?? { orders: [] })}
       isLoading={isPending}
-      currency="USD"
-      dateFormat="MM/DD/YYYY"
+      {...formats}
     />
   );
 }
@@ -197,9 +191,13 @@ async function renderBoard(orders: readonly DashboardKanbanOrder[], month?: numb
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
   });
-  const ui = (shownMonth?: number) => (
+  const ui = (shownMonth?: number, formats?: Formats) => (
     <QueryClientProvider client={queryClient}>
-      {shownMonth === undefined ? <Dashboard /> : <MonthlyDashboard month={shownMonth} />}
+      {shownMonth === undefined ? (
+        <Dashboard formats={formats} />
+      ) : (
+        <MonthlyDashboard month={shownMonth} />
+      )}
     </QueryClientProvider>
   );
   const view = render(ui(month));
@@ -209,6 +207,7 @@ async function renderBoard(orders: readonly DashboardKanbanOrder[], month?: numb
       view.rerender(ui(nextMonth));
       await idle();
     },
+    showIn: (formats: Formats) => view.rerender(ui(month, formats)),
     refetchLands: async (next: readonly DashboardKanbanOrder[]) => {
       server = next;
       await act(() => queryClient.refetchQueries({ queryKey: ["dashboard"] }));
@@ -713,11 +712,6 @@ describe("a card's changes save in the order they were made", () => {
 
   test.each([
     {
-      name: "the Shipping Date is cleared, then the card is dropped on Shipped",
-      changes: [clearShippingDate, dropOnShipped],
-      saved: [shippingDateCleared, markedShipped],
-    },
-    {
       name: "the card is dropped on Shipped, then its Shipping Date is cleared",
       changes: [dropOnShipped, clearShippingDate],
       saved: [markedShipped, shippingDateCleared],
@@ -799,6 +793,91 @@ describe("a dashboard kanban card's Paid checkbox", () => {
       sent: [{ orderId: "miku", change: { paid: false } }],
       paid: "false",
       board: { Ordered: [], Shipped: ["miku"], Owned: [] },
+    });
+  });
+});
+
+describe("a card on a full board", () => {
+  const drawnBy = async (step: () => Promise<void>) => {
+    drawnLinks.length = 0;
+    await step();
+    return [...new Set(drawnLinks)];
+  };
+
+  test("is drawn again for its own Paid, date, drop or read, and for no other card's", async () => {
+    const orders = [
+      order("miku", "Ordered"),
+      order("luka", "Ordered"),
+      order("rin", "Shipped", { paymentDate: "2026-03-10" }),
+      order("len", "Shipped"),
+    ];
+    const { refetchLands } = await renderBoard(orders);
+
+    const paid = await drawnBy(async () => {
+      await clickPaid("rin");
+      await settle(writes[0]);
+    });
+    const dated = await drawnBy(async () => {
+      await pickPaymentDate("rin", /March 20th, 2026/);
+      await settle(writes[1]);
+    });
+    const dropped = await drawnBy(() =>
+      drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 }),
+    );
+    await settle(writes[2]);
+    const read = await drawnBy(() =>
+      refetchLands(
+        server.map((each) => (each.orderId === "len" ? { ...each, title: "len deluxe" } : each)),
+      ),
+    );
+
+    expect({ paid, dated, dropped, read }).toEqual({
+      paid: ["rin preorder"],
+      dated: ["rin preorder"],
+      dropped: ["miku preorder"],
+      read: ["len deluxe"],
+    });
+  });
+
+  test("shows its total and its dates in the currency and the date format picked since", async () => {
+    const { showIn } = await renderBoard([
+      order("miku", "Ordered", {
+        total: 123_400,
+        releaseDate: { start: "2026-03-05", precision: "day" },
+        paymentDate: "2026-03-10",
+      }),
+    ]);
+    const shown = () => ({
+      total: within(card("miku")).queryByText(/1,234/)?.textContent,
+      release: shownDate("miku", "Release"),
+      payment: shownDate("miku", "Payment"),
+    });
+
+    const before = shown();
+    showIn({ currency: "JPY", dateFormat: "YYYY/MM/DD" });
+
+    expect({ before, after: shown() }).toEqual({
+      before: { total: "$1,234.00", release: "03/05/2026", payment: "03/10/2026" },
+      after: { total: "¥1,234", release: "2026/03/05", payment: "2026/03/10" },
+    });
+  });
+
+  test("sends what a second Paid click asks for while the first one saves", async () => {
+    await renderBoard([order("miku", "Ordered"), order("rin", "Ordered")]);
+
+    await clickPaid("miku");
+    await clickPaid("miku");
+    const shown = shownPaid("miku");
+    await settle(writes[0]);
+    await settle(writes[1]);
+
+    expect({ shown, sent: sentWrites(), saved: shownPaid("miku") }).toEqual({
+      shown: "false",
+      sent: [
+        { orderId: "miku", change: { paid: true } },
+        { orderId: "miku", change: { paid: false } },
+      ],
+      saved: "false",
     });
   });
 });

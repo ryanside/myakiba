@@ -6,6 +6,7 @@ import { integer, pgTable, text } from "drizzle-orm/pg-core";
 import type { PgSession } from "drizzle-orm/pg-core";
 import { Result } from "better-result";
 import { createRequestLogger, initLogger } from "evlog";
+import type { ReadTx } from "@myakiba/db/tx";
 import { createTestDatabase } from "../../test/database";
 
 initLogger({ enabled: false });
@@ -47,51 +48,20 @@ afterEach(() => {
   afterStatement = async () => {};
 });
 
-describe("a DISTINCT source", () => {
-  const page = (offset: number) =>
-    paginateBy(
-      { tx: db },
-      { limit: 1, offset },
-      {
-        select: { name: paged.name },
-        rows: (fields) => db.selectDistinct(fields).from(paged).$dynamic(),
-        orderBy: [[paged.name, "asc"]],
-      },
-    );
-
-  test("counts its distinct rows on the first, last and past-end pages", async () => {
-    await reset([
-      [1, "a"],
-      [2, "a"],
-      [3, "b"],
-    ]);
-    const pages = await Promise.all([0, 1, 2, 100].map(page));
-    expect(pages).toEqual([
-      { items: [{ name: "a" }], totalCount: 2 },
-      { items: [{ name: "b" }], totalCount: 2 },
-      { items: [], totalCount: 2 },
-      { items: [], totalCount: 2 },
-    ]);
-  });
-
-  test("refuses a total other than the count", async () => {
-    await reset([[1, "a"]]);
-    const totalled = paginateBy(
-      { tx: db },
-      { limit: 1, offset: 0 },
-      {
-        select: { name: paged.name, id: paged.id },
-        rows: (fields) => db.selectDistinct(fields).from(paged).$dynamic(),
-        orderBy: [[paged.id, "asc"]],
-        totals: { ids: { sum: paged.id } },
-      },
-    );
-    expect(totalled).rejects.toThrow("cannot total its columns");
-  });
+test("a DISTINCT source panics, since its totals would count duplicates", async () => {
+  const page = paginateBy(
+    { limit: 1, offset: 0 },
+    {
+      select: { name: paged.name },
+      rows: (fields) => db.selectDistinct(fields).from(paged).$dynamic(),
+      orderBy: [[paged.name, "asc"]],
+    },
+  );
+  await expect(page).rejects.toThrow("cannot page a DISTINCT source");
 });
 
 describe("a page past the end, read while rows arrive and leave", () => {
-  const source = (tx: Parameters<typeof paginateBy>[0]["tx"]) => ({
+  const source = (tx: ReadTx) => ({
     select: { id: paged.id },
     rows: (fields: { readonly id: typeof paged.id }) => tx.select(fields).from(paged).$dynamic(),
     orderBy: [[paged.id, "asc"]] as const,
@@ -112,7 +82,7 @@ describe("a page past the end, read while rows arrive and leave", () => {
       const [isolation] = await tx.execute(sql`show transaction_isolation`);
       expect(isolation).toEqual({ transaction_isolation: "read committed" });
       statements = 0;
-      return paginateBy({ tx }, { limit: 1, offset: 1 }, source(tx));
+      return paginateBy({ limit: 1, offset: 1 }, source(tx));
     });
     agrees(page);
   });
@@ -121,7 +91,7 @@ describe("a page past the end, read while rows arrive and leave", () => {
     await reset([[1, "a"]]);
     afterStatement = arriveThenLeave;
     const op = command({ action: "test.page", failure: "Failed to page" }, async (scope) =>
-      Result.ok(await paginateBy(scope, { limit: 1, offset: 1 }, source(scope.tx))),
+      Result.ok(await paginateBy({ limit: 1, offset: 1 }, source(scope.tx))),
     );
     const outcome = await run(
       Viewer.fromSession({ user: { id: "viewer-1" } }),
@@ -137,7 +107,7 @@ describe("a page past the end, read while rows arrive and leave", () => {
     afterStatement = async (statement) => {
       if (statement === 1) await writer`insert into paged values (2, 'b')`;
     };
-    expect(await paginateBy({ tx: db }, { limit: 1, offset: 1 }, source(db))).toEqual({
+    expect(await paginateBy({ limit: 1, offset: 1 }, source(db))).toEqual({
       items: [{ id: 2 }],
       totalCount: 2,
     });

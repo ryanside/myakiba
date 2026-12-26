@@ -6,7 +6,7 @@ import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ROW_LINK_CLASS_NAME } from "@/components/media-tile";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
-import { ThemedBadge } from "@/components/reui/badge";
+import { Badge } from "@/components/reui/badge";
 import { getStatusVariant } from "@/lib/orders";
 import { PaymentBadge } from "@/components/orders/payment";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,7 @@ export function CalendarOrderRow({ order, currency, locale }: CalendarOrderRowPr
         title={order.title}
         fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4 text-muted-foreground" />}
         className="size-10 shrink-0 rounded-md"
+        loading="lazy"
         showRemainingCount
       />
       <div className="min-w-0">
@@ -44,9 +45,9 @@ export function CalendarOrderRow({ order, currency, locale }: CalendarOrderRowPr
         </div>
       </div>
       <div className="flex items-center gap-2 justify-self-end">
-        <ThemedBadge variant={getStatusVariant(order.status)} size="sm">
+        <Badge variant={getStatusVariant(order.status)} size="sm">
           {order.status}
-        </ThemedBadge>
+        </Badge>
         <PaymentBadge paid={order.paid} size="sm" />
         <span className="text-sm font-medium tabular-nums">
           {formatCurrencyFromMinorUnits(order.total, currency, locale)}

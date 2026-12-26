@@ -54,6 +54,7 @@ export const item = pgTable(
     height: integer("height"),
     width: integer("width"),
     depth: integer("depth"),
+    // Unused. Removing it needs a DROP COLUMN step, because push stops to ask about lost data.
     mfcMetadataVersion: integer("mfc_metadata_version").notNull().default(0),
     contentLabel: text("content_label", { enum: CONTENT_LABELS }),
     mfcRatingId: integer("mfc_rating_id"),
@@ -149,8 +150,8 @@ export const entry_to_item = pgTable(
     itemId: text("item_id")
       .notNull()
       .references(() => item.id, { onDelete: "cascade" }),
-    role: text("role"), // Legacy first role retained for compatibility.
-    // Rows created before `roles` was added use `role` when this array is empty.
+    // Rows from before `roles` hold their role only here, with `roles` empty. New rows leave it null.
+    role: text("role"),
     roles: text("roles")
       .array()
       .notNull()
@@ -171,7 +172,6 @@ export const entry_to_item = pgTable(
     ),
     // Drizzle Kit 0.31 repeatedly rebuilds composite primary keys during push.
     uniqueIndex("entry_to_item_entry_id_item_id_idx").on(t.entryId, t.itemId),
-    index("entry_to_item_item_id_idx").on(t.itemId),
     index("entry_to_item_item_id_entry_id_idx").on(t.itemId, t.entryId),
   ],
 );
@@ -240,6 +240,10 @@ export const collection = pgTable(
       .on(t.userId, t.shop)
       .where(sql`${t.status} = 'Owned' AND ${t.shop} <> ''`),
     index("collection_order_id_user_id_idx").on(t.orderId, t.userId),
+    index("collection_item_id_idx").on(t.itemId),
+    index("collection_release_id_idx")
+      .on(t.releaseId)
+      .where(sql`${t.releaseId} IS NOT NULL`),
   ],
 );
 

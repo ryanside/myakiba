@@ -38,7 +38,7 @@ import { useSelection } from "@/hooks/use-selection";
 import { useCallback, useMemo } from "react";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
-import { lists } from "@/data/resources/lists";
+import { lists, useWaitingRemovals } from "@/data/resources/lists";
 
 export const Route = createFileRoute("/(app)/lists_/$listId")({
   loader: ({ context: { queryClient }, cause, params: { listId } }) =>
@@ -55,15 +55,16 @@ function RouteComponent(): React.JSX.Element {
   const listQuery = useListQuery(listId);
   const membersQuery = useListMembersQuery(listId);
   const data = listQuery.data;
+  const shownMembers = useWaitingRemovals(listId, membersQuery.data);
   const members = useMemo(
-    () => membersQuery.data?.pages.flatMap((page) => page.items) ?? [],
-    [membersQuery.data?.pages],
+    () => shownMembers?.pages.flatMap((page) => page.items) ?? [],
+    [shownMembers?.pages],
   );
   const folderImages = useMemo(
     () => [...new Set(members.flatMap((member) => memberImages(member)))].slice(0, 4),
     [members],
   );
-  const totalCount = membersQuery.data?.pages[0]?.totalCount ?? 0;
+  const totalCount = shownMembers?.pages[0]?.totalCount ?? 0;
   const isPending = listQuery.isPending || membersQuery.isPending;
   const loadError = listQuery.error ?? membersQuery.error;
   const hasInitialError =
@@ -197,7 +198,7 @@ function RouteComponent(): React.JSX.Element {
       {!isPending && !hasInitialError && totalCount === 0 ? (
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className={STATE_ICON_CLASS_NAME}>
+            <EmptyMedia className={STATE_ICON_CLASS_NAME}>
               <HugeiconsIcon icon={FolderOpenIcon} className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>This List is empty</EmptyTitle>
