@@ -31,7 +31,7 @@ export function ItemDatabase(): React.JSX.Element {
   const navigate = useNavigate();
   const { currency, dateFormat } = useUserPreferences();
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.itemDatabase);
-  const { data, isPending, isError, error } = useRead(searches.itemDatabase, search);
+  const { data, isPending, isLoadingError, error } = useRead(searches.itemDatabase, search);
 
   const items = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -40,7 +40,7 @@ export function ItemDatabase(): React.JSX.Element {
 
   if (isPending) {
     results = <MediaViewSkeletons viewMode={viewMode} count={viewMode === "list" ? 8 : 15} />;
-  } else if (isError) {
+  } else if (isLoadingError) {
     results = <LoadError title="Couldn't load the Item Database" error={error} />;
   } else if (items.length === 0) {
     const isLaterPage = search.page > 1;
@@ -96,7 +96,7 @@ export function ItemDatabase(): React.JSX.Element {
     <>
       <PageHeader
         title="Item Database"
-        meta={isPending || isError ? null : formatCount(totalCount, "Item", "Items")}
+        meta={isPending || isLoadingError ? null : formatCount(totalCount, "Item", "Items")}
       />
 
       <div className="flex w-full flex-wrap items-center gap-2">
@@ -129,7 +129,7 @@ export function ItemDatabase(): React.JSX.Element {
 
       {results}
 
-      {!isPending && !isError && totalCount > 0 ? (
+      {!isPending && !isLoadingError && totalCount > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground tabular-nums">
             Showing {pageRange({ totalCount, limit: search.pageSize, offset })}

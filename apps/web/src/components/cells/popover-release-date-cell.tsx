@@ -74,7 +74,12 @@ function ReleaseSelect({
   readonly dateFormat: DateFormat;
   readonly onSelect: (date: ReleaseDate | null) => void;
 }) {
-  const { data: releases, isLoading, isError, error } = useRead(orders.itemReleases, orderId);
+  const {
+    data: releases,
+    isLoading,
+    isLoadingError,
+    error,
+  } = useRead(orders.itemReleases, orderId);
 
   const itemReleaseDates = useMemo(() => (releases ? groupReleases(releases) : []), [releases]);
 
@@ -86,7 +91,7 @@ function ReleaseSelect({
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="border-b p-2">
         <p className="text-destructive flex h-7 items-center text-xs">{shownMessageOf(error)}</p>
