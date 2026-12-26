@@ -15,7 +15,7 @@ import { pickFailureCopy } from "@/lib/pick-failure";
 import { useAddDraft, useKeptForm } from "./add-draft";
 import type { RowOverrides } from "./add-draft";
 import type { CommitAnswer } from "./commit-button";
-import { defaultOrderTitle, destinationOf, removeButtonId } from "./commit-input";
+import { defaultOrderTitle, destinationOf, orderFieldId, removeButtonId } from "./commit-input";
 import type { AddItem, CommitIssue, CommitRow, Destination, DestinationForm } from "./commit-input";
 import { focusMain, showCommitToast } from "./commit-toast";
 import type { CommitOutcome } from "./commit-toast";
@@ -104,16 +104,16 @@ export function useAddController(search: AddSearchParams) {
     formState.order.kind === "existing" && formState.order.order?.title === null
       ? formState.order.order.id
       : null;
-  const { data: presetOrder, isError: presetOrderMissing } = useRead(
-    orders.detail,
-    presetOrderId ?? "",
-    { enabled: presetOrderId !== null },
-  );
+  const presetOrder = useRead(orders.detail, presetOrderId ?? "", {
+    enabled: presetOrderId !== null,
+  });
+  const presetOrderGone = ApiNotFound.is(presetOrder.error);
+  const orderReadError = presetOrder.isLoadingError && !presetOrderGone ? presetOrder.error : null;
   const resolveOrder = (): DestinationForm["order"] => {
     if (presetOrderId === null) return formState.order;
-    if (presetOrderMissing) return { kind: "existing", order: null };
-    return presetOrder
-      ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.title } }
+    if (presetOrderGone) return { kind: "existing", order: null };
+    return presetOrder.data
+      ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.data.title } }
       : formState.order;
   };
   const listReads = useReads(
@@ -158,6 +158,11 @@ export function useAddController(search: AddSearchParams) {
     // The read hides this button while it runs, so focus moves before the button goes.
     searchTrigger.current?.focus();
     await refetchItems();
+  };
+
+  const retryOrder = async () => {
+    document.querySelector<HTMLElement>(`#${orderFieldId("existing")}`)?.focus();
+    await presetOrder.refetch();
   };
 
   const select = (itemId: string, selected: boolean) =>
@@ -299,6 +304,8 @@ export function useAddController(search: AddSearchParams) {
     lookup,
     itemsReadError,
     retryItems,
+    orderReadError,
+    retryOrder,
 
     resolvedForm,
     setForm,
