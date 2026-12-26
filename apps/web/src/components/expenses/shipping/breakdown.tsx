@@ -4,7 +4,7 @@ import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { BreakdownChart } from "@/components/breakdown-chart";
-import { EXPENSE_CHART_COLORS } from "@/components/expenses/chart-utils";
+import { CHART_COLORS } from "@/lib/chart-colors";
 import { ExpensePanel } from "@/components/expenses/dashboard-shell";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ export function Breakdown({
     ...entry,
     id: entry.method,
     label: entry.method,
-    color: EXPENSE_CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ?? EXPENSE_CHART_COLORS[0],
+    color: CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ?? CHART_COLORS[0],
   }));
   return (
     <ExpensePanel title="Spend by method" className="min-h-80" panelClassName="flex flex-col gap-3">
