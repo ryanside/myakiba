@@ -12,6 +12,7 @@ import {
   updateKanbanOrderStatusCommand,
 } from "@/data/resources/dashboard";
 import { editOrderCommand, setOrderPaidCommand } from "@/data/resources/orders";
+import type { OrderChange } from "@/queries/orders";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { uncutColumns } from "../../../test/kanban-columns";
@@ -34,7 +35,7 @@ function useWrites() {
   const cardPaid = useResourceMutation(updateKanbanOrderPaidCommand);
   const orderEdit = useResourceMutation(editOrderCommand);
   const orderPaid = useResourceMutation(setOrderPaidCommand);
-  const edit = (change: { readonly status: "Shipped" } | { readonly orderDate: string }) =>
+  const edit = (change: Omit<OrderChange, "orderId">) =>
     orderEdit.run({ values: { orderId, ...change }, cascadeOptions: [] });
   return {
     "a card dropped in Shipped": () =>
@@ -45,6 +46,7 @@ function useWrites() {
     "an Order's status": () => edit({ status: "Shipped" }),
     "an Order's Order Date": () => edit({ orderDate: "2026-11-20" }),
     "an Order's Paid": () => orderPaid.run({ orderId, paid: true }),
+    "an Order's fees": () => edit({ shippingFee: 300, taxes: 50 }),
   };
 }
 
@@ -113,11 +115,13 @@ async function openBoth() {
         status: cardsIn("Shipped").length === 1 ? "Shipped" : "Ordered",
         orderDate: board.container.textContent.includes("11/20/2026"),
         paid: paidIn(onBoard),
+        total: /\$[\d.]+/u.exec(board.container.textContent)?.[0],
       },
       page: {
         status: onPage.getByRole("combobox", { name: /status/iu }).textContent,
         orderDate: page.container.textContent.includes("11/20/2026"),
         paid: paidIn(onPage),
+        total: /Total(\$[\d.]+)/u.exec(page.container.textContent)?.[1],
       },
     }),
     write: async (name: string) => {
@@ -133,7 +137,7 @@ async function openBoth() {
   };
 }
 
-const BEFORE = { status: "Ordered", orderDate: false, paid: "false" };
+const BEFORE = { status: "Ordered", orderDate: false, paid: "false", total: "$10.00" };
 
 describe.each([
   ["a card dropped in Shipped", { ...BEFORE, status: "Shipped" }],
@@ -142,6 +146,7 @@ describe.each([
   ["an Order's status", { ...BEFORE, status: "Shipped" }],
   ["an Order's Order Date", { ...BEFORE, orderDate: true }],
   ["an Order's Paid", { ...BEFORE, paid: "true" }],
+  ["an Order's fees", { ...BEFORE, total: "$12.50" }],
 ] as const)("%s", (name, after) => {
   test("shows on the board and the Order's page while it waits, and stays when the reads after it fail", async () => {
     const { shown, write, answer } = await openBoth();
@@ -155,7 +160,7 @@ describe.each([
   });
 });
 
-test.each(["a card dropped in Shipped", "an Order's status"])(
+test.each(["a card dropped in Shipped", "an Order's status", "an Order's fees"])(
   "%s goes back in both places when it fails",
   async (name) => {
     const { shown, write, answer } = await openBoth();
