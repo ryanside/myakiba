@@ -8,32 +8,23 @@ import {
   loadExtension,
   openAddPage,
   refused,
-  resetServer,
   seedItems,
   server,
   seedDraft,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
 } from "../../../test/add-app";
 
 configure({ asyncUtilTimeout: 3000 });
 setDefaultTimeout(30_000);
 
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 const [CHROME] = SUPPORTED_BROWSERS;
 const STOPPED_NOTICE = "The extension stopped. Reload the page to see your picks.";
 const ITEMS_READ_FAILED = "Failed to load the items to add";
 const MISSING_ROW = "No longer in myakiba";
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
-});
+beforeEach(startWithTwoItems);
 afterEach(cleanup);
 
 const searchBox = () => screen.getByRole("combobox", { name: "Search myakiba" });

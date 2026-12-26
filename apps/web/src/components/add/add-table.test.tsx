@@ -19,6 +19,7 @@ import {
   seedItems,
   server,
   seedDraft,
+  draft,
 } from "../../../test/add-app";
 
 const { PickStatus } = await import("./pick-status");
@@ -43,9 +44,6 @@ beforeEach(() => {
   seedItems(item("miku00000001", { title: "Miku" }));
 });
 afterEach(cleanup);
-
-const draft = (...itemIds: readonly string[]) =>
-  seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
 
 function renderPick(pick: PickRow) {
   renderInApp(<PickStatus pick={pick} onRetry={() => {}} onDiscard={() => {}} />);

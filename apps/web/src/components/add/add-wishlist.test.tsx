@@ -16,6 +16,7 @@ import {
   seedDraft,
   seedItems,
   server,
+  draft,
 } from "../../../test/add-app";
 
 configure({ asyncUtilTimeout: 3000 });
@@ -37,9 +38,6 @@ beforeEach(() => {
   );
 });
 afterEach(cleanup);
-
-const draft = (...itemIds: readonly string[]) =>
-  seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
 
 const notifications = () => within(screen.getByRole("region", { name: /Notifications/u }));
 
