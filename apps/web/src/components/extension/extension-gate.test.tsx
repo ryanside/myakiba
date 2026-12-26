@@ -58,52 +58,6 @@ function renderRefreshButton() {
   return { calls: () => calls };
 }
 
-describe("the item page's resync button", () => {
-  test("goes ahead when the extension is ready, even while no store lists it", async () => {
-    listIn();
-    loadExtension({ installed: true });
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    const { calls } = renderRefreshButton();
-
-    await click("Refresh item details")(user);
-
-    await waitFor(() => expect(calls()).toBe(1));
-    expect(screen.queryByRole("dialog", { name: /myakiba (browser )?extension/u })).toBeNull();
-  });
-
-  test("links to the store listing instead when the extension is not installed", async () => {
-    loadExtension({ installed: false });
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    const { calls } = renderRefreshButton();
-
-    await click("Refresh item details")(user);
-
-    await screen.findByRole("dialog", { name: "Install the myakiba extension first" });
-    expect(
-      screen
-        .getByRole("link", { name: "Install from the Chrome Web Store (opens in a new tab)" })
-        .getAttribute("href"),
-    ).toBe(LISTING_URLS.chromeWebStore);
-    expect(calls()).toBe(0);
-  });
-
-  test("asks for an update when the extension is too old", async () => {
-    loadExtension({ protocols: { min: 0, max: 0 } });
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    const { calls } = renderRefreshButton();
-
-    await click("Refresh item details")(user);
-
-    await screen.findByRole("dialog", { name: "Update the myakiba extension" });
-    expect(
-      screen
-        .getByRole("link", { name: "How to update it (opens in a new tab)" })
-        .getAttribute("href"),
-    ).toBe("/#faq-extension-update");
-    expect(calls()).toBe(0);
-  });
-});
-
 describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as const))(
   "in %s",
   (_name, browser) => {
@@ -183,15 +137,23 @@ describe.each(SUPPORTED_BROWSERS.map((browser) => [browser.name, browser] as con
     });
 
     test("an outdated extension asks for an update", async () => {
-      listIn();
-      loadExtension({ protocols: { min: 0, max: 0 } });
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { calls } = renderRefreshButton();
+      for (const stores of [[], [browser.store]] as const) {
+        listIn(...stores);
+        loadExtension({ protocols: { min: 0, max: 0 } });
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const { calls } = renderRefreshButton();
 
-      await click("Refresh item details")(user);
+        await click("Refresh item details")(user);
 
-      await screen.findByRole("dialog", { name: "Update the myakiba extension" });
-      expect(calls()).toBe(0);
+        await screen.findByRole("dialog", { name: "Update the myakiba extension" });
+        expect(
+          screen
+            .getByRole("link", { name: "How to update it (opens in a new tab)" })
+            .getAttribute("href"),
+        ).toBe("/#faq-extension-update");
+        expect(calls()).toBe(0);
+        cleanup();
+      }
     });
   },
 );

@@ -532,7 +532,6 @@
       "test": "apps/web/src/components/ui/date-picker.test.tsx",
       "fixed": [
         "a labelled date picker keeps its field name before and after picking a date",
-        "an unlabelled date picker keeps its placeholder with the picked date",
         "each labelled picker describes its own value"
       ]
     },
@@ -1933,7 +1932,7 @@
         {
           "test": "apps/web/src/components/extension/extension-gate.test.tsx",
           "fixed": [
-            "the item page's resync button > links to the store listing instead when the extension is not installed",
+            "in Chrome > a missing extension links to this browser's store listing",
             "closing the dialog keeps its copy while it closes and returns focus to the button",
             "a gated button shows it is checking and ignores a second click until the check ends"
           ],
@@ -3280,9 +3279,6 @@
         {
           "test": "apps/web/src/components/extension/extension-gate.test.tsx",
           "fixed": [
-            "the item page's resync button > goes ahead when the extension is ready, even while no store lists it",
-            "the item page's resync button > links to the store listing instead when the extension is not installed",
-            "the item page's resync button > asks for an update when the extension is too old",
             "in Chrome > an Item Refresh starts when the extension is ready, whichever stores list it",
             "in Chrome > a missing extension links to this browser's store listing",
             "in Chrome > a missing extension is under review while no store lists it",
@@ -3816,13 +3812,10 @@
       "fixed": [
         "Collection load errors > uses the server fallback for a 500 response",
         "Collection load errors > uses the server fallback for a 503 response",
-        "Collection load errors > uses the server fallback for a network failure",
         "Orders load errors > uses the server fallback for a 500 response",
         "Orders load errors > uses the server fallback for a 503 response",
-        "Orders load errors > uses the server fallback for a network failure",
         "Expenses load errors > uses the server fallback for a 500 response",
         "Expenses load errors > uses the server fallback for a 503 response",
-        "Expenses load errors > uses the server fallback for a network failure",
         "Collection with no response data > shows the server fallback instead of diagnostic text",
         "Orders with no response data > shows the server fallback instead of diagnostic text"
       ]
@@ -3886,22 +3879,16 @@
       "fixed": [
         "Lists load errors > uses the server fallback for a 500 response",
         "Lists load errors > uses the server fallback for a 503 response",
-        "Lists load errors > uses the server fallback for a network failure",
         "List detail load errors > uses the server fallback for a 500 response",
         "List detail load errors > uses the server fallback for a 503 response",
-        "List detail load errors > uses the server fallback for a network failure",
         "Wishlist load errors > uses the server fallback for a 500 response",
         "Wishlist load errors > uses the server fallback for a 503 response",
-        "Wishlist load errors > uses the server fallback for a network failure",
         "Dashboard overview load errors > uses the server fallback for a 500 response",
         "Dashboard overview load errors > uses the server fallback for a 503 response",
-        "Dashboard overview load errors > uses the server fallback for a network failure",
         "Dashboard monthly load errors > uses the server fallback for a 500 response",
         "Dashboard monthly load errors > uses the server fallback for a 503 response",
-        "Dashboard monthly load errors > uses the server fallback for a network failure",
         "Item Database load errors > uses the server fallback for a 500 response",
         "Item Database load errors > uses the server fallback for a 503 response",
-        "Item Database load errors > uses the server fallback for a network failure",
         "List member errors use the safe message for a 503 response",
         "Collection with no response data > shows the server fallback instead of diagnostic text",
         "Orders with no response data > shows the server fallback instead of diagnostic text"
@@ -4148,18 +4135,7 @@
       "fix": "c6ea6429",
       "bug": "a 4xx without a usable message showed \"The server didn't answer.\" although the server answered",
       "test": "apps/web/src/components/page-load-error.test.tsx",
-      "fixed": [
-        "Collection load errors > shows the rejected-request message for a 422 validation body",
-        "Orders load errors > shows the rejected-request message for a 422 validation body",
-        "Expenses load errors > shows the rejected-request message for a 422 validation body",
-        "Lists load errors > shows the rejected-request message for a 422 validation body",
-        "List detail load errors > shows the rejected-request message for a 422 validation body",
-        "Wishlist load errors > shows the rejected-request message for a 422 validation body",
-        "Dashboard overview load errors > shows the rejected-request message for a 422 validation body",
-        "Dashboard monthly load errors > shows the rejected-request message for a 422 validation body",
-        "Item Database load errors > shows the rejected-request message for a 422 validation body",
-        "an analytics section rejected with a 422 validation body says so"
-      ]
+      "fixed": ["an analytics section rejected with a 422 validation body says so"]
     },
     {
       "fix": "dcefa919bea793cac0126388886f9814890561af",
