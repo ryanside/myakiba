@@ -149,7 +149,7 @@ test("the List page's delete stays off until the page has been left", async () =
   await screen.findByRole("heading", { name: "Figures" });
 
   await user.click(screen.getByRole("button", { name: "Delete List" }));
-  await waitFor(() => expect(server.deletes).toHaveLength(1));
+  await waitFor(() => expect(server.deletes).toEqual(['/api/lists {"listIds":["list-1"]}']));
   await server.answer();
   await act(() => Bun.sleep(50));
   await user.click(screen.getByRole("button", { name: "Delete List" }));

@@ -1,16 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { Result } from "better-result";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
+import { renderAppRoute } from "../../test/app-route";
 import { frame } from "../../test/kanban-drag";
 import { ListMemberGrid } from "./lists/list-member-grid";
 import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
@@ -103,23 +96,10 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
     ],
     pageParams: [0],
   });
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: { user: { currency: "JPY", dateFormat: "MM/DD/YYYY" } } }),
-  });
-  const route = createRoute({ getParentRoute: () => app, path: "/", component: () => ui });
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([route])]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-  });
-  await router.load();
-  return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+  return renderAppRoute(
+    "/",
+    [{ path: "/", component: () => ui, validateSearch: () => ({}) }],
+    client,
   );
 }
 

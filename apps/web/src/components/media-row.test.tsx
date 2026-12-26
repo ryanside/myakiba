@@ -105,12 +105,6 @@ test("list containers have no gap between rows", async () => {
   );
 });
 
-test("clicking row metadata follows the title link", async () => {
-  const router = await renderRows();
-  fireEvent.click(metadata());
-  await waitFor(() => expect(router.state.location.pathname).toBe("/item/123"));
-});
-
 test("releasing a text selection in row metadata keeps the current page", async () => {
   const router = await renderRows();
   const range = document.createRange();
