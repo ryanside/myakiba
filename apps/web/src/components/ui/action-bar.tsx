@@ -2,6 +2,7 @@ import * as React from "react";
 import * as ReactDOM from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useComposedRefs } from "@/lib/compose-refs";
+import { isComposingKey } from "@/lib/composing-key";
 import { cn } from "@/lib/utils";
 import { useAsRef } from "@/hooks/use-as-ref";
 
@@ -167,7 +168,7 @@ function ActionBar(props: ActionBarProps) {
     const ownerDocument = rootRef.current?.ownerDocument ?? document;
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || isComposingKey(event)) return;
       if (rootRef.current?.querySelector('[aria-expanded="true"]')) return;
       if (!event.defaultPrevented) onOpenChangeRef.current?.(false);
     }
