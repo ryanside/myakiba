@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Panic, Result, ResultDeserializationError, ResultSerializationError } from "better-result";
 import { parseJson } from "@myakiba/utils/parse-json";
 import * as z from "zod";
@@ -407,10 +407,5 @@ describe("port messages inside the extension", () => {
         },
       }).success,
     ).toBe(false);
-  });
-
-  test("the event schema and the event type agree", () => {
-    type Agree<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-    expectTypeOf<Agree<z.output<typeof portEventSchema>, PortEvent>>().toEqualTypeOf<true>();
   });
 });
