@@ -331,7 +331,7 @@ test.each(pairs)(
 test.each([
   {
     write: "a delete of a Collection Item",
-    remove: () => send("DELETE", "/collection/c-1", {}),
+    remove: () => send("DELETE", "/collection", { ids: ["c-1"] }),
   },
   {
     write: "a removal of an Order Item",

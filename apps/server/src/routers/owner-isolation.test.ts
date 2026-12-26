@@ -409,21 +409,11 @@ describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as t
       { status: 200, body: { collection: [] } },
     ],
     [
-      "her Collection Item",
-      (held) => call(BOB, "GET", `/collection/${held.collectionId}`),
-      COLLECTION_ITEM_NOT_FOUND,
-    ],
-    [
       "an edit of her Collection Item",
       (held) =>
         call(BOB, "PUT", `/collection/${held.collectionId}?today=2026-06-15`, {
           notes: "Bob's now",
         }),
-      COLLECTION_ITEM_NOT_FOUND,
-    ],
-    [
-      "a delete of her Collection Item",
-      (held) => call(BOB, "DELETE", `/collection/${held.collectionId}`),
       COLLECTION_ITEM_NOT_FOUND,
     ],
     [
