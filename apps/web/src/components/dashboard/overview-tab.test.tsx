@@ -42,3 +42,15 @@ test("the month's Orders with no Shop are Unassigned, and are no shop in the cou
   expect(screen.getByText("3 orders across 1 shop")).toBeTruthy();
   expect(screen.getByText("Unassigned")).toBeTruthy();
 });
+
+test("a month of Orders with no Shop counts the Orders alone", () => {
+  render(
+    <ShopBreakdown
+      data={[{ shopName: "", orderCount: 3, totalAmount: 1000 }]}
+      currency="USD"
+      locale="en-US"
+    />,
+  );
+
+  expect(screen.getByText("3 orders")).toBeTruthy();
+});

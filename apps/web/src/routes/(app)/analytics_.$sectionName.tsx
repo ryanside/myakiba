@@ -26,6 +26,7 @@ import { useFilters } from "@/hooks/use-filters";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { shownMessageOf } from "@/data/api";
+import { readSearch } from "@/lib/read-search";
 
 const KPI_LABELS = ["Unique", "Total Items", "Total Spent", "Avg. Spent"] as const;
 
@@ -43,7 +44,7 @@ function sectionInputOf(sectionName: string, search: AnalyticsSectionFilters) {
 }
 
 export const Route = createFileRoute("/(app)/analytics_/$sectionName")({
-  validateSearch: analyticsSectionSearchSchema,
+  validateSearch: (search) => readSearch(analyticsSectionSearchSchema, search),
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, params, deps }) =>
     preloadPage(cause, () => [

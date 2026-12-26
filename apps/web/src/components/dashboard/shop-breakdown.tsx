@@ -65,8 +65,8 @@ export function ShopBreakdown({
           <Skeleton className="h-4 my-1 w-32" />
         ) : (
           <FrameTitle className="animate-data-in text-base font-medium">
-            {totalOrders} {totalOrders === 1 ? "order" : "orders"} across {shopCount}{" "}
-            {shopCount === 1 ? "shop" : "shops"}
+            {totalOrders} {totalOrders === 1 ? "order" : "orders"}
+            {shopCount > 0 && ` across ${shopCount} ${shopCount === 1 ? "shop" : "shops"}`}
           </FrameTitle>
         )}
       </FrameHeader>

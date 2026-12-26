@@ -64,11 +64,12 @@ export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
 export function ordersListInput(
-  { releaseMonth, sort, order, ...rest }: OrdersPageSearch,
+  { releaseMonth, sort, order, overdue, undated, ...rest }: OrdersPageSearch,
   today: string,
 ): OrdersListInput {
-  const search = isManual(sort) ? rest : { ...rest, sort, order };
-  const filters = search.overdue === true ? { ...search, today } : search;
+  const flagged = undated ? { ...rest, undated } : rest;
+  const search = isManual(sort) ? flagged : { ...flagged, sort, order };
+  const filters = overdue ? { ...search, overdue, today } : search;
   if (releaseMonth === undefined) return filters;
   const { start, end } = releaseMonthRange(releaseMonth, today);
   return { ...filters, releaseDateStart: start, releaseDateEnd: end };

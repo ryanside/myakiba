@@ -3634,6 +3634,12 @@
       "fixed": ["the month's Orders with no Shop are Unassigned, and are no shop in the count"]
     },
     {
+      "fix": "88ea83d37db145470481a44fa894f365fcd1b979",
+      "bug": "a month of Orders with no Shop read 3 orders across 0 shops",
+      "test": "apps/web/src/components/dashboard/overview-tab.test.tsx",
+      "fixed": ["a month of Orders with no Shop counts the Orders alone"]
+    },
+    {
       "fix": "2c83af1a",
       "bug": "the shared currency formatter left the full-width yen sign unnormalized",
       "test": "packages/utils/src/currency.test.ts",
@@ -4265,6 +4271,12 @@
       "bug": "the section and shop tables sized columns from their content, so the headers moved when data loaded",
       "test": "apps/web/src/components/expenses/shop-table.test.tsx",
       "fixed": ["the Shops table holds each column to a fixed share of its width in every scope"]
+    },
+    {
+      "fix": "766f1efc884b8acbfee9a2add929fc7406ae03d4",
+      "bug": "the Expenses Shop filter showed no name for a record with no Shop",
+      "test": "apps/web/src/components/expenses/filters.test.tsx",
+      "fixed": ["the Shop filter names a record with no Shop Unassigned, chosen or not"]
     },
     {
       "fix": "63f521dd5",
@@ -6572,6 +6584,12 @@
       "fixed": ["a username over 30 characters is told the limit during onboarding"]
     },
     {
+      "fix": "6876a57887773ca879844ee5547a9ee3c1b8f6aa",
+      "bug": "screen readers met onboarding's date formats as a group without a name",
+      "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
+      "fixed": ["the date formats are a group named Date format"]
+    },
+    {
       "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
       "bug": "One username check that failed left Save changes in Settings doing nothing.",
       "test": "apps/web/src/components/settings/profile.test.tsx",
@@ -8541,6 +8559,27 @@
       ]
     },
     {
+      "fix": "7a2c41a385cc43ecfa74ff48cb78364a4f349338",
+      "bug": "one unreadable value in a list, such as an unknown status, dropped the whole filter from the address",
+      "test": "apps/web/src/lib/read-search.test.tsx",
+      "fixed": [
+        "/orders?status=[\"Shipped\",\"Bogus\",\"Owned\"] opens with the values it can read"
+      ]
+    },
+    {
+      "fix": "110f681cea31e392a1d27673538559ca880b8c26",
+      "bug": "one unreadable value in the address of the Calendar, Item Database, Expenses, Wishlist, Dashboard or an Analytics section showed an error page",
+      "test": "apps/web/src/lib/read-search.test.tsx",
+      "fixed": [
+        "/calendar?month=13&year=2026&days=[3,\"x\",1] opens with the values it can read",
+        "/items?query=39&page=-1 opens with the values it can read",
+        "/expenses?tab=bogus&range=2020&shop=AmiAmi opens with the values it can read",
+        "/wishlist?releaseStatus=soon opens with the values it can read",
+        "/dashboard?tab=bogus opens with the values it can read",
+        "/analytics/shops?sort=name&limit=abc opens with the values it can read"
+      ]
+    },
+    {
       "fix": "1394e2882cc3926581a45d37b44a5a2d7164b129",
       "bug": "An Order Merge, a split, a move, an Add commit and a shop rename named their records again after locking them, so a record an Undo brought back in between was moved, deleted or renamed though the request never locked it.",
       "test": "apps/server/src/routers/trash/locks.test.ts",
@@ -8886,6 +8925,12 @@
       ]
     },
     {
+      "fix": "766f1efc884b8acbfee9a2add929fc7406ae03d4",
+      "bug": "the Expenses Shop filter left out the records with no Shop",
+      "test": "apps/server/src/routers/expenses/undated-spend.test.ts",
+      "fixed": ["the Shop choices hold no Shop too when a record has none"]
+    },
+    {
       "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
       "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
       "test": "apps/web/src/components/manual-order.test.tsx",
@@ -8919,6 +8964,15 @@
       "test": "apps/web/src/components/manual-order.test.tsx",
       "fixed": [
         "an item moved to the top gives its Order the first picture there, and on the Orders page after Back"
+      ]
+    },
+    {
+      "fix": "adcc98d6f09c8735de000dd0a223e6fb9943c92c",
+      "bug": "with overdue=false or undated=false in the address, a row moved by hand jumped back until the list was read again",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "a saved move on /orders?overdue=false&undated=false stays while the list is read again",
+        "a saved move on /collection?undated=false stays while the list is read again"
       ]
     },
     {

@@ -13,6 +13,7 @@ import { randomKaomoji } from "@/lib/kaomoji";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
+import { readSearch } from "@/lib/read-search";
 
 function getCurrentVisibleMonth(): Date {
   const now = new Date();
@@ -30,7 +31,7 @@ function activeTabOf(search: z.infer<typeof dashboardSearchSchema>) {
 const MONTH_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
 
 export const Route = createFileRoute("/(app)/dashboard")({
-  validateSearch: dashboardSearchSchema,
+  validateSearch: (search) => readSearch(dashboardSearchSchema, search),
   loaderDeps: ({ search }) => ({ tab: activeTabOf(search) }),
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => {
