@@ -15,21 +15,9 @@ The pre-commit hook fixes the lint and format of staged files and runs the type 
 
 ## Budgets and approvals
 
-The lint budget (`tools/oxlint/budget.json`) and the knip budget (`knip-budget.json`) list the hits that existed when each check started. Counts only go down. A new hit fails the check, so fix the code. When you fix a budgeted hit, lower or remove its entry in the same commit, because a count below its budget also fails.
+The lint budget (`tools/oxlint/budget.json`) and the knip budget (`knip-budget.json`) only go down. Fix a new hit. When you fix a budgeted one, lower or remove its entry in the same commit, because a count below its budget also fails.
 
-A commit that raises a budget or changes the gated tooling needs a `Lint-Budget-Approved-By: <approver>` Git trailer. Gated tooling is:
-
-- for lint: any oxlint config or ignore file, `tools/oxlint/`, `scripts/lint-budget.ts`, `patches/`, and the oxlint, oxlint-tsgolint, ultracite and oxc-parser versions in `package.json` and `bun.lock`, with overrides, resolutions and patched dependencies;
-- for knip: `knip.json`, `scripts/knip-budget.ts`, `pnpm-workspace.yaml`, and the `knip` and `workspaces` keys of `package.json`.
-
-Lowering a budget needs no trailer. Merge one branch at a time, because merges follow these rules:
-
-- A two-parent merge counts through its own conflict-resolution changes.
-- A merge of three or more branches needs no trailer, for lint or knip. Neither script reports a tooling edit or a budget raise made inside such a merge, because Git shows no own changes for it. The commits it brings in are still checked one by one.
-
-Get the approval before you write the trailer, and write it in the approver's words. A person approves with their name. A program root that countersigns under the operator's grant writes `Lint-Budget-Approved-By: root (<what it approved and why>)`.
-
-The trailer is a record, not enforcement. The scripts check that a trailer is there, not who wrote it, and CI runs code the PR controls: the workflow, package scripts, a `bunfig.toml` preload, tsconfig path remaps and install scripts. Only a required review on the tooling files, such as CODEOWNERS, would enforce approval, and the repo has none yet. So treat every gated change as one a person must review.
+A commit that raises a budget or changes the gated tooling needs a `Lint-Budget-Approved-By: <approver>` Git trailer. Gated are any oxlint config or ignore file, `tools/oxlint/` apart from a lowered budget, `patches/`, `knip.json`, `pnpm-workspace.yaml`, `scripts/lint-budget.ts`, `scripts/knip-budget.ts`, the `knip` and `workspaces` keys of `package.json`, and the oxlint, oxlint-tsgolint, ultracite and oxc-parser versions, overrides, resolutions and patched dependencies in `package.json` and `bun.lock`. A merge needs the trailer for its own conflict edits. Get the approval before you write the trailer, and write it in the approver's words. A person approves with their name. A program root that countersigns under the operator's grant writes `Lint-Budget-Approved-By: root (<what it approved and why>)`. The scripts check only that a trailer is there, so treat every gated change as one a person must review.
 
 ## MFC data
 
