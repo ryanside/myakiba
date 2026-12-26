@@ -1,3 +1,6 @@
+import { reportDefect } from "@/lib/as-panic";
+import { pause } from "@/lib/pause";
+import { drawn } from "../geometry";
 import { breathe } from "../gl/breathe";
 import type { Picture } from "../gl/renderer";
 import type { Solid } from "../gl/solids";
@@ -39,19 +42,14 @@ async function calmly(work: Generator<undefined, Body>): Promise<Sculpt> {
   }
 }
 
-async function fetchFile(url: string, init?: RequestInit): Promise<Response> {
-  const answer = await fetch(url, init);
-  if (!answer.ok) throw new Error(`${url} answered ${answer.status}`);
-  return answer;
-}
-
 async function fetchModels(): Promise<Uint8Array> {
-  const answer = await fetchFile(modelsUrl);
+  const answer = await fetch(modelsUrl);
+  if (!answer.ok) throw new Error(`${modelsUrl} answered ${answer.status}`);
   return new Uint8Array(await answer.arrayBuffer());
 }
 
 async function fetchSheet(): Promise<Picture> {
-  const answer = await fetchFile(sheetUrl, { priority: "low" });
+  const answer = await fetch(sheetUrl, { priority: "low" });
   // From the file's bytes the browser reads the colours beside the page's work, not in the first picture.
   const source = await createImageBitmap(
     new Blob([await answer.arrayBuffer()], { type: "image/avif" }),
@@ -63,26 +61,46 @@ async function fetchSheet(): Promise<Picture> {
   return { source: () => source, flip: false };
 }
 
-async function retryOnce<T>(ask: () => Promise<T>): Promise<T> {
-  try {
-    return await ask();
-  } catch {
-    return ask();
+const FIRST_WAIT_MS = 250;
+const PATIENCE_MS = 4000;
+
+async function askAgain<T>(ask: () => Promise<T>): Promise<T> {
+  const asked = performance.now();
+  for (let wait = FIRST_WAIT_MS; ; wait *= 2) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (wait >= PATIENCE_MS || performance.now() - asked > PATIENCE_MS) throw error;
+    }
+    await pause(wait);
   }
 }
+
+const NOBODY: Sculpt = {
+  geometry: {
+    spots: new Float32Array(),
+    slants: new Float32Array(),
+    places: new Float32Array(),
+    corners: new Uint16Array(),
+    runs: [],
+  },
+  parts: [],
+};
 
 let cast: Promise<Cast> | undefined;
 
 async function fetchCast(): Promise<Cast> {
   try {
-    const [file, sheet] = await Promise.all([retryOnce(fetchModels), retryOnce(fetchSheet)]);
+    const [file, sheet] = await Promise.all([askAgain(fetchModels), askAgain(fetchSheet)]);
     const read = bodiesOf(file);
     const figure = await calmly(read());
     const plush = await calmly(read());
     return { figure, plush, mecha: await calmly(read()), sheet };
   } catch (error) {
+    // This canvas shows its other items, and the next one to open asks for the figures again.
     cast = undefined;
-    throw error;
+    reportDefect(error);
+    return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, sheet: drawn(1, 1, () => {}) };
   }
 }
 
