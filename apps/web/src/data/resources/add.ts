@@ -102,12 +102,15 @@ function unansweredOrNewCommit(userId: string, choices: AddChoices) {
 export function useCommitAdd(userId: string) {
   const mutationKey = ["add-commit", userId] as const;
   const commit = useResourceMutation(commitAddCommand, { mutationKey });
+  const account = accountOf(useQueryClient());
   const isPendingOnAnyPage = useIsMutating({ mutationKey }) > 0;
   const run = async (choices: AddChoices) => {
     const sent = unansweredOrNewCommit(userId, choices);
     unansweredCommit.write(userId, sent);
     const committed = await commit.run({ ...choices, commitId: sent.commitId });
-    if (committed.isOk()) unansweredCommit.clear();
+    // An answer can come after another account's click, or a later click of this one, took the slot.
+    const answers = () => unansweredCommit.read(userId)?.commitId === sent.commitId;
+    if (committed.isOk() && !account.aborted && answers()) unansweredCommit.clear();
     return committed;
   };
   return { run, isPendingOnAnyPage } as const;
@@ -115,9 +118,19 @@ export function useCommitAdd(userId: string) {
 
 const PICK_NOT_SAVED = "myakiba could not save this item.";
 
+const accountGone = (): Awaited<ReturnType<typeof uploadPick>> => {
+  const cause = new Error("another account signed in");
+  return Result.err(new ApiUnreachable({ cause, message: PICK_NOT_SAVED }));
+};
+
+const uploadPick = ({ mfcItemId, page, picture }: TakenPick) =>
+  call(app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }), {
+    fallback: PICK_NOT_SAVED,
+  });
+
 type PickUpload = TakenPick & {
-  /** Says, as the upload leaves, whether it still may. */
-  readonly send: () => boolean;
+  /** Uploads the pick, or answers at once when its account is gone. */
+  readonly send: () => ReturnType<typeof uploadPick>;
 };
 
 const savePickCommand = defineCommand({
@@ -125,17 +138,7 @@ const savePickCommand = defineCommand({
   refetchBy: "background",
   refetchKeys: (_pick, saved) =>
     saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
-  persist: ({ mfcItemId, page, picture, send }: PickUpload) =>
-    inUploadSlot(async () => {
-      if (!send()) {
-        const cause = new Error("another account signed in");
-        return Result.err(new ApiUnreachable({ cause, message: PICK_NOT_SAVED }));
-      }
-      return call(
-        app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }),
-        { fallback: PICK_NOT_SAVED },
-      );
-    }),
+  persist: ({ send }: PickUpload) => inUploadSlot(send),
   warningToast: ({ mfcItemId }, saved) => {
     if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
     return saved.picture === "over_quota"
@@ -227,22 +230,16 @@ export function usePickIntake({
     emailVerified,
     onSaved: toDraft.send,
     save: async (pick) => {
-      let sent = false;
+      let answer: ReturnType<typeof uploadPick> | undefined;
       const send = () => {
-        sent = !account.aborted;
-        return sent;
+        if (!account.aborted) answer = uploadPick(pick);
+        return answer ?? Promise.resolve(accountGone());
       };
-      const upload = async (): ReturnType<PickContext["save"]> => {
-        const saved = await savePick.run({ ...pick, send });
-        return saved.mapError((failed) => pickFailureOf(failed.cause));
-      };
-      const saving = upload();
       // A write still waiting for the network when its account goes away never answers.
-      const unsent = async () => {
-        await gone;
-        return sent ? saving : Result.err(pickFailureOf(null));
-      };
-      return Promise.race([saving, unsent()]);
+      await Promise.race([savePick.run({ ...pick, send }), gone]);
+      // The server's own answer, because an Item it saved is saved whoever is signed in by now.
+      const saved = await (answer ?? accountGone());
+      return saved.mapError(pickFailureOf);
     },
   };
   const addToDraft = useEffectEvent(onSaved);
