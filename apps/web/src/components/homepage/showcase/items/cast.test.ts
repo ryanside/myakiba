@@ -69,6 +69,19 @@ test("the figures come after four HTTP errors in a row", async () => {
   expect(cast.figure.parts.length).toBeGreaterThan(0);
 });
 
+test("the figures are asked for again after a download that broke off late", async () => {
+  let time = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => time);
+  answerModels(() => {
+    time = 6000;
+    return offline();
+  }, file);
+  const { loadCast } = await openPage();
+  const cast = await loadCast();
+  clock.mockRestore();
+  expect(cast.figure.parts.length).toBeGreaterThan(0);
+});
+
 test.each([
   ["HTTP errors", busy],
   ["lost connections", offline],
