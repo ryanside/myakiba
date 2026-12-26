@@ -1,17 +1,15 @@
 import type { Deleted, Restored } from "@myakiba/contracts/trash/schema";
+import { formatCount } from "@/components/page-header";
 
 type Noun = { readonly one: string; readonly many: string };
 
 const ITEMS: Noun = { one: "item", many: "items" };
 
-const counted = (count: number, { one, many }: Noun) =>
-  `${count.toLocaleString()} ${count === 1 ? one : many}`;
-
 const whatCameBack =
   (title: string | null, noun: Noun, countOf: (restored: Restored) => number) =>
   (restored: Restored, isAll: boolean) => {
     if (title !== null) return title;
-    const count = counted(countOf(restored), noun);
+    const count = formatCount(countOf(restored), noun.one, noun.many);
     return isAll ? count : `${count} came back.`;
   };
 
@@ -20,7 +18,7 @@ export const movedToTrash =
   ({ count, title }: Deleted) => {
     return {
       title: "Moved to Trash",
-      description: title ?? counted(count, noun),
+      description: title ?? formatCount(count, noun.one, noun.many),
       undone: {
         title: "Restored",
         describe: whatCameBack(title, noun, ({ restored }) => restored),
@@ -35,7 +33,7 @@ export function orderItemsRemoved(deleted: Deleted) {
     title: "Removed from order",
     description:
       trashed === 0
-        ? (title ?? counted(count, ITEMS))
+        ? (title ?? formatCount(count, ITEMS.one, ITEMS.many))
         : `${trashed.toLocaleString()} in Trash, ${(count - trashed).toLocaleString()} still in Collection`,
     undone: {
       title: "Back in order",
