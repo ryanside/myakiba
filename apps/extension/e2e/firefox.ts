@@ -158,9 +158,28 @@ async function connect(url: string, deadline: number): Promise<WebSocket> {
   }
 }
 
-/** A headless release Firefox on a fresh profile, driven over WebDriver BiDi. Playwright's Firefox cannot load extensions. */
-export async function launchFirefox(executable: string) {
+/**
+ * A headless release Firefox on a fresh profile, driven over WebDriver BiDi. Playwright's Firefox cannot load
+ * extensions. With `httpsProxyPort` it reaches https sites through that local proxy and takes any certificate from it.
+ */
+export async function launchFirefox(
+  executable: string,
+  { httpsProxyPort }: { readonly httpsProxyPort?: number } = {},
+) {
   const profile = await mkdtemp(path.join(tmpdir(), "myakiba-firefox-profile-"));
+  if (httpsProxyPort !== undefined) {
+    const prefs = {
+      "network.proxy.type": 1,
+      "network.proxy.ssl": "127.0.0.1",
+      "network.proxy.ssl_port": httpsProxyPort,
+    };
+    await Bun.write(
+      path.join(profile, "user.js"),
+      Object.entries(prefs)
+        .map(([name, value]) => `user_pref("${name}", ${JSON.stringify(value)});\n`)
+        .join(""),
+    );
+  }
   const port = freePort();
   const firefox = Bun.spawn(
     [
@@ -222,7 +241,11 @@ export async function launchFirefox(executable: string) {
   }
 
   await orQuit(
-    send("session.new", { capabilities: {} }, ignored).then(() =>
+    send(
+      "session.new",
+      { capabilities: { alwaysMatch: { acceptInsecureCerts: httpsProxyPort !== undefined } } },
+      ignored,
+    ).then(() =>
       send("session.subscribe", { events: ["browsingContext.contextCreated"] }, ignored),
     ),
   );
