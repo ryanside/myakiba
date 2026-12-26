@@ -1,12 +1,10 @@
-import { Result } from "better-result";
+import type { Result } from "better-result";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { call } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
-import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { cascadeToItems } from "@/lib/order-cascade";
-import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import type {
   BoardMove,
   CascadeOptions,
@@ -210,13 +208,7 @@ export function moveItem(
 
   return call(app.api.orders["move-items"].put(moveItemPayload), {
     fallback: "Failed to move items",
-  }).then(
-    Result.mapError((failure) =>
-      ApiNotFound.is(failure)
-        ? new MoveTargetGone({ message: failure.body === undefined ? "" : String(failure.body) })
-        : failure,
-    ),
-  );
+  });
 }
 
 export const ORDER_LOAD_FAILED = "Couldn't load this order. Check your connection and try again.";

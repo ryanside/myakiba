@@ -37,7 +37,10 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
       }),
     );
     if (started.isErr()) {
-      toast.add({ type: "error", title: started.error.message || started.error.statusText });
+      toast.add({
+        type: "error",
+        title: started.error.message || started.error.statusText || "Couldn't sign up with Google",
+      });
     }
   };
 
@@ -70,7 +73,11 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         (result) => result.isOk(),
       );
       if (signedUp.isErr()) {
-        toast.add({ type: "error", title: signedUp.error.message || signedUp.error.statusText });
+        toast.add({
+          type: "error",
+          title:
+            signedUp.error.message || signedUp.error.statusText || "Couldn't create your account",
+        });
         return;
       }
       navigate({

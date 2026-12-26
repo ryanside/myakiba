@@ -60,7 +60,7 @@ const PLACES: readonly Place[] = [
 ];
 
 async function open({ url, path, component, row, action }: Place) {
-  const server = { held: ["Alpha", "Bravo", "Charlie"], totalCount: 3 };
+  const server = { held: ["Alpha", "Bravo", "Charlie"], totalCount: 3, isDown: false };
   const deletes: { readonly ids: readonly string[]; readonly answer: () => void }[] = [];
   stubFetch(async (request) => {
     const { pathname } = new URL(request.url);
@@ -70,6 +70,9 @@ async function open({ url, path, component, row, action }: Place) {
       const { promise, resolve } = Promise.withResolvers<null>();
       deletes.push({ ids, answer: () => resolve(null) });
       await promise;
+      if (server.isDown) return new Response("Bad gateway", { status: 502 });
+      if (!ids.every((id) => server.held.includes(id)))
+        return new Response("Selection not found", { status: 404 });
       server.held = server.held.filter((id) => !ids.includes(id));
       return Response.json(movedToTrash(ids.length));
     }
@@ -129,6 +132,32 @@ describe.each(PLACES)("ticks on $place", (place) => {
     await waitFor(() => expect(ticked()).toEqual(["Bravo"]));
     await page.deleteTicked();
     await waitFor(() => expect(page.deletes.map(({ ids }) => ids)).toEqual([["Bravo"]]));
+  });
+
+  test("a delete refused because another tab deleted a ticked row can be tried again for the rest", async () => {
+    const page = await open(place);
+    await page.tick("Alpha", "Bravo");
+    page.server.held = ["Bravo", "Charlie"];
+    page.server.totalCount = 2;
+    await page.deleteTicked();
+    await waitFor(() => expect(page.deletes).toHaveLength(1));
+    await act(async () => page.deletes[0]?.answer());
+
+    await waitFor(() => expect(ticked()).toEqual(["Bravo"]));
+    await page.deleteTicked();
+    await waitFor(() => expect(page.deletes.at(-1)?.ids).toEqual(["Bravo"]));
+  });
+
+  test("a delete that fails keeps its ticks", async () => {
+    const page = await open(place);
+    await page.tick("Alpha", "Bravo");
+    await page.deleteTicked();
+    await waitFor(() => expect(page.deletes).toHaveLength(1));
+    page.server.isDown = true;
+    await act(async () => page.deletes[0]?.answer());
+
+    await waitFor(() => expect(queryClient?.isMutating() || queryClient?.isFetching()).toBe(0));
+    expect(ticked()).toEqual(["Alpha", "Bravo"]);
   });
 
   test("a ticked row that may be on a page not loaded yet stays ticked", async () => {

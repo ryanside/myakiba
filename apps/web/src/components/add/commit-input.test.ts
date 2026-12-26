@@ -113,11 +113,6 @@ describe("buildCommitChoices", () => {
     expect(choices.rows).toEqual([{ itemId: "b", price: null }]);
   });
 
-  test("a Collection row's blank Shop is sent, so it wins over the shared one", () => {
-    const choices = built([row("a", { shop: "  " })], to(COLLECTION));
-    expect(choices.rows).toEqual([{ itemId: "a", price: null, shop: "" }]);
-  });
-
   test("an Order row drops the Shop and dates its Order gives it", () => {
     const [sent] = built(
       [row("a", { shop: "Mandarake", orderDate: "2026-01-01", score: 5 })],

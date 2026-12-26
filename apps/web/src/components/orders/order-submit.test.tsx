@@ -1277,6 +1277,21 @@ describe("what the Move Items dialog says before it can send", () => {
       expect(sent).toEqual([]);
     }),
   );
+
+  test(
+    "a New Order with a Title of only spaces says it needs one",
+    untilBodyDone(async () => {
+      const { user, sent } = await openDialog();
+      await user.click(screen.getByRole("radio", { name: "New Order" }));
+      const title = await screen.findByLabelText("Title");
+      await user.clear(title);
+      await user.type(title, "   {Enter}");
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Title is required");
+      expect(sent).toEqual([]);
+    }),
+  );
 });
 
 test.each([
