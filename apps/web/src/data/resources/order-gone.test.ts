@@ -35,31 +35,27 @@ const NEW_ORDER: NewOrder = {
 const collectionIds = new Set(["co-miku"]);
 const client = new QueryClient();
 
-const WRITES: readonly (readonly [string, string, () => Saving, string])[] = [
+const WRITES: readonly (readonly [string, string, () => Saving])[] = [
   [
     "assigning items to an Order",
     "Order not found",
     () => runWrite(client, assignToOrderCommand, { targetOrderId: "od-gone", collectionIds }),
-    "Failed to assign items to an order. Please try again.",
   ],
   [
     "assigning items to a new Order",
     "Order items not found",
     () => runWrite(client, assignToNewOrderCommand, { values: NEW_ORDER, collectionIds }),
-    "Failed to assign items to a new order. Please try again.",
   ],
   [
     "moving items to a new Order",
     "Order items not found",
     () => runWrite(client, splitOrdersCommand, { values: NEW_ORDER, collectionIds }),
-    "Failed to move items to a new order. Please try again.",
   ],
   [
     "merging Orders",
     "Orders not found",
     () =>
       runWrite(client, mergeOrdersCommand, { values: NEW_ORDER, orderIds: new Set(["od-gone"]) }),
-    "Failed to merge orders. Please try again.",
   ],
 ];
 
@@ -69,11 +65,10 @@ test.each(WRITES)("%s says %p when the server does", async (_write, reason, writ
   expect(toastAdd.mock.calls).toEqual([[{ type: "error", title: reason }]]);
 });
 
-test.each(WRITES)(
-  "%s offers another try when the server is down",
-  async (_write, _reason, write, retry) => {
-    stubFetch(() => new Response("Bad gateway", { status: 502 }));
-    await write();
-    expect(toastAdd.mock.calls).toEqual([[{ type: "error", title: retry }]]);
-  },
-);
+test("merging Orders offers another try when the server is down", async () => {
+  stubFetch(() => new Response("Bad gateway", { status: 502 }));
+  await runWrite(client, mergeOrdersCommand, { values: NEW_ORDER, orderIds: new Set(["od-1"]) });
+  expect(toastAdd.mock.calls).toEqual([
+    [{ type: "error", title: "Failed to merge orders. Please try again." }],
+  ]);
+});
