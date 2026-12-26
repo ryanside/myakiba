@@ -5,6 +5,7 @@ import {
   CHALLENGE_PAGE,
   COMMIT_STYLES,
   ORIGINS,
+  advance,
   fakeClock,
   fakeExtension,
   itemPage,
@@ -14,7 +15,7 @@ import {
   pageFetchFailed,
   tooClose,
 } from "../test/fake-browser";
-import type { CommitStyle, FakeClock, PageAnswer } from "../test/fake-browser";
+import type { CommitStyle, PageAnswer } from "../test/fake-browser";
 import { PAGE_TIMEOUT_MS } from "./collect";
 import type { PageRequest } from "./collect";
 import { PICTURE_TIMEOUT_MS } from "./picture";
@@ -38,13 +39,6 @@ function seeded(seed: number): () => number {
     state = (state * 48_271) % MODULUS;
     return (state - 1) / (MODULUS - 1);
   };
-}
-
-async function advance(clock: FakeClock, ms: number): Promise<void> {
-  const until = clock.now() + ms;
-  const waited = clock.sleep(ms);
-  await clock.runUntil(() => clock.now() >= until);
-  await waited;
 }
 
 function awaitedItem(events: readonly RunEvent<PortPicture>[]): number | null {

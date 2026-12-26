@@ -108,6 +108,13 @@ export function fakeClock(start = 1_000_000): FakeClock {
   };
 }
 
+export async function advance(clock: FakeClock, ms: number): Promise<void> {
+  const until = clock.now() + ms;
+  const waited = clock.sleep(ms);
+  await clock.runUntil(() => clock.now() >= until);
+  await waited;
+}
+
 /** Each read and write takes a turn of the event loop, as storage.session does. */
 export function memoryValue<T>(initial: T): SessionValue<T> & { readonly peek: () => T } {
   let value = initial;
