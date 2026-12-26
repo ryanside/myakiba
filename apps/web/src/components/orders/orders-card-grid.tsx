@@ -23,7 +23,8 @@ import type { Currency } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
-import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
 import { OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 

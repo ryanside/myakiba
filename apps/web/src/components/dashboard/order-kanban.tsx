@@ -32,8 +32,9 @@ import {
   updateKanbanOrderStatusCommand,
   withCardWrite,
 } from "@/data/resources/dashboard";
-import type { Beside, Board, CardWrite } from "@/data/resources/dashboard";
-import { ORDER_EDITS } from "@/data/resources/orders";
+import type { Beside, Board } from "@/data/resources/dashboard";
+import { ORDER_EDITS } from "@/data/order-edits";
+import type { OrderWrite } from "@/data/order-edits";
 import { useInputsSinceOldestWaiting } from "@/data/waiting-inputs";
 import type { OrderDateChange, OrderDateField } from "@/queries/orders";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
@@ -372,14 +373,9 @@ export default function OrderKanban({
   currency,
   dateFormat,
 }: OrdersKanbanProps) {
-  const waiting = useInputsSinceOldestWaiting<CardWrite | object>(ORDER_EDITS);
+  const waiting = useInputsSinceOldestWaiting<OrderWrite>(ORDER_EDITS);
   const board = React.useMemo(
-    () =>
-      viewOf(
-        waiting
-          .filter((input): input is CardWrite => "orderId" in input)
-          .reduce<Board>(withCardWrite, { orders: [...orders], columnTotals }),
-      ),
+    () => viewOf(waiting.reduce<Board>(withCardWrite, { orders: [...orders], columnTotals })),
     [waiting, orders, columnTotals],
   );
   const [held, setHeld] = React.useState<BoardView | null>(null);

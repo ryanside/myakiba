@@ -32,7 +32,9 @@ const write =
       });
     });
 
+const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
+  ...realOrders,
   getOrderIds: async () =>
     Result.ok({
       ids: [],
