@@ -42,6 +42,8 @@ type PickIntakeDeps = {
   /** Without Web Locks, as in an insecure context, each tab pulls on its own. */
   readonly locks: PickLocks | undefined;
   readonly visible: () => boolean;
+  /** Aborts when the account that the picks go to goes away. */
+  readonly account: AbortSignal;
 };
 
 /** What the page knows when it pulls or retries. */
@@ -102,7 +104,8 @@ function settledCaptures() {
  * reports it saved, after the server saved its Item, or discarded, after the user discarded it.
  * A pick that failed waits for the user's Retry, except one that waited for a verified email.
  * A pick belongs to the tab that took it until that tab saves or discards it, the extension drops
- * it, or the tab closes, and no tab uploads a capture any tab saved or discarded.
+ * it, the account goes away, or the tab closes, and no tab uploads a capture any tab saved or
+ * discarded.
  */
 export function createPickIntake(deps: PickIntakeDeps) {
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
@@ -127,7 +130,14 @@ export function createPickIntake(deps: PickIntakeDeps) {
     changed();
   };
 
+  /** Whether this tab may start to upload a pick now. */
+  const mayUpload = () => deps.visible() && !deps.account.aborted;
+
   const fail = (pick: TakenPick, reason: PickFailure) => {
+    if (deps.account.aborted) {
+      drop([pick.mfcItemId]);
+      return Result.err(reason);
+    }
     const latest = held.get(pick.mfcItemId)?.pick ?? pick;
     const { mfcItemId, title } = latest;
     show(latest, { mfcItemId, title, state: "failed", reason });
@@ -157,7 +167,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     settled.add(pick.captureId, "saved");
     held.delete(mfcItemId);
     changed();
-    context.onSaved([saved.value.itemId]);
+    if (!deps.account.aborted) context.onSaved([saved.value.itemId]);
     return Result.ok();
   }
 
@@ -196,6 +206,16 @@ export function createPickIntake(deps: PickIntakeDeps) {
     owned.delete(mfcItemId);
   };
 
+  /** Takes the Items' rows off the page and lets the Items go. */
+  const drop = (mfcItemIds: readonly MfcItemId[]) => {
+    if (mfcItemIds.length === 0) return;
+    for (const mfcItemId of mfcItemIds) {
+      held.delete(mfcItemId);
+      release(mfcItemId);
+    }
+    changed();
+  };
+
   /** Releases the Item once this tab holds the picks lock, outside its pull. It never rejects. */
   const disown = async (mfcItemId: MfcItemId): Promise<void> => {
     try {
@@ -230,16 +250,16 @@ export function createPickIntake(deps: PickIntakeDeps) {
       else if (row.state === "saving") unlisted.add(mfcItemId);
       else if (row.state === "failed") dropped.push(mfcItemId);
     }
-    if (dropped.length === 0) return;
-    for (const mfcItemId of dropped) {
-      held.delete(mfcItemId);
-      release(mfcItemId);
-    }
-    changed();
+    drop(dropped);
   };
 
+  // A row still saving or discarding goes once that ends. The next account's Add page takes the rest.
+  deps.account.addEventListener("abort", () => {
+    drop([...held.values()].flatMap(({ row }) => (row.state === "failed" ? [row.mfcItemId] : [])));
+  });
+
   async function takeAndSave(context: PickContext): Promise<void> {
-    if (!deps.visible()) return;
+    if (!mayUpload()) return;
     const taken = await deps.bridge.takePicks();
     const stops = taken.isErr() || (taken.value === null && stopped);
     if (stopped !== stops || !answered) {
@@ -250,12 +270,12 @@ export function createPickIntake(deps: PickIntakeDeps) {
     if (taken.isErr() || taken.value === null) return;
     forgetDropped(taken.value);
     // Taking deletes nothing, so picks a tab hid too late to upload wait for the tab now showing.
-    if (deps.visible()) {
+    if (mayUpload()) {
       for (const pick of taken.value) recapture(pick);
       await Promise.all(
         taken.value.map(async (pick) => {
           if (!(await waiting(pick))) return;
-          if (deps.visible()) await save(pick, context);
+          if (mayUpload()) await save(pick, context);
           release(pick.mfcItemId);
         }),
       );

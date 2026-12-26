@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import { ApiRejected } from "@/lib/errors/api-rejected";
+import { ApiUnreachable } from "@/lib/errors/api-unreachable";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
@@ -13,7 +14,7 @@ import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead, useResourceMutation } from "../client";
+import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
 import { createPickIntake } from "../picks";
 import type { PickContext } from "../picks";
 import { inUploadSlot } from "../upload-slots";
@@ -112,18 +113,29 @@ export function useCommitAdd(userId: string) {
   return { run, isPendingOnAnyPage } as const;
 }
 
+const PICK_NOT_SAVED = "myakiba could not save this item.";
+
+type PickUpload = TakenPick & {
+  /** Says, as the upload leaves, whether it still may. */
+  readonly send: () => boolean;
+};
+
 const savePickCommand = defineCommand({
   invalidates: refreshResultFamilies,
   refetchBy: "background",
   refetchKeys: (_pick, saved) =>
     saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
-  persist: ({ mfcItemId, page, picture }: TakenPick) =>
-    inUploadSlot(() =>
-      call(
+  persist: ({ mfcItemId, page, picture, send }: PickUpload) =>
+    inUploadSlot(async () => {
+      if (!send()) {
+        const cause = new Error("another account signed in");
+        return Result.err(new ApiUnreachable({ cause, message: PICK_NOT_SAVED }));
+      }
+      return call(
         app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }),
-        { fallback: "myakiba could not save this item." },
-      ),
-    ),
+        { fallback: PICK_NOT_SAVED },
+      );
+    }),
   warningToast: ({ mfcItemId }, saved) => {
     if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
     return saved.picture === "over_quota"
@@ -166,29 +178,37 @@ function savedItems() {
   };
 }
 
-/**
- * Each app's intake, kept with its QueryClient, which lives as long as the tab. So the picks a tab
- * holds stay its own while the user is on another page, and the Add page shows them on return.
- */
-const intakes = new WeakMap<
-  QueryClient,
-  {
-    readonly intake: ReturnType<typeof createPickIntake>;
-    readonly toDraft: ReturnType<typeof savedItems>;
-  }
->();
+type AccountIntake = {
+  readonly intake: ReturnType<typeof createPickIntake>;
+  readonly toDraft: ReturnType<typeof savedItems>;
+  readonly account: AbortSignal;
+  /** Resolves when the account goes away. */
+  readonly gone: Promise<void>;
+};
 
-function intakeOf(queryClient: QueryClient) {
-  const kept = intakes.get(queryClient);
+/**
+ * The signed-in account's intake, which lives until another account signs in or the tab closes. So
+ * the picks a tab holds stay its own while the user is on another page, and the Add page shows them
+ * on return.
+ */
+const intakes = new WeakMap<AbortSignal, AccountIntake>();
+
+function intakeOf(queryClient: QueryClient): AccountIntake {
+  const account = accountOf(queryClient);
+  const kept = intakes.get(account);
   if (kept !== undefined) return kept;
   const intake = createPickIntake({
     bridge: extensionBridge,
     // Browsers leave Web Locks out of insecure contexts.
     locks: navigator.locks ?? undefined,
     visible: () => document.visibilityState === "visible",
+    account,
   });
-  const made = { intake, toDraft: savedItems() };
-  intakes.set(queryClient, made);
+  const gone = new Promise<void>((resolve) => {
+    account.addEventListener("abort", () => resolve());
+  });
+  const made = { intake, toDraft: savedItems(), account, gone };
+  intakes.set(account, made);
   return made;
 }
 
@@ -202,13 +222,27 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const { intake, toDraft } = intakeOf(useQueryClient());
+  const { intake, toDraft, account, gone } = intakeOf(useQueryClient());
   const context: PickContext = {
     emailVerified,
     onSaved: toDraft.send,
     save: async (pick) => {
-      const saved = await savePick.run(pick);
-      return saved.mapError((failed) => pickFailureOf(failed.cause));
+      let sent = false;
+      const send = () => {
+        sent = !account.aborted;
+        return sent;
+      };
+      const upload = async (): ReturnType<PickContext["save"]> => {
+        const saved = await savePick.run({ ...pick, send });
+        return saved.mapError((failed) => pickFailureOf(failed.cause));
+      };
+      const saving = upload();
+      // A write still waiting for the network when its account goes away never answers.
+      const unsent = async () => {
+        await gone;
+        return sent ? saving : Result.err(pickFailureOf(null));
+      };
+      return Promise.race([saving, unsent()]);
     },
   };
   const addToDraft = useEffectEvent(onSaved);
