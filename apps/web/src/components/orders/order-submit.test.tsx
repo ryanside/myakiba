@@ -1256,6 +1256,39 @@ describe("what the Move Items dialog says before it can send", () => {
   );
 });
 
+test.each([
+  ["edit-order sheet", ["Status", "Shipping Method"]],
+  ["merge dialog", ["Status", "Shipping Method"]],
+  ["move to an existing order", ["Select Order:"]],
+  ["move to a new order", ["Status", "Shipping Method"]],
+  ["collection item sheet", ["Status", "Condition", "Release Date", "Shipping Method"]],
+] as const)(
+  "every menu in the %s is named by its label, and a click on the label opens it",
+  untilBodyDone(async (name: string, labels: readonly string[]) => {
+    const path = FOOTER_PATHS.find((candidate) => candidate.name === name);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {path?.render(heldWrite(), () => {})}
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    if (name === "move to a new order") {
+      await user.click(screen.getByRole("radio", { name: "New Order" }));
+    }
+
+    if (name.startsWith("move to")) {
+      expect(screen.getByRole("radiogroup", { name: "Destination" })).toBeTruthy();
+    }
+    for (const label of labels) {
+      const menu = await screen.findByRole("combobox", { name: label });
+      await user.click(screen.getByText(label, { selector: "label" }));
+      expect(menu.getAttribute("aria-expanded")).toBe("true");
+      await user.keyboard("{Escape}");
+    }
+  }),
+);
+
 describe("an Order form's Title", () => {
   test.each(["", "   "])(
     "saved as %j does not stop another field from saving",

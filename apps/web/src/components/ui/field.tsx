@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 
@@ -109,6 +109,21 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** A field whose title names it as a group, for controls that no single label can name. */
+function TitledField({
+  title,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof Field>, "title"> & { readonly title: string }) {
+  const titleId = useId();
+  return (
+    <Field aria-labelledby={titleId} {...props}>
+      <FieldTitle id={titleId}>{title}</FieldTitle>
+      {children}
+    </Field>
+  );
+}
+
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -190,5 +205,5 @@ export {
   FieldLegend,
   FieldSet,
   FieldContent,
-  FieldTitle,
+  TitledField,
 };

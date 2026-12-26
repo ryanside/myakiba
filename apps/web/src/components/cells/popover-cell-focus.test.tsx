@@ -213,3 +213,26 @@ test.each([
     expect(writes).toBe(0);
   },
 );
+
+test.each([
+  [
+    "a date",
+    <PopoverDatePickerCell key="date" value={null} onSubmit={onSubmit} />,
+    "Choose a date",
+  ],
+  [
+    "a labelled date",
+    <PopoverDatePickerCell key="labelled" label="Order Date" value={null} onSubmit={onSubmit} />,
+    "Order Date",
+  ],
+  ["a release date", releaseCell, "Choose a date"],
+  [
+    "a labelled release date",
+    <PopoverReleaseDateCell key="release" label="Release" value={null} onSubmit={onSubmit} />,
+    "Release",
+  ],
+])("the popup of %s cell has a name", async (_name, cell, name) => {
+  const { user, trigger } = renderBetween(cell);
+  await user.click(trigger);
+  expect(await screen.findByRole("dialog", { name })).toBeTruthy();
+});

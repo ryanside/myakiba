@@ -259,7 +259,7 @@ function OrderFormContent(
                   value={field.state.value}
                   onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger id={field.name} className="w-full">
                     <SelectValue placeholder="Select status">
                       {field.state.value && (
                         <span className="flex items-center gap-2">
@@ -422,7 +422,7 @@ function OrderFormContent(
                   value={field.state.value ?? ""}
                   onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger id={field.name} className="w-full">
                     <SelectValue placeholder="Select method" />
                   </SelectTrigger>
                   <SelectContent>

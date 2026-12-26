@@ -119,6 +119,7 @@ function UnifiedItemMoveFormContent({
 }) {
   const [moveMode, setMoveMode] = useState<"existing" | "new">("existing");
   const targetOrderListId = useId();
+  const destinationLabelId = useId();
   const sourceOrderIds = selectedItems.orderIds.size > 0 ? selectedItems.orderIds : undefined;
   const selectedCount = selectedItems.collectionIds.size;
   const actionLabel = intent === "add" ? "Assign" : "Move";
@@ -175,8 +176,9 @@ function UnifiedItemMoveFormContent({
 
       <div className="grid gap-4">
         <div className="grid gap-2 px-4">
-          <Label>Destination</Label>
+          <Label id={destinationLabelId}>Destination</Label>
           <RadioGroup
+            aria-labelledby={destinationLabelId}
             value={moveMode}
             onValueChange={(value) => setMoveMode(value as "existing" | "new")}
           >
@@ -214,6 +216,7 @@ function UnifiedItemMoveFormContent({
                         <PopoverTrigger
                           render={
                             <Button
+                              id={field.name}
                               variant="outline"
                               role="combobox"
                               aria-controls={targetOrderListId}
@@ -497,7 +500,7 @@ function NewOrderForm({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
                             <span className="flex items-center gap-2">
@@ -545,7 +548,7 @@ function NewOrderForm({
                     value={field.state.value ?? ""}
                     onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id={field.name} className="w-full">
                       <SelectValue placeholder="Select method" />
                     </SelectTrigger>
                     <SelectContent>

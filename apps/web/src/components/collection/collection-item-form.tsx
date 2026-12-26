@@ -168,7 +168,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
                             <span className="flex items-center gap-2">
@@ -230,7 +230,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select condition" />
                       </SelectTrigger>
                       <SelectContent>
@@ -251,9 +251,10 @@ function CollectionItemFormContent({
                 name="score"
                 children={(field) => (
                   <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Score</Label>
+                    <Label id={`${field.name}-label`}>Score</Label>
                     <div>
                       <Rating
+                        aria-labelledby={`${field.name}-label`}
                         rating={Number(field.state.value) || 0}
                         onRatingChange={(value) => field.handleChange(value.toFixed(1))}
                       />
@@ -295,7 +296,7 @@ function CollectionItemFormContent({
                         }
                       }}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select release">
                           {field.state.value &&
                             (() => {
@@ -470,7 +471,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select shipping method" />
                       </SelectTrigger>
                       <SelectContent>

@@ -510,3 +510,12 @@ test("a network failure checking a signup username shows safe feedback", async (
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
 });
+
+test("the password button says what it does next, with no pressed state to contradict it", () => {
+  render(<SignInForm redirectTo="/dashboard" />);
+  const button = screen.getByRole("button", { name: "Show password" });
+  fireEvent.click(button);
+
+  expect(button.getAttribute("aria-label")).toBe("Hide password");
+  expect(button.getAttribute("aria-pressed")).toBeNull();
+});

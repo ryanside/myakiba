@@ -88,3 +88,49 @@ test("counts from before a failed refetch are not offered, since they may no lon
   expect(await screen.findByText("Type to search for entries")).toBeTruthy();
   expect(screen.queryByRole("group", { name: "Most used" })).toBeNull();
 });
+
+test("each field of the dialog is a group named by its title", async () => {
+  renderFilters({ entries: [] });
+  await userEvent.setup().click(screen.getByRole("button", { name: "Filters" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const controlsOf = (title: string) =>
+    [...dialog.getByRole("group", { name: title }).querySelectorAll("button, input")].map(
+      (control) => control.textContent || control.getAttribute("placeholder"),
+    );
+
+  expect(
+    Object.fromEntries(
+      [
+        "Shipping Method",
+        "Condition",
+        "Category",
+        "Paid Price Range",
+        "Entries",
+        "Shop",
+        "Scale",
+        "Tags",
+        "Payment Date",
+        "Shipping Date",
+        "Collection Date",
+        "Release Date",
+        "Release Price Range",
+        "Release Price Currency",
+      ].map((title) => [title, controlsOf(title)]),
+    ),
+  ).toEqual({
+    "Shipping Method": ["Select shipping method"],
+    Condition: ["Select condition"],
+    Category: ["Select category"],
+    "Paid Price Range": ["Min", "Max"],
+    Entries: ["Select entries..."],
+    Shop: ["Select shops"],
+    Scale: ["Select scales"],
+    Tags: ["Select tags"],
+    "Payment Date": ["From", "To"],
+    "Shipping Date": ["From", "To"],
+    "Collection Date": ["From", "To"],
+    "Release Date": ["From", "To"],
+    "Release Price Range": ["Min", "Max"],
+    "Release Price Currency": ["Select currency"],
+  });
+});

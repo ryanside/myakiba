@@ -309,3 +309,9 @@ test("Notes takes no more than the server saves, so a long paste cannot fail the
   const notes = await screen.findByPlaceholderText<HTMLTextAreaElement>("Add any notes...");
   expect(notes.maxLength).toBe(WRITE_LIMITS.notes);
 });
+
+test("the Score stars are named by the Score label", async () => {
+  await submitEdit(() => new Promise(() => {}));
+
+  expect(screen.getByRole("group", { name: "Score" })).toBeTruthy();
+});

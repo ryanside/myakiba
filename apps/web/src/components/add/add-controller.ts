@@ -57,11 +57,17 @@ export function useAddController(search: AddSearchParams) {
   const settling = useRef(false);
   const membership = useResourceMutation(setWishlistMembership);
 
+  /** Picks that landed as rows and are still on the page, so each arrival changes the announcement. */
+  const landedPicks = useRef(new Set<string>());
   const intake = usePickIntake({
     emailVerified,
     onSaved: (itemIds) => {
       dispatch({ type: "add", itemIds });
-      setAnnouncement("A picked item is ready to add");
+      for (const itemId of itemIds) landedPicks.current.add(itemId);
+      const { size } = landedPicks.current;
+      setAnnouncement(
+        size === 1 ? "A picked item is ready to add" : `${size} picked items are ready to add`,
+      );
     },
   });
 
@@ -193,6 +199,7 @@ export function useAddController(search: AddSearchParams) {
       setEmptied(rows.length === 1);
     });
     (next ?? searchTrigger.current)?.focus();
+    landedPicks.current.delete(itemId);
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
 
@@ -205,6 +212,8 @@ export function useAddController(search: AddSearchParams) {
 
   const clearCommitted = (itemIds: readonly string[]) => {
     clearDraft(itemIds);
+    for (const itemId of itemIds) landedPicks.current.delete(itemId);
+    setAnnouncement("");
     setIssues([]);
     settling.current = true;
   };

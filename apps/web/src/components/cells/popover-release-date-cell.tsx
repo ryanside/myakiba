@@ -123,7 +123,7 @@ function ReleaseSelect({
         }}
         items={selectItems}
       >
-        <SelectTrigger size="sm" className="w-full">
+        <SelectTrigger size="sm" className="w-full" aria-label="From item release">
           <SelectValue placeholder="From item release" />
         </SelectTrigger>
         <SelectContent align="start">
@@ -270,7 +270,7 @@ export function PopoverReleaseDateCell({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
         {orderId && (
           <ReleaseSelect
             orderId={orderId}
