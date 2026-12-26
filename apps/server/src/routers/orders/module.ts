@@ -614,7 +614,6 @@ export const Orders = {
         .set({ orderId: inserted.id, orderRank: null })
         .where(items)
         .returning({ id: collection.id });
-      if (moved.length === 0) return Result.err(new OrderItemsNotFound());
       await repointTrash(scope.tx, userId, input.orderIds, inserted.id);
 
       await advanceOrderReleaseDatesForCollectionItems(
