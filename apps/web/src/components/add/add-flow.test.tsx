@@ -789,6 +789,28 @@ test("Fill all writes one value to every selected row, and the shared value too"
   expect(server.commits[0]?.ownership.shared?.shop).toBe("AmiAmi");
 });
 
+test("a row whose filled Shop is cleared saves no Shop, and its field says so", async () => {
+  draft(ITEM_ID, OTHER_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  await fill(user, "Shop");
+  await user.type(await screen.findByRole("combobox", { name: "Shop" }), "AmiAmi");
+  await click(user, "Fill 2 selected");
+
+  await openDetails(user, "Hatsune Miku");
+  const shop = await screen.findByRole<HTMLInputElement>("combobox", {
+    name: "Shop for Hatsune Miku",
+  });
+  expect(shop.value).toBe("AmiAmi");
+  await user.clear(shop);
+  expect(shop.placeholder).toBe("Enter shop name");
+
+  await click(user, "Add 2 to collection");
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  expect(server.commits[0]?.rows.map((row) => row.shop)).toEqual(["", "AmiAmi"]);
+});
+
 test("Fill all sets Condition, Count, Collection Date and Shipping Method for the Collection", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
