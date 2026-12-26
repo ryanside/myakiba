@@ -1056,6 +1056,14 @@
       ]
     },
     {
+      "fix": "8b9c07bd09a8bfcc3be87a434f9cbc9adc31a66a",
+      "bug": "A fee edited on an Order's page left the old total on its Dashboard card until the Dashboard loaded again.",
+      "test": "apps/web/src/components/dashboard/board-and-orders.test.tsx",
+      "fixed": [
+        "an Order's fees > shows on the board and the Order's page while it waits, and stays when the reads after it fail"
+      ]
+    },
+    {
       "fix": "2ca2fcb21cc059d6bfe83447efc5f9802f16daf4",
       "bug": "a failed inline or popover cell edit raised an unhandled rejection after its error toast, because no cell handler awaited the rejecting edit action",
       "test": "apps/web/src/components/cells/cell-edit-failure.test.tsx",
@@ -3070,6 +3078,23 @@
       ]
     },
     {
+      "fix": "2bf2aae7247eee8ce8a16c292b93c70e221c739e",
+      "bug": "After a failed refresh every page kept its old totals and said nothing, and the Calendar pushed its content down with an error box.",
+      "test": "apps/web/src/components/out-of-date-sign.test.tsx",
+      "fixed": [
+        "The Dashboard's Overview says that its figures may be out of date until a later read works",
+        "The Dashboard's Monthly says that its figures may be out of date until a later read works",
+        "Orders says that its figures may be out of date until a later read works",
+        "An Order says that its figures may be out of date until a later read works",
+        "Collection says that its figures may be out of date until a later read works",
+        "Expenses says that its figures may be out of date until a later read works",
+        "Analytics says that its figures may be out of date until a later read works",
+        "An Analytics section says that its figures may be out of date until a later read works",
+        "The Calendar says that its figures may be out of date until a later read works",
+        "the sign stays when Try again fails, and goes when the page's own next read works"
+      ]
+    },
+    {
       "fix": "b3567121d5562fbfe722b848692660352f88e3e4",
       "bug": "A rename of a shop that failed with the read after it closed the dialog and lost the typed name.",
       "test": "apps/web/src/components/settings/shops.test.tsx",
@@ -3269,6 +3294,33 @@
       "reason": "Pinned at its fix: the merge deleted SparkleTrail with Import History, so HEAD has no sparkle glyph to test. The rule that a scale entrance starts from a token Reduce motion stills is guarded at HEAD by the entrance check.",
       "atHead": [
         "an entrance transitions each property it starts from, and Reduce motion keeps it from moving"
+      ]
+    },
+    {
+      "fix": "02d38c9ba9392cb37cc770b12f304f52b5f112c4",
+      "bug": "With reduced motion on, Move Items went blank after a check that failed at once.",
+      "test": "apps/web/src/components/reduced-motion.test.tsx",
+      "fixed": ["a button whose check fails at once keeps its text under reduced motion"]
+    },
+    {
+      "fix": "9097abf3b5f730fb10423227a29436f500614ec1",
+      "bug": "On the light theme Books and 13 other category colors were too pale to read as text, some at 1.4:1 on white.",
+      "test": "apps/web/src/lib/category-colors.test.ts",
+      "fixed": [
+        "Action/Dolls reads as text on the light theme's page and highlight",
+        "Trading reads as text on the light theme's page and highlight",
+        "Accessories reads as text on the light theme's page and highlight",
+        "Plushes reads as text on the light theme's page and highlight",
+        "Linens reads as text on the light theme's page and highlight",
+        "Dishes reads as text on the light theme's page and highlight",
+        "Hanged up reads as text on the light theme's page and highlight",
+        "Apparel reads as text on the light theme's page and highlight",
+        "On Walls reads as text on the light theme's page and highlight",
+        "Misc reads as text on the light theme's page and highlight",
+        "Books reads as text on the light theme's page and highlight",
+        "Music reads as text on the light theme's page and highlight",
+        "Video reads as text on the light theme's page and highlight",
+        "Games reads as text on the light theme's page and highlight"
       ]
     },
     {
