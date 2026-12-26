@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
 import { item, item_release, wishlistItem } from "@myakiba/db/schema/figure";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { planPositionOrderMove, POSITION_UPDATE_CHUNK_SIZE } from "@/lib/position-order";
+import { writeRanks } from "@/lib/manual-rank";
+import { planPositionOrderMove } from "@/lib/position-order";
 import { appendToWishlist, lockWishlist } from "@/lib/wishlist-append";
 import { Result } from "better-result";
 import { command, paginateBy, query } from "@/domain/kernel";
@@ -106,27 +107,11 @@ export const Wishlist = {
       const plan = planPositionOrderMove(currentItems, movedIds, anchorId, placement);
       if (plan.kind === "not_found") return Result.err(new WishlistItemNotFound());
 
-      for (let index = 0; index < plan.updates.length; index += POSITION_UPDATE_CHUNK_SIZE) {
-        const updates = plan.updates.slice(index, index + POSITION_UPDATE_CHUNK_SIZE);
-        const positionCases = updates.map(
-          (update) => sql`WHEN ${update.id} THEN ${update.position}`,
-        );
-        await scope.tx
-          .update(wishlistItem)
-          .set({
-            position: sql<number>`CASE ${wishlistItem.id} ${sql.join(positionCases, sql.raw(" "))} ELSE ${wishlistItem.position} END`,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(wishlistItem.userId, userId),
-              inArray(
-                wishlistItem.id,
-                updates.map((row) => row.id),
-              ),
-            ),
-          );
-      }
+      await writeRanks(
+        scope.tx,
+        wishlistItem.position,
+        plan.updates.map(({ id, position }) => ({ id, rank: position })),
+      );
 
       return Result.ok("Wishlist order saved" as const);
     },

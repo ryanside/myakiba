@@ -2,8 +2,6 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 
 export type PositionedRow = { readonly id: string; readonly position: number };
 
-export const POSITION_UPDATE_CHUNK_SIZE = 2000;
-
 export function planPositionOrderMove(
   currentRows: readonly PositionedRow[],
   movedIds: readonly string[],
