@@ -1340,6 +1340,7 @@ describe("an Order form's Title", () => {
             orderData={{ ...order, title }}
             callbackFn={send}
             currency="USD"
+            dateFormat="MM/DD/YYYY"
           />
         </QueryClientProvider>,
       );
