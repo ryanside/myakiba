@@ -199,6 +199,21 @@ const ADVERSARIAL_PAGES: readonly Row[] = [
       })),
   ],
   [
+    "category: whitespace",
+    "unsupported_category",
+    () => fill(" ", (run) => ({ fields: field("Category", `<span>Prepainted${run}x</span>`) })),
+  ],
+  [
+    "numbering: whitespace",
+    "parsed",
+    () => fill(" ", (run) => ({ fields: field("Numbering", `a${run}b`) })),
+  ],
+  [
+    "field label: a long unknown label",
+    "parsed",
+    () => fill("x", (run) => ({ fields: field(run, "x") })),
+  ],
+  [
     "title field: whitespace",
     "parsed",
     () => fill(" \t", (run) => ({ fields: field("Title", `a${run}b`) })),
@@ -325,6 +340,16 @@ const ADVERSARIAL_PAGES: readonly Row[] = [
     "an element with one element child past the children limit",
     "too_large:children",
     () => padded({ fields: `<div>${"<i></i>".repeat(CHILDREN + 1)}</div>` }),
+  ],
+  [
+    "a field one level past the page depth limit",
+    "too_large:depth",
+    () => padded({ fields: deep(PAGE_DEPTH + 1, field("Title", "x")) }),
+  ],
+  [
+    "a few nodes past the nodes limit",
+    "too_large:nodes",
+    () => padded({ fields: "<!---->".repeat(NODES) }),
   ],
   [
     "elements before the page's html element",
