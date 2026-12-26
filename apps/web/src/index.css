@@ -65,25 +65,26 @@
   --font-orbitron: "Orbitron Variable", ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, monospace;
 
-  --category-accessories: #6f6f6f;
-  --category-action-dolls: #006cd9;
+  /* The colors collectors know from MyFigureCollection. Do not change one for contrast. */
+  --category-accessories: #808080;
+  --category-action-dolls: #0080ff;
   --category-prepainted: green;
   --category-garage-kits: purple;
   --category-model-kits: maroon;
-  --category-trading: #b15500;
-  --category-apparel: #c400c4;
-  --category-dishes: #946352;
-  --category-hanged-up: #8a6a01;
-  --category-linens: #7b56d8;
-  --category-misc: #237c6d;
-  --category-plushes: #06789a;
+  --category-trading: orange;
+  --category-apparel: magenta;
+  --category-dishes: #e0b7a2;
+  --category-hanged-up: #ffd280;
+  --category-linens: #b89fff;
+  --category-misc: #338979;
+  --category-plushes: #00c8ff;
   --category-stationeries: black;
-  --category-on-walls: #557a03;
-  --category-books: #617083;
-  --category-music: #207a84;
-  --category-video: #005f98;
-  --category-games: #d80173;
-  --category-software: #4a4a4a;
+  --category-on-walls: #90ee90;
+  --category-books: #cccccc;
+  --category-music: #3d9395;
+  --category-video: #0297d7;
+  --category-games: #ee2a84;
+  --category-software: #666666;
 
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
@@ -135,23 +136,10 @@
   --sidebar-border: oklch(0.28 0 89.9);
   --sidebar-ring: oklch(0.45 0 89.9);
 
-  --category-accessories: #808080;
-  --category-action-dolls: #0080ff;
-  --category-garage-kits: #c26bd1;
-  --category-model-kits: #e06c5a;
-  --category-trading: orange;
-  --category-apparel: magenta;
-  --category-dishes: #e0b7a2;
-  --category-hanged-up: #ffd280;
-  --category-linens: #b89fff;
-  --category-misc: #338979;
-  --category-plushes: #00c8ff;
-  --category-stationeries: #94a3b8;
-  --category-on-walls: #90ee90;
-  --category-books: #cccccc;
-  --category-music: #3d9395;
-  --category-video: #0297d7;
-  --category-games: #ee2a84;
+  /* MyFigureCollection's night theme lightens purple, maroon and black to these. Software is ours. */
+  --category-garage-kits: #aa44aa;
+  --category-model-kits: #aa4444;
+  --category-stationeries: #dddddd;
   --category-software: #bbbbbb;
 
   --info-foreground: var(--color-blue-400);

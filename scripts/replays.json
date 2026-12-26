@@ -3323,27 +3323,6 @@
       "fixed": ["a button whose check fails at once keeps its text under reduced motion"]
     },
     {
-      "fix": "9097abf3b5f730fb10423227a29436f500614ec1",
-      "bug": "On the light theme Books and 13 other category colors were too pale to read as text, some at 1.4:1 on white.",
-      "test": "apps/web/src/lib/category-colors.test.ts",
-      "fixed": [
-        "Action/Dolls reads as text on the light theme's page and highlight",
-        "Trading reads as text on the light theme's page and highlight",
-        "Accessories reads as text on the light theme's page and highlight",
-        "Plushes reads as text on the light theme's page and highlight",
-        "Linens reads as text on the light theme's page and highlight",
-        "Dishes reads as text on the light theme's page and highlight",
-        "Hanged up reads as text on the light theme's page and highlight",
-        "Apparel reads as text on the light theme's page and highlight",
-        "On Walls reads as text on the light theme's page and highlight",
-        "Misc reads as text on the light theme's page and highlight",
-        "Books reads as text on the light theme's page and highlight",
-        "Music reads as text on the light theme's page and highlight",
-        "Video reads as text on the light theme's page and highlight",
-        "Games reads as text on the light theme's page and highlight"
-      ]
-    },
-    {
       "fix": "beaaa113",
       "bug": "a release tile kept saying Releases after midnight until something else re-rendered it",
       "test": "apps/web/src/components/release-item-tile.test.tsx",
