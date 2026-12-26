@@ -12,6 +12,7 @@ import { Captcha, useCaptcha } from "@/components/auth/captcha";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { MyAkibaLogo } from "../myakiba-logo";
 import { PasswordInput } from "@/components/auth/password-input";
+import { useUsernameCheck } from "@/hooks/use-username-check";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { recheckShownErrors } from "@/lib/recheck-shown-errors";
@@ -42,6 +43,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
 
   const { status, run } = useButtonStatus();
   const captcha = useCaptcha();
+  const usernameCheck = useUsernameCheck();
   const form = useForm({
     defaultValues: {
       username: "",
@@ -130,15 +132,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
               } else if (value.length > 30) {
                 return;
               }
-              const checked = await decodeAuth(() =>
-                authClient.isUsernameAvailable({ username: value }),
-              );
-              if (checked.isErr()) {
-                return checked.error.message;
-              }
-              if (checked.value.available === false) {
-                return "Username is already taken";
-              }
+              return usernameCheck.problemWith(value);
             },
             onDynamic: signUpRules.username,
           }}
@@ -156,6 +150,9 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               <FieldError className="text-red-500 text-sm" errors={field.state.meta.errors} />
+              <p role="status" className="text-sm text-muted-foreground empty:-mt-2">
+                {usernameCheck.noticeFor(field.state.value)}
+              </p>
             </div>
           )}
         </form.Field>
