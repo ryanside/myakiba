@@ -438,7 +438,7 @@ function KanbanColumn({ value, className, render, ...props }: KanbanColumnProps)
     "data-slot": "kanban-column",
     "data-value": value,
     ref: setNodeRef,
-    className: cn("group/kanban-column flex flex-col", className),
+    className: cn("flex flex-col", className),
     children: props.children,
   };
 
