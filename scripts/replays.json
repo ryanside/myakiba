@@ -1321,6 +1321,16 @@
       ]
     },
     {
+      "fix": "04be259ed3593bca07bae9d6496e09ab9d1a5945",
+      "bug": "An Analytics section read its rows and its totals in two or three statements, so an item added between them made one answer show 1 row beside totals of 2.",
+      "test": "apps/server/src/routers/list-snapshot.test.ts",
+      "fixed": [
+        "an Analytics section's rows and totals of one moment while another tab adds an item > shops",
+        "an Analytics section's rows and totals of one moment while another tab adds an item > scales",
+        "an Analytics section's rows and totals of one moment while another tab adds an item > artists"
+      ]
+    },
+    {
       "fix": "99c1c325630e60f411c618e77dfd2643e5343a44",
       "bug": "an Add tab uploaded a pick another tab showed failed or was discarding, so a discarded pick could be saved and a saved Item stay shown failed, and a tab uploaded a pick it had saved again when its saved report was lost or a take read before Retry's report answered, showing the saved Item failed when that upload failed",
       "test": "apps/web/src/data/picks.test.ts",
