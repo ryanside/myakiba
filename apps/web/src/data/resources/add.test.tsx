@@ -89,7 +89,8 @@ const { inFamilies } = await import("../catalog");
 const { tabUploadSlots } = await import("../upload-slots");
 const { pickFailureCopy } = await import("@/lib/pick-failure");
 const { add, useCommitAdd, usePickIntake } = await import("./add");
-const { useResetServerData } = await import("./session");
+const { useClearServerData, useResetServerData } = await import("./session");
+const { setSignedInAccount, ShownAccountProvider } = await import("@/lib/signed-in-account");
 
 const toastAdd = spyOn(toast, "add");
 
@@ -114,9 +115,11 @@ afterEach(() => {
   toastAdd.mockClear();
 });
 
-function withClient(queryClient = new QueryClient()) {
+function withClient(queryClient = new QueryClient(), account: string | null = null) {
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ShownAccountProvider value={account}>{children}</ShownAccountProvider>
+    </QueryClientProvider>
   );
   return { queryClient, wrapper };
 }
@@ -377,14 +380,20 @@ function loadExtension(picks: readonly FakePick[]) {
 function renderIntake({
   emailVerified = true,
   queryClient,
-}: { readonly emailVerified?: boolean; readonly queryClient?: QueryClient } = {}) {
+  account,
+}: {
+  readonly emailVerified?: boolean;
+  readonly queryClient?: QueryClient;
+  /** Whose Add page this is. */
+  readonly account?: string;
+} = {}) {
   const draft: string[] = [];
-  const { wrapper } = withClient(queryClient);
-  const { result, unmount } = renderHook(
+  const { wrapper } = withClient(queryClient, account);
+  const { result, rerender, unmount } = renderHook(
     () => usePickIntake({ emailVerified, onSaved: (itemIds) => draft.push(...itemIds) }),
     { wrapper },
   );
-  return { result, draft, unmount };
+  return { result, draft, rerender, unmount };
 }
 
 describe("pick intake", () => {
@@ -637,6 +646,7 @@ describe("pick intake", () => {
     });
     afterEach(() => {
       onlineManager.setOnline(true);
+      setSignedInAccount(null);
       Reflect.deleteProperty(navigator, "locks");
     });
 
@@ -681,6 +691,33 @@ describe("pick intake", () => {
 
       expect(uploaded()).toEqual([]);
       expect(extension.picks()).toHaveLength(1);
+    });
+
+    test("an Add page still up after its sign-out leaves the picks for whoever signs in next", async () => {
+      loadExtension([]);
+      const queryClient = new QueryClient();
+      setSignedInAccount("alice");
+      const left = renderIntake({ queryClient, account: "alice" });
+      await waitFor(() => expect(left.result.current.answered).toBe(true));
+
+      extension.setPicks([fakePick(1)]);
+      const cleared = renderHook(useClearServerData, withClient(queryClient));
+      act(() => {
+        setSignedInAccount(null);
+        cleared.result.current();
+      });
+      left.rerender();
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+        await Bun.sleep(50);
+      });
+      left.unmount();
+      act(() => setSignedInAccount("bob"));
+      const { result, draft } = renderIntake({ queryClient, account: "bob" });
+
+      await waitFor(() => expect(draft).toEqual(["item-1"]));
+      expect(result.current.rows).toEqual([]);
+      expect(left.draft).toEqual([]);
     });
 
     test("a pick that failed under the last account is the new account's to save", async () => {

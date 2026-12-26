@@ -326,6 +326,11 @@ export function createPickIntake(deps: PickIntakeDeps) {
       if (discarded.isErr()) {
         // The extension refuses once the site's other address has the pick, and a take then leaves it out.
         const taken = await deps.bridge.takePicks();
+        // The pick is the next account's now, so its page hears nothing of this one's Discard.
+        if (deps.account.aborted) {
+          drop([mfcItemId]);
+          return Result.ok();
+        }
         if (taken.unwrapOr(null)?.every((pick) => pick.captureId !== entry.pick.captureId)) {
           drop([mfcItemId]);
           return Result.err(GONE);

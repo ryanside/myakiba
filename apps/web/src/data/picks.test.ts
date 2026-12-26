@@ -49,6 +49,7 @@ function tab({
   save = async (pick: TakenPick) => savedAs(pick),
   discardSent = Promise.resolve(),
   takeDelivered = () => Promise.resolve(true),
+  account = new AbortController().signal,
 }: {
   readonly extension: ReturnType<typeof fakeExtension>;
   readonly locks?: ReturnType<typeof fakeLocks> | undefined;
@@ -57,6 +58,7 @@ function tab({
   readonly discardSent?: Promise<unknown>;
   /** Holds each take's answer on its way to the page, after the extension read its picks. */
   readonly takeDelivered?: () => Promise<true>;
+  readonly account?: AbortSignal;
 }) {
   const shown = { visible: true, verified: true };
   const uploads: number[] = [];
@@ -78,7 +80,7 @@ function tab({
     },
     locks: tabLocks,
     visible: () => shown.visible,
-    account: new AbortController().signal,
+    account,
   });
   const context = () => ({
     emailVerified: shown.verified,
@@ -848,6 +850,28 @@ describe("a failed pick", () => {
     expect(discarded.isErr() && discarded.error).toEqual({ kind: "gone" });
     expect(intake.rows()).toEqual([]);
     expect(extension.picks()).toHaveLength(1);
+  });
+
+  test("Discard that fails after another account signed in tells that account nothing", async () => {
+    const extension = picked(fakePick(1));
+    const sending = deferred<true>();
+    const account = new AbortController();
+    const { intake } = tab({
+      extension,
+      save: async () => Result.err({ kind: "busy" }),
+      discardSent: sending.promise,
+      account: account.signal,
+    });
+    await intake.pull();
+
+    const discarding = intake.discard(id(1));
+    account.abort();
+    extension.setInstalled(false);
+    sending.resolve(true);
+    const discarded = await discarding;
+
+    expect(discarded.isOk()).toBe(true);
+    expect(intake.rows()).toEqual([]);
   });
 
   test("a pull whose take was read before Discard settled leaves the discarded pick alone", async () => {

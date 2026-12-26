@@ -10,6 +10,7 @@ import { ApiUnreachable } from "@/lib/errors/api-unreachable";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
+import { useShownAccount, useSignedInAccount } from "@/lib/signed-in-account";
 import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
@@ -253,7 +254,10 @@ export function usePickIntake({
   const pull = useEffectEvent(() => {
     void intake.pull(context);
   });
+  // After a sign-out the page stays up for a moment. A pick it took then would be nobody's.
+  const isSignedIn = useSignedInAccount() === useShownAccount();
   useEffect(() => {
+    if (!isSignedIn) return;
     pull();
     window.addEventListener("focus", pull);
     document.addEventListener("visibilitychange", pull);
@@ -261,7 +265,7 @@ export function usePickIntake({
       window.removeEventListener("focus", pull);
       document.removeEventListener("visibilitychange", pull);
     };
-  }, []);
+  }, [isSignedIn]);
   const rows = useSyncExternalStore(intake.subscribe, intake.rows);
   const stopped = useSyncExternalStore(intake.subscribe, intake.stopped);
   const answered = useSyncExternalStore(intake.subscribe, intake.answered);
