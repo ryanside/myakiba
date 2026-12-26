@@ -4877,7 +4877,23 @@
       ],
       "test": "packages/db/src/item-ownership/push.test.ts",
       "testAt": "5f00011df6bfe1d4d8637b31f20d3dc8880fb8ed",
-      "reason": "The ownership switch deletes test/owned-schema.ts, which this test pushed, and its push tests push the app's own schema instead. Before the switch that schema has no owner columns."
+      "reason": "The ownership switch deletes test/owned-schema.ts, which this test pushed, and its push tests push the app's own schema instead. Before the switch that schema has no owner columns.",
+      "head": [
+        {
+          "test": "packages/db/src/item-ownership/push.test.ts",
+          "fixed": [
+            "pushes the owned schema onto a migrated database with no prompt and no lost row"
+          ],
+          "reason": "This test still pushes a migrated database twice."
+        },
+        {
+          "test": "packages/db/src/item-ownership/guards.test.ts",
+          "fixed": [
+            "an empty database gets the guards after push, and installing them again or pushing again keeps them"
+          ],
+          "reason": "This test pushes an empty database twice and expects only the default that every push rewrites."
+        }
+      ]
     },
     {
       "bug": "The Item ownership migration gave owner x's copy of Item y:z and owner x:y's copy of Item z the same id, so it failed with a duplicate key.",
@@ -4950,7 +4966,10 @@
       ],
       "test": "packages/db/src/scripts/push-schema.test.ts",
       "testAt": "3e0ff9d929b6a99565898f016333a2f1a2c8c4c6",
-      "reason": "The picture ledger PR made this test file expect the empty picture table a push now adds, which this revision's schema lacks, so the replay takes this revision's test file and harness."
+      "reason": "The picture ledger PR made this test file expect the empty picture table a push now adds, which this revision's schema lacks, so the replay takes this revision's test file and harness.",
+      "atHead": [
+        "db-push skips the migration on a fresh database and installs the guards; a second run changes nothing"
+      ]
     },
     {
       "bug": "An Item Refresh that deleted a release while a Collection edit or an Add commit selected it made the owner guard reject the write, which answered a logged 500 instead of the operation's ReleaseNotOfItem.",
@@ -4981,7 +5000,14 @@
         "with the unique index built first, push only drops the old key, so commits always have one"
       ],
       "testAt": "f83de712d01a6484afc52787ec02c6b527677377",
-      "reason": "At HEAD the app schema is the owned one, so the test migrates its template before pushing it. At this revision the app schema predates ownership, so the replay takes the test and harness from #218's merge."
+      "reason": "At HEAD the app schema is the owned one, so the test migrates its template before pushing it. At this revision the app schema predates ownership, so the replay takes the test and harness from #218's merge.",
+      "head": [
+        {
+          "test": "packages/db/src/composite-keys.test.ts",
+          "fixed": ["no table declares a primary key over several columns"],
+          "reason": "No table has a composite primary key now, so the schema check stands in for the push that moved add_commit off one."
+        }
+      ]
     },
     {
       "bug": "Production deploys from main, whose database still had the retired data_transfer_import and sync_session tables. db-push committed the ownership migration, then drizzle-kit push stopped at a prompt asking whether add_commit was one of them renamed, leaving the database migrated but not pushed, and the failure did not say so.",
@@ -5045,7 +5071,11 @@
         "push adds the picture ledger and image_key to a database in the owned shape with no prompt and no lost row; a second push changes nothing"
       ],
       "testAt": "41dee35a0e1b12681424258071f3a20560bb0c5a",
-      "reason": "The reserved_at change added a column to PICTURE_LEDGER in the shared push harness, which this fix's push never creates, so the replay takes the test file and harness from before it."
+      "reason": "The reserved_at change added a column to PICTURE_LEDGER in the shared push harness, which this fix's push never creates, so the replay takes the test file and harness from before it.",
+      "atHead": [
+        "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
+        "a push that fails after the migration says the database is migrated but not pushed, and db-push run again once the cause is fixed finishes the deploy"
+      ]
     },
     {
       "fix": "5b24098e5697f5514e997ff0e81b1979fd764751",
@@ -5266,7 +5296,14 @@
         "migrates a generated seed of 20 users with 9 references each"
       ],
       "testAt": "882faae5c29b28d4eaf9d7b38d894e6818f15b29",
-      "reason": "HEAD's report test also expects the dropped retired tables, which the migration reports since a later commit."
+      "reason": "HEAD's report test also expects the dropped retired tables, which the migration reports since a later commit.",
+      "atHead": [
+        "reports one copy per user and referenced Item, with its releases, Item Entries and links",
+        "deletes every Item, Item Entry, link and release without an owner, unreferenced Items included",
+        "gives each user one copy of every Item they referenced, equal to it down to the picture",
+        "gives every copied release a version 8 UUID, which the contracts' z.uuid() accepts",
+        "copies each user's Item Entries once, with every link and its roles and material percentage"
+      ]
     },
     {
       "fix": "ae0b9138b68d3fedbdd47d2616201e83ddaa8ee1",
@@ -6588,8 +6625,6 @@
         "a second db-push changes nothing, so a Paid set on an Order after the first run stays",
         "after a rollback's push re-adds the item Paid column as all false, db-push only drops it, so Paid set on Orders since stays",
         "a brand-new database is marked by its first db-push, so a rollback's item Paid column is only dropped",
-        "db-push from the shape before the paid columns runs both Paid steps in one go, setting each Order's Paid from what its items' statuses made them",
-        "db-push on a brand-new database has nothing to convert and never makes an item Paid column",
         "a failed step rolls back, keeps the item Paid column, and db-push stops before the push",
         "drizzle-kit push alone leaves the mark on order.paid, so it outlives a push that does not write it"
       ]

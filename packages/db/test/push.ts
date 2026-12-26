@@ -22,13 +22,6 @@ export const TRASH = [
   `CREATE INDEX "trash_user_id_deleted_at_id_idx" ON "trash" USING btree ("user_id","deleted_at" DESC NULLS LAST,"id")`,
 ];
 
-export const RELEASE_PRECISION = [
-  `ALTER TABLE "item_release" ADD COLUMN "date_precision" text NOT NULL`,
-  `ALTER TABLE "order" ADD COLUMN "release_date_precision" text DEFAULT 'day' NOT NULL`,
-  `ALTER TABLE "item_release" ADD CONSTRAINT "item_release_date_precision_check" CHECK ("item_release"."date_precision" IN ('day', 'month', 'year'))`,
-  `ALTER TABLE "order" ADD CONSTRAINT "order_release_date_precision_check" CHECK ("order"."release_date_precision" IN ('day', 'month', 'year'))`,
-];
-
 export const MANUAL_ORDER = [
   `ALTER TABLE "collection" ADD COLUMN "manual_rank" integer`,
   `ALTER TABLE "collection" ADD COLUMN "order_rank" integer`,
