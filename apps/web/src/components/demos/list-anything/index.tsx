@@ -16,7 +16,8 @@ import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
-import { ExpandIcon, ExternalIcon } from "@/lib/icons";
+import { ExternalIcon } from "@/lib/icons";
+import { Expand, OrderTitle, StatusValue, Thumbs } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import {
   KURISU,
@@ -224,23 +225,6 @@ async function script(a: Act<S>) {
   await a.wait(700);
 }
 
-function Thumbs({
-  images,
-  className,
-}: {
-  readonly images: readonly string[];
-  readonly className: string;
-}) {
-  const shown = images.slice(0, 4);
-  return (
-    <span className={className} data-count={shown.length}>
-      {shown.map((src) => (
-        <img key={src} src={src} alt="" draggable={false} />
-      ))}
-    </span>
-  );
-}
-
 function Check({ on, target }: { readonly on?: boolean; readonly target?: string }) {
   return (
     <span className={cls("check")} data-on={on || undefined} data-target={target}>
@@ -256,24 +240,16 @@ function OrderRow({ order, picked }: { readonly order: Order; readonly picked?: 
       <span className={cls("cell-check")}>
         <Check on={picked} target={isAdded ? "check" : undefined} />
       </span>
-      <span className={cls("expand")}>
-        <HugeiconsIcon icon={ExpandIcon} size={16} strokeWidth={1.5} />
+      <Expand />
+      <span className="mk-app-cell">
+        <OrderTitle title={order.title} images={order.images} />
       </span>
-      <span className={cls("cell")}>
-        <span className={cls("order")}>
-          <Thumbs images={order.images} className={cls("thumbs")} />
-          <span className={cls("order-title")}>{order.title}</span>
-        </span>
+      <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>{order.items}</span>
+      <span className={`mk-app-cell ${cls("num")} ${cls("col-total")}`}>{order.total}</span>
+      <span className={`mk-app-cell ${cls("col-status")}`}>
+        <StatusValue status={order.status} />
       </span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>{order.items}</span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>{order.total}</span>
-      <span className={`${cls("cell")} ${cls("col-status")}`}>
-        <span className={cls("status")}>
-          <span className={cls("dot")} data-status={order.status} />
-          {order.status}
-        </span>
-      </span>
-      <span className={`${cls("cell")} ${cls("col-paid")}`}>
+      <span className="mk-app-cell mk-app-paid">
         <Check on={order.paid} />
       </span>
       <span className={cls("cell-more")}>
@@ -327,11 +303,11 @@ function OrdersPage({ s, compact }: { readonly s: S; readonly compact: boolean }
             <Check />
           </span>
           <span />
-          <span className={cls("cell")}>Order</span>
-          <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>Items</span>
-          <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>Total</span>
-          <span className={`${cls("cell")} ${cls("col-status")}`}>Status</span>
-          <span className={`${cls("cell")} ${cls("col-paid")} ${cls("head-last")}`}>Paid</span>
+          <span className="mk-app-cell">Order</span>
+          <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>Items</span>
+          <span className={`mk-app-cell ${cls("num")} ${cls("col-total")}`}>Total</span>
+          <span className={`mk-app-cell ${cls("col-status")}`}>Status</span>
+          <span className={`mk-app-cell mk-app-paid ${cls("head-last")}`}>Paid</span>
         </div>
         {ORDERS.map((order) => (
           <OrderRow key={order.title} order={order} picked={order === ADDED && s.picked} />
