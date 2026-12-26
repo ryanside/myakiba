@@ -62,7 +62,7 @@ export function PopoverDatePickerCell({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
         <Calendar
           selected={dateValue}
           onSelect={handleSelect}
