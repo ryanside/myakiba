@@ -77,8 +77,8 @@ const appSheets = [...entry.styles].map((file) => sheet(file, " disabled")).join
 const ADDRESS = [
   '<meta data-site property="og:url" content="https://myakiba.app" />',
   '<link data-site rel="canonical" href="https://myakiba.app" />',
-  '<link rel="alternate" hreflang="en" href="https://myakiba.app" />',
-  '<link rel="alternate" hreflang="x-default" href="https://myakiba.app" />',
+  '<link data-site rel="alternate" hreflang="en" href="https://myakiba.app" />',
+  '<link data-site rel="alternate" hreflang="x-default" href="https://myakiba.app" />',
 ].join("");
 
 let html = once(page, /<html lang="en">/u, '<html lang="en" data-first-view>');

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { act, cleanup, render } from "@testing-library/react";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
 import { routerOptions } from "@/router-options";
@@ -18,33 +18,46 @@ await mock.module("@/lib/changelog", () => ({
   loadChangelogEntry: () => ({ Content: () => null, metadata: ENTRY }),
 }));
 
-const { Route: rootRoute } = await import("./__root");
-const { Route: privacyRoute } = await import("./privacy");
-const { Route: changelogRoute } = await import("./(changelog)/changelog.index");
-const { Route: entryRoute } = await import("./(changelog)/changelog.$slug");
+const { Route: rootRoute } = await import("@/routes/__root");
+const { Route: homeRoute } = await import("@/routes/index");
+const { Route: privacyRoute } = await import("@/routes/privacy");
+const { Route: changelogRoute } = await import("@/routes/(changelog)/changelog.index");
+const { Route: entryRoute } = await import("@/routes/(changelog)/changelog.$slug");
 
 const at = (route: AnyRoute, path: string) =>
   route.update({ id: path, path, getParentRoute: () => rootRoute } as never);
 const routeTree: AnyRoute = rootRoute.addChildren([
+  at(homeRoute, "/").update({ component: () => null } as never),
   at(privacyRoute, "/privacy"),
   at(changelogRoute, "/changelog"),
   at(entryRoute, "/changelog/$slug"),
 ] as never) as never;
 
-const page = await Bun.file(new URL("../../index.html", import.meta.url)).text();
-const written = new DOMParser().parseFromString(page, "text/html").head;
+const textOf = (file: string) => Bun.file(new URL(`../../${file}`, import.meta.url)).text();
+const [page, prerender] = await Promise.all([textOf("index.html"), textOf("scripts/prerender.ts")]);
+/** The tags that the build adds to the homepage's own file. */
+const homeTags = [...prerender.matchAll(/'(<(?:meta|link) [^']*)'/gu)];
 
-beforeEach(() => {
-  document.head.replaceChildren(
-    ...[...written.querySelectorAll("title, meta, link")].map((tag) => tag.cloneNode(true)),
-  );
-});
+const TAGS = "title, meta, link";
+const clear = () => {
+  for (const tag of document.head.querySelectorAll(TAGS)) tag.remove();
+};
+
+/** Puts the tags in place that the server sends for `path`. */
+function receive(path: string) {
+  const { head } = new DOMParser().parseFromString(page, "text/html");
+  if (path === "/") for (const [, tag = ""] of homeTags) head.insertAdjacentHTML("beforeend", tag);
+  clear();
+  document.head.append(...[...head.querySelectorAll(TAGS)].map((tag) => tag.cloneNode(true)));
+}
+
 afterEach(() => {
   cleanup();
-  document.head.replaceChildren();
+  clear();
 });
 
-async function open(path: string) {
+async function open(path: string): Promise<AnyRouter> {
+  receive(path);
   const router: AnyRouter = createRouter({
     ...routerOptions,
     routeTree,
@@ -54,7 +67,17 @@ async function open(path: string) {
   });
   await router.load();
   render(<RouterProvider router={router} />);
+  return router;
 }
+
+/** What a crawler reads: the page's title, and every other tag that has a kind. */
+const read = () => [
+  document.head.querySelector("title")?.textContent,
+  ...[...document.head.querySelectorAll("[name], [property], [rel]")]
+    .map((tag) => [...tag.attributes].map(({ name, value }) => `${name}=${value}`))
+    .map((said) => said.filter((part) => !part.startsWith("data-site")).join(" "))
+    .toSorted(),
+];
 
 const every = (selector: string, attribute: string) =>
   [...document.head.querySelectorAll(selector)].map((tag) => tag.getAttribute(attribute));
@@ -99,3 +122,23 @@ test.each(PAGES)(
     expect(every('meta[name="twitter:title"]', "content")).toEqual([]);
   },
 );
+
+test("the homepage keeps the tags its file has", async () => {
+  receive("/");
+  const sent = read();
+  await open("/");
+  expect(read()).toEqual(sent);
+});
+
+const PATHS = ["/", ...PAGES.map(({ path }) => path)];
+
+test.each(PATHS)("%s has the same tags when a reader comes from another page", async (path) => {
+  await open(path);
+  const opened = read();
+  for (const from of PATHS.filter((other) => other !== path)) {
+    cleanup();
+    const router = await open(from);
+    await act(() => router.navigate({ to: path }));
+    expect({ from, tags: read() }).toEqual({ from, tags: opened });
+  }
+});
