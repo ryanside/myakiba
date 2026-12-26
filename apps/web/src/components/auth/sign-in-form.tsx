@@ -23,7 +23,10 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
       }),
     );
     if (started.isErr()) {
-      toast.add({ type: "error", title: started.error.message || started.error.statusText });
+      toast.add({
+        type: "error",
+        title: started.error.message || started.error.statusText || "Couldn't sign in with Google",
+      });
     }
   };
 
@@ -55,9 +58,9 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
         toast.add({
           type: "error",
           title:
-            signedIn.error.status === 403
+            signedIn.error.code === "EMAIL_NOT_VERIFIED"
               ? "Please verify your email address. Check your inbox for a verification email."
-              : signedIn.error.message || signedIn.error.statusText,
+              : signedIn.error.message || signedIn.error.statusText || "Couldn't sign in",
         });
         return;
       }
