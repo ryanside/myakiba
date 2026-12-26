@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
-import { item, item_release, wishlistItem } from "@myakiba/db/schema/figure";
+import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
+import { item, wishlistItem } from "@myakiba/db/schema/figure";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { writeRanks } from "@/lib/manual-rank";
 import { planPositionOrderMove } from "@/lib/position-order";
@@ -9,31 +9,17 @@ import { command, paginateBy, query } from "@/domain/kernel";
 import { WishlistItemNotFound } from "./errors/wishlist-item-not-found";
 import type { WishlistPageQuery } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
-import { releaseDateOf, releasedFromOf } from "@/lib/release-date";
+import { latestRelease } from "@/lib/latest-release";
 
 export const Wishlist = {
   list: query(
     { action: "wishlist.list", failure: "Failed to load Wishlist" },
     async (scope, { limit, offset, releaseStatus, today }: WishlistPageQuery) => {
-      const latestRelease = scope.tx
-        .select({
-          released: releaseDateOf(item_release.date, item_release.datePrecision).as("released"),
-          releasedFrom: releasedFromOf(item_release.date, item_release.datePrecision).as(
-            "released_from",
-          ),
-          price: item_release.price,
-          priceCurrency: item_release.priceCurrency,
-        })
-        .from(item_release)
-        .where(eq(item_release.itemId, item.id))
-        .orderBy(desc(item_release.date), desc(item_release.createdAt), desc(item_release.id))
-        .limit(1)
-        .as("wishlist_latest_release");
-
+      const release = latestRelease(scope.tx);
       const releaseFilter = {
         all: undefined,
-        upcoming: gt(latestRelease.releasedFrom, today),
-        released: lte(latestRelease.releasedFrom, today),
+        upcoming: gt(release.releasedFrom, today),
+        released: lte(release.releasedFrom, today),
       }[releaseStatus];
       const conditions = and(eq(wishlistItem.userId, scope.viewer.userId), releaseFilter);
 
@@ -47,16 +33,16 @@ export const Wishlist = {
             title: item.title,
             image: itemImageSql().as("image"),
             category: item.category,
-            releaseDate: latestRelease.released,
-            releasePrice: latestRelease.price,
-            releasePriceCurrency: latestRelease.priceCurrency,
+            releaseDate: release.date,
+            releasePrice: release.price,
+            releasePriceCurrency: release.priceCurrency,
           },
           rows: (fields) =>
             scope.tx
               .select(fields)
               .from(wishlistItem)
               .innerJoin(item, eq(wishlistItem.itemId, item.id))
-              .leftJoinLateral(latestRelease, sql`TRUE`)
+              .leftJoinLateral(release, sql`TRUE`)
               .where(conditions)
               .$dynamic(),
           orderBy: [
