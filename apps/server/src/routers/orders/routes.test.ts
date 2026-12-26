@@ -1,28 +1,15 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
 import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+import { newOrder } from "../../../test/trash";
 
 const { collection, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
@@ -86,25 +73,6 @@ const oneDeleted = {
   count: 1,
   trashed: 1,
   title: expect.any(String),
-};
-
-const newOrder = {
-  status: "Shipped",
-  paid: false,
-  title: "Combined shipment",
-  shop: "AmiAmi",
-  orderDate: "2026-01-05",
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
 };
 
 const answers = [

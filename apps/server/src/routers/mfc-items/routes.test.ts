@@ -18,6 +18,7 @@ import {
 } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
 import { replaySafePictureLedger } from "../../../test/replay-safe-picture-ledger";
+import "../../../test/session";
 
 let drained = Promise.withResolvers<DrainContext>();
 initLogger({ silent: true, drain: (context) => drained.resolve(context) });
@@ -26,19 +27,6 @@ const userId = "user-1";
 
 const rateLimitKeys: string[] = [];
 let rateLimitCount = 1;
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        const emailVerified = headers.get("x-test-unverified") === null;
-        return id ? { user: { id, emailVerified }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 await mock.module("@myakiba/redis/client", () => ({
   redis: {

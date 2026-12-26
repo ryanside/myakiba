@@ -1,27 +1,14 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { asc, sql } from "drizzle-orm";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 
 const { collection, item, item_release, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
@@ -201,30 +188,8 @@ test.each([
   expect(await readState()).toEqual(before);
 });
 
-async function waitForLockWaits(count: number) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (waiting && waiting.count >= count) return;
-    await Bun.sleep(10);
-  }
-}
-
 async function holdingALockOn(id: string) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const holding = db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`);
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
-  return async () => {
-    release.resolve(null);
-    await holding;
-  };
+  return holdOpen((tx) => tx.execute(sql`SELECT id FROM collection WHERE id = ${id} FOR UPDATE`));
 }
 
 test("an Order fill and a fill of its items, each given in reverse id order, both finish", async () => {

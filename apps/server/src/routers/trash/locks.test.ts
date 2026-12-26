@@ -21,7 +21,6 @@ import {
   fillOrders,
   addToLists,
   holding,
-  waitForLockWaits,
   start,
   reset,
   deletedBy,
@@ -29,6 +28,7 @@ import {
   lockableRows,
   lockableRow,
 } from "../../../test/locks";
+import { waitForLockWaits } from "../../../test/lock-waits";
 import { NOTHING_SKIPPED, RELEASE, newOrder } from "../../../test/trash";
 
 async function withNothingDeleted() {

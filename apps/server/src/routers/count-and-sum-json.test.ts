@@ -1,25 +1,12 @@
-import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import "../../test/session";
+import { readAs } from "../../test/read-as";
 
 const { collection, entry, entry_to_item, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./dashboard/index");
@@ -143,15 +130,7 @@ beforeAll(async () => {
   ]);
 });
 
-const get = async <T>(path: string): Promise<T> => {
-  const response = await app.handle(
-    new Request(`http://localhost/api${path}`, {
-      headers: { "x-test-user": userId },
-    }),
-  );
-  expect(response.status).toBe(200);
-  return (await response.json()) as T;
-};
+const get = <T>(path: string) => readAs<T>(app, userId, path);
 
 type ItemCount = { readonly orderId: string; readonly itemCount: unknown };
 type Ranked = { readonly itemCount: unknown; readonly totalSpent: unknown };
