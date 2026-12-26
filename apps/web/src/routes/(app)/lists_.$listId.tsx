@@ -26,6 +26,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import {
+  everyIdOf,
   useListMembersQuery,
   useListMutations,
   useListQuery,
@@ -34,7 +35,7 @@ import {
 } from "@/hooks/use-lists";
 import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
-import { useSelection } from "@/hooks/use-selection";
+import { useDeselectGone, useSelection } from "@/hooks/use-selection";
 import { useCallback, useMemo } from "react";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
@@ -78,6 +79,7 @@ function RouteComponent(): React.JSX.Element {
   const handleMove = moveMutation.move;
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.lists);
   const { selectedIds, setSelection, deselect } = useSelection();
+  useDeselectGone(selectedIds, everyIdOf(membersQuery), deselect);
   const removeMembers = removeMembersMutation.run;
   const selectedMemberIds = useMemo(() => [...selectedIds], [selectedIds]);
   const handleRemove = useCallback(
