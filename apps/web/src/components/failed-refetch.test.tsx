@@ -162,10 +162,13 @@ const pageOf = (path: AppPage["path"], { options }: AnyRoute): AppPage => {
 const shows = (text: string) => document.body.innerHTML.includes(text);
 
 let isDown = false;
+let asked: string[] = [];
 
 async function open(page: AppPage, url: string, loaded: string) {
   isDown = false;
+  asked = [];
   stubFetch((request) => {
+    asked.push(request.url);
     const answer = ANSWERS.get(new URL(request.url).pathname);
     if (isDown || !answer) return new Response("Internal failure", { status: 500 });
     return Response.json(answer);
@@ -261,7 +264,7 @@ test("Expenses keeps its figures and the typed shop search when a later read fai
   await open(expenses, "/expenses", "AmiAmi");
   const search = screen.getByRole<HTMLInputElement>("textbox", { name: "Search shops" });
   await userEvent.type(search, "ami");
-  await waitFor(() => expect(search.value).toBe("ami"));
+  await waitFor(() => expect(asked.some((url) => url.includes("search=ami"))).toBe(true));
   await failEveryRead();
   expect(search.isConnected).toBe(true);
   expect(search.value).toBe("ami");
