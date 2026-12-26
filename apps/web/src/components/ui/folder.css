@@ -1,5 +1,4 @@
 .folder {
-  --folder-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --folder-ease-spring: linear(
     0,
     0.061,
@@ -168,7 +167,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .folder[data-enter] .folder-paper {
-    animation: folder-paper-fan 240ms var(--folder-ease-out) var(--delay) backwards;
+    animation: folder-paper-fan 240ms var(--ease-out) var(--delay) backwards;
   }
 }
 
