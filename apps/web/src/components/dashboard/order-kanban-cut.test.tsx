@@ -74,7 +74,11 @@ const overviewOf = (board: Board): DashboardResponse => ({
   categoriesOwned: [],
   ordersSummary: {
     totalActiveOrderCount: 0,
-    feeSpend: 0,
+    totalShippingAllTime: 0,
+    totalTaxesAllTime: 0,
+    totalDutiesAllTime: 0,
+    totalTariffsAllTime: 0,
+    totalMiscFeesAllTime: 0,
   },
   unpaidOrderCount: 0,
   unpaidCosts: 0,

@@ -38,7 +38,11 @@ const dashboard = {
   ownedSince: "2026-10-16",
   ordersSummary: {
     totalActiveOrderCount: 1,
-    feeSpend: 526,
+    totalShippingAllTime: 300,
+    totalTaxesAllTime: 200,
+    totalDutiesAllTime: 20,
+    totalTariffsAllTime: 5,
+    totalMiscFeesAllTime: 1,
   },
   unpaidOrderCount: 1,
   unpaidCosts: 3600,
