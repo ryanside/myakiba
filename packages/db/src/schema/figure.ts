@@ -19,7 +19,6 @@ import { user } from "./auth";
 import { createId } from "../create-id";
 import {
   CATEGORIES,
-  COLLECTION_STATUSES,
   CONTENT_LABELS,
   SHIPPING_METHODS,
   ORDER_STATUSES,
@@ -192,7 +191,7 @@ export const collection = pgTable(
       onDelete: "set null",
     }),
     status: text("status", {
-      enum: COLLECTION_STATUSES,
+      enum: ORDER_STATUSES,
     })
       .notNull()
       .default("Owned"),

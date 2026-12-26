@@ -16,7 +16,7 @@ import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { FillItemsBody } from "@myakiba/contracts/collection/fill";
 import type { OrderedCollection } from "@myakiba/contracts/collection/types";
-import type { CollectionStatus } from "@myakiba/contracts/shared/types";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
@@ -51,7 +51,7 @@ import { containing } from "@/lib/searched-text";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
 /** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
-const statusFitsOrder = (status: CollectionStatus, orderId: string | null) =>
+const statusFitsOrder = (status: OrderStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
 const collectionItemRow = jsonRow(collection.id, {

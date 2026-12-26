@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import * as z from "zod";
 import type { collection, order } from "@myakiba/db/schema/figure";
-import type { CollectionStatus } from "@myakiba/contracts/shared/types";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 
 /**
  * The collector's local calendar day, which only their browser knows. Postgres has no year zero,
@@ -15,7 +15,7 @@ export const todayQuerySchema = z.object({
 type DateField = "paymentDate" | "shippingDate" | "collectionDate";
 
 type Written = { readonly [Field in DateField]?: string | null } & {
-  readonly status?: CollectionStatus;
+  readonly status?: OrderStatus;
   readonly paid?: boolean;
 };
 

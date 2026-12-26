@@ -39,11 +39,7 @@ import { FormSection } from "@/components/ui/form-section";
 import { acceptedMoneyToMinorUnits, priceDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
-import {
-  COLLECTION_STATUSES,
-  SHIPPING_METHODS,
-  CONDITIONS,
-} from "@myakiba/contracts/shared/constants";
+import { ORDER_STATUSES, SHIPPING_METHODS, CONDITIONS } from "@myakiba/contracts/shared/constants";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { formatReleaseDate } from "@/lib/date-display";
@@ -185,7 +181,7 @@ function CollectionItemFormContent({
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {COLLECTION_STATUSES.map((status) => {
+                        {ORDER_STATUSES.map((status) => {
                           const disabled = requiresOrderBeforeStatusChange && status !== "Owned";
                           const label = (
                             <span className="flex items-center gap-2">
