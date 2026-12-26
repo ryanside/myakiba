@@ -6381,6 +6381,60 @@
         "a Google link that failed with account_already_linked_to_different_user says why",
         "a Google link that failed with unable_to_link_account says why"
       ]
+    },
+    {
+      "fix": "b86d9cf5a1589d2ac62f75dafde80e6d23a89ab8",
+      "bug": "An Add tab that was hidden while it waited for a pick's lock still uploaded the pick, though the tab now showing should save it.",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > a tab hidden while it asks for a pick's lock leaves the pick, so the tab now showing saves it"
+      ]
+    },
+    {
+      "fix": "f7ae373d5989bbce743e1984f8327d594947a934",
+      "bug": "A pick still on its way when another account signed in was uploaded to that account by the last account's Add page, and its Item or its failed row went to the new account's page.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > another account signs in > a pick waiting for its turn to upload is left for the new account's Add page",
+        "pick intake > another account signs in > a pull still waiting for the extension's picks uploads none of them",
+        "pick intake > another account signs in > a pick that failed under the last account is the new account's to save",
+        "pick intake > another account signs in > an upload answered late adds nothing to a draft, and the extension forgets the pick",
+        "pick intake > another account signs in > an upload refused because another account signed in is never that account's failed row",
+        "pick intake > another account signs in > a pick waiting for the network is left for the new account's Add page"
+      ]
+    },
+    {
+      "fix": "ec5de17d0b7b0e8eb005c0c7adf717cb155f9f67",
+      "bug": "An Add answered after another account signed in cleared that account's unanswered commit, so its retry was a new commit and could add the items twice.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "an Add commit > a click answered after another account signed in leaves that account's own click to retry"
+      ]
+    },
+    {
+      "fix": "f7e4ffd518c43bb528e6958cf2dfa58b7710849a",
+      "bug": "A pick whose upload hit a defect stayed on Saving with no Retry, and the pull that uploaded it reported none of the other picks it saved.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a pick whose upload hits a defect fails as any other, and the pull still reports the picks it saved"
+      ]
+    },
+    {
+      "fix": "cb2bb67edb7908cd1c23ea0f2d9b39a95381e3c4",
+      "bug": "Once the extension's background restarted, a pick could be discarded at one address of the site while the other address had taken it and then uploaded it.",
+      "test": "apps/extension/lib/port-host.test.ts",
+      "fixed": [
+        "picks over the port > with a page at each address of the site > a discard from a page whose pick the other address took since is refused, and its save is not",
+        "picks over the port > with a page at each address of the site > a pick discarded while the other address's take is read is not handed over"
+      ]
+    },
+    {
+      "fix": "cb2bb67edb7908cd1c23ea0f2d9b39a95381e3c4",
+      "bug": "Discarding a failed pick that the site's other address had taken brought the row back and said the extension stopped.",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > Discard of a pick the site's other address has since taken drops the row and says it was not discarded"
+      ]
     }
   ]
 }

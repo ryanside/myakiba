@@ -1,4 +1,4 @@
-import { PRODUCTION_EXTENSION_ORIGINS } from "@myakiba/env/extension";
+import { PRODUCTION_EXTENSION_ORIGINS, PRODUCTION_WWW_ORIGIN } from "@myakiba/env/extension";
 import * as z from "zod";
 
 export type ManifestBrowser = "chrome" | "firefox";
@@ -16,7 +16,7 @@ const {
 } = PRODUCTION_EXTENSION_ORIGINS;
 
 const HOSTS = [`${MFC}/*`, `${MFC_STATIC}/*`];
-const CONTENT_SCRIPTS = [`${WEB}/*`, `${MFC}/item/*`];
+const CONTENT_SCRIPTS = [`${WEB}/*`, `${PRODUCTION_WWW_ORIGIN}/*`, `${MFC}/item/*`];
 
 /**
  * What a release build may ask the browser for, as `STORE.md` lists it for the store forms. Adding an entry here needs

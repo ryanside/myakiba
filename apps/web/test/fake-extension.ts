@@ -91,6 +91,7 @@ export function fakeExtension({
   const acknowledged: Acknowledgement[] = [];
   let takes = 0;
   let takesStopped = false;
+  let elsewhere = false;
   const listeners = new Set<MessageListener>();
   const posted: { readonly message: BridgeRequestMessage; readonly targetOrigin: string }[] = [];
   const runs: FakeRun[] = [];
@@ -137,7 +138,11 @@ export function fakeExtension({
       takes += 1;
       onTake();
       if (takesStopped) send({ type: "done", reason: "complete" });
-      else if (answersPicks) send({ type: "picks", picks });
+      else if (answersPicks) send({ type: "picks", picks: elsewhere ? [] : picks });
+      return;
+    }
+    if (elsewhere && request.type === "picks-discarded") {
+      send({ type: "done", reason: "interrupted" });
       return;
     }
     if (request.type === "picks-saved" || request.type === "picks-discarded") {
@@ -184,6 +189,10 @@ export function fakeExtension({
     },
     stopTakes: (stopped: boolean) => {
       takesStopped = stopped;
+    },
+    /** The site's other address took every pick, so a take leaves them out and a discard is refused. */
+    giveElsewhere: () => {
+      elsewhere = true;
     },
     takes: () => takes,
   };

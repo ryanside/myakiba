@@ -19,7 +19,7 @@
     },
     "apps/extension": {
       "name": "extension",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "dependencies": {
         "@myakiba/contracts": "workspace:*",
         "@myakiba/env": "workspace:*",

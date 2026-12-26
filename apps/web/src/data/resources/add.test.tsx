@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Panic } from "better-result";
 import type { ReactNode } from "react";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
 import {
@@ -42,7 +43,7 @@ const COMMITTED = { committed: [], orderId: null, wishlistAdded: 1, listIds: [] 
 const server = {
   itemQueries: [] as unknown[],
   commits: [] as { readonly commitId: string }[],
-  commitAnswer: (): Answer => ok(COMMITTED),
+  commitAnswer: (): Answer | Promise<Answer> => ok(COMMITTED),
   uploads: [] as { readonly mfcItemId: number; readonly page: File; readonly picture?: File }[],
   uploadAnswer: async (mfcItemId: number): Promise<Answer> =>
     ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId }),
@@ -88,6 +89,7 @@ const { inFamilies } = await import("../catalog");
 const { tabUploadSlots } = await import("../upload-slots");
 const { pickFailureCopy } = await import("@/lib/pick-failure");
 const { add, useCommitAdd, usePickIntake } = await import("./add");
+const { useResetServerData } = await import("./session");
 
 const toastAdd = spyOn(toast, "add");
 
@@ -254,6 +256,26 @@ describe("an Add commit", () => {
     const [first, other, back] = server.commits.map((sent) => sent.commitId);
     expect(other).not.toBe(first);
     expect(back).not.toBe(first);
+  });
+
+  test("a click answered after another account signed in leaves that account's own click to retry", async () => {
+    const queryClient = new QueryClient();
+    const answer = Promise.withResolvers<Answer>();
+    server.commitAnswer = () => answer.promise;
+    const last = renderCommit(queryClient).current.run(CHOICES);
+    await waitFor(() => expect(server.commits).toHaveLength(1));
+    const reset = renderHook(useResetServerData, withClient(queryClient));
+    await act(() => reset.result.current());
+
+    const commit = renderCommit(queryClient, "other-collector");
+    server.commitAnswer = () => unreachable;
+    await act(() => commit.current.run(CHOICES));
+    answer.resolve(ok(COMMITTED));
+    await act(() => last);
+    await act(() => commit.current.run(CHOICES));
+
+    const [, unanswered, retried] = server.commits.map((sent) => sent.commitId);
+    expect(retried).toBe(unanswered);
   });
 
   test("keeps the commitId when a retry rebuilds the same choices in another property order", async () => {
@@ -607,6 +629,160 @@ describe("pick intake", () => {
       expect(result.current.rows).toEqual([]);
       expect(server.uploads).toHaveLength(2);
     });
+  });
+
+  describe("another account signs in", () => {
+    beforeEach(() => {
+      Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks().tab() });
+    });
+    afterEach(() => {
+      onlineManager.setOnline(true);
+      Reflect.deleteProperty(navigator, "locks");
+    });
+
+    /** Changes the tab's account, as SessionWatch does, and leaves the last account's Add page. */
+    const changeAccount = async (queryClient: QueryClient, left: { unmount: () => void }) => {
+      const reset = renderHook(useResetServerData, withClient(queryClient));
+      await act(() => reset.result.current());
+      left.unmount();
+    };
+    const uploaded = () => server.uploads.map((upload) => upload.mfcItemId);
+
+    test("a pick waiting for its turn to upload is left for the new account's Add page", async () => {
+      loadExtension([fakePick(1)]);
+      const queryClient = new QueryClient();
+      await tabUploadSlots.take();
+      await tabUploadSlots.take();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(left.result.current.rows[0]?.state).toBe("saving"));
+
+      await changeAccount(queryClient, left);
+      tabUploadSlots.give();
+      tabUploadSlots.give();
+      await Bun.sleep(50);
+      const byTheOldPull = uploaded();
+      const { draft } = renderIntake({ queryClient });
+
+      await waitFor(() => expect(draft).toEqual(["item-1"]));
+      expect(byTheOldPull).toEqual([]);
+      expect(uploaded()).toEqual([1]);
+      expect(left.draft).toEqual([]);
+    });
+
+    test("a pull still waiting for the extension's picks uploads none of them", async () => {
+      loadExtension([fakePick(1)]);
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      expect(extension.takes()).toBe(0);
+
+      await changeAccount(queryClient, left);
+      await waitFor(() => expect(extension.takes()).toBe(1));
+      await Bun.sleep(50);
+
+      expect(uploaded()).toEqual([]);
+      expect(extension.picks()).toHaveLength(1);
+    });
+
+    test("a pick that failed under the last account is the new account's to save", async () => {
+      loadExtension([fakePick(1)]);
+      server.uploadAnswer = async () => refused(409, "full");
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(left.result.current.rows[0]?.state).toBe("failed"));
+
+      await changeAccount(queryClient, left);
+      server.uploadAnswer = async (mfcItemId) =>
+        ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
+      const { result, draft } = renderIntake({ queryClient });
+
+      await waitFor(() => expect(draft).toEqual(["item-1"]));
+      expect(result.current.rows).toEqual([]);
+      expect(extension.picks()).toEqual([]);
+    });
+
+    test("an upload answered late adds nothing to a draft, and the extension forgets the pick", async () => {
+      loadExtension([fakePick(1)]);
+      const answer = Promise.withResolvers<Answer>();
+      server.uploadAnswer = () => answer.promise;
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(uploaded()).toEqual([1]));
+
+      await changeAccount(queryClient, left);
+      const { result, draft } = renderIntake({ queryClient });
+      const rowsMeanwhile = result.current.rows;
+      await act(async () =>
+        answer.resolve(ok({ saved: "created", itemId: "item-1", mfcItemId: 1 })),
+      );
+      await waitFor(() => expect(extension.picks()).toEqual([]));
+      await Bun.sleep(50);
+
+      expect(uploaded()).toEqual([1]);
+      expect([left.draft, draft]).toEqual([[], []]);
+      expect([rowsMeanwhile, result.current.rows]).toEqual([[], []]);
+      expect(extension.acknowledged).toEqual([
+        { type: "picks-saved", captureIds: [captureIdOf(1)] },
+      ]);
+    });
+
+    test("an upload refused because another account signed in is never that account's failed row", async () => {
+      loadExtension([fakePick(1)]);
+      const answer = Promise.withResolvers<Answer>();
+      server.uploadAnswer = () => answer.promise;
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(uploaded()).toEqual([1]));
+
+      await changeAccount(queryClient, left);
+      const states: string[] = [];
+      const { result, draft } = renderIntake({ queryClient });
+      server.uploadAnswer = async (mfcItemId) => {
+        states.push(...result.current.rows.map((row) => row.state));
+        return ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
+      };
+      expect(result.current.rows).toEqual([]);
+      await act(async () => answer.resolve(refused(412, "Another account is signed in")));
+
+      await waitFor(() => expect(draft).toEqual(["item-1"]));
+      expect(states).toEqual(["saving"]);
+      expect(result.current.rows).toEqual([]);
+      expect(left.draft).toEqual([]);
+    });
+
+    test("a pick waiting for the network is left for the new account's Add page", async () => {
+      loadExtension([fakePick(1)]);
+      onlineManager.setOnline(false);
+      const queryClient = new QueryClient();
+      const left = renderIntake({ queryClient });
+      await waitFor(() => expect(left.result.current.rows[0]?.state).toBe("saving"));
+
+      await changeAccount(queryClient, left);
+      onlineManager.setOnline(true);
+      await Bun.sleep(50);
+      const byTheOldPull = uploaded();
+      const { draft } = renderIntake({ queryClient });
+
+      await waitFor(() => expect(draft).toEqual(["item-1"]));
+      expect(byTheOldPull).toEqual([]);
+      expect(uploaded()).toEqual([1]);
+    });
+  });
+
+  test("a pick whose upload hits a defect fails as any other, and the pull still reports the picks it saved", async () => {
+    loadExtension([fakePick(1), fakePick(2)]);
+    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    const defect = new Panic({ message: "The upload broke." });
+    server.uploadAnswer = async (mfcItemId) => {
+      if (mfcItemId === 1) throw defect;
+      return ok({ saved: "created", itemId: "item-2", mfcItemId });
+    };
+    const { result, draft } = renderIntake();
+
+    await waitFor(() => expect(extension.picks()).toHaveLength(1));
+    expect(result.current.rows).toMatchObject([{ state: "failed", reason: { kind: "unsaved" } }]);
+    expect(draft).toEqual(["item-2"]);
+    expect(consoleError.mock.calls.map(([, cause]) => cause)).toEqual([defect]);
+    consoleError.mockRestore();
   });
 
   test("Retry and Discard act on a failed pick", async () => {

@@ -11,10 +11,11 @@ import {
   stopCollector,
 } from "../lib/collect";
 import type { AnswerCodec, CollectRequest, CollectorFailure } from "../lib/collect";
-import { ORIGINS } from "../lib/config";
+import { ORIGINS, WEB_ORIGINS } from "../lib/config";
 import { CollectorInjectionFailed } from "../lib/errors/collector-injection-failed";
 import { createFetcher } from "../lib/fetcher";
 import { ownedTabSchema } from "../lib/owned-tab";
+import { createPickHolders } from "../lib/pick-holders";
 import { pickListener } from "../lib/pick-host";
 import { createPicks, forgetPrivatePicksOnceClosed } from "../lib/picks";
 import { servePort } from "../lib/port-host";
@@ -107,8 +108,10 @@ export default defineBackground(() => {
       notForgotten(error);
     }
   });
+  const holders = createPickHolders();
+  const expected = { extensionId: browser.runtime.id, origins: WEB_ORIGINS };
   browser.runtime.onConnect.addListener((port) => {
-    servePort(port, fetcher, picks, { extensionId: browser.runtime.id, webOrigin: ORIGINS.web });
+    servePort(port, fetcher, picks, holders, expected);
   });
   fetcher.resume();
 });

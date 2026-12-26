@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import { ApiRejected } from "@/lib/errors/api-rejected";
+import { ApiUnreachable } from "@/lib/errors/api-unreachable";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
@@ -13,7 +14,7 @@ import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead, useResourceMutation } from "../client";
+import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
 import { createPickIntake } from "../picks";
 import type { PickContext } from "../picks";
 import { inUploadSlot } from "../upload-slots";
@@ -101,29 +102,43 @@ function unansweredOrNewCommit(userId: string, choices: AddChoices) {
 export function useCommitAdd(userId: string) {
   const mutationKey = ["add-commit", userId] as const;
   const commit = useResourceMutation(commitAddCommand, { mutationKey });
+  const account = accountOf(useQueryClient());
   const isPendingOnAnyPage = useIsMutating({ mutationKey }) > 0;
   const run = async (choices: AddChoices) => {
     const sent = unansweredOrNewCommit(userId, choices);
     unansweredCommit.write(userId, sent);
     const committed = await commit.run({ ...choices, commitId: sent.commitId });
-    if (committed.isOk()) unansweredCommit.clear();
+    // An answer can come after another account's click, or a later click of this one, took the slot.
+    const answers = () => unansweredCommit.read(userId)?.commitId === sent.commitId;
+    if (committed.isOk() && !account.aborted && answers()) unansweredCommit.clear();
     return committed;
   };
   return { run, isPendingOnAnyPage } as const;
 }
+
+const PICK_NOT_SAVED = "myakiba could not save this item.";
+
+const accountGone = (): Awaited<ReturnType<typeof uploadPick>> => {
+  const cause = new Error("another account signed in");
+  return Result.err(new ApiUnreachable({ cause, message: PICK_NOT_SAVED }));
+};
+
+const uploadPick = ({ mfcItemId, page, picture }: TakenPick) =>
+  call(app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }), {
+    fallback: PICK_NOT_SAVED,
+  });
+
+type PickUpload = TakenPick & {
+  /** Uploads the pick, or answers at once when its account is gone. */
+  readonly send: () => ReturnType<typeof uploadPick>;
+};
 
 const savePickCommand = defineCommand({
   invalidates: refreshResultFamilies,
   refetchBy: "background",
   refetchKeys: (_pick, saved) =>
     saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
-  persist: ({ mfcItemId, page, picture }: TakenPick) =>
-    inUploadSlot(() =>
-      call(
-        app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }),
-        { fallback: "myakiba could not save this item." },
-      ),
-    ),
+  persist: ({ send }: PickUpload) => inUploadSlot(send),
   warningToast: ({ mfcItemId }, saved) => {
     if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
     return saved.picture === "over_quota"
@@ -166,29 +181,37 @@ function savedItems() {
   };
 }
 
-/**
- * Each app's intake, kept with its QueryClient, which lives as long as the tab. So the picks a tab
- * holds stay its own while the user is on another page, and the Add page shows them on return.
- */
-const intakes = new WeakMap<
-  QueryClient,
-  {
-    readonly intake: ReturnType<typeof createPickIntake>;
-    readonly toDraft: ReturnType<typeof savedItems>;
-  }
->();
+type AccountIntake = {
+  readonly intake: ReturnType<typeof createPickIntake>;
+  readonly toDraft: ReturnType<typeof savedItems>;
+  readonly account: AbortSignal;
+  /** Resolves when the account goes away. */
+  readonly gone: Promise<void>;
+};
 
-function intakeOf(queryClient: QueryClient) {
-  const kept = intakes.get(queryClient);
+/**
+ * The signed-in account's intake, which lives until another account signs in or the tab closes. So
+ * the picks a tab holds stay its own while the user is on another page, and the Add page shows them
+ * on return.
+ */
+const intakes = new WeakMap<AbortSignal, AccountIntake>();
+
+function intakeOf(queryClient: QueryClient): AccountIntake {
+  const account = accountOf(queryClient);
+  const kept = intakes.get(account);
   if (kept !== undefined) return kept;
   const intake = createPickIntake({
     bridge: extensionBridge,
     // Browsers leave Web Locks out of insecure contexts.
     locks: navigator.locks ?? undefined,
     visible: () => document.visibilityState === "visible",
+    account,
   });
-  const made = { intake, toDraft: savedItems() };
-  intakes.set(queryClient, made);
+  const gone = new Promise<void>((resolve) => {
+    account.addEventListener("abort", () => resolve());
+  });
+  const made = { intake, toDraft: savedItems(), account, gone };
+  intakes.set(account, made);
   return made;
 }
 
@@ -202,13 +225,26 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const { intake, toDraft } = intakeOf(useQueryClient());
+  const { intake, toDraft, account, gone } = intakeOf(useQueryClient());
   const context: PickContext = {
     emailVerified,
     onSaved: toDraft.send,
     save: async (pick) => {
-      const saved = await savePick.run(pick);
-      return saved.mapError((failed) => pickFailureOf(failed.cause));
+      let answer: ReturnType<typeof uploadPick> | undefined;
+      const send = () => {
+        if (!account.aborted) answer = uploadPick(pick);
+        return answer ?? Promise.resolve(accountGone());
+      };
+      // A write still waiting for the network when its account goes away never answers.
+      await Promise.race([savePick.run({ ...pick, send }), gone]);
+      // The server's own answer, because an Item it saved is saved whoever is signed in by now.
+      try {
+        const saved = await (answer ?? accountGone());
+        return saved.mapError(pickFailureOf);
+      } catch (error) {
+        // The command has reported the defect.
+        return Result.err(pickFailureOf(error));
+      }
     },
   };
   const addToDraft = useEffectEvent(onSaved);

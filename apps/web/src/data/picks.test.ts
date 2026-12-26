@@ -78,6 +78,7 @@ function tab({
     },
     locks: tabLocks,
     visible: () => shown.visible,
+    account: new AbortController().signal,
   });
   const context = () => ({
     emailVerified: shown.verified,
@@ -168,6 +169,33 @@ describe("pulling picks", () => {
     expect(second.uploads).toEqual([1]);
     expect(second.draft).toEqual(["item-1"]);
     expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
+  });
+
+  test("a tab hidden while it asks for a pick's lock leaves the pick, so the tab now showing saves it", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({
+      extension,
+      locks: {
+        tab: () => {
+          const own = locks.tab();
+          const request: typeof own.request = (name, ...args) => {
+            if (args.length === 2) first.shown.visible = false;
+            return own.request(name, ...args);
+          };
+          return { ...own, request };
+        },
+      },
+    });
+    const second = tab({ extension, locks });
+
+    await first.intake.pull();
+    await second.intake.pull();
+
+    expect(first.uploads).toEqual([]);
+    expect(first.intake.rows()).toEqual([]);
+    expect(second.uploads).toEqual([1]);
+    expect(extension.picks()).toEqual([]);
   });
 
   test("a tab hidden while its take is on its way still reports a pick another tab saved", async () => {
@@ -807,6 +835,19 @@ describe("a failed pick", () => {
       { mfcItemId: id(1), title: "Item 1", state: "failed", reason: { kind: "busy" } },
     ]);
     expect(draft).toEqual(["item-1"]);
+  });
+
+  test("Discard of a pick the site's other address has since taken drops the row and says it was not discarded", async () => {
+    const extension = picked(fakePick(1));
+    const { intake } = tab({ extension, save: async () => Result.err({ kind: "busy" }) });
+    await intake.pull();
+
+    extension.giveElsewhere();
+    const discarded = await intake.discard(id(1));
+
+    expect(discarded.isErr() && discarded.error).toEqual({ kind: "gone" });
+    expect(intake.rows()).toEqual([]);
+    expect(extension.picks()).toHaveLength(1);
   });
 
   test("a pull whose take was read before Discard settled leaves the discarded pick alone", async () => {

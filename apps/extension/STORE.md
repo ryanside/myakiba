@@ -7,9 +7,9 @@ This file holds what the Chrome Web Store and Firefox Add-ons (AMO) ask for when
 Run these from `apps/extension` with Bun 1.4.4 and Node 24, and with no `WXT_*` variable set:
 
 1. `bun run zip` builds both browsers and writes three files to `apps/extension/.output/`:
-   - `myakiba-1.0.1-chrome.zip`, which you upload to the Chrome Web Store.
-   - `myakiba-1.0.1-firefox.zip`, which you upload to AMO.
-   - `myakiba-1.0.1-sources.zip`, which you upload to AMO as the source code.
+   - `myakiba-1.0.2-chrome.zip`, which you upload to the Chrome Web Store.
+   - `myakiba-1.0.2-firefox.zip`, which you upload to AMO.
+   - `myakiba-1.0.2-sources.zip`, which you upload to AMO as the source code.
 2. `bun run verify-sources` unzips the sources zip into a temporary directory, installs and builds there, and checks that all three zips come out byte for byte the same. AMO's reviewers rebuild the extension the same way.
 
 A release build needs no environment variables. `packages/env/src/extension.ts` holds the production origins as defaults, and `lib/release-profile.ts` stops any build except `--mode e2e` and `wxt dev` that points at another origin.
@@ -58,6 +58,19 @@ Use the same text in both stores, except where a field says otherwise.
 - **Category.** Chrome: Tools. AMO: Shopping, where collectors tracking what they buy look. AMO's "doesn't fit" choice keeps an add-on out of every category page.
 - **License (AMO).** GNU Affero General Public License v3.0 only, the repo's `LICENSE`.
 
+### What's new (Chrome)
+
+Chrome has no field for release notes, so this text goes at the end of the description. Remove it at the next version.
+
+```text
+What's new in 1.0.2
+• The extension now also works at https://www.myakiba.app, myakiba's other address.
+• Chrome turns the extension off with this update until you accept the new address. The browser's menu button then says "Action Required". Open chrome://extensions, turn myakiba on, then click "Re-enable". Chrome lists the site as myakiba.app.
+• The new address is the only access it adds. The extension needs it to talk to myakiba's own page there.
+• If the list of your picks breaks while the browser is open, the extension rebuilds it from the saved pages.
+• If your browser cannot read your saved picks, clicking "Pick for myakiba" on a MyFigureCollection page now says at once that the change was not saved. Before, the button stayed on "Working".
+```
+
 ## Single purpose
 
 ```text
@@ -75,13 +88,14 @@ The extension brings MyFigureCollection items into myakiba. When the user clicks
 | `https://static.myfigurecollection.net/*`                 | Chrome, Firefox | Loads a refreshed item's public picture and reads it.                                                                                                                                                                                                                                                                                                                                                                                           | `apps/extension/lib/fetcher.ts` (`pictureTab`), `apps/extension/lib/picture.ts` (`pictureToRead`)                         |
 | Content script on `https://myfigurecollection.net/item/*` | Chrome, Firefox | Shows the "Pick for myakiba" button and the picks note on MFC item pages. It makes no request when a page loads; on a click it reads that page and fetches that item's picture from MyFigureCollection.                                                                                                                                                                                                                                         | `apps/extension/entrypoints/mfc.ts`, `apps/extension/lib/mfc-page/`                                                       |
 | Content script on `https://myakiba.app/*`                 | Chrome, Firefox | Receives requests from the myakiba web app: item refreshes, and handing over the user's picks when the Add page asks.                                                                                                                                                                                                                                                                                                                           | `apps/extension/entrypoints/myakiba.content.ts`, `apps/extension/lib/page-bridge.ts`                                      |
+| Content script on `https://www.myakiba.app/*`             | Chrome, Firefox | Does the same at the same web app's other address. https://myakiba.app and https://www.myakiba.app both serve myakiba, and without this a user who opens it at www is told the extension is not installed.                                                                                                                                                                                                                                      | `apps/extension/entrypoints/myakiba.content.ts`, `apps/extension/lib/page-bridge.ts`                                      |
 
 The extension does not use the `tabs` permission. A host permission is enough to query and read MyFigureCollection tabs.
 
 ## Chrome privacy practices tab
 
 - **Single purpose description.** Paste the single purpose text above.
-- **Permission justification.** Chrome has one field each for `scripting` and `storage`, and a single **Host permission justification** field. Paste the `scripting` and `storage` rows from the table above into theirs. Paste the two host rows and the two content-script rows into the host field, one per line, each starting with its pattern: `https://myfigurecollection.net/*: …`, `Content script on https://myakiba.app/*: …`. Each field takes 1,000 characters.
+- **Permission justification.** Chrome has one field each for `scripting` and `storage`, and a single **Host permission justification** field. Paste the `scripting` and `storage` rows from the table above into theirs. Paste the two host rows and the three content-script rows into the host field, one per line, each starting with its pattern: `https://myfigurecollection.net/*: …`, `Content script on https://myakiba.app/*: …`. Each field takes 1,000 characters, and the five lines take 993.
 - **Are you using remote code?** No, I am not using remote code. Every script is in the package, and the extension runs only its own files (`entrypoints/background.ts`, `executeScript` with `files: ["/collector.js"]`).
 - **Data usage. What user data do you plan to collect?** Check only **Website content**. The extension sends the MFC item pages and pictures the user picked or asked to refresh to myakiba. Leave every other type unchecked:
   - It sends no personally identifiable information. Before a page leaves the MFC tab, `packages/mfc/src/capture.ts` (`scrubMfcPage`) keeps only what `packages/mfc/src/reads.ts` lists as read: the page title, canonical link, picture address, item heading, item detail fields, not-found sentence and whether the user is signed in. It drops the rest of the page, the account menu, profile links, notes and collection status included.
@@ -128,7 +142,7 @@ AMO's field takes 3,000 characters. This text, source code paragraph included, i
 
 ```text
 What it does
-myakiba is a collection manager for collectibles. On a MyFigureCollection (MFC) item page the extension adds a "Pick for myakiba" button. A click reads that page and the item's picture and keeps them in the browser until myakiba's Add page collects them through the content script on myakiba.app. When the user clicks "Refresh item details" in myakiba, the extension reads that item's MFC page in an MFC tab. It never calls myakiba's server itself and has no popup, options page or toolbar button. Loading an MFC page makes no network request; the content script only asks the background script for the pick count.
+myakiba is a collection manager for collectibles. On a MyFigureCollection (MFC) item page the extension adds a "Pick for myakiba" button. A click reads that page and the item's picture and keeps them in the browser until myakiba's Add page collects them. When the user clicks "Refresh item details" in myakiba, the extension reads that item's MFC page in an MFC tab. It never calls myakiba's server itself and has no popup, options page or toolbar button. Loading an MFC page makes no network request; the content script only asks the background script for the pick count.
 
 Test account
 Sign in at https://myakiba.app/login
@@ -143,30 +157,31 @@ How to test
 4. Click "View", open the item, click "Refresh item details". The extension reads the page in the open MFC tab, or one it opens in the background and closes afterwards, and may briefly open a background tab on static.myfigurecollection.net for the picture. If MFC shows a Cloudflare check, the extension brings that tab forward; the refresh continues once it passes.
 
 Permissions
-- scripting: injects the packaged collector.js, and two packaged functions that start and stop it, into the refresh's MFC tab and its static.myfigurecollection.net picture tab. No remote code.
-- storage: picks in local storage until the Add page collects them (at most 14 days, 8 MiB); private-window picks in session storage; the tabs it opened and MFC page-load pacing in session storage.
+- scripting: injects the packaged collector.js and two functions that start and stop it into the refresh's MFC tab and picture tab. No remote code.
+- storage: picks in local storage until collected (at most 14 days, 8 MiB); private-window picks, the tabs it opened and MFC pacing in session storage.
 - cookies: opens the refresh's MFC tab in the myakiba tab's container. No cookie is read.
 - Host permissions: the MFC tab, item page and members-only picture for a refresh; a refreshed item's public picture on static.myfigurecollection.net.
+- Content scripts: MFC item pages; myakiba's own page at https://myakiba.app and https://www.myakiba.app, which serves the same app.
 
 Data
 Pages and pictures go only to the myakiba page, which uploads them to myakiba's server. The extension drops everything but the item's details first, including the MFC username, notes and collection status. Privacy policy: https://myakiba.app/privacy
 
 Source code
-Bundled and minified by WXT (Vite). Build steps are in apps/extension/SOURCE_CODE_REVIEW.md in the sources zip: Bun 1.4.4 and Node 24, then "bun install --frozen-lockfile" at the root and "bun run zip" in apps/extension, which writes apps/extension/.output/myakiba-1.0.1-firefox.zip. It also explains the 5 expected linter warnings: zod 4's eval check, turned off before zod loads, and Android, which is unsupported.
+Bundled and minified by WXT (Vite). Build steps are in apps/extension/SOURCE_CODE_REVIEW.md in the sources zip: Bun 1.4.4 and Node 24, then "bun install --frozen-lockfile" at the root and "bun run zip" in apps/extension, which writes apps/extension/.output/myakiba-1.0.2-firefox.zip. It also explains the 5 expected linter warnings: zod 4's eval check, turned off before zod loads, and Android, which is unsupported.
 
-Changes since 1.0.0
-Background script fixes (stored picks, MFC pacing, Cloudflare check tab) and a newer Vite. No new permissions or data.
+Changes since 1.0.1
+Works at https://www.myakiba.app too. Fixes for stored picks. No other new access or data.
 ```
 
 ### Version notes (AMO)
 
 ```text
-Fixes for picks and refreshes. No new permissions.
+The extension now also works at https://www.myakiba.app, myakiba's other address.
 
-- If the extension cannot read its list of picks, it rebuilds the list from the saved pages instead of deleting your picks.
-- A pick made in a private window you just opened is no longer lost when another private window closes.
-- A MyFigureCollection tab opened for a Cloudflare check stays open while you complete it, even if the browser restarts the extension in the background.
-- When MyFigureCollection asks for a pause between page loads, the extension keeps to it for any length of pause and after a restart.
+- If you had 1.0.1 and use myakiba at www.myakiba.app, you need to allow that site once, because Firefox does not allow a new site with an update. Open https://www.myakiba.app, click the Extensions button (the puzzle piece) in the toolbar, click the gear next to myakiba and choose "Always Allow on www.myakiba.app". Then reload the page.
+- https://myakiba.app keeps working without this. The new address is the only access this version adds, and the extension needs it to talk to myakiba's own page there.
+- If the list of your picks breaks while the browser is open, the extension rebuilds it from the saved pages.
+- If your browser cannot read your saved picks, clicking "Pick for myakiba" on a MyFigureCollection page now says at once that the change was not saved. Before, the button stayed on "Working".
 ```
 
 ## Screenshots, promo tiles and video
@@ -204,15 +219,22 @@ The Chrome listing's video is a 22-second, 1920x1080 recording of the real flow 
 
 Both stores list the extension. For each new version:
 
-1. Set the version in `apps/extension/package.json`, and run `bun install` to update `bun.lock`. Replace the old version in this file and in `SOURCE_CODE_REVIEW.md`. Rewrite the version notes and the "Changes since" lines of the AMO reviewer notes.
-2. If the extension's data handling changed, update the privacy page first, as Privacy policy says. If a permission changed, update the permission justifications in both stores.
+1. Set the version in `apps/extension/package.json`, and run `bun install` to update `bun.lock`. Replace the old version in this file and in `SOURCE_CODE_REVIEW.md`. Rewrite the version notes, Chrome's What's new and the "Changes since" lines of the AMO reviewer notes.
+2. If the extension's data handling changed, update the privacy page first, as Privacy policy says. If a permission or a content-script match changed, update the permission justifications here and in Chrome's **Privacy** tab, and say in both stores' What's new what the browser asks a user who updates. [What users see](#what-users-see-when-an-update-adds-a-site) has what each browser does.
 3. Commit, because the sources zip holds this file and `SOURCE_CODE_REVIEW.md`. Then, in `apps/extension`, run `bun run zip`, `bun run check-manifest` and `bun run verify-sources`.
 4. Optionally, lint the Firefox zip as step 3 of First submission says.
 5. Merge the pull request, then upload the zips built from its last commit.
 6. Empty the reviewer test account: on myakiba.app, delete its Orders, then its Collection Items, and clear its Wishlist and Lists. Its Item Database keeps its Items, which cannot be deleted. That is fine, because picking a saved Item again refreshes it.
-7. Chrome Web Store, at https://chrome.google.com/webstore/devconsole: open myakiba, choose **Package**, then **Upload new package**, and upload the Chrome zip. Check that **Test instructions** still holds the account and the Chrome text from Reviewer notes. Choose **Submit for review**. The listing and privacy answers carry over.
+7. Chrome Web Store, at https://chrome.google.com/webstore/devconsole: open myakiba, choose **Package**, then **Upload new package**, and upload the Chrome zip. Check that **Test instructions** still holds the account and the Chrome text from Reviewer notes. On **Store listing**, paste the description with What's new at its end. On **Privacy**, paste the justifications that changed: for 1.0.2, the whole host permission field. The other answers carry over. Choose **Submit for review**.
 8. Firefox Add-ons, at https://addons.mozilla.org/developers/addon/myakiba/versions: choose **Upload a New Version**, upload the Firefox zip, and select Firefox only. Paste the version notes into **Release Notes** and the AMO text from Reviewer notes into **Notes to Reviewer**, which AMO leaves empty on each new version. Answer yes to the source code question and upload the sources zip.
 9. When a store approves the version, check that its listing shows it. The web app needs no change.
+
+### What users see when an update adds a site
+
+Version 1.0.2 adds `https://www.myakiba.app/*`. Both updates were run from 1.0.1 on 2026-12-26.
+
+- **Chrome** (Chrome for Testing 159) installs the update and turns the extension off. The browser's menu button says "Action Required". Turning the extension on at chrome://extensions opens a dialog that says it "has been disabled because it requires more permissions" and lists myakiba.app, myfigurecollection.net and static.myfigurecollection.net. **Re-enable** turns it on. Until then the extension works at neither address, and myakiba shows it as not installed.
+- **Firefox** (Developer Edition 163) installs the update, asks nothing and leaves the extension on. It works at https://myakiba.app as before and not at https://www.myakiba.app. There the toolbar's Extensions button gets a dot and the tooltip "Permissions needed". The gear next to myakiba in its panel offers **Always Allow on www.myakiba.app**, which works after a reload. Clicking myakiba itself allows the site for that visit only, at once.
 
 ## First submission
 
@@ -220,11 +242,11 @@ Use this list only to submit the extension from scratch.
 
 1. Make sure https://myakiba.app/privacy is live in production.
 2. In `apps/extension`, run `bun run zip`, then `bun run check-manifest`, then `bun run verify-sources`.
-3. Optionally, lint the Firefox zip from a temporary directory: `bunx addons-linter apps/extension/.output/myakiba-1.0.1-firefox.zip`. Expect 0 errors and the 5 warnings that `SOURCE_CODE_REVIEW.md` explains.
+3. Optionally, lint the Firefox zip from a temporary directory: `bunx addons-linter apps/extension/.output/myakiba-1.0.2-firefox.zip`. Expect 0 errors and the 5 warnings that `SOURCE_CODE_REVIEW.md` explains.
 4. Chrome Web Store, at https://chrome.google.com/webstore/devconsole:
    1. Register as a developer and pay the one-time registration fee. On the Settings page, set the publisher contact email (support@myakiba.app) and verify it; Chrome refuses to submit without it.
-   2. Choose **New item** and upload `myakiba-1.0.1-chrome.zip`.
-   3. **Store listing.** Paste the description, pick a category and language, upload the five screenshots and the two promo tiles from `store-assets/`, and paste the demo video's YouTube link. Upload `apps/extension/public/icon-128.png` as the store icon; the listing does not take it from the package.
+   2. Choose **New item** and upload `myakiba-1.0.2-chrome.zip`.
+   3. **Store listing.** Paste the description without What's new, pick a category and language, upload the five screenshots and the two promo tiles from `store-assets/`, and paste the demo video's YouTube link. Upload `apps/extension/public/icon-128.png` as the store icon; the listing does not take it from the package.
    4. **Privacy.** Fill in the single purpose, each permission justification, "No" to remote code, Website content only, all three certifications, and the privacy policy URL.
    5. **Distribution.** Free, public, and the regions you want.
    6. **Test instructions.** Fill in the username and password, and paste the Chrome text from Reviewer notes.
@@ -232,8 +254,8 @@ Use this list only to submit the extension from scratch.
 5. Firefox Add-ons, at https://addons.mozilla.org/developers/:
    1. Sign in with a Mozilla account and choose **Submit a New Add-on**.
    2. Choose **On this site**.
-   3. Upload `myakiba-1.0.1-firefox.zip`, and select Firefox only, not Firefox for Android.
-   4. Answer yes to the source code question and upload `myakiba-1.0.1-sources.zip`.
+   3. Upload `myakiba-1.0.2-firefox.zip`, and select Firefox only, not Firefox for Android.
+   4. Answer yes to the source code question and upload `myakiba-1.0.2-sources.zip`.
    5. Fill in the name, summary, description, categories, support email and site, license and privacy policy text. AMO's validation shows the 5 warnings that `SOURCE_CODE_REVIEW.md` explains; they are expected.
    6. Paste the AMO text from Reviewer notes into **Notes to Reviewer**, and the version notes when asked.
    7. After the version is submitted, open the listing's **Images** and upload `apps/extension/public/icon-128.png` as the add-on icon, which AMO shows as a puzzle piece until then, and the five screenshots with their captions from the Screenshots table.

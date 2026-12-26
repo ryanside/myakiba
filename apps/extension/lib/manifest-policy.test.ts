@@ -69,7 +69,8 @@ describe("the manifest policy", () => {
           host_permissions: ["https://myfigurecollection.net/*"],
           optional_host_permissions: ["<all_urls>"],
           content_scripts: [
-            { matches: ["https://myakiba.app/*", "https://myfigurecollection.net/item/*"] },
+            { matches: ["https://myakiba.app/*", "https://www.myakiba.app/*"] },
+            { matches: ["https://myfigurecollection.net/item/*"] },
             { matches: ["https://myfigurecollection.net/*"] },
           ],
         },
@@ -103,7 +104,7 @@ describe("the manifest policy refuses ways to reach the extension or the page it
           web_accessible_resources: [{ resources: ["picture.html"], matches: ["<all_urls>"] }],
           content_security_policy: { extension_pages: "script-src 'self'" },
           content_scripts: [
-            { matches: ["https://myakiba.app/*"], all_frames: true },
+            { matches: ["https://myakiba.app/*", "https://www.myakiba.app/*"], all_frames: true },
             { matches: ["https://myfigurecollection.net/item/*"], world: "MAIN" },
           ],
         },
@@ -113,7 +114,7 @@ describe("the manifest policy refuses ways to reach the extension or the page it
       `the ${browser} manifest sets externally_connectable, which lets other extensions and sites message this one`,
       `the ${browser} manifest sets web_accessible_resources, which lets pages load the extension's files`,
       `the ${browser} manifest sets content_security_policy, which replaces the browser's default CSP for the extension`,
-      `the ${browser} content script on https://myakiba.app/* runs in all frames, not only the top one`,
+      `the ${browser} content script on https://myakiba.app/*, https://www.myakiba.app/* runs in all frames, not only the top one`,
       `the ${browser} content script on https://myfigurecollection.net/item/* runs in the page's MAIN world`,
     ]);
   });
