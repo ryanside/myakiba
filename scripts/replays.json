@@ -6301,7 +6301,9 @@
         "/signup says so when Google sends the person back with access_denied",
         "/login says so when Google sends the person back with state_mismatch",
         "/signup says so when Google sends the person back with account_not_linked"
-      ]
+      ],
+      "testAt": "56edde692ede83650ad9fe7d926a9c602737bdd6",
+      "reason": "Later versions of these tests also send Google's error description, which this fix left in the URL."
     },
     {
       "fix": "af149f92d1b4d6cdde766e7885fdb4f3b5888242",
@@ -6312,13 +6314,73 @@
         "a Google link that failed with email_does_not_match says why",
         "a Google link that failed with account_already_linked_to_different_user says why",
         "a Google link that failed with unable_to_link_account says why"
-      ]
+      ],
+      "testAt": "56edde692ede83650ad9fe7d926a9c602737bdd6",
+      "reason": "Later versions of these tests also send Google's error description, which this fix left in the URL."
     },
     {
       "fix": "af149f92d1b4d6cdde766e7885fdb4f3b5888242",
       "bug": "A Google sign-in whose state Better Auth had lost ended on the homepage of the API's address without a word.",
       "test": "packages/auth/src/google-errors.test.ts",
       "fixed": ["a sign-in Better Auth no longer knows goes to the login page with its error"]
+    },
+    {
+      "fix": "81aa6b82c2e0291b776e0365398ed290cce4874a",
+      "bug": "A page being signed out named no account, and Better Auth's calls named the account of the moment they went out, so a click in the gap changed or deleted the account signed in since.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": [
+        "a refetch in a page that is being signed out never shows who signed in since",
+        "Delete Account in a page that is being signed out does not delete who signed in since",
+        "a form opened in a page that is being signed out does not write for who signed in since",
+        "Change password pressed just before this window hears of Bob is not sent for him",
+        "Rename pressed just before this window hears of Bob is not sent for him",
+        "Resend pressed just before this window hears of Bob is not sent for him",
+        "Delete Account submitted just before this window hears of Bob does not delete him",
+        "Connect Google pressed just before this window hears of Bob is not sent for him",
+        "Disconnect Google pressed just before this window hears of Bob is not sent for him",
+        "a Better Auth call names the account it was made for, whoever is current when it goes out",
+        "after a sign-out, a request about no signed-in account is not refused"
+      ]
+    },
+    {
+      "fix": "42eb9dc221aeac2b2c2be2aa82e34f32d6e4f0f7",
+      "bug": "A write that saved after another account signed in told its handler that it had saved, so the handler went on in that account's page.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": ["a write that saved after Bob signed in does not let its handler go on in his page"]
+    },
+    {
+      "fix": "948873b3b33986a49269c3b10c71d08c932bd28b",
+      "bug": "A refusal was settled by a session check that began before the other account signed in, so the window kept the last account's page.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": ["a refusal is not settled by a session check that began before Bob signed in"]
+    },
+    {
+      "fix": "948873b3b33986a49269c3b10c71d08c932bd28b",
+      "bug": "A return to the window while a session check was out was lost, so a sign-out after that check began went unseen.",
+      "test": "apps/web/src/components/auth/session-on-return.test.tsx",
+      "fixed": ["a return while a check is still out has the session checked once more after it"]
+    },
+    {
+      "fix": "e09a1d13b8f29008bb6a9bb673ef4d026dfb4f59",
+      "bug": "Google's error description stayed in the URL of the login and signup pages after its code was dropped.",
+      "test": "apps/web/src/components/auth/google-sign-in.test.tsx",
+      "fixed": [
+        "/login says so when Google sends the person back with access_denied",
+        "/signup says so when Google sends the person back with access_denied",
+        "/login says so when Google sends the person back with state_mismatch",
+        "/signup says so when Google sends the person back with account_not_linked"
+      ]
+    },
+    {
+      "fix": "e09a1d13b8f29008bb6a9bb673ef4d026dfb4f59",
+      "bug": "Google's error description stayed in the URL of Settings after its code was dropped.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": [
+        "a Google link that failed with access_denied says why",
+        "a Google link that failed with email_does_not_match says why",
+        "a Google link that failed with account_already_linked_to_different_user says why",
+        "a Google link that failed with unable_to_link_account says why"
+      ]
     }
   ]
 }
