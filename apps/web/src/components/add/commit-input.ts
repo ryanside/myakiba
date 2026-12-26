@@ -233,7 +233,7 @@ function collectionRow(row: DraftRow, issues: CommitIssue[]) {
     row.overrides;
   return {
     ...ownedRow(row, issues),
-    ...(shop !== undefined && shop.trim() !== "" && { shop: shop.trim() }),
+    ...(shop !== undefined && { shop: shop.trim() }),
     ...(orderDate !== undefined && { orderDate }),
     ...(paymentDate !== undefined && { paymentDate }),
     ...(shippingDate !== undefined && { shippingDate }),

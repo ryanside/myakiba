@@ -23,10 +23,6 @@ export function ListMembersActionBar({
   readonly onRemoveMembers: (memberIds: readonly string[]) => Saving;
 }): React.JSX.Element {
   const selectedCount = selectedMemberIds.length;
-  const removeSelected = async () => {
-    const removed = await onRemoveMembers(selectedMemberIds);
-    if (removed.isOk()) onClearSelection();
-  };
 
   return (
     <ActionBar
@@ -40,7 +36,7 @@ export function ListMembersActionBar({
       <ActionBarGroup>
         <ActionBarItem
           disabled={selectedCount === 0 || isRemoving}
-          onClick={() => removeSelected()}
+          onClick={() => onRemoveMembers(selectedMemberIds)}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete02Icon} />

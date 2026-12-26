@@ -26,6 +26,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import {
+  everyIdOf,
   useListMembersQuery,
   useListMutations,
   useListQuery,
@@ -34,7 +35,7 @@ import {
 } from "@/hooks/use-lists";
 import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
-import { useSelection } from "@/hooks/use-selection";
+import { useDeselectGone, useSelection } from "@/hooks/use-selection";
 import { useCallback, useMemo } from "react";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
@@ -78,12 +79,13 @@ function RouteComponent(): React.JSX.Element {
   const handleMove = moveMutation.move;
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.lists);
   const { selectedIds, setSelection, deselect } = useSelection();
+  useDeselectGone(selectedIds, everyIdOf(membersQuery), deselect);
   const removeMembers = removeMembersMutation.run;
   const selectedMemberIds = useMemo(() => [...selectedIds], [selectedIds]);
   const handleRemove = useCallback(
-    async (memberId: string): Saving => {
-      const removed = await removeMembers([memberId]);
-      if (removed.isOk()) deselect([memberId]);
+    async (memberIds: readonly string[]): Saving => {
+      const removed = await removeMembers(memberIds);
+      if (removed.isOk()) deselect(memberIds);
       return removed;
     },
     [removeMembers, deselect],
@@ -186,7 +188,7 @@ function RouteComponent(): React.JSX.Element {
         selectedMemberIds={selectedMemberIds}
         isRemoving={removeMembersMutation.isPending}
         onClearSelection={() => setSelection({})}
-        onRemoveMembers={(memberIds) => removeMembersMutation.run(memberIds)}
+        onRemoveMembers={handleRemove}
       />
 
       {isPending ? (
@@ -233,7 +235,7 @@ function RouteComponent(): React.JSX.Element {
           hasNextPage={membersQuery.hasNextPage}
           isFetchingNextPage={membersQuery.isFetchingNextPage}
           onLoadMore={handleLoadMore}
-          onRemove={handleRemove}
+          onRemove={(memberId) => handleRemove([memberId])}
           onMove={(intent) => handleMove(intent)}
           selectedIds={selectedIds}
           onClearSelection={() => setSelection({})}

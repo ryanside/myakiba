@@ -800,6 +800,26 @@
       "reason": "Its test now also expects the toast's later wording, which this fix never had, so its harness stays at the build before that change."
     },
     {
+      "fix": "718a83051ffce7c899354d3868a65ec930475053",
+      "bug": "A row on the Add page whose filled Shop was cleared still showed and saved the filled Shop.",
+      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "fixed": ["a row whose filled Shop is cleared saves no Shop, and its field says so"]
+    },
+    {
+      "fix": "35f26da6aa73f7fbe15497181740f6ce8d48d5eb",
+      "bug": "A new Order on the Add page took Notes longer than the server saves, so the whole commit failed.",
+      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "fixed": ["New Order's own fields hold to their limits and defaults"]
+    },
+    {
+      "fix": "93d4dd8ec3a62c7ad0a4eb29cc49600bc8014638",
+      "bug": "A 0 typed into an Add row's Count turned into 1 at once, so 05 became 15.",
+      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "fixed": [
+        "a 0 typed into Count stays while the rest is typed, and one left alone counts as 1"
+      ]
+    },
+    {
       "fix": "326d3db7612f4efe33263daf9d90331f6b0b5a84",
       "bug": "The Add page's first search read aria-busy=\"false\" while its request was in flight, beside \"Searching…\".",
       "test": "apps/web/src/components/add/add-search.test.tsx",
@@ -1304,6 +1324,15 @@
       "fixed": ["a rejected move shows the server's message"]
     },
     {
+      "fix": "957eb72cd00f0e04182717bb0eadfdcc39f651ae",
+      "bug": "a move the server refused with JSON showed [object Object], and one refused without a body showed an empty toast",
+      "test": "apps/web/src/hooks/use-orders-move-toast.test.tsx",
+      "fixed": [
+        "a move refused with JSON keeps the retry advice",
+        "a move refused with nothing keeps the retry advice"
+      ]
+    },
+    {
       "fix": "6bdc882362a1c12429c8e2914c04f3cbc67fd39b",
       "bug": "a list page and its totals read two snapshots, so a committed delete left rows the totals did not count",
       "test": "apps/server/src/routers/list-snapshot.test.ts",
@@ -1458,6 +1487,19 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+    },
+    {
+      "fix": "4e2c7c3915ab7b5649e76bdb6eac41069c5e96c6",
+      "bug": "A change on the Dashboard board was missing from the Order's page, and the reverse, until a refetch succeeded.",
+      "test": "apps/web/src/components/dashboard/board-and-orders.test.tsx",
+      "fixed": [
+        "a card dropped in Shipped > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
+        "a card's Order Date > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
+        "a card's Paid > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
+        "an Order's status > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
+        "an Order's Order Date > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
+        "an Order's Paid > shows on the board and the Order's page while it waits, and stays when the reads after it fail"
+      ]
     },
     {
       "fix": "2ca2fcb21cc059d6bfe83447efc5f9802f16daf4",
@@ -2718,6 +2760,12 @@
         "the submit button is never disabled through a submit that fails, so it keeps focus"
       ],
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+    },
+    {
+      "fix": "35f26da6aa73f7fbe15497181740f6ce8d48d5eb",
+      "bug": "A List took a Description longer than the server saves, so saving it failed.",
+      "test": "apps/web/src/components/lists/list-form-dialog.test.tsx",
+      "fixed": ["Description takes no more than the server saves"]
     },
     {
       "fix": "eb976f10",
@@ -3988,6 +4036,44 @@
       "bug": "the list heading's more/less toggle read as more words of the description",
       "test": "apps/web/src/components/lists/list-heading.test.tsx",
       "fixed": ["a short multiline description can be expanded to read its saved line breaks"]
+    },
+    {
+      "fix": "74cda8e812c8500c033a0e54f37508e8a04fb1af",
+      "bug": "A List, or a List Member, ticked while a bulk delete ran lost its tick when the delete finished.",
+      "test": "apps/web/src/components/lists/list-selection.test.tsx",
+      "fixed": [
+        "ticks on the Lists page > a row ticked while a bulk delete runs stays ticked when it finishes",
+        "ticks on a List's page > a row ticked while a bulk delete runs stays ticked when it finishes"
+      ]
+    },
+    {
+      "fix": "2f21cad0b684baf5cf71cdd18da297d1334fcb45",
+      "bug": "A ticked List or List Member that was deleted elsewhere stayed in the selection, so every bulk delete that named it failed.",
+      "test": "apps/web/src/components/lists/list-selection.test.tsx",
+      "fixed": [
+        "ticks on the Lists page > a ticked row that another tab deleted leaves the selection, so the rest can be deleted",
+        "ticks on a List's page > a ticked row that another tab deleted leaves the selection, so the rest can be deleted"
+      ]
+    },
+    {
+      "fix": "7851c7ff768d19ba451ba5f219b2ad2e1fd18e20",
+      "bug": "a ticked List or List Member that another tab deleted made every bulk delete fail until the page read its list again",
+      "test": "apps/web/src/components/lists/list-selection.test.tsx",
+      "fixed": [
+        "ticks on the Lists page > a delete refused because another tab deleted a ticked row can be tried again for the rest",
+        "ticks on a List's page > a delete refused because another tab deleted a ticked row can be tried again for the rest"
+      ]
+    },
+    {
+      "fix": "a0d87550fe517f410199319531cf1144bd934ac7",
+      "bug": "a bulk delete that failed after another account signed in, or after its page was left, read the list again",
+      "test": "apps/web/src/components/lists/list-selection.test.tsx",
+      "fixed": [
+        "ticks on the Lists page > a delete that fails after changeAccount reads nothing again",
+        "ticks on the Lists page > a delete that fails after leave reads nothing again",
+        "ticks on a List's page > a delete that fails after changeAccount reads nothing again",
+        "ticks on a List's page > a delete that fails after leave reads nothing again"
+      ]
     },
     {
       "fix": "dd00a72f",
@@ -5659,6 +5745,15 @@
       "fixed": ["text that is not a number leaves the count on show as it was"]
     },
     {
+      "fix": "93d4dd8ec3a62c7ad0a4eb29cc49600bc8014638",
+      "bug": "A 0 typed into an Order Item or Collection Count cell turned into 1 at once, so 05 became 15.",
+      "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
+      "fixed": [
+        "typing 0 over a count shows 0 and saves 1",
+        "typing 05 over a count shows 5 and saves 5"
+      ]
+    },
+    {
       "fix": "c5a3c7e1eb6393b0f6e09d4ea3b52a88bd600db9",
       "bug": "Firefox has no scroll timelines, so shadcn's scroll-fade fallback kept a list's foot faded at the end of its scroll and when it had nothing to scroll.",
       "test": "apps/web/src/lib/scroll-fade.test.ts",
@@ -7255,6 +7350,32 @@
       ]
     },
     {
+      "fix": "23734732a2cec7756a55947acf0862e1e61e7623",
+      "bug": "The Move Items dialog showed \"[object Object]\" when no Order was chosen or a new Order had a blank Title.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "what the Move Items dialog says before it can send > a move with no Order chosen asks for one",
+        "what the Move Items dialog says before it can send > a New Order with its Title cleared says it needs one"
+      ]
+    },
+    {
+      "fix": "e1e09e627709342187e2290f9551c0331973c98b",
+      "bug": "a new Order was saved with a Title of only spaces",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "what the Move Items dialog says before it can send > a New Order with a Title of only spaces says it needs one"
+      ]
+    },
+    {
+      "fix": "f2ad3b653d707d3482124e30c4cd873f11010932",
+      "bug": "an Order saved with a blank Title could not save any other field from the Edit Order sheet",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "an Order form's Title > saved as \"\" does not stop another field from saving",
+        "an Order form's Title > saved as \"   \" does not stop another field from saving"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
@@ -7494,6 +7615,52 @@
         "a Count that is emptied and typed again saves the new number",
         "a Count that is emptied and left empty saves 1",
         "a Count that is emptied and typed back saves nothing"
+      ]
+    },
+    {
+      "fix": "35f26da6aa73f7fbe15497181740f6ce8d48d5eb",
+      "bug": "Edit Item took Notes longer than the server saves, so the whole edit failed.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "Notes takes no more than the server saves, so a long paste cannot fail the whole edit"
+      ]
+    },
+    {
+      "fix": "93d4dd8ec3a62c7ad0a4eb29cc49600bc8014638",
+      "bug": "A 0 typed into Edit Item's Count turned into 1 at once, so 05 became 15.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "a Count that is emptied and typed as 0 saves 1",
+        "a Count that is emptied and typed as 05 saves 5"
+      ]
+    },
+    {
+      "fix": "6c04de6a95280396d73917bcedd6903ccd6e71ce",
+      "bug": "Enter in Edit Item did nothing while Count showed a typed 0.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": ["Enter saves a Count that shows 0 as 1"]
+    },
+    {
+      "fix": "83bfc749f3a152bc523419a2d420cb5702d8e6ec",
+      "bug": "a sign, a point or a letter typed over a selected Count joined the old number, so -5 over 3 showed and saved 35",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "-5 typed over a selected Count saves 5",
+        "1.5 typed over a selected Count saves 15"
+      ],
+      "testAt": "83bfc749f3a152bc523419a2d420cb5702d8e6ec",
+      "reason": "Pinned at its fix, which refused the character at a textInput event. Count now refuses the key press, so HEAD's test no longer sends that event."
+    },
+    {
+      "fix": "0d60b466d7b7eb2385679ddd80c49ae146f9180b",
+      "bug": "a space, an accented letter or a minus sign typed over a selected Count joined the old number in Firefox",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": [
+        "-5 typed over a selected Count saves 5",
+        "1.5 typed over a selected Count saves 15",
+        "a press of \" \" in Count goes through: false",
+        "a press of \"é\" in Count goes through: false",
+        "a press of \"−\" in Count goes through: false"
       ]
     },
     {
@@ -7872,6 +8039,17 @@
       ]
     },
     {
+      "fix": "bb66296756c07d159b2ae16099a52a3bc3acaff0",
+      "bug": "A move, assign or merge the server refused said only that it failed and to try again, though its Orders or items were gone.",
+      "test": "apps/web/src/data/resources/order-gone.test.ts",
+      "fixed": [
+        "assigning items to an Order says \"Order not found\" when the server does",
+        "assigning items to a new Order says \"Order items not found\" when the server does",
+        "moving items to a new Order says \"Order items not found\" when the server does",
+        "merging Orders says \"Orders not found\" when the server does"
+      ]
+    },
+    {
       "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
       "bug": "A reload of a list lost the scroll place, because the router restores it once, while the list still loads and the page is too short.",
       "test": "apps/web/src/hooks/use-kept-view.test.tsx",
@@ -7895,6 +8073,12 @@
       "fixed": [
         "an open bar leaves room to scroll the end of the page above it, and takes it back out of sight"
       ]
+    },
+    {
+      "fix": "d85df3cfb104a69335686e818d85cff53ea5442b",
+      "bug": "An Escape that cancelled what an input method was composing also cleared every ticked row.",
+      "test": "apps/web/src/components/ui/action-bar.test.tsx",
+      "fixed": ["an Escape that cancels what an input method composes leaves the bar open"]
     },
     {
       "fix": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",

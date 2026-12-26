@@ -234,6 +234,8 @@ test("clearing a price saves no price", async () => {
 test.each([
   ["typed again saves the new number", "5", "5", [{ id: ITEM.id, count: 5 }]],
   ["left empty saves 1", "", "", [{ id: ITEM.id, count: 1 }]],
+  ["typed as 0 saves 1", "0", "0", [{ id: ITEM.id, count: 1 }]],
+  ["typed as 05 saves 5", "05", "5", [{ id: ITEM.id, count: 5 }]],
   ["typed back saves nothing", "3", "3", []],
 ])("a Count that is emptied and %s", async (_case, typed, shown, sent) => {
   const saves: CollectionItemChange[] = [];
@@ -249,6 +251,47 @@ test.each([
   expect(saves).toEqual(sent);
 });
 
+test.each([
+  ["-5", 5],
+  ["1.5", 15],
+])("%s typed over a selected Count saves %p", async (typed, kept) => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+  const count = screen.getByLabelText<HTMLInputElement>("Count");
+
+  await user.tripleClick(count);
+  await user.keyboard(typed);
+  expect(count.value).toBe(String(kept));
+  await user.click(screen.getByRole("button", { name: "Update" }));
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual([{ id: ITEM.id, count: kept }]);
+});
+
+// user-event itself keeps such a character out of a number field, so this reads the key press.
+test.each([
+  [" ", false],
+  ["é", false],
+  ["−", false],
+  ["７", true],
+])("a press of %j in Count goes through: %p", async (key, goesThrough) => {
+  await openEdit(1000, [], { ...ITEM, count: 3 });
+  const press = { key, keyCode: key.codePointAt(0) };
+
+  expect(fireEvent.keyPress(screen.getByLabelText("Count"), press)).toBe(goesThrough);
+});
+
+test("Enter saves a Count that shows 0 as 1", async () => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+
+  await user.click(screen.getByLabelText("Count"));
+  await user.keyboard("{End}{Backspace}0{Enter}");
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual([{ id: ITEM.id, count: 1 }]);
+});
+
 test("a click on the star an item already has saves nothing", async () => {
   const saves: CollectionItemChange[] = [];
   const user = await openEdit(1000, saves, { ...ITEM, score: "8.0" });
@@ -258,4 +301,11 @@ test("a click on the star an item already has saves nothing", async () => {
 
   await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
   expect(saves).toEqual([]);
+});
+
+test("Notes takes no more than the server saves, so a long paste cannot fail the whole edit", async () => {
+  const user = await openEdit(1000, []);
+  await user.click(screen.getByRole("button", { name: "Notes" }));
+  const notes = await screen.findByPlaceholderText<HTMLTextAreaElement>("Add any notes...");
+  expect(notes.maxLength).toBe(WRITE_LIMITS.notes);
 });

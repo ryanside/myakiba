@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
+import { FieldError } from "@/components/ui/field";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
 import type { OrderDraft, NewOrder } from "@myakiba/contracts/orders/schema";
@@ -202,7 +203,7 @@ function UnifiedItemMoveFormContent({
                   name="targetOrder"
                   validators={{
                     onChange: z.object({
-                      id: z.string().nonempty("Target order id is required"),
+                      id: z.string().nonempty("Choose an Order"),
                       title: z.string(),
                     }),
                   }}
@@ -313,11 +314,7 @@ function UnifiedItemMoveFormContent({
                           </Command>
                         </PopoverContent>
                       </Popover>
-                      {!field.state.meta.isValid && (
-                        <p role="alert" className="text-xs text-destructive">
-                          {field.state.meta.errors.join(", ")}
-                        </p>
-                      )}
+                      <FieldError className="text-xs" errors={field.state.meta.errors} />
                     </div>
                   )}
                 />
@@ -454,7 +451,7 @@ function NewOrderForm({
             <div className="grid grid-cols-2 gap-3">
               <newOrderForm.Field
                 name="title"
-                validators={{ onChange: z.string().nonempty("Title is required") }}
+                validators={{ onChange: z.string().trim().min(1, "Title is required") }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Title</Label>
@@ -467,11 +464,7 @@ function NewOrderForm({
                       onChange={(e) => field.handleChange(e.target.value)}
                       placeholder="Enter order title"
                     />
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
+                    <FieldError className="text-xs" errors={field.state.meta.errors} />
                   </div>
                 )}
               />
