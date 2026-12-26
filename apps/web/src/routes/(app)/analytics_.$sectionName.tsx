@@ -80,7 +80,10 @@ function RouteComponent(): ReactNode {
   const { sectionName } = sectionInput;
   const { limit, offset, search, sort, order } = sectionInput.filters;
 
-  const { data, isPending, isError, error, isFetching } = useRead(analytics.section, sectionInput);
+  const { data, isPending, isLoadingError, error, isFetching } = useRead(
+    analytics.section,
+    sectionInput,
+  );
 
   const handleSearchChange = useCallback(
     (value: string) => {
@@ -128,7 +131,7 @@ function RouteComponent(): ReactNode {
         </h1>
       </div>
 
-      {isError ? (
+      {isLoadingError ? (
         <div className="flex flex-col items-center justify-center h-64 gap-y-4">
           <div className="text-lg font-medium text-destructive">Error: {shownMessageOf(error)}</div>
         </div>

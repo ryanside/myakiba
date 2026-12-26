@@ -69,7 +69,7 @@ function ReleaseCalendar({
     : monthOf(internalMonth);
   const displayDate = isControlled ? new Date(controlledYear, controlledMonth - 1) : internalMonth;
 
-  const { isPending, isError, data, error } = useRead(calendar.releases, {
+  const { isPending, isLoadingError, data, error } = useRead(calendar.releases, {
     month: apiMonth,
     year: apiYear,
   });
@@ -135,7 +135,7 @@ function ReleaseCalendar({
       <FramePanel className="flex flex-col">
         {(() => {
           if (isPending) return <ReleaseCalendarSkeleton />;
-          if (isError) return <ReleaseCalendarError error={error} onRetry={refetch} />;
+          if (isLoadingError) return <ReleaseCalendarError error={error} onRetry={refetch} />;
           if (grouped.length > 0) {
             return (
               <div className="animate-data-in">
