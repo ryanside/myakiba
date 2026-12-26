@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 import { z } from "zod";
+import { E2E_OUT_DIR, buildForTest } from "../test/test-build";
 import { launchFirefox, releaseFirefox } from "./firefox";
 import { E2E_ORIGINS, GATED_ID, PICTURE_SHA256, PUBLIC_ID, startMocks } from "./mock-mfc";
 
@@ -39,11 +40,7 @@ let firefox: Awaited<ReturnType<typeof launchFirefox>>;
 let closeFirefox = async () => {};
 
 beforeAll(async () => {
-  const build = Bun.spawnSync(["bunx", "wxt", "build", "-b", "firefox", "--mode", "e2e"], {
-    cwd: path.join(import.meta.dir, ".."),
-    env: { ...process.env, ...E2E_ORIGINS },
-  });
-  if (build.exitCode !== 0) throw new Error(`the e2e build failed\n${build.stderr.toString()}`);
+  await buildForTest("firefox", E2E_ORIGINS, E2E_OUT_DIR);
   firefox = await launchFirefox(await releaseFirefox());
   closeFirefox = () => firefox.close();
   await firefox.installExtension(EXTENSION);
