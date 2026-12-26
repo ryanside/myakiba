@@ -1,6 +1,7 @@
 /**
  * What every operation a route serves may answer: each failure's status and message, the 500,
- * and each string. A change to any of them fails `tsc -b` here, and so does a new operation.
+ * and each string. A change to any of them fails `tsc -b` here, and so does a new operation
+ * in a module that this file imports.
  */
 
 import type { ElysiaCustomStatusResponse } from "elysia";
