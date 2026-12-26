@@ -5390,7 +5390,9 @@
       "bug": "a new Order was saved with a Title of only spaces",
       "test": "apps/web/src/components/orders/order-submit.test.tsx",
       "fixed": [
-        "what the Move Items dialog says before it can send > a New Order with a Title of only spaces says it needs one"
+        "what the Move Items dialog says before it can send > a New Order with a Title of only spaces says it needs one",
+        "an Order form's Title > changed to only spaces is refused in the edit-order sheet",
+        "an Order form's Title > changed to only spaces is refused in the merge dialog"
       ]
     },
     {
