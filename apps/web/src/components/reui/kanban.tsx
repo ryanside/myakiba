@@ -1,5 +1,4 @@
 import * as React from "react";
-import * as z from "zod";
 import {
   createContext,
   useCallback,
@@ -24,6 +23,7 @@ import {
   PointerSensor,
   rectIntersection,
   TouchSensor,
+  useDroppable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -36,13 +36,11 @@ import type {
   DragOverEvent,
   DragStartEvent,
   DropAnimation,
-  Modifiers,
   UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
   arrayMove,
   defaultAnimateLayoutChanges,
-  rectSortingStrategy,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
@@ -60,37 +58,14 @@ import { Z_INDEX } from "@/lib/z-index";
 interface KanbanContextProps<T> {
   columns: Record<string, T[]>;
   getItemId: (item: T) => string;
-  columnIds: string[];
   activeId: UniqueIdentifier | null;
-  setActiveId: (id: UniqueIdentifier | null) => void;
-  findContainer: (id: UniqueIdentifier) => string | undefined;
-  isColumn: (id: UniqueIdentifier) => boolean;
-  modifiers?: Modifiers;
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- A React context cannot carry the board's item type parameter (until 2027-04-16, approved by root, pending operator review)
 const KanbanContext = createContext<KanbanContextProps<any>>({
   columns: {},
   getItemId: () => "",
-  columnIds: [],
   activeId: null,
-  setActiveId: () => {},
-  // oxlint-disable-next-line no-useless-undefined -- The explicit undefined says no column holds the id, which an empty body hides (until 2027-04-16, approved by root, pending operator review)
-  findContainer: () => undefined,
-  isColumn: () => false,
-  modifiers: undefined,
-});
-
-const ColumnContext = createContext<{
-  attributes: DraggableAttributes;
-  listeners: DraggableSyntheticListeners | undefined;
-  isDragging?: boolean;
-  disabled?: boolean;
-}>({
-  attributes: {} as DraggableAttributes,
-  listeners: undefined,
-  isDragging: false,
-  disabled: false,
 });
 
 const ItemContext = createContext<{
@@ -98,15 +73,11 @@ const ItemContext = createContext<{
   listeners: DraggableSyntheticListeners | undefined;
   setActivatorNodeRef?: (element: HTMLElement | null) => void;
   isDragging?: boolean;
-  disabled?: boolean;
 }>({
   attributes: {} as DraggableAttributes,
   listeners: undefined,
   isDragging: false,
-  disabled: false,
 });
-
-const IsOverlayContext = createContext(false);
 
 const animateLayoutChanges: AnimateLayoutChanges = (args) =>
   defaultAnimateLayoutChanges({ ...args, wasDragging: true });
@@ -222,7 +193,6 @@ export interface KanbanRootProps<T, TColumnId extends string = string> extends O
    * own during a drag gives it up here: dnd-kit looks up the card to focus in the same render.
    */
   onRelease?: () => void;
-  modifiers?: Modifiers;
 }
 
 function Kanban<T, TColumnId extends string = string>({
@@ -234,7 +204,6 @@ function Kanban<T, TColumnId extends string = string>({
   render,
   onMove,
   onRelease,
-  modifiers,
   ...props
 }: KanbanRootProps<T, TColumnId>) {
   const columns = value;
@@ -268,14 +237,6 @@ function Kanban<T, TColumnId extends string = string>({
   const collisionDetectionStrategy = useCallback<CollisionDetection>(
     (dragged) => {
       const args = { ...dragged, pointerCoordinates: inView(dragged.pointerCoordinates) };
-      if (isColumn(args.active.id)) {
-        return closestCenter({
-          ...args,
-          droppableContainers: args.droppableContainers.filter((container) =>
-            isColumn(container.id),
-          ),
-        });
-      }
 
       // A pointer drag follows the pointer alone. The card's own rect moves with each column
       // change, so testing it against the columns can send the card back and forth forever.
@@ -303,26 +264,19 @@ function Kanban<T, TColumnId extends string = string>({
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       setActiveId(event.active.id);
-      if (isColumn(event.active.id)) {
-        originalContainerRef.current = null;
-        originalIndexRef.current = null;
-      } else {
-        const container = findContainer(event.active.id) ?? null;
-        originalContainerRef.current = container;
-        originalIndexRef.current = container
-          ? columns[container].findIndex((item) => getItemValue(item) === event.active.id)
-          : null;
-      }
+      const container = findContainer(event.active.id) ?? null;
+      originalContainerRef.current = container;
+      originalIndexRef.current = container
+        ? columns[container].findIndex((item) => getItemValue(item) === event.active.id)
+        : null;
     },
-    [columns, findContainer, getItemValue, isColumn],
+    [columns, findContainer, getItemValue],
   );
 
   const handleDragOver = useCallback(
     (event: DragOverEvent) => {
       const { active, over } = event;
       if (!over) return;
-
-      if (isColumn(active.id)) return;
 
       const activeContainer = findContainer(active.id);
       const overContainer = findContainer(over.id);
@@ -356,7 +310,7 @@ function Kanban<T, TColumnId extends string = string>({
         });
       }
     },
-    [findContainer, getItemValue, isColumn, setColumns, columns],
+    [findContainer, getItemValue, setColumns, columns],
   );
 
   const handleDragCancel = useCallback(() => {
@@ -372,7 +326,7 @@ function Kanban<T, TColumnId extends string = string>({
       const { active, over } = event;
       const startContainer = originalContainerRef.current;
       const startIndex = originalIndexRef.current;
-      const currentContainer = isColumn(active.id) ? undefined : findContainer(active.id);
+      const currentContainer = findContainer(active.id);
       let currentIndex =
         currentContainer === undefined
           ? -1
@@ -400,49 +354,23 @@ function Kanban<T, TColumnId extends string = string>({
       originalContainerRef.current = null;
       originalIndexRef.current = null;
 
-      if (!over) return;
-
-      if (onMove && !isColumn(active.id)) {
-        if (startContainer && currentContainer) {
-          onMove({
-            event,
-            activeContainer: startContainer,
-            activeIndex: startIndex ?? currentIndex,
-            overContainer: currentContainer,
-            overIndex: currentIndex,
-            columns: nextColumns,
-          });
-        }
-        return;
-      }
-
-      if (isColumn(active.id) && isColumn(over.id)) {
-        const activeIndex = columnIds.indexOf(active.id);
-        const overIndex = columnIds.indexOf(over.id);
-        if (activeIndex !== overIndex) {
-          const newOrder = arrayMove(columnIds, activeIndex, overIndex);
-          const newColumns = Object.fromEntries(
-            newOrder.map((key) => [key, columns[key]]),
-          ) as Record<TColumnId, T[]>;
-          setColumns(newColumns);
-        }
+      if (over && startContainer && currentContainer) {
+        onMove?.({
+          event,
+          activeContainer: startContainer,
+          activeIndex: startIndex ?? currentIndex,
+          overContainer: currentContainer,
+          overIndex: currentIndex,
+          columns: nextColumns,
+        });
       }
     },
-    [columnIds, columns, findContainer, getItemValue, isColumn, setColumns, onMove, stopSteps],
+    [columns, findContainer, getItemValue, setColumns, onMove, stopSteps],
   );
 
   const contextValue = useMemo(
-    () => ({
-      columns,
-      getItemId: getItemValue,
-      columnIds,
-      activeId,
-      setActiveId,
-      findContainer,
-      isColumn,
-      modifiers,
-    }),
-    [columns, getItemValue, columnIds, activeId, findContainer, isColumn, modifiers],
+    () => ({ columns, getItemId: getItemValue, activeId }),
+    [columns, getItemValue, activeId],
   );
 
   const defaultProps = {
@@ -458,7 +386,6 @@ function Kanban<T, TColumnId extends string = string>({
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetectionStrategy}
-        modifiers={modifiers}
         measuring={{
           droppable: {
             strategy: MeasuringStrategy.Always,
@@ -487,141 +414,31 @@ function Kanban<T, TColumnId extends string = string>({
 export type KanbanBoardProps = useRender.ComponentProps<"div">;
 
 function KanbanBoard({ className, render, ...props }: KanbanBoardProps) {
-  const { columnIds } = useContext(KanbanContext);
-
   const defaultProps = {
     "data-slot": "kanban-board",
     className: cn("grid gap-4", className),
     children: props.children,
   };
 
-  return (
-    <SortableContext items={columnIds} strategy={rectSortingStrategy}>
-      {useRender({
-        defaultTagName: "div",
-        render,
-        props: mergeProps<"div">(defaultProps, props),
-      })}
-    </SortableContext>
-  );
+  return useRender({
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">(defaultProps, props),
+  });
 }
 
 export interface KanbanColumnProps extends useRender.ComponentProps<"div"> {
   value: string;
-  disabled?: boolean;
 }
 
-function KanbanColumn(props: KanbanColumnProps) {
-  const isOverlay = useContext(IsOverlayContext);
-
-  return isOverlay ? <KanbanOverlayColumn {...props} /> : <KanbanSortableColumn {...props} />;
-}
-
-function KanbanOverlayColumn({ value, className, render, ...props }: KanbanColumnProps) {
-  const contextValue = useMemo(
-    () => ({
-      attributes: {} as DraggableAttributes,
-      listeners: undefined,
-      isDragging: true,
-      disabled: false,
-    }),
-    [],
-  );
-  const defaultProps = {
-    "data-slot": "kanban-column",
-    "data-value": value,
-    "data-dragging": true,
-    className: cn("group/kanban-column flex flex-col", className),
-    children: props.children,
-  };
-
-  return (
-    <ColumnContext.Provider value={contextValue}>
-      {useRender({
-        defaultTagName: "div",
-        render,
-        props: mergeProps<"div">(defaultProps, props),
-      })}
-    </ColumnContext.Provider>
-  );
-}
-
-function KanbanSortableColumn({ value, className, render, disabled, ...props }: KanbanColumnProps) {
-  const {
-    setNodeRef,
-    transform,
-    transition,
-    attributes,
-    listeners,
-    isDragging: isSortableDragging,
-  } = useSortable({
-    id: value,
-    disabled,
-    animateLayoutChanges,
-  });
-
-  const { activeId, isColumn } = useContext(KanbanContext);
-  const isColumnDragging = activeId ? isColumn(activeId) : false;
-  const contextValue = useMemo(
-    () => ({ attributes, listeners, isDragging: isColumnDragging, disabled }),
-    [attributes, disabled, isColumnDragging, listeners],
-  );
-
-  const style = {
-    transition,
-    transform: CSS.Transform.toString(transform),
-  } as CSSProperties;
+function KanbanColumn({ value, className, render, ...props }: KanbanColumnProps) {
+  const { setNodeRef } = useDroppable({ id: value });
 
   const defaultProps = {
     "data-slot": "kanban-column",
     "data-value": value,
-    "data-dragging": isSortableDragging,
-    "data-disabled": disabled,
     ref: setNodeRef,
-    style,
-    className: cn(
-      "group/kanban-column flex flex-col",
-      isSortableDragging && "opacity-50 z-50",
-      disabled && "opacity-50",
-      className,
-    ),
-    children: props.children,
-  };
-
-  return (
-    <ColumnContext.Provider value={contextValue}>
-      {useRender({
-        defaultTagName: "div",
-        render,
-        props: mergeProps<"div">(defaultProps, props),
-      })}
-    </ColumnContext.Provider>
-  );
-}
-
-export interface KanbanColumnHandleProps extends useRender.ComponentProps<"div"> {
-  cursor?: boolean;
-}
-
-function KanbanColumnHandle({
-  className,
-  render,
-  cursor = true,
-  ...props
-}: KanbanColumnHandleProps) {
-  const { attributes, listeners, isDragging, disabled } = useContext(ColumnContext);
-
-  const defaultProps = {
-    "data-slot": "kanban-column-handle",
-    "data-dragging": isDragging,
-    "data-disabled": disabled,
-    ...attributes,
-    ...listeners,
-    className: cn(
-      "opacity-0 transition-opacity group-hover/kanban-column:opacity-100",
-      cursor && (isDragging ? "cursor-grabbing!" : "cursor-grab!"),
-      className,
-    ),
+    className: cn("group/kanban-column flex flex-col", className),
     children: props.children,
   };
 
@@ -634,45 +451,9 @@ function KanbanColumnHandle({
 
 export interface KanbanItemProps extends useRender.ComponentProps<"div"> {
   value: string;
-  disabled?: boolean;
 }
 
-function KanbanItem(props: KanbanItemProps) {
-  const isOverlay = useContext(IsOverlayContext);
-
-  return isOverlay ? <KanbanOverlayItem {...props} /> : <KanbanSortableItem {...props} />;
-}
-
-function KanbanOverlayItem({ value, className, render, ...props }: KanbanItemProps) {
-  const contextValue = useMemo(
-    () => ({
-      attributes: {} as DraggableAttributes,
-      listeners: undefined,
-      isDragging: true,
-      disabled: false,
-    }),
-    [],
-  );
-  const defaultProps = {
-    "data-slot": "kanban-item",
-    "data-value": value,
-    "data-dragging": true,
-    className: cn(className),
-    children: props.children,
-  };
-
-  return (
-    <ItemContext.Provider value={contextValue}>
-      {useRender({
-        defaultTagName: "div",
-        render,
-        props: mergeProps<"div">(defaultProps, props),
-      })}
-    </ItemContext.Provider>
-  );
-}
-
-function KanbanSortableItem({ value, className, render, disabled, ...props }: KanbanItemProps) {
+function KanbanItem({ value, className, render, ...props }: KanbanItemProps) {
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -683,15 +464,13 @@ function KanbanSortableItem({ value, className, render, disabled, ...props }: Ka
     isDragging: isSortableDragging,
   } = useSortable({
     id: value,
-    disabled,
     animateLayoutChanges,
   });
 
-  const { activeId, isColumn } = useContext(KanbanContext);
-  const isItemDragging = activeId ? !isColumn(activeId) : false;
+  const isItemDragging = useContext(KanbanContext).activeId !== null;
   const contextValue = useMemo(
-    () => ({ attributes, listeners, setActivatorNodeRef, isDragging: isItemDragging, disabled }),
-    [attributes, disabled, isItemDragging, listeners, setActivatorNodeRef],
+    () => ({ attributes, listeners, setActivatorNodeRef, isDragging: isItemDragging }),
+    [attributes, isItemDragging, listeners, setActivatorNodeRef],
   );
 
   const style = {
@@ -703,10 +482,9 @@ function KanbanSortableItem({ value, className, render, disabled, ...props }: Ka
     "data-slot": "kanban-item",
     "data-value": value,
     "data-dragging": isSortableDragging,
-    "data-disabled": disabled,
     ref: setNodeRef,
     style,
-    className: cn(isSortableDragging && "opacity-50 z-50", disabled && "opacity-50", className),
+    className: cn(isSortableDragging && "opacity-50 z-50", className),
     children: props.children,
   };
 
@@ -721,18 +499,12 @@ function KanbanSortableItem({ value, className, render, disabled, ...props }: Ka
   );
 }
 
-export interface KanbanItemHandleProps extends useRender.ComponentProps<"div"> {
-  cursor?: boolean;
-}
-
-function KanbanItemHandle({ className, render, cursor = true, ...props }: KanbanItemHandleProps) {
-  const { attributes, listeners, setActivatorNodeRef, isDragging, disabled } =
-    useContext(ItemContext);
+function KanbanItemHandle({ className, render, ...props }: useRender.ComponentProps<"div">) {
+  const { attributes, listeners, setActivatorNodeRef, isDragging } = useContext(ItemContext);
 
   const defaultProps = {
     "data-slot": "kanban-item-handle",
     "data-dragging": isDragging,
-    "data-disabled": disabled,
     ref: setActivatorNodeRef,
     ...attributes,
     ...listeners,
@@ -741,7 +513,7 @@ function KanbanItemHandle({ className, render, cursor = true, ...props }: Kanban
     onTouchEndCapture: (event: React.TouchEvent) => {
       if (isDragging) event.preventDefault();
     },
-    className: cn(cursor && (isDragging ? "cursor-grabbing!" : "cursor-grab!"), className),
+    className: cn(isDragging ? "cursor-grabbing!" : "cursor-grab!", className),
     children: props.children,
   };
 
@@ -778,53 +550,22 @@ function KanbanColumnContent({ value, className, render, ...props }: KanbanColum
   );
 }
 
-export interface KanbanOverlayProps extends Omit<
-  React.ComponentProps<typeof DragOverlay>,
-  "children"
-> {
-  children?:
-    | ReactNode
-    | ((params: { value: UniqueIdentifier; variant: "column" | "item" }) => ReactNode);
-}
-
-const overlayRendererSchema = z.function({
-  input: [
-    z.object({
-      value: z.custom<UniqueIdentifier>(),
-      variant: z.enum(["column", "item"]),
-    }),
-  ],
-  output: z.custom<ReactNode>(),
-});
+export type KanbanOverlayProps = React.ComponentProps<typeof DragOverlay>;
 
 function KanbanOverlay({ children, className, ...props }: KanbanOverlayProps) {
-  const { activeId, isColumn, modifiers } = useContext(KanbanContext);
+  const { activeId } = useContext(KanbanContext);
   const portalTarget = globalThis.document?.body;
-
-  const getVariant = (): "column" | "item" => {
-    if (!activeId) return "item";
-    return isColumn(activeId) ? "column" : "item";
-  };
-  const variant = getVariant();
-
-  const getContent = () => {
-    if (!(activeId && children)) return null;
-    const renderer = overlayRendererSchema.safeParse(children);
-    return renderer.success ? renderer.data({ value: activeId, variant }) : (children as ReactNode);
-  };
-  const content = getContent();
 
   if (!portalTarget) return null;
 
   return createPortal(
     <DragOverlay
       dropAnimation={dropAnimationConfig}
-      modifiers={modifiers}
       className={cn(activeId && "cursor-grabbing", className)}
       zIndex={Z_INDEX.dragOverlay}
       {...props}
     >
-      <IsOverlayContext.Provider value={true}>{content}</IsOverlayContext.Provider>
+      {children}
     </DragOverlay>,
     portalTarget,
   );
@@ -834,7 +575,6 @@ export {
   Kanban,
   KanbanBoard,
   KanbanColumn,
-  KanbanColumnHandle,
   KanbanItem,
   KanbanItemHandle,
   KanbanColumnContent,
