@@ -25,7 +25,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import type { Session } from "@/lib/session";
-import { useSignedInAccount } from "@/lib/signed-in-account";
+import { ShownAccountProvider, useSignedInAccount } from "@/lib/signed-in-account";
 
 export const Route = createFileRoute("/(app)")({
   component: RouteComponent,
@@ -81,7 +81,9 @@ function RouteComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AppLayout key={session.user.id} session={session} />
+        <ShownAccountProvider key={session.user.id} value={session.user.id}>
+          <AppLayout session={session} />
+        </ShownAccountProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

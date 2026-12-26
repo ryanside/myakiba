@@ -4,15 +4,21 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Result } from "better-result";
 import { toast } from "@/components/ui/toast";
-import { authClient, decodeAuth } from "@/lib/auth-client";
+import { authClient, decodeAuth, forAccount } from "@/lib/auth-client";
+import type { AccountClient } from "@/lib/auth-client";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
+import { accountToSendFor } from "@/lib/signed-in-account";
 import { getAccountType } from "@/queries/settings";
 import { defineCommand, messageAs, rootedRead, useResourceMutation } from "../client";
 import { patchCached } from "../row-edit";
 
 type SignedInSession = NonNullable<
-  Awaited<ReturnType<typeof authClient.listSessions>>["data"]
+  Awaited<ReturnType<AccountClient["listSessions"]>>["data"]
 >[number];
+
+/** A command or a read runs its call for the account of the page that made it. */
+const forPage = <Value>(call: (client: AccountClient) => Value): Value =>
+  forAccount(accountToSendFor(), call);
 
 /** Better Auth allows some account changes, and the devices list, only within a day of signing in. */
 export function isStaleSignIn(failure: AuthRequestFailed): boolean {
@@ -40,7 +46,7 @@ export type Devices =
 
 async function loadDevices(): Promise<Result<Devices, AuthRequestFailed>> {
   const [listed, current] = await Promise.all([
-    decodeAuth(() => authClient.listSessions()),
+    decodeAuth(() => forPage((client) => client.listSessions())),
     decodeAuth(() => authClient.getSession()),
   ]);
   if (listed.isErr()) {
@@ -89,12 +95,14 @@ const keepThisDevice = (queryClient: QueryClient) =>
   keepDevices(queryClient, (session, currentSessionId) => session.id === currentSessionId);
 
 async function loadLinkedAccounts() {
-  const listed = await decodeAuth(() => authClient.listAccounts());
+  const listed = await decodeAuth(() => forPage((client) => client.listAccounts()));
   return listed.mapError((failure) => withFallback(failure, "Couldn't load your sign-in methods"));
 }
 
 async function loadUsernameAvailability(username: string) {
-  const checked = await decodeAuth(() => authClient.isUsernameAvailable({ username }));
+  const checked = await decodeAuth(() =>
+    forPage((client) => client.isUsernameAvailable({ username })),
+  );
   return checked
     .map(({ available }) => available)
     .mapError((failure) => withFallback(failure, "Couldn't check that username"));
@@ -114,7 +122,7 @@ type GoogleUnlink = { readonly kind: "unlinked" } | { readonly kind: "needs-fres
 
 /** `accountId` is the local account row's `id`, not Google's account id. */
 async function unlinkGoogle(accountId: string): Promise<Result<GoogleUnlink, AuthRequestFailed>> {
-  const unlinked = await decodeAuth(() => authClient.unlinkAccount({ accountId }));
+  const unlinked = await decodeAuth(() => forPage((client) => client.unlinkAccount({ accountId })));
   if (unlinked.isOk()) return Result.ok({ kind: "unlinked" });
   if (isStaleSignIn(unlinked.error)) return Result.ok({ kind: "needs-fresh-sign-in" });
   return Result.err(withFallback(unlinked.error, "Couldn't disconnect Google"));
@@ -124,7 +132,7 @@ const SIGN_OUT_DELAY = "It can take up to 5 minutes to sign out there.";
 
 /** A change to the signed-in user. `fallback` is the failure toast's title when Better Auth gives no text. */
 type UserUpdate = {
-  readonly changes: Parameters<typeof authClient.updateUser>[0];
+  readonly changes: Parameters<AccountClient["updateUser"]>[0];
   readonly fallback: string;
 };
 
@@ -163,7 +171,9 @@ export const settings = {
     }) =>
       authWrite(
         () =>
-          authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true }),
+          forPage((client) =>
+            client.changePassword({ currentPassword, newPassword, revokeOtherSessions: true }),
+          ),
         "Couldn't change your password",
       ),
     saved: keepThisDevice,
@@ -173,7 +183,10 @@ export const settings = {
   revokeSession: defineCommand({
     invalidates: ["devices"],
     persist: ({ token, name }: { readonly token: string; readonly name: string }) =>
-      authWrite(() => authClient.revokeSession({ token }), `Couldn't sign out of ${name}`),
+      authWrite(
+        () => forPage((client) => client.revokeSession({ token })),
+        `Couldn't sign out of ${name}`,
+      ),
     saved: (queryClient, { token }) =>
       keepDevices(queryClient, (session) => session.token !== token),
     successTitle: ({ name }) => `Signed out of ${name}`,
@@ -183,7 +196,10 @@ export const settings = {
   revokeOtherSessions: defineCommand({
     invalidates: ["devices"],
     persist: () =>
-      authWrite(() => authClient.revokeOtherSessions(), "Couldn't sign out other devices"),
+      authWrite(
+        () => forPage((client) => client.revokeOtherSessions()),
+        "Couldn't sign out other devices",
+      ),
     saved: keepThisDevice,
     successTitle: () => "Signed out of other devices",
     successDescription: () => SIGN_OUT_DELAY,
@@ -200,7 +216,7 @@ export const settings = {
   updateUser: defineCommand({
     invalidates: "nothing",
     persist: ({ changes, fallback }: UserUpdate) =>
-      authWrite(() => authClient.updateUser(changes), fallback),
+      authWrite(() => forPage((client) => client.updateUser(changes)), fallback),
     failureToast: messageAs("title", ({ fallback }) => fallback),
   }),
 };

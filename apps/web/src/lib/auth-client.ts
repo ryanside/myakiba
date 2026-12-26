@@ -5,29 +5,55 @@ import { OTHER_ACCOUNT_STATUS, SHOWN_ACCOUNT_PARAM } from "@myakiba/contracts/sh
 import { env } from "@myakiba/env/web";
 import { Result } from "better-result";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
-import { accountToSendFor } from "@/lib/signed-in-account";
+import { accountSentFor, sendFor } from "@/lib/signed-in-account";
 
-/** What works whoever is signed in: asking who is, and signing in, up or out. */
-const FOR_ANY_ACCOUNT = /\/(?:get-session|sign-(?:in|up|out))(?:\/|$)/u;
-
-export const authClient = createAuthClient({
+const client = createAuthClient({
   baseURL: env.VITE_SERVER_URL,
   plugins: [usernameClient(), adminClient(), inferAdditionalFields<typeof auth>()],
   // `recheckOnReturn` does it, for a window that gets focus too.
   sessionOptions: { refetchOnWindowFocus: false },
   fetchOptions: {
-    onRequest: (request) => {
-      const account = accountToSendFor();
-      const url = new URL(request.url);
-      if (account === null || FOR_ANY_ACCOUNT.test(url.pathname)) return;
-      url.searchParams.set(SHOWN_ACCOUNT_PARAM, account);
-      request.url = url;
-    },
+    plugins: [
+      {
+        id: "shown-account",
+        name: "Shown account",
+        // Runs while the call's caller still does, unlike `onRequest`, so it finds its `sendFor`.
+        init: (url, options) => {
+          const account = accountSentFor();
+          if (account === null) return { url };
+          const query = { ...options?.query, [SHOWN_ACCOUNT_PARAM]: account };
+          return { url, options: { ...options, query } };
+        },
+      },
+    ],
     onError: async ({ error }) => {
       if (error.status === OTHER_ACCOUNT_STATUS) await recheckSession();
     },
   },
 });
+
+/** The calls that work whoever is signed in, so they name no account. `forAccount` has the rest. */
+export const authClient: Pick<
+  typeof client,
+  | "$Infer"
+  | "$store"
+  | "useSession"
+  | "getSession"
+  | "signIn"
+  | "signUp"
+  | "signOut"
+  | "requestPasswordReset"
+  | "resetPassword"
+  | "isUsernameAvailable"
+> = client;
+
+export type AccountClient = typeof client;
+
+/** Makes a call that reads or changes `account`. The server refuses it when another is signed in. */
+export const forAccount = <Value>(
+  account: string | null,
+  call: (accountClient: AccountClient) => Value,
+): Value => sendFor(account, () => call(client));
 
 export type User = typeof authClient.$Infer.Session.user;
 

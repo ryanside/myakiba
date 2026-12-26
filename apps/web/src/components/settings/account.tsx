@@ -30,7 +30,7 @@ import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
 import { useResendVerification } from "@/hooks/use-resend-verification";
 import { settings } from "@/data/resources/settings";
-import { authClient, decodeAuth } from "@/lib/auth-client";
+import { decodeAuth, forAccount } from "@/lib/auth-client";
 import type { User } from "@/lib/auth-client";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
@@ -308,11 +308,13 @@ function GoogleRow() {
   const connect = async () => {
     setIsConnecting(true);
     const linked = await decodeAuth(() =>
-      authClient.linkSocial({
-        provider: "google",
-        callbackURL: getAuthRedirectUrl(RETURN_TO_ACCOUNT),
-        errorCallbackURL: getAuthRedirectUrl(RETURN_TO_ACCOUNT),
-      }),
+      forAccount(shownAccount, (client) =>
+        client.linkSocial({
+          provider: "google",
+          callbackURL: getAuthRedirectUrl(RETURN_TO_ACCOUNT),
+          errorCallbackURL: getAuthRedirectUrl(RETURN_TO_ACCOUNT),
+        }),
+      ),
     );
     if (linked.isErr()) {
       setIsConnecting(false);

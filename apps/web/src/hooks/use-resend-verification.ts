@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useCaptcha } from "@/components/auth/captcha";
 import { toast } from "@/components/ui/toast";
-import { authClient, decodeAuth } from "@/lib/auth-client";
+import { decodeAuth, forAccount } from "@/lib/auth-client";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
+import { signedInAccount, useShownAccount } from "@/lib/signed-in-account";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -31,6 +32,7 @@ export function useResendVerification(email: string, returnTo: string) {
   const [isSending, setIsSending] = useState(false);
   const secondsLeft = useSecondsUntil(resendAt);
   const captcha = useCaptcha();
+  const account = useShownAccount();
 
   const resend = async () => {
     setIsSending(true);
@@ -40,12 +42,15 @@ export function useResendVerification(email: string, returnTo: string) {
       return;
     }
     const sent = await decodeAuth(() =>
-      authClient.sendVerificationEmail(
-        { email, callbackURL: getAuthRedirectUrl(returnTo) },
-        { headers: { "x-captcha-response": captchaToken } },
+      forAccount(account, (client) =>
+        client.sendVerificationEmail(
+          { email, callbackURL: getAuthRedirectUrl(returnTo) },
+          { headers: { "x-captcha-response": captchaToken } },
+        ),
       ),
     );
     setIsSending(false);
+    if (signedInAccount() !== account) return;
     if (sent.isErr()) {
       toast.add({
         type: "error",

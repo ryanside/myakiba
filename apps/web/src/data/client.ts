@@ -17,7 +17,12 @@ import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
 import { AccountChanged } from "@/lib/errors/account-changed";
 import { WriteFailed } from "@/lib/errors/write-failed";
-import { sendFor, signedInAccount, useShownAccount } from "@/lib/signed-in-account";
+import {
+  accountToSendFor,
+  sendFor,
+  signedInAccount,
+  useShownAccount,
+} from "@/lib/signed-in-account";
 import { inFamilies } from "./catalog";
 import type { Family, RootOf, WritableFamily } from "./catalog";
 
@@ -507,7 +512,7 @@ export function runWrite<Input, Output, Failure extends Error>(
   input: Input,
   options: WriteOptions<Input, Output> = {},
 ): Saving<Output> {
-  const madeFor = signedInAccount();
+  const madeFor = accountToSendFor();
   return supervise(() => runCommand(command[commandSpec], queryClient, input, options, madeFor));
 }
 
