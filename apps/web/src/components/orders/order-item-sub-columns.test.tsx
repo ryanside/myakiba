@@ -35,7 +35,6 @@ function orderItem(id: string): OrderItem {
     releasePrice: null,
     releaseType: null,
     releaseCurrency: null,
-    releaseBarcode: null,
   };
 }
 

@@ -1,4 +1,3 @@
-import type { InferOk } from "better-result";
 import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -8,9 +7,9 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback } from "react";
 import type { AnimationEvent, ComponentProps } from "react";
-import type { getLists } from "@/queries/lists";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
 import { ListControls } from "@/components/lists/list-controls";
+import type { ListRecord } from "@/components/lists/list-controls";
 import { ListFormDialog } from "@/components/lists/list-form-dialog";
 import { ListsActionBar } from "@/components/lists/lists-action-bar";
 import {
@@ -21,7 +20,8 @@ import {
   MediaViewSkeletons,
 } from "@/components/media-tile";
 import { RecordLink } from "@/components/record-link";
-import { PageHeader, formatCount } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { DragHandle, SortableMediaCollection } from "@/components/sortable-media-collection";
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { Button } from "@/components/ui/button";
@@ -50,8 +50,6 @@ import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
 import { lists as listsResource } from "@/data/resources/lists";
 
-type ListsPage = NonNullable<InferOk<Awaited<ReturnType<typeof getLists>>>>;
-type ListRecord = ListsPage["items"][number];
 export const Route = createFileRoute("/(app)/lists")({
   loader: ({ context: { queryClient }, cause }) =>
     preloadPage(cause, () => [preload(queryClient, listsResource.overview)]),
@@ -340,10 +338,12 @@ function RouteComponent(): React.JSX.Element {
       />
 
       <ListsActionBar
-        selectedListIds={selectedIds}
-        isDeleting={isDeleting}
+        selectedCount={selectedIds.size}
+        selection={`${selectedIds.size} ${selectedIds.size === 1 ? "List" : "Lists"} selected`}
+        action={isDeleting ? "Deleting..." : "Delete"}
+        isBusy={isDeleting}
         onClearSelection={() => setSelection({})}
-        onDeleteLists={handleDeleteLists}
+        onDelete={() => handleDeleteLists(selectedIds)}
       />
 
       {isPending && viewMode === "grid" ? <FolderSkeletons /> : null}

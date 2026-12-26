@@ -5,16 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ShopBreakdownEntry } from "@/queries/dashboard";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { BreakdownChart } from "@/components/breakdown-chart";
+import { CHART_COLORS } from "@/lib/chart-colors";
 import { shopName } from "@/lib/shop-name";
-
-const CHART_PALETTE = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-] as const;
 
 interface ShopBreakdownProps {
   readonly data: readonly ShopBreakdownEntry[];
@@ -37,21 +29,9 @@ export function ShopBreakdown({
         ...s,
         id: s.shopName,
         label: shopName(s.shopName),
-        color: CHART_PALETTE[i % CHART_PALETTE.length] ?? CHART_PALETTE[0],
+        color: CHART_COLORS[i % 6] ?? CHART_COLORS[0],
         percentage: totalOrderCount > 0 ? (s.orderCount / totalOrderCount) * 100 : 0,
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{shopName(s.shopName)}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {s.orderCount} {s.orderCount === 1 ? "order" : "orders"}
-              </span>
-              <span className="text-background/70 tabular-nums">
-                {totalOrderCount > 0 ? ((s.orderCount / totalOrderCount) * 100).toFixed(1) : "0.0"}%
-              </span>
-            </p>
-          </div>
-        ),
+        detail: `${s.orderCount} ${s.orderCount === 1 ? "order" : "orders"}`,
       })),
     };
   }, [data]);

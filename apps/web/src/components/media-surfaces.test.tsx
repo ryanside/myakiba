@@ -12,7 +12,8 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import type { ExpenseOrder, ExpenseShopRow } from "@myakiba/contracts/expenses/schema";
+import type { ExpenseShopRow } from "@myakiba/contracts/expenses/schema";
+import type { ExpenseOrder } from "@/queries/expenses";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { ComponentProps, ReactNode } from "react";

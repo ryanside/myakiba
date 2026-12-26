@@ -12,7 +12,8 @@ import { AddLink } from "@/components/add/add-link";
 import { WishlistItemGrid } from "@/components/wishlist/wishlist-item-grid";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
-import { PageHeader, formatCount } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import {
   Empty,
   EmptyContent,

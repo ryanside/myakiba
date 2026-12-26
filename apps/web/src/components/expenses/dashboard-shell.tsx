@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type { ExpenseFilters, ExpensesOrdersResponse } from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import type { ExpensesOrdersResponse } from "@/queries/expenses";
 
 export function ExpensePanel({
   title,

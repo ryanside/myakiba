@@ -20,7 +20,7 @@ await mock.module("@/lib/extension-bridge", () => ({
   extensionBridge: delegatingBridge(() => bridge),
 }));
 
-const { refreshFailureText, refreshItemWithExtension } = await import("./item-refresh");
+const { refreshItemWithExtension } = await import("./item-refresh");
 const { ExtensionPromptNotice } = await import("@/components/extension/extension-prompt-notice");
 
 const runFields = z.object({
@@ -86,7 +86,7 @@ describe("refreshing an item", () => {
   /** The text the refresh's failure shows, or null when it saved. */
   async function failureTextOf(externalId: number) {
     const refreshed = await refreshItemWithExtension(externalId);
-    return refreshed.isErr() ? refreshFailureText(refreshed.error) : null;
+    return refreshed.isErr() ? refreshed.error.message : null;
   }
 
   test("posts the fetched page to the item's resync", async () => {

@@ -7,6 +7,21 @@ import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 
 export const YEARS_AHEAD = 10;
 
+export const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
 const DATE_PATTERN_BY_FORMAT = {
   "MM/DD/YYYY": "MM/dd/yyyy",
   "DD/MM/YYYY": "dd/MM/yyyy",

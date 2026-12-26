@@ -20,7 +20,7 @@ export const trash = {
   }),
 } as const;
 
-type TrashPage = InferOk<Awaited<ReturnType<typeof getTrash>>>;
+export type TrashPage = InferOk<Awaited<ReturnType<typeof getTrash>>>;
 
 async function takeRowsOut(queryClient: QueryClient, ids: readonly string[]) {
   await queryClient.cancelQueries({ queryKey: trashKey });

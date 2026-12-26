@@ -15,14 +15,14 @@ export async function holdRowsPending(
   return saved;
 }
 
-export async function holdRowsPendingThroughFill(
+export async function holdRowsPendingWithToast(
   title: string,
   ids: ReadonlySet<string>,
   setPending: SetPending,
-  fill: () => Saving,
+  write: () => Saving,
 ): Saving {
   const loadingToastId = toast.add({ type: "loading", title, timeout: 0 });
-  const saved = await holdRowsPending(ids, setPending, fill);
+  const saved = await holdRowsPending(ids, setPending, write);
   toast.close(loadingToastId);
   return saved;
 }

@@ -1,18 +1,18 @@
 import type { ReactNode } from "react";
-import type { ExpensesOrdersResponse } from "@myakiba/contracts/expenses/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { BreakdownChart } from "@/components/breakdown-chart";
-import { EXPENSE_CHART_COLORS } from "@/components/expenses/chart-utils";
+import { CHART_COLORS } from "@/lib/chart-colors";
 import { ExpensePanel } from "@/components/expenses/dashboard-shell";
+import type { ExpensesOrdersResponse } from "@/queries/expenses";
 
 const COST_COLORS = {
-  orderItems: EXPENSE_CHART_COLORS[0],
-  shipping: EXPENSE_CHART_COLORS[1],
-  taxes: EXPENSE_CHART_COLORS[2],
-  duties: EXPENSE_CHART_COLORS[3],
-  tariffs: EXPENSE_CHART_COLORS[4],
-  misc: EXPENSE_CHART_COLORS[5],
+  orderItems: CHART_COLORS[0],
+  shipping: CHART_COLORS[1],
+  taxes: CHART_COLORS[2],
+  duties: CHART_COLORS[3],
+  tariffs: CHART_COLORS[4],
+  misc: CHART_COLORS[5],
 } as const;
 
 export function Breakdown({

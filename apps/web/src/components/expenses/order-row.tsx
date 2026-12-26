@@ -7,9 +7,9 @@ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ROW_LINK_CLASS_NAME } from "@/components/media-tile";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { formatReleaseDate } from "@/lib/date-display";
-import type { ExpenseOrder } from "@myakiba/contracts/expenses/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import type { ExpenseOrder } from "@/queries/expenses";
 
 interface ExpenseOrderRowProps {
   readonly order: ExpenseOrder;

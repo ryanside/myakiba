@@ -32,19 +32,7 @@ export function CollectionBreakdown({
         value: item.totalValue ?? 0,
         color: getCategoryColor(item.name),
         percentage: total > 0 ? (item.count / total) * 100 : 0,
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{item.name}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {item.count} {item.count === 1 ? "item" : "items"}
-              </span>
-              <span className="text-background/70 tabular-nums">
-                {total > 0 ? ((item.count / total) * 100).toFixed(1) : "0.0"}%
-              </span>
-            </p>
-          </div>
-        ),
+        detail: `${item.count} ${item.count === 1 ? "item" : "items"}`,
       })),
     };
   }, [data]);

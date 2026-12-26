@@ -294,7 +294,6 @@ const collectionItem: CollectionItemFormValues = {
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
 };
 
 const FOOTER_PATHS: Pick<SubmitPath, "name" | "render" | "checksWidths">[] = [

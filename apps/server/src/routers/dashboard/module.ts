@@ -13,6 +13,7 @@ import { prepared, query } from "@/domain/kernel";
 import { itemImageSql } from "@/lib/item-image-url";
 import {
   itemOrderJoin,
+  orderFees,
   orderIsPaid,
   orderIsUnpaid,
   orderSpend,
@@ -191,24 +192,8 @@ const ordersSummaryRead = prepared("orders_summary", (tx) =>
         sql`CASE WHEN ${order.status} != 'Owned'
               THEN 1 ELSE 0 END`,
       )}, 0)`.mapWith(Number),
-      totalShippingAllTime:
-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.shippingFee} ELSE 0 END`)}, 0)`.mapWith(
-          Number,
-        ),
-      totalTaxesAllTime:
-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.taxes} ELSE 0 END`)}, 0)`.mapWith(
-          Number,
-        ),
-      totalDutiesAllTime:
-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.duties} ELSE 0 END`)}, 0)`.mapWith(
-          Number,
-        ),
-      totalTariffsAllTime:
-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.tariffs} ELSE 0 END`)}, 0)`.mapWith(
-          Number,
-        ),
-      totalMiscFeesAllTime:
-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.miscFees} ELSE 0 END`)}, 0)`.mapWith(
+      feeSpend:
+        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${orderFees} ELSE 0 END`)}, 0)`.mapWith(
           Number,
         ),
     })
@@ -377,11 +362,7 @@ export const Dashboard = {
       const { columnTotals, orderedWithNoReleaseDate } = totalsRows[0] ?? NO_ORDERS;
       const ordersSummary = ordersSummaryRows[0] ?? {
         totalActiveOrderCount: 0,
-        totalShippingAllTime: 0,
-        totalTaxesAllTime: 0,
-        totalDutiesAllTime: 0,
-        totalTariffsAllTime: 0,
-        totalMiscFeesAllTime: 0,
+        feeSpend: 0,
       };
       const { unpaidOrderCount, unpaidCosts } = unpaidSummaryRows[0] ?? {
         unpaidOrderCount: 0,

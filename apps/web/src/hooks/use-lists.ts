@@ -17,6 +17,18 @@ import {
   updateListCommand,
 } from "@/data/resources/lists";
 
+export const TARGET_NOUNS = {
+  item: "Item",
+  collectionItem: "Collection Item",
+  order: "Order",
+} as const satisfies Record<ListTarget["type"], string>;
+
+/** Every screen that adds to Lists sends targets of one type, so the first names them all. */
+export function targetNoun(targets: readonly ListTarget[], count: number): string {
+  const noun = TARGET_NOUNS[targets[0]?.type ?? "item"];
+  return count === 1 ? noun : `${noun}s`;
+}
+
 export function useListsQuery() {
   return useRootedInfiniteRead(lists.overview);
 }
@@ -98,17 +110,7 @@ export function useAddTargetsToListsMutation() {
     onSaved: ({ targets, listIds }, data) => {
       const targetCount = targets.length;
       const listCount = listIds.length;
-      let singularNoun: "Item" | "Collection Item" | "Order" | null = null;
-      if (targets.every((target) => target.type === "item")) {
-        singularNoun = "Item";
-      } else if (targets.every((target) => target.type === "collectionItem")) {
-        singularNoun = "Collection Item";
-      } else if (targets.every((target) => target.type === "order")) {
-        singularNoun = "Order";
-      }
-      const targetLabel = singularNoun
-        ? `${targetCount} ${targetCount === 1 ? singularNoun : `${singularNoun}s`}`
-        : `${targetCount} selected`;
+      const targetLabel = `${targetCount} ${targetNoun(targets, targetCount)}`;
       const listLabel = `${listCount} ${listCount === 1 ? "List" : "Lists"}`;
       const possibleAdditionCount = targetCount * listCount;
       const alreadyAddedCount = possibleAdditionCount - data.addedCount;

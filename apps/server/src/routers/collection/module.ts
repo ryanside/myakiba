@@ -81,7 +81,6 @@ const collectionItemRow = jsonRow(collection.id, {
   releaseDate: optionalReleaseDateOf(item_release.date, item_release.datePrecision),
   releasePrice: item_release.price,
   releaseCurrency: item_release.priceCurrency,
-  releaseBarcode: item_release.barcode,
   releaseType: item_release.type,
   createdAt: utcInstant(collection.createdAt),
   updatedAt: utcInstant(collection.updatedAt),

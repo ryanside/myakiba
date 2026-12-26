@@ -284,7 +284,6 @@ const ITEM: CollectionItemFormValues = {
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
 };
 
 test("Edit Item shows a stored yen fraction and saves it when no edit changes it", async () => {

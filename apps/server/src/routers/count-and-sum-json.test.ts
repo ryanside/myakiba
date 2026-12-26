@@ -168,11 +168,7 @@ describe("every count and sum the contracts call a number is a JSON number", () 
       categoryTotals: [3000],
       ordersSummary: {
         totalActiveOrderCount: 1,
-        totalShippingAllTime: 300,
-        totalTaxesAllTime: 200,
-        totalDutiesAllTime: 20,
-        totalTariffsAllTime: 5,
-        totalMiscFeesAllTime: 1,
+        feeSpend: 526,
       },
       months: [{ year, month, orderCount: 2 }],
       orderedTotal: 3600,

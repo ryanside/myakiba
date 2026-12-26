@@ -174,7 +174,7 @@ describe("an Add commit", () => {
     const keys = {
       collection: ["collection", { page: 1 }],
       orders: ["orders", {}],
-      wishlist: ["resource", "wishlist", "items", { releaseStatus: "all" }],
+      wishlist: ["wishlist", "items", { releaseStatus: "all" }],
       lists: ["lists"],
       itemDatabase: ["item-database-items", "add", ["item-1"]],
       dashboard: ["dashboard"],

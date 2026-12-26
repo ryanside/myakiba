@@ -44,6 +44,7 @@ import {
   useButtonStatus,
 } from "@/components/ui/status-button";
 import {
+  targetNoun,
   useAddTargetsToListsMutation,
   useListOptionsForTargetsQuery,
   useListMutations,
@@ -160,8 +161,6 @@ function CreateListForm({
 function ListOptionRow({
   list,
   targets,
-  targetCount,
-  targetNoun,
   selected,
   isSubmitting,
   onSelectedChange,
@@ -169,23 +168,19 @@ function ListOptionRow({
 }: {
   readonly list: ListOptionsForTargets["lists"][number];
   readonly targets: readonly ListTarget[];
-  readonly targetCount: number;
-  readonly targetNoun: "Item" | "Collection Item" | "Order" | null;
   readonly selected: boolean;
   readonly isSubmitting: boolean;
   readonly onSelectedChange: (checked: boolean) => void;
   readonly onRemoveStarted: () => void;
 }): React.JSX.Element {
   const removeMutation = useRemoveTargetsFromListMutation(targets);
-  const alreadyAdded = list.memberCount === targetCount;
+  const alreadyAdded = list.memberCount === targets.length;
   const descriptionId = `add-to-list-${list.id}-description`;
   const errorId = `add-to-list-${list.id}-error`;
   const isRemoving = removeMutation.isPending;
   const removeFailed = removeMutation.last?.isErr() === true;
   const isDisabled = isSubmitting || isRemoving;
-  const removalLabel = targetNoun
-    ? `${list.memberCount} selected ${list.memberCount === 1 ? targetNoun : `${targetNoun}s`}`
-    : `${list.memberCount} selected`;
+  const removalLabel = `${list.memberCount} selected ${targetNoun(targets, list.memberCount)}`;
 
   return (
     <Field
@@ -231,7 +226,7 @@ function ListOptionRow({
             <span>
               {alreadyAdded
                 ? "Already added."
-                : `${list.memberCount} of ${targetCount} already added.`}
+                : `${list.memberCount} of ${targets.length} already added.`}
             </span>
             <Button
               type="button"
@@ -263,7 +258,6 @@ function ListOptionRow({
 function AddToListsForm({
   lists,
   targets,
-  targetCount,
   isSaving,
   addFailed,
   addToLists,
@@ -272,21 +266,12 @@ function AddToListsForm({
 }: {
   readonly lists: ListOptionsForTargets["lists"];
   readonly targets: readonly ListTarget[];
-  readonly targetCount: number;
   readonly isSaving: boolean;
   readonly addFailed: boolean;
   readonly addToLists: (listIds: string[]) => Saving;
   readonly close: () => void;
   readonly onSuccess?: () => void;
 }): React.JSX.Element {
-  let targetNoun: "Item" | "Collection Item" | "Order" | null = null;
-  if (targets.every((target) => target.type === "item")) {
-    targetNoun = "Item";
-  } else if (targets.every((target) => target.type === "collectionItem")) {
-    targetNoun = "Collection Item";
-  } else if (targets.every((target) => target.type === "order")) {
-    targetNoun = "Order";
-  }
   const { status, run } = useButtonStatus();
   const form = useForm({
     defaultValues: { selectedListIds: [] as string[] },
@@ -334,8 +319,6 @@ function AddToListsForm({
                           <ListOptionRow
                             list={list}
                             targets={targets}
-                            targetCount={targetCount}
-                            targetNoun={targetNoun}
                             selected={selectedListIdSet.has(list.id)}
                             isSubmitting={isSubmitting}
                             onSelectedChange={(checked) =>
@@ -460,7 +443,6 @@ export function AddToListsDialog({
             <AddToListsForm
               lists={lists}
               targets={targets}
-              targetCount={targets.length}
               isSaving={addMutation.isPending}
               addFailed={addMutation.last?.isErr() === true}
               addToLists={(listIds) => {

@@ -292,7 +292,6 @@ function CollectionItemFormContent({
                                 type: itemData.releaseType,
                                 price: itemData.releasePrice,
                                 priceCurrency: itemData.releaseCurrency,
-                                barcode: itemData.releaseBarcode,
                               };
                               const price = formatReleasePrice(
                                 displayData.price,

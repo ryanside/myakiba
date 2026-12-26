@@ -57,7 +57,6 @@ const itemAt = (
   releasePrice: null,
   releaseType: null,
   releaseCurrency: null,
-  releaseBarcode: null,
   status: orderId === null ? "Owned" : "Ordered",
   price: 4500 + index,
   count: 1,

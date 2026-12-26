@@ -30,7 +30,6 @@ export type CollectionItem = {
   releasePrice: number | null;
   releaseType: string | null;
   releaseCurrency: string | null;
-  releaseBarcode: string | null;
   createdAt: string;
   updatedAt: string;
 };

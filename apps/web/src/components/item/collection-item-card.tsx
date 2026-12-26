@@ -177,7 +177,6 @@ export function CollectionItemCard({
                 releaseDate: release?.date ?? null,
                 releasePrice: release?.price ?? null,
                 releaseCurrency: release?.priceCurrency ?? null,
-                releaseBarcode: release?.barcode ?? null,
                 releaseType: release?.type ?? null,
               }}
               callbackFn={onEdit}

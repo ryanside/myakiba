@@ -1,10 +1,5 @@
 import { eachMonthOfInterval, format, isAfter, parseISO } from "date-fns";
-import type {
-  ExpenseFilters,
-  ExpensesCollectionResponse,
-  ExpensesOrdersResponse,
-  ExpensesShippingResponse,
-} from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type {
   CollectionCategoryRow,
   CollectionSummaryRow,
@@ -39,7 +34,7 @@ export function projectCollectionDashboard({
   summary: CollectionSummaryRow;
   categories: readonly CollectionCategoryRow[];
   months: readonly MonthRow[];
-}): ExpensesCollectionResponse {
+}) {
   const categorizedItemCount = categories.reduce((total, category) => total + category.count, 0);
   return {
     headline: spend,
@@ -70,7 +65,7 @@ export function projectOrdersDashboard({
   total: OrderTotalRow;
   months: readonly MonthRow[];
   unpaid: UnpaidCostsRow;
-}): ExpensesOrdersResponse {
+}) {
   const breakdownValues = [
     { key: "orderItems", label: "Order Items", value: total.orderItemSpend },
     { key: "shipping", label: "Shipping", value: total.shippingSpend },
@@ -109,7 +104,7 @@ export function projectShippingDashboard({
   spend: SpendRow;
   methodTotals: readonly ShippingMethodTotalRow[];
   months: readonly MonthRow[];
-}): ExpensesShippingResponse {
+}) {
   const shippingSpend = methodTotals.reduce((sum, row) => sum + row.shippingSpend, 0);
   const paidOrderCount = methodTotals.reduce((sum, row) => sum + row.orderCount, 0);
   const chargedOrderCount = methodTotals.reduce((sum, row) => sum + row.chargedOrderCount, 0);
