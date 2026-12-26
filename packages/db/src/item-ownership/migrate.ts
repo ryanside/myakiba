@@ -1,23 +1,6 @@
 import { SQL } from "bun";
 import { installOwnerGuards } from "./guards";
 
-export const MIGRATION_STEPS = [
-  "dropRetiredTables",
-  "lockTables",
-  "expand",
-  "plan",
-  "copyItems",
-  "copyEntries",
-  "copyLinks",
-  "copyReleases",
-  "repoint",
-  "contract",
-  "verify",
-  "deleteOwnerless",
-  "requireOwners",
-] as const;
-type MigrationStep = (typeof MIGRATION_STEPS)[number];
-
 export type MigrationReport =
   | { readonly status: "fresh-database" | "already-migrated" }
   | {
@@ -40,7 +23,6 @@ type DroppedTable = { readonly table: (typeof RETIRED_TABLES)[number]; readonly 
 
 type MigrationOptions = {
   readonly lockTimeout?: string;
-  readonly afterStep?: (step: MigrationStep) => void | Promise<void>;
 };
 
 type OwnershipMiss = { readonly check: string; readonly rows: number };
@@ -370,7 +352,7 @@ const STEPS = {
       await tx.unsafe(`ALTER TABLE ${ident(table)} ALTER COLUMN owner_id SET NOT NULL`);
     }
   },
-} satisfies Record<MigrationStep, (tx: SQL, run: Run) => Promise<void>>;
+} satisfies Record<string, (tx: SQL, run: Run) => Promise<void>>;
 
 /**
  * Gives every user their own copy of each pre-ownership Item they reference, with its Item
@@ -457,10 +439,7 @@ async function runSteps(tx: SQL, options: MigrationOptions): Promise<Run> {
     deleted: { items: 0, entries: 0, links: 0, releases: 0 },
     droppedTables: [],
   };
-  for (const step of MIGRATION_STEPS) {
-    await STEPS[step](tx, run);
-    await options.afterStep?.(step);
-  }
+  for (const step of Object.values(STEPS)) await step(tx, run);
   return run;
 }
 
