@@ -820,12 +820,24 @@
       ]
     },
     {
+      "fix": "b1a8a608a86c2d7adab191bf611c8963e9b27525",
+      "bug": "When several picks landed on the Add page, a screen reader heard only the first.",
+      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "fixed": ["each pick that lands is announced, though several land in a row"]
+    },
+    {
       "fix": "326d3db7612f4efe33263daf9d90331f6b0b5a84",
       "bug": "The Add page's first search read aria-busy=\"false\" while its request was in flight, beside \"Searching…\".",
       "test": "apps/web/src/components/add/add-search.test.tsx",
       "fixed": ["the first search says Searching… and its list is busy until the answer"],
       "testAt": "6bae8e34359e72cf86ca8cf882c4e5002b035534",
       "reason": "The search has since moved into a popover whose props this fix's build never had, so its harness stays at the build before that change."
+    },
+    {
+      "fix": "476802d62261f5fce2bba3411638f4670ecfe006",
+      "bug": "The Add page's search said 24 items found when many more matched.",
+      "test": "apps/web/src/components/add/add-search.test.tsx",
+      "fixed": ["a search that matches more Items than it lists says so"]
     },
     {
       "fix": "8e2f46bcdbf7e018f7137f1b29f3304d8efc7cf6",
@@ -3611,6 +3623,12 @@
       ]
     },
     {
+      "fix": "b94ad758262280ef623cd962ddd483e2063f5e9c",
+      "bug": "The pager of an Order's expanded items marked its current page by color alone, and named both jumps '...'.",
+      "test": "apps/web/src/components/reui/data-grid/data-grid-pagination.test.tsx",
+      "fixed": ["the pager marks the current page and says where each jump goes"]
+    },
+    {
       "fix": "08b02d5b",
       "bug": "leaderboard names painted outside their cells and overlapped counts in narrow columns",
       "test": "apps/web/src/components/analytics/leaderboard-table.test.tsx",
@@ -4208,6 +4226,12 @@
       "testAt": "3cc4dbf2",
       "reason": "Pinned to the test file before the dialog moved into OnboardingProvider. The merged dialog's Add step lists how to pick items, has no option cards, and the owner removed its pointer to the + button, so only the footer guard runs at HEAD.",
       "atHead": ["every onboarding footer button is the standard button height"]
+    },
+    {
+      "fix": "8aa30b33d6ce45d4521578929b74ab32fb77a138",
+      "bug": "The welcome dialog said it was a list of tabs, held none, and marked no current step.",
+      "test": "apps/web/src/components/onboarding/onboarding-dialog.test.tsx",
+      "fixed": ["the welcome dialog marks its current step and claims no tabs"]
     },
     {
       "fix": "1fa632de",
@@ -6383,6 +6407,14 @@
       ]
     },
     {
+      "fix": "7809d85054e2d61e09bd98c2a32d4b9670ecbbc1",
+      "bug": "The password button read as Hide password, pressed, while the password was in clear text.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "the password button says what it does next, with no pressed state to contradict it"
+      ]
+    },
+    {
       "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
       "bug": "One username check that failed left onboarding unable to save.",
       "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
@@ -7417,6 +7449,18 @@
       ]
     },
     {
+      "fix": "2631b8cb8d913f2854d960c9018bed918d1fc15f",
+      "bug": "Screen readers met menus without a name in the Order, move and item forms, and a click on their labels did nothing.",
+      "test": "apps/web/src/components/orders/order-submit.test.tsx",
+      "fixed": [
+        "every menu in the edit-order sheet is named by its label, and a click on the label opens it",
+        "every menu in the merge dialog is named by its label, and a click on the label opens it",
+        "every menu in the move to an existing order is named by its label, and a click on the label opens it",
+        "every menu in the move to a new order is named by its label, and a click on the label opens it",
+        "every menu in the collection item sheet is named by its label, and a click on the label opens it"
+      ]
+    },
+    {
       "fix": "6ca85620f688c639ea1a0f3cfa8d12c3c18b13d1",
       "bug": "One request that never answered held every later Order edit in the tab until a reload.",
       "test": "apps/web/src/data/resources/order-queue.test.tsx",
@@ -7682,6 +7726,12 @@
       "fixed": ["Enter saves a Count that shows 0 as 1"]
     },
     {
+      "fix": "a8cdb168b9ae8e8742c8b34873052e5a71d26757",
+      "bug": "Both Filters dialogs held several date buttons and price fields with the same names, and nothing told a screen reader which filter each one set.",
+      "test": "apps/web/src/components/collection/filters-form.test.tsx",
+      "fixed": ["each field of the dialog is a group named by its title"]
+    },
+    {
       "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
       "bug": "A refetch that failed replaced the Item page with its error, so an open editor and its draft were lost, and a refused Collection Item edit never said why.",
       "test": "apps/web/src/components/item-edit.test.tsx",
@@ -7709,6 +7759,17 @@
         "a press while a rating cell fades out after Escape writes nothing",
         "a press while a fees cell fades out after Escape writes nothing",
         "a press while a release date cell fades out after Escape writes nothing"
+      ]
+    },
+    {
+      "fix": "398368689490c855fc50e0b1d79a3ea0d2300c97",
+      "bug": "A date cell's popup was a dialog without a name.",
+      "test": "apps/web/src/components/cells/popover-cell-focus.test.tsx",
+      "fixed": [
+        "the popup of a date cell has a name",
+        "the popup of a labelled date cell has a name",
+        "the popup of a release date cell has a name",
+        "the popup of a labelled release date cell has a name"
       ]
     },
     {
@@ -7956,6 +8017,12 @@
       "fixed": ["a search made offline says it could not run, and runs once back online"]
     },
     {
+      "fix": "2e8f908927a9224e7aad169769e30579f66f2cf5",
+      "bug": "The closed command palette left its heading and description on every signed-in page for screen readers.",
+      "test": "apps/web/src/components/command/app-command.test.tsx",
+      "fixed": ["the palette's name and description are on the page only while it is open"]
+    },
+    {
       "fix": "d4314df114ec4b621536e6f3462daceb65115327",
       "bug": "The Dashboard's Overview board left out an Ordered or Shipped Order with no date near today, and its one cut of 75 kept the oldest dates, so Owned Orders pushed active ones off.",
       "test": "apps/server/src/routers/dashboard/board.test.ts",
@@ -8109,6 +8176,14 @@
       "bug": "An Escape that cancelled what an input method was composing also cleared every ticked row.",
       "test": "apps/web/src/components/ui/action-bar.test.tsx",
       "fixed": ["an Escape that cancels what an input method composes leaves the bar open"]
+    },
+    {
+      "fix": "0ff24bd216f0b4e1a50b1ca36bdeff537d48d359",
+      "bug": "Tab into the action bar skipped Merge when it was enabled after the bar opened.",
+      "test": "apps/web/src/components/ui/action-bar.test.tsx",
+      "fixed": [
+        "Tab into the bar lands on its first enabled action, also one enabled after it opened"
+      ]
     },
     {
       "fix": "4c8ee0db5f7fb2aeb36ff8a530672b52319e1af9",
