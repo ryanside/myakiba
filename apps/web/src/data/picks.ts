@@ -255,7 +255,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       await Promise.all(
         taken.value.map(async (pick) => {
           if (!(await waiting(pick))) return;
-          await save(pick, context);
+          if (deps.visible()) await save(pick, context);
           release(pick.mfcItemId);
         }),
       );

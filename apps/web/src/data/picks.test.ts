@@ -170,6 +170,33 @@ describe("pulling picks", () => {
     expect(extension.acknowledged).toEqual([{ type: "picks-saved", captureIds: [captureIdOf(1)] }]);
   });
 
+  test("a tab hidden while it asks for a pick's lock leaves the pick, so the tab now showing saves it", async () => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const first = tab({
+      extension,
+      locks: {
+        tab: () => {
+          const own = locks.tab();
+          const request: typeof own.request = (name, ...args) => {
+            if (args.length === 2) first.shown.visible = false;
+            return own.request(name, ...args);
+          };
+          return { ...own, request };
+        },
+      },
+    });
+    const second = tab({ extension, locks });
+
+    await first.intake.pull();
+    await second.intake.pull();
+
+    expect(first.uploads).toEqual([]);
+    expect(first.intake.rows()).toEqual([]);
+    expect(second.uploads).toEqual([1]);
+    expect(extension.picks()).toEqual([]);
+  });
+
   test("a tab hidden while its take is on its way still reports a pick another tab saved", async () => {
     const extension = picked(fakePick(1));
     const locks = fakeLocks();
