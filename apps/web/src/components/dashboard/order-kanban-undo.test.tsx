@@ -7,11 +7,17 @@ import { createQueryClient, useRead, useResourceMutation } from "@/data/client";
 import { dashboard } from "@/data/resources/dashboard";
 import { deleteOrdersCommand } from "@/data/resources/orders";
 import { forgetDeletions, undoNewest } from "@/data/undo";
-import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
 import { movedToTrash } from "../../../test/deleted";
-import { countByStatus, uncutColumns } from "../../../test/kanban-columns";
-import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
+import { countByStatus, order, uncutColumns } from "../../../test/kanban-columns";
+import {
+  cardsIn,
+  drag,
+  frame,
+  handleOf,
+  stopDrags,
+  stubKanbanLayout,
+} from "../../../test/kanban-drag";
 import OrderKanban from "./order-kanban";
 
 setDefaultTimeout(30_000);
@@ -29,32 +35,17 @@ afterEach(async () => {
   queryClient.clear();
 });
 
-const card = (orderId: string, status: DashboardKanbanOrder["status"]): DashboardKanbanOrder => ({
-  orderId,
-  title: `${orderId} preorder`,
-  status,
-  shop: "AmiAmi",
-  total: 1000,
-  itemImages: [],
-  releaseDate: null,
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  paid: false,
-});
-
 const START = { Ordered: ["miku", "rin", "len"], Shipped: ["kaito", "meiko"] };
 
 type Write = { readonly path: string; readonly answer: () => Promise<void> };
 
 async function openBoard() {
   let rows = [
-    card("miku", "Ordered"),
-    card("rin", "Ordered"),
-    card("len", "Ordered"),
-    card("kaito", "Shipped"),
-    card("meiko", "Shipped"),
+    order("miku", "Ordered"),
+    order("rin", "Ordered"),
+    order("len", "Ordered"),
+    order("kaito", "Shipped"),
+    order("meiko", "Shipped"),
   ];
   let trashed: ReadonlySet<string> = new Set();
   const writes: Write[] = [];
@@ -162,13 +153,6 @@ async function openBoard() {
   };
 }
 
-const handleOf = (orderId: string) => {
-  const handle = document.querySelector(
-    `[data-slot="kanban-item"][data-value="${orderId}"] [data-slot="kanban-item-handle"]`,
-  );
-  if (!handle) throw new Error(`The board shows no ${orderId}`);
-  return handle;
-};
 const undo = () =>
   act(async () => {
     undoNewest();

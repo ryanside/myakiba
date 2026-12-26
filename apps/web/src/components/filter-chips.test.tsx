@@ -160,8 +160,10 @@ test("the keyboard removes chips one after another and ends on Filters", async (
 });
 
 test("Reset Filters removes every chip", async () => {
-  const user = await open('/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100');
-  expect(chips()).toHaveLength(3);
+  const user = await open(
+    '/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100&releaseMonth=this',
+  );
+  expect(chips()).toHaveLength(4);
 
   await user.click(screen.getByRole("button", { name: "Reset Filters" }));
 
