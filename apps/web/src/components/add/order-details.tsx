@@ -2,6 +2,7 @@ import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Result } from "better-result";
 import { useId, useState } from "react";
@@ -340,6 +341,7 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
         <Textarea
           id={`${id}-notes`}
           placeholder="Add any notes..."
+          maxLength={WRITE_LIMITS.notes}
           value={fields.notes}
           onChange={(event) => set({ notes: event.target.value })}
         />

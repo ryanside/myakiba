@@ -1,5 +1,6 @@
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Result } from "better-result";
 import {
   Sheet,
@@ -517,6 +518,7 @@ function CollectionItemFormContent({
                       value={field.state.value ?? ""}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
+                      maxLength={WRITE_LIMITS.notes}
                       placeholder="Add any notes..."
                       rows={3}
                     />

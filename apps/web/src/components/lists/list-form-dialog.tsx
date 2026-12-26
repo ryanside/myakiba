@@ -1,5 +1,6 @@
 import { listInputSchema } from "@myakiba/contracts/lists/schema";
 import type { ListInput } from "@myakiba/contracts/lists/schema";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { useForm } from "@tanstack/react-form";
 import { useId, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -148,6 +149,7 @@ function ListForm({
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
+                maxLength={WRITE_LIMITS.notes}
                 placeholder="Optional"
                 rows={3}
               />
