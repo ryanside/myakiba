@@ -44,7 +44,7 @@ import {
   SHIPPING_METHODS,
   CONDITIONS,
 } from "@myakiba/contracts/shared/constants";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ReactElement } from "react";
 import { formatReleaseDate } from "@/lib/date-display";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
@@ -100,6 +100,8 @@ function CollectionItemFormContent({
     ...itemData,
     price: priceDraft(itemData.price, currency),
   };
+  const scoreLabelId = useId();
+
   const form = useForm({
     defaultValues,
     onSubmit: ({ value }) =>
@@ -168,7 +170,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
                             <span className="flex items-center gap-2">
@@ -230,7 +232,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select condition" />
                       </SelectTrigger>
                       <SelectContent>
@@ -251,9 +253,10 @@ function CollectionItemFormContent({
                 name="score"
                 children={(field) => (
                   <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Score</Label>
+                    <Label id={scoreLabelId}>Score</Label>
                     <div>
                       <Rating
+                        aria-labelledby={scoreLabelId}
                         rating={Number(field.state.value) || 0}
                         onRatingChange={(value) => field.handleChange(value.toFixed(1))}
                       />
@@ -295,7 +298,7 @@ function CollectionItemFormContent({
                         }
                       }}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select release">
                           {field.state.value &&
                             (() => {
@@ -470,7 +473,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select shipping method" />
                       </SelectTrigger>
                       <SelectContent>
