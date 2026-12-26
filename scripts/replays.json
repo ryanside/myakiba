@@ -4012,6 +4012,60 @@
       ]
     },
     {
+      "fix": "dcefa919bea793cac0126388886f9814890561af",
+      "bug": "One failed read after the first replaced the whole Dashboard or Analytics page with an error.",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": [
+        "The Dashboard's Overview stays when a read after its first one fails",
+        "The Dashboard's Monthly stays when a read after its first one fails",
+        "Analytics stays when a read after its first one fails",
+        "An Analytics section stays when a read after its first one fails"
+      ]
+    },
+    {
+      "fix": "b3567121d5562fbfe722b848692660352f88e3e4",
+      "bug": "One failed read after the first replaced a loaded list, table or dialog with an error, and Expenses also lost the typed shop search.",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": [
+        "An Analytics row's items stays when a read after its first one fails",
+        "An Analytics row's relationships stays when a read after its first one fails",
+        "An Expenses shop's items stays when a read after its first one fails",
+        "The Item Database stays when a read after its first one fails",
+        "An expanded Order's items stays when a read after its first one fails",
+        "The Add to List dialog stays when a read after its first one fails",
+        "Expenses keeps its figures and the typed shop search when a later read fails",
+        "an Order's release picker keeps its choices when a later read fails"
+      ]
+    },
+    {
+      "fix": "91ddb2f7c5bc3b8e610787558a031c273087fccd",
+      "bug": "A copy on an Item page lost its Order link when the Item's Orders could not be read.",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": [
+        "an Item page still links a copy to its Order when the Item's Orders cannot be read"
+      ]
+    },
+    {
+      "fix": "4db674b91ad7362deff8468439da54e1a3782aeb",
+      "bug": "A List that failed to load kept a pulsing heading above its error.",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": ["a List that cannot be read stops loading its heading"]
+    },
+    {
+      "fix": "88e951c4fc1a216edac3f16a401c60c304f52d30",
+      "bug": "a copy that joined an Order showed no link to it, and no error, when the read of the Item's Orders failed after an earlier one worked",
+      "test": "apps/web/src/components/failed-refetch.test.tsx",
+      "fixed": [
+        "an Item page links a copy to an Order it joined when the read of the Item's Orders then fails"
+      ]
+    },
+    {
+      "fix": "b3567121d5562fbfe722b848692660352f88e3e4",
+      "bug": "A rename of a shop that failed with the read after it closed the dialog and lost the typed name.",
+      "test": "apps/web/src/components/settings/shops.test.tsx",
+      "fixed": ["a rename and the read after it that both fail keep the dialog with the typed name"]
+    },
+    {
       "fix": "55c4b80d",
       "bug": "the analytics table skeletons drew 10 short rows, so the loaded section table and leaderboards shifted the layout",
       "test": "apps/web/src/components/analytics/table-skeleton.test.tsx",
@@ -7781,6 +7835,18 @@
         "leaving after the last row is removed drops the form before the extension answers",
         "a reload after the last row is removed drops the form before the extension answers"
       ]
+    },
+    {
+      "fix": "3e8c71d38ab64062795a180d70a66180dccf5365",
+      "bug": "The Add page dropped a chosen Order when one read of it failed, and said nothing.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": ["a chosen Order that cannot be read stays chosen, says so, and loads on Retry"]
+    },
+    {
+      "fix": "18030d6606c6d5f5582f7ea3bce1fc6390b86040",
+      "bug": "The Add page kept the error of a chosen Order, with its Retry, after the user picked another destination.",
+      "test": "apps/web/src/components/add/add-reload.test.tsx",
+      "fixed": ["the error for a chosen Order shows only while the rows go to that Order"]
     },
     {
       "fix": "93a1638891398e08ace35d43c17deba9f9a27fc0",

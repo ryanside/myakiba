@@ -126,6 +126,7 @@ export const server = {
   orderTotals: new Map<string, number>(),
   /** Holds every read of one Order until it resolves. */
   orderGate: null as Promise<void> | null,
+  orderFailure: null as Answer | null,
   ordersFailure: null as Answer | null,
   listsFailure: null as Answer | null,
   lists: [] as { readonly id: string; readonly title: string }[],
@@ -152,6 +153,7 @@ export function resetServer() {
   server.orderImages.clear();
   server.orderTotals.clear();
   server.orderGate = null;
+  server.orderFailure = null;
   server.ordersFailure = null;
   server.listsFailure = null;
   server.lists.length = 0;
@@ -224,6 +226,7 @@ await mock.module("@/lib/treaty-client", () => ({
       orders: ({ orderId }: { readonly orderId: string }) => ({
         get: async () => {
           await server.orderGate;
+          if (server.orderFailure) return server.orderFailure;
           const title = server.orders.get(orderId);
           return title === undefined
             ? refused(404, "Order not found")

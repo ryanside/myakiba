@@ -147,7 +147,7 @@ function RouteComponent(): ReactNode {
           onChange={setFilters}
           onClear={clearFilters}
         />
-        {activeQuery.error ? null : (
+        {activeQuery.isLoadingError ? null : (
           <SpendHeadline
             headline={activeQuery.data?.headline}
             shop={search.shop}
@@ -167,7 +167,7 @@ function RouteComponent(): ReactNode {
           ))}
         </TabsList>
 
-        {activeQuery.error ? (
+        {activeQuery.isLoadingError ? (
           <LoadError
             title={`Couldn't load ${TAB_LABELS[tab]} expenses`}
             error={activeQuery.error}

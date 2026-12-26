@@ -79,7 +79,7 @@ export function ShopTable({
 
   return (
     <ExpensePanel title="Shops" headerAction={shopSearchInput} className="min-w-0">
-      {query.isError ? (
+      {query.isLoadingError ? (
         <div className="flex h-64 items-center justify-center">
           <p className="text-sm text-destructive">Error: {shownMessageOf(query.error)}</p>
         </div>
