@@ -41,7 +41,7 @@ function Board() {
           </KanbanColumn>
         ))}
       </KanbanBoard>
-      <KanbanOverlay>{({ value }) => <span>dragging {value}</span>}</KanbanOverlay>
+      <KanbanOverlay>dragging card</KanbanOverlay>
     </Kanban>
   );
 }
