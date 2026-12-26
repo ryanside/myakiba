@@ -5,6 +5,7 @@ import type { PositionOrderInput } from "@myakiba/contracts/shared/position-orde
 import { useEffect } from "react";
 import type { Saving } from "@/data/client";
 import { movedToTrash } from "../../test/deleted";
+import { finishRefresh, mockItemRefresh } from "../../test/item-refresh";
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(20_000);
@@ -148,7 +149,7 @@ await mock.module("@/lib/treaty-client", () => ({
   getErrorMessage,
   getUserErrorMessage: getErrorMessage,
 }));
-const { finishRefresh, ItemRefresh } = await import("../../test/item-refresh");
+const ItemRefresh = await mockItemRefresh();
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,

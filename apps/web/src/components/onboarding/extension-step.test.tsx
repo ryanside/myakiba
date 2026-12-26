@@ -15,8 +15,9 @@ listIn(CHROME.store);
 configure({ asyncUtilTimeout: 3000 });
 setDefaultTimeout(30_000);
 
-const { currentExtension, loadExtension, onboardingDialog, renderWithDialog } =
+const { currentExtension, loadExtension, mockEntryPoints, onboardingDialog, renderWithDialog } =
   await import("../../../test/extension-entry-points");
+await mockEntryPoints();
 const { ExtensionStep } = await import("./extension-step");
 
 const ONBOARDING_KEY = "myakiba:onboarding-v2";

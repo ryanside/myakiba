@@ -9,8 +9,10 @@ import { stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
 import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
-import { OrderPage } from "../../test/order-page";
+import { mockOrderPage } from "../../test/order-page";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
+
+const OrderPage = await mockOrderPage();
 
 configure({ asyncUtilTimeout: 4000 });
 setDefaultTimeout(30_000);

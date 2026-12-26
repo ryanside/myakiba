@@ -23,8 +23,9 @@ import {
 configure({ asyncUtilTimeout: 3000 });
 setDefaultTimeout(30_000);
 
-const { click, currentExtension, loadExtension, resetEntryPoints, useBridge } =
+const { click, currentExtension, loadExtension, mockEntryPoints, resetEntryPoints, useBridge } =
   await import("../../../test/extension-entry-points");
+await mockEntryPoints();
 const { createExtensionBridge } = await import("@/lib/extension-bridge");
 const { ExtensionRequiredDialog } = await import("./extension-required-dialog");
 const { dismissMissingExtension, useExtensionGate } = await import("@/lib/extension-gate");

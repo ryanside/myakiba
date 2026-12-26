@@ -10,19 +10,23 @@ import { delegatingBridge, fakeExtension } from "./fake-extension";
 let extension = fakeExtension();
 const { createExtensionBridge } = await import("@/lib/extension-bridge");
 let bridge: ExtensionBridge = createExtensionBridge(extension.window);
-await mock.module("@/lib/extension-bridge", () => ({
-  createExtensionBridge,
-  extensionBridge: delegatingBridge(() => bridge),
-}));
-
 const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "fixture" } };
 const realRouter = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({
-  ...realRouter,
-  useNavigate: () => async () => {},
-  useRouter: () => ({ invalidate: async () => {} }),
-  getRouteApi: () => ({ useRouteContext: () => ({ session }) }),
-}));
+
+/** Each suite calls this, since a mock another file made can replace these. */
+export async function mockEntryPoints() {
+  await mock.module("@/lib/extension-bridge", () => ({
+    createExtensionBridge,
+    extensionBridge: delegatingBridge(() => bridge),
+  }));
+  await mock.module("@tanstack/react-router", () => ({
+    ...realRouter,
+    useNavigate: () => async () => {},
+    useRouter: () => ({ invalidate: async () => {} }),
+    getRouteApi: () => ({ useRouteContext: () => ({ session }) }),
+  }));
+}
+await mockEntryPoints();
 
 const { ExtensionRequiredDialog } =
   await import("@/components/extension/extension-required-dialog");
