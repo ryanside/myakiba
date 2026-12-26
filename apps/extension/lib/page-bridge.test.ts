@@ -427,6 +427,20 @@ describe("relaying picks", () => {
     expect(bridge.posted).toEqual([interrupted(OTHER_REQUEST_ID)]);
   });
 
+  test("a pick request that never got an answer does not keep a finished run's keepalive going", () => {
+    const bridge = start();
+    bridge.send({ type: "take-picks" });
+    bridge.send({ type: "fetch-items", mfcItemIds: [1] }, OTHER_REQUEST_ID);
+    expect(bridge.extension.ticks).toHaveLength(1);
+
+    bridge.extension.receive({
+      requestId: OTHER_REQUEST_ID,
+      event: { type: "done", reason: "complete" },
+    });
+
+    expect(bridge.extension.ticks).toEqual([]);
+  });
+
   test("a reloaded extension answers a pick request as interrupted", () => {
     const bridge = start();
     bridge.extension.invalidate();

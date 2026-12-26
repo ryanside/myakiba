@@ -47,6 +47,18 @@ describe("the browser's tabs, read as Results", () => {
     expect(found.isErr() && TabQueryFailed.is(found.error)).toBe(true);
   });
 
+  test("a refused query points at the site access it needs, not at a permission the extension lacks", async () => {
+    const found = await tabs.query({
+      url: "http://mfc.test/*",
+      status: "complete",
+      discarded: false,
+    });
+
+    expect(found.isErr() && found.error.message).toEndWith(
+      "Check the extension's access to MyFigureCollection.",
+    );
+  });
+
   test("a refused window focus names the window", async () => {
     const focused = await tabs.focusWindow(3);
 

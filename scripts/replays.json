@@ -817,6 +817,16 @@
       ]
     },
     {
+      "fix": "b017385290fde9af7d03fdd737728a4e908d6949",
+      "bug": "When the browser could not read stored picks, a click on Pick or Unpick stayed on Working until the browser dropped the message, then said only that something went wrong.",
+      "test": "apps/extension/lib/mfc-page/start.test.ts",
+      "fixed": [
+        "a pick that is refused > says at once that the browser could not save it when stored picks cannot be read",
+        "a pick that is refused > on an unpick when stored picks cannot be read keeps the picked state and the count it showed",
+        "an MFC Item page > gets an answer to hello when stored picks cannot be read, so its message closes at once"
+      ]
+    },
+    {
       "fix": "caae145d0487a662056ad5b2ccbd4d884520f36e",
       "bug": "An Item only on an Ordered Order read \"In your collection\" in the Add page's search results.",
       "test": "apps/server/src/routers/search/routes.test.ts",
@@ -2318,6 +2328,14 @@
         "the page bridge > any other error from the port is a defect that panics and leaves the bridge attached"
       ],
       "reason": "Keep the recorded extension lifecycle harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+    },
+    {
+      "fix": "ce8ce05f24efdbed252514251da37ce7e12650ba",
+      "bug": "A take-picks the background could not answer stayed an open request, so the keepalive of a later Item Refresh ran on after the refresh ended.",
+      "test": "apps/extension/lib/page-bridge.test.ts",
+      "fixed": [
+        "relaying picks > a pick request that never got an answer does not keep a finished run's keepalive going"
+      ]
     },
     {
       "fix": "f44011e68d4a498acf79525c6716343a22f4f428",
@@ -5401,6 +5419,14 @@
       "test": "apps/extension/lib/mfc-tab.test.ts",
       "fixed": [
         "an MFC origin on an IPv6 host with a port, in Firefox > borrows the MFC tab the user has open"
+      ]
+    },
+    {
+      "fix": "186f7b35965f5f7cd32f7ef49381aaade357384b",
+      "bug": "The log of a failed MFC tab search told the reader to check a tabs permission the extension does not have.",
+      "test": "apps/extension/lib/tabs.test.ts",
+      "fixed": [
+        "the browser's tabs, read as Results > a refused query points at the site access it needs, not at a permission the extension lacks"
       ]
     },
     {
