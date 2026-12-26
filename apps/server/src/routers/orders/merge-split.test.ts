@@ -77,14 +77,19 @@ const writes = {
 type Route = keyof typeof writes;
 const routes: Route[] = ["merge", "split"];
 
-const post = (route: Route, body: NewOrderBody) =>
+const post = (path: string, body: string) =>
   app.handle(
-    new Request(`http://localhost/api/orders/${route}`, {
+    new Request(`http://localhost/api/orders/${path}`, {
       method: "POST",
       headers: { "x-test-user": userId, "content-type": "application/json" },
-      body: JSON.stringify(writes[route](body)),
+      body,
     }),
   );
+const readDraft = async (path: string, body: string) => {
+  const response = await post(path, body);
+  const json = response.headers.get("content-type")?.includes("json");
+  return { status: response.status, body: json ? await response.json() : await response.text() };
+};
 
 const readOrders = () =>
   db.select().from(order).where(eq(order.userId, userId)).orderBy(order.createdAt, order.id);
@@ -97,7 +102,10 @@ describe("merge and split accept only the fields a user edits", () => {
   )("%s with newOrder.%s answers 422 and writes nothing", async (route, field, value) => {
     const before = await readOrders();
 
-    const response = await post(route, { ...newOrder, [field]: value });
+    const response = await post(
+      route,
+      JSON.stringify(writes[route]({ ...newOrder, [field]: value })),
+    );
 
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({
@@ -107,7 +115,7 @@ describe("merge and split accept only the fields a user edits", () => {
   });
 
   test.each(routes)("%s stores every user-editable field", async (route) => {
-    const response = await post(route, newOrder);
+    const response = await post(route, JSON.stringify(writes[route](newOrder)));
 
     expect(response.status).toBe(200);
     const orders = await readOrders();
@@ -238,13 +246,7 @@ describe("merge and split leave every moved item's own values", () => {
     split: { collectionIds: ["collection-1"] },
   };
   const send = (route: Route, cascadeOptions?: readonly string[]) =>
-    app.handle(
-      new Request(`http://localhost/api/orders/${route}`, {
-        method: "POST",
-        headers: { "x-test-user": userId, "content-type": "application/json" },
-        body: JSON.stringify({ ...target[route], newOrder: blankForm, cascadeOptions }),
-      }),
-    );
+    post(route, JSON.stringify({ ...target[route], newOrder: blankForm, cascadeOptions }));
 
   test.each(routes)(
     "%s with the form's blank values keeps each moved item's columns",
@@ -271,17 +273,8 @@ describe("merge and split leave every moved item's own values", () => {
 describe("a merge starts from its source Orders", () => {
   beforeEach(seedSources);
 
-  const draftOf = async (orderIds: readonly string[]) => {
-    const response = await app.handle(
-      new Request("http://localhost/api/orders/merge-draft", {
-        method: "POST",
-        headers: { "x-test-user": userId, "content-type": "application/json" },
-        body: JSON.stringify({ orderIds }),
-      }),
-    );
-    const json = response.headers.get("content-type")?.includes("json");
-    return { status: response.status, body: json ? await response.json() : await response.text() };
-  };
+  const draftOf = (orderIds: readonly string[]) =>
+    readDraft("merge-draft", JSON.stringify({ orderIds }));
 
   test("the draft takes the shared Shop, the earliest Order Date, the latest other dates, the least advanced status and the summed fees", async () => {
     expect(await draftOf(["order-1", "order-2"])).toEqual({
@@ -338,14 +331,11 @@ describe("a merge starts from its source Orders", () => {
       .extend({ notes: z.string() })
       .parse(body);
 
-    const response = await app.handle(
-      new Request("http://localhost/api/orders/merge", {
-        method: "POST",
-        headers: { "x-test-user": userId, "content-type": "application/json" },
-        body: JSON.stringify({
-          orderIds: ["order-1", "order-2"],
-          newOrder: { ...draft, title: "Combined" },
-        }),
+    const response = await post(
+      "merge",
+      JSON.stringify({
+        orderIds: ["order-1", "order-2"],
+        newOrder: { ...draft, title: "Combined" },
       }),
     );
 
@@ -364,7 +354,10 @@ describe("a merge starts from its source Orders", () => {
     const { body } = await draftOf(["order-1", "order-2"]);
     const draft = newOrderSchema.omit({ title: true }).parse(body);
 
-    const response = await post("merge", { ...draft, title: "Combined shipment" });
+    const response = await post(
+      "merge",
+      JSON.stringify(writes.merge({ ...draft, title: "Combined shipment" })),
+    );
 
     expect({ status: response.status, body: await response.text() }).toEqual({
       status: 200,
@@ -393,14 +386,11 @@ describe("a merge starts from its source Orders", () => {
     const { body } = await draftOf(["order-1", "order-2"]);
     const draft = newOrderSchema.omit({ title: true }).parse(body);
 
-    const response = await app.handle(
-      new Request("http://localhost/api/orders/merge", {
-        method: "POST",
-        headers: { "x-test-user": userId, "content-type": "application/json" },
-        body: JSON.stringify({
-          orderIds: ["order-1", "order-2"],
-          newOrder: { ...draft, title: "Combined shipment" },
-        }),
+    const response = await post(
+      "merge",
+      JSON.stringify({
+        orderIds: ["order-1", "order-2"],
+        newOrder: { ...draft, title: "Combined shipment" },
       }),
     );
 
@@ -423,17 +413,8 @@ describe("a merge starts from its source Orders", () => {
 describe("a New Order starts from the selected items", () => {
   beforeEach(seedSources);
 
-  const draftOf = async (collectionIds: readonly string[]) => {
-    const response = await app.handle(
-      new Request("http://localhost/api/orders/new-order-draft", {
-        method: "POST",
-        headers: { "x-test-user": userId, "content-type": "application/json" },
-        body: JSON.stringify({ collectionIds }),
-      }),
-    );
-    const json = response.headers.get("content-type")?.includes("json");
-    return { status: response.status, body: json ? await response.json() : await response.text() };
-  };
+  const draftOf = (collectionIds: readonly string[]) =>
+    readDraft("new-order-draft", JSON.stringify({ collectionIds }));
   const noFees = { shippingFee: 0, taxes: 0, duties: 0, tariffs: 0, miscFees: 0, notes: "" };
 
   test("one item gives its own values and no fees", async () => {
@@ -555,14 +536,11 @@ describe("a New Order starts from the selected items", () => {
     const { body } = await draftOf(["collection-1", "collection-2"]);
     const draft = newOrderSchema.omit({ title: true }).parse(body);
 
-    const response = await app.handle(
-      new Request("http://localhost/api/orders/split", {
-        method: "POST",
-        headers: { "x-test-user": userId, "content-type": "application/json" },
-        body: JSON.stringify({
-          collectionIds: ["collection-1", "collection-2"],
-          newOrder: { ...draft, title: "New Order" },
-        }),
+    const response = await post(
+      "split",
+      JSON.stringify({
+        collectionIds: ["collection-1", "collection-2"],
+        newOrder: { ...draft, title: "New Order" },
       }),
     );
 

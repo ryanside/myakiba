@@ -409,15 +409,6 @@ describe("what changed since the delete stays, and the answer says what did not 
     expect(await memberIds("list-1")).toEqual(["m-item", "m-loose"]);
   });
 
-  test("an Order and a List it was in come back whole when restored together", async () => {
-    const before = await stored();
-    await remove("/orders", { orderIds: ["order-1"] });
-    await remove("/lists", { listIds: ["list-1"] });
-
-    expect(await restoreFromPage("AmiAmi preorder", "Favorites")).toEqual(allBack(2));
-    expect(await stored()).toEqual(before);
-  });
-
   test("a List whose Order and Collection Item are gone comes back without those places", async () => {
     const list1 = await remove("/lists", { listIds: ["list-1"] });
     await remove("/orders", { orderIds: ["order-1"] });

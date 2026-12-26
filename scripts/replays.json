@@ -1297,7 +1297,12 @@
         "a write with an empty id list answers 404 and changes nothing > move"
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
+      "atHead": [
+        "each orders route answers as before > move an item deleted in another tab",
+        "a write that names any id the caller does not own answers 404 and changes nothing > move an own and another user's item",
+        "a write with an empty id list answers 404 and changes nothing > move"
+      ]
     },
     {
       "fix": "25bdd70543c196384d607faa296b1f27d4e18307",
@@ -5752,7 +5757,20 @@
         "an Order's money is a JSON number on every page that shows it > the Calendar sends each Order Total as a number"
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
-      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/count-and-sum-json.test.ts",
+          "fixed": [
+            "every count and sum the contracts call a number is a JSON number > the Orders page sends each Order's item count as a number",
+            "every count and sum the contracts call a number is a JSON number > the Order page sends its item count as a number",
+            "every count and sum the contracts call a number is a JSON number > the Dashboard sends its Total Spent parts, Active Orders and categories as numbers",
+            "every count and sum the contracts call a number is a JSON number > the Dashboard month sends its counts, costs and shop totals as numbers",
+            "every count and sum the contracts call a number is a JSON number > the Calendar sends each Order's item count as a number"
+          ],
+          "reason": "Each of these reads the same page, so it checks the page's Order Totals too."
+        }
+      ]
     },
     {
       "fix": "85ff4a5110430de64cd59d9cfa61691821d2727b",
@@ -5803,7 +5821,16 @@
         "the Orders page lists every Order that holds an item the Expenses Order Items count counts"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone reseeded this file: its items carry no Paid, and each Order is Paid or Unpaid as a whole. At this fix the Expenses count follows each item's own Paid, so HEAD's rows give it a different count; main's copy replays the fix. The listed test is unchanged at HEAD."
+      "reason": "Paid lives on the Order alone reseeded this file: its items carry no Paid, and each Order is Paid or Unpaid as a whole. At this fix the Expenses count follows each item's own Paid, so HEAD's rows give it a different count; main's copy replays the fix.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/number-links.test.ts",
+          "fixed": [
+            "the Orders page lists every Order that holds an item the Expenses Order Items count counts"
+          ],
+          "reason": "The case moved to the file that compares both ends of every linked number."
+        }
+      ]
     },
     {
       "fix": "1b939e145a45c66254ffee43e7cc55aa11d8a938",
@@ -6537,10 +6564,9 @@
             "Paid is apart from the Acquisition Status > a Shipped Order that is unpaid counts as Unpaid Costs and not Spend, and an Ordered Order that is paid counts as Spend",
             "an Owned item in an Unpaid Order beside an Owned item outside any Order > the item in the Unpaid Order counts as Unpaid Costs, and only the item outside any Order is Collection Spend",
             "an Owned item in an Unpaid Order beside an Owned item outside any Order > averages divide Collection Spend by the paid items it sums",
-            "an Owned item removed from an Unpaid Order > leaves Unpaid Costs and becomes Collection Spend, since it is now outside any Order",
-            "a Collection Item edit from a tab opened before Paid left the items > still sends paid, so the strict contract answers 422 and the item keeps its price"
+            "an Owned item removed from an Unpaid Order > leaves Unpaid Costs and becomes Collection Spend, since it is now outside any Order"
           ],
-          "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head."
+          "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head. An item edit that sends paid is refused as any unknown field, which collection/edit.test.ts checks."
         }
       ]
     },

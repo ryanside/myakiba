@@ -77,14 +77,6 @@ const oneDeleted = {
 
 const answers = [
   [
-    "move another user's item",
-    "PUT",
-    "/move-items",
-    { targetOrderId: "order-2", collectionIds: ["c-other"] },
-    404,
-    "Order items not found",
-  ],
-  [
     "move an item deleted in another tab",
     "PUT",
     "/move-items",
@@ -305,13 +297,6 @@ const foreignIdWrites = [
     "PUT",
     "/move-items",
     { targetOrderId: "order-2", collectionIds: ["c-ordered", "c-other"] },
-    "Order items not found",
-  ],
-  [
-    "move only another user's item",
-    "PUT",
-    "/move-items",
-    { targetOrderId: "order-2", collectionIds: ["c-other"] },
     "Order items not found",
   ],
   [

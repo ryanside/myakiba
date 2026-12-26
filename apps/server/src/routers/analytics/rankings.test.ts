@@ -132,3 +132,16 @@ test.each([
     items: [{ ...shown, itemCount: 2, previewItems: [{ id: "item-a" }, { id: "item-b" }] }],
   });
 });
+
+test("relating a section to itself answers 400", async () => {
+  const response = await app.handle(
+    new Request(
+      "http://localhost/api/analytics/origins/relationships?match=Vocaloid&relatedSection=origins",
+      { headers: { "x-test-user": userId } },
+    ),
+  );
+  expect([response.status, await response.text()]).toEqual([
+    400,
+    "Related section must differ from source section",
+  ]);
+});
