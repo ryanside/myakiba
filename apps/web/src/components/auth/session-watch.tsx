@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { Result } from "better-result";
 import { forgetAccountStorage } from "@/lib/account-storage";
-import { authClient, classifySession } from "@/lib/auth-client";
+import { authClient, classifySession, recheckOnReturn } from "@/lib/auth-client";
 import { forgetDeletions } from "@/data/undo";
 import { useClearServerData, useResetServerData } from "@/data/resources/session";
 import type { SessionSource } from "@/lib/session";
@@ -48,6 +48,8 @@ export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions
     }
     void reload();
   }, [router, sessions, session, userId, state, clearServerData, resetServerData]);
+
+  useEffect(recheckOnReturn, []);
 
   return null;
 }

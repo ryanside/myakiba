@@ -13,6 +13,8 @@ const FOR_ANY_ACCOUNT = /\/(?:get-session|sign-(?:in|up|out))(?:\/|$)/u;
 export const authClient = createAuthClient({
   baseURL: env.VITE_SERVER_URL,
   plugins: [usernameClient(), adminClient(), inferAdditionalFields<typeof auth>()],
+  // `recheckOnReturn` does it, for a window that gets focus too.
+  sessionOptions: { refetchOnWindowFocus: false },
   fetchOptions: {
     onRequest: (request) => {
       const account = accountToSendFor();
@@ -145,4 +147,41 @@ async function checkSession() {
   } finally {
     checkingSession = undefined;
   }
+}
+
+/** How often a person who keeps leaving and coming back has the session checked. */
+const RETURN_CHECK_MS = 1000;
+/** A tab that shows again also gets focus, first or second depending on the browser. */
+const SAME_RETURN_MS = 250;
+
+/**
+ * Checks the session when the person comes back to this window, whether it was hidden or only
+ * lost focus, because another of the site's addresses cannot tell this one that it changed.
+ */
+export function recheckOnReturn(): () => void {
+  let returnedAt = -Infinity;
+  let checkedAt = -Infinity;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const check = () => {
+    waiting = undefined;
+    checkedAt = Date.now();
+    checkingSession ??= checkSession();
+  };
+  const onReturn = ({ type }: Event) => {
+    if (document.visibilityState === "hidden") return;
+    const state = classifySession(sessionStore.get());
+    // On a sign-in page the captcha takes the focus and gives it back.
+    if (state === "pending" || (state === "signed-out" && type === "focus")) return;
+    const now = Date.now();
+    if (now - returnedAt < SAME_RETURN_MS) return;
+    returnedAt = now;
+    waiting ??= setTimeout(check, Math.max(0, checkedAt + RETURN_CHECK_MS - now));
+  };
+  window.addEventListener("focus", onReturn);
+  document.addEventListener("visibilitychange", onReturn);
+  return () => {
+    clearTimeout(waiting);
+    window.removeEventListener("focus", onReturn);
+    document.removeEventListener("visibilitychange", onReturn);
+  };
 }
