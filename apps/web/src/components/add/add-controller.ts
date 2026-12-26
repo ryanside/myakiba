@@ -213,6 +213,7 @@ export function useAddController(search: AddSearchParams) {
   const clearCommitted = (itemIds: readonly string[]) => {
     clearDraft(itemIds);
     for (const itemId of itemIds) landedPicks.current.delete(itemId);
+    setAnnouncement("");
     setIssues([]);
     settling.current = true;
   };
