@@ -2,7 +2,6 @@ import { and, inArray, sql } from "drizzle-orm";
 import type { AnyColumn, SQL } from "drizzle-orm";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Tx } from "@myakiba/db/tx";
-
 import { movedBeside } from "@myakiba/contracts/shared/moved-beside";
 
 export type PositionedRow = { readonly id: string; readonly position: number };

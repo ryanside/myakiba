@@ -93,7 +93,11 @@ const dashboard = {
   orders: [],
   ordersSummary: {
     totalActiveOrderCount: 2,
-    feeSpend: 0,
+    totalShippingAllTime: 0,
+    totalTaxesAllTime: 0,
+    totalDutiesAllTime: 0,
+    totalTariffsAllTime: 0,
+    totalMiscFeesAllTime: 0,
   },
   unpaidOrderCount: 3,
   unpaidCosts: 3600,

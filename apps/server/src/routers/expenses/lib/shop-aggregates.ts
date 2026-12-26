@@ -6,8 +6,11 @@ import { paginateBy } from "@/domain/kernel";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import type {
   ExpenseFilters,
+  ExpenseOrder,
   ExpenseShopFilters,
   ExpenseShopsResponse,
+  ShopExpansionItem,
+  ShopExpansionResponse,
 } from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
 import {
@@ -18,6 +21,7 @@ import {
   paidOrderWhere,
   realizedOrderDateWithPrecisionSql,
 } from "./expense-queries";
+import type { Selected } from "./expense-queries";
 import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
 import { containing } from "@/lib/searched-text";
@@ -233,7 +237,7 @@ export async function loadScopedShopExpansion(
   userId: string,
   shopIdValue: string,
   filters: ExpenseShopFilters,
-) {
+): Promise<ShopExpansionResponse> {
   const shop = rawShop(shopIdValue);
   const scopedFilters: ExpenseFilters = {
     dateStart: filters.dateStart,
@@ -244,7 +248,7 @@ export async function loadScopedShopExpansion(
   switch (filters.scope) {
     case "collection":
       return {
-        scope: "collection" as const,
+        scope: "collection",
         items: await loadCollectionItems(tx, userId, scopedFilters),
       };
     case "orders": {
@@ -252,7 +256,7 @@ export async function loadScopedShopExpansion(
         loadFeeBreakdown(tx, userId, scopedFilters),
         loadTopOrders(tx, userId, scopedFilters, "orders"),
       ]);
-      return { scope: "orders" as const, feeBreakdown, topOrders };
+      return { scope: "orders", feeBreakdown, topOrders };
     }
     case "shipping": {
       const [methodRows, topOrders] = await Promise.all([
@@ -260,7 +264,7 @@ export async function loadScopedShopExpansion(
         loadTopOrders(tx, userId, scopedFilters, "shipping"),
       ]);
       return {
-        scope: "shipping" as const,
+        scope: "shipping",
         methods: methodRows
           .filter((row) => row.shippingSpend > 0)
           .toSorted((left, right) => right.shippingSpend - left.shippingSpend)
@@ -283,7 +287,7 @@ function loadCollectionItems(tx: ReadTx, userId: string, filters: ExpenseFilters
       externalId: item.externalId,
       title: item.title,
       image: itemImageSql().as("image"),
-    })
+    } satisfies Selected<keyof ShopExpansionItem>)
     .from(collection)
     .innerJoin(item, eq(collection.itemId, item.id))
     .leftJoin(...itemOrderJoin)
@@ -324,7 +328,7 @@ async function loadTopOrders(
       images: orderPreviewImagesSql,
       itemSpend: sql<number>`COALESCE(${orderItems.itemSpend}, 0)::double precision`,
       feeSpend: orderFeeSpend,
-    })
+    } satisfies Partial<Selected<keyof ExpenseOrder | "itemSpend">>)
     .from(order)
     .leftJoin(orderItems, eq(order.id, orderItems.orderId))
     .where(paidOrderWhere(userId, filters, "total"))
