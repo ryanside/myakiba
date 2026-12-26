@@ -36,20 +36,25 @@ export function stubKanbanLayout(cardHeight: (id: string) => number): void {
 }
 
 const DRAG_FRAME_MS = 20;
+// dnd-kit swallows every click for this long after a drop.
+const CLICKS_SWALLOWED_MS = 50;
 
-export const frame = () =>
+const pass = (ms: number) =>
   jest.isFakeTimers()
-    ? elapse(DRAG_FRAME_MS)
+    ? elapse(ms)
     : act(
         () =>
           new Promise<void>((resolve) => {
-            setTimeout(resolve, DRAG_FRAME_MS);
+            setTimeout(resolve, ms);
           }),
       );
 
+export const frame = () => pass(DRAG_FRAME_MS);
+
 const pointer = { isPrimary: true, button: 0, pointerId: 1 };
 
-// A test that times out keeps running its drag, so stop it before the next test renders.
+// A test that times out keeps running its drag, and one that ends on a drop still swallows clicks.
+// Stop both before the next test renders.
 let dragAbort = new AbortController();
 let dragInFlight: Promise<unknown> = Promise.resolve();
 
@@ -57,6 +62,7 @@ export async function stopDrags(): Promise<void> {
   dragAbort.abort();
   await dragInFlight.catch(() => {});
   dragAbort = new AbortController();
+  await pass(CLICKS_SWALLOWED_MS);
 }
 
 function track<T>(step: Promise<T>): Promise<T> {
