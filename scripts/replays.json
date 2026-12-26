@@ -6270,6 +6270,31 @@
       "fixed": [
         "an Add commit > a click answered after another account signed in leaves that account's own click to retry"
       ]
+    },
+    {
+      "fix": "f7e4ffd518c43bb528e6958cf2dfa58b7710849a",
+      "bug": "A pick whose upload hit a defect stayed on Saving with no Retry, and the pull that uploaded it reported none of the other picks it saved.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > a pick whose upload hits a defect fails as any other, and the pull still reports the picks it saved"
+      ]
+    },
+    {
+      "fix": "cb2bb67edb7908cd1c23ea0f2d9b39a95381e3c4",
+      "bug": "Once the extension's background restarted, a pick could be discarded at one address of the site while the other address had taken it and then uploaded it.",
+      "test": "apps/extension/lib/port-host.test.ts",
+      "fixed": [
+        "picks over the port > with a page at each address of the site > a discard from a page whose pick the other address took since is refused, and its save is not",
+        "picks over the port > with a page at each address of the site > a pick discarded while the other address's take is read is not handed over"
+      ]
+    },
+    {
+      "fix": "cb2bb67edb7908cd1c23ea0f2d9b39a95381e3c4",
+      "bug": "Discarding a failed pick that the site's other address had taken brought the row back and said the extension stopped.",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "a failed pick > Discard of a pick the site's other address has since taken drops the row and says it was not discarded"
+      ]
     }
   ]
 }
