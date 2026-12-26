@@ -64,6 +64,7 @@ const search = async (params: Record<string, string>) => {
 };
 
 type Node = {
+  readonly "Node Type": string;
   readonly "Relation Name"?: string;
   readonly "Actual Rows": number;
   readonly "Actual Loops": number;
@@ -83,6 +84,12 @@ const rowsRead = (node: Node, table: string): number[] => [
       ]
     : []),
   ...(node.Plans ?? []).flatMap((child) => rowsRead(child, table)),
+];
+
+/** What each sort takes its rows from. */
+const sorted = (node: Node): string[] => [
+  ...(node["Node Type"] === "Sort" ? (node.Plans ?? []).map((from) => from["Node Type"]) : []),
+  ...(node.Plans ?? []).flatMap(sorted),
 ];
 
 test.each(["", "s", "saber"])(
@@ -121,4 +128,19 @@ test.each(["", "s", "saber"])("pages for %j join up to one ranked list", async (
 
   expect(ids).toEqual(long.flatMap(({ items }) => items.map(({ itemId }) => itemId)));
   expect(new Set(ids).size).toBe(VIEWER_ITEMS);
+});
+
+// With a limit and no count, Postgres may expect to stop early. It then scores and sorts every Item
+// of the viewer before it looks for the matches. Which tables make it do so depends on their size.
+test("Cmd+K counts the Items that match before it sorts them", async () => {
+  statements.length = 0;
+  const response = await app.handle(new Request("http://localhost/api/search/command?search=zzzz"));
+  expect(response.status).toBe(200);
+
+  const reads = statements.filter(({ sql }) => sql.includes('from "item"'));
+  expect(reads).toHaveLength(2);
+  for (const { sql, params } of reads) {
+    const [explained] = await planner.unsafe(`EXPLAIN (FORMAT JSON) ${sql}`, params);
+    expect(sorted(explained["QUERY PLAN"][0].Plan)).toContain("WindowAgg");
+  }
 });

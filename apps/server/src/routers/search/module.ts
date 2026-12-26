@@ -102,26 +102,30 @@ const listResultsRead = prepared("search_lists", (pool) =>
 );
 
 async function topItems(tx: ReadTx, userId: string, search: string) {
-  const read = (titleOnly: boolean) => {
-    const { matches, orderBy } = itemSearch(tx, userId, search, {
-      reach: SEARCH_RESULT_LIMIT,
-      titleOnly,
-    });
-    return tx
-      .select({
-        itemId: item.id,
-        externalId: sql<number>`${item.externalId}`,
-        title: item.title,
-        image: itemImageSql().as("image"),
-        category: item.category,
-        ...itemSummaryColumns(tx, userId),
-      })
-      .from(matches)
-      .orderBy(...orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by)))
-      .limit(SEARCH_RESULT_LIMIT);
+  const { byTitleOrMfcId, where, orderBy } = itemSearch(tx, userId, search);
+  const select = {
+    itemId: item.id,
+    externalId: sql<number>`${item.externalId}`,
+    title: item.title,
+    image: itemImageSql().as("image"),
+    category: item.category,
+    ...itemSummaryColumns(tx, userId),
   };
-  const top = await read(true);
-  return top.length === SEARCH_RESULT_LIMIT ? top : read(false);
+  // The page's total makes Postgres find the matches first. With a bare limit it may score and sort
+  // every Item of the viewer, in the hope that the first few match.
+  const read = async (matches: typeof where) => {
+    const { items } = await paginateBy(
+      { limit: SEARCH_RESULT_LIMIT, offset: 0 },
+      {
+        select,
+        rows: (fields: typeof select) => tx.select(fields).from(item).where(matches).$dynamic(),
+        orderBy,
+      },
+    );
+    return [...items];
+  };
+  const top = await read(byTitleOrMfcId);
+  return top.length === SEARCH_RESULT_LIMIT ? top : read(where);
 }
 
 export const Search = {
@@ -177,9 +181,7 @@ export const Search = {
         .orderBy(desc(item_release.date), desc(item_release.createdAt), desc(item_release.id))
         .limit(1);
 
-      const { matches, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query, {
-        reach: offset + input.pageSize,
-      });
+      const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
       // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
       // alone. A join would read the releases of every match.
       const select = {
@@ -195,7 +197,8 @@ export const Search = {
         { limit: input.pageSize, offset },
         {
           select,
-          rows: (fields: typeof select) => scope.tx.select(fields).from(matches).$dynamic(),
+          rows: (fields: typeof select) =>
+            scope.tx.select(fields).from(item).where(where).$dynamic(),
           orderBy,
         },
       );
