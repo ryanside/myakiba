@@ -1767,3 +1767,16 @@ test("each pick that lands is announced, though several land in a row", async ()
   await click(user, "Remove Picked 98777");
   await announced("Removed Picked 98777");
 });
+
+test("a commit clears the picks' announcement, so the next pick is announced again", async () => {
+  seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
+  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  await announced("A picked item is ready to add");
+
+  await click(user, "Add 1 to collection");
+
+  await waitFor(() => expect(screen.queryByText("A picked item is ready to add")).toBeNull());
+});
