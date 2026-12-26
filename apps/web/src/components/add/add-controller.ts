@@ -101,7 +101,9 @@ export function useAddController(search: AddSearchParams) {
   const lookup = lookupOf(itemsLoading, itemsReadError !== null);
 
   const presetOrderId =
-    formState.order.kind === "existing" && formState.order.order?.title === null
+    formState.kind === "order" &&
+    formState.order.kind === "existing" &&
+    formState.order.order?.title === null
       ? formState.order.order.id
       : null;
   const presetOrder = useRead(orders.detail, presetOrderId ?? "", {
