@@ -45,7 +45,7 @@ function RouteComponent(): ReactNode {
 
   const refresh = useRefreshItem();
 
-  const { data: itemRelatedOrders } = useRead(items.relatedOrders, externalId, {
+  const relatedOrders = useRead(items.relatedOrders, externalId, {
     enabled: data != null,
   });
 
@@ -90,7 +90,11 @@ function RouteComponent(): ReactNode {
   const collectionItems = (itemRelatedCollection?.collection ?? []).map((row) =>
     withWaitingEdits(row),
   );
-  const ordersList = itemRelatedOrders?.orders ?? [];
+  const ordersList = relatedOrders.isLoadingError
+    ? collectionItems.flatMap(({ orderId }) =>
+        orderId ? [{ id: orderId, title: "View Order" }] : [],
+      )
+    : (relatedOrders.data?.orders ?? []);
 
   return (
     <div className="flex flex-col gap-6 mx-auto max-w-352" aria-busy={isPending} aria-live="polite">
