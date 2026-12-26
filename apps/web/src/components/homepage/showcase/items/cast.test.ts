@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import type * as CastFile from "./cast";
 
 const models = await Bun.file(new URL("cast.bin", import.meta.url)).arrayBuffer();
@@ -22,16 +22,23 @@ function answerModels(...answers: (() => Response)[]) {
   );
 }
 const file = () => new Response(models);
+const busy = () => new Response("Bad gateway", { status: 502 });
 const offline = () => {
   throw new TypeError("Failed to fetch");
 };
 
+// The next try comes at once.
+await mock.module("@/lib/pause", () => ({ pause: async () => {} }));
+const logged = spyOn(console, "error");
+
 beforeEach(() => {
+  logged.mockReset().mockImplementation(() => {});
   Object.defineProperty(globalThis, "createImageBitmap", {
     configurable: true,
     value: async () => ({}),
   });
 });
+afterAll(() => logged.mockRestore());
 afterEach(() => {
   globalThis.fetch = realFetch;
   if (realDecode) Object.defineProperty(globalThis, "createImageBitmap", realDecode);
@@ -39,7 +46,7 @@ afterEach(() => {
 });
 
 test("the figures are asked for again after an HTTP error", async () => {
-  answerModels(() => new Response("Bad gateway", { status: 502 }), file);
+  answerModels(busy, file);
   const { loadCast } = await openPage();
   const cast = await loadCast();
   expect(cast.figure.parts.length).toBeGreaterThan(0);
@@ -48,9 +55,27 @@ test("the figures are asked for again after an HTTP error", async () => {
 test("a canvas that opens after a lost connection gets the figures", async () => {
   answerModels(offline);
   const { loadCast } = await openPage();
-  await expect(loadCast()).rejects.toThrow("Failed to fetch");
+  await Promise.allSettled([loadCast()]);
 
   answerModels(file);
   const cast = await loadCast();
   expect(cast.figure.parts.length).toBeGreaterThan(0);
+});
+
+test("the figures come after four HTTP errors in a row", async () => {
+  answerModels(busy, busy, busy, busy, file);
+  const { loadCast } = await openPage();
+  const cast = await loadCast();
+  expect(cast.figure.parts.length).toBeGreaterThan(0);
+});
+
+test.each([
+  ["HTTP errors", busy],
+  ["lost connections", offline],
+])("%s without end leave a canvas its other items", async (_, answer) => {
+  answerModels(answer);
+  const { loadCast } = await openPage();
+  const cast = await loadCast();
+  expect([cast.figure, cast.plush, cast.mecha].map(({ parts }) => parts)).toEqual([[], [], []]);
+  expect(logged).toHaveBeenCalledTimes(1);
 });
