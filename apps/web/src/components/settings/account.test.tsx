@@ -212,7 +212,10 @@ test("a failed later read keeps the sign-in methods and Delete Account", async (
   await waitFor(() => expect(disabled()).toEqual([]));
 
   areReadsFailing = true;
-  await act(() => queryClient.refetchQueries());
+  await act(async () => {
+    await queryClient.refetchQueries();
+    await Bun.sleep(20);
+  });
 
   expect(disabled()).toEqual([]);
   expect(screen.queryByText(/^Couldn’t check/)).toBeNull();
