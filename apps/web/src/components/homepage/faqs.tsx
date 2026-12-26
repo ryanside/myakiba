@@ -6,7 +6,13 @@ import {
 } from "@/components/ui/accordion";
 import type { ReactNode } from "react";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
-import { EXTENSION_FAQ_ID, EXTENSION_UPDATE_FAQ_ID, STORE_NAMES } from "@/lib/extension-names";
+import { needsOwnBuild } from "@/lib/extension-availability";
+import {
+  EXTENSION_BUILD_GUIDE,
+  EXTENSION_FAQ_ID,
+  EXTENSION_UPDATE_FAQ_ID,
+  STORE_NAMES,
+} from "@/lib/extension-names";
 import { Section } from "@/components/homepage/kit";
 import { DISCORD_URL } from "@/components/homepage/links";
 import type { ExtensionStore } from "@/lib/extension-listings";
@@ -19,6 +25,14 @@ const STORE_BROWSERS = {
 const UNDER_REVIEW_TITLE = "The myakiba browser extension is under review";
 
 function ExtensionInstallAnswer() {
+  if (needsOwnBuild()) {
+    return (
+      <>
+        This site needs its own build of the extension. The one in the stores works only on
+        myakiba.app. <BuildGuideLink />
+      </>
+    );
+  }
   const listed = EXTENSION_STORES.filter((store) => EXTENSION_LISTINGS[store] !== null);
   const reviewing = EXTENSION_STORES.filter((store) => EXTENSION_LISTINGS[store] === null);
   if (listed.length === 0) {
@@ -32,6 +46,31 @@ function ExtensionInstallAnswer() {
       ))}
       .{reviewing.map((store) => ` It is still under review at ${STORE_NAMES[store]}.`)}
     </>
+  );
+}
+
+function ExtensionUpdateAnswer() {
+  if (needsOwnBuild()) {
+    return (
+      <>
+        This site uses its own build of the extension, which your browser does not update. Build it
+        again from the site&apos;s current code, load it, then reload myakiba. <BuildGuideLink />
+      </>
+    );
+  }
+  return "Your browser updates the extension on its own. To update it now in Firefox, open the Add-ons Manager, open its gear menu and choose Check for Updates. In Chrome, open chrome://extensions, turn on Developer mode and click Update. Then reload myakiba.";
+}
+
+function BuildGuideLink() {
+  return (
+    <a
+      href={EXTENSION_BUILD_GUIDE}
+      target="_blank"
+      rel="noreferrer"
+      className="font-medium text-foreground hover:underline"
+    >
+      How to build it
+    </a>
   );
 }
 
@@ -77,8 +116,7 @@ const FAQ_ITEMS: readonly {
   {
     id: EXTENSION_UPDATE_FAQ_ID,
     question: "How do I update the myakiba browser extension?",
-    answer:
-      "Your browser updates the extension on its own. To update it now in Firefox, open the Add-ons Manager, open its gear menu and choose Check for Updates. In Chrome, open chrome://extensions, turn on Developer mode and click Update. Then reload myakiba.",
+    answer: <ExtensionUpdateAnswer />,
   },
   {
     id: "item-2",

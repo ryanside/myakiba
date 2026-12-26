@@ -14,7 +14,7 @@ import type { OrderDateChange } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, rootedRead } from "../client";
 import { patchCached } from "../row-edit";
-import { confirmOrder, ORDER_EDITS, shownChange } from "../order-edits";
+import { confirmOrder, ORDER_EDITS, shownChange, withWrite } from "../order-edits";
 import type { OrderWrite } from "../order-edits";
 
 type Month = { readonly month: number; readonly year: number };
@@ -50,7 +50,7 @@ export function withCardWrite(board: Board, write: OrderWrite): Board {
   const change = shownChange(write);
   const card = board.orders.find(({ orderId }) => orderId === change?.orderId);
   if (!card) return board;
-  const edited = { ...card, ...change };
+  const edited = withWrite(card, write);
   const columnTotals = { ...board.columnTotals };
   columnTotals[card.status] -= 1;
   columnTotals[edited.status] += 1;

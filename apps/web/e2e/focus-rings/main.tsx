@@ -26,6 +26,7 @@ import { PopoverRatingCell } from "@/components/cells/popover-rating-cell";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { SelectCell } from "@/components/cells/select-cell";
 import CollectionItemForm from "@/components/collection/collection-item-form";
+import { ListFormDialog } from "@/components/lists/list-form-dialog";
 import { OrderForm } from "@/components/orders/order-form";
 import {
   DataGrid,
@@ -311,6 +312,15 @@ function Page() {
           itemData={ITEM}
           callbackFn={saved}
           currency="USD"
+        />
+        <ListFormDialog
+          renderTrigger={<Button variant="outline">Edit List</Button>}
+          title="Edit List"
+          description="Change this List's title or description."
+          initialTitle="Top shelf"
+          initialDescription={"A line of a long description.\n".repeat(60)}
+          submitLabel="Save"
+          onSubmit={saved}
         />
       </div>
     </main>

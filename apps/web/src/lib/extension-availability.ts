@@ -1,6 +1,7 @@
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
 import type { ExtensionStore } from "@/lib/extension-listings";
+import { SITE_ORIGINS } from "@/lib/page-tags";
 import { describeUserAgent } from "@/lib/user-agent";
 
 /** A store that lists the extension, and its listing. */
@@ -17,7 +18,13 @@ export type ExtensionAvailability =
       readonly store: ExtensionStore;
       readonly alternative: ExtensionListing | null;
     }
+  | { readonly kind: "own_build" }
   | { readonly kind: "unsupported" };
+
+/** The stores' extension runs on the live site alone, so any other site needs its own build. */
+export function needsOwnBuild(): boolean {
+  return !SITE_ORIGINS.includes(window.location.origin);
+}
 
 // Edge, Opera, Brave and every other Chromium browser carry Chrome's token and version.
 const STORE_BROWSERS: readonly { readonly store: ExtensionStore; readonly version: RegExp }[] = [
@@ -42,6 +49,7 @@ export function extensionAvailability(
 ): ExtensionAvailability {
   const store = storeForBrowser(userAgent);
   if (store === null) return { kind: "unsupported" };
+  if (needsOwnBuild()) return { kind: "own_build" };
   const url = EXTENSION_LISTINGS[store];
   if (url !== null) return { kind: "listed", store, url };
   const alternative = EXTENSION_STORES.flatMap((other) => {

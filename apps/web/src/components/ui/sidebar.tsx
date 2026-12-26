@@ -6,6 +6,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state";
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
+const SIDEBAR_STORAGE_KEY = "sidebar:open";
 const SIDEBAR_WIDTH = "14rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
@@ -60,39 +60,8 @@ function SidebarProvider({
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
 
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState<boolean>(() => {
-    if (globalThis.document === undefined) {
-      return defaultOpen;
-    }
-
-    const cookieName = `${SIDEBAR_COOKIE_NAME}=`;
-    const sidebarCookie = document.cookie
-      .split("; ")
-      .find((cookie) => cookie.startsWith(cookieName));
-
-    if (!sidebarCookie) {
-      return defaultOpen;
-    }
-
-    const rawValue = sidebarCookie.slice(cookieName.length);
-
-    if (rawValue === "true") {
-      return true;
-    }
-
-    if (rawValue === "false") {
-      return false;
-    }
-
-    return defaultOpen;
-  });
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = React.useCallback((openState: boolean) => {
-    setUncontrolledOpen(openState);
-
-    // oxlint-disable-next-line no-document-cookie -- The sidebar reads this cookie on the next load to restore its open state (until 2027-04-16, approved by root, pending operator review)
-    document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
-  }, []);
+  const [savedOpen, setOpen] = useLocalStorage(SIDEBAR_STORAGE_KEY, defaultOpen);
+  const open = openProp ?? savedOpen;
 
   const toggleSidebar = React.useCallback(() => {
     return isMobile ? setOpenMobile((prevOpen) => !prevOpen) : setOpen(!open);

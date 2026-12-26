@@ -64,7 +64,7 @@ Read [`SETUP.md`](SETUP.md) to run myakiba locally or self-host it. The guide co
 
 - [Local development](SETUP.md#local-development) with `bun dev`.
 - [The production build with Docker Compose](SETUP.md#production-build-with-docker-compose).
-- [The browser extension against a local instance](SETUP.md#run-the-extension-against-a-local-instance) for Chrome and Firefox.
+- [The browser extension built for your own site](SETUP.md#build-the-extension-for-your-own-site) for Chrome and Firefox.
 
 ## Project structure
 
@@ -84,6 +84,7 @@ myakiba/
 │   ├── redis/       # Redis client
 │   └── utils/       # Shared utilities
 ├── AGENTS.md        # Rules for changing the code, and the check behind each rule
+├── docs/rules/      # The full text of the longer rules in AGENTS.md
 ├── GLOSSARY.md      # What Item, Collection Item, Order, and the other domain words mean
 └── SETUP.md         # Local development, browser extension, and Docker Compose setup
 ```

@@ -60,7 +60,7 @@ export function ListFormDialog({
     >
       {renderTrigger ? <DialogTrigger render={renderTrigger} /> : null}
       {actualOpen ? (
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)]">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
@@ -115,8 +115,8 @@ function ListForm({
   });
 
   return (
-    <form onSubmit={formSubmitHandler(form)}>
-      <FieldGroup>
+    <form onSubmit={formSubmitHandler(form)} className="flex min-h-0 flex-col">
+      <FieldGroup className="-mx-4 -mt-1 w-auto overflow-y-auto scroll-fade-b px-4 pt-1 pb-4">
         <form.Field name="title">
           {(field) => {
             const isInvalid = !field.state.meta.isValid;
@@ -159,7 +159,7 @@ function ListForm({
       </FieldGroup>
       <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
         {([canSubmit, isSubmitting]) => (
-          <DialogFooter className="mt-4">
+          <DialogFooter className="shrink-0">
             <DialogClose
               render={<Button type="button" variant="outline" />}
               disabled={isSubmitting}

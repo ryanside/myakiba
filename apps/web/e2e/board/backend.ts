@@ -15,6 +15,11 @@ const cards = (status: OrderStatus, count: number): DashboardKanbanOrder[] =>
     collectionDate: null,
     itemImages: [],
     total: 10_000 + index,
+    shippingFee: 0,
+    taxes: 0,
+    duties: 0,
+    tariffs: 0,
+    miscFees: 0,
   }));
 
 const perColumn = Number(new URLSearchParams(window.location.search).get("cards") ?? 6);

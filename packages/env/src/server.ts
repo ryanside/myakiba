@@ -33,6 +33,12 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().min(32, "Use a random secret of at least 32 characters"),
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_API_KEY: z.string().min(1).optional(),
+    // The header in which the proxy in front of the server names the client's address.
+    CLIENT_IP_HEADER: z
+      .string()
+      .regex(/^[a-z0-9-]+$/i, "Use a header name such as x-real-ip")
+      .optional()
+      .default("cf-connecting-ip"),
     BUILD_ID: z.string().optional().default("dev"),
     NODE_ENV: z.enum(["development", "test", "production"]).optional().default("development"),
     OPENAPI_AUTH_DOCS: z.stringbool().optional().default(false),

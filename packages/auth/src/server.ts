@@ -76,11 +76,12 @@ export const auth = betterAuth({
     database: {
       joins: true,
     },
-    // Cloudflare overwrites cf-connecting-ip, so long as the origin is reachable only through
-    // Cloudflare; a client sets X-Forwarded-For to anything. Without the header, Better Auth keys
-    // dev and tests on 127.0.0.1 and production on one shared bucket.
+    // The proxy in front of the server must overwrite this header or append to it, as Cloudflare
+    // overwrites cf-connecting-ip, and be the only way to reach the server; a client sends any other
+    // header it likes. Without the header, Better Auth keys dev and tests on 127.0.0.1 and
+    // production on one shared bucket.
     ipAddress: {
-      ipAddressHeaders: ["cf-connecting-ip"],
+      ipAddressHeaders: [env.CLIENT_IP_HEADER],
     },
   },
   database: drizzleAdapter(db, {

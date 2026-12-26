@@ -2,7 +2,6 @@
   "dependencies": ["apps/server/package.json web"],
   "duplicates": [],
   "exports": [
-    "apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx useLoadingData",
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableBodyRowCell",
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableBodyRowSkeleton",
     "apps/web/src/components/reui/data-grid/data-grid-table.tsx DataGridTableBodyRowSkeletonCell",

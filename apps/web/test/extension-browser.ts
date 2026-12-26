@@ -45,6 +45,9 @@ export function listIn(...stores: readonly ExtensionStore[]) {
   }
 }
 
+// The stores' extension runs on this site alone.
+window.happyDOM.setURL("https://myakiba.app/");
+
 export function browseWith(userAgent: string) {
   Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
 }

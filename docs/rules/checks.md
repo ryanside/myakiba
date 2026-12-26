@@ -1,0 +1,60 @@
+# Checks, approvals and replays
+
+## Lint suppressions
+
+- Every lint suppression names one rule, a reason, an expiry date and the person who approved it: `// oxlint-disable-next-line <rule> -- <why this line is safe> (until YYYY-MM-DD, approved by <name>)`.
+- Fix the code. If the line must stay, ask a person to approve an exception and write it in that form.
+- A suppression that names no rule, or names `require-suppression-reason` or `no-abusive-eslint-disable`, fails. An expired one fails the day after its date.
+
+Enforced by: `myakiba/require-suppression-reason` and `scripts/lint-budget.ts` (G2).
+
+## Running the checks
+
+- Run the checks that `AGENTS.md` lists from the repo root.
+- CI runs the same checks. Its Static checks job runs every check but the tests, each as its own step, and one job per test suite runs that suite. The check named Validate passes only when all of those jobs pass.
+- `bun run test` runs every package's tests and the tooling tests. `bun run test <suite>` runs one suite: `web`, `server` and `db` run the tests of `apps/web`, `apps/server` and `packages/db`, `packages` every other package's, and `tooling` the tooling tests. The web and tooling suites need no `TEST_*` variables. Tests need `TEST_DATABASE_URL` and `TEST_REDIS_URL`; database tests create and drop their own database.
+- `TEST_S3_URL` names an S3-compatible bucket, such as MinIO's, for `pictures:reconcile`'s tests; without it they skip outside CI and fail in CI.
+- CI sets `TEST_WORKERS` to run that many test files at once, against a Postgres that skips disk flushes. Without it `server` runs four files at a time and `db` three, and each package in `packages` runs one. A test file's admin pool opens one connection, and a hook that drops a database gets 60 seconds, because a drop is slow on a disk that flushes.
+
+## Gated tooling
+
+- A commit that raises a budget or changes the gated tooling needs a `Lint-Budget-Approved-By: <approver>` Git trailer.
+- Gated are any oxlint config or ignore file, `tools/oxlint/` apart from a lowered budget, `patches/`, `knip.json`, `pnpm-workspace.yaml`, `scripts/lint-budget.ts`, `scripts/knip-budget.ts`, the `knip` and `workspaces` keys of `package.json`, and the oxlint, oxlint-tsgolint, ultracite and oxc-parser versions, overrides, resolutions and patched dependencies in `package.json` and `bun.lock`.
+- A merge needs the trailer for its own conflict edits. Merge one branch at a time, because the scripts cannot see an edit made inside a merge of three or more.
+- Get the approval before you write the trailer, and write it in the approver's words. A person approves with their name. A program root that countersigns under the operator's grant writes `Lint-Budget-Approved-By: root (<what it approved and why>)`.
+- The scripts check only that a trailer is there, so treat every gated change as one a person must review.
+
+## Replays
+
+- A behavior fix starts with a test that fails on the bug. Add the fix to `scripts/replays.json` so the replay proves the test fails before the fix and passes after it.
+- A test entry may set `testAt` to a Git revision to take that revision's test file and harness on both sides. A pinned entry requires every `fixed` test name, or its `atHead` alias list, to pass at HEAD. Without `testAt`, the replay uses the working copy, and the entry may go once its PR has merged, since no check reads it.
+- HEAD, the parent and the fix run at the same time, HEAD in this checkout and each other run in a temporary worktree of its own, with at most 3 test runs at once. Two runs never share a checkout, and the reports keep the order of the entries. Runs at the same time can push a test past a time limit, so a mismatch is judged again with nothing else running, and only that verdict is reported. A replay unregisters its worktrees before it exits, and a process of its own deletes their files after that.
+- WORKTREE replays snapshot tracked and untracked changes into a throwaway commit without changing the index, then replay it against `base` in a temporary checkout. The snapshot keeps the index's assume-unchanged and skip-worktree flags, so changes to those files are left out.
+
+Enforced by: judgment, plus `scripts/replay.ts`, `scripts/replays.json`, `scripts/replay.test.ts`, `scripts/replay-config.test.ts` and `scripts/worktree-snapshot.test.ts` (G1).
+
+## Browser tests
+
+A browser check that launches many pages takes its `test` from `testIn` in `apps/web/e2e/browser-test.ts`, which runs four tests of a file at once, each with a browser that no other running test shares.
+
+A test that fails or passes its time limit closes its browser and frees its place, so no other test waits for it or gets its browser. Give a test that misses more often beside others `alone: true`.
+
+Enforced by: `apps/web/test/browser-lanes.test.ts` for the places, the browsers and the failures. Which checks use it is judgment.
+
+## Which browser check to run
+
+CI runs no browser check.
+
+After a change to layout, scrolling, dragging, popups, focus or stylesheets, run `bun run e2e` in `apps/web`. After a change to the extension's Pick or page bridge, run it in `apps/extension`.
+
+Enforced by: judgment: `apps/web/e2e/ordered-list.e2e.test.ts` covers long lists, masonry and Back, `apps/web/e2e/manual-order.e2e.test.ts` dragging rows and tiles, `apps/web/e2e/board.e2e.test.ts` the Dashboard board at 360 px, `apps/web/e2e/focus-rings.e2e.test.ts` clipped focus rings and the List form under a long description, `apps/web/e2e/late-stylesheet.e2e.test.ts` stylesheets that load late, `apps/web/e2e/scroll-fade.e2e.test.ts` fades in Firefox, and `apps/extension/e2e/mfc-pick.e2e.test.ts` the Pick on an MFC page.
+
+## Adding a rule
+
+- A PR that adds a check adds a row to the table in `AGENTS.md` only when the check's own message does not name the fix, or when the rule reaches further than the check.
+- The row holds what the message leaves out.
+- Name each check in backticks: a file path, a directory path ending in `/`, a lint rule id as written in `oxlint.config.ts` (top level or an override), a compiler flag set in the base tsconfig, or `bun run <script>`. Start the cell with `judgment` when no check exists.
+- Write the row in one to three short sentences that say what to do and what breaks otherwise. Put longer detail in a section here in `docs/rules/`, and end the rule with a "Read first" link to it. A line that starts with "Enforced by:" in a section names checks the same way the table does.
+- A row and its section state one rule, so change both in the same commit.
+
+Enforced by: `scripts/check-rule-table.ts`, which checks that every named check exists and is on, that every link in `AGENTS.md` and `docs/rules/` leads to a file and a heading, that a section names every check its row names, and that `AGENTS.md` fits in the 32,768 bytes Codex reads. That a row says what breaks, and that it agrees with its section, are judgment.

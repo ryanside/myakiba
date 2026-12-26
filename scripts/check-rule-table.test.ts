@@ -230,4 +230,102 @@ describe("scripts/check-rule-table.ts", () => {
     await rm(path.join(repo.dir, "AGENTS.md"));
     await fails(repo.run(), "AGENTS.md does not exist.");
   });
+
+  test("fails above the 32,768 bytes Codex reads and says where detail goes", async () => {
+    const repo = await fixture();
+    const start = `# Agent instructions\n\n${HEADER}${ROWS.join("\n")}\n\n`;
+    // An é is two bytes, so a count of characters would pass the longer file.
+    const fill = "é".repeat((32_768 - Buffer.byteLength(start)) / 2 - 1);
+    const pad = "x".repeat(32_768 - Buffer.byteLength(start + fill));
+    await repo.write("AGENTS.md", start + fill + pad);
+    await passes(repo.run());
+    await repo.write("AGENTS.md", `${start}${fill}${pad}x`);
+    await fails(
+      repo.run(),
+      "AGENTS.md is 32,769 bytes, and Codex drops everything after byte 32,768. Move the detail of its longest rows to a section in docs/rules/ and link each row to it.",
+    );
+  });
+
+  test("fails a row that links to a missing file or heading", async () => {
+    const repo = await fixture();
+    await repo.write(
+      "docs/rules/orders.md",
+      "# Orders\n\n## The `today` date, and Paid\n\nText.\n\n## Locks\n\n## Locks\n",
+    );
+    const link = (target: string) => `| Orders. [Read first](${target}) | judgment |`;
+    await repo.writeTable([
+      ...ROWS,
+      link("docs/rules/orders.md"),
+      link("docs/rules/orders.md#the-today-date-and-paid"),
+      link("docs/rules/orders.md#locks-1"),
+      link("https://example.com/gone.md#nothing"),
+    ]);
+    await passes(repo.run());
+    await repo.writeTable([
+      ...ROWS,
+      link("docs/rules/gone.md#locks"),
+      link("docs/rules/orders.md#lock"),
+      "| Text. | judgment, see [the list](docs/rules/orders.md#list) |",
+    ]);
+    await fails(
+      repo.run(),
+      "AGENTS.md:13: the link docs/rules/gone.md#locks names no file.",
+      "AGENTS.md:14: the link docs/rules/orders.md#lock names no heading in docs/rules/orders.md.",
+      "AGENTS.md:15: the link docs/rules/orders.md#list names no heading in docs/rules/orders.md.",
+    );
+  });
+
+  test("fails a row that names a check its section does not", async () => {
+    const repo = await fixture();
+    await repo.writeTable([
+      "| Lock in order. [Read first](docs/rules/orders.md#locks) | `tools/plugin.mjs`, `bun run knip` |",
+    ]);
+    const section = (enforcer: string) =>
+      repo.write("docs/rules/orders.md", `# Orders\n\n## Locks\n\n${enforcer}\n\n## Dates\n`);
+    await section("Enforced by: `tools/plugin.mjs` and `bun run knip`.");
+    await passes(repo.run());
+    await section("Enforced by: `tools/plugin.mjs`.");
+    await fails(repo.run(), "its section in docs/rules/orders.md does not name `bun run knip`.");
+  });
+
+  test("resolves a link in docs/rules/ from its own file", async () => {
+    const repo = await fixture();
+    await repo.write("docs/rules/trash.md", "# Trash\n");
+    await repo.write("docs/rules/orders.md", "# Orders\n\n[Trash](trash.md#trash)\n");
+    await passes(repo.run());
+    await repo.write("docs/rules/orders.md", "# Orders\n\n[Trash](trash.md#locks)\n");
+    await fails(
+      repo.run(),
+      "docs/rules/orders.md:3: the link trash.md#locks names no heading in docs/rules/trash.md.",
+    );
+  });
+
+  test('fails a check that an "Enforced by:" line in docs/rules/ names and nothing provides', async () => {
+    const repo = await fixture();
+    const section = (enforcer: string) =>
+      repo.write("docs/rules/orders.md", `# Orders\n\n## Locks\n\nEnforced by: ${enforcer}\n`);
+    await section("`tools/plugin.mjs`, `local/no-iso-slice`, `bun run knip` and `tools/`.");
+    await passes(repo.run());
+    await section("`tools/gone.mjs`, `local/no-gone`, `bun run gone` and `routers/*/index.ts`.");
+    await fails(
+      repo.run(),
+      "docs/rules/orders.md:5: `tools/gone.mjs` is not a file.",
+      "docs/rules/orders.md:5: `local/no-gone` is not turned on",
+      "docs/rules/orders.md:5: `bun run gone` is not a script in package.json.",
+      "docs/rules/orders.md:5: `routers/*/index.ts` is not a path, lint rule id",
+    );
+    await repo.write("docs/rules/orders.md", "# Orders\n\n- enforced By: `local/no-gone`.\n");
+    await fails(repo.run(), "docs/rules/orders.md:3: `local/no-gone` is not turned on");
+  });
+
+  test("fails a repo path anywhere in docs/rules/ that does not exist, and leaves other code alone", async () => {
+    const repo = await fixture();
+    await repo.write(
+      "docs/rules/web.md",
+      "# Web\n\nCall `Result.ok(value)` in `routes/__root.tsx` with `scroll-fade` and `@icons/core/PackageIcon`.\n",
+    );
+    await passes(repo.run());
+    await repo.write("docs/rules/web.md", "# Web\n\nThe test is `tools/gone.test.ts`.\n");
+    await fails(repo.run(), "docs/rules/web.md:3: `tools/gone.test.ts` is not a file.");
+  });
 });

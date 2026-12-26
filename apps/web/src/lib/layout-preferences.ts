@@ -1,7 +1,8 @@
+import { useMemo } from "react";
 import * as z from "zod";
 import type { DataViewMode, MediaViewMode } from "@/components/ui/view-toggle";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { isMobileNow, useIsMobile } from "@/hooks/use-mobile";
 
 const DATA_VIEW_MODES = [
   "compact",
@@ -56,11 +57,11 @@ type ViewPreference<M extends string> = {
   readonly schema: z.ZodType<M>;
 };
 
-function useDefaultView<M extends string>({
-  fallback,
-  phoneFallback = fallback,
-}: ViewPreference<M>): M {
-  return useIsMobile() ? phoneFallback : fallback;
+function defaultView<M extends string>(
+  { fallback, phoneFallback = fallback }: ViewPreference<M>,
+  isMobile: boolean,
+): M {
+  return isMobile ? phoneFallback : fallback;
 }
 
 /**
@@ -69,17 +70,18 @@ function useDefaultView<M extends string>({
  * swaps the view under an open edit.
  */
 export function useViewPreference<M extends string>(preference: ViewPreference<M>) {
-  return useLocalStorage(preference.key, useDefaultView(preference), preference.schema);
+  const openingView = useMemo(() => defaultView(preference, isMobileNow()), [preference]);
+  return useLocalStorage(preference.key, openingView, preference.schema);
 }
 
 export function useNextView<M extends string>(preference: ViewPreference<M>) {
-  const defaultView = useDefaultView(preference);
+  const nextView = defaultView(preference, useIsMobile());
   const [saved, setView] = useLocalStorage<M | null>(
     preference.key,
     null,
     preference.schema.nullable(),
   );
-  return [saved ?? defaultView, setView] as const;
+  return [saved ?? nextView, setView] as const;
 }
 
 /** Where each table keeps the columns the user hid, moved, resized or pinned. */

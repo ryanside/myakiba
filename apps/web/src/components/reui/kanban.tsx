@@ -55,18 +55,17 @@ import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import { Z_INDEX } from "@/lib/z-index";
 
-interface KanbanContextProps<T> {
-  columns: Record<string, T[]>;
-  getItemId: (item: T) => string;
+interface KanbanContextProps {
+  itemIds: Readonly<Record<string, string[]>>;
   activeId: UniqueIdentifier | null;
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any -- A React context cannot carry the board's item type parameter (until 2027-04-16, approved by root, pending operator review)
-const KanbanContext = createContext<KanbanContextProps<any>>({
-  columns: {},
-  getItemId: () => "",
+const KanbanContext = createContext<KanbanContextProps>({
+  itemIds: {},
   activeId: null,
 });
+
+const NO_ITEMS: string[] = [];
 
 const ItemContext = createContext<{
   attributes: DraggableAttributes;
@@ -368,10 +367,14 @@ function Kanban<T, TColumnId extends string = string>({
     [columns, findContainer, getItemValue, setColumns, onMove, stopSteps],
   );
 
-  const contextValue = useMemo(
-    () => ({ columns, getItemId: getItemValue, activeId }),
-    [columns, getItemValue, activeId],
+  const itemIds = useMemo(
+    () =>
+      Object.fromEntries(
+        columnIds.map((columnId) => [columnId, columns[columnId].map(getItemValue)]),
+      ),
+    [columnIds, columns, getItemValue],
   );
+  const contextValue = useMemo(() => ({ itemIds, activeId }), [itemIds, activeId]);
 
   const defaultProps = {
     "data-slot": "kanban",
@@ -529,9 +532,7 @@ export interface KanbanColumnContentProps extends useRender.ComponentProps<"div"
 }
 
 function KanbanColumnContent({ value, className, render, ...props }: KanbanColumnContentProps) {
-  const { columns, getItemId } = useContext(KanbanContext);
-
-  const itemIds = useMemo(() => columns[value]?.map(getItemId) ?? [], [columns, getItemId, value]);
+  const itemIds = useContext(KanbanContext).itemIds[value] ?? NO_ITEMS;
 
   const defaultProps = {
     "data-slot": "kanban-column-content",

@@ -121,3 +121,29 @@ test("Tab into the bar lands on its first enabled action, also one enabled after
   await userEvent.setup().tab();
   expect(document.activeElement?.textContent).toBe("Merge");
 });
+
+test("the arrow keys, Home and End go through the actions as they stand, also past one that came later", async () => {
+  const bar = (canMerge: boolean) => (
+    <ActionBar open>
+      <ActionBarGroup>
+        {canMerge && <ActionBarItem>Merge</ActionBarItem>}
+        <ActionBarItem>Fill</ActionBarItem>
+        <span>
+          <ActionBarItem disabled>Move</ActionBarItem>
+        </span>
+        <ActionBarItem>Delete</ActionBarItem>
+      </ActionBarGroup>
+    </ActionBar>
+  );
+  const { rerender } = render(bar(false));
+  rerender(bar(true));
+  const user = userEvent.setup();
+  await user.tab();
+
+  const visited = [document.activeElement?.textContent];
+  for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "Home", "End"]) {
+    await user.keyboard(`{${key}}`);
+    visited.push(document.activeElement?.textContent);
+  }
+  expect(visited).toEqual(["Merge", "Fill", "Delete", "Merge", "Delete", "Merge", "Delete"]);
+});

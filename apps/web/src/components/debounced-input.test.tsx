@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { DebouncedInput } from "./debounced-input";
+import { Command } from "./ui/command";
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -162,6 +163,51 @@ describe("DebouncedInput", () => {
     expect(input.value).toBe("miku");
     await user.tab();
     expect(input.value).toBe("rin");
+  });
+
+  test("an outside change while the user is in the field but has typed nothing shows once they leave", async () => {
+    const { user, input, setOwnerValue } = renderOwnedInput("figma");
+    await user.click(input);
+    await setOwnerValue("rin");
+
+    expect(input.value).toBe("figma");
+    await user.tab();
+    expect(input.value).toBe("rin");
+  });
+
+  test("text typed in the middle keeps the cursor where it was typed", async () => {
+    const { user, input } = renderOwnedInput("miku");
+    await user.type(input, "XY", { initialSelectionStart: 2, initialSelectionEnd: 2 });
+
+    expect({ shown: input.value, cursor: input.selectionStart }).toEqual({
+      shown: "miXYku",
+      cursor: 4,
+    });
+  });
+
+  test("a command's search shows the owner's text as it mounts and after an outside change, and reports typing", async () => {
+    const emitted: string[] = [];
+    const ui = (value: string) => (
+      <Command shouldFilter={false}>
+        <DebouncedInput
+          placeholder="Search orders"
+          value={value}
+          debounce={DEBOUNCE_MS}
+          onChange={(next) => emitted.push(next)}
+          isCommandInput
+        />
+      </Command>
+    );
+    const { rerender } = render(ui("miku"));
+    const input = screen.getByPlaceholderText<HTMLInputElement>("Search orders");
+    expect(input.value).toBe("miku");
+
+    rerender(ui("rin"));
+    expect(input.value).toBe("rin");
+
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).type(input, "!");
+    await waitForDebounce();
+    expect({ shown: input.value, emitted }).toEqual({ shown: "rin!", emitted: ["rin!"] });
   });
 
   test("reports the text it shows as it mounts, as the user types, and when blur applies an outside change", async () => {

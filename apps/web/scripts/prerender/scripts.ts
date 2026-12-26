@@ -1,6 +1,7 @@
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
+import { SITE_ORIGINS } from "../../src/lib/page-tags";
 
-export const FIRST_SCRIPT = `(function(){try{document.documentElement.toggleAttribute("data-reduce-motion",localStorage.getItem("appearance:reduceMotion")==="true")}catch(e){}var a=navigator.userAgent,v=/(Chrome|Firefox)\\/(\\d+)/.exec(a);document.documentElement.dataset.firstView=v&&v[2]>=${EXTENSION_MIN_BROWSER_VERSION}&&!/Mobile|iPhone|iPod|iPad|Tablet|Android/.test(a)?v[1]:"other";["Inter First","Orbitron First"].forEach(function(f){document.fonts.load("500 16px '"+f+"'")})})()`;
+export const FIRST_SCRIPT = `(function(){try{document.documentElement.toggleAttribute("data-reduce-motion",localStorage.getItem("appearance:reduceMotion")==="true")}catch(e){}var a=navigator.userAgent,v=/(Chrome|Firefox)\\/(\\d+)/.exec(a);document.documentElement.dataset.firstView=${JSON.stringify(SITE_ORIGINS)}.includes(location.origin)&&v&&v[2]>=${EXTENSION_MIN_BROWSER_VERSION}&&!/Mobile|iPhone|iPod|iPad|Tablet|Android/.test(a)?v[1]:"other";["Inter First","Orbitron First"].forEach(function(f){document.fonts.load("500 16px '"+f+"'")})})()`;
 
 type Themed = { readonly dark: string; readonly light: string };
 

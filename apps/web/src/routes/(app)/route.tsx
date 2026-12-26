@@ -10,6 +10,7 @@ import { SessionUnavailable as SessionUnavailableView } from "@/components/auth/
 import { RouteError } from "@/components/errors/route-error";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { OnboardingProvider } from "@/components/onboarding/onboarding-dialog";
+import { OutOfDateSign } from "@/components/out-of-date-sign";
 import { PageBackground } from "@/components/page-background";
 import { buildId } from "@/lib/build-id";
 import { preparePageBackground } from "@/lib/page-background";
@@ -119,11 +120,12 @@ function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
             <SidebarInset tabIndex={-1} className="page-background-surface outline-none">
               <PageBackground />
               <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-4 md:px-8">
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <SidebarTrigger className="-ml-1" />
                   <AppCommand />
                   <ExtensionPromptPopover />
                 </div>
+                <OutOfDateSign />
                 <div className="flex items-center gap-2">
                   <Link to="/add" className={buttonVariants({ size: "icon" })} aria-label="Add">
                     <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />

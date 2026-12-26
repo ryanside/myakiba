@@ -110,6 +110,11 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
         collectionDate: order.collectionDate,
         itemImages: joinedImagesWithRepeatsSql,
         total: orderTotal,
+        shippingFee: order.shippingFee,
+        taxes: order.taxes,
+        duties: order.duties,
+        tariffs: order.tariffs,
+        miscFees: order.miscFees,
       })
       .from(placed)
       .innerJoin(order, eq(order.id, placed.orderId))

@@ -120,11 +120,14 @@ function RouteComponent(): ReactNode {
     [updateSearch, days, selectedDaysSet],
   );
 
-  const { data, isPending, error: viewError } = useRead(calendar.view, query);
+  const viewRead = useRead(calendar.view, query);
+  const { data, isPending } = viewRead;
   const money = useRead(calendar.money, query);
   const wishlistRead = useRead(calendar.wishlist, query, { enabled: showsWishlist });
   const wishlist = (showsWishlist && wishlistRead.data) || NO_WISHLIST_RELEASES;
-  const error = viewError ?? money.error ?? (showsWishlist ? wishlistRead.error : null);
+  const unloaded = [viewRead, money, ...(showsWishlist ? [wishlistRead] : [])].find(
+    (read) => read.isLoadingError,
+  );
 
   const yearOptions = useMemo(() => {
     const currentYear = now.getFullYear();
@@ -171,9 +174,9 @@ function RouteComponent(): ReactNode {
         </div>
       </div>
 
-      {error !== null && (
+      {unloaded && (
         <div className="animate-data-in rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          Failed to load calendar: {shownMessageOf(error)}
+          Failed to load calendar: {shownMessageOf(unloaded.error)}
         </div>
       )}
 

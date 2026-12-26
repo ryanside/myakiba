@@ -4,7 +4,7 @@ import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extensi
 import { buttonVariants } from "@/components/ui/button";
 import type { ExtensionAvailability, ExtensionListing } from "@/lib/extension-availability";
 import type { ExtensionStore } from "@/lib/extension-listings";
-import { EXTENSION_UPDATE_FAQ_ID, STORE_NAMES } from "@/lib/extension-names";
+import { EXTENSION_BUILD_GUIDE, EXTENSION_UPDATE_FAQ_ID, STORE_NAMES } from "@/lib/extension-names";
 import { cn } from "@/lib/utils";
 
 const STORE_BROWSERS = {
@@ -22,6 +22,8 @@ export const UPDATE_LINK = {
   label: "How to update it",
   href: `/#${EXTENSION_UPDATE_FAQ_ID}`,
 } as const;
+
+export const BUILD_LINK = { label: "How to build it", href: EXTENSION_BUILD_GUIDE } as const;
 
 /** What a surface needs the extension for, in the words each notice uses. */
 type Task = { readonly installTitle: string; readonly doing: string; readonly does: string };
@@ -76,6 +78,12 @@ function noticeCopy(availability: ExtensionAvailability, task: Task): ExtensionN
       return {
         title: reviewTitle(availability.store),
         ...meanwhile(task, availability.alternative),
+      };
+    case "own_build":
+      return {
+        title: `${task.doing} needs the myakiba extension`,
+        body: "This site needs its own build of it. The one in the stores works only on myakiba.app.",
+        link: BUILD_LINK,
       };
     case "unsupported":
       return {

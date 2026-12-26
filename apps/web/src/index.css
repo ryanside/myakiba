@@ -65,6 +65,7 @@
   --font-orbitron: "Orbitron Variable", ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, monospace;
 
+  /* The colors collectors know from MyFigureCollection. Do not change one for contrast, on the dark theme either. */
   --category-accessories: #808080;
   --category-action-dolls: #0080ff;
   --category-prepainted: green;
@@ -135,9 +136,6 @@
   --sidebar-border: oklch(0.28 0 89.9);
   --sidebar-ring: oklch(0.45 0 89.9);
 
-  --category-garage-kits: #c26bd1;
-  --category-model-kits: #e06c5a;
-  --category-stationeries: #94a3b8;
   --category-software: #bbbbbb;
 
   --info-foreground: var(--color-blue-400);

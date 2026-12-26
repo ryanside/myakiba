@@ -144,8 +144,10 @@ test.each([
   }
   const overflow = await dialog.evaluate((element) => {
     const sheetBox = element.getBoundingClientRect();
+    // A sheet still sliding in measures up to 0.00003 px wide of itself, so count tenths of a pixel.
+    const pastWindow = Math.round((sheetBox.width - window.innerWidth) * 10) / 10;
     return {
-      pastWindow: Math.max(0, sheetBox.width - window.innerWidth),
+      pastWindow: Math.max(0, pastWindow),
       pastSheet: [...element.querySelectorAll("button, input, label")]
         .filter((control) => control.getBoundingClientRect().right > sheetBox.right + 0.5)
         .map((control) => control.id || control.textContent),
@@ -154,3 +156,34 @@ test.each([
   expect(overflow).toEqual({ pastWindow: 0, pastSheet: [] });
   await page.close();
 });
+
+test.each([
+  [1280, 700],
+  [360, 640],
+  [900, 360],
+])(
+  "at %p by %p, the List form keeps its title and buttons on screen under a long description",
+  async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(server.href);
+    await page.getByRole("button", { name: "Edit List" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit List" });
+    const description = dialog.getByLabel("Description (optional)");
+    await description.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
+    await description.pressSequentially("The end");
+
+    for (const part of [
+      dialog.getByRole("heading", { name: "Edit List" }),
+      dialog.getByRole("button", { name: "Save" }),
+      dialog.getByRole("button", { name: "Cancel" }),
+    ]) {
+      const box = await part.boundingBox();
+      if (!box) throw new Error("A part of the List form has no box");
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+    }
+    await dialog.getByRole("button", { name: "Save" }).click({ timeout: 5000 });
+    await dialog.waitFor({ state: "hidden" });
+    await page.close();
+  },
+);

@@ -5,7 +5,7 @@ import { Input } from "./ui/input";
 import { CommandInput } from "./ui/command";
 
 export function DebouncedInput({
-  value: initialValue,
+  value,
   onChange,
   onTextChange,
   debounce = 200,
@@ -22,8 +22,7 @@ export function DebouncedInput({
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "onChange">) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const composedRef = useMemo(() => composeRefs(inputRef, ref), [ref]);
-  // eslint-disable-next-line react/hook-use-state -- Capture the initial value for uncontrolled input defaults (until 2027-04-16, approved by root, pending operator review)
-  const [defaultValue] = useState(initialValue);
+  const [text, setText] = useState(value);
   const onChangeRef = useRef(onChange);
   const onTextChangeRef = useRef(onTextChange);
   const pendingLocalAcknowledgementsRef = useRef(new Set<string>());
@@ -42,22 +41,20 @@ export function DebouncedInput({
 
     // Incoming values can be stale acknowledgements while the user is still typing.
     if (document.activeElement === inputElement) {
-      if (pendingLocalAcknowledgementsRef.current.delete(initialValue)) {
+      if (pendingLocalAcknowledgementsRef.current.delete(value)) {
         return;
       }
 
-      pendingExternalValueRef.current = initialValue;
+      pendingExternalValueRef.current = value;
       return;
     }
 
     pendingExternalValueRef.current = null;
     pendingLocalAcknowledgementsRef.current.clear();
     if (timeoutRef.current !== null) return;
-    if (inputElement.value !== initialValue) {
-      inputElement.value = initialValue;
-    }
-    onTextChangeRef.current?.(initialValue);
-  }, [initialValue]);
+    setText(value);
+    onTextChangeRef.current?.(value);
+  }, [value]);
 
   useEffect(() => {
     return () => {
@@ -67,44 +64,44 @@ export function DebouncedInput({
     };
   }, []);
 
-  const reportAndDropExternalValue = (value: string): void => {
+  const reportAndDropExternalValue = (typed: string): void => {
     pendingExternalValueRef.current = null;
-    pendingLocalAcknowledgementsRef.current.add(value);
-    onChangeRef.current(value);
+    pendingLocalAcknowledgementsRef.current.add(typed);
+    onChangeRef.current(typed);
   };
 
-  const handleValueChange = (value: string): void => {
+  const handleTextChange = (typed: string): void => {
+    setText(typed);
+    onTextChangeRef.current?.(typed);
+
     if (timeoutRef.current !== null) {
       window.clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
 
-    if (value === "") {
-      reportAndDropExternalValue(value);
+    if (typed === "") {
+      reportAndDropExternalValue(typed);
       return;
     }
 
     timeoutRef.current = window.setTimeout(() => {
       timeoutRef.current = null;
-      reportAndDropExternalValue(value);
+      reportAndDropExternalValue(typed);
     }, debounce);
   };
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>): void => {
     const pendingExternalValue = pendingExternalValueRef.current;
     const isEditPending = timeoutRef.current !== null;
-
-    if (
-      pendingExternalValue !== null &&
-      !isEditPending &&
-      event.currentTarget.value !== pendingExternalValue
-    ) {
-      event.currentTarget.value = pendingExternalValue;
-    }
+    const shown =
+      pendingExternalValue !== null && !isEditPending
+        ? pendingExternalValue
+        : event.currentTarget.value;
 
     pendingExternalValueRef.current = null;
     pendingLocalAcknowledgementsRef.current.clear();
-    onTextChangeRef.current?.(event.currentTarget.value);
+    setText(shown);
+    onTextChangeRef.current?.(shown);
     props.onBlur?.(event);
   };
 
@@ -113,12 +110,9 @@ export function DebouncedInput({
       <CommandInput
         {...props}
         ref={composedRef}
-        defaultValue={defaultValue}
+        value={text}
         onBlur={handleBlur}
-        onValueChange={(value) => {
-          onTextChangeRef.current?.(value);
-          handleValueChange(value);
-        }}
+        onValueChange={handleTextChange}
       />
     );
   }
@@ -127,12 +121,9 @@ export function DebouncedInput({
     <Input
       {...props}
       ref={composedRef}
-      defaultValue={defaultValue}
+      value={text}
       onBlur={handleBlur}
-      onChange={(e) => {
-        onTextChangeRef.current?.(e.target.value);
-        handleValueChange(e.target.value);
-      }}
+      onChange={(event) => handleTextChange(event.target.value)}
     />
   );
 }

@@ -2,11 +2,15 @@ import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 const AGENTS_PATH = "AGENTS.md";
+const RULES_DIR = "docs/rules";
+// Codex cuts the file here, with no word that it did.
+const MAX_BYTES = 32_768;
 const TABLE_HEADING = "## Rules";
 const HEADER = ["Rule", "Enforced by"];
 const LINT_CONFIG = "oxlint.config.ts";
 const BASE_TSCONFIG = "packages/config/tsconfig.base.json";
 const JUDGMENT = "judgment";
+const ENFORCER_LINE = /^(?:- )?Enforced by:/iu;
 
 type Reference =
   | { kind: "file"; path: string }
@@ -149,26 +153,86 @@ const problemWith = async (reference: Reference): Promise<string | undefined> =>
   }
 };
 
+const codeSpans = (text: string) =>
+  [...text.matchAll(/`(?<text>[^`]+)`/gu)].map((match) => match.groups?.text ?? "");
+
+const checkProblem = (text: string) => {
+  const reference = classify(text);
+  return reference
+    ? problemWith(reference)
+    : `\`${text}\` is not a path, lint rule id, compiler flag or \`bun run <script>\`. End a directory path with /`;
+};
+
+const repoPathProblem = (text: string) => {
+  const reference = classify(text);
+  const [top = "", ...rest] = text.split("/");
+  const isRepoPath =
+    (reference?.kind === "file" || reference?.kind === "directory") &&
+    rest.length > 0 &&
+    existsSync(top);
+  return isRepoPath ? problemWith(reference) : undefined;
+};
+
+// The text under each heading, by the id GitHub gives it: a repeated heading gets -1, -2 and so on.
+const sectionsOf = (markdown: string) => {
+  const sections = new Map<string, string>();
+  const seen = new Map<string, number>();
+  for (const part of markdown.split(/^#{1,6} /gmu).slice(1)) {
+    const [title = ""] = part.split("\n");
+    const id = title
+      .trim()
+      .toLowerCase()
+      .replaceAll(/[^\p{L}\p{N} _-]/gu, "")
+      .replaceAll(" ", "-");
+    const repeats = seen.get(id) ?? 0;
+    seen.set(id, repeats + 1);
+    sections.set(repeats === 0 ? id : `${id}-${repeats}`, part);
+  }
+  return sections;
+};
+
+const linkProblems = async (from: string, markdown: string): Promise<string[]> => {
+  const problems: string[] = [];
+  for (const [index, line] of markdown.split("\n").entries()) {
+    for (const match of line.replaceAll(/`[^`]*`/gu, "").matchAll(/\]\((?<target>[^)\s]+)\)/gu)) {
+      const target = match.groups?.target ?? "";
+      if (/^[a-z]+:/u.test(target)) continue;
+      const [file = "", heading] = target.split("#");
+      const linked = file ? path.join(path.dirname(from), file) : from;
+      const label = `${from}:${index + 1}: the link ${target} names no`;
+      if (!existsSync(linked)) problems.push(`${label} file.`);
+      else if (heading && !sectionsOf(await Bun.file(linked).text()).has(heading))
+        problems.push(`${label} heading in ${linked}.`);
+    }
+  }
+  return problems;
+};
+
 if (!existsSync(AGENTS_PATH)) {
   console.error(`${AGENTS_PATH} does not exist. Restore it with its rule table.`);
   process.exit(1);
 }
-const table = readTable(await Bun.file(AGENTS_PATH).text());
+const agents = await Bun.file(AGENTS_PATH).text();
+const table = readTable(agents);
 if (!table.ok) {
   console.error(`${AGENTS_PATH} ${table.problem}`);
   process.exit(1);
 }
 
 const failures: string[] = [];
+const bytes = Buffer.byteLength(agents);
+if (bytes > MAX_BYTES)
+  failures.push(
+    `${AGENTS_PATH} is ${bytes.toLocaleString("en-US")} bytes, and Codex drops everything after byte ${MAX_BYTES.toLocaleString("en-US")}. Move the detail of its longest rows to a section in ${RULES_DIR}/ and link each row to it.`,
+  );
+failures.push(...(await linkProblems(AGENTS_PATH, agents)));
 let judgmentRows = 0;
 let referenceCount = 0;
 for (const row of table.rows) {
   const label = `${AGENTS_PATH}:${row.line} "${row.rule.length > 60 ? `${row.rule.slice(0, 57)}...` : row.rule}"`;
   const judgment = row.enforcer.startsWith(JUDGMENT);
   if (judgment) judgmentRows += 1;
-  const spans = [...row.enforcer.matchAll(/`(?<text>[^`]+)`/gu)].map(
-    (match) => match.groups?.text ?? "",
-  );
+  const spans = codeSpans(row.enforcer);
   if (!row.rule) failures.push(`${label} has an empty rule cell.`);
   if (spans.length === 0 && !judgment) {
     failures.push(
@@ -177,20 +241,36 @@ for (const row of table.rows) {
   }
   for (const text of spans) {
     referenceCount += 1;
-    const reference = classify(text);
-    const problem = reference
-      ? await problemWith(reference)
-      : `\`${text}\` is not a path, lint rule id, compiler flag or \`bun run <script>\`. End a directory path with /`;
+    const problem = await checkProblem(text);
     if (problem) failures.push(`${label}: ${problem}.`);
+  }
+  for (const { groups } of row.rule.matchAll(/\]\((?<file>docs\/rules\/[^)#]+)#(?<id>[^)]+)\)/gu)) {
+    const file = groups?.file ?? "";
+    if (!existsSync(file)) continue;
+    const section = sectionsOf(await Bun.file(file).text()).get(groups?.id ?? "");
+    const named = new Set(codeSpans(section ?? ""));
+    for (const text of section === undefined ? [] : spans.filter((span) => !named.has(span)))
+      failures.push(`${label}: its section in ${file} does not name \`${text}\`.`);
+  }
+}
+for (const file of [...new Bun.Glob(`${RULES_DIR}/**/*.md`).scanSync()].toSorted()) {
+  const markdown = await Bun.file(file).text();
+  failures.push(...(await linkProblems(file, markdown)));
+  for (const [index, line] of markdown.split("\n").entries()) {
+    const problemOf = ENFORCER_LINE.test(line) ? checkProblem : repoPathProblem;
+    for (const text of codeSpans(line)) {
+      const problem = await problemOf(text);
+      if (problem) failures.push(`${file}:${index + 1}: ${problem}.`);
+    }
   }
 }
 
 console.log(
-  `${AGENTS_PATH}: ${table.rows.length} rules (${judgmentRows} judgment), ${referenceCount} named checks, ${failures.length} missing enforcers.`,
+  `${AGENTS_PATH}: ${table.rows.length} rules (${judgmentRows} judgment), ${referenceCount} named checks, ${bytes.toLocaleString("en-US")} of ${MAX_BYTES.toLocaleString("en-US")} bytes, ${failures.length} problems.`,
 );
 if (failures.length > 0) {
   console.error(
-    `${failures.join("\n")}\nRestore each named check, or update its row in ${AGENTS_PATH} to name the check that now enforces the rule.`,
+    `${failures.join("\n")}\nRestore each named check, or update its row in ${AGENTS_PATH} or its section in ${RULES_DIR}/ to name the check that now enforces the rule.`,
   );
   process.exit(1);
 }

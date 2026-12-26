@@ -5,9 +5,10 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { DemoStage } from "@/components/homepage/demos";
 import { Booth, Section } from "@/components/homepage/kit";
-import { extensionAvailability } from "@/lib/extension-availability";
+import { extensionAvailability, needsOwnBuild } from "@/lib/extension-availability";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
 import type { ExtensionStore } from "@/lib/extension-listings";
+import { EXTENSION_BUILD_GUIDE } from "@/lib/extension-names";
 
 type Step = {
   readonly icon: IconSvgElement;
@@ -51,15 +52,23 @@ const PICK_AND_ADD: readonly Step[] = [
   },
 ];
 
-export function HowItWorks() {
+function installStep(): Pick<Step, "rest" | "href"> {
+  if (needsOwnBuild()) {
+    return {
+      rest: "built for this site. The one in the stores works only on myakiba.app.",
+      href: EXTENSION_BUILD_GUIDE,
+    };
+  }
   const availability = extensionAvailability();
+  return {
+    rest: installWhere(),
+    href: availability.kind === "listed" ? availability.url : null,
+  };
+}
+
+export function HowItWorks() {
   const steps: readonly Step[] = [
-    {
-      icon: PuzzleIcon,
-      lead: "Install the myakiba extension",
-      rest: installWhere(),
-      href: availability.kind === "listed" ? availability.url : null,
-    },
+    { icon: PuzzleIcon, lead: "Install the myakiba extension", ...installStep() },
     ...PICK_AND_ADD,
   ];
   return (

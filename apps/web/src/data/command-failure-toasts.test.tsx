@@ -23,6 +23,7 @@ const { useMoveListsMutation } = await import("@/hooks/use-lists");
 const requests: string[] = [];
 
 afterEach(() => {
+  mock.restore();
   requests.length = 0;
 });
 
@@ -49,7 +50,6 @@ async function lastToastAfter<Outcome>(write: () => Promise<Outcome>) {
     }
   });
   const [options] = added.mock.calls.at(-1) ?? [];
-  added.mockRestore();
   return options;
 }
 
@@ -101,7 +101,6 @@ test.each([
       description: "Something went wrong. Reload the page and try again",
     });
     expect(error).toHaveBeenCalledTimes(1);
-    error.mockRestore();
   },
 );
 
@@ -129,7 +128,6 @@ test("a defect while a write's answer is read shows the safe text under its titl
     description: "Something went wrong. Reload the page and try again",
   });
   expect(error).toHaveBeenCalledTimes(1);
-  error.mockRestore();
 });
 
 test("a defect in a Kanban status write shows retry advice and the safe text, never its message", async () => {
@@ -149,5 +147,4 @@ test("a defect in a Kanban status write shows retry advice and the safe text, ne
     description: "Something went wrong. Reload the page and try again",
   });
   expect(error).toHaveBeenCalledTimes(1);
-  error.mockRestore();
 });

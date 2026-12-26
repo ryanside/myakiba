@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  BUILD_LINK,
   PICK,
   RUNS_IN,
   installLink,
@@ -19,7 +20,7 @@ import { FRAME_WIDTH } from "./row-fields";
 
 type EmptyMessage = {
   readonly body: string;
-  /** The row under the message holds both searches, so only a store link is the message's own. */
+  /** The row under the message holds both searches, so only a link to get the extension is the message's own. */
   readonly link: { readonly label: string; readonly href: string } | null;
 };
 
@@ -41,6 +42,11 @@ export function emptyMessage(
       const { body, link } = meanwhile(PICK, availability.alternative);
       return { body: `${reviewTitle(availability.store)}. ${body}`, link };
     }
+    case "own_build":
+      return {
+        body: "Picking items needs the myakiba extension, and this site needs its own build of it. The one in the stores works only on myakiba.app.",
+        link: BUILD_LINK,
+      };
     case "unsupported":
       return {
         body: `Picking items needs the myakiba extension, which runs ${RUNS_IN}.`,
