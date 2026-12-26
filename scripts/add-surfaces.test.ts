@@ -2,9 +2,7 @@ import { describe, expect, test } from "bun:test";
 import path from "node:path";
 import { Glob } from "bun";
 
-// The Add page once wrote its own table, cards and popups, and each drifted from the app's until
-// someone noticed. It builds from the shared components now, and these are what writing its own
-// surface again would have to use. It proves the page uses the shared parts, not its pixels.
+// What a hand-written surface would have to use instead of the shared components.
 const TABLE_TAG = "(?:table|thead|tbody|tr|th|td)";
 const RAW_TABLE = new RegExp(String.raw`<${TABLE_TAG}(?=[\s/>])`, "gu");
 const CREATED_TABLE = new RegExp(String.raw`createElement\(\s*["'\x60]${TABLE_TAG}["'\x60]`, "gu");
