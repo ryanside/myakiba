@@ -18,15 +18,9 @@ const NUMERIC_MASK_PATTERNS =
   /^(phone|zipCode|zipCodeExtended|ssn|ein|time|date|creditCard|creditCardExpiry)$/;
 const CURRENCY_PERCENTAGE_SYMBOLS = /[€$%]/;
 
-interface CurrencySymbols {
-  currency: string;
-  decimal: string;
-  group: string;
-}
-
 const formattersCache = new Map<string, Intl.NumberFormat>();
 const currencyAtEndCache = new Map<string, boolean>();
-const currencySymbolsCache = new Map<string, CurrencySymbols>();
+const moneyStyleCache = new Map<string, MoneyStyle>();
 const daysInMonthCache = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
 const REGEX_CACHE = {
@@ -54,115 +48,48 @@ const REGEX_CACHE = {
 } as const;
 
 function getCachedFormatter(
-  locale: string | undefined,
-  opts: Intl.NumberFormatOptions,
+  { locale, currency }: Required<TransformOptions>,
+  { minimumIntegerDigits = 1, minimumFractionDigits = 0, maximumFractionDigits = 2 } = {},
 ): Intl.NumberFormat {
-  const {
-    currency,
-    minimumIntegerDigits = 1,
-    minimumFractionDigits = 0,
-    maximumFractionDigits = 2,
-  } = opts;
-
   const key = `${locale}|${currency}|${minimumIntegerDigits}|${minimumFractionDigits}|${maximumFractionDigits}`;
+  const cached = formattersCache.get(key);
+  if (cached) return cached;
 
-  if (!formattersCache.has(key)) {
-    try {
-      formattersCache.set(
-        key,
-        new Intl.NumberFormat(locale, {
-          style: currency === NO_CURRENCY ? "decimal" : "currency",
-          currency,
-          ...opts,
-        }),
-      );
-    } catch {
-      formattersCache.set(
-        key,
-        new Intl.NumberFormat(DEFAULT_LOCALE, {
-          style: "currency",
-          currency: DEFAULT_CURRENCY,
-          ...opts,
-        }),
-      );
-    }
-  }
-
-  const formatter = formattersCache.get(key);
-  if (!formatter) {
-    throw new Error(`Failed to create formatter for ${key}`);
-  }
+  const formatter = new Intl.NumberFormat(locale, {
+    style: currency === NO_CURRENCY ? "decimal" : "currency",
+    currency,
+    minimumIntegerDigits,
+    minimumFractionDigits,
+    maximumFractionDigits,
+  });
+  formattersCache.set(key, formatter);
   return formatter;
 }
 
-function getCachedCurrencySymbols(opts: TransformOptions): CurrencySymbols {
-  const { locale, currency } = opts;
-
-  const key = `${locale}|${currency}`;
-  const cached = currencySymbolsCache.get(key);
-  if (cached) {
-    return cached;
-  }
-
-  let currencySymbol = currency === NO_CURRENCY ? "" : "$";
-  let decimalSeparator = ".";
-  let groupSeparator = ",";
-
-  try {
-    const formatter = getCachedFormatter(locale, {
-      currency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    });
-    const parts = formatter.formatToParts(1234.5);
-    const currencyPart = parts.find((part) => part.type === "currency");
-    const decimalPart = parts.find((part) => part.type === "decimal");
-    const groupPart = parts.find((part) => part.type === "group");
-
-    if (currencyPart) currencySymbol = currencyPart.value;
-    if (decimalPart) decimalSeparator = decimalPart.value;
-    if (groupPart) groupSeparator = groupPart.value;
-  } catch {
-    // Keep defaults
-  }
-
-  const symbols: CurrencySymbols = {
-    currency: currencySymbol,
-    decimal: decimalSeparator,
-    group: groupSeparator,
-  };
-  currencySymbolsCache.set(key, symbols);
-  return symbols;
-}
-
 function getMoneyStyle(opts: Required<TransformOptions>): MoneyStyle {
-  const { currency: symbol, decimal } = getCachedCurrencySymbols(opts);
-  return { symbol, decimal, hasDecimals: currencyFractionDigits(opts.currency) > 0 };
+  const key = `${opts.locale}|${opts.currency}`;
+  const cached = moneyStyleCache.get(key);
+  if (cached) return cached;
+
+  const parts = getCachedFormatter(opts).formatToParts(1234.5);
+  const style: MoneyStyle = {
+    symbol: parts.find((part) => part.type === "currency")?.value ?? "",
+    decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
+    hasDecimals: currencyFractionDigits(opts.currency) > 0,
+  };
+  moneyStyleCache.set(key, style);
+  return style;
 }
 
-function isCurrencyAtEnd(opts: TransformOptions): boolean {
-  const { locale, currency } = opts;
-
+function isCurrencyAtEnd({ locale, currency }: Required<TransformOptions>): boolean {
   const key = `${locale}|${currency}`;
   const cached = currencyAtEndCache.get(key);
-  if (cached !== undefined) {
-    return cached;
-  }
+  if (cached !== undefined) return cached;
 
-  try {
-    const formatter = getCachedFormatter(locale, {
-      currency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
-    const sample = formatter.format(123);
-    const result = REGEX_CACHE.currencyAtEnd.test(sample);
-    currencyAtEndCache.set(key, result);
-    return result;
-  } catch {
-    currencyAtEndCache.set(key, false);
-    return false;
-  }
+  const sample = getCachedFormatter({ locale, currency }, { maximumFractionDigits: 0 }).format(123);
+  const result = REGEX_CACHE.currencyAtEnd.test(sample);
+  currencyAtEndCache.set(key, result);
+  return result;
 }
 
 function isCurrencyMask(opts: {
@@ -447,71 +374,27 @@ function applyMask(opts: {
   return maskedChars.join("");
 }
 
+/** Formats an amount held as digits with at most one dot, keeping a trailing dot that was typed. */
 function applyCurrencyMask(opts: { value: string; currency?: string; locale?: string }): string {
   const { value, currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = opts;
 
-  if (!value) return "";
+  const [whole = "", fraction = ""] = value.split(".");
+  if (!whole && !fraction) return "";
 
-  const {
-    currency: currencySymbol,
-    decimal: decimalSeparator,
-    group: groupSeparator,
-  } = getCachedCurrencySymbols({ locale, currency });
+  const decimals = fraction.slice(0, 2);
+  const result = getCachedFormatter(
+    { locale, currency },
+    {
+      minimumIntegerDigits: Math.min(Math.max(whole.length, 1), MAX_INTEGER_DIGITS),
+      minimumFractionDigits: decimals.length,
+    },
+  ).format(Number(`${whole}.${decimals}`));
 
-  const normalizedValue = value
-    .replaceAll(
-      new RegExp(`\\${groupSeparator.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "g"),
-      "",
-    )
-    .replace(decimalSeparator, ".");
-
-  const parts = normalizedValue.split(".");
-  const integerPart = parts[0] ?? "";
-  const fractionalPart = parts[1] ?? "";
-
-  if (!integerPart && !fractionalPart) return "";
-
-  const intValue = integerPart ?? "0";
-  const fracValue = fractionalPart.slice(0, 2);
-
-  const num = Number(`${intValue}.${fracValue ?? ""}`);
-
-  if (Number.isNaN(num)) {
-    const cleanedDigits = value.replaceAll(/[^\d]/g, "");
-    if (!cleanedDigits) return "";
-    return `${currencySymbol}${cleanedDigits}`;
-  }
-
-  const hasExplicitDecimal = value.includes(".") || value.includes(decimalSeparator);
-
-  try {
-    const formatter = getCachedFormatter(locale, {
-      currency,
-      minimumIntegerDigits: Math.min(Math.max(intValue.length, 1), MAX_INTEGER_DIGITS),
-      minimumFractionDigits: fracValue ? fracValue.length : 0,
-      maximumFractionDigits: 2,
-    });
-    const result = formatter.format(num);
-
-    if (hasExplicitDecimal && !fracValue) {
-      if (/^[^\d\s]+/.test(result)) {
-        const finalResult = result.replace(/(\d)$/, `$1${decimalSeparator}`);
-        return finalResult;
-      }
-      const finalResult = result.replace(/(\d)(\s*)([^\d\s]*)$/, `$1${decimalSeparator}$2$3`);
-      return finalResult;
-    }
-
-    return result;
-  } catch {
-    const formattedInt = intValue.replaceAll(/\B(?=(\d{3})+(?!\d))/g, groupSeparator);
-    let result = `${currencySymbol}${formattedInt}`;
-    if (hasExplicitDecimal) {
-      result += `${decimalSeparator}${fracValue}`;
-    }
-
-    return result;
-  }
+  if (!value.includes(".") || decimals) return result;
+  const { decimal } = getMoneyStyle({ currency, locale });
+  return /^[^\d\s]+/.test(result)
+    ? result.replace(/(\d)$/, `$1${decimal}`)
+    : result.replace(/(\d)(\s*)([^\d\s]*)$/, `$1${decimal}$2$3`);
 }
 
 function applyPercentageMask(value: string): string {
