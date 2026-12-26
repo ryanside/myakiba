@@ -45,6 +45,7 @@ test("the demo shows the page's presets and a bar for each month, and asks the s
   );
   expect(container.querySelectorAll("[data-bar]").length).toBe(12);
   expect(container.textContent).toContain(usd(SPEND));
+  expect(container.textContent).toContain("Unpaid Costs");
 
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
