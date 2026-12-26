@@ -3026,13 +3026,8 @@
       "head": [
         {
           "test": "apps/server/src/domain/kernel.test.ts",
-          "fixed": [
-            "throwing Result callbacks are defects > generator reaches the caller as a Panic and rolls back",
-            "throwing Result callbacks are defects > combinator reaches the caller as a Panic and rolls back",
-            "throwing Result callbacks are defects > tagged error match reaches the caller as a Panic and rolls back",
-            "throwing Result callbacks are defects > catch handler reaches the caller as a Panic and rolls back"
-          ],
-          "reason": "Retry and recover are gone, so these cases pin that the callback's Panic reaches the caller and rolls back."
+          "fixed": ["a defect > an unwrapped Err rolls back and answers a logged 500"],
+          "reason": "Retry and recover are gone, so this case pins that a Panic with a cause reaches the caller whole and rolls back."
         }
       ]
     },
