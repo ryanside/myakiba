@@ -144,7 +144,7 @@ function PopoverMultiInputForm({
                   value={field.state.value}
                   invalid={!field.state.meta.isValid}
                   onValueChange={(_, unmasked) => field.handleChange(unmasked)}
-                  className="h-7 text-xs"
+                  className="h-7 text-base md:text-xs"
                 />
                 <FieldError className="col-start-2 text-[11px]" errors={field.state.meta.errors} />
               </div>
