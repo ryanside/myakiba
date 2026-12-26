@@ -12,6 +12,7 @@ dist/
 .idea/shelf
 .wrangler
 .vercel
+.tanstack/
 .cursor/
 /plans/
 /docs/
