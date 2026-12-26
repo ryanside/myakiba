@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { CostBreakdownData } from "@/queries/dashboard";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { BreakdownChart } from "@/components/breakdown-chart";
+import { CHART_COLORS } from "@/lib/chart-colors";
 
 interface CostBreakdownProps {
   readonly data: CostBreakdownData;
@@ -25,15 +26,6 @@ const COST_CATEGORIES: readonly {
   { key: "miscFees", label: "Misc Fees" },
 ];
 
-const CHART_PALETTE = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-] as const;
-
 interface CostBreakdownEntry {
   readonly amount: number;
   readonly color: string;
@@ -41,7 +33,7 @@ interface CostBreakdownEntry {
   readonly key: keyof CostBreakdownData;
   readonly label: string;
   readonly percentage: number;
-  readonly tooltip: React.ReactNode;
+  readonly detail: string;
 }
 
 export function CostBreakdown({
@@ -54,7 +46,7 @@ export function CostBreakdown({
     const allEntries = COST_CATEGORIES.map((cat, index) => ({
       ...cat,
       amount: data[cat.key],
-      color: CHART_PALETTE[index] ?? CHART_PALETTE[0],
+      color: CHART_COLORS[index] ?? CHART_COLORS[0],
     }));
 
     const totalAmount = allEntries.reduce((acc, e) => acc + e.amount, 0);
@@ -69,19 +61,7 @@ export function CostBreakdown({
         ...e,
         id: e.key,
         percentage: totalAmount > 0 ? (e.amount / totalAmount) * 100 : 0,
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{e.label}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {formatCurrencyFromMinorUnits(e.amount, currency, locale)}
-              </span>
-              <span className="text-background/70 tabular-nums">
-                {totalAmount > 0 ? ((e.amount / totalAmount) * 100).toFixed(1) : "0.0"}%
-              </span>
-            </p>
-          </div>
-        ),
+        detail: formatCurrencyFromMinorUnits(e.amount, currency, locale),
       });
     }
 
