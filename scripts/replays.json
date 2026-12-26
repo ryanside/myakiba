@@ -7635,6 +7635,12 @@
       ]
     },
     {
+      "fix": "6c04de6a95280396d73917bcedd6903ccd6e71ce",
+      "bug": "Enter in Edit Item did nothing while Count showed a typed 0.",
+      "test": "apps/web/src/components/collection/collection-item-form.test.tsx",
+      "fixed": ["Enter saves a Count that shows 0 as 1"]
+    },
+    {
       "fix": "ee2ba08b41afb40fb8fed5b18c1b8c996eaaebca",
       "bug": "A refetch that failed replaced the Item page with its error, so an open editor and its draft were lost, and a refused Collection Item edit never said why.",
       "test": "apps/web/src/components/item-edit.test.tsx",

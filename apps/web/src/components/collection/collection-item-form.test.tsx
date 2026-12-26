@@ -251,6 +251,17 @@ test.each([
   expect(saves).toEqual(sent);
 });
 
+test("Enter saves a Count that shows 0 as 1", async () => {
+  const saves: CollectionItemChange[] = [];
+  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+
+  await user.click(screen.getByLabelText("Count"));
+  await user.keyboard("{End}{Backspace}0{Enter}");
+
+  await waitFor(() => expect(screen.queryByText("Edit Item") === null).toBe(true));
+  expect(saves).toEqual([{ id: ITEM.id, count: 1 }]);
+});
+
 test("a click on the star an item already has saves nothing", async () => {
   const saves: CollectionItemChange[] = [];
   const user = await openEdit(1000, saves, { ...ITEM, score: "8.0" });
