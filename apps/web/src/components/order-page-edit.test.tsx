@@ -7,8 +7,10 @@ import { format } from "date-fns";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { stubFetch } from "../../test/app-route";
 import { order as baseOrder } from "../../test/order";
-import { OrderPage } from "../../test/order-page";
+import { mockOrderPage } from "../../test/order-page";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
+
+const OrderPage = await mockOrderPage();
 
 afterEach(() => {
   cleanup();
