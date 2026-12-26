@@ -132,3 +132,14 @@ test("the guide's link names a section of SETUP.md", async () => {
   );
   expect(anchors).toContain(new URL(GUIDE).hash.slice(1));
 });
+
+test.each(["https://myakiba.app/", "https://www.myakiba.app/"])(
+  "%s offers the store",
+  (address) => {
+    window.happyDOM.setURL(address);
+    browseWith(CHROME.userAgent);
+    render(<EmptyState />);
+    expect(document.querySelector(`a[href="${GUIDE}"]`)).toBeNull();
+    expect(screen.queryByText(/works only on myakiba\.app/u)).toBeNull();
+  },
+);

@@ -1,7 +1,7 @@
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
 import { EXTENSION_LISTINGS, EXTENSION_STORES } from "@/lib/extension-listings";
 import type { ExtensionStore } from "@/lib/extension-listings";
-import { SITE } from "@/lib/page-tags";
+import { SITE_ORIGINS } from "@/lib/page-tags";
 import { describeUserAgent } from "@/lib/user-agent";
 
 /** A store that lists the extension, and its listing. */
@@ -21,9 +21,9 @@ export type ExtensionAvailability =
   | { readonly kind: "own_build" }
   | { readonly kind: "unsupported" };
 
-/** The stores' extension runs on myakiba.app alone, so a site at any other address needs its own build. */
+/** The stores' extension runs on the live site alone, so any other site needs its own build. */
 export function needsOwnBuild(): boolean {
-  return window.location.origin !== SITE;
+  return !SITE_ORIGINS.includes(window.location.origin);
 }
 
 // Edge, Opera, Brave and every other Chromium browser carry Chrome's token and version.
