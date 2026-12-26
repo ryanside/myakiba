@@ -234,6 +234,8 @@ test("clearing a price saves no price", async () => {
 test.each([
   ["typed again saves the new number", "5", "5", [{ id: ITEM.id, count: 5 }]],
   ["left empty saves 1", "", "", [{ id: ITEM.id, count: 1 }]],
+  ["typed as 0 saves 1", "0", "0", [{ id: ITEM.id, count: 1 }]],
+  ["typed as 05 saves 5", "05", "5", [{ id: ITEM.id, count: 5 }]],
   ["typed back saves nothing", "3", "3", []],
 ])("a Count that is emptied and %s", async (_case, typed, shown, sent) => {
   const saves: CollectionItemChange[] = [];

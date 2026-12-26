@@ -678,6 +678,26 @@ test("Count reads the shared Count until a row has its own, and clamps to 1 to 9
   expect(count.value).toBe("");
 });
 
+test("a 0 typed into Count stays while the rest is typed, and one left alone counts as 1", async () => {
+  draft(ITEM_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  const count = screen.getByRole<HTMLInputElement>("spinbutton", {
+    name: "Count for Hatsune Miku",
+  });
+  await user.click(count);
+  await user.keyboard("05");
+  await user.tab();
+  expect(count.value).toBe("5");
+
+  await user.click(count);
+  await user.keyboard("0");
+  expect(count.value).toBe("0");
+  await user.tab();
+  expect(count.value).toBe("1");
+});
+
 test("a score sends, and clicking it again clears it to nothing", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
