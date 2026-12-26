@@ -3081,7 +3081,8 @@
         "a defect in the item page's Collection read shows the safe text, not its own message"
       ],
       "testAt": "9fb3822d2395eed87854f0974985a313afd60875",
-      "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename; the same cases run at HEAD."
+      "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename; the same cases run at HEAD.",
+      "atHead": ["a defect in the item page's Collection read is logged once with what was thrown"]
     },
     {
       "fix": "08232759cd28453eee2dbd8a1fb6e9b0cd95aefb",
