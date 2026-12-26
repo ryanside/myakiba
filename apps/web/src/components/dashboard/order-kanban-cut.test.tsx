@@ -55,7 +55,7 @@ afterEach(async () => {
 });
 
 const cards = (status: OrderStatus, ids: readonly string[]) =>
-  ids.map((orderId) => order(orderId, status));
+  ids.map((orderId) => order(orderId, status, { title: orderId }));
 
 type Board = Pick<DashboardResponse, "orders" | "columnTotals"> &
   Partial<Pick<DashboardResponse, "ordered">>;
