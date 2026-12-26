@@ -8,6 +8,16 @@ export const PRODUCTION_EXTENSION_ORIGINS = {
   WXT_MFC_STATIC_ORIGIN: "https://static.myfigurecollection.net",
 } as const;
 
+/** The live site's other address, where the store's extension works as at WXT_WEB_ORIGIN. */
+export const PRODUCTION_WWW_ORIGIN = "https://www.myakiba.app";
+
+/** The addresses a build works at. One for a self-hosted site works at the address it names and no other. */
+export function webOriginsOf(webOrigin: string): readonly string[] {
+  return webOrigin === PRODUCTION_EXTENSION_ORIGINS.WXT_WEB_ORIGIN
+    ? [webOrigin, PRODUCTION_WWW_ORIGIN]
+    : [webOrigin];
+}
+
 function origin(production: string) {
   return z
     .url()

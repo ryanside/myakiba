@@ -1,4 +1,4 @@
-import { env } from "@myakiba/env/extension";
+import { env, webOriginsOf } from "@myakiba/env/extension";
 import type { Origins } from "./origins";
 
 export const ORIGINS: Origins = {
@@ -6,3 +6,5 @@ export const ORIGINS: Origins = {
   mfc: env.WXT_MFC_ORIGIN,
   mfcStatic: env.WXT_MFC_STATIC_ORIGIN,
 };
+
+export const WEB_ORIGINS = webOriginsOf(ORIGINS.web);

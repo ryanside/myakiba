@@ -1,6 +1,7 @@
 import { portItemCodec, portRequestSchema } from "@myakiba/mfc/bridge";
 import type { PortEvent, PortPicture, PortRequest, RunEvent } from "@myakiba/mfc/bridge";
 import type { Fetcher } from "./fetcher";
+import type { PickHolders } from "./pick-holders";
 import type { Picks } from "./picks";
 import type { Requester, RunKey } from "./queue";
 
@@ -24,16 +25,22 @@ export type BridgePort = {
   readonly onDisconnect: { readonly addListener: (listener: () => void) => void };
 };
 
-/** The extension's script in the top frame of a page on `origin`, in a tab of known browsing context, or null. */
+// Firefox gives no sender.origin.
+const originOf = (sender: PortSender | undefined) =>
+  sender?.origin ?? URL.parse(sender?.url ?? "")?.origin ?? "";
+
+/** The extension's script in the top frame of a page on one of `origins`, in a tab of known browsing context, or null. */
 export function trustedRequester(
   sender: PortSender | undefined,
-  expected: { readonly extensionId: string; readonly origin: string },
+  expected: { readonly extensionId: string; readonly origins: readonly string[] },
 ): Requester | null {
   if (sender?.id !== expected.extensionId || sender.frameId !== 0) return null;
-  // Firefox gives no sender.origin.
-  const origin = sender.origin ?? URL.parse(sender.url ?? "")?.origin;
   const tab = sender.tab;
-  if (origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
+  if (
+    !expected.origins.includes(originOf(sender)) ||
+    tab?.id === undefined ||
+    tab.incognito === undefined
+  ) {
     return null;
   }
   return {
@@ -52,10 +59,10 @@ export function servePort(
   port: BridgePort,
   fetcher: Pick<Fetcher, "submit" | "cancel">,
   picks: Pick<Picks, "read" | "settle">,
-  expected: { readonly extensionId: string; readonly webOrigin: string },
+  holders: PickHolders,
+  expected: { readonly extensionId: string; readonly origins: readonly string[] },
 ): void {
-  const { extensionId, webOrigin: origin } = expected;
-  const requester = trustedRequester(port.sender, { extensionId, origin });
+  const requester = trustedRequester(port.sender, expected);
   if (requester === null) {
     port.disconnect();
     return;
@@ -68,14 +75,17 @@ export function servePort(
     if (connected) port.postMessage(event);
   };
 
-  /** Hands the requester's context its picks. A store that will not read answers nothing, which the page reads as no picks. */
+  /** Hands the requester's context its picks, but those the site's other address holds. A store that will not read answers nothing, which the page reads as no picks. */
   const handOver = async (requestId: string): Promise<void> => {
     const read = await picks.read(requester.context);
     if (read.isErr()) {
       console.warn(`${read.error._tag}: ${read.error.message}`);
       return;
     }
-    answer({ requestId, event: { type: "picks", picks: read.value } });
+    // A page that left while its picks were read must not hold them.
+    if (!connected) return;
+    const free = holders.take(portKey, originOf(port.sender), read.value);
+    answer({ requestId, event: { type: "picks", picks: free } });
   };
 
   /** Deletes the captures the page saved or discarded. A delete that fails keeps them, so the page meets them again. */
@@ -90,6 +100,7 @@ export function servePort(
 
   port.onDisconnect.addListener(() => {
     connected = false;
+    holders.leave(portKey);
     for (const key of openRuns) fetcher.cancel(key);
   });
   port.onMessage.addListener(async (message) => {

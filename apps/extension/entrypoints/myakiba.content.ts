@@ -1,16 +1,19 @@
-import { env } from "@myakiba/env/extension";
 import { browser } from "wxt/browser";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { WEB_ORIGINS } from "../lib/config";
 import { startPageBridge } from "../lib/page-bridge";
 
 export default defineContentScript({
-  matches: [`${env.WXT_WEB_ORIGIN}/*`],
+  matches: WEB_ORIGINS.map((origin) => `${origin}/*`),
   runAt: "document_start",
   allFrames: false,
   main() {
+    const { origin } = window.location;
+    // A Firefox pattern has no port, so it also matches the site's host on another port.
+    if (!WEB_ORIGINS.includes(origin)) return;
     startPageBridge({
       page: window,
-      origin: env.WXT_WEB_ORIGIN,
+      origin,
       runtime: {
         connect: () => browser.runtime.connect({ name: "myakiba-bridge" }),
         version: () => browser.runtime.getManifest().version,

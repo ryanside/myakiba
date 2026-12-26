@@ -22,8 +22,8 @@ function itemPageSender(
   sender: PortSender,
   expected: { readonly extensionId: string; readonly mfcOrigin: string },
 ): ItemPageSender | null {
-  const { extensionId, mfcOrigin: origin } = expected;
-  const requester = trustedRequester(sender, { extensionId, origin });
+  const { extensionId, mfcOrigin } = expected;
+  const requester = trustedRequester(sender, { extensionId, origins: [mfcOrigin] });
   const mfcItemId = itemIdOfPath(URL.parse(sender.url ?? "")?.pathname ?? "");
   return requester && mfcItemId ? { mfcItemId, context: requester.context } : null;
 }
