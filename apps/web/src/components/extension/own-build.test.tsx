@@ -29,7 +29,7 @@ Object.defineProperty(document, "fonts", {
 });
 
 const GUIDE =
-  "https://github.com/ryanside/myakiba/blob/main/SETUP.md#build-the-extension-for-your-own-site";
+  "https://github.com/ryanside/myakiba/blob/main/SETUP.md#run-the-extension-against-a-local-instance";
 const [CHROME] = SUPPORTED_BROWSERS;
 type User = ReturnType<typeof userEvent.setup>;
 
