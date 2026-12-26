@@ -1,6 +1,18 @@
-import { expect, spyOn, test } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import Cookies from "js-cookie";
 import { Sidebar, SidebarProvider, SidebarTrigger } from "./sidebar";
+
+const realUrl = window.location.href;
+beforeEach(() => {
+  // A page without an address keeps no cookies.
+  window.happyDOM.setURL("https://myakiba.test/orders");
+});
+afterEach(() => {
+  setSystemTime();
+  Cookies.remove("sidebar_state");
+  window.happyDOM.setURL(realUrl);
+});
 
 test("offcanvas sidebar links are inert only while collapsed", () => {
   const view = render(
@@ -58,6 +70,37 @@ test("the toggle button slides the sidebar shut", () => {
 
   expect(sidebarState()).toBe("collapsed");
   expect(Object.hasOwn(wrapper.dataset, "instant")).toBe(false);
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+test("the sidebar opens the way it was left for a week, then as it first was", () => {
+  const start = Date.now();
+  const toggle = () => fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
+  const reopenAfter = (days: number) => {
+    cleanup();
+    setSystemTime(start + days * DAY_MS);
+    renderToggleableSidebar();
+    return sidebarState();
+  };
+  renderToggleableSidebar();
+  toggle();
+
+  expect(reopenAfter(0)).toBe("collapsed");
+  expect(document.cookie).toBe("sidebar_state=false");
+  expect(reopenAfter(6)).toBe("collapsed");
+  expect(reopenAfter(8)).toBe("expanded");
+
+  toggle();
+  toggle();
+  expect(document.cookie).toBe("sidebar_state=true");
+});
+
+test("a saved state the sidebar cannot read leaves it as it first was", () => {
+  Cookies.set("sidebar_state", "half");
+  renderToggleableSidebar();
+
+  expect(sidebarState()).toBe("expanded");
 });
 
 test("the phone sidebar starts where the CSS hides the desktop one, at a width that rounds up to it", () => {
