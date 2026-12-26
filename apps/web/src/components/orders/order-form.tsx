@@ -219,7 +219,15 @@ function OrderFormContent(
       <FormSection title="Basics">
         <form.Field
           name="title"
-          validators={{ onChange: z.string().trim().min(1, "Title is required") }}
+          validators={{
+            // A Title saved blank before must not stop another field from saving.
+            onChange: z
+              .string()
+              .refine(
+                (title) => title === initial.title || title.trim() !== "",
+                "Title is required",
+              ),
+          }}
           children={(field) => (
             <div className="grid gap-1.5">
               <Label htmlFor={field.name}>Title</Label>

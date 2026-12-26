@@ -120,7 +120,7 @@ function heldWrite(): HeldWrite {
 let bodyDone: Promise<void> = Promise.resolve();
 const BODY_FALLBACK_MS = 4000;
 
-function untilBodyDone<Args extends unknown[]>(body: (...args: Args) => Promise<void>) {
+function untilBodyDone<Args extends readonly unknown[]>(body: (...args: Args) => Promise<void>) {
   return async (...args: Args) => {
     let signalDone = () => {};
     bodyDone = new Promise((resolve) => {
@@ -1288,3 +1288,59 @@ test.each([
     }
   }),
 );
+
+describe("an Order form's Title", () => {
+  test.each(["", "   "])(
+    "saved as %j does not stop another field from saving",
+    untilBodyDone(async (title: string) => {
+      const send = mock(async (..._args: unknown[]): Saving => Result.ok());
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <OrderForm
+            type="edit-order"
+            renderTrigger={trigger}
+            orderData={{ ...order, title }}
+            callbackFn={send}
+            currency="USD"
+          />
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup({ delay: null });
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      await user.click(screen.getByRole("checkbox", { name: "Paid" }));
+      await user.click(screen.getByRole("button", { name: "Update" }));
+
+      await waitFor(() => expect(formIsOpen()).toBe(false));
+      expect(send.mock.calls.map(([change]) => change)).toEqual([
+        { orderId: order.orderId, paid: true },
+      ]);
+    }),
+  );
+
+  test.each([
+    ["edit-order sheet", "Update"],
+    ["merge dialog", "Merge"],
+  ])(
+    "changed to only spaces is refused in the %s",
+    untilBodyDone(async (name: string, submit: string) => {
+      const write = heldWrite();
+      render(
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          {SUBMIT_PATHS.find((path) => path.name === name)?.render(write, () => {})}
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup({ delay: null });
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      const title = await screen.findByLabelText("Title");
+      await user.clear(title);
+      await user.type(title, "   ");
+      await user.click(screen.getByRole("button", { name: submit }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Title is required");
+      expect(write.calls()).toBe(0);
+    }),
+  );
+});

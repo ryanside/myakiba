@@ -20,6 +20,7 @@ import {
 } from "@/queries/lists";
 import {
   defineCommand,
+  invalidate,
   offsetAfterLoaded,
   preload,
   rootedInfiniteRead,
@@ -188,6 +189,10 @@ export const deleteListsCommand = defineCommand({
   failureToast: (listIds) => ({
     title: `Failed to delete ${listIds.length === 1 ? "List" : "Lists"}`,
   }),
+  // Another tab may have deleted a ticked List, and the read takes its tick.
+  failed: (queryClient) => {
+    void invalidate(queryClient, overview);
+  },
 });
 
 export const addTargetsToListsCommand = defineCommand({
@@ -276,4 +281,8 @@ export const removeListMembersCommand = defineCommand({
     ),
   sentOnce: offersUndo(listMembersRemoved),
   failureToast: () => ({ title: "Failed to remove from List" }),
+  // Another tab may have removed a ticked List Member, and the read takes its tick.
+  failed: (queryClient, { listId }) => {
+    void invalidate(queryClient, { queryKey: membersKey(listId), exact: true });
+  },
 });
