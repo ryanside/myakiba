@@ -81,9 +81,9 @@ function RouteComponent(): React.JSX.Element {
   const removeMembers = removeMembersMutation.run;
   const selectedMemberIds = useMemo(() => [...selectedIds], [selectedIds]);
   const handleRemove = useCallback(
-    async (memberId: string): Saving => {
-      const removed = await removeMembers([memberId]);
-      if (removed.isOk()) deselect([memberId]);
+    async (memberIds: readonly string[]): Saving => {
+      const removed = await removeMembers(memberIds);
+      if (removed.isOk()) deselect(memberIds);
       return removed;
     },
     [removeMembers, deselect],
@@ -186,7 +186,7 @@ function RouteComponent(): React.JSX.Element {
         selectedMemberIds={selectedMemberIds}
         isRemoving={removeMembersMutation.isPending}
         onClearSelection={() => setSelection({})}
-        onRemoveMembers={(memberIds) => removeMembersMutation.run(memberIds)}
+        onRemoveMembers={handleRemove}
       />
 
       {isPending ? (
@@ -233,7 +233,7 @@ function RouteComponent(): React.JSX.Element {
           hasNextPage={membersQuery.hasNextPage}
           isFetchingNextPage={membersQuery.isFetchingNextPage}
           onLoadMore={handleLoadMore}
-          onRemove={handleRemove}
+          onRemove={(memberId) => handleRemove([memberId])}
           onMove={(intent) => handleMove(intent)}
           selectedIds={selectedIds}
           onClearSelection={() => setSelection({})}
