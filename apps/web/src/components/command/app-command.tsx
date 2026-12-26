@@ -297,7 +297,8 @@ export function AppCommand(): React.JSX.Element {
       }
 
       event.preventDefault();
-      setOpen((currentOpen) => !currentOpen);
+      setOpen(!open);
+      setInputValue("");
     };
 
     window.addEventListener("keydown", handleKeyDown);

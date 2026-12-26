@@ -125,8 +125,8 @@ const savePickCommand = defineCommand({
       ),
     ),
   warningToast: ({ mfcItemId }, saved) => {
-    if (saved.saved === "refreshed") return refreshWarning(mfcItemId, saved);
-    return saved.saved === "created" && saved.picture === "over_quota"
+    if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
+    return saved.picture === "over_quota"
       ? {
           id: "picture-quota",
           title: "Saved without pictures",

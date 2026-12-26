@@ -5,12 +5,13 @@
 .page-background {
   position: absolute;
   inset: 0 0 auto;
+  height: 120px;
   max-height: 100%;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
   opacity: 0.16;
-  transition-property: none;
+  mask-image: linear-gradient(to bottom, #000 0%, #0006 40%, #0001 75%, transparent 100%);
 }
 
 .page-background img {
@@ -20,47 +21,12 @@
   height: 100%;
   object-fit: cover;
   image-rendering: pixelated;
-  opacity: 1;
-  transition-property: none;
-}
-
-.page-background[data-preset="panorama"] {
-  height: 120px;
-  mask-image: linear-gradient(to bottom, #000 0%, #0006 40%, #0001 75%, transparent 100%);
-}
-
-.page-background[data-preset="panorama"] img {
   object-position: 50% 43%;
 }
 
-.page-background[data-preset="canopy"] {
-  height: 1040px;
-  mask-image: linear-gradient(to bottom, #000 0%, #000d 20%, #0005 60%, transparent 100%);
-}
-
-.page-background[data-preset="canopy"] img {
-  object-position: 50% 30%;
-}
-
-.page-background[data-preset="vignette"] {
-  height: 800px;
-  mask-image: linear-gradient(to bottom, #000 0%, #0009 36%, transparent 100%);
-}
-
-.page-background[data-preset="vignette"] img {
-  object-position: 50% 48%;
-  mask-image: radial-gradient(ellipse 45% 90% at 50% 50%, transparent 0%, #0003 48%, #000 100%);
-}
-
 @media (max-width: 767px) {
-  .page-background[data-preset="panorama"] {
+  .page-background {
     height: 150px;
-  }
-  .page-background[data-preset="canopy"] {
-    height: 1000px;
-  }
-  .page-background[data-preset="vignette"] {
-    height: 760px;
   }
 }
 

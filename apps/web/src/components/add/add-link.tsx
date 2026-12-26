@@ -20,7 +20,6 @@ export function AddLink({
   variant = "default",
   size = "default",
   className,
-  icon = true,
   hint,
   children,
 }: {
@@ -28,7 +27,6 @@ export function AddLink({
   readonly variant?: "default" | "outline" | "ghost";
   readonly size?: "default" | "sm";
   readonly className?: string;
-  readonly icon?: boolean;
   readonly hint?: string;
   readonly children?: ReactNode;
 }) {
@@ -39,14 +37,7 @@ export function AddLink({
       search={{ ...search, returnTo }}
       className={buttonVariants({ variant, size, className })}
     >
-      {icon ? (
-        <HugeiconsIcon
-          icon={Add01Icon}
-          data-icon="inline-start"
-          strokeWidth={2}
-          aria-hidden="true"
-        />
-      ) : null}
+      <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" strokeWidth={2} aria-hidden="true" />
       {children ?? (
         <ControlLabel className={`sr-only sm:not-sr-only ${TOOLBAR_LABEL_CLASS}`}>Add</ControlLabel>
       )}

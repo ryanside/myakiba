@@ -35,7 +35,6 @@ function summary(fields: Partial<Order> = {}) {
   return render(
     <OrderSummary
       order={{ ...order, ...fields }}
-      isLoading={false}
       currency="USD"
       locale="en-US"
       dateFormat="MM/DD/YYYY"

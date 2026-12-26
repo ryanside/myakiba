@@ -13,6 +13,7 @@ import { signedInSession } from "../../../test/session";
 const user = signedInSession().user;
 
 const savedChanges: unknown[] = [];
+let checksFail = false;
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = Object.assign(
@@ -20,6 +21,7 @@ globalThis.fetch = Object.assign(
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/is-username-available")) {
+      if (checksFail) return new Response(null, { status: 500 });
       const { username } = z.object({ username: z.string() }).parse(await request.json());
       return Response.json({ available: username !== "taken.name" });
     }
@@ -39,6 +41,7 @@ const { Toaster } = await import("@/components/ui/toast");
 afterEach(() => {
   cleanup();
   savedChanges.length = 0;
+  checksFail = false;
 });
 afterAll(() => {
   globalThis.fetch = realFetch;
@@ -82,5 +85,16 @@ test("an available username saves and says so", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
   expect(await screen.findByText("Profile updated successfully")).toBeTruthy();
+  await waitFor(() => expect(savedChanges).toEqual([{ username: "new.name" }]));
+});
+
+test("a username check that fails says so and lets Save changes go through", async () => {
+  checksFail = true;
+  renderProfile();
+  await typeUsername("new.name");
+
+  expect(await screen.findByText("Couldn't check that username")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
   await waitFor(() => expect(savedChanges).toEqual([{ username: "new.name" }]));
 });

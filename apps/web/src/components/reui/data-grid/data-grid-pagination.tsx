@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useDataGrid } from "@/components/reui/data-grid/data-grid";
 
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ function DataGridPagination({
   className,
 }: DataGridPaginationProps): React.JSX.Element {
   const { table, recordCount } = useDataGrid();
+  const pageSizeLabelId = useId();
   const btnBaseClasses = "size-7 p-0 text-sm";
   const btnArrowClasses = `${btnBaseClasses} rtl:transform rtl:rotate-180`;
   const pageIndex = table.getState().pagination.pageIndex;
@@ -58,6 +60,7 @@ function DataGridPagination({
           key={i}
           size="icon-sm"
           variant="ghost"
+          aria-current={pageIndex === i ? "page" : undefined}
           className={cn(btnBaseClasses, "text-muted-foreground", {
             "bg-accent text-accent-foreground": pageIndex === i,
           })}
@@ -81,6 +84,7 @@ function DataGridPagination({
           size="icon-sm"
           className={btnBaseClasses}
           variant="ghost"
+          aria-label={`Go to page ${currentGroupStart}`}
           onClick={() => table.setPageIndex(currentGroupStart - 1)}
         >
           ...
@@ -97,6 +101,7 @@ function DataGridPagination({
           className={btnBaseClasses}
           variant="ghost"
           size="icon-sm"
+          aria-label={`Go to page ${currentGroupEnd + 1}`}
           onClick={() => table.setPageIndex(currentGroupEnd)}
         >
           ...
@@ -117,7 +122,9 @@ function DataGridPagination({
       )}
     >
       <div className="order-2 flex flex-wrap items-center space-x-2.5 pb-2.5 sm:order-1 sm:pb-0">
-        <div className="text-muted-foreground text-sm">Rows per page</div>
+        <div id={pageSizeLabelId} className="text-muted-foreground text-sm">
+          Rows per page
+        </div>
         <Select
           value={`${pageSize}`}
           onValueChange={(value) => {
@@ -125,7 +132,11 @@ function DataGridPagination({
             table.setPageSize(newPageSize);
           }}
         >
-          <SelectTrigger className="w-auto min-w-14 gap-1" size="sm">
+          <SelectTrigger
+            aria-labelledby={pageSizeLabelId}
+            className="w-auto min-w-14 gap-1"
+            size="sm"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent side="top" className="min-w-18">

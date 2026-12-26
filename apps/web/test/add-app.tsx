@@ -126,6 +126,7 @@ export const server = {
   orderTotals: new Map<string, number>(),
   /** Holds every read of one Order until it resolves. */
   orderGate: null as Promise<void> | null,
+  orderFailure: null as Answer | null,
   ordersFailure: null as Answer | null,
   listsFailure: null as Answer | null,
   lists: [] as { readonly id: string; readonly title: string }[],
@@ -152,6 +153,7 @@ export function resetServer() {
   server.orderImages.clear();
   server.orderTotals.clear();
   server.orderGate = null;
+  server.orderFailure = null;
   server.ordersFailure = null;
   server.listsFailure = null;
   server.lists.length = 0;
@@ -177,7 +179,15 @@ await mock.module("@/lib/treaty-client", () => ({
         }),
         { get: async () => wishlistAnswer() },
       ),
-      vocabulary: { get: async () => ok({ shops: [], tags: [], scales: [] }) },
+      vocabulary: {
+        get: async () =>
+          ok({
+            shops: [],
+            unassignedShop: { ownedUses: 0, orderUses: 0 },
+            tags: [],
+            scales: [],
+          }),
+      },
       add: {
         items: {
           get: async ({ query }: { readonly query: { readonly ids: readonly string[] } }) => {
@@ -224,6 +234,7 @@ await mock.module("@/lib/treaty-client", () => ({
       orders: ({ orderId }: { readonly orderId: string }) => ({
         get: async () => {
           await server.orderGate;
+          if (server.orderFailure) return server.orderFailure;
           const title = server.orders.get(orderId);
           return title === undefined
             ? refused(404, "Order not found")
@@ -410,13 +421,11 @@ function appRouter(history: RouterHistory, user: typeof USER, content: () => Rea
 
 export function reloadAddPage(router: AnyRouter) {
   cleanup();
-  return mount(
-    appRouter(router.history, signedIn, () => null),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  );
+  return mount(appRouter(router.history, signedIn, () => null));
 }
 
-function mount(router: ReturnType<typeof appRouter>, queryClient: QueryClient) {
+function mount(router: ReturnType<typeof appRouter>) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <Toaster>
@@ -431,7 +440,6 @@ function mount(router: ReturnType<typeof appRouter>, queryClient: QueryClient) {
 export function openAddPage(entry = "/add", user: Partial<typeof USER> = {}) {
   return mount(
     appRouter(createMemoryHistory({ initialEntries: [entry] }), { ...USER, ...user }, () => null),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
 }
 
@@ -439,6 +447,5 @@ export function openAddPage(entry = "/add", user: Partial<typeof USER> = {}) {
 export function renderInApp(ui: ReactNode, user: Partial<typeof USER> = {}) {
   return mount(
     appRouter(createMemoryHistory({ initialEntries: ["/add"] }), { ...USER, ...user }, () => ui),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
 }

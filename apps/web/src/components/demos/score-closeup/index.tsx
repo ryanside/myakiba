@@ -219,52 +219,50 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
         const shown = s.preview ?? s.score;
         return (
           <>
-            <div className={cls("mask")}>
-              <div className={cls("zoom")}>
-                <Window className={cls("window")}>
-                  <div className={cls("body")}>
-                    <div className={`${cls("row")} ${cls("head")}`}>
-                      <Check />
-                      <span className={cls("cell")}>Item</span>
-                      <span className={`${cls("cell")} ${cls("col-scale")}`}>Scale</span>
-                      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
-                        Count
-                      </span>
-                      <span className={`${cls("cell")} ${cls("num")}`}>Score</span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>Shop</span>
-                    </div>
-
-                    <QuietRow row={ABOVE} />
-
-                    <div className={cls("row")} data-target="row">
-                      <Check />
-                      <span className={`${cls("cell")} ${cls("item")}`}>
-                        <Thumb src={MIKU_V3.src} />
-                        <span className={cls("lines")}>
-                          <span className={cls("title")}>{MIKU_V3.title}</span>
-                          <span className={cls("category")}>Prepainted</span>
-                        </span>
-                      </span>
-                      <span className={`${cls("cell")} ${cls("col-scale")}`}>1/4</span>
-                      <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>1</span>
-                      <span className={`${cls("cell")} ${cls("num")}`}>
-                        <span
-                          className={cls("trigger")}
-                          data-target="score"
-                          data-open={s.open || undefined}
-                        >
-                          <CellValue score={s.score} />
-                        </span>
-                      </span>
-                      <span className={`${cls("cell")} ${cls("col-shop")}`}>AmiAmi</span>
-                    </div>
-
-                    {BELOW.map((row) => (
-                      <QuietRow key={row.src} row={row} />
-                    ))}
+            <div className={cls("zoom")}>
+              <Window className={cls("window")}>
+                <div className={cls("body")}>
+                  <div className={`${cls("row")} ${cls("head")}`}>
+                    <Check />
+                    <span className={cls("cell")}>Item</span>
+                    <span className={`${cls("cell")} ${cls("col-scale")}`}>Scale</span>
+                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>
+                      Count
+                    </span>
+                    <span className={`${cls("cell")} ${cls("num")}`}>Score</span>
+                    <span className={`${cls("cell")} ${cls("col-shop")}`}>Shop</span>
                   </div>
-                </Window>
-              </div>
+
+                  <QuietRow row={ABOVE} />
+
+                  <div className={cls("row")} data-target="row">
+                    <Check />
+                    <span className={`${cls("cell")} ${cls("item")}`}>
+                      <Thumb src={MIKU_V3.src} />
+                      <span className={cls("lines")}>
+                        <span className={cls("title")}>{MIKU_V3.title}</span>
+                        <span className={cls("category")}>Prepainted</span>
+                      </span>
+                    </span>
+                    <span className={`${cls("cell")} ${cls("col-scale")}`}>1/4</span>
+                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-count")}`}>1</span>
+                    <span className={`${cls("cell")} ${cls("num")}`}>
+                      <span
+                        className={cls("trigger")}
+                        data-target="score"
+                        data-open={s.open || undefined}
+                      >
+                        <CellValue score={s.score} />
+                      </span>
+                    </span>
+                    <span className={`${cls("cell")} ${cls("col-shop")}`}>AmiAmi</span>
+                  </div>
+
+                  {BELOW.map((row) => (
+                    <QuietRow key={row.src} row={row} />
+                  ))}
+                </div>
+              </Window>
             </div>
 
             <div className={`${cls("zoom")} ${cls("over")}`}>

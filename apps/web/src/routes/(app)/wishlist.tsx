@@ -5,6 +5,8 @@ import {
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, createFileRoute, stripSearchParams } from "@tanstack/react-router";
+import type { SearchSchemaInput } from "@tanstack/react-router";
+import type * as z from "zod";
 import { useMemo } from "react";
 import { AddLink } from "@/components/add/add-link";
 import { WishlistItemGrid } from "@/components/wishlist/wishlist-item-grid";
@@ -28,6 +30,7 @@ import { useMoveWishlistItemsMutation, useWishlistItemsQuery } from "@/hooks/use
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { readToday } from "@/hooks/use-today";
+import { readSearch } from "@/lib/read-search";
 
 const RELEASE_FILTERS = {
   all: { label: "All", emptyTitle: "Your Wishlist is empty" },
@@ -36,7 +39,8 @@ const RELEASE_FILTERS = {
 };
 
 export const Route = createFileRoute("/(app)/wishlist")({
-  validateSearch: wishlistSearchSchema,
+  validateSearch: (search: z.input<typeof wishlistSearchSchema> & SearchSchemaInput) =>
+    readSearch(wishlistSearchSchema, search),
   search: { middlewares: [stripSearchParams({ releaseStatus: "all" })] },
   loaderDeps: ({ search: { releaseStatus } }) => ({ releaseStatus }),
   loader: ({ context: { queryClient }, cause, deps: { releaseStatus } }) =>

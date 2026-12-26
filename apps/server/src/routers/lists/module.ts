@@ -13,7 +13,7 @@ import {
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { planPositionOrderMove, POSITION_UPDATE_CHUNK_SIZE } from "@/lib/position-order";
 import { Result, panic } from "better-result";
-import { command, query } from "@/domain/kernel";
+import { command, paginateBy, query } from "@/domain/kernel";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
 import { ListNotFound } from "./errors/list-not-found";
 import { SelectionNotFound } from "./errors/selection-not-found";
@@ -21,7 +21,13 @@ import { itemImageSql } from "@/lib/item-image-url";
 import { listColumns } from "@/lib/trash/snapshot";
 import { moveToTrash } from "@/lib/trash/trash";
 
-export const listOrder = [asc(list.position), asc(list.createdAt), asc(list.id)];
+const LIST_SORT = [
+  [list.position, "asc"],
+  [list.createdAt, "asc"],
+  [list.id, "asc"],
+] as const;
+
+export const listOrder = LIST_SORT.map(([column]) => asc(column));
 
 const memberTargetFilter = ({
   itemIds,
@@ -49,19 +55,19 @@ export const Lists = {
     { action: "lists.list", failure: "Failed to get lists" },
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const userId = scope.viewer.userId;
-      const [items, countRows] = await Promise.all([
-        scope.tx
-          .select({
-            id: list.id,
-            title: list.title,
-            description: list.description,
-            images: sql<string[]>`ARRAY(
+      const { items, totalCount } = await paginateBy(input, {
+        select: {
+          id: list.id,
+          title: list.title,
+          description: list.description,
+          images: sql<string[]>`ARRAY(
           SELECT preview.image
           FROM (
             SELECT DISTINCT ON (candidate.image)
               candidate.image,
               list_member_row.position,
               list_member_row.id AS member_id,
+              candidate.order_rank,
               candidate.created_at,
               candidate.sort_key
             FROM (
@@ -72,7 +78,7 @@ export const Lists = {
               LIMIT 20
             ) list_member_row
             CROSS JOIN LATERAL (
-              SELECT ${itemImageSql("item_record")} AS image, item_record.created_at, item_record.id AS sort_key
+              SELECT ${itemImageSql("item_record")} AS image, NULL::integer AS order_rank, item_record.created_at, item_record.id AS sort_key
               FROM item item_record
               WHERE item_record.id = list_member_row.item_id
                 AND item_record.owner_id = ${userId}
@@ -80,7 +86,7 @@ export const Lists = {
 
               UNION ALL
 
-              SELECT ${itemImageSql("collection_item")} AS image, collection_member.created_at, collection_member.id AS sort_key
+              SELECT ${itemImageSql("collection_item")} AS image, NULL::integer AS order_rank, collection_member.created_at, collection_member.id AS sort_key
               FROM "collection" collection_member
               INNER JOIN item collection_item ON collection_item.id = collection_member.item_id
               WHERE collection_member.id = list_member_row.collection_id
@@ -89,7 +95,7 @@ export const Lists = {
 
               UNION ALL
 
-              SELECT ${itemImageSql("order_item")} AS image, order_collection.created_at, order_collection.id AS sort_key
+              SELECT ${itemImageSql("order_item")} AS image, order_collection.order_rank, order_collection.created_at, order_collection.id AS sort_key
               FROM "collection" order_collection
               INNER JOIN item order_item ON order_item.id = order_collection.item_id
               WHERE order_collection.order_id = list_member_row.order_id
@@ -100,28 +106,23 @@ export const Lists = {
               candidate.image,
               list_member_row.position,
               list_member_row.id,
+              candidate.order_rank DESC,
               candidate.created_at DESC,
               candidate.sort_key DESC
           ) preview
-          ORDER BY preview.position, preview.member_id, preview.created_at DESC, preview.sort_key DESC
+          ORDER BY preview.position, preview.member_id, preview.order_rank DESC, preview.created_at DESC, preview.sort_key DESC
           LIMIT 4
         )`,
-          })
-          .from(list)
-          .where(eq(list.userId, userId))
-          .orderBy(...listOrder)
-          .limit(input.limit)
-          .offset(input.offset),
-        scope.tx
-          .select({ totalCount: sql<number>`COUNT(*)::integer` })
-          .from(list)
-          .where(eq(list.userId, userId)),
-      ]);
+        },
+        rows: (fields) =>
+          scope.tx.select(fields).from(list).where(eq(list.userId, userId)).$dynamic(),
+        orderBy: LIST_SORT,
+      });
 
       scope.log.set({ lists: { resultCount: items.length } });
       return Result.ok({
         items,
-        totalCount: countRows[0]?.totalCount ?? 0,
+        totalCount,
         limit: input.limit,
         offset: input.offset,
       });

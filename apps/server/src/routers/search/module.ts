@@ -31,7 +31,7 @@ import { SEARCH_LIST_RESULT_LIMIT, SEARCH_RESULT_LIMIT, SUGGESTED_ENTRY_LIMIT } 
 import { itemSearch } from "./item-search";
 import { itemImageSql } from "@/lib/item-image-url";
 import { releaseDateOf } from "@/lib/release-date";
-import { holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
+import { containing, holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
 import { listOrder } from "@/routers/lists/module";
 
 const ownedUses = sql<number>`COUNT(${collection.id})::integer`;
@@ -127,7 +127,7 @@ export const Search = {
     async (scope, input: { readonly search: string }) => {
       scope.log.set({ search: { query: input.search } });
       const { userId } = scope.viewer;
-      const values = { search: `%${input.search}%`, userId };
+      const values = { search: containing(input.search), userId };
       const [itemResults, characterResults, orderResults, listResults] = await Promise.all([
         topItems(scope.tx, userId, input.search),
         scope.read(holdsTrigram(input.search) ? characterResultsRead : shortCharacterResultsRead, {
@@ -218,7 +218,7 @@ export const Search = {
           and(
             eq(entry.ownerId, scope.viewer.userId),
             eq(entry.source, "mfc"),
-            ilike(searchedText(entry.name, search), `%${search}%`),
+            ilike(searchedText(entry.name, search), containing(search)),
           ),
         )
         .orderBy(asc(entry.name), asc(entry.id))
@@ -288,7 +288,7 @@ export const Search = {
         .where(
           and(
             eq(order.userId, scope.viewer.userId),
-            title ? ilike(order.title, `%${title}%`) : undefined,
+            title ? ilike(order.title, containing(title)) : undefined,
           ),
         )
         .orderBy(desc(order.createdAt), desc(order.id))

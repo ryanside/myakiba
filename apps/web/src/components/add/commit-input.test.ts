@@ -94,7 +94,7 @@ describe("buildCommitChoices", () => {
           tags: ["shelf"],
           notes: "boxed",
         }),
-        row("b", { score: 0, tags: [], notes: "", shop: "  " }),
+        row("b", { score: 0, tags: [], notes: "" }),
       ],
       to(COLLECTION),
     ).rows;
@@ -109,10 +109,7 @@ describe("buildCommitChoices", () => {
       shop: "Mandarake",
       orderDate: null,
     });
-    const choices = built(
-      [row("b", { score: 0, tags: [], notes: "", shop: "  " })],
-      to(COLLECTION),
-    );
+    const choices = built([row("b", { score: 0, tags: [], notes: "" })], to(COLLECTION));
     expect(choices.rows).toEqual([{ itemId: "b", price: null }]);
   });
 

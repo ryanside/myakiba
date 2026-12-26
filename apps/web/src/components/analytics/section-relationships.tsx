@@ -39,7 +39,7 @@ export function SectionRelationships({
       : (relationshipSections[0] ?? PREFERRED_RELATIONSHIP_SECTION),
   );
   const [offset, setOffset] = useState(0);
-  const { data, isPending, isError, error, isFetching, refetch } = useRead(
+  const { data, isPending, isLoadingError, error, isFetching, refetch } = useRead(
     analytics.sectionRelationships,
     {
       sectionName,
@@ -77,7 +77,7 @@ export function SectionRelationships({
           <RelationshipPage
             data={data}
             error={error}
-            isError={isError}
+            isLoadingError={isLoadingError}
             isFetching={isFetching}
             isPending={isPending}
             offset={offset}
@@ -95,7 +95,7 @@ export function SectionRelationships({
 function RelationshipPage({
   data,
   error,
-  isError,
+  isLoadingError,
   isFetching,
   isPending,
   offset,
@@ -104,7 +104,7 @@ function RelationshipPage({
 }: {
   readonly data: AnalyticsSectionRelationshipsData | undefined;
   readonly error: Error | null;
-  readonly isError: boolean;
+  readonly isLoadingError: boolean;
   readonly isFetching: boolean;
   readonly isPending: boolean;
   readonly offset: number;
@@ -113,7 +113,7 @@ function RelationshipPage({
 }): ReactNode {
   if (isPending) return <RelationshipsSkeleton />;
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <Alert variant="destructive">
         <AlertTitle>Failed to load relationships</AlertTitle>

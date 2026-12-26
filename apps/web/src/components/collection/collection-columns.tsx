@@ -213,7 +213,6 @@ export function createCollectionColumns({
     DRAG_COLUMN,
     {
       accessorKey: "itemTitle",
-      id: "itemTitle",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const item = row.original;
@@ -228,9 +227,6 @@ export function createCollectionColumns({
           </ItemTitleCell>
         );
       },
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 280,
       meta: {
         headerTitle: "Item",
@@ -239,15 +235,11 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "itemScale",
-      id: "itemScale",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: (info) => {
         const scale = info.getValue() as string | null;
         return scale && scale !== NO_SCALE ? scale : <EmptyValue />;
       },
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 72,
       meta: {
         headerTitle: "Scale",
@@ -256,14 +248,10 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "count",
-      id: "count",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("count", (item, edit) => (
         <InlineCountCell label="Count" value={item.count} {...edit} />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -273,12 +261,8 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "score",
-      id: "score",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("score", (item, edit) => <PopoverRatingCell value={item.score} {...edit} />),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -288,14 +272,10 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "shop",
-      id: "shop",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("shop", (item, edit) => (
         <InlineShopCell value={item.shop} {...edit} previewClassName="text-sm" />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 144,
       meta: {
         headerTitle: "Shop",
@@ -304,7 +284,6 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "orderTitle",
-      id: "orderTitle",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => {
         const { orderId, orderTitle } = row.original;
@@ -321,8 +300,6 @@ export function createCollectionColumns({
         );
       },
       enableSorting: false,
-      enableHiding: true,
-      enableResizing: true,
       size: 140,
       meta: {
         headerTitle: "Order",
@@ -331,8 +308,6 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "price",
-      accessorFn: (row) => Number(row.price),
-      id: "price",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("price", (item, edit) => (
         <InlineCurrencyCell
@@ -344,9 +319,6 @@ export function createCollectionColumns({
           zeroAsEmpty
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 100,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -356,7 +328,6 @@ export function createCollectionColumns({
     },
     {
       accessorKey: "releaseDate",
-      id: "releaseDate",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("releaseId", (item, edit) => (
         <InlineReleaseCell
@@ -374,9 +345,6 @@ export function createCollectionColumns({
           {...edit}
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 136,
       meta: {
         headerTitle: "Release",

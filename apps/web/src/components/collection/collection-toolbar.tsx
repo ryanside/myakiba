@@ -21,6 +21,7 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
   { id: "score", label: "Score" },
   { id: "shop", label: "Shop" },
   { id: "price", label: "Price" },
+  { id: "releaseDate", label: "Release" },
   { id: "orderDate", label: "Order Date" },
   { id: "paymentDate", label: "Payment Date" },
   { id: "shippingDate", label: "Shipping Date" },
@@ -53,7 +54,7 @@ export function CollectionToolbar({
       <SearchPill
         key={searchResetKey}
         value={filters.search ?? ""}
-        onChange={(value) => setFilters({ search: value.toString() || undefined })}
+        onChange={(value) => setFilters({ search: value || undefined })}
         placeholder="Search"
         aria-label="Search Collection"
         ref={inputRef}

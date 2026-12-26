@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Sidebar, SidebarProvider, SidebarTrigger } from "./sidebar";
 
@@ -60,4 +60,17 @@ test("the toggle button slides the sidebar shut", () => {
 
   expect(sidebarState()).toBe("collapsed");
   expect(Object.hasOwn(wrapper.dataset, "instant")).toBe(false);
+});
+
+test("the phone sidebar starts where the CSS hides the desktop one, at a width that rounds up to it", () => {
+  const phone = window.matchMedia("(min-width: 0px)");
+  const matchMedia = spyOn(window, "matchMedia").mockReturnValue(phone);
+  try {
+    renderToggleableSidebar();
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
+
+    expect(screen.getByRole("dialog", { name: "Sidebar" })).toBeTruthy();
+  } finally {
+    matchMedia.mockRestore();
+  }
 });

@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
+import { FieldError } from "@/components/ui/field";
 import { FormSection } from "@/components/ui/form-section";
 import * as z from "zod";
 import type { OrderDraft, NewOrder } from "@myakiba/contracts/orders/schema";
@@ -118,6 +119,7 @@ function UnifiedItemMoveFormContent({
 }) {
   const [moveMode, setMoveMode] = useState<"existing" | "new">("existing");
   const targetOrderListId = useId();
+  const destinationLabelId = useId();
   const sourceOrderIds = selectedItems.orderIds.size > 0 ? selectedItems.orderIds : undefined;
   const selectedCount = selectedItems.collectionIds.size;
   const actionLabel = intent === "add" ? "Assign" : "Move";
@@ -174,8 +176,9 @@ function UnifiedItemMoveFormContent({
 
       <div className="grid gap-4">
         <div className="grid gap-2 px-4">
-          <Label>Destination</Label>
+          <Label id={destinationLabelId}>Destination</Label>
           <RadioGroup
+            aria-labelledby={destinationLabelId}
             value={moveMode}
             onValueChange={(value) => setMoveMode(value as "existing" | "new")}
           >
@@ -202,7 +205,7 @@ function UnifiedItemMoveFormContent({
                   name="targetOrder"
                   validators={{
                     onChange: z.object({
-                      id: z.string().nonempty("Target order id is required"),
+                      id: z.string().nonempty("Choose an Order"),
                       title: z.string(),
                     }),
                   }}
@@ -213,6 +216,7 @@ function UnifiedItemMoveFormContent({
                         <PopoverTrigger
                           render={
                             <Button
+                              id={field.name}
                               variant="outline"
                               role="combobox"
                               aria-controls={targetOrderListId}
@@ -233,9 +237,8 @@ function UnifiedItemMoveFormContent({
                           <Command shouldFilter={false}>
                             <DebouncedInput
                               value={orderSearch.title}
-                              onChange={(value) => setOrderSearch({ title: value.toString() })}
+                              onChange={(value) => setOrderSearch({ title: value })}
                               placeholder="Search orders by title..."
-                              debounce={200}
                               isCommandInput
                             />
                             <CommandList id={targetOrderListId}>
@@ -314,11 +317,7 @@ function UnifiedItemMoveFormContent({
                           </Command>
                         </PopoverContent>
                       </Popover>
-                      {!field.state.meta.isValid && (
-                        <p role="alert" className="text-xs text-destructive">
-                          {field.state.meta.errors.join(", ")}
-                        </p>
-                      )}
+                      <FieldError className="text-xs" errors={field.state.meta.errors} />
                     </div>
                   )}
                 />
@@ -455,7 +454,7 @@ function NewOrderForm({
             <div className="grid grid-cols-2 gap-3">
               <newOrderForm.Field
                 name="title"
-                validators={{ onChange: z.string().nonempty("Title is required") }}
+                validators={{ onChange: z.string().trim().min(1, "Title is required") }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Title</Label>
@@ -468,11 +467,7 @@ function NewOrderForm({
                       onChange={(e) => field.handleChange(e.target.value)}
                       placeholder="Enter order title"
                     />
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
+                    <FieldError className="text-xs" errors={field.state.meta.errors} />
                   </div>
                 )}
               />
@@ -496,7 +491,6 @@ function NewOrderForm({
             <div className="grid grid-cols-2 gap-3">
               <newOrderForm.Field
                 name="status"
-                validators={{ onChange: z.enum(ORDER_STATUSES, "Status is required") }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Status</Label>
@@ -506,7 +500,7 @@ function NewOrderForm({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
                             <span className="flex items-center gap-2">
@@ -531,11 +525,6 @@ function NewOrderForm({
                         ))}
                       </SelectContent>
                     </Select>
-                    {field.state.meta.errors.length > 0 && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {String(field.state.meta.errors[0])}
-                      </p>
-                    )}
                   </div>
                 )}
               />
@@ -552,9 +541,6 @@ function NewOrderForm({
             </div>
             <newOrderForm.Field
               name="shippingMethod"
-              validators={{
-                onChange: z.enum(SHIPPING_METHODS, "Shipping method is required"),
-              }}
               children={(field) => (
                 <div className="grid gap-1.5">
                   <Label htmlFor={field.name}>Shipping Method</Label>
@@ -562,7 +548,7 @@ function NewOrderForm({
                     value={field.state.value ?? ""}
                     onValueChange={(value) => field.handleChange(value as typeof field.state.value)}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id={field.name} className="w-full">
                       <SelectValue placeholder="Select method" />
                     </SelectTrigger>
                     <SelectContent>

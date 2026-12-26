@@ -136,6 +136,23 @@ describe("GET /api/vocabulary", () => {
     expect(body.shops).toEqual([]);
   });
 
+  test("counts the viewer's Orders and Owned Collection Items with no Shop", async () => {
+    await db
+      .insert(order)
+      .values([orderRow("o-1", "", 1), orderRow("o-2", "", 1), orderRow("o-3", "", 1, "user-2")]);
+    await db
+      .insert(collection)
+      .values([
+        collectionRow("c-owned", "", 1),
+        { ...collectionRow("c-ordered", "", 1), status: "Ordered" as const },
+        collectionRow("c-theirs", "", 1, "user-2"),
+      ]);
+
+    const { body } = await read();
+
+    expect(body.unassignedShop).toEqual({ ownedUses: 1, orderUses: 2 });
+  });
+
   test("orders by total uses, then the latest use, then the shop", async () => {
     await db
       .insert(order)

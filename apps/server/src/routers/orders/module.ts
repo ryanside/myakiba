@@ -74,6 +74,7 @@ import {
   releaseDateOf,
   withOrderReleaseColumns,
 } from "@/lib/release-date";
+import { containing } from "@/lib/searched-text";
 import { collectionColumns, orderColumns } from "@/lib/trash/snapshot";
 import type { TrashRecord } from "@/lib/trash/snapshot";
 import {
@@ -89,7 +90,7 @@ const itemCount = sql<number>`COUNT(${collection.id})`.mapWith(Number);
 function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
   return and(
     eq(order.userId, userId),
-    filters.search ? ilike(order.title, `%${filters.search}%`) : undefined,
+    filters.search ? ilike(order.title, containing(filters.search)) : undefined,
     filters.shop ? inArray(order.shop, filters.shop) : undefined,
     filters.releaseDateStart ? gte(order.releaseDate, filters.releaseDateStart) : undefined,
     filters.releaseDateEnd ? lte(order.releaseDate, filters.releaseDateEnd) : undefined,
@@ -613,7 +614,6 @@ export const Orders = {
         .set({ orderId: inserted.id, orderRank: null })
         .where(items)
         .returning({ id: collection.id });
-      if (moved.length === 0) return Result.err(new OrderItemsNotFound());
       await repointTrash(scope.tx, userId, input.orderIds, inserted.id);
 
       await advanceOrderReleaseDatesForCollectionItems(

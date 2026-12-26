@@ -293,6 +293,7 @@ const ordersProps = {
   onEditOrder: noop,
   onDeleteOrders: noop,
   currency: "JPY",
+  dateFormat: "MM/DD/YYYY",
   isLoading: false,
 } as const;
 
@@ -522,7 +523,7 @@ const SCREENS: readonly {
   {
     name: "Dashboard release row",
     surface: "row",
-    ui: () => <ReleaseCalendar currency="JPY" month={1} year={2026} hideControls />,
+    ui: () => <ReleaseCalendar currency="JPY" month={1} year={2026} />,
     select: 'a[href^="/item/"]',
   },
   {

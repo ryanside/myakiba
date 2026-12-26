@@ -14,21 +14,14 @@ const focusedArrivals = new Map<SettingId, string>();
  * Props for the element a search result jumps to. When the URL hash names the setting,
  * the element takes focus and flashes.
  */
-export function useSettingAnchor<T extends HTMLElement>(setting: SettingId | undefined) {
+export function useSettingAnchor<T extends HTMLElement>(setting: SettingId) {
   const arrival = useLocation({
     select: (location) =>
-      setting !== undefined && location.hash === settingAnchor(setting)
-        ? location.state.__TSR_key
-        : undefined,
+      location.hash === settingAnchor(setting) ? location.state.__TSR_key : undefined,
   });
   const ref = useCallback(
     (element: T | null) => {
-      if (
-        element &&
-        setting !== undefined &&
-        arrival !== undefined &&
-        focusedArrivals.get(setting) !== arrival
-      ) {
+      if (element && arrival !== undefined && focusedArrivals.get(setting) !== arrival) {
         focusedArrivals.set(setting, arrival);
         element.focus({ preventScroll: true });
       }
@@ -36,27 +29,23 @@ export function useSettingAnchor<T extends HTMLElement>(setting: SettingId | und
     [arrival, setting],
   );
 
-  return setting === undefined
-    ? {}
-    : {
-        ref,
-        id: settingAnchor(setting),
-        tabIndex: -1,
-        "data-target": arrival !== undefined || undefined,
-        className: ANCHOR_CLASS_NAME,
-      };
+  return {
+    ref,
+    id: settingAnchor(setting),
+    tabIndex: -1,
+    "data-target": arrival !== undefined || undefined,
+    className: ANCHOR_CLASS_NAME,
+  };
 }
 
 type SettingsRowProps = {
+  readonly setting: SettingId;
   readonly htmlFor?: string;
   readonly status?: ReactNode;
   /** Keeps a small control, like a switch, beside the text on a phone too. */
   readonly inline?: boolean;
   readonly children: ReactNode;
-} & (
-  | { readonly setting: SettingId; readonly title?: never; readonly description?: never }
-  | { readonly setting?: never; readonly title: string; readonly description?: string }
-);
+};
 
 export function SettingsRow({
   setting,
@@ -64,11 +53,8 @@ export function SettingsRow({
   status,
   inline = false,
   children,
-  ...text
 }: SettingsRowProps) {
-  const entry = setting === undefined ? undefined : SETTINGS[setting];
-  const title = entry?.title ?? text.title;
-  const description = entry?.description ?? text.description;
+  const { title, description } = SETTINGS[setting];
   const { className: anchorClassName, ...anchor } = useSettingAnchor<HTMLDivElement>(setting);
 
   return (
@@ -91,11 +77,7 @@ export function SettingsRow({
           )}
           {status}
         </div>
-        {description ? (
-          <p className="text-pretty text-[13px] leading-snug text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
+        <p className="text-pretty text-[13px] leading-snug text-muted-foreground">{description}</p>
       </div>
       <div
         className={cn(

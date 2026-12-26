@@ -1,3 +1,6 @@
+import { reportDefect } from "@/lib/as-panic";
+import { pause } from "@/lib/pause";
+import { drawn } from "../geometry";
 import { breathe } from "../gl/breathe";
 import type { Picture } from "../gl/renderer";
 import type { Solid } from "../gl/solids";
@@ -41,6 +44,7 @@ async function calmly(work: Generator<undefined, Body>): Promise<Sculpt> {
 
 async function fetchModels(): Promise<Uint8Array> {
   const answer = await fetch(modelsUrl);
+  if (!answer.ok) throw new Error(`${modelsUrl} answered ${answer.status}`);
   return new Uint8Array(await answer.arrayBuffer());
 }
 
@@ -57,23 +61,49 @@ async function fetchSheet(): Promise<Picture> {
   return { source: () => source, flip: false };
 }
 
-async function retryOnce<T>(ask: () => Promise<T>): Promise<T> {
-  try {
-    return await ask();
-  } catch {
-    return ask();
+const FIRST_WAIT_MS = 250;
+const PATIENCE_MS = 4000;
+
+async function askAgain<T>(ask: () => Promise<T>): Promise<T> {
+  const asked = performance.now();
+  for (let wait = FIRST_WAIT_MS; ; wait *= 2) {
+    try {
+      return await ask();
+    } catch (error) {
+      const late = performance.now() - asked > PATIENCE_MS;
+      if (wait >= PATIENCE_MS || (late && wait > FIRST_WAIT_MS)) throw error;
+    }
+    await pause(wait);
   }
 }
 
-async function fetchCast(): Promise<Cast> {
-  const [file, sheet] = await Promise.all([retryOnce(fetchModels), retryOnce(fetchSheet)]);
-  const read = bodiesOf(file);
-  const figure = await calmly(read());
-  const plush = await calmly(read());
-  return { figure, plush, mecha: await calmly(read()), sheet };
-}
+const NOBODY: Sculpt = {
+  geometry: {
+    spots: new Float32Array(),
+    slants: new Float32Array(),
+    places: new Float32Array(),
+    corners: new Uint16Array(),
+    runs: [],
+  },
+  parts: [],
+};
 
 let cast: Promise<Cast> | undefined;
+
+async function fetchCast(): Promise<Cast> {
+  try {
+    const [file, sheet] = await Promise.all([askAgain(fetchModels), askAgain(fetchSheet)]);
+    const read = bodiesOf(file);
+    const figure = await calmly(read());
+    const plush = await calmly(read());
+    return { figure, plush, mecha: await calmly(read()), sheet };
+  } catch (error) {
+    // This canvas shows its other items, and the next one to open asks for the figures again.
+    cast = undefined;
+    reportDefect(error);
+    return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, sheet: drawn(1, 1, () => {}) };
+  }
+}
 
 export function loadCast(): Promise<Cast> {
   cast ??= fetchCast();

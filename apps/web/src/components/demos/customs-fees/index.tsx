@@ -46,7 +46,7 @@ const ADDED_BY_KEY = new Map<string, number>(Object.entries(ADDED));
 
 // Spend by cost type for every Paid Order, this one included, in cents
 const BEFORE = [
-  { key: "orderItems", label: "Order Items", cents: 54_820, color: "var(--chart-1)" },
+  { key: "orderItems", label: "Order Items", cents: 94_820, color: "var(--chart-1)" },
   { key: "shipping", label: "Shipping", cents: 9640, color: "var(--chart-2)" },
   { key: "taxes", label: "Taxes", cents: 6842, color: "var(--chart-3)" },
   { key: "duties", label: "Duties", cents: 3260, color: "var(--chart-4)" },

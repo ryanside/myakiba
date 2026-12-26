@@ -179,10 +179,6 @@ function Icon({
   return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} />;
 }
 
-/* ---------------------------------------------------------------------------
-   The other site: a neutral catalog page in its own words
---------------------------------------------------------------------------- */
-
 const SITE_NAV = ["Databases", "Pictures", "Community"] as const;
 const NEIGHBORS = ["¥ Buy", "Add to my collection"] as const;
 const SPECS = [
@@ -295,10 +291,6 @@ function Actions({ s, compact }: { readonly s: S; readonly compact: boolean }) {
     </span>
   );
 }
-
-/* ---------------------------------------------------------------------------
-   myakiba: the app's header, then the Add page
---------------------------------------------------------------------------- */
 
 function AppHeader() {
   return (
@@ -648,8 +640,8 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
           </span>
         </div>
         <p className={cls("chip")}>
-          Showing the item you just added
-          <span className={cls("chip-link")}>Show all</span>
+          Just added: 1 item
+          <Icon icon={Cancel01Icon} size={14} />
         </p>
         <div className={cls("table")} data-collection>
           <div className={cls("thead")}>

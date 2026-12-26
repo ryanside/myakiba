@@ -29,6 +29,20 @@ export function useListMembersQuery(listId: string) {
   return useRootedInfiniteRead(lists.members, listId);
 }
 
+/** Undefined until every page is loaded, since a row that is not loaded may still be there. */
+export function everyIdOf({
+  data,
+  hasNextPage,
+}: {
+  readonly data:
+    | { readonly pages: readonly { readonly items: readonly { readonly id: string }[] }[] }
+    | undefined;
+  readonly hasNextPage: boolean;
+}): readonly string[] | undefined {
+  if (hasNextPage) return undefined;
+  return data?.pages.flatMap((page) => page.items.map(({ id }) => id));
+}
+
 export function useListOptionsForTargetsQuery(targets: readonly ListTarget[], enabled: boolean) {
   return useRead(lists.targetOptions, targets, { enabled: enabled && targets.length > 0 });
 }

@@ -4,7 +4,6 @@
 
 .mk-order-cascade .ss-stage {
   overflow: hidden;
-  background: transparent;
 }
 
 /* The window: inset top and left, off the bottom */
@@ -20,8 +19,6 @@
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-window {
   /* A square of the table, off the right only: in a column taller than
      wide, the window keeps a desktop's shape by stopping short of the foot */
-  top: 24px;
-  left: 24px;
   width: 380px;
   height: 334px;
 }
@@ -69,10 +66,6 @@
 
 .mk-order-cascade .mk-order-cascade-head-over-actions {
   grid-column: span 2;
-}
-
-.mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-head-over-actions {
-  grid-column: auto;
 }
 
 /* With the select column gone, Order's header starts over the expand column */
@@ -171,10 +164,6 @@
   align-items: center;
   justify-content: center;
   color: var(--muted-foreground);
-}
-
-.mk-order-cascade .mk-order-cascade-expand svg {
-  transition: rotate 0.2s ease;
 }
 
 .mk-order-cascade .mk-order-cascade-expand[data-open] svg {
@@ -393,6 +382,7 @@
 }
 
 .mk-order-cascade .mk-order-cascade-menu .ss-menu__item {
+  position: relative;
   height: 30px;
   padding: 0 32px 0 6px;
   border-radius: 8px;
@@ -414,10 +404,6 @@
   position: absolute;
   right: 8px;
   display: flex;
-}
-
-.mk-order-cascade .mk-order-cascade-menu .ss-menu__item {
-  position: relative;
 }
 
 /* The rolling label holds one line box, so a roll never lifts its row */

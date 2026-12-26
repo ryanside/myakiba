@@ -49,6 +49,21 @@ test("Escape closes the bar when none of its items has a popup open", async () =
   await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
 });
 
+test("an Escape that cancels what an input method composes leaves the bar open", () => {
+  const changes: boolean[] = [];
+  render(
+    <ActionBar open onOpenChange={(open) => changes.push(open)}>
+      Two actions
+    </ActionBar>,
+  );
+  fireEvent.keyDown(document.body, { key: "Escape", isComposing: true });
+  fireEvent.keyDown(document.body, { key: "Escape", keyCode: 229 });
+  expect(changes).toEqual([]);
+
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(changes).toEqual([false]);
+});
+
 test("Escape closes an item's open popup before the bar, even with focus outside the popup", async () => {
   render(<BarWithPopup />);
   const user = userEvent.setup();
@@ -97,4 +112,20 @@ test("an open bar leaves room to scroll the end of the page above it, and takes 
     place.mockRestore();
     document.documentElement.scrollTop = 0;
   }
+});
+
+test("Tab into the bar lands on its first enabled action, also one enabled after it opened", async () => {
+  const bar = (canMerge: boolean) => (
+    <ActionBar open>
+      <ActionBarGroup>
+        <ActionBarItem disabled={!canMerge}>Merge</ActionBarItem>
+        <ActionBarItem>Fill</ActionBarItem>
+      </ActionBarGroup>
+    </ActionBar>
+  );
+  const { rerender } = render(bar(false));
+  rerender(bar(true));
+
+  await userEvent.setup().tab();
+  expect(document.activeElement?.textContent).toBe("Merge");
 });

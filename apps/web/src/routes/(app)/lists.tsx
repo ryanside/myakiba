@@ -36,10 +36,15 @@ import { Folder, FolderLabel } from "@/components/ui/folder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import type { GridListViewMode } from "@/components/ui/view-toggle";
-import { useListMutations, useListsQuery, useMoveListsMutation } from "@/hooks/use-lists";
+import {
+  everyIdOf,
+  useListMutations,
+  useListsQuery,
+  useMoveListsMutation,
+} from "@/hooks/use-lists";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { cn } from "@/lib/utils";
-import { useSelection } from "@/hooks/use-selection";
+import { useDeselectGone, useSelection } from "@/hooks/use-selection";
 import { useSortableItems } from "@/hooks/use-sortable-items";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
@@ -280,6 +285,7 @@ function SortableLists({
 }
 
 function RouteComponent(): React.JSX.Element {
+  const listsQuery = useListsQuery();
   const {
     data,
     isPending,
@@ -289,23 +295,24 @@ function RouteComponent(): React.JSX.Element {
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage: handleLoadMore,
-  } = useListsQuery();
+  } = listsQuery;
   const lists = data?.pages.flatMap((page) => page.items) ?? [];
   const totalCount = data?.pages[0]?.totalCount ?? 0;
-  const { createList, updateList, deleteList, deleteLists, isDeleting } = useListMutations();
+  const { createList, updateList, deleteLists, isDeleting } = useListMutations();
   const moveMutation = useMoveListsMutation();
   const handleMove = moveMutation.move;
   // List detail shares this key and may store "gallery", which the index shows as its grid.
   const [storedViewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.lists);
   const viewMode: GridListViewMode = storedViewMode === "list" ? "list" : "grid";
   const { selectedIds, setSelection, deselect } = useSelection();
-  const handleDeleteList = useCallback(
-    async (listId: string): Saving => {
-      const deleted = await deleteList(listId);
-      if (deleted.isOk()) deselect([listId]);
+  useDeselectGone(selectedIds, everyIdOf(listsQuery), deselect);
+  const handleDeleteLists = useCallback(
+    async (listIds: ReadonlySet<string>): Saving => {
+      const deleted = await deleteLists(listIds);
+      if (deleted.isOk()) deselect(listIds);
       return deleted;
     },
-    [deleteList, deselect],
+    [deleteLists, deselect],
   );
 
   return (
@@ -336,7 +343,7 @@ function RouteComponent(): React.JSX.Element {
         selectedListIds={selectedIds}
         isDeleting={isDeleting}
         onClearSelection={() => setSelection({})}
-        onDeleteLists={deleteLists}
+        onDeleteLists={handleDeleteLists}
       />
 
       {isPending && viewMode === "grid" ? <FolderSkeletons /> : null}
@@ -368,7 +375,7 @@ function RouteComponent(): React.JSX.Element {
           isFetchingNextPage={isFetchingNextPage}
           onLoadMore={handleLoadMore}
           onUpdate={(listId, input) => updateList({ listId, ...input })}
-          onDelete={handleDeleteList}
+          onDelete={(listId) => handleDeleteLists(new Set([listId]))}
           onMove={(intent) => handleMove(intent)}
           selectedIds={selectedIds}
           onClearSelection={() => setSelection({})}

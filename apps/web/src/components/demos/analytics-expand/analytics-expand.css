@@ -5,7 +5,6 @@
   & .ss-stage {
     --gutter: 24px;
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-analytics-expand-mask {
@@ -134,10 +133,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 500;
-  }
-
-  & .mk-analytics-expand-num {
-    color: var(--ss-text-strong);
   }
 
   /* The ghost icon button: its chevron turns a quarter while the row is open */
@@ -360,7 +355,6 @@
     --ss-row-subtitle: 11px;
     --ss-row-line: 16px;
     --ss-row-line-2: 14px;
-    border-radius: 0;
   }
 
   & .mk-analytics-expand-rel-name {

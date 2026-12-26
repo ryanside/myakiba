@@ -166,7 +166,7 @@ const COLUMNS: ColumnDef<Row>[] = [
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <PopoverMultiInputCell
-        inputs={[{ title: "Shipping", type: "currency", value: 1200, name: "shippingFee" }]}
+        inputs={[{ title: "Shipping", value: 1200, name: "shippingFee" }]}
         totalAmount={1200}
         currency="USD"
         locale="en-US"
@@ -208,7 +208,14 @@ const COLUMNS: ColumnDef<Row>[] = [
   {
     id: "releaseDate",
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-    cell: () => <PopoverReleaseDateCell value={null} orderId="order0000001" onSubmit={saved} />,
+    cell: () => (
+      <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
+        value={null}
+        orderId="order0000001"
+        onSubmit={saved}
+      />
+    ),
     size: 140,
     meta: { headerTitle: "Release date" },
   },
@@ -300,6 +307,7 @@ function Page() {
       </div>
       <div className="flex gap-3">
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="edit-order"
           renderTrigger={<Button variant="outline">Edit Order</Button>}
           orderData={ORDER}

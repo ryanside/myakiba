@@ -29,29 +29,22 @@ export function ChangelogImage({ className, alt = "", ...props }: ComponentProps
   );
 }
 
-export function ChangelogCoverImage({
-  className,
-  alt = "",
-  onLoad,
-  ...props
-}: ComponentProps<"img">) {
-  const [isLoaded, setIsLoaded] = useState(false);
+export function ChangelogCoverImage({ className, alt = "", ...props }: ComponentProps<"img">) {
+  const [isSettled, setIsSettled] = useState(false);
 
   return (
     <span className={cn("changelog-cover relative block overflow-hidden bg-background", className)}>
       <img
         className={cn(
           "size-full object-cover opacity-0 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-          isLoaded && "opacity-100",
+          isSettled && "opacity-100",
         )}
         alt={alt}
         loading="lazy"
         decoding="async"
-        onLoad={(event) => {
-          setIsLoaded(true);
-          onLoad?.(event);
-        }}
         {...props}
+        onLoad={() => setIsSettled(true)}
+        onError={() => setIsSettled(true)}
       />
     </span>
   );

@@ -84,6 +84,7 @@ globalThis.fetch = Object.assign(
       }
       return Response.json(server.sessions);
     }
+    if (pathname.endsWith("/revoke-session")) return Response.json({ status: true });
     if (pathname.endsWith("/get-session")) {
       if (server.changed && server.checkAfterChange === "unavailable") {
         return new Response(null, { status: 503 });
@@ -174,8 +175,20 @@ test("when the session can't be checked after a password change, no device offer
   openAccount();
   await changePassword();
 
-  expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /^Sign out of / })).toBeNull();
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Sign out of / })).toBeNull());
+  expect(screen.getByText("This device")).toBeTruthy();
+});
+
+test("a device signed out leaves the list, and the rest stays, when the list then fails to load", async () => {
+  resetServer("ok");
+  const { client } = openAccount();
+  const signOut = await screen.findByRole("button", { name: /^Sign out of / });
+  server.devices = "unavailable";
+  fireEvent.click(signOut);
+
+  await waitFor(() => expect(client.getQueryState(["devices"])?.status).toBe("error"));
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Sign out of / })).toBeNull());
+  expect(screen.getByText("This device")).toBeTruthy();
 });
 
 test("a link to devices focuses the list when the pending devices finish loading", async () => {
@@ -192,31 +205,24 @@ test("a link to devices focuses the list when the pending devices finish loading
   await waitFor(() => expect(document.activeElement === devices).toBe(true));
 });
 
-test.each(["needs-fresh-sign-in", "unavailable"] as const)(
-  "refreshing targeted devices through %s does not steal focus",
-  async (state) => {
-    resetServer("ok");
-    const { client } = openAccount("/settings#setting-devices");
-    await screen.findByText("This device");
-    expect(document.activeElement === document.querySelector("#setting-devices")).toBe(true);
+test("refreshing targeted devices through needs-fresh-sign-in does not steal focus", async () => {
+  resetServer("ok");
+  const { client } = openAccount("/settings#setting-devices");
+  await screen.findByText("This device");
+  expect(document.activeElement === document.querySelector("#setting-devices")).toBe(true);
 
-    const password = screen.getByRole("button", { name: "Change password" });
-    password.focus();
-    server.devices = state;
-    await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-    if (state === "needs-fresh-sign-in") {
-      await screen.findByText("Sign in again to see your devices");
-    } else {
-      await screen.findByRole("button", { name: "Try again" });
-    }
-    expect(document.activeElement === password).toBe(true);
+  const password = screen.getByRole("button", { name: "Change password" });
+  password.focus();
+  server.devices = "needs-fresh-sign-in";
+  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
+  await screen.findByText("Sign in again to see your devices");
+  expect(document.activeElement === password).toBe(true);
 
-    server.devices = "listed";
-    await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-    await screen.findByText("This device");
-    expect(document.activeElement === password).toBe(true);
-  },
-);
+  server.devices = "listed";
+  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
+  await screen.findByText("This device");
+  expect(document.activeElement === password).toBe(true);
+});
 
 test("a devices anchor focuses again after its hash is deactivated and reactivated", async () => {
   resetServer("ok");
@@ -230,35 +236,28 @@ test("a devices anchor focuses again after its hash is deactivated and reactivat
   expect(document.activeElement === document.querySelector("#setting-devices")).toBe(true);
 });
 
-test.each(["needs-fresh-sign-in", "unavailable"] as const)(
-  "refreshing targeted sign out others through %s does not steal focus",
-  async (state) => {
-    resetServer("ok");
-    const { client } = openAccount("/settings#setting-sign-out-others");
-    await screen.findByText("This device");
-    const row = document.querySelector("#setting-sign-out-others");
-    expect(row).not.toBeNull();
-    expect(document.activeElement === row).toBe(true);
+test("refreshing targeted sign out others through needs-fresh-sign-in does not steal focus", async () => {
+  resetServer("ok");
+  const { client } = openAccount("/settings#setting-sign-out-others");
+  await screen.findByText("This device");
+  const row = document.querySelector("#setting-sign-out-others");
+  expect(row).not.toBeNull();
+  expect(document.activeElement === row).toBe(true);
 
-    const password = screen.getByRole("button", { name: "Change password" });
-    password.focus();
-    server.devices = state;
-    await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-    if (state === "needs-fresh-sign-in") {
-      await screen.findByText("Sign in again to see your devices");
-    } else {
-      await screen.findByRole("button", { name: "Try again" });
-    }
-    expect(document.querySelector("#setting-sign-out-others")).toBeNull();
-    expect(document.activeElement === password).toBe(true);
+  const password = screen.getByRole("button", { name: "Change password" });
+  password.focus();
+  server.devices = "needs-fresh-sign-in";
+  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
+  await screen.findByText("Sign in again to see your devices");
+  expect(document.querySelector("#setting-sign-out-others")).toBeNull();
+  expect(document.activeElement === password).toBe(true);
 
-    server.devices = "listed";
-    await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
-    await screen.findByText("This device");
-    expect(document.querySelector("#setting-sign-out-others")).not.toBeNull();
-    expect(document.activeElement === password).toBe(true);
-  },
-);
+  server.devices = "listed";
+  await act(() => client.invalidateQueries({ queryKey: ["devices"] }));
+  await screen.findByText("This device");
+  expect(document.querySelector("#setting-sign-out-others")).not.toBeNull();
+  expect(document.activeElement === password).toBe(true);
+});
 
 test("returning to an already focused devices history entry preserves focus", async () => {
   resetServer("ok");

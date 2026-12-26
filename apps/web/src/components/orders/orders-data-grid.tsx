@@ -44,7 +44,8 @@ import { dragBlockedBy, isManual } from "@/lib/filters";
 import { countOf, listSummary } from "@/lib/list-text";
 import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
 import { RowHeights } from "@/hooks/use-window-rows";
 import type { OrderItemsView } from "./order-item-sub-data-grid";
 
@@ -370,7 +371,7 @@ export default function OrdersDataGrid() {
       />
       {viewMode === "grid" || viewMode === "gallery" ? (
         <div className="flex w-full items-center justify-center gap-3">
-          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} min={120} max={300} />
+          <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} />
           {viewMode === "gallery" ? (
             <GalleryLayoutToggle value={galleryLayout} onValueChange={setGalleryLayout} />
           ) : null}
@@ -429,6 +430,7 @@ export default function OrdersDataGrid() {
                           onEditOrder={handleEditOrder}
                           onDeleteOrders={deleteOrders}
                           currency={currency}
+                          dateFormat={dateFormat}
                           isLoading={isPending}
                         />
                       );
@@ -443,6 +445,7 @@ export default function OrdersDataGrid() {
                         onEditOrder={handleEditOrder}
                         onDeleteOrders={deleteOrders}
                         currency={currency}
+                        dateFormat={dateFormat}
                         locale={locale}
                         isLoading={isPending}
                       />

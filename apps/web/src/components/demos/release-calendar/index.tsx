@@ -133,6 +133,8 @@ async function stepMonths(a: Act<State>): Promise<void> {
   await a.wait(1200);
 }
 
+const script = (a: Act<State>) => (a.layout === "wide" ? pickDays(a) : stepMonths(a));
+
 function Thumb({ src, className }: { readonly src: string; readonly className: string }) {
   return (
     <span className={className}>
@@ -208,7 +210,7 @@ function ReleaseRow({ release }: { readonly release: Release }): ReactNode {
       pad={6}
       className="mk-release-calendar-row"
       lead={<Thumb src={release.src} className="mk-release-calendar-thumb" />}
-      title={<span className="mk-release-calendar-title">{release.title}</span>}
+      title={release.title}
       subtitle={
         <span className="mk-release-calendar-detail">
           <span className="mk-release-calendar-category" data-category={release.category}>
@@ -297,7 +299,7 @@ export function ReleaseCalendarDemo({ theme }: DemoProps): ReactNode {
       compact={{ below: 560, width: 358, height: 460 }}
       initial={initial}
       poster={initial}
-      script={(a) => (a.layout === "wide" ? pickDays(a) : stepMonths(a))}
+      script={script}
       play="loop"
       theme={theme}
       cursor={{ at: REST }}

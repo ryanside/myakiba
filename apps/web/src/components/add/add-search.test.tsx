@@ -231,3 +231,15 @@ test("Escape from the panel's footer closes it and puts focus on its button", as
   await waitFor(() => expect(screen.queryByRole("link", { name: /Not here/u })).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(searchButton()));
 });
+
+test("a search that matches more Items than it lists says so", async () => {
+  server.search = async () => ({
+    data: { items: [...server.items.values()], totalCount: 60 },
+    error: null,
+  });
+  renderSearch();
+  await userEvent.setup().type(await searchBox(), "miku");
+
+  await screen.findByText("Showing 2 of 60. Type more to narrow.");
+  expect(screen.getByRole("status").textContent).toBe("60 items found, the first 2 shown");
+});

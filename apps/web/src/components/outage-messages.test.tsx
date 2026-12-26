@@ -235,7 +235,13 @@ const SURFACES: readonly Surface[] = [
     name: "Order release date cell",
     diagnostic: "Failed to get order item releases",
     ui: () => (
-      <PopoverReleaseDateCell value={null} orderId="od-1" onSubmit={noop} trigger={trigger} />
+      <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
+        value={null}
+        orderId="od-1"
+        onSubmit={noop}
+        trigger={trigger}
+      />
     ),
     open: async (user) => {
       await user.click(screen.getByRole("button", { name: "Open" }));

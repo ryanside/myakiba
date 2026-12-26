@@ -30,8 +30,8 @@ export function spendByYear(months: readonly MonthSpend[]): PeriodSpend[] {
   return [...years].map(([period, spend]) => ({ period, spend }));
 }
 
-export function spendChart(months: readonly MonthSpend[], allTime: boolean) {
-  const byYear = allTime && months.length > 12;
+export function spendChart(months: readonly MonthSpend[]) {
+  const byYear = months.length > 12;
   const oneYear = new Set(months.map(({ month }) => month.slice(0, 4))).size <= 1;
   const periodLabel = (period: string, pattern: string) =>
     byYear ? period : format(monthDate(period), pattern);
@@ -120,38 +120,35 @@ function YearDoor({
 export function MonthlySpendChart({
   subject,
   months,
-  allTime,
   isLoading,
-  emptyMessage,
   currency,
   locale,
   onOpenYear,
 }: {
   readonly subject: string;
   readonly months: readonly MonthSpend[];
-  readonly allTime: boolean;
   readonly isLoading: boolean;
-  readonly emptyMessage: string;
   readonly currency: Currency;
   readonly locale: string;
   readonly onOpenYear?: OpenYear;
 }): ReactNode {
   const isEmpty = !isLoading && months.every((month) => month.spend === 0);
-  const { byYear, bars, tick, tooltipLabel } = spendChart(months, allTime);
+  const { byYear, bars, tick, tooltipLabel } = spendChart(months);
   const money = (value: number, compact = false) =>
     formatCurrencyFromMinorUnits(value, currency, locale, { compact });
   const openYear = byYear ? onOpenYear : undefined;
 
   return (
     <Frame
-      spacing="sm"
       className="h-[280px] [&:has([data-undrawn]:focus-visible)_[role=button]_text]:opacity-0"
       aria-label={`${subject} by ${byYear ? "year" : "month"}`}
       role="figure"
     >
       <FramePanel className="flex min-h-0 flex-1 flex-col">
         {isEmpty ? (
-          <p className="animate-data-in m-auto text-sm text-muted-foreground">{emptyMessage}</p>
+          <p className="animate-data-in m-auto text-sm text-muted-foreground">
+            No dated {subject}.
+          </p>
         ) : (
           <EvilBarChart
             data={bars}

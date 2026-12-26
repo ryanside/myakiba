@@ -26,7 +26,12 @@ export function stubFetch(respond: (request: Request) => Response | Promise<Resp
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       if (new URL(request.url).pathname === "/api/vocabulary")
-        return Response.json({ shops: [], tags: [], scales: [] });
+        return Response.json({
+          shops: [],
+          unassignedShop: { ownedUses: 0, orderUses: 0 },
+          tags: [],
+          scales: [],
+        });
       return respond(request);
     },
     { preconnect: realFetch.preconnect },
@@ -45,6 +50,7 @@ export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
   queryClient: QueryClient,
+  user: NonNullable<Parameters<typeof signedInSession>[0]>["user"] = {},
 ): Promise<
   RenderResult & { readonly goTo: (url: string) => void; readonly currentUrl: () => string }
 > {
@@ -53,7 +59,7 @@ export async function renderAppRoute(
     getParentRoute: () => root,
     id: "(app)",
     component: Outlet,
-    beforeLoad: () => ({ session: signedInSession() }),
+    beforeLoad: () => ({ session: signedInSession({ user }) }),
   });
   const history = createMemoryHistory({ initialEntries: [url] });
   const router = createRouter({

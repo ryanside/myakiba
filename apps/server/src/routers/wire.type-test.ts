@@ -336,10 +336,7 @@ void (true satisfies Equal<
     itemIds: S<500, "Failed to get order items">;
     itemRows: S<500, "Failed to get order items">;
     itemReleases: S<500, "Failed to get order item releases">;
-    merge:
-      | S<404, "One or more orders not found">
-      | S<404, "Order items not found">
-      | S<500, "Failed to merge orders">;
+    merge: S<404, "One or more orders not found"> | S<500, "Failed to merge orders">;
     split: S<404, "Order items not found"> | S<500, "Failed to split orders">;
     moveItems:
       | S<404, "Order items not found">

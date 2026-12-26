@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { orders } from "@/data/resources/orders";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react/pure";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -120,14 +121,14 @@ function heldWrite(): HeldWrite {
 let bodyDone: Promise<void> = Promise.resolve();
 const BODY_FALLBACK_MS = 4000;
 
-function untilBodyDone(body: () => Promise<void>) {
-  return async () => {
+function untilBodyDone<Args extends readonly unknown[]>(body: (...args: Args) => Promise<void>) {
+  return async (...args: Args) => {
     let signalDone = () => {};
     bodyDone = new Promise((resolve) => {
       signalDone = resolve;
     });
     try {
-      await body();
+      await body(...args);
     } finally {
       signalDone();
     }
@@ -186,6 +187,7 @@ const SUBMIT_PATHS: SubmitPath[] = [
     checksWidths: true,
     render: (write) => (
       <OrderForm
+        dateFormat="MM/DD/YYYY"
         type="edit-order"
         renderTrigger={trigger}
         orderData={order}
@@ -204,6 +206,7 @@ const SUBMIT_PATHS: SubmitPath[] = [
     checksWidths: false,
     render: (write, clearSelections) => (
       <OrderForm
+        dateFormat="MM/DD/YYYY"
         type="merge"
         renderTrigger={trigger}
         orderIds={ids}
@@ -412,6 +415,7 @@ describe("the edit-order sheet", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="edit-order"
           renderTrigger={trigger}
           orderData={order}
@@ -447,6 +451,35 @@ describe("the edit-order sheet", () => {
         await user.click(screen.getByRole("checkbox", { name: "Paid" }));
       });
       expect(call?.[1]).toEqual([]);
+    }),
+  );
+
+  test(
+    "lists the items' releases in the user's date format",
+    untilBodyDone(async () => {
+      const queryClient = new QueryClient();
+      queryClient.setQueryData(orders.itemReleases.key("od-alpha"), [
+        { releaseDate: { start: "2026-06-07", precision: "day" }, itemImage: null },
+      ]);
+      render(
+        <QueryClientProvider client={queryClient}>
+          <OrderForm
+            type="edit-order"
+            renderTrigger={trigger}
+            orderData={order}
+            callbackFn={async () => Result.ok()}
+            currency="USD"
+            dateFormat="DD/MM/YYYY"
+          />
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      await user.click(screen.getByRole("button", { name: "Release" }));
+      await user.click(await screen.findByRole("combobox", { name: "From item release" }));
+
+      expect(await screen.findByRole("option", { name: "07/06/2026" })).toBeTruthy();
+      queryClient.clear();
     }),
   );
 
@@ -493,6 +526,7 @@ describe("the edit-order sheet", () => {
       const sheet = (orderData: Order) => (
         <QueryClientProvider client={queryClient}>
           <OrderForm
+            dateFormat="MM/DD/YYYY"
             type="edit-order"
             renderTrigger={trigger}
             orderData={orderData}
@@ -520,6 +554,7 @@ describe("the edit-order sheet", () => {
         render(
           <QueryClientProvider client={queryClient}>
             <OrderForm
+              dateFormat="MM/DD/YYYY"
               type="edit-order"
               renderTrigger={trigger}
               orderData={{ ...order, itemCount }}
@@ -548,6 +583,7 @@ describe("the merge dialog", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="merge"
           renderTrigger={trigger}
           orderIds={ids}
@@ -717,6 +753,7 @@ describe("the merge dialog's Notes", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="merge"
           renderTrigger={trigger}
           orderIds={ids}
@@ -812,6 +849,7 @@ describe("the merge dialog reads its Orders fresh on every open", () => {
     const view = (orderIds: ReadonlySet<string>) => (
       <QueryClientProvider client={queryClient}>
         <OrderForm
+          dateFormat="MM/DD/YYYY"
           type="merge"
           renderTrigger={trigger}
           orderIds={orderIds}
@@ -1189,5 +1227,159 @@ describe("a dialog that reads its draft from the server", () => {
         queryClient.clear();
       }
     },
+  );
+});
+
+describe("what the Move Items dialog says before it can send", () => {
+  async function openDialog() {
+    const sent: string[] = [];
+    const send = async (): Saving => {
+      sent.push("move");
+      return Result.ok();
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <UnifiedItemMoveForm
+          renderTrigger={trigger}
+          selectedItems={{ collectionIds: ids, orderIds: new Set(["od-alpha"]) }}
+          onMoveToExisting={send}
+          onMoveToNew={send}
+          currency="USD"
+        />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup({ delay: null });
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    return { user, sent };
+  }
+
+  test(
+    "a move with no Order chosen asks for one",
+    untilBodyDone(async () => {
+      const { user, sent } = await openDialog();
+      await user.click(screen.getByRole("button", { name: "Move Items" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Choose an Order");
+      expect(sent).toEqual([]);
+    }),
+  );
+
+  test(
+    "a New Order with its Title cleared says it needs one",
+    untilBodyDone(async () => {
+      const { user, sent } = await openDialog();
+      await user.click(screen.getByRole("radio", { name: "New Order" }));
+      await user.clear(await screen.findByLabelText("Title"));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Title is required");
+      expect(sent).toEqual([]);
+    }),
+  );
+
+  test(
+    "a New Order with a Title of only spaces says it needs one",
+    untilBodyDone(async () => {
+      const { user, sent } = await openDialog();
+      await user.click(screen.getByRole("radio", { name: "New Order" }));
+      const title = await screen.findByLabelText("Title");
+      await user.clear(title);
+      await user.type(title, "   {Enter}");
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Title is required");
+      expect(sent).toEqual([]);
+    }),
+  );
+});
+
+test.each([
+  ["edit-order sheet", ["Status", "Shipping Method"]],
+  ["merge dialog", ["Status", "Shipping Method"]],
+  ["move to an existing order", ["Select Order:"]],
+  ["move to a new order", ["Status", "Shipping Method"]],
+  ["collection item sheet", ["Status", "Condition", "Release Date", "Shipping Method"]],
+] as const)(
+  "every menu in the %s is named by its label, and a click on the label opens it",
+  untilBodyDone(async (name: string, labels: readonly string[]) => {
+    const path = FOOTER_PATHS.find((candidate) => candidate.name === name);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {path?.render(heldWrite(), () => {})}
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    if (name === "move to a new order") {
+      await user.click(screen.getByRole("radio", { name: "New Order" }));
+    }
+
+    if (name.startsWith("move to")) {
+      expect(screen.getByRole("radiogroup", { name: "Destination" })).toBeTruthy();
+    }
+    for (const label of labels) {
+      const menu = await screen.findByRole("combobox", { name: label });
+      await user.click(screen.getByText(label, { selector: "label" }));
+      expect(menu.getAttribute("aria-expanded")).toBe("true");
+      await user.keyboard("{Escape}");
+    }
+  }),
+);
+
+describe("an Order form's Title", () => {
+  test.each(["", "   "])(
+    "saved as %j does not stop another field from saving",
+    untilBodyDone(async (title: string) => {
+      const send = mock(async (..._args: unknown[]): Saving => Result.ok());
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <OrderForm
+            type="edit-order"
+            renderTrigger={trigger}
+            orderData={{ ...order, title }}
+            callbackFn={send}
+            currency="USD"
+            dateFormat="MM/DD/YYYY"
+          />
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup({ delay: null });
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      await user.click(screen.getByRole("checkbox", { name: "Paid" }));
+      await user.click(screen.getByRole("button", { name: "Update" }));
+
+      await waitFor(() => expect(formIsOpen()).toBe(false));
+      expect(send.mock.calls.map(([change]) => change)).toEqual([
+        { orderId: order.orderId, paid: true },
+      ]);
+    }),
+  );
+
+  test.each([
+    ["edit-order sheet", "Update"],
+    ["merge dialog", "Merge"],
+  ])(
+    "changed to only spaces is refused in the %s",
+    untilBodyDone(async (name: string, submit: string) => {
+      const write = heldWrite();
+      render(
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          {SUBMIT_PATHS.find((path) => path.name === name)?.render(write, () => {})}
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup({ delay: null });
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      const title = await screen.findByLabelText("Title");
+      await user.clear(title);
+      await user.type(title, "   ");
+      await user.click(screen.getByRole("button", { name: submit }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe("Title is required");
+      expect(write.calls()).toBe(0);
+    }),
   );
 });

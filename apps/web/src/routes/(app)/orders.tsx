@@ -8,13 +8,14 @@ import { preload, preloadPage } from "@/data/client";
 import { orders, ordersListInput } from "@/data/resources/orders";
 import { readToday } from "@/hooks/use-today";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { readSearch } from "@/lib/read-search";
 import { PageHeader } from "@/components/page-header";
 import { OrdersQuickFilters } from "@/components/orders/orders-quick-filters";
 import { LoadError } from "@/components/page-states";
 
 export const Route = createFileRoute("/(app)/orders")({
   component: RouteComponent,
-  validateSearch: ordersPageSearchSchema,
+  validateSearch: (search) => readSearch(ordersPageSearchSchema, search),
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => [

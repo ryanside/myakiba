@@ -15,22 +15,18 @@ const nextFrame = () =>
     window.requestAnimationFrame(() => resolve());
   });
 
-let turn: Promise<unknown> = Promise.resolve();
+let turn: Promise<void> = Promise.resolve();
 
-async function inTurn(place: Place) {
-  const before = turn;
-  const { promise, resolve } = Promise.withResolvers<true>();
-  turn = promise;
+async function showAfter(before: Promise<void>, place: Place) {
   await before;
   await place.show();
   await nextFrame();
-  resolve(true);
 }
 
 async function fill(place: Place) {
   await place.load();
   await place.draw();
-  void inTurn(place);
+  turn = showAfter(turn, place);
 }
 
 const onScreen = (element: Element) => {
@@ -139,10 +135,10 @@ export function useLater<Content>(load: () => Promise<Content>, startAside: bool
       startAside,
       put: async (content, standing) => {
         if (!live) return;
-        const { promise, resolve } = Promise.withResolvers<true>();
-        committed.current = () => resolve(true);
-        startTransition(() => setHeld({ content, standing }));
-        await promise;
+        await new Promise<void>((resolve) => {
+          committed.current = resolve;
+          startTransition(() => setHeld({ content, standing }));
+        });
       },
       holder: () => contentRef.current,
     });

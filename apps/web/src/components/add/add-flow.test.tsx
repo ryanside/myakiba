@@ -92,8 +92,6 @@ function holdCommit() {
   return () => act(async () => release());
 }
 
-// ---------------------------------------------------------------------------------- Destination
-
 test("the destination menu is exactly Collection, New Order, Existing Order and Item Database", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -285,8 +283,6 @@ test("New list at the limit of 20 Lists creates the List and does not choose it"
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "New List" })).toBeNull());
   await screen.findByRole("button", { name: "20 Lists" });
 });
-
-// ------------------------------------------------------------------------------- The Order header
 
 test("a new Order's title sits beside its picture in place of a heading, and wraps", async () => {
   draft(ITEM_ID);
@@ -495,8 +491,6 @@ test("an Order's Item details leave out what the Order gives, and say so", async
   expect(details.getByRole("textbox", { name: "Notes for Hatsune Miku" })).toBeDefined();
 });
 
-// -------------------------------------------------------------------------------------- Releases
-
 test("the Release control and its menu show date, type, barcode and price in the release's own currency", async () => {
   server.releases.set(ITEM_ID, [
     {
@@ -599,8 +593,6 @@ test("a fee the page cannot read shows beside its field, which takes focus", asy
   expect(server.commits).toEqual([]);
 });
 
-// -------------------------------------------------------------------------------- Rows and fields
-
 test("a row's Shipping Method goes on that row alone, and the rest keep the shared one", async () => {
   draft(ITEM_ID, OTHER_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -686,6 +678,26 @@ test("Count reads the shared Count until a row has its own, and clamps to 1 to 9
   expect(count.value).toBe("");
 });
 
+test("a 0 typed into Count stays while the rest is typed, and one left alone counts as 1", async () => {
+  draft(ITEM_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  const count = screen.getByRole<HTMLInputElement>("spinbutton", {
+    name: "Count for Hatsune Miku",
+  });
+  await user.click(count);
+  await user.keyboard("05");
+  await user.tab();
+  expect(count.value).toBe("5");
+
+  await user.click(count);
+  await user.keyboard("0");
+  expect(count.value).toBe("0");
+  await user.tab();
+  expect(count.value).toBe("1");
+});
+
 test("a score sends, and clicking it again clears it to nothing", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -765,8 +777,6 @@ test("a row still loading is a skeleton, and the commit waits for it", async () 
   expect(document.querySelector('tbody [data-slot="skeleton"]')).toBeNull();
 });
 
-// ------------------------------------------------------------------------------------- Fill all
-
 async function fill(user: User, field: string) {
   await click(user, "Fill all");
   await user.click(
@@ -797,6 +807,28 @@ test("Fill all writes one value to every selected row, and the shared value too"
   await waitFor(() => expect(server.commits).toHaveLength(1));
   expect(server.commits[0]?.rows.map(({ shop }) => shop)).toEqual(["AmiAmi", "AmiAmi"]);
   expect(server.commits[0]?.ownership.shared?.shop).toBe("AmiAmi");
+});
+
+test("a row whose filled Shop is cleared saves no Shop, and its field says so", async () => {
+  draft(ITEM_ID, OTHER_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  await fill(user, "Shop");
+  await user.type(await screen.findByRole("combobox", { name: "Shop" }), "AmiAmi");
+  await click(user, "Fill 2 selected");
+
+  await openDetails(user, "Hatsune Miku");
+  const shop = await screen.findByRole<HTMLInputElement>("combobox", {
+    name: "Shop for Hatsune Miku",
+  });
+  expect(shop.value).toBe("AmiAmi");
+  await user.clear(shop);
+  expect(shop.placeholder).toBe("Enter shop name");
+
+  await click(user, "Add 2 to collection");
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  expect(server.commits[0]?.rows.map((row) => row.shop)).toEqual(["", "AmiAmi"]);
 });
 
 test("Fill all sets Condition, Count, Collection Date and Shipping Method for the Collection", async () => {
@@ -1001,8 +1033,6 @@ test("Fill all offers an Order only what its Items can hold", async () => {
   ]);
 });
 
-// --------------------------------------------------------------------------------- Table keyboard
-
 test("arrow keys walk the row's controls and keep the column, and Enter moves on", async () => {
   // happy-dom has no layout, so every control counts as visible.
   HTMLElement.prototype.checkVisibility = () => true;
@@ -1039,8 +1069,6 @@ test("Left and Right stay in the text until the caret reaches its end", async ()
   await user.keyboard("{ArrowRight}");
   expect(document.activeElement === price).toBe(true);
 });
-
-// ---------------------------------------------------------------------------- Commit in flight
 
 test("nothing on the page can change while a commit is in flight, and its answer lets go", async () => {
   draft(ITEM_ID);
@@ -1193,8 +1221,6 @@ test("a commit resets the form to its preset, with issues gone", async () => {
     ),
   );
 });
-
-// ---------------------------------------------------------------------- Rows, storage and search
 
 test("rows live in sessionStorage, so another tab, like a closed one reopened, has no draft", async () => {
   draft(ITEM_ID);
@@ -1395,8 +1421,6 @@ test("View on a single kept Item opens that Item's page", async () => {
   await user.click(within(notifications).getByRole("button", { name: "View" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
 });
-
-// ------------------------------------------------------------------------------------- Picks
 
 test("a pick arrives on window focus and on the tab showing, and a hidden tab takes nothing", async () => {
   seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
@@ -1612,7 +1636,9 @@ test("New Order's own fields hold to their limits and defaults", async () => {
   for (const fee of ["Shipping Fee", "Taxes", "Duties", "Tariffs", "Miscellaneous Fees"]) {
     expect(screen.getByRole("textbox", { name: fee }).getAttribute("placeholder")).toBe("0.00");
   }
-  await user.type(screen.getByRole("textbox", { name: "Notes" }), "Bundle");
+  const notes = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Notes" });
+  expect(notes.maxLength).toBe(10_000);
+  await user.type(notes, "Bundle");
   await click(user, "Create order with 1");
   await waitFor(() => expect(server.commits).toHaveLength(1));
   const fields = server.commits[0]?.ownership.order?.fields ?? {};
@@ -1728,4 +1754,29 @@ test("Fill all writes Price, Score and a row's date to the selected rows only", 
   expect(rows[0]?.price).toBe(1250);
   expect(Number(rows[0]?.score)).toBeGreaterThan(0);
   expect(rows[0]?.orderDate).toMatch(/^\d{4}-\d{2}-15$/u);
+});
+
+test("each pick that lands is announced, though several land in a row", async () => {
+  const picks = [98_777, 98_778, 98_779];
+  seedItems(...picks.map((id) => item(`item-${id}`, { title: `Picked ${id}`, externalId: id })));
+  loadExtension({ picks: picks.map((id) => fakePick(id, `Picked ${id}`)) });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage();
+  await announced("3 picked items are ready to add");
+
+  await click(user, "Remove Picked 98777");
+  await announced("Removed Picked 98777");
+});
+
+test("a commit clears the picks' announcement, so the next pick is announced again", async () => {
+  seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
+  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=collection");
+  await rowsLoaded();
+  await announced("A picked item is ready to add");
+
+  await click(user, "Add 1 to collection");
+
+  await waitFor(() => expect(screen.queryByText("A picked item is ready to add")).toBeNull());
 });

@@ -13,7 +13,6 @@ import { Breakdown } from "./breakdown";
 export default function ShippingTab({
   data,
   isLoading,
-  isError,
   filters,
   currency,
   locale,
@@ -22,7 +21,6 @@ export default function ShippingTab({
 }: {
   readonly data: ExpensesShippingResponse | undefined;
   readonly isLoading: boolean;
-  readonly isError: boolean;
   readonly filters: ExpenseFilters;
   readonly currency: Currency;
   readonly locale: string;
@@ -82,9 +80,7 @@ export default function ShippingTab({
       <MonthlySpendChart
         subject="Shipping Spend"
         months={data?.months ?? []}
-        allTime={!filters.dateStart}
         isLoading={isLoading}
-        emptyMessage="No dated Shipping Spend."
         currency={currency}
         locale={locale}
         onOpenYear={onOpenYear}
@@ -99,13 +95,7 @@ export default function ShippingTab({
             dateFormat={dateFormat}
           />
         </div>
-        <Breakdown
-          data={data}
-          isLoading={isLoading}
-          isError={isError}
-          currency={currency}
-          locale={locale}
-        />
+        <Breakdown data={data} isLoading={isLoading} currency={currency} locale={locale} />
       </div>
     </div>
   );
