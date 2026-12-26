@@ -1,4 +1,4 @@
-const SITE = "https://myakiba.app";
+export const SITE = "https://myakiba.app";
 
 /** A public page's tags for search engines and link previews. */
 export function pageTags({
@@ -6,7 +6,7 @@ export function pageTags({
   title,
   shareTitle = title,
   description,
-  image,
+  image = "/og-image-v2.png",
 }: {
   readonly path: string;
   readonly title: string;
@@ -22,7 +22,7 @@ export function pageTags({
       { property: "og:title", content: shareTitle },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      ...(image === undefined ? [] : [{ property: "og:image", content: `${SITE}${image}` }]),
+      { property: "og:image", content: `${SITE}${image}` },
     ],
     links: [{ rel: "canonical", href: url }],
   };
