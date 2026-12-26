@@ -112,8 +112,8 @@ const readAgain = () =>
     void queryClient.invalidateQueries();
   });
 
-const sign = () => screen.queryByText("Figures may be out of date");
-const shownSign = () => screen.findByText("Figures may be out of date");
+const sign = () => screen.queryByText("May be out of date");
+const shownSign = () => screen.findByText("May be out of date");
 const tryAgain = async () =>
   userEvent.click(await screen.findByRole("button", { name: "Try again" }));
 

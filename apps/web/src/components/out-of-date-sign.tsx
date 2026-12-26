@@ -17,7 +17,7 @@ export function OutOfDateSign(): React.JSX.Element {
         />
       ) : null}
       <p role="status" className="min-w-0 text-balance">
-        {isShown ? "Figures may be out of date" : null}
+        {isShown ? "May be out of date" : null}
       </p>
       {isShown ? (
         <StatusButton
