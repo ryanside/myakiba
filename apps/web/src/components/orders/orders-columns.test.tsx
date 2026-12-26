@@ -226,6 +226,9 @@ test("Add to List in the row's menu opens its dialog for that Order", async () =
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
   const queryClient = new QueryClient();
+  queryClient.setQueryData(lists.targetOptions.key([{ type: "order", id: "o1" }]), {
+    lists: [{ id: "l1", title: "Grails", memberCount: 0 }],
+  });
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -237,6 +240,5 @@ test("Add to List in the row's menu opens its dialog for that Order", async () =
 
   const dialog = await screen.findByRole("dialog", { name: "Add to List" });
   expect(dialog.textContent).toContain("Spring haul");
-  const read = lists.targetOptions.key([{ type: "order", id: "o1" }]);
-  expect(queryClient.getQueryState(read)).toBeDefined();
+  await within(dialog).findByText("Grails");
 });

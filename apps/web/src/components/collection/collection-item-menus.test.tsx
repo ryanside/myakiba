@@ -22,6 +22,7 @@ await mock.module("@/queries/search", () => ({
 
 const { CollectionItemControls } = await import("./collection-item-controls");
 const { createCollectionColumns } = await import("./collection-columns");
+const { lists } = await import("@/data/resources/lists");
 
 const item: CollectionItem = {
   id: "ci-1",
@@ -128,6 +129,8 @@ for (const [name, Menu, { action, dialog }] of MENUS.flatMap((menu) =>
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
     const queryClient = new QueryClient();
+    const itemLists = lists.targetOptions.key([{ type: "collectionItem", id: "ci-1" }]);
+    queryClient.setQueryData(itemLists, { lists: [] });
     render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
@@ -140,8 +143,10 @@ for (const [name, Menu, { action, dialog }] of MENUS.flatMap((menu) =>
     await user.click(await screen.findByRole("menuitem", { name: action }));
 
     await screen.findByRole("dialog", { name: dialog });
-    const [listsRead] = queryClient.getQueryCache().findAll({ queryKey: ["lists"] });
-    expect(listsRead?.queryKey.at(-1)).toEqual([{ type: "collectionItem", id: "ci-1" }]);
+    const listsRead = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: ["lists"], predicate: (query) => query.getObserversCount() > 0 });
+    expect(listsRead.map(({ queryKey }) => queryKey)).toEqual([itemLists]);
     await waitForNo("menu");
 
     await user.keyboard("{Escape}");
