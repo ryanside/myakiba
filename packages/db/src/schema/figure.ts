@@ -127,7 +127,7 @@ export const entry = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     externalId: integer("external_id"),
     source: text("source").$type<"mfc" | "custom">().notNull().default("mfc"),
-    category: text("category").notNull(), // classifications, origin, character, company, artist, material, event
+    category: text("category").notNull(),
     name: text("name").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
