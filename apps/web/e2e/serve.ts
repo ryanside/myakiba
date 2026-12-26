@@ -11,8 +11,9 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-export async function serveHarness() {
-  const out = mkdtempSync(path.join(tmpdir(), "ordered-list-"));
+/** Builds and serves the page in `e2e/<name>/`. A path with no file answers the page. */
+export async function serveHarness(name: string) {
+  const out = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const build = Bun.spawnSync(
     [
       "env",
@@ -21,7 +22,7 @@ export async function serveHarness() {
       "VITE_TURNSTILE_SITE_KEY=e2e",
       "bun",
       "run",
-      "e2e:build:ordered-list",
+      `e2e:build:${name}`,
       "--outDir",
       out,
       "--emptyOutDir",
@@ -29,12 +30,12 @@ export async function serveHarness() {
       "error",
     ],
     {
-      cwd: path.join(import.meta.dir, "../.."),
+      cwd: path.join(import.meta.dir, ".."),
       stdout: "inherit",
       stderr: "inherit",
     },
   );
-  if (build.exitCode !== 0) throw new Error("The ordered list harness did not build");
+  if (build.exitCode !== 0) throw new Error(`The ${name} harness did not build`);
   const server = Bun.serve({
     port: 0,
     async fetch(request) {

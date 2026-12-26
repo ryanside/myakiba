@@ -1,59 +1,22 @@
 // A money field typed, pasted, edited and composed into in real browsers. A DOM without a layout
 // places no caret and pastes nothing by itself, and each browser brings its own Intl data.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { CURRENCIES } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Page } from "playwright";
 import { getCurrencyLocale } from "../src/lib/locale";
+import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
-const out = mkdtempSync(path.join(tmpdir(), "money-field-"));
-let server: ReturnType<typeof Bun.serve>;
+let server: Awaited<ReturnType<typeof serveHarness>>;
 
-beforeAll(() => {
-  const build = Bun.spawnSync(
-    [
-      "bun",
-      "run",
-      "e2e:build:money-field",
-      "--outDir",
-      out,
-      "--emptyOutDir",
-      "--logLevel",
-      "error",
-    ],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: "http://127.0.0.1:9",
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The money field harness did not build");
-  server = Bun.serve({
-    port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const file = Bun.file(path.join(out, pathname === "/" ? "index.html" : pathname));
-      return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
-    },
-  });
+beforeAll(async () => {
+  server = await serveHarness("money-field");
 });
 
-afterAll(async () => {
-  await server.stop(true);
-  rmSync(out, { recursive: true, force: true });
-});
+afterAll(() => server.stop());
 
 const TYPED = [
   ["USD", "1234 Backspace", 12_300],
@@ -126,7 +89,7 @@ function savesWhatIsEntered(name: string, type: BrowserType) {
     const field = () => page.getByRole("textbox", { name: "Price" });
 
     async function open(currency: Currency, value = 5000) {
-      await page.goto(`${server.url.href}?currency=${currency}&value=${value}`);
+      await page.goto(`${server.href}?currency=${currency}&value=${value}`);
       await page.getByRole("button", { name: /edit Price/ }).click();
     }
 
@@ -157,7 +120,7 @@ function savesWhatIsEntered(name: string, type: BrowserType) {
 
     /** Opens the cell with `text` on the clipboard. */
     async function openAfterCopying(text: string, currency: Currency, value = 5000) {
-      await page.goto(`${server.url.href}?currency=${currency}&value=${value}`);
+      await page.goto(`${server.href}?currency=${currency}&value=${value}`);
       await page.getByLabel("Copy from").fill(text);
       await page.getByLabel("Copy from").selectText();
       await page.keyboard.press("ControlOrMeta+C");
