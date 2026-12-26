@@ -2,25 +2,24 @@ import type { ReactNode } from "react";
 import { useMemo } from "react";
 import type { CalendarView } from "@myakiba/contracts/calendar/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
-import { CalendarItemRow } from "@/components/calendar/calendar-item-row";
+import {
+  CALENDAR_SKELETON_ROWS,
+  CalendarItemRow,
+  CalendarItemRowSkeleton,
+} from "@/components/calendar/calendar-item-row";
+import type { CalendarRowSkeletonProps } from "@/components/calendar/calendar-item-row";
 import { CalendarOrderRow } from "@/components/calendar/calendar-order-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { releaseCalendarOrder, releaseGroupCaption } from "@/lib/date-display";
-import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
+import { releaseGroupCaption } from "@/lib/date-display";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { calendarReleases, NO_WISHLIST_RELEASES } from "./calendar-releases";
+import { calendarReleases, groupByReleaseDate, NO_WISHLIST_RELEASES } from "./calendar-releases";
 import type { CalendarRelease } from "./calendar-releases";
 import type { CalendarResponse, WishlistRelease } from "@/queries/calendar";
 
 function onSelectedDay(date: ReleaseDate, selectedDays: ReadonlySet<number>): boolean {
   return date.precision === "day" && selectedDays.has(Number(date.start.slice(8, 10)));
 }
-
-const CALENDAR_RELEASE_SKELETON_ROWS = [
-  { id: "first", titleWidth: "w-36", detailWidth: "w-16" },
-  { id: "second", titleWidth: "w-28", detailWidth: "w-20" },
-] as const;
 
 interface CalendarReleaseListProps {
   readonly items: readonly CalendarRelease[];
@@ -35,20 +34,7 @@ function CalendarReleaseList({
   emptyLabel,
   selectedDays,
 }: CalendarReleaseListProps): ReactNode {
-  const groups = useMemo(() => {
-    const map = new Map<string, { date: ReleaseDate; items: CalendarRelease[] }>();
-    for (const item of items) {
-      const { date } = item;
-      const key = releaseDateKey(date);
-      const existing = map.get(key);
-      if (existing) {
-        existing.items.push(item);
-      } else {
-        map.set(key, { date, items: [item] });
-      }
-    }
-    return [...map.entries()].toSorted(([, a], [, b]) => releaseCalendarOrder(a.date, b.date));
-  }, [items]);
+  const groups = useMemo(() => groupByReleaseDate(items, (item) => item.date), [items]);
 
   if (groups.length === 0) {
     return (
@@ -58,7 +44,7 @@ function CalendarReleaseList({
 
   return (
     <ol className="flex flex-col gap-5">
-      {groups.map(([key, { date, items: dayItems }]) => {
+      {groups.map(([key, date, dayItems]) => {
         const isSelected = onSelectedDay(date, selectedDays);
         const caption = releaseGroupCaption(date);
 
@@ -166,35 +152,13 @@ function CalendarReleaseListSkeleton({ view }: { readonly view: CalendarView }):
         </span>
       </div>
       <div>
-        {CALENDAR_RELEASE_SKELETON_ROWS.map((row) =>
+        {CALENDAR_SKELETON_ROWS.map((row) =>
           view === "items" ? (
             <CalendarItemRowSkeleton key={row.id} {...row} />
           ) : (
             <CalendarOrderRowSkeleton key={row.id} {...row} />
           ),
         )}
-      </div>
-    </div>
-  );
-}
-
-interface CalendarRowSkeletonProps {
-  readonly titleWidth: string;
-  readonly detailWidth: string;
-}
-
-function CalendarItemRowSkeleton({ titleWidth, detailWidth }: CalendarRowSkeletonProps): ReactNode {
-  return (
-    <div className="flex min-w-0 items-center gap-2.5 overflow-hidden rounded-md p-1.5">
-      <Skeleton className="size-9 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <div className="flex h-4.5 items-center">
-          <Skeleton className={cn("h-3.5 max-w-full", titleWidth)} />
-        </div>
-        <div className="mt-0.5 flex h-4 items-center gap-1.5">
-          <Skeleton className={cn("h-3 max-w-full", detailWidth)} />
-          <Skeleton className="h-3 w-12 shrink-0" />
-        </div>
       </div>
     </div>
   );
