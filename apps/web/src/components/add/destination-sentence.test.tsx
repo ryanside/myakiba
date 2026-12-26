@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   item,
@@ -13,9 +13,6 @@ import {
   rowsLoaded,
 } from "../../../test/add-app";
 
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
@@ -28,7 +25,6 @@ beforeEach(() => {
     { id: "gifts0000001", title: "Gifts" },
   );
 });
-afterEach(cleanup);
 
 const sentence = () => screen.getByRole("region", { name: "Destination" });
 // Base UI gives a tooltip no role, as its words are already the control's name.

@@ -37,7 +37,6 @@ beforeEach(() => {
   startWithTwoItems();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
 });
 

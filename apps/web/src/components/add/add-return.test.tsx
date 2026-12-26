@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { rootedRead, useRead } from "@/data/client";
@@ -24,7 +24,6 @@ import {
 const { AddLink } = await import("./add-link");
 
 beforeEach(startWithTwoItems);
-afterEach(cleanup);
 
 const addTo = (path: string, to: string) => `/add?to=${to}&returnTo=${encodeURIComponent(path)}`;
 

@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,7 +10,6 @@ import { ReleaseItemTile } from "./release-item-tile";
 import { advanceTo, holdLongTimers, releaseTimers } from "../../test/held-midnight";
 
 afterEach(() => {
-  cleanup();
   releaseTimers();
 });
 

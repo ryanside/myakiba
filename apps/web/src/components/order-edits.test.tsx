@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
@@ -7,12 +7,9 @@ import { ORDER_PAGES } from "../../test/arranged-pages";
 import { order as baseOrder } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
-setDefaultTimeout(20_000);
-
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

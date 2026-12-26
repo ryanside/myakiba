@@ -1,13 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -23,8 +15,6 @@ import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better
 import type { AuthRequest } from "../../../test/better-auth";
 import { signedInSession } from "../../../test/session";
 
-configure({ asyncUtilTimeout: 3000 });
-
 const { Account } = await import("./account");
 const { Preferences } = await import("./preferences");
 const { Profile } = await import("./profile");
@@ -32,7 +22,6 @@ const { Profile } = await import("./profile");
 let invalidations = 0;
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   invalidations = 0;
 });

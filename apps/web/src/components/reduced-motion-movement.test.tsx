@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { getCoreRowModel, getExpandedRowModel, useReactTable } from "@tanstack/react-table";
 import { RowExpandButton } from "@/components/data-table/row-expand-button";
 import { Switch } from "@/components/ui/switch";
-
-afterEach(cleanup);
 
 const src = path.resolve(import.meta.dir, "..");
 const css = readFileSync(path.join(src, "index.css"), "utf-8");

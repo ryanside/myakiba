@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { describe, expect, spyOn, test } from "bun:test";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
@@ -10,17 +10,7 @@ import {
   updateKanbanOrderPaidCommand,
   updateKanbanOrderStatusCommand,
 } from "./dashboard";
-
-const realFetch = globalThis.fetch;
-
-afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
-});
-
-function answerWith(respond: (...request: Parameters<typeof fetch>) => Promise<Response>) {
-  globalThis.fetch = Object.assign(respond, { preconnect: realFetch.preconnect });
-}
+import { answerFetch } from "../../../test/fetch";
 
 async function runAndReadToasts<Input>(
   useWrite: () => { readonly run: (input: Input) => Saving },
@@ -52,13 +42,13 @@ const RETRY_ADVICE = { type: "error", title: "Failed to update order status. Ple
 
 describe("a failed kanban status write", () => {
   test("shows retry advice when the server answers 500 with a JSON body", async () => {
-    answerWith(async () => Response.json({ message: "lane forced failure" }, { status: 500 }));
+    answerFetch(async () => Response.json({ message: "lane forced failure" }, { status: 500 }));
 
     expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
   });
 
   test("shows retry advice when the server cannot be reached", async () => {
-    answerWith(async () => {
+    answerFetch(async () => {
       throw new TypeError("Failed to fetch");
     });
 
@@ -66,7 +56,7 @@ describe("a failed kanban status write", () => {
   });
 
   test("shows the server's message when the order no longer exists", async () => {
-    answerWith(
+    answerFetch(
       async () =>
         new Response("Order not found", {
           status: 404,
@@ -78,13 +68,13 @@ describe("a failed kanban status write", () => {
   });
 
   test("shows retry advice when the server answers 400 with a blank body", async () => {
-    answerWith(async () => new Response(" \n\t ", { status: 400 }));
+    answerFetch(async () => new Response(" \n\t ", { status: 400 }));
 
     expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
   });
 
   test("shows retry advice when the server answers 400 with only zero-width spaces", async () => {
-    answerWith(async () => new Response("\u200B\u200B", { status: 400 }));
+    answerFetch(async () => new Response("\u200B\u200B", { status: 400 }));
 
     expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
   });
@@ -99,8 +89,7 @@ describe("a kanban Paid write", () => {
 
   test("sets Paid on the Order and every Order Item through an Order fill", async () => {
     const sent: { path: string; method: string; body: unknown }[] = [];
-    answerWith(async (...args: Parameters<typeof fetch>) => {
-      const request = new Request(...args);
+    answerFetch(async (request) => {
       sent.push({
         path: new URL(request.url).pathname,
         method: request.method,
@@ -120,7 +109,7 @@ describe("a kanban Paid write", () => {
   });
 
   test("shows retry advice when the server answers 500", async () => {
-    answerWith(async () => Response.json({ message: "lane forced failure" }, { status: 500 }));
+    answerFetch(async () => Response.json({ message: "lane forced failure" }, { status: 500 }));
 
     expect(await markPaid(false)).toEqual([
       { type: "error", title: "Failed to update Paid. Please try again." },
@@ -136,7 +125,7 @@ describe("a failed kanban date write", () => {
     });
 
   test("describes the failure when the server cannot be reached", async () => {
-    answerWith(async () => {
+    answerFetch(async () => {
       throw new TypeError("Failed to fetch");
     });
 
@@ -146,7 +135,7 @@ describe("a failed kanban date write", () => {
   });
 
   test("describes the failure when the server answers 503", async () => {
-    answerWith(async () => new Response("Internal failure", { status: 503 }));
+    answerFetch(async () => new Response("Internal failure", { status: 503 }));
 
     expect(await changeDateAndReadToast()).toEqual([
       { type: "error", title: "Failed to update date", description: "Failed to update order date" },
@@ -154,7 +143,7 @@ describe("a failed kanban date write", () => {
   });
 
   test("shows the server's message when the order no longer exists", async () => {
-    answerWith(async () => new Response("Order not found", { status: 404 }));
+    answerFetch(async () => new Response("Order not found", { status: 404 }));
 
     expect(await changeDateAndReadToast()).toEqual([
       { type: "error", title: "Failed to update date", description: "Order not found" },

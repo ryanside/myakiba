@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { ComponentProps, ReactNode } from "react";
@@ -12,7 +12,6 @@ import { renderAppRoute } from "../../test/app-route";
 import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

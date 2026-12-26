@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route as analyticsSectionRoute } from "@/routes/(app)/analytics_.$sectionName";
 import { Route as calendarRoute } from "@/routes/(app)/calendar";
@@ -10,7 +10,6 @@ import { Route as wishlistRoute } from "@/routes/(app)/wishlist";
 import { openFileRoutes, stubFetch } from "../../test/app-route";
 
 beforeEach(() => stubFetch(() => new Promise<Response>(() => {})));
-afterEach(cleanup);
 
 const PAGES = [
   [analyticsSectionRoute, "/analytics_/$sectionName", "/analytics/$sectionName"],

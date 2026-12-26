@@ -1,5 +1,5 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route as listRoute } from "@/routes/(app)/lists_.$listId";
 import { Route as orderRoute } from "@/routes/(app)/orders_.$id";
@@ -7,14 +7,10 @@ import { openFileRoutes, stubFetch } from "../../test/app-route";
 import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
 });
-
-afterEach(cleanup);
 
 async function deleteFrom(path: `/${string}`, button: string) {
   const answer = Promise.withResolvers<Response>();

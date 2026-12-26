@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "bun:test";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
@@ -17,9 +17,6 @@ import { ALL_BACK, movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 import { answerOrders } from "../../test/orders-list";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
-
 let queryClient: QueryClient | undefined;
 
 afterEach(() => {
@@ -27,7 +24,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   queryClient?.clear();
   localStorage.clear();
 });

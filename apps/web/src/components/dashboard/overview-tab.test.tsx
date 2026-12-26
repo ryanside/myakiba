@@ -1,10 +1,8 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { OverviewTab } from "./overview-tab";
 import { ShopBreakdown } from "./shop-breakdown";
-
-afterEach(cleanup);
 
 test("the overview board says what each column shows, before the server has answered too", () => {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });

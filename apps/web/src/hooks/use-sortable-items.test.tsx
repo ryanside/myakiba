@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { Result } from "better-result";
 import type { Saving } from "@/data/client";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
@@ -19,12 +19,9 @@ import { useSortableItems } from "./use-sortable-items";
 const media = window.matchMedia("(prefers-reduced-motion: reduce)");
 let reducedMotion = false;
 Object.defineProperty(media, "matches", { get: () => reducedMotion });
-const matchMedia = spyOn(window, "matchMedia").mockImplementation(() => media);
-
-afterAll(() => matchMedia.mockRestore());
+spyOn(window, "matchMedia").mockImplementation(() => media);
 
 afterEach(() => {
-  cleanup();
   reducedMotion = false;
 });
 

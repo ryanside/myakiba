@@ -1,11 +1,9 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ExpensesFilters } from "./filters";
 import { rangeDates } from "./range";
 import type { ExpensesView } from "./range";
-
-afterEach(cleanup);
 
 test("This year and Last year are whole calendar years on the browser's day, and All time has no bounds", () => {
   const newYearsDay = new Date(2026, 0, 1, 0, 30);

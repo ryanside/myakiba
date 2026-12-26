@@ -1,4 +1,4 @@
-import { afterAll, expect, spyOn, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { signedInSession } from "../../test/session";
 
@@ -10,7 +10,6 @@ let held: Promise<null> | null = null;
 let apiSignals: (AbortSignal | null | undefined)[] = [];
 const session = signedInSession();
 
-const realFetch = globalThis.fetch;
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -27,15 +26,11 @@ globalThis.fetch = Object.assign(
       ? Response.json(session)
       : Response.json({ message: "Unauthorized" }, { status: 401 });
   },
-  { preconnect: realFetch.preconnect },
+  { preconnect: globalThis.fetch.preconnect },
 );
 
 const { authClient } = await import("@/lib/auth-client");
 const { app } = await import("@/lib/treaty-client");
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
-});
 
 test("a burst of API 401s checks the session once and signs a revoked session out", async () => {
   const authState = renderHook(() => authClient.useSession());

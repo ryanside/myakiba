@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -16,7 +16,6 @@ beforeEach(() => {
   spyOn(Element.prototype, "scrollIntoView").mockImplementation(scrolled);
 });
 afterEach(() => {
-  cleanup();
   mock.restore();
   scrolled.mockClear();
   document.body.replaceChildren();

@@ -1,5 +1,5 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "bun:test";
+import { screen, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
@@ -7,13 +7,9 @@ import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
-
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });

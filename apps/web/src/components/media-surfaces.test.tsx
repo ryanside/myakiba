@@ -54,7 +54,6 @@ import { collectionItem } from "../../test/collection-item";
 import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

@@ -1,12 +1,10 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { useState } from "react";
 import { InlineTextCell } from "@/components/cells/inline-text-cell";
 import { SuggestInput } from "./suggest-input";
-
-afterEach(cleanup);
 
 const SHOPS = ["AmiAmi", "Amazon", "Mandarake"];
 

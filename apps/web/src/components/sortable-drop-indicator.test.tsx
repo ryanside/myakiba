@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { renderAppRoute } from "../../test/app-route";
@@ -83,7 +83,6 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
 }
 
 const TILE = { width: 180, height: 160, step: 200 };
-const originalRect = HTMLElement.prototype.getBoundingClientRect;
 
 function collectionChild(element: HTMLElement): HTMLElement | null {
   const parent = element.parentElement;
@@ -171,11 +170,7 @@ function expectCentredInGap(indicator: HTMLElement, side: "left" | "right"): voi
 }
 
 beforeAll(stubRowLayout);
-afterAll(() => {
-  HTMLElement.prototype.getBoundingClientRect = originalRect;
-});
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

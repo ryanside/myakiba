@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
 import * as z from "zod";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -9,7 +9,6 @@ import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { parseJson } from "@myakiba/utils/parse-json";
 
-const realFetch = globalThis.fetch;
 const sent: string[] = [];
 globalThis.fetch = Object.assign(
   async (input: string | URL | Request, init?: RequestInit) => {
@@ -18,18 +17,13 @@ globalThis.fetch = Object.assign(
     sent.push(await request.text());
     return new Response("Order updated successfully");
   },
-  { preconnect: realFetch.preconnect },
+  { preconnect: globalThis.fetch.preconnect },
 );
 
 const { updateOrderDate } = await import("@/queries/orders");
 const { createOrdersColumns } = await import("./orders-columns");
 const { OrderPendingContext } = await import("./order-pending-context");
 const { OrderForm } = await import("./order-form");
-
-afterEach(cleanup);
-afterAll(() => {
-  globalThis.fetch = realFetch;
-});
 
 const order: Order = {
   orderId: "od-alpha",

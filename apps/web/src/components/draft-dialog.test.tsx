@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, mock, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -18,8 +18,6 @@ await mock.module("@/queries/search", () => ({
 
 const { default: CollectionFiltersForm } = await import("./collection/filters-form");
 const { default: OrdersFiltersForm } = await import("./orders/orders-filters-form");
-
-afterEach(cleanup);
 
 type Filters = { shop?: string[]; entries?: string[] };
 type FiltersFormProps = {

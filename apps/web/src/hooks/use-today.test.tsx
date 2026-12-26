@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
 import { CalendarMonthGrid } from "@/components/calendar/calendar-month-grid";
 import { useToday } from "./use-today";
@@ -10,7 +10,6 @@ function Today() {
 }
 
 afterEach(() => {
-  cleanup();
   focusManager.setFocused(undefined);
   releaseTimers();
 });

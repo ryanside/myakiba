@@ -1,5 +1,5 @@
-import { afterEach, expect, setDefaultTimeout, spyOn, test } from "bun:test";
-import { cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   LISTING_URLS,
@@ -11,9 +11,6 @@ import {
 const [CHROME] = SUPPORTED_BROWSERS;
 browseWith(CHROME.userAgent);
 listIn(CHROME.store);
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const { currentExtension, loadExtension, mockEntryPoints, onboardingDialog, renderWithDialog } =
   await import("../../../test/extension-entry-points");
@@ -39,7 +36,6 @@ function reloadWith(options: Parameters<typeof loadExtension>[0]) {
 }
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

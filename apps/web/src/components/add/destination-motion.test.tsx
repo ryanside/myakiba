@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { Swap, useSlide, WORDS } from "./destination-motion";
 
@@ -52,7 +52,6 @@ const pressKey = () => window.dispatchEvent(new Event("keydown"));
 
 afterEach(() => {
   MotionGlobalConfig.skipAnimations = false;
-  cleanup();
 });
 
 test("the table slides by transform from where it was to its new place", () => {

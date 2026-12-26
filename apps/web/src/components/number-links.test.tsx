@@ -9,7 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import { toast, Toaster } from "@/components/ui/toast";
@@ -27,7 +27,6 @@ import type { ItemDetail } from "./item/types";
 
 afterEach(() => {
   toast.close();
-  cleanup();
 });
 
 async function renderInApp(

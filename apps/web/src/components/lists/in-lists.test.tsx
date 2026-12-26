@@ -1,11 +1,12 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { order } from "../../../test/order";
 import { answerOrderItems } from "../../../test/orders-list";
 import { stillRouter } from "../../../test/still-router";
+import { answerFetch } from "../../../test/fetch";
 
 function hrefOf(
   to: string | undefined,
@@ -106,37 +107,26 @@ type AskedTarget = { readonly type: string; readonly id: string };
 type Hover = (args: never) => Promise<void>;
 type ListsFor = (targets: readonly AskedTarget[]) => readonly ListOption[];
 
-const realFetch = globalThis.fetch;
-
-afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
-});
-
 function answerPage(lists: readonly ListOption[], listsFor: ListsFor = () => lists): unknown[] {
   const asked: unknown[] = [];
-  globalThis.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = new Request(input, init);
-      const { pathname } = new URL(request.url);
-      if (pathname === "/api/lists/targets/options") {
-        const body: { readonly targets: readonly AskedTarget[] } = await request.json();
-        asked.push(body);
-        return Response.json({ lists: listsFor(body.targets) });
-      }
-      if (pathname === "/api/item/98777") return Response.json(ITEM);
-      if (pathname === "/api/item/98777/orders") return Response.json({ orders: [] });
-      if (pathname === "/api/item/98777/collection") {
-        return Response.json({ collection: [collectionItem("ci-1"), collectionItem("ci-2")] });
-      }
-      if (pathname === "/api/orders/od-alpha") return Response.json(ORDER);
-      if (pathname.startsWith("/api/orders/od-alpha/items")) {
-        return answerOrderItems(new URL(request.url));
-      }
-      return new Response("Not found", { status: 404 });
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async (request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/api/lists/targets/options") {
+      const body: { readonly targets: readonly AskedTarget[] } = await request.json();
+      asked.push(body);
+      return Response.json({ lists: listsFor(body.targets) });
+    }
+    if (pathname === "/api/item/98777") return Response.json(ITEM);
+    if (pathname === "/api/item/98777/orders") return Response.json({ orders: [] });
+    if (pathname === "/api/item/98777/collection") {
+      return Response.json({ collection: [collectionItem("ci-1"), collectionItem("ci-2")] });
+    }
+    if (pathname === "/api/orders/od-alpha") return Response.json(ORDER);
+    if (pathname.startsWith("/api/orders/od-alpha/items")) {
+      return answerOrderItems(new URL(request.url));
+    }
+    return new Response("Not found", { status: 404 });
+  });
   return asked;
 }
 

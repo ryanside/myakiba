@@ -1,6 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -18,8 +18,6 @@ import { CollectionPendingContext } from "./collection/collection-pending-contex
 import { createOrderItemSubColumns } from "./orders/order-item-sub-columns";
 import { OrderPendingContext } from "./orders/order-pending-context";
 import { collectionItem } from "../../test/collection-item";
-
-afterEach(cleanup);
 
 const orderItem = (itemExternalId: number | null) =>
   collectionItem({ itemExternalId, orderId: "order-1", status: "Ordered", shop: "AmiAmi" });

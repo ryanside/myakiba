@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, jest, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import {
   act,
   cleanup,
-  configure,
   fireEvent,
   render,
   renderHook,
@@ -19,9 +18,6 @@ import {
   listIn,
   browseWith,
 } from "../../../test/extension-browser";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const { click, currentExtension, loadExtension, mockEntryPoints, resetEntryPoints, useBridge } =
   await import("../../../test/extension-entry-points");

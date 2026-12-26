@@ -1,9 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { NameSticker } from "./sticker";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

@@ -1,12 +1,10 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { stubResizeObserver } from "../../../test/resize-observer";
 import { ActionBar, ActionBarGroup, ActionBarItem } from "./action-bar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-
-afterEach(cleanup);
 
 test("a bar wider than half a phone's screen stays on the screen", () => {
   render(<ActionBar open>Three actions</ActionBar>);

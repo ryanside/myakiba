@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ExpenseScope } from "@myakiba/contracts/expenses/schema";
 import { Route as expensesRoute } from "@/routes/(app)/expenses";
@@ -58,11 +58,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  cleanup();
   requests.length = 0;
-});
-afterAll(() => {
-  jest.setSystemTime();
 });
 
 const openExpenses = (href: string) =>

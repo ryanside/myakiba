@@ -1,9 +1,7 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { screen } from "@testing-library/react";
 import { renderInApp } from "../../../test/app-route";
 import { LeaderboardTable } from "./leaderboard-table";
-
-afterEach(cleanup);
 
 const renderShops = (shop: string) =>
   renderInApp(

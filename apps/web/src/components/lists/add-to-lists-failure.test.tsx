@@ -1,21 +1,15 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { order } from "../../../test/order";
 import { mockOrderPage } from "../../../test/order-page";
 import { answerOrderItems } from "../../../test/orders-list";
+import { answerFetch } from "../../../test/fetch";
 
 const OrderPage = await mockOrderPage();
 
 const { createQueryClient } = await import("@/data/client");
-
-const realFetch = globalThis.fetch;
-
-afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
-});
 
 const ORDER = {
   ...order,
@@ -33,18 +27,13 @@ const OPTIONS = { lists: [{ id: "l1", title: "Grails", memberCount: 0 }] };
 type Write = { readonly url: string; readonly method: string };
 
 function serve(answerWrite: (write: Write) => Response) {
-  globalThis.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = init?.method ?? "GET";
-      if (url.includes("/lists/targets/options")) return Response.json(OPTIONS);
-      if (method !== "GET") return answerWrite({ url, method });
-      if (url.includes("/item-releases")) return Response.json([]);
-      if (url.includes("/items")) return answerOrderItems(new URL(url));
-      return Response.json(ORDER);
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async ({ url, method }) => {
+    if (url.includes("/lists/targets/options")) return Response.json(OPTIONS);
+    if (method !== "GET") return answerWrite({ url, method });
+    if (url.includes("/item-releases")) return Response.json([]);
+    if (url.includes("/items")) return answerOrderItems(new URL(url));
+    return Response.json(ORDER);
+  });
 }
 
 async function openAddToLists(answerWrite: (write: Write) => Response) {
@@ -101,33 +90,29 @@ test("an add that saves closes the dialog", async () => {
 test("a removal whose refresh fails once keeps the dialog and its unsaved choice", async () => {
   let inGrails = true;
   let refreshFailures = 0;
-  globalThis.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (init?.method === "DELETE" && url.endsWith("/lists/targets")) {
-        inGrails = false;
-        // The removal refreshes the page's Lists line and the dialog. Each refresh fails once.
-        refreshFailures = 2;
-        return Response.json({ listId: "l1", removedCount: 1 });
+  answerFetch(async ({ url, method }) => {
+    if (method === "DELETE" && url.endsWith("/lists/targets")) {
+      inGrails = false;
+      // The removal refreshes the page's Lists line and the dialog. Each refresh fails once.
+      refreshFailures = 2;
+      return Response.json({ listId: "l1", removedCount: 1 });
+    }
+    if (url.includes("/lists/targets/options")) {
+      if (refreshFailures > 0) {
+        refreshFailures -= 1;
+        return new Response("Service unavailable", { status: 503 });
       }
-      if (url.includes("/lists/targets/options")) {
-        if (refreshFailures > 0) {
-          refreshFailures -= 1;
-          return new Response("Service unavailable", { status: 503 });
-        }
-        return Response.json({
-          lists: [
-            { id: "l1", title: "Grails", memberCount: inGrails ? 1 : 0 },
-            { id: "l2", title: "Display shelf", memberCount: 0 },
-          ],
-        });
-      }
-      if (url.includes("/item-releases")) return Response.json([]);
-      if (url.includes("/items")) return answerOrderItems(new URL(url));
-      return Response.json(ORDER);
-    },
-    { preconnect: realFetch.preconnect },
-  );
+      return Response.json({
+        lists: [
+          { id: "l1", title: "Grails", memberCount: inGrails ? 1 : 0 },
+          { id: "l2", title: "Display shelf", memberCount: 0 },
+        ],
+      });
+    }
+    if (url.includes("/item-releases")) return Response.json([]);
+    if (url.includes("/items")) return answerOrderItems(new URL(url));
+    return Response.json(ORDER);
+  });
   render(
     <QueryClientProvider client={createQueryClient()}>
       <OrderPage />

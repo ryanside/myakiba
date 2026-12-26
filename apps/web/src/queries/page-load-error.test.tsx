@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import type { Result } from "better-result";
 import { LoadError } from "@/components/page-states";
@@ -10,17 +10,10 @@ import { getExpensesCollection, getExpensesOrders, getExpensesShipping } from ".
 import { getList, getListMembers, getLists } from "./lists";
 import { getOrderIds, getOrderItemIds, getOrderItemRows, getOrderRows } from "./orders";
 import { getItemDatabaseItems } from "./search";
-
-const realFetch = globalThis.fetch;
-afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
-});
+import { answerFetch } from "../../test/fetch";
 
 function answerWith(status: number) {
-  globalThis.fetch = Object.assign(async () => new Response("Server detail", { status }), {
-    preconnect: realFetch.preconnect,
-  });
+  answerFetch(async () => new Response("Server detail", { status }));
 }
 
 async function failureOf(load: () => Promise<Result<object, Error>>): Promise<Error> {

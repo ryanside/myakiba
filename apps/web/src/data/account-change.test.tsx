@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast, Toaster } from "@/components/ui/toast";
@@ -16,7 +16,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
 });
 
 const settled = () => act(() => Bun.sleep(50));

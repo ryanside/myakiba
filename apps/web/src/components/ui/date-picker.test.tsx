@@ -1,8 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { DatePicker } from "./date-picker";
-
-afterEach(cleanup);
 
 test("a labelled date picker keeps its field name before and after picking a date", () => {
   const field = (value: string | null) => (

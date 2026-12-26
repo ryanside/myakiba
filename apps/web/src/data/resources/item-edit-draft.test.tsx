@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { act, cleanup, configure, fireEvent, screen, waitFor } from "@testing-library/react/pure";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react/pure";
 import { QueryClient } from "@tanstack/react-query";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
@@ -8,8 +8,6 @@ import { answerCollection } from "../../../test/collection-list";
 import { collectionItem } from "../../../test/collection-item";
 import { order } from "../../../test/order";
 import { answerOrders } from "../../../test/orders-list";
-
-configure({ asyncUtilTimeout: 4000 });
 
 const { default: OrdersDataGrid } = await import("@/components/orders/orders-data-grid");
 const { CollectionDataGrid } = await import("@/components/collection/collection-data-grid");

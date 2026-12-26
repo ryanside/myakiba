@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, mock, spyOn, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { ReactNode } from "react";
@@ -45,8 +45,6 @@ await mock.module("@/queries/item", () => ({
 const { Route } = await import("@/routes/(app)/item_.$externalId");
 const ItemPage = Route.options.component as () => ReactNode;
 const { createQueryClient } = await import("@/data/client");
-
-afterEach(cleanup);
 
 test("a defect in the item page's Collection read is logged once with what was thrown", async () => {
   const logged = spyOn(console, "error").mockImplementation(() => {});

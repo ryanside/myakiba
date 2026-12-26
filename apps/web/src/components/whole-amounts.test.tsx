@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -14,8 +14,6 @@ import { Button } from "@/components/ui/button";
 import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
 import { collectionItem } from "../../test/collection-item";
-
-afterEach(cleanup);
 
 /** Intl puts a no-break space beside some symbols, and some ICU builds write a full-width yen sign. */
 const shown = (input: HTMLInputElement) =>

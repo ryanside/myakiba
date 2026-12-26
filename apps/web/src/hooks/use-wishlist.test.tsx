@@ -1,28 +1,9 @@
-import {
-  afterEach,
-  describe,
-  expect,
-  mock,
-  setDefaultTimeout,
-  setSystemTime,
-  test,
-} from "bun:test";
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { afterEach, describe, expect, mock, setSystemTime, test } from "bun:test";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { useEffect } from "react";
 import { finishRefresh, mockItemRefresh } from "../../test/item-refresh";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 type WishlistQuery = { limit: number; offset: number; releaseStatus: string; today: string };
 type ServerItem = { id: string; title: string; releaseDate: string };
@@ -119,7 +100,6 @@ const { useMoveWishlistItemsMutation, useWishlistItemsQuery } = await import("./
 const { useClearServerData, useResetServerData } = await import("@/data/resources/session");
 
 afterEach(() => {
-  cleanup();
   setSystemTime();
   server.items = [MIKU_BEFORE_REFRESH];
   server.wishlistRequests.length = 0;

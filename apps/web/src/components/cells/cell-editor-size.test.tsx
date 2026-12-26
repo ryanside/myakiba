@@ -1,14 +1,10 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { InlineCountCell } from "./inline-count-cell";
 import { InlineCurrencyCell } from "./inline-currency-cell";
 import { InlineTextCell } from "./inline-text-cell";
 import { PopoverMultiInputCell } from "./popover-multi-input-cell";
-
-afterEach(() => {
-  cleanup();
-});
 
 const noop = async () => Result.ok();
 

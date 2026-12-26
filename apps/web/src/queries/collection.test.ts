@@ -1,20 +1,13 @@
-import { afterAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
+import { answerFetch } from "../../test/fetch";
 
-const realFetch = globalThis.fetch;
 const requested: URL[] = [];
-globalThis.fetch = Object.assign(
-  async (input: string | URL | Request) => {
-    requested.push(new URL(input instanceof Request ? input.url : input));
-    return Response.json({ ids: [], head: [] });
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async ({ url }) => {
+  requested.push(new URL(url));
+  return Response.json({ ids: [], head: [] });
+});
 
 const { getCollectionIds, getCollectionRows } = await import("./collection");
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
-});
 
 test("a list by ids asks the server for only those Collection Items", async () => {
   requested.length = 0;

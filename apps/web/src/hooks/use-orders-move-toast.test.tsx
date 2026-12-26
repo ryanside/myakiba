@@ -1,22 +1,13 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
 import { useOrdersMutations } from "./use-orders";
-
-const realFetch = globalThis.fetch;
-
-afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
-});
+import { answerFetch } from "../../test/fetch";
 
 function answerMoveWith(status: number, body: string, type = "text/plain") {
-  globalThis.fetch = Object.assign(
-    async () => new Response(body, { status, headers: { "content-type": type } }),
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async () => new Response(body, { status, headers: { "content-type": type } }));
 }
 
 async function moveAndReadToast() {

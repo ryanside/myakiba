@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { elapse, stopFakeTime } from "../../../../test/fake-time";
 import { stubLoadedFonts, stubOnScreen } from "../../../../test/stage";
 import { Stage } from "./stage";
@@ -13,7 +13,6 @@ beforeEach(() => {
   sight = stubOnScreen();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   sight.restore();
 });

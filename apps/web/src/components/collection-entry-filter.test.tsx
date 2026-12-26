@@ -1,18 +1,14 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "bun:test";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
-
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
 });
 

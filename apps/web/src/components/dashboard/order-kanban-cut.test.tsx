@@ -1,5 +1,5 @@
-import { afterEach, beforeAll, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, expect, mock, test } from "bun:test";
+import { act, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -44,13 +44,10 @@ await mock.module("@/queries/orders", () => ({
 const { OverviewTab } = await import("./overview-tab");
 const { MonthlyTab } = await import("./monthly-tab");
 
-setDefaultTimeout(30_000);
-
 beforeAll(() => stubKanbanLayout(() => 100));
 
 afterEach(async () => {
   await stopDrags();
-  cleanup();
   answers.length = 0;
 });
 

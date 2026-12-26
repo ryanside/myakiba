@@ -1,8 +1,6 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-
-afterEach(cleanup);
 
 test("a popover has its own surface, so what is behind it does not show through", () => {
   render(

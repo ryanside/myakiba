@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   renderHook,
@@ -73,7 +72,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
 });
 
 function Screen() {
