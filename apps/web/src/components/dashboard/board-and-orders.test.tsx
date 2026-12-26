@@ -71,7 +71,8 @@ function Board() {
   );
 }
 
-async function openBoth() {
+async function openBoth(missing: readonly string[] = []) {
+  const card = Object.fromEntries(Object.entries(CARD).filter(([name]) => !missing.includes(name)));
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const saves: ((status: number) => void)[] = [];
   let isDown = false;
@@ -87,7 +88,7 @@ async function openBoth() {
     if (url.pathname.endsWith("/item-releases")) return Response.json([]);
     if (readsOrderItems(url)) return answerOrderItems(url);
     if (url.pathname === "/api/dashboard") {
-      return Response.json({ orders: [CARD], ...uncutColumns([CARD]) });
+      return Response.json({ orders: [card], ...uncutColumns([CARD]) });
     }
     return Response.json(ORDER);
   });
@@ -169,3 +170,14 @@ test.each(["a card dropped in Shipped", "an Order's status", "an Order's fees"])
     expect(shown()).toEqual({ board: BEFORE, page: BEFORE });
   },
 );
+
+test("a card from an older server, which sends no fees, keeps its total until the next read", async () => {
+  const fees = ["shippingFee", "taxes", "duties", "tariffs", "miscFees"];
+  const { shown, write, answer } = await openBoth(fees);
+
+  await write("an Order's fees");
+  expect(shown().board.total).toBe("$10.00");
+  await answer(200);
+  expect(shown().board.total).toBe("$10.00");
+  expect(shown().page.total).toBe("$12.50");
+});
