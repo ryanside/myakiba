@@ -51,24 +51,14 @@ export function OverviewTab({
     ordered: undefined,
     ownedSince: null,
     ordersSummary: {
-      totalShippingAllTime: 0,
-      totalTaxesAllTime: 0,
-      totalDutiesAllTime: 0,
-      totalTariffsAllTime: 0,
-      totalMiscFeesAllTime: 0,
+      feeSpend: 0,
     },
     unpaidOrderCount: 0,
     unpaidCosts: 0,
     monthlyOrders: [],
   };
 
-  const totalSpent =
-    collectionStats.totalSpent +
-    ordersSummary.totalShippingAllTime +
-    ordersSummary.totalTaxesAllTime +
-    ordersSummary.totalDutiesAllTime +
-    ordersSummary.totalTariffsAllTime +
-    ordersSummary.totalMiscFeesAllTime;
+  const totalSpent = collectionStats.totalSpent + ordersSummary.feeSpend;
 
   return (
     <>
