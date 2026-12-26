@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   flexRender,
@@ -9,8 +9,6 @@ import {
 } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { RowExpandButton } from "./row-expand-button";
-
-afterEach(cleanup);
 
 type Shop = { readonly name: string };
 

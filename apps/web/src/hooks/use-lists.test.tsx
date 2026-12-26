@@ -1,14 +1,11 @@
-import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { Result } from "better-result";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { Saving } from "@/data/client";
 import { movedToTrash } from "../../test/deleted";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
+import { finishRefresh, mockItemRefresh } from "../../test/item-refresh";
 
 type ServerList = { id: string; title: string };
 
@@ -22,7 +19,6 @@ const server = {
   lists: [...LISTS],
   listRequests: 0,
   heldOrderPatch: [] as (() => void)[],
-  finishRefresh: () => {},
   members: {} as Record<string, string[]>,
   fetches: [] as string[],
   heldSaves: [] as (() => void)[],
@@ -150,21 +146,7 @@ await mock.module("@/lib/treaty-client", () => ({
   getErrorMessage,
   getUserErrorMessage: getErrorMessage,
 }));
-const realRefresh = await import("@/data/item-refresh");
-await mock.module("@/data/item-refresh", () => ({
-  ...realRefresh,
-  refreshItemWithExtension: () =>
-    new Promise((resolve) => {
-      server.finishRefresh = () =>
-        resolve(
-          Result.ok({
-            saved: "refreshed",
-            picture: "absent",
-            selections: { moved: 0, cleared: 0 },
-          }),
-        );
-    }),
-}));
+const ItemRefresh = await mockItemRefresh();
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
@@ -185,13 +167,10 @@ const {
 } = await import("./use-lists");
 const { toast } = await import("@/components/ui/toast");
 const toastAdd = spyOn(toast, "add");
-const { refreshItemCommand } = await import("@/data/resources/item");
-const { useResourceMutation } = await import("@/data/client");
 
 const moves = new Map<string, (intent: PositionOrderInput) => Promise<void>>();
 
 afterEach(() => {
-  cleanup();
   server.lists = [...LISTS];
   server.listRequests = 0;
   server.heldOrderPatch.length = 0;
@@ -207,16 +186,6 @@ afterEach(() => {
   moves.clear();
   currentActions = undefined;
 });
-
-/** An Item Refresh in flight from the moment this mounts, until the test finishes it. */
-function ItemRefresh() {
-  const { run } = useResourceMutation(refreshItemCommand);
-  const start = useRef(run);
-  useEffect(() => {
-    void start.current(98_777);
-  }, []);
-  return null;
-}
 
 describe("lists reorder", () => {
   test("an Item Refresh that finishes while a move is saving shows the saved order once the move saves", async () => {
@@ -262,7 +231,7 @@ describe("lists reorder", () => {
     });
     await waitFor(() => expect(server.heldOrderPatch).toHaveLength(1));
     const requestsBeforeRefresh = server.listRequests;
-    await act(async () => server.finishRefresh());
+    await act(async () => finishRefresh());
     await waitFor(() => expect(server.listRequests).toBeGreaterThan(requestsBeforeRefresh));
     await act(async () => {
       server.heldOrderPatch[0]?.();

@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { DataGrid } from "./data-grid";
 import { DataGridPagination } from "./data-grid-pagination";
-
-afterEach(cleanup);
 
 function Pager({
   recordCount,

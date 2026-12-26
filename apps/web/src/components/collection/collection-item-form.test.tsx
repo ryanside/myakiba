@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
@@ -11,8 +11,6 @@ import type { Saving } from "@/data/client";
 import type { CollectionItemChange } from "@/queries/collection";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import CollectionItemForm from "./collection-item-form";
-
-afterEach(cleanup);
 
 const ITEM: CollectionItemFormValues = {
   id: "co-miku",

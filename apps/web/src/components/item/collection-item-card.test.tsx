@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -11,8 +11,6 @@ import {
 import { Result } from "better-result";
 import { CollectionItemCard } from "./collection-item-card";
 import type { ItemCollectionEntry, ItemDetail, ItemRelatedOrder } from "./types";
-
-afterEach(cleanup);
 
 const item: ItemDetail = {
   id: "item-alpha",

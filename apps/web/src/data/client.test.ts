@@ -1,5 +1,5 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { createElement } from "react";
@@ -138,8 +138,6 @@ test("a route waits for its preloads on a hover, starts them on a navigation and
 type Flags = { readonly c1: boolean; readonly c2: boolean };
 type Flag = keyof Flags;
 const FLAGS_KEY = ["lists", "flags"] as const;
-
-afterEach(cleanup);
 
 function flagServer() {
   let server: Flags = { c1: false, c2: false };

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -10,9 +10,6 @@ import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { movedToTrash } from "../../../test/deleted";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 type ServerOrder = {
   readonly orderId: string;
@@ -213,7 +210,6 @@ const {
 const toastAdd = spyOn(toast, "add");
 
 afterEach(() => {
-  cleanup();
   server.orders = [ALPHA, BRAVO, CHARLIE];
   server.items = ALPHA_ITEMS;
   server.listReads = 0;
@@ -598,13 +594,6 @@ describe("a Paid click on the orders page", () => {
 describe("a fill on the orders page", () => {
   const FILL_SHOP: OrderFill = { field: "shop", value: "Mandarake" };
   const pendingItems = () => screen.getByLabelText("pending items").textContent;
-  const wait = (ms: number) =>
-    act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, ms);
-        }),
-    );
 
   test("an Order fill sends the ids in one request and keeps the Orders and their items pending through the refetch", async () => {
     const orders = renderOrdersPage({});
@@ -623,7 +612,7 @@ describe("a fill on the orders page", () => {
 
     const releaseReads = holdListReads();
     await answer(0, "finish");
-    await wait(50);
+    await act(() => Bun.sleep(50));
     expect({ orders: shown().orders, items: pendingItems() }).toEqual({
       orders: ["Alpha 1000 saving", "Bravo 500", "Charlie 200"],
       items: "Alpha Miku",
@@ -749,12 +738,7 @@ describe("a failed Order write after the filter changes", () => {
     await waitFor(() =>
       expect(toastTitles()).toContain("error: Failed to delete order(s). Please try again."),
     );
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await act(() => Bun.sleep(50));
     expect(shown()).toEqual({ count: "1", orders: ["Alpha 1000"] });
 
     await releaseReads();

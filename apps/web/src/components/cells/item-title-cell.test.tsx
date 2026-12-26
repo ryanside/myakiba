@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,8 +9,6 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { ItemTitleCell } from "./item-title-cell";
-
-afterEach(cleanup);
 
 const TITLE =
   "Hatsune Miku Symphony 2026 Ver. Extremely Long Title That Overflows The Column 1/7 Complete Figure";

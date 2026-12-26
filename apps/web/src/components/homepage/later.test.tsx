@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { useLater } from "./later";
 
 const realIntersectionObserver = globalThis.IntersectionObserver;
@@ -21,7 +21,6 @@ beforeEach(() => {
   globalThis.IntersectionObserver = Near;
 });
 afterEach(() => {
-  cleanup();
   globalThis.IntersectionObserver = realIntersectionObserver;
 });
 

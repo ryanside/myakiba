@@ -1,5 +1,5 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { defineCommand, useResourceMutation } from "@/data/client";
@@ -32,8 +32,6 @@ function FeesCell() {
     />
   );
 }
-
-afterEach(cleanup);
 
 test("a failed fees edit shows one command toast and restores the saved total", async () => {
   const added = spyOn(toast, "add");

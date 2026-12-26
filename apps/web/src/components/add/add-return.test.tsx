@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { rootedRead, useRead } from "@/data/client";
@@ -10,33 +10,21 @@ import {
   loadExtension,
   openAddPage,
   refused,
-  resetServer,
   seedItems,
   server,
-  seedDraft,
   draftItemIds,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
+  draft,
+  rowsLoaded,
+  holdAnswer,
 } from "../../../test/add-app";
 
 const { AddLink } = await import("./add-link");
 
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
+beforeEach(startWithTwoItems);
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
-});
-afterEach(cleanup);
-
-const draft = (...itemIds: readonly string[]) =>
-  seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
-const rowsLoaded = () => screen.findAllByRole("checkbox", { name: /^Select (?!all)/u });
 const addTo = (path: string, to: string) => `/add?to=${to}&returnTo=${encodeURIComponent(path)}`;
 
 test("a toolbar Add link goes to the Add page, not a sheet, and records the page and its search", async () => {
@@ -136,14 +124,7 @@ test("a pick still saving keeps the user here", async () => {
     });
     return refused(503, "down");
   };
-  let answer = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    return commitAnswer(body);
-  };
+  const answer = holdAnswer();
   const extension = loadExtension({});
   draft(ITEM_ID);
   const user = userEvent.setup();
@@ -181,14 +162,7 @@ test("a failed pick keeps the user here", async () => {
 
 test("a pick saved while the commit is in flight keeps the user here", async () => {
   seedItems(item("item-12345", { title: "Late pick" }));
-  let release = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    return commitAnswer(body);
-  };
+  const release = holdAnswer();
   draft(ITEM_ID);
   const extension = loadExtension({});
   const user = userEvent.setup();

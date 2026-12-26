@@ -32,7 +32,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
   window.happyDOM.setInnerWidth(realWidth);

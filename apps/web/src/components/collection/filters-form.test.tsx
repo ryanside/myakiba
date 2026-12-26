@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
@@ -7,8 +7,6 @@ import type { SuggestedEntriesResponse } from "@myakiba/contracts/search/schema"
 import { Button } from "@/components/ui/button";
 import { pickDay } from "../../../test/pick-day";
 import FiltersForm from "./filters-form";
-
-afterEach(cleanup);
 
 function renderFilters(
   suggested: SuggestedEntriesResponse,

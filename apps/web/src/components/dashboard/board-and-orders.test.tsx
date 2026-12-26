@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 import type { RouteComponent } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, waitFor, within } from "@testing-library/react";
 import * as z from "zod";
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { useRead, useResourceMutation } from "@/data/client";
@@ -25,7 +25,6 @@ const CARD = { ...ORDER, itemImages: [] };
 
 let queryClient = new QueryClient();
 afterEach(() => {
-  cleanup();
   queryClient.clear();
 });
 

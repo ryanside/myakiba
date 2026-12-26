@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, mock, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
@@ -8,8 +8,6 @@ import type { Saving } from "@/data/client";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { stubFetch } from "../../../test/app-route";
 import { PopoverTagsCell } from "./popover-tags-cell";
-
-afterEach(cleanup);
 
 async function openTags(value: readonly string[], save = async (): Saving => Result.ok()) {
   stubFetch(() => Response.json(null));

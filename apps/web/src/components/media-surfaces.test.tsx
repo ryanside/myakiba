@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Result } from "better-result";
 import { readFileSync } from "node:fs";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen as page } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -51,9 +51,9 @@ import type { CalendarItem, CalendarOrder } from "@/queries/calendar";
 import type { DashboardKanbanOrder, ReleaseItem } from "@/queries/dashboard";
 import { Route as ListsRoute } from "@/routes/(app)/lists";
 import { collectionItem } from "../../test/collection-item";
+import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 
@@ -73,6 +73,21 @@ const wishlistItem = {
   },
 } satisfies ComponentProps<typeof WishlistItemGrid>["items"][number];
 
+// A link around a missing picture has no text of its own, so each gallery also shows an Item without one.
+const bare = { id: "item-2", externalId: null, title: "Kagamine Rin", image: null } as const;
+const wishlistItems = [
+  wishlistItem,
+  {
+    ...wishlistItem,
+    id: "wishlist-2",
+    itemId: bare.id,
+    itemExternalId: null,
+    title: bare.title,
+    image: null,
+    latestRelease: null,
+  },
+];
+
 const members = [
   {
     id: "member-item",
@@ -89,6 +104,14 @@ const members = [
     title: "Miku order",
     images: [image, image],
   },
+  {
+    id: "member-bare",
+    type: "item",
+    targetId: bare.id,
+    title: bare.title,
+    image: null,
+    itemExternalId: null,
+  },
 ] satisfies ComponentProps<typeof ListMemberGrid>["members"];
 
 const ownedItem = collectionItem({
@@ -99,6 +122,17 @@ const ownedItem = collectionItem({
   price: 12_000,
   shop: "AmiAmi",
 });
+const ownedItems = [
+  ownedItem,
+  {
+    ...ownedItem,
+    id: "collection-2",
+    itemId: bare.id,
+    itemExternalId: null,
+    itemTitle: bare.title,
+    itemImage: null,
+  },
+];
 
 const order = {
   orderId: "order-1",
@@ -124,6 +158,7 @@ const order = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 } satisfies Order;
+const orders = [order, { ...order, orderId: "order-2", title: "Rin order", images: [] }];
 
 const calendarItem = {
   releaseId: "release-1",
@@ -231,21 +266,10 @@ function GridRow(): ReactNode {
 function wishlist(viewMode: MediaViewMode): ReactNode {
   return (
     <WishlistItemGrid
-      items={[wishlistItem]}
-      releaseStatus="all"
+      {...IDLE_WISHLIST_GRID}
+      items={wishlistItems}
       viewMode={viewMode}
-      currency="JPY"
-      dateFormat="MM/DD/YYYY"
-      totalCount={1}
-      isPending={false}
-      isSaving={false}
-      sortingDisabled={false}
-      removingItemId={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={noop}
-      onMove={noop}
+      totalCount={wishlistItems.length}
     />
   );
 }
@@ -253,26 +277,16 @@ function wishlist(viewMode: MediaViewMode): ReactNode {
 function listDetail(viewMode: MediaViewMode): ReactNode {
   return (
     <ListMemberGrid
+      {...IDLE_LIST_GRID}
       members={members}
       viewMode={viewMode}
       totalCount={members.length}
-      isSaving={false}
-      sortingDisabled={false}
-      removingMemberIds={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      selectedIds={new Set()}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={noop}
-      onMove={noop}
-      onClearSelection={() => {}}
-      onToggleSelection={() => {}}
     />
   );
 }
 
 const collectionProps = {
-  ids: [ownedItem.id],
+  ids: ownedItems.map(({ id }) => id),
   heights: new RowHeights(),
   rowSelection: {},
   onToggleSelection: () => {},
@@ -286,7 +300,7 @@ const collectionProps = {
 } as const;
 
 const ordersProps = {
-  ids: [order.orderId],
+  ids: orders.map(({ orderId }) => orderId),
   heights: new RowHeights(),
   rowSelection: {},
   onToggleSelection: () => {},
@@ -301,8 +315,8 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
   for (const [key, value] of Object.entries(storage))
     localStorage.setItem(key, JSON.stringify(value));
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  client.setQueryData(orderReads.row.key(order.orderId), order);
-  client.setQueryData(collection.row.key(ownedItem.id), ownedItem);
+  for (const saved of orders) client.setQueryData(orderReads.row.key(saved.orderId), saved);
+  for (const item of ownedItems) client.setQueryData(collection.row.key(item.id), item);
   const search = itemDatabaseSearchSchema.parse({});
   client.setQueryData(searches.itemDatabase.key(search), {
     items: [
@@ -330,8 +344,8 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
     releaseCalendar: { releases: [releaseItem] },
   });
   client.setQueryData(analytics.sectionItems.key(analyticsItems), {
-    items: [{ id: "item-1", externalId: 123, title: calendarItem.title, image }],
-    totalCount: 1,
+    items: [{ id: "item-1", externalId: 123, title: calendarItem.title, image }, bare],
+    totalCount: 2,
   });
   client.setQueryData(analytics.sectionRelationships.key(analyticsRelationships), {
     items: [
@@ -339,7 +353,10 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
         id: "character-1",
         name: "Hatsune Miku",
         itemCount: 1,
-        previewItems: [{ id: "item-1", externalId: 123, title: calendarItem.title, image }],
+        previewItems: [
+          { id: "item-1", externalId: 123, title: calendarItem.title, image },
+          { ...bare, image },
+        ],
       },
     ],
     totalCount: 1,
@@ -356,6 +373,7 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
           title: calendarItem.title,
           image,
         },
+        { ...bare, collectionId: "collection-2", itemId: bare.id },
       ],
     },
   );
@@ -793,4 +811,24 @@ test("a Lists folder card takes no hover of its own, so its peek is its hover", 
     expect(hoverClasses(folder)).toEqual([]);
     expect(motionClasses(folder)).toEqual([]);
   }
+});
+
+const GALLERIES = SCREENS.filter(
+  (screen) => screen.surface === "gallery" && !screen.name.startsWith("Item Database"),
+);
+
+describe.each(GALLERIES)("$name", (screen) => {
+  const titles = screen.name.startsWith("Orders")
+    ? orders.map(({ title }) => title)
+    : [wishlistItem.title, bare.title];
+
+  test("names each image link by its title alone", async () => {
+    await renderScreen(screen.ui(), screen.storage);
+    for (const title of titles) {
+      expect(page.getAllByRole("link", { name: title }).length).toBeGreaterThan(0);
+      const padded = (name: string) => name.includes(title) && name !== title;
+      const paddedLinks = page.queryAllByRole("link", { name: padded });
+      expect(paddedLinks.map((link) => link.getAttribute("href"))).toEqual([]);
+    }
+  });
 });

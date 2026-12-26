@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   renderHook,
@@ -13,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useState } from "react";
-import type { Deleted, Restored } from "@myakiba/contracts/trash/schema";
+import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { z } from "zod";
 import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-cell";
@@ -30,13 +29,7 @@ import { useClearServerData } from "@/data/resources/session";
 import { forgetDeletions } from "@/data/undo";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { stubFetch } from "../../test/app-route";
-
-const ALL_BACK: Restored = {
-  restored: 1,
-  left: [],
-  missing: 0,
-  skipped: { itemsInAnotherOrder: 0, itemsGone: 0, ordersGone: 0, releasesGone: 0, listPlaces: 0 },
-};
+import { ALL_BACK } from "../../test/deleted";
 
 type Answer = Response | Promise<Response>;
 const server = {
@@ -79,7 +72,6 @@ afterEach(() => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
 });
 
 function Screen() {

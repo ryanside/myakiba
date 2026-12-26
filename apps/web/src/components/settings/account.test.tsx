@@ -1,5 +1,5 @@
-import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -9,8 +9,9 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { User } from "@/lib/auth-client";
+import { signedInSession } from "../../../test/session";
 import { PassingTurnstile } from "../../../test/turnstile";
+import { answerFetch } from "../../../test/fetch";
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 
@@ -67,58 +68,37 @@ const otherSession = session(
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari",
 );
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/unlink-account")) unlinkBodies.push(await request.json());
-    if (UNREACHABLE.some((path) => pathname.endsWith(path))) {
-      throw new TypeError("Failed to fetch");
-    }
-    if (areReadsFailing) return new Response("Failed", { status: 500 });
-    if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
-    if (pathname.endsWith("/list-accounts")) {
-      return Response.json(
-        isGoogleLinked ? [account("credential"), account("google")] : [account("credential")],
-      );
-    }
-    if (pathname.endsWith("/list-sessions")) {
-      return Response.json([thisSession, otherSession]);
-    }
-    if (pathname.endsWith("/get-session")) return Response.json({ session: thisSession, user });
-    if (pathname.endsWith("/change-password")) return Response.json({ token: null, user });
-    throw new Error(`Unexpected ${pathname}`);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  if (pathname.endsWith("/unlink-account")) unlinkBodies.push(await request.json());
+  if (UNREACHABLE.some((path) => pathname.endsWith(path))) {
+    throw new TypeError("Failed to fetch");
+  }
+  if (areReadsFailing) return new Response("Failed", { status: 500 });
+  if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
+  if (pathname.endsWith("/list-accounts")) {
+    return Response.json(
+      isGoogleLinked ? [account("credential"), account("google")] : [account("credential")],
+    );
+  }
+  if (pathname.endsWith("/list-sessions")) {
+    return Response.json([thisSession, otherSession]);
+  }
+  if (pathname.endsWith("/get-session")) return Response.json({ session: thisSession, user });
+  if (pathname.endsWith("/change-password")) return Response.json({ token: null, user });
+  throw new Error(`Unexpected ${pathname}`);
+});
 
 const { Route: SettingsRoute } = await import("@/routes/(app)/settings");
 const { Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
-  cleanup();
   isGoogleLinked = false;
   areReadsFailing = false;
   unlinkBodies = [];
 });
-afterAll(() => {
-  globalThis.fetch = realFetch;
-});
 
-const user = {
-  id: "collector",
-  name: "collector",
-  username: "collector",
-  email: "collector@example.com",
-  emailVerified: false,
-  currency: "USD",
-  dateFormat: "MM/DD/YYYY",
-  hasSeenOnboarding: true,
-  banned: false,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-} satisfies User;
+const { user } = signedInSession({ user: { id: "collector", emailVerified: false } });
 
 function openAccount({
   emailVerified = false,

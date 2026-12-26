@@ -13,17 +13,20 @@ import {
   loadExtension,
   openAddPage,
   refused,
-  resetServer,
   seedItems,
   server,
   seedDraft,
   draftItemIds,
   DRAFT_KEY,
   USER,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
+  draft,
+  rowsLoaded,
+  holdAnswer,
 } from "../../../test/add-app";
 
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 const FIRST_RELEASE = "00000000-0000-4000-8000-000000000001";
 const SECOND_RELEASE = "00000000-0000-4000-8000-000000000002";
 
@@ -31,27 +34,16 @@ type User = ReturnType<typeof userEvent.setup>;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
+  startWithTwoItems();
 });
 afterEach(() => {
-  cleanup();
   stopFakeTime();
 });
 
-const draft = (...itemIds: readonly string[]) =>
-  seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
 const draftWith = (itemId: string, overrides: RowOverrides) =>
   seedDraft([{ itemId, overrides, selected: true }]);
 const click = (user: User, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
-const rowsLoaded = () => screen.findAllByRole("checkbox", { name: /^Select (?!all)/u });
 const rowCheckboxes = () => screen.queryAllByRole("checkbox", { name: /^Select (?!all)/u });
 const waitingItemIds = (): readonly string[] => {
   const stored = sessionStorage.getItem("myakiba:account:add-waiting");
@@ -78,19 +70,6 @@ const pickDay = async (user: User, name: string) => {
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 };
-
-/** Holds the commit until the returned function runs. */
-function holdCommit() {
-  let release = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    return commitAnswer(body);
-  };
-  return () => act(async () => release());
-}
 
 test("the destination menu is exactly Collection, New Order, Existing Order and Item Database", async () => {
   draft(ITEM_ID);
@@ -997,7 +976,7 @@ test("Left and Right stay in the text until the caret reaches its end", async ()
 
 test("nothing on the page can change while a commit is in flight, and its answer lets go", async () => {
   draft(ITEM_ID);
-  const release = holdCommit();
+  const release = holdAnswer();
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
@@ -1019,7 +998,7 @@ test("nothing on the page can change while a commit is in flight, and its answer
   await user.click(screen.getByRole("button", { name: /Add 1 to collection/u }));
   expect(server.commits).toHaveLength(1);
 
-  await release();
+  await act(async () => release());
   await screen.findByText("Added 1 to your collection");
   expect(document.querySelector("[inert]")).toBeNull();
   expect(document.activeElement).toBe(searchButton);
@@ -1066,14 +1045,7 @@ test("a pick saved after a commit answers cannot bring its rows back on a reload
     });
     return { data: { saved: "created", itemId: "item-12345", mfcItemId: 12_345 }, error: null };
   };
-  let answer = () => {};
-  const { commitAnswer } = server;
-  server.commitAnswer = async (body) => {
-    await new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    return commitAnswer(body);
-  };
+  const answer = holdAnswer();
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();

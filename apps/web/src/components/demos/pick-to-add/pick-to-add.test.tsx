@@ -1,12 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { render } from "@testing-library/react";
 import { activeChips } from "@/lib/filter-chips";
 import { stubLoadedFonts } from "../../../../test/stage";
 import { PickToAddDemo } from ".";
 
 stubLoadedFonts();
-
-afterEach(cleanup);
 
 test("the Collection it ends on names its filter with the app's chip", () => {
   const [chip] = activeChips(

@@ -1,8 +1,6 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Sidebar, SidebarProvider, SidebarTrigger } from "./sidebar";
-
-afterEach(cleanup);
 
 test("offcanvas sidebar links are inert only while collapsed", () => {
   const view = render(

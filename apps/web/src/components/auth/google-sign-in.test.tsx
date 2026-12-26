@@ -1,5 +1,5 @@
-import { afterAll, afterEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
@@ -13,24 +13,20 @@ import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import type { RouterAppContext } from "@/routes/__root";
 import { PassingTurnstile } from "../../../test/turnstile";
+import { answerFetch } from "../../../test/fetch";
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 
 const consentURL = "https://accounts.google.com/o/oauth2/auth?client_id=myakiba";
 const dashboardURL = "http://localhost:3001/dashboard";
 const initialURL = window.location.href;
-const realFetch = globalThis.fetch;
 const consent = () => Response.json({ url: consentURL, redirect: true });
 let respond = consent;
 const requests: { url: string; body: unknown }[] = [];
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    requests.push({ url: request.url, body: await request.json() });
-    return respond();
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  requests.push({ url: request.url, body: await request.json() });
+  return respond();
+});
 const { default: SignInForm } = await import("./sign-in-form");
 const { default: SignUpForm } = await import("./sign-up-form");
 
@@ -54,14 +50,10 @@ function stopRecordingNavigations() {
 }
 
 afterEach(() => {
-  cleanup();
   stopRecordingNavigations();
   respond = consent;
   requests.length = 0;
   window.location.href = initialURL;
-});
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 const signInForm = () => <SignInForm redirectTo="/dashboard" />;

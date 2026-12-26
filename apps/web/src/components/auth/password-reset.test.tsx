@@ -1,12 +1,10 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import { PassingTurnstile } from "../../../test/turnstile";
-
-configure({ asyncUtilTimeout: 3000 });
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 type Navigation = { readonly to: string; readonly search?: Record<string, string> };
@@ -23,7 +21,6 @@ const { Route: ForgotPassword } = await import("@/routes/(auth)/forgot-password"
 const { Route: ResetPassword } = await import("@/routes/(auth)/reset-password");
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   navigations.length = 0;
 });

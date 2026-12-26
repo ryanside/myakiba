@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { Result } from "better-result";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -11,10 +10,10 @@ import {
 } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { ListMemberGrid } from "./lists/list-member-grid";
+import { IDLE_LIST_GRID } from "../../test/idle-grids";
 
 afterEach(() => {
   window.getSelection()?.removeAllRanges();
-  cleanup();
 });
 
 const members = [
@@ -43,20 +42,11 @@ async function renderRows({ selected = false } = {}) {
     path: "/",
     component: () => (
       <ListMemberGrid
+        {...IDLE_LIST_GRID}
         members={members}
         viewMode="list"
         totalCount={members.length}
-        isSaving={false}
-        sortingDisabled={false}
-        removingMemberIds={undefined}
-        hasNextPage={false}
-        isFetchingNextPage={false}
         selectedIds={new Set(selected ? members.map((member) => member.id) : [])}
-        onLoadMore={async () => ({ isFetchNextPageError: false })}
-        onRemove={async () => Result.ok()}
-        onMove={async () => Result.ok()}
-        onClearSelection={() => {}}
-        onToggleSelection={() => {}}
       />
     ),
   });
