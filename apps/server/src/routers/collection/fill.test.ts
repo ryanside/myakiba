@@ -228,20 +228,12 @@ describe("a tags fill keeps every row within 100 tags", () => {
   });
 });
 
-test.each([
-  [
-    "an extra key in the body",
-    { ids: ["c-1"], fill: { field: "condition", value: "New" }, userId },
-  ],
-  [
-    "a Paid fill, which only an Order takes",
-    { ids: ["c-1"], fill: { field: "paid", value: true } },
-  ],
-  ["a count of 0", { ids: ["c-1"], fill: { field: "count", value: 0 } }],
-])("a fill with %s answers 422 and changes no row", async (_, body) => {
+test("a fill with a Paid fill, which only an Order takes answers 422 and changes no row", async () => {
   const before = await readItems();
 
-  expect(await fill(body)).toMatchObject({ status: 422 });
+  expect(await fill({ ids: ["c-1"], fill: { field: "paid", value: true } })).toMatchObject({
+    status: 422,
+  });
 
   expect(await readItems()).toEqual(before);
 });

@@ -132,27 +132,37 @@ beforeAll(async () => {
 
 const get = <T>(path: string) => readAs<T>(app, userId, path);
 
-type ItemCount = { readonly orderId: string; readonly itemCount: unknown };
+type OrderNumbers = {
+  readonly orderId: string;
+  readonly itemCount: unknown;
+  readonly total: unknown;
+};
+type Kanban = { readonly orders: readonly OrderNumbers[] };
+const orderedTotal = ({ orders }: Kanban) =>
+  orders.find(({ orderId }) => orderId === "ordered")?.total;
 type Ranked = { readonly itemCount: unknown; readonly totalSpent: unknown };
 
 describe("every count and sum the contracts call a number is a JSON number", () => {
   test("the Dashboard sends its Total Spent parts, Active Orders and categories as numbers", async () => {
-    const overview = await get<{
-      readonly collectionStats: { readonly totalSpent: unknown };
-      readonly categoriesOwned: readonly { readonly totalValue: unknown }[];
-      readonly ordersSummary: unknown;
-      readonly monthlyOrders: readonly {
-        readonly year: unknown;
-        readonly month: unknown;
-        readonly orderCount: unknown;
-      }[];
-    }>("/dashboard");
+    const overview = await get<
+      Kanban & {
+        readonly collectionStats: { readonly totalSpent: unknown };
+        readonly categoriesOwned: readonly { readonly totalValue: unknown }[];
+        readonly ordersSummary: unknown;
+        readonly monthlyOrders: readonly {
+          readonly year: unknown;
+          readonly month: unknown;
+          readonly orderCount: unknown;
+        }[];
+      }
+    >("/dashboard");
 
     expect({
       totalSpent: overview.collectionStats.totalSpent,
       categoryTotals: overview.categoriesOwned.map((row) => row.totalValue),
       ordersSummary: overview.ordersSummary,
       months: overview.monthlyOrders.filter((row) => row.orderCount !== 0),
+      orderedTotal: orderedTotal(overview),
     }).toEqual({
       totalSpent: 3000,
       categoryTotals: [3000],
@@ -165,19 +175,22 @@ describe("every count and sum the contracts call a number is a JSON number", () 
         totalMiscFeesAllTime: 1,
       },
       months: [{ year, month, orderCount: 2 }],
+      orderedTotal: 3600,
     });
   });
 
   test("the Dashboard month sends its counts, costs and shop totals as numbers", async () => {
-    const monthly = await get<{
-      readonly itemCount: unknown;
-      readonly orderCount: unknown;
-      readonly unpaidOrderCount: unknown;
-      readonly paidAmount: unknown;
-      readonly unpaidAmount: unknown;
-      readonly costBreakdown: unknown;
-      readonly shopBreakdown: unknown;
-    }>(`/dashboard/monthly?month=${month}&year=${year}`);
+    const monthly = await get<
+      Kanban & {
+        readonly itemCount: unknown;
+        readonly orderCount: unknown;
+        readonly unpaidOrderCount: unknown;
+        readonly paidAmount: unknown;
+        readonly unpaidAmount: unknown;
+        readonly costBreakdown: unknown;
+        readonly shopBreakdown: unknown;
+      }
+    >(`/dashboard/monthly?month=${month}&year=${year}`);
 
     expect({
       itemCount: monthly.itemCount,
@@ -187,6 +200,7 @@ describe("every count and sum the contracts call a number is a JSON number", () 
       unpaidAmount: monthly.unpaidAmount,
       costBreakdown: monthly.costBreakdown,
       shopBreakdown: monthly.shopBreakdown,
+      orderedTotal: orderedTotal(monthly),
     }).toEqual({
       itemCount: 3,
       orderCount: 2,
@@ -205,38 +219,33 @@ describe("every count and sum the contracts call a number is a JSON number", () 
         { shopName: "AmiAmi", orderCount: 1, totalAmount: 3600 },
         { shopName: "HLJ", orderCount: 1, totalAmount: 3526 },
       ],
+      orderedTotal: 3600,
     });
   });
 
   test("the Orders page sends each Order's item count as a number", async () => {
-    const page = await get<{ readonly head: readonly ItemCount[] }>(
-      "/orders/ids?sort=title&order=asc",
-    );
-
-    expect(page.head.map(({ orderId, itemCount }) => ({ orderId, itemCount }))).toEqual([
-      { orderId: "ordered", itemCount: 1 },
-      { orderId: "owned", itemCount: 2 },
-    ]);
+    expect(await get("/orders/ids?sort=title&order=asc")).toMatchObject({
+      head: [
+        { orderId: "ordered", itemCount: 1, total: 3600 },
+        { orderId: "owned", itemCount: 2, total: 3526 },
+      ],
+      totalSpent: 3526,
+      unpaidCosts: 3600,
+    });
   });
 
   test("the Order page sends its item count as a number", async () => {
-    const detail = await get<ItemCount>("/orders/owned");
-
-    expect(detail.itemCount).toBe(2);
+    expect(await get("/orders/owned")).toMatchObject({ itemCount: 2, total: 3526 });
   });
 
   test("the Calendar sends each Order's item count as a number", async () => {
-    const calendar = await get<{ readonly orders: readonly ItemCount[] }>(
-      `/calendar?view=orders&month=${month}&year=${year}`,
-    );
+    const calendar = await get<Kanban>(`/calendar?view=orders&month=${month}&year=${year}`);
 
     expect(
-      calendar.orders
-        .map(({ orderId, itemCount }) => ({ orderId, itemCount }))
-        .toSorted((left, right) => left.orderId.localeCompare(right.orderId)),
-    ).toEqual([
-      { orderId: "ordered", itemCount: 1 },
-      { orderId: "owned", itemCount: 2 },
+      calendar.orders.toSorted((left, right) => left.orderId.localeCompare(right.orderId)),
+    ).toMatchObject([
+      { orderId: "ordered", itemCount: 1, total: 3600 },
+      { orderId: "owned", itemCount: 2, total: 3526 },
     ]);
   });
 

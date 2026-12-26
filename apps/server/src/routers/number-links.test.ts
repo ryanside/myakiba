@@ -156,6 +156,14 @@ beforeAll(async () => {
       price: 2000,
     },
     { ...mine, id: "undated-order-item", itemId: "len", orderId: "undated-paid", price: 500 },
+    {
+      ...mine,
+      id: "undated-free-item",
+      itemId: "len",
+      orderId: "undated-paid",
+      status: "Ordered",
+      price: 0,
+    },
     { ...mine, id: "loose-dated", itemId: "miku", price: 60, collectionDate: "2026-06-02" },
     { ...mine, id: "loose-undated", itemId: "miku", price: 70 },
     { ...mine, id: "loose-undated-hlj", itemId: "len", shop: "HLJ", price: 80 },
@@ -236,6 +244,15 @@ test.each(["", "Foo, Inc.", "Foo", "Unassigned"])(
     expect(orderIds).toEqual([`order-of-${shop}`]);
   },
 );
+
+test("the Orders page lists every Order that holds an item the Expenses Order Items count counts", async () => {
+  type ExpensesOrders = { readonly kpis: { readonly orderItemCount: number } };
+  const { kpis } = await read<ExpensesOrders>("expenses/orders");
+  const orders = await ordersPage("paidItemsMin=1");
+
+  expect(kpis.orderItemCount).toBe(3);
+  expect(orders.ids.toSorted()).toEqual(["june-paid", "undated-paid"]);
+});
 
 test("each linked number on the Dashboard's Overview tab is the number its page shows", async () => {
   type Overview = {

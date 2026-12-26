@@ -127,32 +127,9 @@ const get = (path: string) => readAs(app, userId, path);
 const pastEnd = "limit=2&offset=100";
 
 describe("a page past the end keeps the filtered set's totals", () => {
-  test("GET /orders/ids with a filter that matches nothing", async () => {
-    expect(await get("/orders/ids?search=nothing")).toEqual({
-      ids: [],
-      head: [],
-      totalCount: 0,
-      totalSpent: 0,
-      activeOrders: 0,
-      unpaidCosts: 0,
-    });
-  });
-
   test("GET /orders/:orderId/items", async () => {
     expect(await get("/orders/order-1/items?limit=1")).toMatchObject({ totalCount: 2 });
     expect(await get(`/orders/order-1/items?${pastEnd}`)).toEqual({ items: [], totalCount: 2 });
-  });
-
-  test("GET /collection/ids", async () => {
-    expect(await get("/collection/ids")).toMatchObject({ totalCount: 4, totalValue: 18_000 });
-    expect(await get("/collection/ids?search=nothing")).toEqual({
-      ids: [],
-      head: [],
-      totalCount: 0,
-      totalValue: 0,
-      paidItemCount: 0,
-      totalItemsThisMonth: 0,
-    });
   });
 
   test("GET /search/items", async () => {

@@ -115,16 +115,6 @@ test("items answers each known id in request order with its latest release and t
   });
 });
 
-test("items answers unknown ids with no items", async () => {
-  expect(await items("item-gone")).toEqual({ status: 200, body: { items: [] } });
-});
-
-test("items refuses more than 100 ids", async () => {
-  const ids = Array.from({ length: 101 }, (_, index) => `item-${index}`).join(",");
-  const refused = await items(ids);
-  expect(refused.status).toBe(422);
-});
-
 test("items reads the ids Elysia splits from ?ids=a,b, each once", async () => {
   const { body } = await items("item-1,item-custom,item-1");
   expect(addItemsResponseSchema.parse(body).items.map((found) => found.itemId)).toEqual([

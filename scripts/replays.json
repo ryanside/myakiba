@@ -1297,7 +1297,12 @@
         "a write with an empty id list answers 404 and changes nothing > move"
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
+      "atHead": [
+        "each orders route answers as before > move an item deleted in another tab",
+        "a write that names any id the caller does not own answers 404 and changes nothing > move an own and another user's item",
+        "a write with an empty id list answers 404 and changes nothing > move"
+      ]
     },
     {
       "fix": "25bdd70543c196384d607faa296b1f27d4e18307",
@@ -1749,7 +1754,12 @@
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 0.0000001 percent rounds as Postgres after import"
       ],
       "testAt": "76db84ea763498c531ee6e549c1669c4163a136a",
-      "reason": "Keep the recorded router and operation harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded router and operation harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
+      "atHead": [
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 33.333 percent rounds as Postgres after import",
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 33.335 percent rounds as Postgres after import",
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 0.0000001 percent rounds as Postgres after import"
+      ]
     },
     {
       "fix": "95e0582eb92797fdfcdce8d1ce734286a8b1d48b",
@@ -3026,13 +3036,8 @@
       "head": [
         {
           "test": "apps/server/src/domain/kernel.test.ts",
-          "fixed": [
-            "throwing Result callbacks are defects > generator reaches the caller as a Panic and rolls back",
-            "throwing Result callbacks are defects > combinator reaches the caller as a Panic and rolls back",
-            "throwing Result callbacks are defects > tagged error match reaches the caller as a Panic and rolls back",
-            "throwing Result callbacks are defects > catch handler reaches the caller as a Panic and rolls back"
-          ],
-          "reason": "Retry and recover are gone, so these cases pin that the callback's Panic reaches the caller and rolls back."
+          "fixed": ["a defect > an unwrapped Err rolls back and answers a logged 500"],
+          "reason": "Retry and recover are gone, so this case pins that a Panic with a cause reaches the caller whole and rolls back."
         }
       ]
     },
@@ -4805,7 +4810,16 @@
       "test": "apps/server/src/routers/item/routes.test.ts",
       "fixed": ["POST /api/item/custom is not a route, so it creates no Item, Entry or release"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
+      "head": [
+        {
+          "test": "scripts/item-writers.test.ts",
+          "fixed": [
+            "only apps/server/src/lib/item-database.ts writes item, item_release, entry, entry_to_item"
+          ],
+          "reason": "The route is gone, so the check that no other file writes an Item stands in for it."
+        }
+      ]
     },
     {
       "fix": "10cd59403523c9bb425f9d4c6f8b1a3edc6be7ed",
@@ -4821,7 +4835,6 @@
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
       "atHead": [
         "Item Refresh has no cooldown > a refresh answers whether it saved and what became of its picture",
-        "Item Refresh has no cooldown > two refreshes in a row both write",
         "Item Refresh has no cooldown > two concurrent refreshes of one item run one after the other and both write",
         "pages the refresh refuses or rewrites > a legacy scraper row reads as changed, is rewritten, and then reads unchanged"
       ]
@@ -4844,7 +4857,16 @@
         "an edit that selects another Item's release answers 404 and leaves the Collection Item as it was"
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
-      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch."
+      "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/collection/edit.test.ts",
+          "fixed": [
+            "the rules of a Collection Item edit hold for the fields it sends > another Item's release is refused and writes nothing"
+          ],
+          "reason": "An edit sends only the fields it changes, and the edit's own tests cover this refusal."
+        }
+      ]
     },
     {
       "bug": "On Postgres 18.6, drizzle-kit 0.31.10 read the composite owner keys' unique targets in reverse column order, so a push of the owned schema asked to truncate item on a migrated database and failed 2BP01 on an empty database's second push.",
@@ -5103,7 +5125,6 @@
         "Item Refresh has no cooldown > a picture store that throws answers 500 and leaves the item as it was",
         "the per-user resync rate limit > the 61st resync in an hour answers 429 and refreshes nothing",
         "the posted picture > a different picture replaces the item's image with one at its content's key",
-        "the posted picture > the same bytes again change nothing",
         "the posted picture > a legacy picture refreshed with new bytes moves to their content's key",
         "the posted picture > a rejected picture keeps the old image",
         "the posted picture > no picture keeps the old image",
@@ -5623,7 +5644,16 @@
         "an edit that sends releaseType answers 422, since the edit chooses a release only by its id"
       ],
       "testAt": "390204ff0c9912a8e07bd866cfbed33a19e15898",
-      "reason": "The change that made Paid its own yes/no seeds this file with a paid column and three statuses that do not exist at this fix, so its harness stays at the fix."
+      "reason": "The change that made Paid its own yes/no seeds this file with a paid column and three statuses that do not exist at this fix, so its harness stays at the fix.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/collection/edit.test.ts",
+          "fixed": [
+            "the rules of a Collection Item edit hold for the fields it sends > a field an edit cannot write is refused and writes nothing"
+          ],
+          "reason": "The edit body is one strict object, so one field it does not know stands for the five release fields."
+        }
+      ]
     },
     {
       "fix": "675db33899e0985b3bc480261a145cec88d07986",
@@ -5727,7 +5757,20 @@
         "an Order's money is a JSON number on every page that shows it > the Calendar sends each Order Total as a number"
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
-      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/count-and-sum-json.test.ts",
+          "fixed": [
+            "every count and sum the contracts call a number is a JSON number > the Orders page sends each Order's item count as a number",
+            "every count and sum the contracts call a number is a JSON number > the Order page sends its item count as a number",
+            "every count and sum the contracts call a number is a JSON number > the Dashboard sends its Total Spent parts, Active Orders and categories as numbers",
+            "every count and sum the contracts call a number is a JSON number > the Dashboard month sends its counts, costs and shop totals as numbers",
+            "every count and sum the contracts call a number is a JSON number > the Calendar sends each Order's item count as a number"
+          ],
+          "reason": "Each of these reads the same page, so it checks the page's Order Totals too."
+        }
+      ]
     },
     {
       "fix": "85ff4a5110430de64cd59d9cfa61691821d2727b",
@@ -5778,7 +5821,16 @@
         "the Orders page lists every Order that holds an item the Expenses Order Items count counts"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone reseeded this file: its items carry no Paid, and each Order is Paid or Unpaid as a whole. At this fix the Expenses count follows each item's own Paid, so HEAD's rows give it a different count; main's copy replays the fix. The listed test is unchanged at HEAD."
+      "reason": "Paid lives on the Order alone reseeded this file: its items carry no Paid, and each Order is Paid or Unpaid as a whole. At this fix the Expenses count follows each item's own Paid, so HEAD's rows give it a different count; main's copy replays the fix.",
+      "head": [
+        {
+          "test": "apps/server/src/routers/number-links.test.ts",
+          "fixed": [
+            "the Orders page lists every Order that holds an item the Expenses Order Items count counts"
+          ],
+          "reason": "The case moved to the file that compares both ends of every linked number."
+        }
+      ]
     },
     {
       "fix": "1b939e145a45c66254ffee43e7cc55aa11d8a938",
@@ -6512,10 +6564,9 @@
             "Paid is apart from the Acquisition Status > a Shipped Order that is unpaid counts as Unpaid Costs and not Spend, and an Ordered Order that is paid counts as Spend",
             "an Owned item in an Unpaid Order beside an Owned item outside any Order > the item in the Unpaid Order counts as Unpaid Costs, and only the item outside any Order is Collection Spend",
             "an Owned item in an Unpaid Order beside an Owned item outside any Order > averages divide Collection Spend by the paid items it sums",
-            "an Owned item removed from an Unpaid Order > leaves Unpaid Costs and becomes Collection Spend, since it is now outside any Order",
-            "a Collection Item edit from a tab opened before Paid left the items > still sends paid, so the strict contract answers 422 and the item keeps its price"
+            "an Owned item removed from an Unpaid Order > leaves Unpaid Costs and becomes Collection Spend, since it is now outside any Order"
           ],
-          "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head."
+          "reason": "PR #303 cut the Unpaid Costs and Order Spend ranges from the Orders filters, so their test is gone and the money filter test checks only Paid and Unpaid at the head. An item edit that sends paid is refused as any unknown field, which collection/edit.test.ts checks."
         }
       ]
     },
@@ -6859,7 +6910,7 @@
         "an Item Refresh keeps each selection on the release it became > a slipped release beside a removed one moves its selection and clears the removed one's",
         "an Item Refresh keeps each selection on the release it became > a release with two equally near successors clears its selection and leaves the order's date",
         "Item Refresh has no cooldown > a refresh answers whether it saved and what became of its picture",
-        "the posted picture > the same bytes again change nothing",
+        "POST /api/item/:id/resync refreshes the item from the page the extension fetched > the page as it is stored answers unchanged and writes nothing",
         "Item Refresh stores pictures only while the owner's ledger is under 2 GiB > an over-quota refresh keeps the Item's picture"
       ]
     },

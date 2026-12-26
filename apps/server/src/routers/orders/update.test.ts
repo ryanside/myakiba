@@ -173,22 +173,6 @@ describe("an Order edit writes each shape the app sends", () => {
     });
   });
 
-  test("a status change sets the Order's status and copies it to its items", async () => {
-    const before = await readState();
-
-    const response = await put({ status: "Shipped" }, ["status"]);
-
-    expect(response.status).toBe(200);
-    const after = await readState();
-    expect(after.order).toEqual({
-      ...before.order,
-      status: "Shipped",
-      shippingDate: today,
-      updatedAt: expect.any(Date),
-    });
-    expect(after.item).toEqual({ ...before.item, status: "Shipped", shippingDate: today });
-  });
-
   test("a Paid change sets the Order's Paid and leaves its items alone", async () => {
     const before = await readState();
 

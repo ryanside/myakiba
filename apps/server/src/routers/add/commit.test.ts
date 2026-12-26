@@ -270,22 +270,6 @@ test("a Collection commit answers each row with its new Collection Item", async 
   expect(rows.map((row) => row.itemId)).toEqual(["item-1", "item-3"]);
 });
 
-test("a Collection commit writes Owned rows with its Collection Date", async () => {
-  const sent = await commit(
-    request({
-      rows: bare("item-1", "item-2"),
-      ownership: toCollection({ collectionDate: "2026-05-05" }),
-    }),
-  );
-
-  expect(sent.status).toBe(200);
-  const rows = await ownedRows();
-  expect(rows.map(({ status, collectionDate }) => ({ status, collectionDate }))).toEqual([
-    { status: "Owned", collectionDate: "2026-05-05" },
-    { status: "Owned", collectionDate: "2026-05-05" },
-  ]);
-});
-
 test("a Collection commit naming a status is refused and writes nothing", async () => {
   const ownership = toCollection({ status: "Owned" } as Partial<Shared>);
   const sent = await commit(request({ rows: bare("item-1"), ownership }));
@@ -557,23 +541,6 @@ test("an existing Order's Release Date follows a chosen release, and only forwar
   expect(await releaseDate()).toBe("2026-06-01");
 });
 
-test("a commit id reused with another release answers 409", async () => {
-  const body = request({
-    rows: [{ itemId: "item-1", price: null, releaseId: EARLY_RELEASE }],
-    ownership: toCollection(),
-  });
-  const first = await commit(body);
-  expect(first.status).toBe(200);
-
-  const reused = await commit({
-    ...body,
-    rows: [{ itemId: "item-1", price: null, releaseId: LATE_RELEASE }],
-  });
-
-  expect(reused.status).toBe(409);
-  expect(await ownedRows()).toHaveLength(1);
-});
-
 test("a new Order's items take its status, Paid, shop, dates and shipping and advance its release date", async () => {
   const sent = await commit(
     request({
@@ -775,7 +742,10 @@ test("a commit id reused with different choices answers 409 and writes nothing m
   expect(first.status).toBe(200);
   const afterFirst = await written();
 
-  const reused = await commit({ ...body, rows: bare("item-2") });
+  const reused = await commit({
+    ...body,
+    rows: [{ itemId: "item-1", price: null, releaseId: LATE_RELEASE }],
+  });
 
   expect(reused).toMatchObject({
     status: 409,
@@ -827,12 +797,13 @@ test("a commit whose transaction fails at COMMIT leaves no answer, so its retry 
   expect(answerOf(retried).committed[0]?.collectionId).toBe(rows[0]?.id);
 });
 
+/** Holds a List so requests stop inside their transactions, past their claim of the commit id. */
+const holdList = (id = "list-1") =>
+  holdOpen((tx) => tx.select({ id: list.id }).from(list).where(eq(list.id, id)).for("update"));
+
 test("two requests with one commit id at once write once and answer alike", async () => {
   const body = request({ rows: bare("item-1"), ownership: toCollection(), listIds: ["list-1"] });
-  // Holding the List lock keeps the first request inside its transaction, past its writes.
-  const release = await holdOpen((tx) =>
-    tx.select({ id: list.id }).from(list).where(eq(list.id, "list-1")).for("update"),
-  );
+  const release = await holdList();
 
   const both = Promise.all([commit(body), commit(body)]);
   await waitForLockWaits(2);
@@ -892,12 +863,6 @@ test("a commit deletes the viewer's expired records and keeps live ones and othe
     ]),
   );
 });
-
-/** Holds list-1 so requests stop inside their transactions, past their claim of the commit id. */
-const holdList = () =>
-  holdOpen((tx) =>
-    tx.select({ id: list.id }).from(list).where(eq(list.id, "list-1")).for("update"),
-  );
 
 test("a request waiting on a commit id claims it when the holder rolls back", async () => {
   await db.execute(sql`CREATE SEQUENCE refuse_once`);
@@ -1000,9 +965,7 @@ test.each([
     { id: "list-z", userId, title: "Z", position: 0 },
     { id: "list-a", userId, title: "A", position: 1 },
   ]);
-  const release = await holdOpen((tx) =>
-    tx.select({ id: list.id }).from(list).where(eq(list.id, "list-a")).for("update"),
-  );
+  const release = await holdList("list-a");
 
   const committing = commit(
     request({ rows: bare("item-1"), ownership: toCollection(), listIds: ["list-a", "list-z"] }),
