@@ -4515,8 +4515,19 @@
     {
       "fix": "e75d55dd86a4dbc9a6bba255992d995710400eb1",
       "bug": "an unanswered Add commit's commitId lived in a ref, so a reload mid-commit and the same click sent a new commitId and the server wrote the Collection rows or the Order twice",
-      "test": "apps/web/src/components/add/add-reload.test.tsx",
-      "fixed": ["a new Order whose answer was lost to a reload is sent again as the same commit"]
+      "test": "apps/web/src/components/add/add-retry.test.tsx",
+      "fixed": ["a reload mid-commit, then the same click, sends the same commitId"],
+      "testAt": "e75d55dd86a4dbc9a6bba255992d995710400eb1",
+      "reason": "The Add page's tests now choose a destination and read titles that this fix's page did not have, so its test and harness stay at the fix.",
+      "head": [
+        {
+          "test": "apps/web/src/components/add/add-reload.test.tsx",
+          "fixed": [
+            "a new Order whose answer was lost to a reload is sent again as the same commit"
+          ],
+          "reason": "HEAD tests the same lost answer with a new Order, and also that its fields are sent again."
+        }
+      ]
     },
     {
       "fix": "3f2b571a4573b13a08dcc8284cf68d07bbf3729e",
