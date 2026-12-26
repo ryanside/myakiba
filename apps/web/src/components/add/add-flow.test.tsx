@@ -1755,3 +1755,15 @@ test("Fill all writes Price, Score and a row's date to the selected rows only", 
   expect(Number(rows[0]?.score)).toBeGreaterThan(0);
   expect(rows[0]?.orderDate).toMatch(/^\d{4}-\d{2}-15$/u);
 });
+
+test("each pick that lands is announced, though several land in a row", async () => {
+  const picks = [98_777, 98_778, 98_779];
+  seedItems(...picks.map((id) => item(`item-${id}`, { title: `Picked ${id}`, externalId: id })));
+  loadExtension({ picks: picks.map((id) => fakePick(id, `Picked ${id}`)) });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage();
+  await announced("3 picked items are ready to add");
+
+  await click(user, "Remove Picked 98777");
+  await announced("Removed Picked 98777");
+});

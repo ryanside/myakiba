@@ -113,3 +113,19 @@ test("an open bar leaves room to scroll the end of the page above it, and takes 
     document.documentElement.scrollTop = 0;
   }
 });
+
+test("Tab into the bar lands on its first enabled action, also one enabled after it opened", async () => {
+  const bar = (canMerge: boolean) => (
+    <ActionBar open>
+      <ActionBarGroup>
+        <ActionBarItem disabled={!canMerge}>Merge</ActionBarItem>
+        <ActionBarItem>Fill</ActionBarItem>
+      </ActionBarGroup>
+    </ActionBar>
+  );
+  const { rerender } = render(bar(false));
+  rerender(bar(true));
+
+  await userEvent.setup().tab();
+  expect(document.activeElement?.textContent).toBe("Merge");
+});

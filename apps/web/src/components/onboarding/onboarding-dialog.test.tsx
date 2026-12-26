@@ -373,3 +373,19 @@ test("a new account whose browser reports an empty language opens onboarding wit
   expect(preferences().currency).toContain("USD");
   expect(preferences().dateFormat).toBe("MM/DD/YYYY");
 });
+
+test("the welcome dialog marks its current step and claims no tabs", async () => {
+  await openDashboard(false);
+  const dialog = within(await screen.findByRole("dialog"));
+
+  expect(dialog.queryByRole("tablist")).toBeNull();
+  expect(
+    within(dialog.getByRole("navigation"))
+      .getAllByText(/./u)
+      .map((step) => [step.textContent, step.closest("[aria-current=step]") !== null]),
+  ).toEqual([
+    ["Preferences", true],
+    ["Extension", false],
+    ["Add items", false],
+  ]);
+});
