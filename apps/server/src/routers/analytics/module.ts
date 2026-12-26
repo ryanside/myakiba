@@ -38,7 +38,7 @@ import type {
 } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
-import { searchedText } from "@/lib/searched-text";
+import { containing, searchedText } from "@/lib/searched-text";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
@@ -311,7 +311,7 @@ async function getSectionAnalytics(
           eq(collection.userId, userId),
           eq(collection.status, "Owned"),
           not(eq(collection.shop, "")),
-          trimmedSearch ? ilike(collection.shop, `%${trimmedSearch}%`) : undefined,
+          trimmedSearch ? ilike(collection.shop, containing(trimmedSearch)) : undefined,
         ),
       )
       .groupBy(collection.shop)
@@ -371,7 +371,7 @@ async function getSectionAnalytics(
           eq(collection.status, "Owned"),
           eq(item.ownerId, userId),
           eq(item.category, "Prepainted"),
-          trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
+          trimmedSearch ? ilike(item.scale, containing(trimmedSearch)) : undefined,
         ),
       )
       .groupBy(item.scale)
@@ -418,7 +418,7 @@ async function getSectionAnalytics(
       eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
       trimmedSearch
-        ? ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`)
+        ? ilike(searchedText(entry.name, trimmedSearch), containing(trimmedSearch))
         : undefined,
     );
 

@@ -4,11 +4,9 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
-import { holdsTrigram, isLikeOnlyIfContained, searchedText } from "@/lib/searched-text";
+import { containing, holdsTrigram, isLikeOnlyIfContained, searchedText } from "@/lib/searched-text";
 
 const found = alias(item, "found");
-
-const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
 
 type ItemSearch = {
   readonly where: SQL | undefined;
