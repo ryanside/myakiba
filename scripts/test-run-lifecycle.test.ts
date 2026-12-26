@@ -33,7 +33,7 @@ async function fixture(action: string, check: (root: string) => Promise<void>) {
       path.join(root, ".gitignore"),
       "node_modules\n.turbo\n.test-results/\ntest-results.xml\n",
     );
-    for (const file of ["test-run.ts", "run-tests.ts", "replay-reports.ts"])
+    for (const file of ["test-run.ts", "run-tests.ts", "replay-reports.ts", "replay-config.ts"])
       await Bun.write(path.join(root, "scripts", file), Bun.file(path.join(import.meta.dir, file)));
     await Bun.write(
       path.join(root, "scripts/tooling.test.ts"),

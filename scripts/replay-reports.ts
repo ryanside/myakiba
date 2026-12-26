@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { Shard, TestRun } from "./test-run";
+import { parseReplays } from "./replay-config";
 import { readReport, suiteOf } from "./test-run";
 
 function elements(node: Bun.XML.Node): Bun.XML.Node[] {
@@ -54,20 +55,12 @@ async function packageDirectory(root: string, file: string) {
 
 /** Every pinned replay test of the suites that ran, and every file of a shard, must have passed. */
 export async function checkReplayCoverage(root: string, run: TestRun, shard?: Shard) {
-  const {
-    test: replays,
-  }: {
-    test: {
-      test: string;
-      testAt?: string;
-      fixed: string[];
-      atHead?: string[];
-      head?: { test: string; fixed: string[]; reason: string }[];
-    }[];
-  } = await Bun.file(path.join(root, "scripts/replays.json")).json();
-  const pinned = replays
-    .filter((entry) => entry.testAt)
-    .flatMap((entry) => entry.head ?? [{ test: entry.test, fixed: entry.atHead ?? entry.fixed }]);
+  const { test: replays } = parseReplays(
+    await Bun.file(path.join(root, "scripts/replays.json")).json(),
+  );
+  const pinned = replays.flatMap((entry) =>
+    entry.testAt === undefined ? [] : (entry.head ?? [{ test: entry.test, fixed: entry.atHead }]),
+  );
   const reports = new Map<string, Map<string, Set<string>>>();
   for (const [directory, report] of run.reports)
     reports.set(directory, passedCases(await readReport(report), directory));
