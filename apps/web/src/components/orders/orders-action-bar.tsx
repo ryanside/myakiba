@@ -75,7 +75,7 @@ export function OrdersActionBar({
   readonly isFillingOrders: boolean;
   readonly isFillingItems: boolean;
 }): React.JSX.Element {
-  const { currency } = useUserPreferences();
+  const { currency, dateFormat } = useUserPreferences();
   const isFilling = isFillingOrders || isFillingItems;
   const selectedItemCount = selectedItems.collectionIds.size;
   const selectionParts: string[] = [];
@@ -119,6 +119,7 @@ export function OrdersActionBar({
           type="merge"
           clearSelections={onClearSelection}
           currency={currency}
+          dateFormat={dateFormat}
         />
         <UnifiedItemMoveForm
           renderTrigger={

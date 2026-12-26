@@ -512,6 +512,7 @@ export function createOrdersColumns({
             onEditOrder={onEditOrder}
             onDeleteOrders={onDeleteOrders}
             currency={currency}
+            dateFormat={dateFormat}
           />
         );
       }),

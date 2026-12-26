@@ -20,6 +20,7 @@ const onSubmit = async () => Result.ok();
 const dateCell = <PopoverDatePickerCell value="2026-06-18" onSubmit={onSubmit} />;
 const releaseCell = (
   <PopoverReleaseDateCell
+    dateFormat="MM/DD/YYYY"
     value={{ start: "2026-06-18", precision: "day" }}
     orderId="order-1"
     onSubmit={onSubmit}
@@ -131,6 +132,7 @@ test.each([
         });
         return (
           <PopoverReleaseDateCell
+            dateFormat="MM/DD/YYYY"
             value={value}
             onSubmit={async (next) => {
               saved.push(next);
@@ -182,7 +184,9 @@ test.each([
   ],
   [
     "release date",
-    (save: () => Saving) => <PopoverReleaseDateCell value={null} offerMonths onSubmit={save} />,
+    (save: () => Saving) => (
+      <PopoverReleaseDateCell dateFormat="MM/DD/YYYY" value={null} offerMonths onSubmit={save} />
+    ),
     async () => {
       fireEvent.click(await screen.findByRole("combobox", { name: "Month" }));
       const [, nextMonth] = await screen.findAllByRole("option", { name: /^[A-Z][a-z]{2} \d{4}$/ });
@@ -228,7 +232,13 @@ test.each([
   ["a release date", releaseCell, "Choose a date"],
   [
     "a labelled release date",
-    <PopoverReleaseDateCell key="release" label="Release" value={null} onSubmit={onSubmit} />,
+    <PopoverReleaseDateCell
+      dateFormat="MM/DD/YYYY"
+      key="release"
+      label="Release"
+      value={null}
+      onSubmit={onSubmit}
+    />,
     "Release",
   ],
 ])("the popup of %s cell has a name", async (_name, cell, name) => {

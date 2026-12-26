@@ -430,6 +430,7 @@ export default function OrdersDataGrid() {
                           onEditOrder={handleEditOrder}
                           onDeleteOrders={deleteOrders}
                           currency={currency}
+                          dateFormat={dateFormat}
                           isLoading={isPending}
                         />
                       );
@@ -444,6 +445,7 @@ export default function OrdersDataGrid() {
                         onEditOrder={handleEditOrder}
                         onDeleteOrders={deleteOrders}
                         currency={currency}
+                        dateFormat={dateFormat}
                         locale={locale}
                         isLoading={isPending}
                       />

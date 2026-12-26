@@ -113,6 +113,7 @@ function OrderGalleryTile({
   onEditOrder,
   onDeleteOrders,
   currency,
+  dateFormat,
 }: OrderTileHandlers & {
   readonly order: Order;
   readonly animated: boolean;
@@ -135,6 +136,7 @@ function OrderGalleryTile({
         onDeleteOrders={onDeleteOrders}
         onToggleSelection={() => onToggleSelection(order.orderId)}
         currency={currency}
+        dateFormat={dateFormat}
       />
 
       {imageCount > 4 ? (
