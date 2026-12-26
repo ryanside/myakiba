@@ -60,6 +60,11 @@ test.each([
     { CORS_ORIGIN: "http://notlocalhost:3000", BETTER_AUTH_URL: "http://localhost:3000" },
     "CORS_ORIGIN",
   ],
+  [
+    "a CLIENT_IP_HEADER no request can carry",
+    { CLIENT_IP_HEADER: "x real ip" },
+    "CLIENT_IP_HEADER",
+  ],
 ] as const)("the server refuses to start with %s", async (_case, changes, name) => {
   const loading = load(changes);
   await expect(loading).rejects.toBeInstanceOf(Panic);
@@ -87,4 +92,13 @@ test.each([
 ] as const)("the server starts with %s", async (_case, changes) => {
   const { env } = await load(changes);
   expect(env.CORS_ORIGIN).toBe(changes.CORS_ORIGIN);
+});
+
+test.each([
+  ["cf-connecting-ip when CLIENT_IP_HEADER is not set", {}, "cf-connecting-ip"],
+  ["cf-connecting-ip when compose passes it empty", { CLIENT_IP_HEADER: "" }, "cf-connecting-ip"],
+  ["the header CLIENT_IP_HEADER names", { CLIENT_IP_HEADER: "X-Real-IP" }, "X-Real-IP"],
+] as const)("the server reads the client's address from %s", async (_case, changes, header) => {
+  const { env } = await load(changes);
+  expect(env.CLIENT_IP_HEADER).toBe(header);
 });

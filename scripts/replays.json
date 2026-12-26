@@ -268,6 +268,17 @@
       ]
     },
     {
+      "fix": "8256ade6e573905a6ebdedfc6b2a07d2f82d8a63",
+      "bug": "Behind a proxy other than Cloudflare every visitor shared one sign-in limit, and a visitor who sent their own cf-connecting-ip avoided it.",
+      "test": "apps/server/src/boundary/client-address.test.ts",
+      "fixed": [
+        "each address the proxy names has its own sign-in limit",
+        "a client that sends the header itself through an appending proxy keeps its own limit",
+        "a cf-connecting-ip the client sends does not move it to another limit",
+        "Turnstile is told the address the limit counts"
+      ]
+    },
+    {
       "fix": "e4d32b679fda3f47958fdf4f17cb766518111566",
       "bug": "A pick that arrived when the Add page held 100 rows was reported saved, so the extension deleted it, while the draft threw its row away, so its Item left the page.",
       "test": "apps/web/src/components/add/add-flow.test.tsx",
@@ -4125,6 +4136,15 @@
       ]
     },
     {
+      "fix": "7fb4501460e6cdef30e9a72d7e1ccab2a9ed76e9",
+      "bug": "db-push failed on a v0.7.0 or older database, which has no Lists or Wishlist, and on a v0.1.0 one it changed the database before it failed.",
+      "test": "packages/db/src/scripts/old-releases.test.ts",
+      "fixed": [
+        "db-push takes a v0.7.0 database to today's schema with every Order and Collection Item, and a second run changes nothing",
+        "db-push refuses a v0.1.0 database, whose Items have integer ids, before it changes anything"
+      ]
+    },
+    {
       "fix": "1b95d2f5d232dcc2742e67f3a2e0b6fce5d6c835",
       "bug": "Zod probed eval in every extension script, so Firefox logged two CSP eval violations in the background console after a Pick.",
       "test": "apps/extension/lib/firefox-build.test.ts",
@@ -4569,6 +4589,28 @@
       ],
       "testAt": "21d6f75b52cd1da6bed1ce9f6c7cbfeef36c9ad9",
       "reason": "The next fix in this PR rewrote these notices' copy and linked the listed store, so these tests' assertions are pinned to the copy they were written against."
+    },
+    {
+      "fix": "7a9c730624cd8e7e05b75e919fecb9d358c42e23",
+      "bug": "A self-hosted site offered the stores' extension, which runs on myakiba.app alone.",
+      "test": "apps/web/src/components/extension/own-build.test.tsx",
+      "fixed": [
+        "on a self-hosted site the empty Add page in Chrome says the site needs its own build and links to the guide",
+        "on a self-hosted site an Item Refresh in Chrome says the site needs its own build and links to the guide",
+        "on a self-hosted site onboarding's extension step in Chrome says the site needs its own build and links to the guide",
+        "on a self-hosted site onboarding's add step in Chrome says the site needs its own build and links to the guide",
+        "on a self-hosted site How it works in Chrome says the site needs its own build and links to the guide",
+        "on a self-hosted site the install answer in Chrome says the site needs its own build and links to the guide",
+        "on a self-hosted site the empty Add page in Firefox says the site needs its own build and links to the guide",
+        "on a self-hosted site an Item Refresh in Firefox says the site needs its own build and links to the guide",
+        "on a self-hosted site onboarding's extension step in Firefox says the site needs its own build and links to the guide",
+        "on a self-hosted site onboarding's add step in Firefox says the site needs its own build and links to the guide",
+        "on a self-hosted site How it works in Firefox says the site needs its own build and links to the guide",
+        "on a self-hosted site the install answer in Firefox says the site needs its own build and links to the guide",
+        "on a self-hosted site the homepage's install button goes to How it works",
+        "on a self-hosted site the update answer says to build the extension again",
+        "the guide's link names a section of SETUP.md"
+      ]
     },
     {
       "fix": "1ad4ca6850b6d0aeb7ddaac0cc30c1b5d3695bf9",

@@ -34,6 +34,20 @@ async function attempt<T>(work: () => PromiseLike<T>, failed: string): Promise<T
 
 // The pushed schema declares per-owner indexes, so pre-ownership Items get their owners first.
 const database = new SQL({ url: databaseUrl });
+const integerItemIds = await attempt(
+  () => database`
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'item' AND column_name = 'id'
+      AND data_type = 'integer'
+  `,
+  "READING THE DATABASE FAILED. Nothing ran, so the database is as it was.",
+);
+if (integerItemIds.length > 0) {
+  stop([
+    "THIS DATABASE IS FROM v0.1.0, WHICH CANNOT BE UPGRADED. Nothing ran, so the database is as it was.",
+    "Keep v0.1.0 for it, or start this release with an empty database. No later release can convert it either.",
+  ]);
+}
 await attempt(
   () => database`CREATE EXTENSION IF NOT EXISTS pg_trgm`,
   "CREATING THE pg_trgm EXTENSION FAILED. The migration did not run, so the database is as it was.",

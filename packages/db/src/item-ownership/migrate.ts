@@ -164,6 +164,18 @@ const STEPS = {
     }
   },
 
+  // Releases up to v0.7.0 have no Lists and no Wishlist. These are the columns this migration and
+  // the owner guards name; the push that follows adds the rest, which it does unasked on empty tables.
+  async createListTables(tx) {
+    await tx.unsafe(`
+      CREATE TABLE IF NOT EXISTS list (id text PRIMARY KEY, user_id text NOT NULL);
+      CREATE TABLE IF NOT EXISTS list_member (id text PRIMARY KEY, list_id text NOT NULL,
+        item_id text, collection_id text, order_id text);
+      CREATE TABLE IF NOT EXISTS wishlist_item (id text PRIMARY KEY, user_id text NOT NULL,
+        item_id text NOT NULL);
+    `);
+  },
+
   async lockTables(tx) {
     await tx`LOCK TABLE "user" IN SHARE ROW EXCLUSIVE MODE`;
     await tx.unsafe(
