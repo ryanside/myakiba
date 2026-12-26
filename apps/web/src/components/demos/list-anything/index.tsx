@@ -33,15 +33,6 @@ import {
 } from "../items";
 import "./list-anything.css";
 
-// One order added to a List that already holds an Item and a Collection
-// Item. Beats: in the orders table the pointer ticks an order and the action
-// bar rises; Add Orders to List opens the Add to List dialog; Wonfes 2027 is
-// ticked and Saved; the dialog closes and a toast says the order was added,
-// with Open List; Open List goes to the List, where the order sits as the
-// last member, an order card among figure cards, each named by its kind. The
-// pointer comes to rest on the order and its controls show. The orders page
-// coming back is the reset.
-//
 // True to the app (add-to-lists-dialog.tsx, use-lists.ts, lists module):
 // - The dialog runs per target kind: the orders action bar passes only
 //   orders, the item pages only items. No single dialog adds a mixed
