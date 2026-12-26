@@ -6360,6 +6360,47 @@
       ]
     },
     {
+      "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
+      "bug": "One username check that failed left Register doing nothing until the username changed.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": ["a username check that fails says so and lets Register go through"]
+    },
+    {
+      "fix": "8f97dbfb426a5f9871862a6e2ff9faa579a68520",
+      "bug": "A sign-in refused for its captcha or a ban told the user to verify their email.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-in refused for a refused captcha says so, not to verify the email",
+        "a sign-in refused for a ban says so, not to verify the email"
+      ]
+    },
+    {
+      "fix": "f893cac2e44126ce7671a757accc02826f77e05d",
+      "bug": "The username error said less than 30 characters, though 30 is allowed.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": [
+        "a sign-up Username corrected after leaving the field clears its error, and Enter submits"
+      ]
+    },
+    {
+      "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
+      "bug": "One username check that failed left onboarding unable to save.",
+      "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
+      "fixed": ["a username check that fails during onboarding lets Continue save"]
+    },
+    {
+      "fix": "f893cac2e44126ce7671a757accc02826f77e05d",
+      "bug": "The username error in onboarding said less than 30 characters, though 30 is allowed.",
+      "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
+      "fixed": ["a username over 30 characters is told the limit during onboarding"]
+    },
+    {
+      "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
+      "bug": "One username check that failed left Save changes in Settings doing nothing.",
+      "test": "apps/web/src/components/settings/profile.test.tsx",
+      "fixed": ["a username check that fails says so and lets Save changes go through"]
+    },
+    {
       "fix": "f17b75d1f09432f1141ae526821e7a92afb52e81",
       "bug": "Settings showed a Verified tick on the email row, though only a verified email can sign in with a password.",
       "test": "apps/web/src/components/settings/account.test.tsx",
