@@ -12,6 +12,7 @@ dist/
 .idea/shelf
 .wrangler
 .vercel
+.tanstack/
 .cursor/
 /plans/
 /docs/
@@ -19,7 +20,7 @@ skills-lock.json
 .vscode/
 
 .env*
-.dev.vars
+.dev.vars*
 
 logs/
 *.log

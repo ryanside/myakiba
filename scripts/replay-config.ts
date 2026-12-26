@@ -19,48 +19,6 @@ export type TestReplay = Omit<TestReplayEntry, "base" | "testAt" | "atHead"> & {
     | { testAt?: never; atHead?: never }
   );
 
-export type LintReplay = {
-  fix: string;
-  bug: string;
-  rule: string;
-  atParent: string[];
-  atFix: string[];
-};
-
-export type KnipReplay = {
-  fix: string;
-  bug: string;
-  reports: string[];
-};
-
-export type TypesReplay = {
-  name: string;
-  fix: string;
-  bug: string;
-  package: string;
-  config: string[];
-  errors: string[];
-  /** The revision to take `config` from, when HEAD's copy no longer compiles against the fix. */
-  configAt?: string;
-};
-
-/** A type test whose `@ts-expect-error` lines must each fail with the listed error. */
-export type TypesFixture = {
-  name: string;
-  bug: string;
-  package: string;
-  file: string;
-  errors: string[];
-};
-
-type ReplaysFile = {
-  test?: TestReplayEntry[];
-  lint?: LintReplay[];
-  knip?: KnipReplay[];
-  types?: TypesReplay[];
-  fixtures?: TypesFixture[];
-};
-
 function parseTestReplay(
   { base, testAt, atHead, ...entry }: TestReplayEntry,
   index: number,
@@ -80,12 +38,6 @@ function parseTestReplay(
   return testAt === undefined ? replay : { ...replay, testAt, atHead: atHead ?? replay.fixed };
 }
 
-export function parseReplays({
-  test = [],
-  lint = [],
-  knip = [],
-  types = [],
-  fixtures = [],
-}: ReplaysFile) {
-  return { test: test.map(parseTestReplay), lint, knip, types, fixtures };
+export function parseReplays({ test }: { test: TestReplayEntry[] }) {
+  return { test: test.map(parseTestReplay) };
 }

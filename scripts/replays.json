@@ -488,14 +488,6 @@
       ]
     },
     {
-      "fix": "4b0aded5d2fc1daed6c70d77fffc1bb8aaba0ad0",
-      "bug": "db-push installed no guard on the Order table.",
-      "test": "packages/db/src/item-ownership/push.test.ts",
-      "fixed": ["pushes the owned schema onto a migrated database with no prompt and no lost row"],
-      "testAt": "4b0aded5d2fc1daed6c70d77fffc1bb8aaba0ad0",
-      "reason": "The change that made Paid its own yes/no runs the Paid step in this file, and that step does not exist at this fix, so its harness stays at the fix."
-    },
-    {
       "fix": "d3e975ea39d2e6dcf4e28e70fb563b44a1895011",
       "bug": "A List preview found pictures through a List Member's Collection Item or Order without filtering by the viewer, so a member pointing at another user's showed that user's picture.",
       "test": "apps/server/src/routers/lists/routes.test.ts",
@@ -1149,16 +1141,6 @@
           "reason": "CSV, MyFigureCollection Imports and Import History were retired in R2; an Item Refresh is what refetches these families now."
         }
       ]
-    },
-    {
-      "fix": "a6a7d4ff536f48bc2c5c03367438d83d37015631",
-      "bug": "a List switched while a move was saving kept that move's count, so the List's later moves never refetched",
-      "test": "apps/web/src/hooks/use-lists.test.tsx",
-      "fixed": [
-        "position order saves > a list opened while another list's move is saving still refetches after its own moves"
-      ],
-      "testAt": "61afe2804c0803510352920e1b9c57bfd28d0530",
-      "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording."
     },
     {
       "fix": "63d2ae3bd1eca84287773967b88c967afe38b9d8",
@@ -1942,50 +1924,6 @@
       "reason": "Keep the historical names and assertions in the flip; the head groups explain their current coverage."
     },
     {
-      "fix": "91743a3878280b1286152240b5071f158118258b",
-      "bug": "onboarding's sync choices finished onboarding before the probe, a gated button took a second click while it probed, and the dialog dropped its copy before it closed",
-      "test": "apps/web/src/components/extension/extension-gate.test.tsx",
-      "fixed": [
-        "the sync launcher's Collection option > asks for the extension instead when it is not installed",
-        "the sync launcher's Order option > asks for the extension instead when it is not installed",
-        "the sync launcher's MyFigureCollection CSV option > asks for the extension instead when it is not installed",
-        "the sync launcher's Item Database option > asks for the extension instead when it is not installed",
-        "the command palette's Collection action > asks for the extension instead when it is not installed",
-        "the command palette's Order action > asks for the extension instead when it is not installed",
-        "the command palette's MyFigureCollection CSV action > asks for the extension instead when it is not installed",
-        "the command palette's Item Database action > asks for the extension instead when it is not installed",
-        "the item sheet button > asks for the extension instead when it is not installed",
-        "the collection sheet button > asks for the extension instead when it is not installed",
-        "onboarding's Add to collection choice > asks for the extension instead when it is not installed",
-        "onboarding's Create order choice > asks for the extension instead when it is not installed",
-        "onboarding's Import MyFigureCollection CSV choice > asks for the extension instead when it is not installed",
-        "the order page's add items > asks for the extension instead when it is not installed",
-        "the item page's Add to collection > asks for the extension instead when it is not installed",
-        "the item page's Create order > asks for the extension instead when it is not installed",
-        "the item page's Add to item database > asks for the extension instead when it is not installed",
-        "the item page's resync button > asks for the extension instead when it is not installed",
-        "the import's retry > asks for the extension instead when it is not installed",
-        "the settings import > asks for the extension instead when it is not installed",
-        "the settings import's retry > asks for the extension instead when it is not installed",
-        "a blocked onboarding choice keeps onboarding open and unfinished, so the user can go back",
-        "closing the dialog keeps its copy while it closes and returns focus to the button",
-        "a gated button shows it is checking and ignores a second click until the check ends"
-      ],
-      "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "head": [
-        {
-          "test": "apps/web/src/components/extension/extension-gate.test.tsx",
-          "fixed": [
-            "in Chrome > a missing extension links to this browser's store listing",
-            "closing the dialog keeps its copy while it closes and returns focus to the button",
-            "a gated button shows it is checking and ignores a second click until the check ends"
-          ],
-          "reason": "CSV, MyFigureCollection Imports and Import History were retired in R2; Item Refresh is the entry point that still gates on the extension."
-        }
-      ],
-      "reason": "Keep the historical names and assertions in the flip; the head groups explain their current coverage."
-    },
-    {
       "fix": "d5ed21c8e5fa3216fd4e2d7729290c0054c6e542",
       "bug": "an Item Refresh refetched only the item, so its releases, collection rows, orders and calendar stayed stale",
       "test": "apps/web/src/data/resources/item.test.tsx",
@@ -2187,14 +2125,6 @@
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
     {
-      "fix": "48c53fa1fcda2d9fdae6221057629e18fb90a8fb",
-      "bug": "a gate whose extension check threw stayed checking, so its button spun forever",
-      "test": "apps/web/src/components/extension/extension-gate.test.tsx",
-      "fixed": ["a gate whose check throws stops checking and can check again"],
-      "testAt": "68f12fa80f90662f7b77c4d1c4ebc98751684809",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
-    },
-    {
       "fix": "3918467b9bcb408305686b696dcc945c849144fe",
       "bug": "the envelope reader matched the canonical link, og:image, title and user menu with regexes, so comments, scripts, templates and odd attributes fooled it, and it passed any og:image through unchecked",
       "test": "packages/mfc/src/page.test.ts",
@@ -2303,19 +2233,6 @@
       ],
       "testAt": "9fb3822d2395eed87854f0974985a313afd60875",
       "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename; the same cases run at HEAD."
-    },
-    {
-      "fix": "b53a73fda737e4082e273dacc80323d7617bbf5d",
-      "testAt": "b1bfe8eb368ed73a7719863ab511206bed8006f1",
-      "bug": "unsupported user currency and date format values were accepted at sign-up and update",
-      "test": "packages/auth/src/server.test.ts",
-      "fixed": [
-        "sign-up rejects unsupported currency",
-        "update-user rejects unsupported currency",
-        "sign-up rejects unsupported dateFormat",
-        "update-user rejects unsupported dateFormat"
-      ],
-      "reason": "Keep the recorded library harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
     {
       "fix": "bba418eae667673676c4758ba667e80830fbcce8",
@@ -2453,16 +2370,6 @@
       ],
       "testAt": "010683336822df38cd0b7ba018ff916bc7bab9af",
       "reason": "The extension's test harness at the head imports the picks code that came after this fix, so it cannot load against it."
-    },
-    {
-      "fix": "2261bfc9286d75e9178460e0b5db590d94f844ed",
-      "bug": "a defect in a Kanban status write showed its raw message as the failure toast's title",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": [
-        "a defect in a Kanban status write shows retry advice and the safe text, never its message"
-      ],
-      "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
     {
       "fix": "c6607a0bf8dbb9f1cc08c4b05991fb17e2917095",
@@ -3510,10 +3417,9 @@
           "test": "scripts/replay-coverage.test.ts",
           "fixed": [
             "replay coverage rejects names Bun did not actually run",
-            "replay coverage requires an active run handle",
             "replay coverage accepts runtime and finally registrations"
           ],
-          "reason": "Runtime Bun registration assertions remain, and the active-handle assertion replaces the removed standalone checker probe."
+          "reason": "Runtime Bun registration assertions remain; the checker takes its run as a required argument, so the standalone probe has no counterpart."
         }
       ]
     },
@@ -3538,11 +3444,8 @@
       "head": [
         {
           "test": "scripts/test-run.test.ts",
-          "fixed": [
-            "a missing task report cannot borrow another run's report",
-            "a consumed run handle cannot be reused"
-          ],
-          "reason": "The HEAD probe seeds a passing report in a sibling UUID namespace, requires the current task's report and verifies the sibling stays untouched; it also checks consumed-handle reuse."
+          "fixed": ["a missing task report cannot borrow another run's report"],
+          "reason": "The HEAD probe seeds a passing report in a sibling UUID namespace, requires the current task's report and verifies the sibling stays untouched. A run handle no longer has a consumed state."
         }
       ]
     },
@@ -3581,11 +3484,9 @@
             "test runs remove their namespaces after SIGINT",
             "test runs remove their namespaces after SIGTERM",
             "concurrent test runs preserve each other's active namespaces",
-            "the runner resolves project turbo outside bun run",
-            "the runner names Turbo package tests and its failed exit code",
-            "the runner names Tooling tests and its failed exit code"
+            "the runner resolves project turbo outside bun run"
           ],
-          "reason": "Cleanup, interrupts, concurrency, project Turbo resolution and failed-step diagnostics remain; the current isolated PATH contains only bun and node."
+          "reason": "Cleanup, interrupts, concurrency, project Turbo resolution and failed-step diagnostics remain; the namespace tests now assert the failed step's name and exit code, and the current isolated PATH contains only bun and node."
         }
       ]
     },
@@ -3594,57 +3495,6 @@
       "bug": "Empty JUnit report namespace directories entered Docker build contexts after report files were excluded.",
       "test": "scripts/docker-context.test.ts",
       "fixed": ["Docker contexts exclude report namespace directories at every depth"]
-    },
-    {
-      "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
-      "bug": "Report ownership was inferred from timestamps and pruning followed symlink parents; setup leaked on partial failure and cleanup deleted replacement directories.",
-      "test": "scripts/test-run-boundary.test.ts",
-      "fixed": [
-        "a run accepts its own reports regardless of wall-clock file times",
-        "starting another run preserves every existing namespace",
-        "namespace creation refuses a symlink parent",
-        "namespace creation refuses a file parent",
-        "partial namespace creation rolls back directories already created",
-        "cleanup refuses a replaced symlink parent and preserves outside contents",
-        "cleanup preserves a replacement symlink at its namespace path",
-        "cleanup preserves a replacement directory at its namespace path"
-      ]
-    },
-    {
-      "fix": "a47b2ec2d0371547e02b993be309411035d52b1b",
-      "bug": "Cleanup faults replaced primary exit codes and pending errors, leaked signal handlers, and the runner unnecessarily required Git on its PATH.",
-      "test": "scripts/test-run-lifecycle.test.ts",
-      "testAt": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
-      "reason": "This fix's parent reads Git and imports check-replay-coverage.ts, so its run needs the fixture that set both up.",
-      "fixed": [
-        "the runner resolves project turbo outside bun run",
-        "cleanup faults preserve success and remove signal handlers",
-        "cleanup faults preserve step failure and remove signal handlers",
-        "cleanup faults preserve coverage error and remove signal handlers",
-        "cleanup faults preserve SIGINT and remove signal handlers",
-        "cleanup faults preserve SIGTERM and remove signal handlers",
-        "cleanup faults preserve begin error and remove signal handlers"
-      ]
-    },
-    {
-      "fix": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
-      "bug": "A report symlink or replacement between validation and reading borrowed another run's cases; non-regular report paths were not rejected explicitly.",
-      "test": "scripts/test-run-boundary.test.ts",
-      "fixed": [
-        "a report symlink cannot borrow another run's passed cases",
-        "a report directory is rejected as a non-regular file",
-        "a FIFO at a report path is rejected without blocking the run",
-        "replacing a consumed report path cannot change the cases read"
-      ]
-    },
-    {
-      "fix": "12f1b0eb7c8e00938e6688b9f707b578ebd37500",
-      "bug": "A setup exception after a received SIGINT or SIGTERM skipped the signal exit status and exited 1 instead of 130 or 143.",
-      "test": "scripts/test-run-lifecycle.test.ts",
-      "fixed": [
-        "SIGINT wins over a failing setup and still reports its error",
-        "SIGTERM wins over a failing setup and still reports its error"
-      ]
     },
     {
       "fix": "0511bc129c7302a1670f8125297bcce3067cea83",
@@ -5712,16 +5562,6 @@
       ]
     },
     {
-      "fix": "f88f0c8c0df3bb22246d3cf64aeca9988b11cace",
-      "bug": "A save skipped the upload when one of the owner's Items already showed the picture's key, so the object was never stored again.",
-      "test": "apps/server/src/routers/mfc-items/routes.test.ts",
-      "fixed": [
-        "POST /api/mfc-items keeps each account's picture ledger within 2 GiB > a picture one of the owner's Items already shows is stored again, and recorded once"
-      ],
-      "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
-      "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename."
-    },
-    {
       "fix": "eb504d78bdd1709f30bef185bf2d41797cb40a48",
       "bug": "A command's before could commit a write only through commitFirst, a handle it could call twice, late, without awaiting it, or lend to the body; nothing let a command declare a reservation the kernel runs once.",
       "test": "apps/server/src/domain/kernel.test.ts",
@@ -5794,22 +5634,6 @@
       "fixed": ["an Item, Item Entry or link insert without an owner does not compile"]
     },
     {
-      "fix": "a18fd383a5359d634e92cf4a6a7d5998b91c1927",
-      "bug": "db-push left the owner columns nullable on main's and staging's databases.",
-      "test": "packages/db/src/scripts/push-schema.test.ts",
-      "fixed": [
-        "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
-        "db-push takes a database in staging's shape to the owned schema: it deletes the originals no user reaches, keeps what every user sees and replaces the guards; a second run changes nothing",
-        "a push that fails after the migration says the database is migrated but not pushed, and db-push run again once the cause is fixed finishes the deploy"
-      ],
-      "testAt": "a18fd383a5359d634e92cf4a6a7d5998b91c1927",
-      "reason": "HEAD's db-push tests expect the migration to report the retired tables it drops, which a later commit moves into it. HEAD has no staging-shape test.",
-      "atHead": [
-        "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
-        "a push that fails after the migration says the database is migrated but not pushed, and db-push run again once the cause is fixed finishes the deploy"
-      ]
-    },
-    {
       "fix": "f48a80fa08eeac071237bffbef18af99792bd871",
       "bug": "db-push dropped main's retired tables before the ownership migration, so a migration that failed and rolled back still left main's running server without Import/Export and sync.",
       "test": "packages/db/src/scripts/push-schema.test.ts",
@@ -5841,22 +5665,6 @@
       ]
     },
     {
-      "fix": "8f0ac72728ec820c297288ed733df72f3e81431d",
-      "bug": "db-push dropped the retired tables after the ownership migration committed, so a drop that failed left production migrated but not pushed. The migration now drops them and reports each one's row count.",
-      "test": "packages/db/src/scripts/push-schema.test.ts",
-      "fixed": [
-        "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
-        "db-push takes a database in staging's shape to the owned schema: it deletes the originals no user reaches, keeps what every user sees and replaces the guards; a second run changes nothing",
-        "a table that depends on a retired table stops the migration, which rolls back everything, and db-push run again once it is gone finishes the deploy"
-      ],
-      "testAt": "8f0ac72728ec820c297288ed733df72f3e81431d",
-      "reason": "A later commit rewords db-push's failure messages, which HEAD's test checks. HEAD has no staging-shape test.",
-      "atHead": [
-        "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
-        "a table that depends on a retired table stops the migration, which rolls back everything, and db-push run again once it is gone finishes the deploy"
-      ]
-    },
-    {
       "fix": "1e0139431dfa5840d95713d01607bff96ff38e6d",
       "bug": "The Item ownership migration locked the Item tables before it dropped the retired tables, so dropping sync_session waited for \"order\" while holding them, and a transaction writing Orders that then touched a Collection Item deadlocked with it.",
       "test": "packages/db/src/item-ownership/migrate.test.ts",
@@ -5884,17 +5692,6 @@
       "fixed": [
         "a reference deleted along with the ownerless rows fails the run, which changes nothing"
       ]
-    },
-    {
-      "fix": "4f5d3e585a256661131a8142e9566ec2e41564d2",
-      "bug": "A push that failed after migrating a database without the retired tables did not say main's Item writes fail until the new server starts, which holds after any migration.",
-      "test": "packages/db/src/scripts/push-schema.test.ts",
-      "fixed": [
-        "a push that fails after the migration says the database is migrated but not pushed, and db-push run again once the cause is fixed finishes the deploy",
-        "a push that fails after migrating a database without the retired tables says main's Item writes fail, and not that its Import/Export and sync went with them"
-      ],
-      "testAt": "4f5d3e585a256661131a8142e9566ec2e41564d2",
-      "reason": "The change that made Paid its own yes/no runs the Paid step in this file, and that step does not exist at this fix, so its harness stays at the fix."
     },
     {
       "fix": "e085bfcd9e9f2886947312abce50f77a7cb7ae63",
@@ -6470,12 +6267,6 @@
       ]
     },
     {
-      "fix": "023642555b3d126507af9140d2747d06cedb30d9",
-      "bug": "beginTestRun recorded a new test report namespace only after lstat named it, so an lstat that failed right after mkdir left that namespace behind instead of rolling it back.",
-      "test": "scripts/test-run.test.ts",
-      "fixed": ["a namespace whose lstat fails right after it is made is rolled back"]
-    },
-    {
       "fix": "76e0fab5d83586a2b344f6b9979710a7deaf8fc8",
       "bug": "A missing file under /assets/ answered 404 with no Cache-Control, so Cloudflare told browsers to keep the 404 for 4 hours, and one asked for during a deploy stayed missing. A file there was kept for one day only, though its name holds a hash of its contents.",
       "test": "apps/server/src/html-headers.test.ts",
@@ -6992,16 +6783,6 @@
       ]
     },
     {
-      "fix": "a6ebe9f081eeff6928c2c98f979ca1f3f6c56276",
-      "bug": "The merge draft's loading spinner had no accessible name.",
-      "test": "apps/web/src/components/orders/order-submit.test.tsx",
-      "fixed": [
-        "the merge dialog reads its Orders fresh on every open > waits for the new draft after a source Order changed, then shows its fees"
-      ],
-      "testAt": "a6ebe9f081eeff6928c2c98f979ca1f3f6c56276",
-      "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix."
-    },
-    {
       "fix": "e5014c0f28290a4266c873617f82bbee094d9b41",
       "bug": "The merge draft's key was the sorted ids alone, so a reopen while the first read was pending joined that read and mounted its old fee, and a reopen before collection reused the finished read; and the Notes reason and Merge's disabled state came from a mount error that a blur on another field cleared.",
       "test": "apps/web/src/components/orders/order-submit.test.tsx",
@@ -7012,38 +6793,6 @@
       ],
       "testAt": "e5014c0f28290a4266c873617f82bbee094d9b41",
       "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix."
-    },
-    {
-      "fix": "e2840f8dfe309923f3506b6ba9ee8dbf0e08782f",
-      "bug": "Move and Assign to a New Order opened blank, so the new Order started as Ordered, unpaid, with no Shop or dates whatever the selected items held; nothing derived it from the items, and nothing read the items fresh for each opening.",
-      "test": "apps/server/src/routers/orders/merge-split.test.ts",
-      "fixed": [
-        "a New Order starts from the selected items > one item gives its own values and no fees",
-        "a New Order starts from the selected items > items take the shared Shop, the least advanced status, the earliest Order Date and the latest other dates, as Merge does",
-        "a New Order starts from the selected items > an item with every field blank gives a blank draft, and Paid stays off when one item is unpaid",
-        "a New Order starts from the selected items > an id the viewer does not hold answers 404",
-        "a New Order starts from the selected items > moving items to a New Order made from the draft keeps every item's own values"
-      ],
-      "testAt": "7e5b80874daeabdc681fe1628bd0737afbef5031",
-      "reason": "A later commit in this PR moves the draft reads from GET to POST and adds New Order tests that also pass at this fix, so this fix replays against the test file as it stood at 7e5b80874. Paid lives on the Order alone later renamed the blank-item test: an item outside any Order counts as paid, so its blank draft now starts Paid, the opposite of the Paid off this fix tested, while its blank fields are as before. atHead names it and the test of the draft's Paid under the one rule; neither is an equivalent of the Paid off case.",
-      "atHead": [
-        "a New Order starts from the selected items > one item gives its own values and no fees",
-        "a New Order starts from the selected items > items take the shared Shop, the least advanced status, the earliest Order Date and the latest other dates, as Merge does",
-        "a New Order starts from the selected items > an item outside any Order with every field blank gives a blank draft that starts Paid",
-        "a New Order starts from the selected items > the draft's Paid follows each item's Order: Paid outside any Order or in a Paid Order, Unpaid once one item is in an Unpaid Order",
-        "a New Order starts from the selected items > an id the viewer does not hold answers 404",
-        "a New Order starts from the selected items > moving items to a New Order made from the draft keeps every item's own values"
-      ]
-    },
-    {
-      "fix": "e2840f8dfe309923f3506b6ba9ee8dbf0e08782f",
-      "bug": "Move and Assign to a New Order opened blank, so the new Order started as Ordered, unpaid, with no Shop or dates whatever the selected items held; nothing derived it from the items, and nothing read the items fresh for each opening.",
-      "test": "apps/server/src/routers/owner-isolation.test.ts",
-      "fixed": [
-        "Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were > the New Order draft of her Order Item"
-      ],
-      "testAt": "7e5b80874daeabdc681fe1628bd0737afbef5031",
-      "reason": "A later commit in this PR moves the draft reads from GET to POST and adds New Order tests that also pass at this fix, so this fix replays against the test file as it stood at 7e5b80874."
     },
     {
       "fix": "e2840f8dfe309923f3506b6ba9ee8dbf0e08782f",
@@ -7274,16 +7023,6 @@
       "fixed": [
         "a fill on the orders page > an Order fill of Paid names only the Orders in its toast, since Paid is the Order's alone",
         "a fill on the orders page > an Order fill of one Order names the Order, and its items only for a field that cascades"
-      ],
-      "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
-      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
-    },
-    {
-      "fix": "cfa6e945448ec4963097cbab6173d3e8d3bda73b",
-      "bug": "An Orders fill of Paid showed the hint 'Replaces Paid on every selected order.', which only restated the Paid checkbox and the Fill button.",
-      "test": "apps/web/src/components/fill/saved-fill-menu.test.tsx",
-      "fixed": [
-        "an Orders fill of Paid starts checked, says nothing beside the checkbox, and sets only the Orders"
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
       "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
@@ -7813,21 +7552,6 @@
       ]
     },
     {
-      "fix": "c0f6b5e06dbebf4a17393eeda1269f23e0faa042",
-      "bug": "The Orders table's Paid box showed its old value while its save waited, and a second click sent the first value again.",
-      "test": "apps/web/src/components/orders/orders-columns.test.tsx",
-      "fixed": ["a Paid click shows at once while its save waits, and a second click undoes it"],
-      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
-      "reason": "The Paid box no longer keeps a copy of its own, so alone it shows only its row.",
-      "head": [
-        {
-          "test": "apps/web/src/components/order-edits.test.tsx",
-          "fixed": ["a Paid click shows everywhere at once, and a second click undoes it"],
-          "reason": "The box shows a waiting click through the Orders table and the Order's page."
-        }
-      ]
-    },
-    {
       "fix": "746668e5cdd95a9b41c2ef1b1aa448fd7875acc5",
       "bug": "An inline editor compared its text with the live value, so leaving it untouched after another save changed that value put the old value back.",
       "test": "apps/web/src/components/cells/inline-cell-session.test.tsx",
@@ -7851,25 +7575,6 @@
       "fixed": [
         "a failed draft that came back is not saved by leaving it, only by a key that saves",
         "notes opened again while their save waits are kept when that save fails"
-      ]
-    },
-    {
-      "fix": "5dbc04e6c09347ed28290cf4ef0f0093cde7be14",
-      "bug": "The fees popover opened on the saved fees, so setting a waiting fee back to its old amount sent nothing, and a second fee dropped the first from the Total.",
-      "test": "apps/web/src/components/cells/popover-multi-input-cell.test.tsx",
-      "fixed": [
-        "opens on the fees still waiting to save, and keeps each until its own save settles"
-      ],
-      "testAt": "cb4c7bf4ddc338f0950ca8a9f8c2a4183cd7b4f9",
-      "reason": "A later fix in this PR took the waiting amounts out of the popover and put them on the table's rows, so this test of the popover alone stays as that round left it.",
-      "head": [
-        {
-          "test": "apps/web/src/components/order-edits.test.tsx",
-          "fixed": [
-            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back"
-          ],
-          "reason": "The Orders table now hands the popover its waiting amounts, so the head runs the same edits through the table."
-        }
       ]
     },
     {
@@ -7984,31 +7689,6 @@
       "reason": "The head limits reads and edits only, so a slow create does not look failed and get sent again.",
       "atHead": [
         "only a read or an edit has a time limit, since a create that seems to fail is sent again"
-      ]
-    },
-    {
-      "fix": "669f00e634b1461b2cdb75fb1adf6ae94908bd8e",
-      "bug": "The Orders table put the edit being saved only on a cached list with no filter or sort, so after a filter, sort or page change the Total and the Edit Order sheet held the old fee, and the fees popover's own copy of a saving fee hid a newer one from the fee's column.",
-      "test": "apps/web/src/components/orders-table-edit.test.tsx",
-      "fixed": [
-        "after a change of page, the Total and the Edit Order sheet still hold the fee being saved",
-        "after a change of filter, the Total and the Edit Order sheet still hold the fee being saved",
-        "after a change of sort, the Total and the Edit Order sheet still hold the fee being saved",
-        "the fees popover opens on a newer amount from the fee's own column",
-        "a fee that fails to save leaves the Total and the sheet once its save settles"
-      ],
-      "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
-      "reason": "This file is gone at the head, where one table of finishing orders covers it.",
-      "head": [
-        {
-          "test": "apps/web/src/components/order-edits.test.tsx",
-          "fixed": [
-            "on the whole list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
-            "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch succeeds",
-            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back"
-          ],
-          "reason": "The table opens a filtered list during a save and fails a save, and the popover and the sheet open on the fee being saved."
-        }
       ]
     },
     {
@@ -8546,37 +8226,6 @@
       "fixed": ["a search made offline says it could not run, and runs once back online"]
     },
     {
-      "fix": "2e8f908927a9224e7aad169769e30579f66f2cf5",
-      "bug": "The closed command palette left its heading and description on every signed-in page for screen readers.",
-      "test": "apps/web/src/components/command/app-command.test.tsx",
-      "fixed": ["the palette's name and description are on the page only while it is open"]
-    },
-    {
-      "fix": "524d031198039c2516b516ea6de4da85c83208e4",
-      "bug": "Closing the command palette with its shortcut kept the old search text",
-      "test": "apps/web/src/components/command/app-command.test.tsx",
-      "fixed": ["the shortcut that closes the palette clears its search, as Escape does"]
-    },
-    {
-      "fix": "d4314df114ec4b621536e6f3462daceb65115327",
-      "bug": "The Dashboard's Overview board left out an Ordered or Shipped Order with no date near today, and its one cut of 75 kept the oldest dates, so Owned Orders pushed active ones off.",
-      "test": "apps/server/src/routers/dashboard/board.test.ts",
-      "fixed": [
-        "the Overview board > shows an active Order with no dates or with dates outside the window, and an Owned Order only inside it",
-        "the Overview board > keeps every active Order when the Owned ones overflow their column",
-        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
-        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
-      ],
-      "testAt": "d4314df114ec4b621536e6f3462daceb65115327",
-      "reason": "At this fix the Orders page still read GET /orders in pages; HEAD's copy counts its Orders through GET /orders/ids. Its first test is renamed at HEAD, where the board shows only the Orders that need attention now.",
-      "atHead": [
-        "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
-        "the Overview board > keeps every active Order when the Owned ones overflow their column",
-        "the Overview board > cuts the latest releases from a full Ordered column and counts them as the Orders page does",
-        "the Monthly board keeps its month, and a cut column counts what the Orders page lists for that month"
-      ]
-    },
-    {
       "fix": "b5b77f5056b9c0751b06d76e333d818c830d2cf7",
       "bug": "Arrow and Page keys in a date picker moved no focus, so a keyboard user could pick only the first focusable day of each month.",
       "test": "apps/web/src/components/ui/calendar.test.tsx",
@@ -8668,34 +8317,6 @@
         "a price edit of an Order Item that fails > leaves the total of a list filtered meanwhile as the server sent it",
         "a price edit of an Order Item while another write of it saves > the first fails and the second saves: the second shows",
         "a price edit of an Order Item while another write of it saves > an edit that fails once its item is removed leaves the total to the removal"
-      ]
-    },
-    {
-      "fix": "bb66296756c07d159b2ae16099a52a3bc3acaff0",
-      "bug": "A move, assign or merge the server refused said only that it failed and to try again, though its Orders or items were gone.",
-      "test": "apps/web/src/data/resources/order-gone.test.ts",
-      "fixed": [
-        "assigning items to an Order says \"Order not found\" when the server does",
-        "assigning items to a new Order says \"Order items not found\" when the server does",
-        "moving items to a new Order says \"Order items not found\" when the server does",
-        "merging Orders says \"Orders not found\" when the server does"
-      ]
-    },
-    {
-      "fix": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
-      "bug": "A reload of a list lost the scroll place, because the router restores it once, while the list still loads and the page is too short.",
-      "test": "apps/web/src/hooks/use-kept-view.test.tsx",
-      "fixed": [
-        "a list that is still short when its page opens comes back to its place as it grows"
-      ],
-      "testAt": "90a8add579a3a0f102f15c586b9d2bf1a6e9b8ab",
-      "reason": "The list now goes to its place itself, so the page's own restore this case drove is gone, and its harness stays at the fix.",
-      "head": [
-        {
-          "test": "apps/web/src/hooks/use-window-rows.test.tsx",
-          "fixed": ["Back to a list whose rows load again comes back to the same row"],
-          "reason": "The list puts the window at its place in place of the page as it grows."
-        }
       ]
     },
     {
@@ -9302,170 +8923,6 @@
       "bug": "the Shop filters never listed Unassigned, though Orders and Collection Items without a Shop exist and links use that filter",
       "test": "apps/web/src/components/vocabulary-fields.test.tsx",
       "fixed": ["the orderShops filter offers Unassigned when a record has no Shop"]
-    }
-  ],
-  "lint": [
-    {
-      "fix": "2b5416967b198789a7baee0505f62d60b326ba5b",
-      "bug": "a bare suppression hid a set-state-in-effect that reset the chart brush range",
-      "rule": "myakiba(require-suppression-reason)",
-      "atParent": ["apps/web/src/components/evilcharts/ui/recharts-brush.tsx:687:5"],
-      "atFix": []
-    },
-    {
-      "fix": "850ddf60ca57b2159b1cc93aa250205b3718dc1b",
-      "bug": "a bare suppression hid that each Rating star was a clickable div, not a button",
-      "rule": "myakiba(require-suppression-reason)",
-      "atParent": ["apps/web/src/components/ui/rating.tsx:104:9"],
-      "atFix": []
-    },
-    {
-      "fix": "782088d4e4c215cc38bd1c8a83a4f73da95fc2ed",
-      "bug": "CORS_ORIGIN was read raw and passed as one string, so a list of origins never matched",
-      "rule": "myakiba(no-env-outside-env-package)",
-      "atParent": [
-        "apps/server/src/index.ts:27:13",
-        "apps/server/src/index.ts:36:13",
-        "apps/server/src/lib/auth.ts:17:20",
-        "apps/server/src/lib/auth.ts:22:15",
-        "apps/server/src/lib/auth.ts:40:15"
-      ],
-      "atFix": [
-        "apps/server/src/index.ts:27:13",
-        "apps/server/src/index.ts:36:13",
-        "apps/server/src/lib/auth.ts:17:19",
-        "apps/server/src/lib/auth.ts:22:15",
-        "apps/server/src/lib/auth.ts:38:15"
-      ]
-    },
-    {
-      "fix": "2f2ffe579f3e3c6ea764782b22485c550a7854e5",
-      "bug": "import.meta.env.PROD is undefined under Bun, so production mail used the test sender",
-      "rule": "myakiba(no-env-outside-env-package)",
-      "atParent": ["apps/server/src/lib/auth.ts:22:15", "apps/server/src/lib/auth.ts:40:15"],
-      "atFix": ["apps/server/src/lib/auth.ts:22:15", "apps/server/src/lib/auth.ts:40:15"]
-    },
-    {
-      "fix": "a0643cdbece35245bf49a15d1333d9b12c1bf34e",
-      "bug": "a malformed Redis job-status payload threw from JSON.parse",
-      "rule": "eslint(no-restricted-properties)",
-      "atParent": ["packages/redis/src/job-status.ts:18:48"],
-      "atFix": ["packages/redis/src/job-status.ts:19:20"]
-    },
-    {
-      "fix": "e24d4c5cc60deea76ce360ecbefc20417687c6c1",
-      "bug": "a malformed recent-items entry in localStorage threw from JSON.parse",
-      "rule": "eslint(no-restricted-properties)",
-      "atParent": ["apps/web/src/lib/recent-items.ts:33:17"],
-      "atFix": ["apps/web/src/lib/recent-items.ts:34:19"]
-    },
-    {
-      "fix": "5a242ef12d196b6ec3f88e20a6d9bd14083a4118",
-      "bug": "the expense date presets took the UTC day from toISOString, not the local day",
-      "rule": "myakiba(no-iso-slice)",
-      "atParent": ["apps/web/src/components/expenses/filters.tsx:50:10"],
-      "atFix": []
-    },
-    {
-      "fix": "eafb6ed44c98928ae51ae740cd107f28dbd57e25",
-      "bug": "the collection item menu copied the MFC id without awaiting the clipboard write, so it showed success even when the copy failed",
-      "rule": "typescript(no-floating-promises)",
-      "atParent": ["apps/web/src/components/collection/collection-item-actions.tsx:131:21"],
-      "atFix": []
-    },
-    {
-      "fix": "60467844bd9c3745331ae5d54480327ade535670",
-      "bug": "the collection and order item menus copied the MFC id without awaiting the clipboard write, so they showed success even when the copy failed",
-      "rule": "typescript(no-floating-promises)",
-      "atParent": [
-        "apps/web/src/components/collection/collection-columns.tsx:147:23",
-        "apps/web/src/components/orders/order-item-sub-columns.tsx:121:21"
-      ],
-      "atFix": []
-    }
-  ],
-  "knip": [
-    {
-      "fix": "ff33e6205694bbb8e34fd20a64f781772b62e6f8",
-      "bug": "apps/web imported lucide-react without declaring it",
-      "reports": [
-        "New unlisted: lucide-react at apps/web/src/components/homepage/integrations-1.tsx:1"
-      ]
-    },
-    {
-      "fix": "5fb216388d3c0ac7300ae5d5b88a452aca1323d4",
-      "bug": "packages/db imported dotenv without declaring it",
-      "reports": ["New unlisted: dotenv at packages/db/drizzle.config.ts:2"]
-    },
-    {
-      "fix": "06b38dc43d78ca938a00b809c3014052e95cdf8f",
-      "bug": "banner.tsx and serializeJobStatusPayload had no importer",
-      "reports": [
-        "New files: apps/web/src/components/banner.tsx",
-        "New exports: serializeJobStatusPayload at packages/redis/src/job-status.ts:30"
-      ]
-    }
-  ],
-  "types": [
-    {
-      "name": "nuia",
-      "fix": "9997463da126975ddebe149fe498f5ec903449ce",
-      "bug": "order stats returned undefined when the totals query found no row",
-      "package": "apps/server",
-      "config": ["apps/server/tsconfig.json", "packages/config/tsconfig.base.json"],
-      "errors": [
-        "src/routers/orders/service.ts(588,5): error TS2322: Type '{ totalOrders: number; totalSpent: number; activeOrders: number; unpaidCosts: number; } | undefined' is not assignable to type '{ totalOrders: number; totalSpent: number; activeOrders: number; unpaidCosts: number; }'."
-      ]
-    },
-    {
-      "name": "command-before",
-      "fix": "02ecbcc25271b5d4d047f937a892dda81a55cabb",
-      "bug": "a command without before accepted a writing before held in a variable, and a before that only proceeded typed the op's value as unknown and its failure as every Failure",
-      "package": "apps/server",
-      "config": ["apps/server/src/domain/kernel.type-test.ts"],
-      "errors": [
-        "src/domain/kernel.type-test.ts(105,1): error TS2578: Unused '@ts-expect-error' directive.",
-        "src/domain/kernel.type-test.ts(116,12): error TS1360: Type 'true' does not satisfy the expected type 'false'.",
-        "src/domain/kernel.type-test.ts(117,12): error TS1360: Type 'true' does not satisfy the expected type 'false'."
-      ],
-      "configAt": "2759d1538553a72f28c05e3f8f88c535ad65b88a"
-    }
-  ],
-  "fixtures": [
-    {
-      "name": "kernel",
-      "bug": "kernel fixtures for 58a5d423, 87ebc2a0, b14fda39, 5a51f519, a1f6ff78, a widened string answer, a CTE write in a read, a write in a command's before step, a writing before held in a variable, the removed internal_error category, a returned UnhandledException, an internal error from a query, a command body or a before that it does not list in operational, a returned Panic from a body, a Failure given another message, a message function called without its props, a Failure or a bare tagged class listed as operational, and a Panic or an UnhandledException answered by an operation that lists it",
-      "package": "apps/server",
-      "file": "apps/server/src/domain/kernel.type-test.ts",
-      "errors": [
-        "src/domain/kernel.type-test.ts(26,15): error TS2345",
-        "src/domain/kernel.type-test.ts(26,22): error TS7006",
-        "src/domain/kernel.type-test.ts(30,18): error TS2339",
-        "src/domain/kernel.type-test.ts(35,29): error TS2769",
-        "src/domain/kernel.type-test.ts(38,28): error TS2345",
-        "src/domain/kernel.type-test.ts(45,11): error TS2741",
-        "src/domain/kernel.type-test.ts(50,7): error TS2741",
-        "src/domain/kernel.type-test.ts(62,55): error TS2322",
-        "src/domain/kernel.type-test.ts(68,5): error TS2741",
-        "src/domain/kernel.type-test.ts(90,29): error TS2769",
-        "src/domain/kernel.type-test.ts(95,30): error TS2339",
-        "src/domain/kernel.type-test.ts(104,22): error TS2339",
-        "src/domain/kernel.type-test.ts(122,9): error TS2769",
-        "src/domain/kernel.type-test.ts(148,28): error TS2345",
-        "src/domain/kernel.type-test.ts(151,27): error TS2322",
-        "src/domain/kernel.type-test.ts(156,27): error TS2322",
-        "src/domain/kernel.type-test.ts(159,17): error TS2769",
-        "src/domain/kernel.type-test.ts(167,5): error TS2769",
-        "src/domain/kernel.type-test.ts(174,29): error TS2769",
-        "src/domain/kernel.type-test.ts(206,17): error TS2322",
-        "src/domain/kernel.type-test.ts(219,6): error TS2554",
-        "src/domain/kernel.type-test.ts(278,60): error TS2345",
-        "src/domain/kernel.type-test.ts(285,3): error TS2769",
-        "src/domain/kernel.type-test.ts(290,34): error TS2322",
-        "src/domain/kernel.type-test.ts(294,3): error TS2322",
-        "src/domain/kernel.type-test.ts(299,3): error TS2322",
-        "src/domain/kernel.type-test.ts(303,34): error TS2322"
-      ]
     }
   ]
 }

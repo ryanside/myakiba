@@ -33,13 +33,10 @@ function interrupt(signal: "SIGINT" | "SIGTERM") {
     }
   }
 }
-const onInt = () => interrupt("SIGINT");
-const onTerm = () => interrupt("SIGTERM");
-process.on("SIGINT", onInt);
-process.on("SIGTERM", onTerm);
+process.on("SIGINT", () => interrupt("SIGINT"));
+process.on("SIGTERM", () => interrupt("SIGTERM"));
 let run: TestRun | undefined;
 let code = 0;
-let failure: { error: unknown } | undefined;
 try {
   run = await beginTestRun(root, suite === undefined ? suites : [suite]);
   const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
@@ -89,23 +86,12 @@ try {
     }
   }
   if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
-} catch (error) {
-  failure = { error };
 } finally {
   try {
     if (run) await cleanupTestRun(run);
   } catch (error) {
-    console.error("Failed to clean test report namespaces:", error);
-  } finally {
-    process.off("SIGINT", onInt);
-    process.off("SIGTERM", onTerm);
+    console.error("Failed to remove the test reports:", error);
   }
 }
-if (interrupted) {
-  if (failure) console.error("Test run failed while interrupted:", failure.error);
-  process.exitCode = interrupted === "SIGINT" ? 130 : 143;
-} else if (failure) {
-  throw failure.error;
-} else {
-  process.exitCode = code;
-}
+if (interrupted) process.exitCode = interrupted === "SIGINT" ? 130 : 143;
+else process.exitCode = code;

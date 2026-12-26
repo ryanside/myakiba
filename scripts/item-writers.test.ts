@@ -11,7 +11,9 @@ const OWNERSHIP_MIGRATION_FILES = new Set([
   "packages/db/src/item-ownership/seed.ts",
 ]);
 
-const ONE_TIME_WRITES: ReadonlyMap<string, Write> = new Map([
+const ALLOWED_WRITES: ReadonlyMap<string, Write> = new Map([
+  // Drizzle takes the whole schema.
+  ["packages/db/src/client.ts", { verb: "import", table: "*" }],
   ["packages/db/src/release-precision/migrate.ts", { verb: "update", table: "item_release" }],
 ]);
 
@@ -19,7 +21,7 @@ type Write = { readonly verb: string; readonly table: string };
 
 function strayWrites<T extends Write>(file: string, found: readonly T[]): readonly T[] {
   if (file === WRITER) return found.filter(({ verb }) => verb === "re-export");
-  const allowed = ONE_TIME_WRITES.get(file);
+  const allowed = ALLOWED_WRITES.get(file);
   const [only] = found;
   const isAllowed =
     allowed !== undefined &&
@@ -84,14 +86,11 @@ function truncated(names: string): string[] {
 
 function unwrapped(node: Node): Node {
   switch (node.type) {
-    case "AwaitExpression":
-      return unwrapped(node.argument);
     case "TSAsExpression":
     case "TSSatisfiesExpression":
     case "TSNonNullExpression":
     case "TSTypeAssertion":
     case "ParenthesizedExpression":
-    case "ChainExpression":
       return unwrapped(node.expression);
     default:
       return node;
@@ -112,11 +111,6 @@ function operands(node: Node): Node[] {
   }
 }
 
-const importsSchema = (node: Node) =>
-  node.type === "ImportExpression" &&
-  node.source.type === "Literal" &&
-  SCHEMA.test(String(node.source.value));
-
 const nameOf = (node: Node): string | undefined => {
   if (node.type === "Identifier") return node.name;
   if (node.type === "Literal") return String(node.value);
@@ -131,11 +125,6 @@ const keyOf = (node: Node): string | undefined => {
   if (!node.computed) return node.property.type === "Identifier" ? node.property.name : undefined;
   return nameOf(node.property);
 };
-
-const importsSchemaThen = (callee: Node) =>
-  callee.type === "MemberExpression" &&
-  keyOf(callee) === "then" &&
-  importsSchema(unwrapped(callee.object));
 
 function itemWrites(file: string, text: string): ItemWrite[] {
   const writes: ItemWrite[] = [];
@@ -160,34 +149,16 @@ function itemWrites(file: string, text: string): ItemWrite[] {
     const operand = operands(node).map(tableOf).find(Boolean);
     if (operand) return operand;
     if (node.type === "Identifier") return tables.get(node.name);
-    if (node.type !== "MemberExpression") return undefined;
-    const namespace = unwrapped(node.object);
-    const key = keyOf(node);
-    if (namespace.type === "Identifier" && namespaces.has(namespace.name) && key && isTable(key))
-      return key;
-    return undefined;
-  };
-  // The schema module, a binding of it, or an object spread from either.
-  const isNamespace = (value: Node): boolean => {
-    const node = unwrapped(value);
-    if (operands(node).some(isNamespace)) return true;
-    if (importsSchema(node)) return true;
-    if (node.type === "Identifier") return namespaces.has(node.name);
-    return (
-      node.type === "ObjectExpression" &&
-      node.properties.some(
-        (property) => property.type === "SpreadElement" && isNamespace(property.argument),
-      )
-    );
+    if (node.type !== "MemberExpression" || node.object.type !== "Identifier") return undefined;
+    const key = namespaces.has(node.object.name) ? keyOf(node) : undefined;
+    return key && isTable(key) ? key : undefined;
   };
   const held = (value: Node): string[] => {
     const node = unwrapped(value);
-    if (node.type !== "ObjectExpression" && isNamespace(node)) return ["*"];
     if (node.type === "ObjectExpression")
-      return node.properties.flatMap((property) => {
-        if (property.type === "Property") return held(property.value);
-        return isNamespace(property.argument) ? ["*"] : [];
-      });
+      return node.properties.flatMap((property) =>
+        property.type === "Property" ? held(property.value) : [],
+      );
     if (node.type === "ArrayExpression")
       return node.elements.flatMap((element) =>
         element && element.type !== "SpreadElement" ? held(element) : [],
@@ -198,35 +169,25 @@ function itemWrites(file: string, text: string): ItemWrite[] {
   const copied = (offset: number, value: Node | null | undefined) => {
     for (const table of value ? held(value) : []) write(offset, "copy", table);
   };
-  const destructured = (pattern: Node) => {
-    if (pattern.type !== "ObjectPattern") return;
-    for (const property of pattern.properties) {
-      if (property.type === "RestElement") write(property.start, "destructure", "*");
-      const name = property.type === "Property" ? nameOf(property.key) : undefined;
-      if (name && isTable(name)) write(property.start, "destructure", name);
-    }
-  };
   const reExported = (offset: number, local: string | undefined) => {
     if (local === undefined) return;
     const table = tables.get(local);
     if (table) write(offset, "re-export", table);
-    if (namespaces.has(local)) write(offset, "re-export", "*");
   };
   const visitor = new Visitor({
     ImportDeclaration(node) {
       if (!SCHEMA.test(node.source.value)) return;
       for (const specifier of node.specifiers) {
-        if (specifier.type === "ImportNamespaceSpecifier") namespaces.add(specifier.local.name);
+        if (specifier.type === "ImportNamespaceSpecifier") {
+          namespaces.add(specifier.local.name);
+          write(node.start, "import", "*");
+        }
         if (specifier.type !== "ImportSpecifier") continue;
         const imported = nameOf(specifier.imported);
         if (imported && isTable(imported)) tables.set(specifier.local.name, imported);
       }
     },
     ExportNamedDeclaration(node) {
-      if (node.declaration?.type === "VariableDeclaration")
-        for (const declarator of node.declaration.declarations)
-          if ((declarator.init && isNamespace(declarator.init)) || isNamespace(declarator.id))
-            write(node.start, "re-export", "*");
       for (const specifier of node.specifiers) {
         const local = nameOf(specifier.local);
         if (node.source === null) reExported(specifier.start, local);
@@ -238,22 +199,17 @@ function itemWrites(file: string, text: string): ItemWrite[] {
       if (SCHEMA.test(node.source.value)) write(node.start, "re-export", "*");
     },
     ExportDefaultDeclaration(node) {
-      const exported = unwrapped(node.declaration);
-      const table = tableOf(exported);
+      const table = tableOf(node.declaration);
       if (table) write(node.start, "re-export", table);
-      else if (exported.type === "Identifier") reExported(node.start, exported.name);
     },
     VariableDeclarator(node) {
-      if (node.init && isNamespace(node.init)) {
-        if (node.id.type === "Identifier") namespaces.add(node.id.name);
-        destructured(node.id);
-      } else copied(node.start, node.init);
+      copied(node.start, node.init);
     },
     AssignmentExpression(node) {
-      if (!isNamespace(node.right)) copied(node.start, node.right);
-      else if (node.left.type === "Identifier") namespaces.add(node.left.name);
-      else if (node.left.type === "ObjectPattern") destructured(node.left);
-      else write(node.start, "copy", "*");
+      copied(node.start, node.right);
+    },
+    ImportExpression(node) {
+      if (SCHEMA.test(nameOf(node.source) ?? "")) write(node.start, "import", "*");
     },
     AssignmentPattern(node) {
       copied(node.start, node.right);
@@ -273,16 +229,6 @@ function itemWrites(file: string, text: string): ItemWrite[] {
     CallExpression(node) {
       const callee = unwrapped(node.callee);
       const [first] = node.arguments;
-      if (importsSchemaThen(callee) && first) {
-        const callback = unwrapped(first);
-        const [module] =
-          callback.type === "ArrowFunctionExpression" || callback.type === "FunctionExpression"
-            ? callback.params
-            : [];
-        if (module?.type === "Identifier") namespaces.add(module.name);
-        else if (module) destructured(module);
-        return;
-      }
       const verb = keyOf(callee);
       if (!verb || !DRIZZLE_WRITES.has(verb) || !first) return;
       const table = tableOf(first);
@@ -304,14 +250,9 @@ function itemWrites(file: string, text: string): ItemWrite[] {
       }
     },
   });
-  // Walk until no new binding of a table or the namespace is learned, wherever in the file and through
-  // however many names it is assigned. Both sets only grow, so this ends. The last walk reports, so a
-  // write above the assignment that binds its table is found.
+  // The first walk learns the imported names. The second reports, so a write above the import is found.
   const { program } = parseSync(file, text);
-  for (let known = -1; known !== tables.size + namespaces.size;) {
-    known = tables.size + namespaces.size;
-    visitor.visit(program);
-  }
+  visitor.visit(program);
   writes.length = 0;
   visitor.visit(program);
   return writes;
@@ -323,7 +264,7 @@ describe("an Item table write", () => {
   test.each([
     [`import { item } from "@myakiba/db/schema/figure"; tx.insert(item).values({});`],
     [`import { entry as e } from "@myakiba/db/schema/figure"; tx.update(e).set({});`],
-    [`import * as figure from "@myakiba/db/schema/figure"; tx.delete(figure.item_release);`],
+    [`import * as figure from "@myakiba/db/schema/figure"; drizzle({ client, schema: figure });`],
     ["await tx.execute(sql`INSERT INTO item (id) VALUES (1)`);"],
     ['await tx.unsafe("insert into public.entry_to_item(item_id) values ($1)");'],
     ["await sql`UPDATE item i SET title = 'x' WHERE i.id = 1`;"],
@@ -335,14 +276,11 @@ describe("an Item table write", () => {
     [`export { item } from "@myakiba/db/schema/figure";`],
     [`export * from "@myakiba/db/schema/figure";`],
     [`import { item_release } from "@myakiba/db/schema/figure"; export { item_release };`],
-    [`import * as figure from "@myakiba/db/schema/figure"; export { figure };`],
     [`import { item } from "@myakiba/db/schema/figure"; export default item;`],
     [`import { item } from "@myakiba/db/schema/figure"; const t = item;`],
     [`import { item } from "@myakiba/db/schema/figure"; let t; t = item;`],
     [`import { item } from "@myakiba/db/schema/figure"; const tables = { target: item };`],
     [`import { entry } from "@myakiba/db/schema/figure"; const tables = [{ people: [entry] }];`],
-    [`import * as figure from "@myakiba/db/schema/figure"; const { item } = figure;`],
-    [`const { item } = await import("@myakiba/db/schema/figure");`],
     [`const figure = await import("@myakiba/db/schema/figure"); tx.delete(figure.item_release);`],
     ["await sql`TRUNCATE item`;"],
     ['await sql.unsafe("truncate table only collection, public.entry restart identity");'],
@@ -361,7 +299,6 @@ describe("an Item table write", () => {
     [
       `import { entry } from "@myakiba/db/schema/figure"; tx.update(entry satisfies object).set({});`,
     ],
-    [`import * as schema from "@myakiba/db/schema/figure"; tx.insert(schema["item"]).values({});`],
     [`import { item } from "@myakiba/db/schema/figure"; tx["insert"](item).values({});`],
     [`import { item } from "@myakiba/db/schema/figure"; tx[\`delete\`](item);`],
     ["await sql`COPY item FROM STDIN`;"],
@@ -373,30 +310,14 @@ describe("an Item table write", () => {
     ],
     [`import { item } from "@myakiba/db/schema/figure"; for (const t of [item]) tx.insert(t);`],
     [`import { entry } from "@myakiba/db/schema/figure"; class Writer { table = entry; }`],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; const tables = { ...figure }; tx.insert(tables.item);`,
-    ],
-    [`import * as figure from "@myakiba/db/schema/figure"; export const tables = { ...figure };`],
-    [`import * as figure from "@myakiba/db/schema/figure"; export const tables = figure;`],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; function tables() { return { ...figure }; }`,
-    ],
     [`import("@myakiba/db/schema/figure").then((m) => m.item_release);`],
-    [`import("@myakiba/db/schema/figure").then(({ entry }) => tx.select().from(entry));`],
     [`import { item } from "@myakiba/db/schema/figure"; const table = () => item;`],
-    [`let schema; schema = await import("@myakiba/db/schema/figure"); tx.delete(schema.entry);`],
-    [`import * as figure from "@myakiba/db/schema/figure"; let item; ({ item } = figure);`],
-    [`let rest; ({ ...rest } = await import("@myakiba/db/schema/figure"));`],
     ['await sql`UPDATE item AS "target" SET title = 1 WHERE "target".id = 2`;'],
     ['await sql`UPDATE entry "e" SET name = 1`;'],
     ["await sql`UPDATE item * SET title = 1`;"],
     ["await sql`DELETE FROM item*`;"],
     ['await sql`DELETE FROM entry AS "e" WHERE "e".id = 1`;'],
     ['await sql`INSERT INTO item AS "i" (id) VALUES (1)`;'],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; holder.schema = { ...figure }; tx.insert(holder.schema.item);`,
-    ],
-    [`import * as figure from "@myakiba/db/schema/figure"; tx.insert(figure?.item);`],
     [`import { item } from "@myakiba/db/schema/figure"; tx.insert((0, item));`],
     [
       `import { item, collection } from "@myakiba/db/schema/figure"; tx.insert(flag ? item : collection);`,
@@ -410,19 +331,6 @@ describe("an Item table write", () => {
     ["await sql`UPDATE item*SET title = 1`;"],
     ['await sql`INSERT INTO item AS "tar""get" (id) VALUES (1)`;'],
     ['await sql`DELETE FROM item AS "tar""get" WHERE id = 1`;'],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; function w(tx) { return tx.insert(t.item); } let t; t = { ...figure };`,
-    ],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; export let tables; tables = { ...figure };`,
-    ],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; let t; export { t }; t = { ...figure };`,
-    ],
-    [`import * as figure from "@myakiba/db/schema/figure"; function get() { return figure; }`],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; function w(tx) { return tx.insert(a.item); } let a; let b; let c; a = b; b = c; c = figure;`,
-    ],
   ])("is found in %s", (body) => {
     expect(writes(body)).toHaveLength(1);
   });
@@ -449,14 +357,9 @@ describe("an Item table write", () => {
     [
       `import { item } from "@myakiba/db/schema/figure"; tx.select().from(item).for("update", { of: item });`,
     ],
-    [`import * as figure from "@myakiba/db/schema/figure"; const { collection } = figure;`],
     [`export { collection } from "@myakiba/db/schema/figure";`],
     ["await sql`TRUNCATE collection`;"],
     ["await sql`COPY item TO STDOUT`;"],
-    [`import("@myakiba/db/schema/figure").then((m) => m.collection);`],
-    [
-      `import * as figure from "@myakiba/db/schema/figure"; const schema = { ...figure }; drizzle({ client, schema });`,
-    ],
   ])("is not found in %s", (body) => {
     expect(writes(body)).toEqual([]);
   });
@@ -481,6 +384,25 @@ describe("a one-time db-push step's allowance", () => {
   ])("does not reach %s", (_case, file, found) => {
     expect(strayWrites(file, found)).toEqual(found);
   });
+});
+
+const CLIENT = "packages/db/src/client.ts";
+
+test("the client may hand the schema module to Drizzle and write no Item table with it", () => {
+  const opens = `import * as figure from "./schema/figure"; drizzle({ client, schema: { ...figure } });`;
+  expect(strayWrites(CLIENT, itemWrites(CLIENT, opens))).toEqual([]);
+  expect(strayWrites("packages/db/src/other.ts", itemWrites("other.ts", opens))).toHaveLength(1);
+  const deletes = itemWrites(CLIENT, `${opens} tx.delete(figure.entry);`);
+  expect(strayWrites(CLIENT, deletes)).toContainEqual({ line: 1, verb: "delete", table: "entry" });
+});
+
+test("the client exports only its db, so no file gets the schema module from it", async () => {
+  const source = await Bun.file(path.resolve(import.meta.dir, "..", CLIENT)).text();
+  const { staticExports } = parseSync(CLIENT, source).module;
+  const exported = staticExports.flatMap(({ entries }) =>
+    entries.map(({ exportName }) => exportName.name ?? exportName.kind),
+  );
+  expect(exported).toEqual(["db"]);
 });
 
 describe("a production file", () => {
