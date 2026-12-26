@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { PutObjectCommand, S3Client, S3ServiceException } from "@aws-sdk/client-s3";
-import { MAX_ITEM_PICTURE_BYTES } from "@myakiba/contracts/mfc-items/schema";
+import { MAX_ITEM_PICTURE_BYTES, pictureFormatOf } from "@myakiba/contracts/mfc-items/picture";
 import { env } from "@myakiba/env/server";
 
 export type ReadPicture =
@@ -53,45 +53,6 @@ function racingAbort<T>(put: Promise<T>, signal: AbortSignal): Promise<T> {
   return Promise.race([put, aborted]);
 }
 
-const ascii = (text: string) => [...new TextEncoder().encode(text)];
-
-const startsWith = (bytes: Uint8Array, signature: readonly number[], offset = 0) =>
-  signature.every((byte, index) => bytes[offset + index] === byte);
-
-const FORMATS = [
-  {
-    extension: "jpg",
-    contentType: "image/jpeg",
-    matches: (b) => startsWith(b, [0xff, 0xd8, 0xff]),
-  },
-  {
-    extension: "png",
-    contentType: "image/png",
-    matches: (b) => startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  },
-  {
-    extension: "gif",
-    contentType: "image/gif",
-    matches: (b) => startsWith(b, ascii("GIF87a")) || startsWith(b, ascii("GIF89a")),
-  },
-  {
-    extension: "webp",
-    contentType: "image/webp",
-    matches: (b) => startsWith(b, ascii("RIFF")) && startsWith(b, ascii("WEBP"), 8),
-  },
-  {
-    extension: "avif",
-    contentType: "image/avif",
-    matches: (b) =>
-      startsWith(b, ascii("ftyp"), 4) &&
-      (startsWith(b, ascii("avif"), 8) || startsWith(b, ascii("avis"), 8)),
-  },
-] as const satisfies readonly {
-  readonly extension: string;
-  readonly contentType: string;
-  readonly matches: (bytes: Uint8Array) => boolean;
-}[];
-
 /** S3 refuses a put with `If-None-Match: *` when an object is already at its key. */
 const isAlreadyStored = (cause: unknown) =>
   cause instanceof S3ServiceException && cause.$metadata.httpStatusCode === 412;
@@ -101,7 +62,7 @@ export function createItemImages(bucket: Bucket): ItemImages {
     async read(picture) {
       if (picture.size > MAX_ITEM_PICTURE_BYTES) return { kind: "rejected", reason: "too_large" };
       const body = new Uint8Array(await picture.arrayBuffer());
-      const format = FORMATS.find((candidate) => candidate.matches(body));
+      const format = pictureFormatOf(body);
       if (!format) return { kind: "rejected", reason: "not_an_image" };
       const hash = createHash("sha256").update(body).digest("hex");
       return {
