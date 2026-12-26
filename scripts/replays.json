@@ -826,6 +826,12 @@
       "fixed": ["each pick that lands is announced, though several land in a row"]
     },
     {
+      "fix": "c303f738beb18ae6efacacea8e8cf696602d1c02",
+      "bug": "a pick that landed after a commit repeated the announcement still on the page, so a screen reader stayed silent",
+      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "fixed": ["a commit clears the picks' announcement, so the next pick is announced again"]
+    },
+    {
       "fix": "326d3db7612f4efe33263daf9d90331f6b0b5a84",
       "bug": "The Add page's first search read aria-busy=\"false\" while its request was in flight, beside \"Searching…\".",
       "test": "apps/web/src/components/add/add-search.test.tsx",
