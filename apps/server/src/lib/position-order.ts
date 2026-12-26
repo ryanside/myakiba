@@ -1,5 +1,4 @@
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-
 import { movedBeside } from "@myakiba/contracts/shared/moved-beside";
 
 export type PositionedRow = { readonly id: string; readonly position: number };
