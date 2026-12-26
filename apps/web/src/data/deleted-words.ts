@@ -1,5 +1,5 @@
 import type { Deleted, Restored } from "@myakiba/contracts/trash/schema";
-import { formatCount } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 
 type Noun = { readonly one: string; readonly many: string };
 

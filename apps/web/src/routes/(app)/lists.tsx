@@ -20,7 +20,8 @@ import {
   MediaViewSkeletons,
 } from "@/components/media-tile";
 import { RecordLink } from "@/components/record-link";
-import { PageHeader, formatCount } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { DragHandle, SortableMediaCollection } from "@/components/sortable-media-collection";
 import { LoadError, STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { Button } from "@/components/ui/button";
