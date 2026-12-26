@@ -21,6 +21,7 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
   { id: "score", label: "Score" },
   { id: "shop", label: "Shop" },
   { id: "price", label: "Price" },
+  { id: "releaseDate", label: "Release" },
   { id: "orderDate", label: "Order Date" },
   { id: "paymentDate", label: "Payment Date" },
   { id: "shippingDate", label: "Shipping Date" },

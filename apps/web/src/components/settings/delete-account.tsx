@@ -28,9 +28,9 @@ import { FreshSignInNotice } from "./sign-in-again";
 const CONFIRMATION_PHRASE = "delete my account";
 
 export function DeleteAccount() {
-  const { data, isPending, isError } = useRead(settings.accountType);
+  const { data, isPending, isLoadingError } = useRead(settings.accountType);
   const hasCredentialAccount = data?.hasCredentialAccount ?? false;
-  const isTriggerDisabled = isPending || isError;
+  const isTriggerDisabled = isPending || isLoadingError;
   const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
   const { status, run } = useButtonStatus();
 
@@ -66,7 +66,7 @@ export function DeleteAccount() {
     <SettingsRow
       setting="delete-account"
       status={
-        isError ? (
+        isLoadingError ? (
           <span className="text-xs text-muted-foreground">Couldn’t check your account</span>
         ) : null
       }

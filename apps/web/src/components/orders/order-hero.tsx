@@ -169,6 +169,7 @@ export function OrderHero({
           orderData={order}
           callbackFn={onEditOrder}
           currency={currency}
+          dateFormat={dateFormat}
         />
         <ControlTooltip label="Delete order">
           <Button

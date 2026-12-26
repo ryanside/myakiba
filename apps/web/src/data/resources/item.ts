@@ -51,7 +51,11 @@ type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
 /** What a refresh left out: a new picture over the quota, or release choices it cleared. */
 export function refreshWarning(
   externalId: number,
-  { saved, picture, selections }: Refreshed,
+  {
+    saved,
+    picture,
+    selections,
+  }: Omit<Refreshed, "saved"> & { readonly saved: Refreshed["saved"] | "existing" },
 ): FailureToast | undefined {
   const overQuota = picture === "over_quota";
   if (!overQuota && selections.cleared === 0) return;

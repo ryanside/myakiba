@@ -31,6 +31,15 @@ test("Reset Filters shows only when a Shop is chosen, whatever the range", () =>
   expect(screen.getByRole("button", { name: "Reset Filters" })).toBeTruthy();
 });
 
+test("the Shop filter names a record with no Shop Unassigned, chosen or not", async () => {
+  render(<ExpensesFilters {...props} shopOptions={["", "AmiAmi"]} filters={{ shop: [""] }} />);
+  await userEvent.click(screen.getByRole("button", { name: "Unassigned" }));
+
+  expect(
+    await screen.findByRole("menuitemcheckbox", { name: "Unassigned", checked: true }),
+  ).toBeTruthy();
+});
+
 test("an opened year is that whole calendar year", () => {
   expect(rangeDates(2023, new Date(2026, 11, 18))).toEqual({
     dateStart: "2023-01-01",

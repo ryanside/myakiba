@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ShopBreakdownEntry } from "@/queries/dashboard";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { BreakdownChart } from "@/components/breakdown-chart";
+import { shopName } from "@/lib/shop-name";
 
 const CHART_PALETTE = [
   "var(--chart-1)",
@@ -35,12 +36,12 @@ export function ShopBreakdown({
       entries: data.map((s, i) => ({
         ...s,
         id: s.shopName,
-        label: s.shopName,
+        label: shopName(s.shopName),
         color: CHART_PALETTE[i % CHART_PALETTE.length] ?? CHART_PALETTE[0],
         percentage: totalOrderCount > 0 ? (s.orderCount / totalOrderCount) * 100 : 0,
         tooltip: (
           <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{s.shopName}</p>
+            <p className="text-xs font-medium">{shopName(s.shopName)}</p>
             <p className="flex items-baseline gap-3 text-xs">
               <span className="tabular-nums">
                 {s.orderCount} {s.orderCount === 1 ? "order" : "orders"}
@@ -55,7 +56,7 @@ export function ShopBreakdown({
     };
   }, [data]);
 
-  const shopCount = entries.length;
+  const shopCount = data.filter((s) => s.shopName !== "").length;
 
   return (
     <Frame className="min-h-[320px]">
@@ -64,8 +65,8 @@ export function ShopBreakdown({
           <Skeleton className="h-4 my-1 w-32" />
         ) : (
           <FrameTitle className="animate-data-in text-base font-medium">
-            {totalOrders} {totalOrders === 1 ? "order" : "orders"} across {shopCount}{" "}
-            {shopCount === 1 ? "shop" : "shops"}
+            {totalOrders} {totalOrders === 1 ? "order" : "orders"}
+            {shopCount > 0 && ` across ${shopCount} ${shopCount === 1 ? "shop" : "shops"}`}
           </FrameTitle>
         )}
       </FrameHeader>
@@ -78,7 +79,7 @@ export function ShopBreakdown({
           {({ item, rowProps, markerProps }) => (
             <div {...rowProps}>
               <div {...markerProps} />
-              <span className="text-sm text-foreground truncate">{item.shopName}</span>
+              <span className="text-sm text-foreground truncate">{item.label}</span>
               <span className="text-xs text-muted-foreground tabular-nums shrink-0">
                 {item.orderCount}
               </span>

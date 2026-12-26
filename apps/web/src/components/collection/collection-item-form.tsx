@@ -1,5 +1,6 @@
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Result } from "better-result";
 import {
   Sheet,
@@ -18,12 +19,11 @@ import {
   formSubmitStatus,
   useButtonStatus,
 } from "../ui/status-button";
-import { Input } from "@/components/ui/input";
+import { CountInput } from "@/components/ui/count-input";
 import { SAVED_TAG_LIMITS, ShopInput, TagsInput } from "@/components/vocabulary-fields";
 import { useForm } from "@tanstack/react-form";
 import { useRead } from "@/data/client";
 import { items } from "@/data/resources/item";
-import { readCount } from "@/lib/count-input";
 import { Label } from "../ui/label";
 import {
   Select,
@@ -145,16 +145,12 @@ function CollectionItemFormContent({
                   children={(field) => (
                     <div className="grid gap-1.5">
                       <Label htmlFor={field.name}>Count</Label>
-                      <Input
+                      <CountInput
                         id={field.name}
                         name={field.name}
-                        value={field.state.value ?? ""}
+                        value={field.state.value}
                         onBlur={field.handleBlur}
-                        type="number"
-                        min="1"
-                        max="999"
-                        onChange={(e) => field.handleChange(readCount(e.target.value))}
-                        placeholder="1"
+                        onValueChange={field.handleChange}
                       />
                     </div>
                   )}
@@ -172,7 +168,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
                             <span className="flex items-center gap-2">
@@ -234,7 +230,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select condition" />
                       </SelectTrigger>
                       <SelectContent>
@@ -255,9 +251,10 @@ function CollectionItemFormContent({
                 name="score"
                 children={(field) => (
                   <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Score</Label>
+                    <Label id={`${field.name}-label`}>Score</Label>
                     <div>
                       <Rating
+                        aria-labelledby={`${field.name}-label`}
                         rating={Number(field.state.value) || 0}
                         onRatingChange={(value) => field.handleChange(value.toFixed(1))}
                       />
@@ -299,7 +296,7 @@ function CollectionItemFormContent({
                         }
                       }}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select release">
                           {field.state.value &&
                             (() => {
@@ -474,7 +471,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select shipping method" />
                       </SelectTrigger>
                       <SelectContent>
@@ -517,6 +514,7 @@ function CollectionItemFormContent({
                       value={field.state.value ?? ""}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
+                      maxLength={WRITE_LIMITS.notes}
                       placeholder="Add any notes..."
                       rows={3}
                     />

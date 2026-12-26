@@ -11,7 +11,6 @@ import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { Order, OrderItem } from "@myakiba/contracts/orders/types";
 import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { shownMessageOf } from "../api";
 import type { ApiFailure } from "../api";
 import { releaseMonthRange } from "@/lib/release-month";
@@ -38,24 +37,24 @@ import {
   splitOrders,
   fillOrderPaid,
 } from "@/queries/orders";
-import type { OrderChange, OrderDateChange, OrdersListInput } from "@/queries/orders";
+import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
-import { useCallback, useMemo } from "react";
-import { MoveTargetGone } from "@/lib/errors/move-target-gone";
+import { useMemo } from "react";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, messageAs, rootedRead } from "../client";
 import { movedToTrash, orderItemsRemoved } from "../deleted-words";
 import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
 import type { ItemEdit } from "../item-edits";
+import { ORDER_EDITS, orderKey } from "../order-edits";
 import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
-import { layEdit, patchCached, patchUntilRead } from "../row-edit";
+import { layEdit, patchUntilRead } from "../row-edit";
 import { offersUndo } from "../undo";
-import { useInputsSinceOldestWaiting, inputsSinceOldestWaiting } from "../waiting-inputs";
+import { inputsSinceOldestWaiting } from "../waiting-inputs";
 import { manualOrderCommand } from "../manual-order";
 import { isManual } from "@/lib/filters";
+import { confirmOrderWrite } from "./dashboard";
 
-const orderKey = (orderId: string) => ["order", orderId] as const;
 export const ORDER_IDS_KEY = ["orders", "ids"] as const;
 const itemPagesKey = (orderId: string) => ["orderItems", orderId, "page"] as const;
 export const itemIdsKey = (orderId: string) => ["orderItems", orderId, "ids"] as const;
@@ -65,11 +64,12 @@ export const ORDER_ITEM_PAGE_SIZE = 12;
 const FIRST_ORDER_ITEMS_PAGE = { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE } as const;
 
 export function ordersListInput(
-  { releaseMonth, sort, order, ...rest }: OrdersPageSearch,
+  { releaseMonth, sort, order, overdue, undated, ...rest }: OrdersPageSearch,
   today: string,
 ): OrdersListInput {
-  const search = isManual(sort) ? rest : { ...rest, sort, order };
-  const filters = search.overdue === true ? { ...search, today } : search;
+  const flagged = undated ? { ...rest, undated } : rest;
+  const search = isManual(sort) ? flagged : { ...flagged, sort, order };
+  const filters = overdue ? { ...search, overdue, today } : search;
   if (releaseMonth === undefined) return filters;
   const { start, end } = releaseMonthRange(releaseMonth, today);
   return { ...filters, releaseDateStart: start, releaseDateEnd: end };
@@ -190,18 +190,6 @@ type NewOrderDraftRead = {
   readonly collectionIds: readonly string[];
 };
 
-const feesOf = ({ shippingFee, taxes, duties, tariffs, miscFees }: Order): number =>
-  shippingFee + taxes + duties + tariffs + miscFees;
-
-function withChange(order: Order, change: OrderChange): Order {
-  const changed = { ...order, ...change };
-  return { ...changed, total: order.total + feesOf(changed) - feesOf(order) };
-}
-
-function confirmOrder(queryClient: QueryClient, change: OrderChange): void {
-  patchCached<Order>(queryClient, orderKey(change.orderId), (order) => withChange(order, change));
-}
-
 const cancelOrderReads = (queryClient: QueryClient, orderId: string) =>
   Promise.all([
     queryClient.cancelQueries({ queryKey: orderKey(orderId) }),
@@ -262,36 +250,9 @@ const adding =
     itemCount: order.itemCount + itemCount,
   });
 
-export const ORDER_EDITS = "order-edits";
-
 const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
 
 export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
-
-type WaitingInput =
-  | { readonly values: OrderChange }
-  | { readonly orderId: string; readonly paid: boolean }
-  | { readonly orderId: string; readonly status: OrderStatus }
-  | { readonly orderId: string; readonly change: OrderDateChange }
-  | { readonly orderIds: readonly string[]; readonly fill: OrderFill };
-
-function shownChange(input: WaitingInput): OrderChange | null {
-  if ("values" in input) return input.values;
-  if ("paid" in input) return { orderId: input.orderId, paid: input.paid };
-  return null;
-}
-
-export function useWaitingEdits(): (confirmed: Order) => Order {
-  const inputs = useInputsSinceOldestWaiting<WaitingInput>(ORDER_EDITS);
-  return useCallback(
-    (confirmed) =>
-      inputs.reduce<Order>((order, input) => {
-        const change = shownChange(input);
-        return change?.orderId === order.orderId ? withChange(order, change) : order;
-      }, confirmed),
-    [inputs],
-  );
-}
 
 export const editOrderCommand = defineCommand({
   queue: ORDER_EDITS,
@@ -304,7 +265,7 @@ export const editOrderCommand = defineCommand({
     readonly values: OrderChange;
     readonly cascadeOptions: CascadeOptions;
   }) => editOrder(values, cascadeOptions),
-  saved: async (queryClient, { values }) => confirmOrder(queryClient, values),
+  saved: confirmOrderWrite,
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update order. Please try again."),
@@ -317,7 +278,7 @@ export const setOrderPaidCommand = defineCommand({
   refetchBy: "unawaited",
   persist: ({ orderId, paid }: { readonly orderId: string; readonly paid: boolean }) =>
     fillOrderPaid(orderId, paid),
-  saved: async (queryClient, { orderId, paid }) => confirmOrder(queryClient, { orderId, paid }),
+  saved: confirmOrderWrite,
   successTitle: () => "Order updated",
   failureToast: (_input, failure) => ({
     title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
@@ -401,7 +362,9 @@ export const mergeOrdersCommand = defineCommand({
   optimistic: async (queryClient, { orderIds }) =>
     Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
   successTitle: ({ orderIds }) => `Successfully merged ${orderIds.size} orders into one!`,
-  failureToast: () => ({ title: "Failed to merge orders. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to merge orders. Please try again."),
+  }),
 });
 
 export const splitOrdersCommand = defineCommand({
@@ -416,7 +379,9 @@ export const splitOrdersCommand = defineCommand({
   }) => splitOrders(values, collectionIds),
   successTitle: ({ collectionIds }) =>
     `Successfully moved ${collectionIds.size} items to a new order!`,
-  failureToast: () => ({ title: "Failed to move items to a new order. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to move items to a new order. Please try again."),
+  }),
 });
 
 export const editOrderItemCommand = defineCommand({
@@ -515,9 +480,6 @@ export const moveOrderItemsCommand = defineCommand({
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1 ? "Item moved" : `Successfully moved ${collectionIds.size} items`,
   failureToast: (_input, failure) => ({
-    title:
-      failure && MoveTargetGone.is(failure)
-        ? failure.message
-        : "Failed to move items. Please try again.",
+    title: shownMessageOf(failure, "Failed to move items. Please try again."),
   }),
 });

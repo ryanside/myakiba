@@ -23,10 +23,6 @@ export function ListsActionBar({
   readonly onDeleteLists: (listIds: ReadonlySet<string>) => Saving;
 }): React.JSX.Element {
   const selectedCount = selectedListIds.size;
-  const deleteSelected = async () => {
-    const deleted = await onDeleteLists(selectedListIds);
-    if (deleted.isOk()) onClearSelection();
-  };
 
   return (
     <ActionBar
@@ -42,7 +38,7 @@ export function ListsActionBar({
       <ActionBarGroup>
         <ActionBarItem
           disabled={selectedCount === 0 || isDeleting}
-          onClick={() => deleteSelected()}
+          onClick={() => onDeleteLists(selectedListIds)}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete02Icon} />

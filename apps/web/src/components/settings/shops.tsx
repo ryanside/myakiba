@@ -83,7 +83,7 @@ function listed(shops: readonly string[]): ReactNode {
 }
 
 export function Shops() {
-  const { data, isPending, isError } = useRead(vocabulary);
+  const { data, isPending, isLoadingError } = useRead(vocabulary);
   const retry = useInvalidateRead(vocabulary);
 
   if (isPending) {
@@ -99,7 +99,7 @@ export function Shops() {
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-pretty text-sm text-destructive" role="alert">

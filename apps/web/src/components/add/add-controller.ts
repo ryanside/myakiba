@@ -15,7 +15,7 @@ import { pickFailureCopy } from "@/lib/pick-failure";
 import { useAddDraft, useKeptForm } from "./add-draft";
 import type { RowOverrides } from "./add-draft";
 import type { CommitAnswer } from "./commit-button";
-import { defaultOrderTitle, destinationOf, removeButtonId } from "./commit-input";
+import { defaultOrderTitle, destinationOf, orderFieldId, removeButtonId } from "./commit-input";
 import type { AddItem, CommitIssue, CommitRow, Destination, DestinationForm } from "./commit-input";
 import { focusMain, showCommitToast } from "./commit-toast";
 import type { CommitOutcome } from "./commit-toast";
@@ -57,11 +57,17 @@ export function useAddController(search: AddSearchParams) {
   const settling = useRef(false);
   const membership = useResourceMutation(setWishlistMembership);
 
+  /** Picks that landed as rows and are still on the page, so each arrival changes the announcement. */
+  const landedPicks = useRef(new Set<string>());
   const intake = usePickIntake({
     emailVerified,
     onSaved: (itemIds) => {
       dispatch({ type: "add", itemIds });
-      setAnnouncement("A picked item is ready to add");
+      for (const itemId of itemIds) landedPicks.current.add(itemId);
+      const { size } = landedPicks.current;
+      setAnnouncement(
+        size === 1 ? "A picked item is ready to add" : `${size} picked items are ready to add`,
+      );
     },
   });
 
@@ -101,19 +107,21 @@ export function useAddController(search: AddSearchParams) {
   const lookup = lookupOf(itemsLoading, itemsReadError !== null);
 
   const presetOrderId =
-    formState.order.kind === "existing" && formState.order.order?.title === null
+    formState.kind === "order" &&
+    formState.order.kind === "existing" &&
+    formState.order.order?.title === null
       ? formState.order.order.id
       : null;
-  const { data: presetOrder, isError: presetOrderMissing } = useRead(
-    orders.detail,
-    presetOrderId ?? "",
-    { enabled: presetOrderId !== null },
-  );
+  const presetOrder = useRead(orders.detail, presetOrderId ?? "", {
+    enabled: presetOrderId !== null,
+  });
+  const presetOrderGone = ApiNotFound.is(presetOrder.error);
+  const orderReadError = presetOrder.isLoadingError && !presetOrderGone ? presetOrder.error : null;
   const resolveOrder = (): DestinationForm["order"] => {
     if (presetOrderId === null) return formState.order;
-    if (presetOrderMissing) return { kind: "existing", order: null };
-    return presetOrder
-      ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.title } }
+    if (presetOrderGone) return { kind: "existing", order: null };
+    return presetOrder.data
+      ? { kind: "existing", order: { id: presetOrderId, title: presetOrder.data.title } }
       : formState.order;
   };
   const listReads = useReads(
@@ -160,6 +168,11 @@ export function useAddController(search: AddSearchParams) {
     await refetchItems();
   };
 
+  const retryOrder = async () => {
+    document.querySelector<HTMLElement>(`#${orderFieldId("existing")}`)?.focus();
+    await presetOrder.refetch();
+  };
+
   const select = (itemId: string, selected: boolean) =>
     dispatch({ type: "select", itemId, selected });
 
@@ -186,6 +199,7 @@ export function useAddController(search: AddSearchParams) {
       setEmptied(rows.length === 1);
     });
     (next ?? searchTrigger.current)?.focus();
+    landedPicks.current.delete(itemId);
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
 
@@ -198,6 +212,8 @@ export function useAddController(search: AddSearchParams) {
 
   const clearCommitted = (itemIds: readonly string[]) => {
     clearDraft(itemIds);
+    for (const itemId of itemIds) landedPicks.current.delete(itemId);
+    setAnnouncement("");
     setIssues([]);
     settling.current = true;
   };
@@ -299,6 +315,8 @@ export function useAddController(search: AddSearchParams) {
     lookup,
     itemsReadError,
     retryItems,
+    orderReadError,
+    retryOrder,
 
     resolvedForm,
     setForm,

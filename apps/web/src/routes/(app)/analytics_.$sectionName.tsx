@@ -26,6 +26,7 @@ import { useFilters } from "@/hooks/use-filters";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { shownMessageOf } from "@/data/api";
+import { readSearch } from "@/lib/read-search";
 
 const KPI_LABELS = ["Unique", "Total Items", "Total Spent", "Avg. Spent"] as const;
 
@@ -43,7 +44,7 @@ function sectionInputOf(sectionName: string, search: AnalyticsSectionFilters) {
 }
 
 export const Route = createFileRoute("/(app)/analytics_/$sectionName")({
-  validateSearch: analyticsSectionSearchSchema,
+  validateSearch: (search) => readSearch(analyticsSectionSearchSchema, search),
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, cause, params, deps }) =>
     preloadPage(cause, () => [
@@ -80,7 +81,10 @@ function RouteComponent(): ReactNode {
   const { sectionName } = sectionInput;
   const { limit, offset, search, sort, order } = sectionInput.filters;
 
-  const { data, isPending, isError, error, isFetching } = useRead(analytics.section, sectionInput);
+  const { data, isPending, isLoadingError, error, isFetching } = useRead(
+    analytics.section,
+    sectionInput,
+  );
 
   const handleSearchChange = useCallback(
     (value: string) => {
@@ -128,7 +132,7 @@ function RouteComponent(): ReactNode {
         </h1>
       </div>
 
-      {isError ? (
+      {isLoadingError ? (
         <div className="flex flex-col items-center justify-center h-64 gap-y-4">
           <div className="text-lg font-medium text-destructive">Error: {shownMessageOf(error)}</div>
         </div>

@@ -2,6 +2,7 @@ import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { Result } from "better-result";
 import { useId, useState } from "react";
@@ -159,6 +160,7 @@ function ExistingOrder({ controller: c }: { readonly controller: AddController }
           <div className="min-w-0 flex-1">
             <ExistingOrderPicker
               order={chosen}
+              failed={c.orderReadError !== null}
               issue={c.issues.find((issue) => issue.fieldId === orderFieldId("existing"))?.message}
               onChange={(next) => c.setForm({ ...form, order: { kind: "existing", order: next } })}
             />
@@ -340,6 +342,7 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
         <Textarea
           id={`${id}-notes`}
           placeholder="Add any notes..."
+          maxLength={WRITE_LIMITS.notes}
           value={fields.notes}
           onChange={(event) => set({ notes: event.target.value })}
         />
@@ -351,10 +354,12 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
 /** Searches the viewer's Orders by title, and reads only while it is open. */
 function ExistingOrderPicker({
   order,
+  failed,
   issue,
   onChange,
 }: {
   readonly order: { readonly id: string; readonly title: string | null } | null;
+  readonly failed: boolean;
   readonly issue: string | undefined;
   readonly onChange: (order: { readonly id: string; readonly title: string }) => void;
 }) {
@@ -365,6 +370,7 @@ function ExistingOrderPicker({
   const { data, isPending, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useRootedInfiniteRead(searches.orders, title, { enabled: open });
   const results = data?.pages.flatMap((page) => page.orderIdsAndTitles) ?? [];
+  const untitled = failed ? "Couldn't load the Order" : "Loading the Order…";
 
   return (
     <div className="grid gap-1">
@@ -385,7 +391,7 @@ function ExistingOrderPicker({
                 className={cn("min-w-0 truncate", order === null && "text-muted-foreground")}
                 title={order?.title ?? undefined}
               >
-                {order ? (order.title ?? "Loading the Order…") : "Choose an Order"}
+                {order ? (order.title ?? untitled) : "Choose an Order"}
               </span>
             </FieldTrigger>
           }

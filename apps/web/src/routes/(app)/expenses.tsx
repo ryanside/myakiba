@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
 import { LoadError } from "@/components/page-states";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { readSearch } from "@/lib/read-search";
 
 const rangeSearch = z.union([
   z.enum(["last-year", "all-time"]),
@@ -29,10 +30,7 @@ const rangeSearch = z.union([
 ]);
 const expensesSearchSchema = expenseFiltersSchema.pick({ shop: true }).extend({
   tab: z.enum(EXPENSE_SCOPES).optional(),
-  range: z
-    .unknown()
-    .transform((value) => rangeSearch.safeParse(value).data)
-    .optional(),
+  range: rangeSearch.optional(),
 });
 const TAB_LABELS = {
   collection: "Collection",
@@ -48,8 +46,7 @@ function expensesViewOf(search: z.infer<typeof expensesSearchSchema>) {
 }
 
 export const Route = createFileRoute("/(app)/expenses")({
-  // A function keeps links typed by the parsed range, not by the unknown value it accepts.
-  validateSearch: expensesSearchSchema.parse,
+  validateSearch: (search) => readSearch(expensesSearchSchema, search),
   loaderDeps: ({ search }) => expensesViewOf(search),
   loader: ({ context: { queryClient }, cause, deps: { tab, filters } }) =>
     preloadPage(cause, () => [
@@ -147,7 +144,7 @@ function RouteComponent(): ReactNode {
           onChange={setFilters}
           onClear={clearFilters}
         />
-        {activeQuery.error ? null : (
+        {activeQuery.isLoadingError ? null : (
           <SpendHeadline
             headline={activeQuery.data?.headline}
             shop={search.shop}
@@ -167,7 +164,7 @@ function RouteComponent(): ReactNode {
           ))}
         </TabsList>
 
-        {activeQuery.error ? (
+        {activeQuery.isLoadingError ? (
           <LoadError
             title={`Couldn't load ${TAB_LABELS[tab]} expenses`}
             error={activeQuery.error}

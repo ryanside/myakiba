@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
@@ -13,6 +13,7 @@ import { randomKaomoji } from "@/lib/kaomoji";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
+import { readSearch } from "@/lib/read-search";
 
 function getCurrentVisibleMonth(): Date {
   const now = new Date();
@@ -27,8 +28,10 @@ function activeTabOf(search: z.infer<typeof dashboardSearchSchema>) {
   return search.tab ?? "overview";
 }
 
+const MONTH_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
+
 export const Route = createFileRoute("/(app)/dashboard")({
-  validateSearch: dashboardSearchSchema,
+  validateSearch: (search) => readSearch(dashboardSearchSchema, search),
   loaderDeps: ({ search }) => ({ tab: activeTabOf(search) }),
   loader: ({ context: { queryClient }, cause, deps }) =>
     preloadPage(cause, () => {
@@ -64,11 +67,6 @@ function RouteComponent(): ReactElement {
   const activeTab = activeTabOf(search);
   const [visibleMonth, setVisibleMonth] = useState<Date>(getCurrentVisibleMonth);
 
-  const monthYearLabel = useMemo(
-    () => new Intl.DateTimeFormat(userLocale, { month: "short", year: "numeric" }),
-    [userLocale],
-  );
-
   const { month: selectedMonth, year: selectedYear } = monthOf(visibleMonth);
 
   function setActiveTab(nextTab: string): void {
@@ -94,13 +92,13 @@ function RouteComponent(): ReactElement {
     });
   }
 
-  const { isPending, isError, data, error } = useRead(dashboard.overview, undefined, {
+  const { isPending, isLoadingError, data, error } = useRead(dashboard.overview, undefined, {
     enabled: activeTab === "overview",
   });
 
   const {
     isPending: monthlyIsPending,
-    isError: monthlyIsError,
+    isLoadingError: monthlyIsLoadingError,
     data: monthlyData,
     error: monthlyError,
   } = useRead(
@@ -131,7 +129,7 @@ function RouteComponent(): ReactElement {
             aria-label="Select month"
           >
             <h1 className="min-w-28 shrink-0 text-left page-title tabular-nums">
-              {monthYearLabel.format(visibleMonth)}
+              {MONTH_LABEL.format(visibleMonth)}
             </h1>
             <Button
               type="button"
@@ -163,7 +161,7 @@ function RouteComponent(): ReactElement {
           <OverviewTab
             data={data}
             isLoading={isPending}
-            isError={isError}
+            isError={isLoadingError}
             error={error}
             currency={userCurrency}
             locale={userLocale}
@@ -176,7 +174,7 @@ function RouteComponent(): ReactElement {
           <MonthlyTab
             data={monthlyData}
             isLoading={monthlyIsPending}
-            isError={monthlyIsError}
+            isError={monthlyIsLoadingError}
             error={monthlyError}
             currency={userCurrency}
             locale={userLocale}
