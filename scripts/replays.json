@@ -5132,6 +5132,30 @@
       ]
     },
     {
+      "fix": "3dda5bf1d649aea5cf86914bbfd0bb2d674b9176",
+      "bug": "An Order's preview pictures always showed its newest items first, so an item moved to the top of its Order was missing from them.",
+      "test": "apps/server/src/routers/order-preview.test.ts",
+      "fixed": [
+        "/orders/ids shows an Order's pictures in the order its items were moved into",
+        "/orders/rows?ids=order-1 shows an Order's pictures in the order its items were moved into",
+        "/dashboard shows an Order's pictures in the order its items were moved into",
+        "/dashboard/monthly?month=6&year=2026 shows an Order's pictures in the order its items were moved into",
+        "/calendar?view=orders&month=6&year=2026 shows an Order's pictures in the order its items were moved into",
+        "/search/orders shows an Order's pictures in the order its items were moved into",
+        "/search/command?search=Pictured shows an Order's pictures in the order its items were moved into",
+        "/lists/list-1/members shows an Order's pictures in the order its items were moved into",
+        "/expenses/shops/shop:AmiAmi/expansion?scope=orders shows an Order's pictures in the order its items were moved into"
+      ]
+    },
+    {
+      "fix": "5ef4db98a72bc799f318e652ebe770bbdff8a05e",
+      "bug": "A List's tile showed an Order's newest pictures, while the List's own page followed the order of the Order's items.",
+      "test": "apps/server/src/routers/order-preview.test.ts",
+      "fixed": [
+        "/lists?limit=20&offset=0 shows an Order's pictures in the order its items were moved into"
+      ]
+    },
+    {
       "fix": "5b24098e5697f5514e997ff0e81b1979fd764751",
       "bug": "pictures:reconcile matched new pictures to Items by URL suffix and could delete; it now matches image_key exactly and only reports.",
       "test": "packages/db/src/pictures/reconcile.test.ts",
@@ -8224,6 +8248,34 @@
       "test": "apps/web/src/components/manual-order.test.tsx",
       "fixed": [
         "dragging an Order > keeps the label on a mouse that moves on before the label first renders"
+      ]
+    },
+    {
+      "fix": "30d91e442ca70b13c9263a7bf9d168e8f2265557",
+      "bug": "After an item moved in its Order, the Dashboard, the Calendar, Expenses, Lists, Cmd+K, the Order picker and the Orders page kept the Order's old pictures.",
+      "test": "apps/web/src/data/resources/order-pictures.test.tsx",
+      "fixed": [
+        "the Order's own page is asked again when it next shows after an item of the Order moved, and not before",
+        "the Orders page is asked again when it next shows after an item of the Order moved, and not before",
+        "the Order picker is asked again when it next shows after an item of the Order moved, and not before",
+        "the Dashboard's Overview is asked again when it next shows after an item of the Order moved, and not before",
+        "the Dashboard's month is asked again when it next shows after an item of the Order moved, and not before",
+        "the Calendar is asked again when it next shows after an item of the Order moved, and not before",
+        "a Shop's Orders on Expenses is asked again when it next shows after an item of the Order moved, and not before",
+        "the tiles on Lists is asked again when it next shows after an item of the Order moved, and not before",
+        "an open List is asked again when it next shows after an item of the Order moved, and not before",
+        "a search in Cmd+K is asked again when it next shows after an item of the Order moved, and not before",
+        "three quick moves ask for the Orders on screen once, when the last is saved",
+        "a page that shows while more moves wait is asked again, though the first is saved",
+        "a last move that fails still asks for what the moves before it changed"
+      ]
+    },
+    {
+      "fix": "30d91e442ca70b13c9263a7bf9d168e8f2265557",
+      "bug": "After an item moved to the top of its Order, the Order's page kept the old first picture, and so did the Orders page after Back.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": [
+        "an item moved to the top gives its Order the first picture there, and on the Orders page after Back"
       ]
     },
     {

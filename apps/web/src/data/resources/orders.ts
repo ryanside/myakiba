@@ -341,8 +341,20 @@ export type OrderItemsMove = PositionOrderInput & { readonly orderId: string };
 
 export const arrangeOrderItemsCommand = manualOrderCommand({
   queue: ORDER_ITEM_MOVES,
-  families: ["orders"],
+  families: ["orders", "dashboard", "calendar", "expenses", "lists", "commandSearch"],
   lists: ({ orderId }: OrderItemsMove) => [itemPagesKey(orderId), itemIdsKey(orderId)],
+  // Every read that shows the Order's pictures, which follow the order of its items.
+  alsoShownIn: ({ orderId }) => [
+    orderKey(orderId),
+    ORDER_IDS_KEY,
+    ["orderIdsAndTitles"],
+    ["dashboard"],
+    ["calendar", "orders"],
+    ["expenses", "shop-expansion"],
+    ["lists", "overview"],
+    ["lists", "detail"],
+    ["app-command"],
+  ],
   arranged: ({ orderId }) => orders.itemIds.key(orderItemIdsInput(orderId)),
   persist: arrangeOrderItems,
   failureTitle: "Failed to move items",

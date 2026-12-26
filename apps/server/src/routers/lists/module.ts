@@ -62,6 +62,7 @@ export const Lists = {
               candidate.image,
               list_member_row.position,
               list_member_row.id AS member_id,
+              candidate.order_rank,
               candidate.created_at,
               candidate.sort_key
             FROM (
@@ -72,7 +73,7 @@ export const Lists = {
               LIMIT 20
             ) list_member_row
             CROSS JOIN LATERAL (
-              SELECT ${itemImageSql("item_record")} AS image, item_record.created_at, item_record.id AS sort_key
+              SELECT ${itemImageSql("item_record")} AS image, NULL::integer AS order_rank, item_record.created_at, item_record.id AS sort_key
               FROM item item_record
               WHERE item_record.id = list_member_row.item_id
                 AND item_record.owner_id = ${userId}
@@ -80,7 +81,7 @@ export const Lists = {
 
               UNION ALL
 
-              SELECT ${itemImageSql("collection_item")} AS image, collection_member.created_at, collection_member.id AS sort_key
+              SELECT ${itemImageSql("collection_item")} AS image, NULL::integer AS order_rank, collection_member.created_at, collection_member.id AS sort_key
               FROM "collection" collection_member
               INNER JOIN item collection_item ON collection_item.id = collection_member.item_id
               WHERE collection_member.id = list_member_row.collection_id
@@ -89,7 +90,7 @@ export const Lists = {
 
               UNION ALL
 
-              SELECT ${itemImageSql("order_item")} AS image, order_collection.created_at, order_collection.id AS sort_key
+              SELECT ${itemImageSql("order_item")} AS image, order_collection.order_rank, order_collection.created_at, order_collection.id AS sort_key
               FROM "collection" order_collection
               INNER JOIN item order_item ON order_item.id = order_collection.item_id
               WHERE order_collection.order_id = list_member_row.order_id
@@ -100,10 +101,11 @@ export const Lists = {
               candidate.image,
               list_member_row.position,
               list_member_row.id,
+              candidate.order_rank DESC,
               candidate.created_at DESC,
               candidate.sort_key DESC
           ) preview
-          ORDER BY preview.position, preview.member_id, preview.created_at DESC, preview.sort_key DESC
+          ORDER BY preview.position, preview.member_id, preview.order_rank DESC, preview.created_at DESC, preview.sort_key DESC
           LIMIT 4
         )`,
           })
