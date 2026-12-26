@@ -280,23 +280,11 @@ function ActionBarGroup(props: DivProps) {
   }, []);
 
   const getItems = React.useCallback(() => {
-    return [...itemsRef.current.values()]
-      .filter((item) => item.ref.current)
-      .toSorted((a, b) => {
-        const elementA = a.ref.current;
-        const elementB = b.ref.current;
-        if (!elementA || !elementB) return 0;
-        const position = elementA.compareDocumentPosition(elementB);
-        // oxlint-disable-next-line no-bitwise -- compareDocumentPosition returns a bitmask, so the flag test needs & (until 2027-04-16, approved by root, pending operator review)
-        if (position & Node.DOCUMENT_POSITION_FOLLOWING) {
-          return -1;
-        }
-        // oxlint-disable-next-line no-bitwise -- compareDocumentPosition returns a bitmask, so the flag test needs & (until 2027-04-16, approved by root, pending operator review)
-        if (position & Node.DOCUMENT_POSITION_PRECEDING) {
-          return 1;
-        }
-        return 0;
-      });
+    const items = [...itemsRef.current.values()];
+    // querySelectorAll lists elements as they stand in the page, not as they registered.
+    return [...(groupRef.current?.querySelectorAll("*") ?? [])].flatMap(
+      (element) => items.find((item) => item.ref.current === element) ?? [],
+    );
   }, []);
 
   const onBlur = (event: React.FocusEvent<HTMLDivElement>) => {
