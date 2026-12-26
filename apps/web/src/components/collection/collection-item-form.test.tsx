@@ -96,19 +96,16 @@ test("a price too large to save shows a field error and saves nothing", async ()
   expect(writes).toBe(0);
 });
 
-test("a typed tag saves exactly as typed, and a picked tag saves in its saved spelling", async () => {
-  const saves: CollectionItemChange[] = [];
-  const client = new QueryClient();
-  client.setQueryData(["vocabulary"], {
-    shops: [],
-    tags: [{ value: "Favorite", uses: 3, ownedUses: 3, lastUsedAt: "2026-01-01T00:00:00.000Z" }],
-    scales: [],
-  });
+async function openEdit(
+  fields: Partial<CollectionItemFormValues>,
+  saves: CollectionItemChange[],
+  client = new QueryClient(),
+) {
   render(
     <QueryClientProvider client={client}>
       <CollectionItemForm
         renderTrigger={<Button>Edit</Button>}
-        itemData={ITEM}
+        itemData={{ ...ITEM, ...fields }}
         callbackFn={async (values) => {
           saves.push(values);
           return Result.ok();
@@ -117,8 +114,21 @@ test("a typed tag saves exactly as typed, and a picked tag saves in its saved sp
       />
     </QueryClientProvider>,
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await user.click(screen.getByRole("button", { name: "Edit" }));
+  await screen.findByText("Edit Item");
+  return user;
+}
+
+test("a typed tag saves exactly as typed, and a picked tag saves in its saved spelling", async () => {
+  const saves: CollectionItemChange[] = [];
+  const client = new QueryClient();
+  client.setQueryData(["vocabulary"], {
+    shops: [],
+    tags: [{ value: "Favorite", uses: 3, ownedUses: 3, lastUsedAt: "2026-01-01T00:00:00.000Z" }],
+    scales: [],
+  });
+  const user = await openEdit({}, saves, client);
   const tags = await screen.findByRole("combobox", { name: "Tags" });
 
   await user.type(tags, "favorite{Enter}fav");
@@ -133,21 +143,7 @@ test("the sheet takes as many tags, and as long, as the server does for a saved 
   const saves: CollectionItemChange[] = [];
   const tags = Array.from({ length: MAX_TAGS }, (_, index) => `tag ${index}`);
   const longTag = "a".repeat(WRITE_LIMITS.tag);
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <CollectionItemForm
-        renderTrigger={<Button>Edit</Button>}
-        itemData={{ ...ITEM, tags }}
-        callbackFn={async (values) => {
-          saves.push(values);
-          return Result.ok();
-        }}
-        currency="USD"
-      />
-    </QueryClientProvider>,
-  );
-  const user = userEvent.setup({ delay: null });
-  await user.click(screen.getByRole("button", { name: "Edit" }));
+  const user = await openEdit({ tags }, saves);
   await user.click(await screen.findByRole("combobox", { name: "Tags" }));
   await user.paste(longTag);
   await user.keyboard("{Enter}");
@@ -158,21 +154,7 @@ test("the sheet takes as many tags, and as long, as the server does for a saved 
 
 test("the sheet has no Paid field, and an update sends no paid", async () => {
   const saves: CollectionItemChange[] = [];
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <CollectionItemForm
-        renderTrigger={<Button>Edit</Button>}
-        itemData={ITEM}
-        callbackFn={async (values) => {
-          saves.push(values);
-          return Result.ok();
-        }}
-        currency="USD"
-      />
-    </QueryClientProvider>,
-  );
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Edit" }));
+  const user = await openEdit({}, saves);
   await screen.findByRole("button", { name: "Payment Date" });
   expect(screen.queryByRole("checkbox", { name: "Paid" }) === null).toBe(true);
 
@@ -183,33 +165,9 @@ test("the sheet has no Paid field, and an update sends no paid", async () => {
   expect(Object.keys(saves[0] ?? {}).includes("paid")).toBe(false);
 });
 
-async function openEdit(
-  price: number,
-  saves: CollectionItemChange[],
-  { score, count }: Pick<CollectionItemFormValues, "score" | "count"> = ITEM,
-) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <CollectionItemForm
-        renderTrigger={<Button>Edit</Button>}
-        itemData={{ ...ITEM, price, score, count }}
-        callbackFn={async (values) => {
-          saves.push(values);
-          return Result.ok();
-        }}
-        currency="USD"
-      />
-    </QueryClientProvider>,
-  );
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Edit" }));
-  await screen.findByText("Edit Item");
-  return user;
-}
-
 test("an item with no price opens with an empty Price and saves no price untouched", async () => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(0, saves);
+  const user = await openEdit({ price: 0 }, saves);
   expect(screen.getByLabelText<HTMLInputElement>("Price").value).toBe("");
 
   setCount("2");
@@ -221,7 +179,7 @@ test("an item with no price opens with an empty Price and saves no price untouch
 
 test("clearing a price saves no price", async () => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(1000, saves);
+  const user = await openEdit({}, saves);
   expect(screen.getByLabelText<HTMLInputElement>("Price").value).toBe("$10.00");
 
   await user.clear(screen.getByLabelText("Price"));
@@ -239,7 +197,7 @@ test.each([
   ["typed back saves nothing", "3", "3", []],
 ])("a Count that is emptied and %s", async (_case, typed, shown, sent) => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+  const user = await openEdit({ count: 3 }, saves);
   const count = screen.getByLabelText<HTMLInputElement>("Count");
 
   await user.click(count);
@@ -256,7 +214,7 @@ test.each([
   ["1.5", 15],
 ])("%s typed over a selected Count saves %p", async (typed, kept) => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+  const user = await openEdit({ count: 3 }, saves);
   const count = screen.getByLabelText<HTMLInputElement>("Count");
 
   await user.tripleClick(count);
@@ -275,7 +233,7 @@ test.each([
   ["−", false],
   ["７", true],
 ])("a press of %j in Count goes through: %p", async (key, goesThrough) => {
-  await openEdit(1000, [], { ...ITEM, count: 3 });
+  await openEdit({ count: 3 }, []);
   const press = { key, keyCode: key.codePointAt(0) };
 
   expect(fireEvent.keyPress(screen.getByLabelText("Count"), press)).toBe(goesThrough);
@@ -283,7 +241,7 @@ test.each([
 
 test("Enter saves a Count that shows 0 as 1", async () => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(1000, saves, { ...ITEM, count: 3 });
+  const user = await openEdit({ count: 3 }, saves);
 
   await user.click(screen.getByLabelText("Count"));
   await user.keyboard("{End}{Backspace}0{Enter}");
@@ -294,7 +252,7 @@ test("Enter saves a Count that shows 0 as 1", async () => {
 
 test("a click on the star an item already has saves nothing", async () => {
   const saves: CollectionItemChange[] = [];
-  const user = await openEdit(1000, saves, { ...ITEM, score: "8.0" });
+  const user = await openEdit({ score: "8.0" }, saves);
 
   await user.click(screen.getByRole("button", { name: "8 stars" }));
   await user.click(screen.getByRole("button", { name: "Update" }));
@@ -304,7 +262,7 @@ test("a click on the star an item already has saves nothing", async () => {
 });
 
 test("Notes takes no more than the server saves, so a long paste cannot fail the whole edit", async () => {
-  const user = await openEdit(1000, []);
+  const user = await openEdit({}, []);
   await user.click(screen.getByRole("button", { name: "Notes" }));
   const notes = await screen.findByPlaceholderText<HTMLTextAreaElement>("Add any notes...");
   expect(notes.maxLength).toBe(WRITE_LIMITS.notes);

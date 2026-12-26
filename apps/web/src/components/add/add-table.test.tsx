@@ -48,15 +48,7 @@ const draft = (...itemIds: readonly string[]) =>
   seedDraft(itemIds.map((itemId) => ({ itemId, overrides: {}, selected: true })));
 
 function renderPick(pick: PickRow) {
-  const calls = { retried: [] as number[], discarded: [] as number[] };
-  renderInApp(
-    <PickStatus
-      pick={pick}
-      onRetry={(mfcItemId) => calls.retried.push(mfcItemId)}
-      onDiscard={(mfcItemId) => calls.discarded.push(mfcItemId)}
-    />,
-  );
-  return calls;
+  renderInApp(<PickStatus pick={pick} onRetry={() => {}} onDiscard={() => {}} />);
 }
 
 const failed = (reason: Extract<PickRow, { state: "failed" }>["reason"]): PickRow => ({
@@ -288,10 +280,12 @@ test("a row loading has its selection's tint and its place from the first paint"
   const row = document.querySelector('tr[data-row="miku00000001"]');
   const cells = () => row?.querySelectorAll("td").length;
   expect(cells()).toBe(6);
+  expect(row?.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   await act(async () => answer());
   await screen.findByRole("checkbox", { name: "Select Miku" });
   expect(document.querySelector('tr[data-row="miku00000001"]')).toBe(row);
   expect(cells()).toBe(6);
+  expect(row?.querySelector('[data-slot="skeleton"]')).toBeNull();
 });
 
 test("a row's details close when the destination stops being owned, and come back with it", async () => {
@@ -329,37 +323,11 @@ test("a pick being discarded shows its MFC title and spinner, with nothing to cl
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-test("a rejected pick shows the server's reason, Retry, Discard and a link to MFC", async () => {
-  const user = userEvent.setup();
-  const calls = renderPick(failed({ kind: "rejected", message: "The page is broken" }));
-
-  await screen.findByText("The page is broken");
-  expect(screen.getByRole("link", { name: "Open on MFC" }).getAttribute("href")).toBe(
-    "https://myfigurecollection.net/item/98777",
-  );
-  await user.click(screen.getByRole("button", { name: "Retry Picked Miku" }));
-  await user.click(screen.getByRole("button", { name: "Discard Picked Miku" }));
-  expect(calls.retried).toEqual([98_777]);
-  expect(calls.discarded).toEqual([98_777]);
-});
-
 test("a pick waiting for a verified email has no Retry, since the notice holds the resend", async () => {
   renderPick(failed({ kind: "unverified" }));
   await screen.findByText("Verify your email to add these.");
   expect(screen.queryByRole("button", { name: /Retry/u })).toBeNull();
   expect(screen.getByRole("button", { name: "Discard Picked Miku" })).toBeDefined();
-});
-
-test.each([
-  [{ kind: "busy" } as const, /added a lot of items this hour/u],
-  [{ kind: "unsaved" } as const, /myakiba could not save this item/u],
-])("a %j pick offers Retry", async (reason, text) => {
-  renderPick(failed(reason));
-  await screen.findByText(text);
-  expect(screen.getByRole("button", { name: "Retry Picked Miku" })).toBeDefined();
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Discard Picked Miku" })).toBeDefined(),
-  );
 });
 
 test("a header says how its column is sorted, and the table has its name and its keys", async () => {

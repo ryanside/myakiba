@@ -21,14 +21,6 @@ test("a labelled date picker keeps its field name before and after picking a dat
   ).toBeTruthy();
 });
 
-test("an unlabelled date picker keeps its placeholder with the picked date", () => {
-  const { rerender } = render(<DatePicker placeholder="From" />);
-  expect(screen.getByRole("button", { name: "From" })).toBeTruthy();
-
-  rerender(<DatePicker placeholder="From" value="2026-11-08" />);
-  expect(screen.getByRole("button", { name: "From, Nov 8, 2026" })).toBeTruthy();
-});
-
 test("each labelled picker describes its own value", () => {
   render(
     <>

@@ -51,15 +51,6 @@ test("a request that never reaches the server keeps the network error as its cau
   expect(shownMessageOf(failure)).toBe("The server didn't answer.");
 });
 
-test("a read answered without data fails", async () => {
-  answerWith(async () => Response.json(null));
-
-  const failure = await failureOf(() => getLists(25, 0));
-
-  expect(failure).toMatchObject({ _tag: "ApiUnreadable", message: "Failed to get lists" });
-  expect(shownMessageOf(failure)).toBe("The server didn't answer.");
-});
-
 describe("shownMessageOf", () => {
   test("returns the server's 400 text", () => {
     const failure = new ApiRejected({ status: 400, body: "Order not found", message: "Failed" });

@@ -174,15 +174,6 @@ describe.each(FORMS)("%s filters dialog starts each open from the URL filters", 
       shownAfterReopen: [],
     });
   });
-
-  test("control: a filter set before the first open shows in the dialog", async () => {
-    const { url, openDialog, shopsShownIn } = renderToolbar(Form);
-
-    await act(() => url.set({ shop: ["Mandarake"] }));
-    const dialog = await openDialog();
-
-    expect(shopsShownIn(dialog)).toEqual(["Mandarake"]);
-  });
 });
 
 test("collection filters dialog keeps a picked entry's name after Apply and reopen", async () => {

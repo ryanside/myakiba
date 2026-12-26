@@ -87,6 +87,17 @@ describe.each([textCell, countCell, currencyCell] as CellCase<unknown>[])(
       await waitFor(() => expect(writes).toEqual([cell.saved]));
     });
 
+    test("saves what was typed when focus leaves", async () => {
+      const { writes, onSubmit } = recordedWrites<unknown>();
+      render(cell.render(onSubmit));
+
+      cell.open(screen.getByRole("button", { name: cell.trigger }));
+      fireEvent.change(cell.editor(), { target: { value: cell.typed } });
+      fireEvent.blur(cell.editor());
+
+      await waitFor(() => expect(writes).toEqual([cell.saved]));
+    });
+
     test("closes on Escape and saves nothing", async () => {
       const { writes, onSubmit } = recordedWrites<unknown>();
       render(cell.render(onSubmit));

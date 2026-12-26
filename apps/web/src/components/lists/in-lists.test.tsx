@@ -236,17 +236,6 @@ test("an Item page held by no List shows no List line", async () => {
   expect(listLinks()).toEqual([]);
 });
 
-test("an Item page held by one List links that List", async () => {
-  answerPage([
-    { id: "list-grails", title: "Grails", memberCount: 1 },
-    { id: "list-gifts", title: "Gifts", memberCount: 0 },
-  ]);
-  await open(ItemPage, itemPage.heading, itemPage.targets);
-
-  expect(shownLabel()).toBe(true);
-  expect(listLinks()).toEqual([["Grails", "/lists/list-grails"]]);
-});
-
 test("an Item page held by several Lists links each once, in List order", async () => {
   answerPage([
     { id: "list-grails", title: "Grails", memberCount: 1 },

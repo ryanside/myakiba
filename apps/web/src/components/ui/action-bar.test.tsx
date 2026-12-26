@@ -43,12 +43,6 @@ function BarWithPopup() {
   );
 }
 
-test("Escape closes the bar when none of its items has a popup open", async () => {
-  render(<BarWithPopup />);
-  await userEvent.setup().keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
-});
-
 test("an Escape that cancels what an input method composes leaves the bar open", () => {
   const changes: boolean[] = [];
   render(

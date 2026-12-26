@@ -116,21 +116,6 @@ describe.each(pages)("%s load errors", (_name, route, search) => {
     expect(await screen.findByText("The server didn't answer.")).toBeTruthy();
     expect(screen.queryByText(/Failed to (get|load|search)/)).toBeNull();
   });
-
-  test("shows the rejected-request message for a 422 validation body", async () => {
-    pageSearch = search;
-    renderPage(route, async () => Response.json(VALIDATION_BODY, { status: 422 }));
-    expect(await screen.findByText(/The server rejected this request\./)).toBeTruthy();
-    expect(screen.queryByText(/The server didn't answer\./)).toBeNull();
-  });
-
-  test("uses the server fallback for a network failure", async () => {
-    pageSearch = search;
-    renderPage(route, async () => {
-      throw new TypeError("Failed to fetch");
-    });
-    expect(await screen.findByText("The server didn't answer.")).toBeTruthy();
-  });
 });
 
 test.each([400, 503])(

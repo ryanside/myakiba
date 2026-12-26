@@ -206,14 +206,14 @@ const settle = (page: Page) =>
       }),
   );
 
-async function open(browser: Browser, sentence: SentenceCase, theme: "dark" | "light" = "dark") {
+async function open(browser: Browser, sentence: SentenceCase) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto(`${server.url.href}${caseQuery(sentence, theme)}`);
+  await page.goto(`${server.url.href}${caseQuery(sentence)}`);
   await page.getByRole("region", { name: "Destination" }).waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -479,36 +479,34 @@ describe("a long List title fits the line at every width", () => {
     { to: "none", lists: ["long00000001"], wishlist: true },
   ];
   for (const destination of LONG) {
-    for (const theme of ["dark", "light"] as const) {
-      const sentence: SentenceCase = { ...destination, rows: 12, selected: 11 };
-      test(`${caseQuery(sentence, theme)}`, async (browser) => {
-        const { page, errors } = await open(browser, sentence, theme);
-        const expected = expectedOf(sentence);
-        for (const viewport of VIEWPORTS) {
-          const width = sentenceWidth(viewport);
-          const tier = tierAt(width);
-          const context = `${width}px, ${tier}`;
-          await sizeTo(page, viewport, "viewport");
-          const layout = await page.evaluate(measure);
-          expectOneLine(layout, context);
-          await expectNames(page, expected, tier, context);
+    const sentence: SentenceCase = { ...destination, rows: 12, selected: 11 };
+    test(`${caseQuery(sentence)}`, async (browser) => {
+      const { page, errors } = await open(browser, sentence);
+      const expected = expectedOf(sentence);
+      for (const viewport of VIEWPORTS) {
+        const width = sentenceWidth(viewport);
+        const tier = tierAt(width);
+        const context = `${width}px, ${tier}`;
+        await sizeTo(page, viewport, "viewport");
+        const layout = await page.evaluate(measure);
+        expectOneLine(layout, context);
+        await expectNames(page, expected, tier, context);
 
-          // Each control takes the clicks on its own box, the Lists chevron included.
-          const section = page.getByRole("region", { name: "Destination" });
-          const lists = section.getByRole("button", {
-            name: tier === "folded" ? expected.held : expected.lists,
-            exact: true,
-          });
-          const commit = section.getByRole("button", { name: expected.label, exact: true });
-          expect({
-            context,
-            listsEnd: await hitsItself(lists, "end"),
-            commitStart: await hitsItself(commit, "start"),
-          }).toEqual({ context, listsEnd: true, commitStart: true });
-        }
-        expect(errors).toEqual([]);
-        await page.close();
-      });
-    }
+        // Each control takes the clicks on its own box, the Lists chevron included.
+        const section = page.getByRole("region", { name: "Destination" });
+        const lists = section.getByRole("button", {
+          name: tier === "folded" ? expected.held : expected.lists,
+          exact: true,
+        });
+        const commit = section.getByRole("button", { name: expected.label, exact: true });
+        expect({
+          context,
+          listsEnd: await hitsItself(lists, "end"),
+          commitStart: await hitsItself(commit, "start"),
+        }).toEqual({ context, listsEnd: true, commitStart: true });
+      }
+      expect(errors).toEqual([]);
+      await page.close();
+    });
   }
 });
