@@ -6423,6 +6423,12 @@
       ]
     },
     {
+      "fix": "e9432c759f479034baf70ade73b639c3ea3bbe6c",
+      "bug": "An older username check that succeeded after a newer one failed removed the newer one's notice.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": ["an older username check that answers late leaves the newer one's notice"]
+    },
+    {
       "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
       "bug": "One username check that failed left onboarding unable to save.",
       "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
