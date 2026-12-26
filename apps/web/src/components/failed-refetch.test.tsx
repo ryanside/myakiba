@@ -8,7 +8,9 @@ import { Route as analyticsRoute } from "@/routes/(app)/analytics";
 import { Route as sectionRoute } from "@/routes/(app)/analytics_.$sectionName";
 import { Route as dashboardRoute } from "@/routes/(app)/dashboard";
 import { Route as expensesRoute } from "@/routes/(app)/expenses";
+import { Route as itemRoute } from "@/routes/(app)/item_.$externalId";
 import { Route as itemDatabaseRoute } from "@/routes/(app)/items";
+import { Route as listRoute } from "@/routes/(app)/lists_.$listId";
 import { ExpandedRowContent } from "./analytics/section-expanded-row";
 import { SectionRelationships } from "./analytics/section-relationships";
 import { PopoverReleaseDateCell } from "./cells/popover-release-date-cell";
@@ -120,6 +122,23 @@ const ANSWERS = new Map(
         },
       ],
       totalCount: 1,
+    },
+    "/api/item/101": {
+      item: {
+        ...figure,
+        mfcTitle: null,
+        category: "Prepainted",
+        entries: [],
+        numbering: null,
+        scale: null,
+        version: [],
+        releases: [],
+        updatedAt: "2026-10-01T00:00:00.000Z",
+      },
+      isWishlisted: false,
+    },
+    "/api/item/101/collection": {
+      collection: [collectionItem({ orderId: "od-1", status: "Ordered" })],
     },
     "/api/orders/od-1/items": { items: [collectionItem()], totalCount: 1 },
     "/api/orders/od-1/item-releases": [
@@ -260,4 +279,16 @@ test("an Order's release picker keeps its choices when a later read fails", asyn
   await screen.findByText("From item release");
   await failEveryRead();
   expect(shows("From item release")).toBe(true);
+});
+
+test("an Item page still links a copy to its Order when the Item's Orders cannot be read", async () => {
+  await open(pageOf("/item_/$externalId", itemRoute), "/item_/101", "Your Collection");
+  const link = await screen.findByRole("link", { name: "View Order" });
+  expect(link.getAttribute("href")).toBe("/orders/od-1");
+});
+
+test("a List that cannot be read stops loading its heading", async () => {
+  await open(pageOf("/lists_/$listId", listRoute), "/lists_/l1", "Couldn't load this List");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("List");
+  expect(document.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
 });

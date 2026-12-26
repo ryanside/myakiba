@@ -409,6 +409,26 @@ test("a kept Order that is gone asks for another, and a kept List that is gone i
   expect(server.commits[0]?.listIds).toEqual(["shelf0000001"]);
 });
 
+test("a chosen Order that cannot be read stays chosen, says so, and loads on Retry", async () => {
+  server.orders.set("spring000001", "Spring order");
+  server.orderFailure = refused(500, "down");
+  const user = userEvent.setup();
+  openAddPage(`/add?item=${ITEM_ID}&to=order:spring000001`);
+  await screen.findByText(/^Couldn't load this order\./u);
+  const picker = () => screen.getByRole("combobox", { name: "Order" });
+  expect(picker().textContent).toBe("Couldn't load the Order");
+
+  server.orderFailure = null;
+  await user.click(await button("Retry"));
+
+  await waitFor(() => expect(picker().textContent).toBe("Spring order"));
+  expect(screen.queryByText(/^Couldn't load this order\./u)).toBeNull();
+  expect(document.activeElement).toBe(picker());
+  await user.click(await button("Add 1 to order"));
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  expect(server.commits[0]?.ownership.order).toMatchObject({ orderId: "spring000001" });
+});
+
 test("a pick of an Item the draft kept makes no second row", async () => {
   const user = userEvent.setup();
   const router = openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
