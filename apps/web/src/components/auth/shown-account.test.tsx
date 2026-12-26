@@ -537,6 +537,21 @@ test("a Better Auth call names the account it was made for, whoever is current w
   expect(done).toEqual([]);
 });
 
+test("a write that saved after Bob signed in does not let its handler go on in his page", async () => {
+  const page = await openAsAlice();
+  const answered = Promise.withResolvers<null>();
+  held = { path: "/api/lists", until: answered.promise };
+  press("Create and go on");
+  await waitFor(() => expect(done).toEqual(["POST /api/lists as alice"]));
+  held = null;
+  hear(sessionOf("bob"));
+  await screen.findByText("Page of bob");
+  await act(async () => answered.resolve(null));
+  expect(done.splice(0)).toEqual(["POST /api/lists as alice"]);
+  await expectBobUntouched(page);
+  expect(wentOn).toBe(0);
+});
+
 test("after a sign-out, a request about no signed-in account is not refused", async () => {
   await openAsAlice();
   hear(null);

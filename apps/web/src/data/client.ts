@@ -419,7 +419,7 @@ function familiesOf(spec: {
  * the write like a defect in the write itself, and a throw while failing replaces the failure
  * after the refetch and `settled` still run. `madeFor` is the account that was on screen where the
  * write was made. Once that account goes away, a write not sent yet is dropped, and one already
- * sent does nothing after its answer.
+ * sent does nothing after its answer. Both fail for their caller, so it does not go on either.
  */
 async function runCommand<Input, Output, Failure extends Error>(
   spec: CommandSpec<Input, Output, Failure, WritableFamily>,
@@ -451,7 +451,8 @@ async function runCommand<Input, Output, Failure extends Error>(
     patched.isErr() ? Result.err(patched.error) : sendFor(madeFor, () => spec.persist(input)),
   );
   answer?.(saved.isOk() ? saved.value : null);
-  if (accountOf(queryClient) !== account || signedInAccount() !== madeFor) return saved;
+  if (accountOf(queryClient) !== account || signedInAccount() !== madeFor)
+    return saved.isOk() ? Result.err(new AccountChanged()) : saved;
   const written = await attempt(async (): Promise<Result<Output, Failure | Panic>> => {
     if (saved.isErr()) return Result.err(asFailure(saved.error));
     const output = saved.value;
