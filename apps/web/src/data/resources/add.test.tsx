@@ -309,6 +309,17 @@ describe("an Add commit", () => {
     expect(second).not.toBe(first);
   });
 
+  test("starts a new commit when the choices change after a failure", async () => {
+    const commit = renderCommit();
+
+    server.commitAnswer = () => refused(404, "Some items are no longer in the item database");
+    await act(() => commit.current.run(CHOICES));
+    await act(() => commit.current.run({ ...CHOICES, rows: [{ itemId: "item-2", price: null }] }));
+
+    const [first, second] = server.commits.map((sent) => sent.commitId);
+    expect(second).not.toBe(first);
+  });
+
   test.each([
     [
       "an Item gone",
