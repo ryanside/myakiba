@@ -44,7 +44,7 @@ import {
   SHIPPING_METHODS,
   CONDITIONS,
 } from "@myakiba/contracts/shared/constants";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { formatReleaseDate } from "@/lib/date-display";
 import { ORDER_STATUS_COLORS } from "@/lib/orders";
@@ -100,8 +100,6 @@ function CollectionItemFormContent({
     ...itemData,
     price: priceDraft(itemData.price, currency),
   };
-  const scoreLabelId = useId();
-
   const form = useForm({
     defaultValues,
     onSubmit: ({ value }) =>
@@ -253,10 +251,10 @@ function CollectionItemFormContent({
                 name="score"
                 children={(field) => (
                   <div className="grid gap-1.5">
-                    <Label id={scoreLabelId}>Score</Label>
+                    <Label id={`${field.name}-label`}>Score</Label>
                     <div>
                       <Rating
-                        aria-labelledby={scoreLabelId}
+                        aria-labelledby={`${field.name}-label`}
                         rating={Number(field.state.value) || 0}
                         onRatingChange={(value) => field.handleChange(value.toFixed(1))}
                       />
