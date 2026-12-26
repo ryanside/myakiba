@@ -75,7 +75,7 @@ function RouteComponent(): React.JSX.Element {
   });
   const removeMembersMutation = useRemoveListMembersMutation(listId);
   const moveMutation = useMoveListMembersMutation(listId);
-  const { fetchNextPage: handleLoadMore, refetch: refetchMembers } = membersQuery;
+  const handleLoadMore = membersQuery.fetchNextPage;
   const handleMove = moveMutation.move;
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.lists);
   const { selectedIds, setSelection, deselect } = useSelection();
@@ -86,11 +86,9 @@ function RouteComponent(): React.JSX.Element {
     async (memberIds: readonly string[]): Saving => {
       const removed = await removeMembers(memberIds);
       if (removed.isOk()) deselect(memberIds);
-      // Another tab may have removed a ticked List Member, and the read takes its tick.
-      else void refetchMembers();
       return removed;
     },
-    [removeMembers, deselect, refetchMembers],
+    [removeMembers, deselect],
   );
 
   return (
