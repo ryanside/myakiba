@@ -19,9 +19,9 @@ import {
 import type { ReactNode } from "react";
 import * as z from "zod";
 import { Toaster } from "@/components/ui/toast";
-import type { User } from "@/lib/auth-client";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
+import { signedInSession } from "../../../test/session";
 
 configure({ asyncUtilTimeout: 3000 });
 
@@ -37,20 +37,7 @@ afterEach(() => {
   invalidations = 0;
 });
 
-const user = {
-  id: "settings-user",
-  name: "Collector",
-  username: "collector",
-  email: "collector@example.com",
-  emailVerified: true,
-  currency: "USD",
-  dateFormat: "MM/DD/YYYY",
-  hasSeenOnboarding: true,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  banned: false,
-  role: "user",
-} satisfies User;
+const { user } = signedInSession();
 
 /** Renders a settings screen on the Settings route, counting route data reloads. */
 function renderSettings(settings: () => ReactNode) {

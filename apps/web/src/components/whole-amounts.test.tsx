@@ -5,7 +5,6 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
 import { PopoverMultiInputCell } from "@/components/cells/popover-multi-input-cell";
@@ -14,6 +13,7 @@ import FiltersForm from "@/components/collection/filters-form";
 import { Button } from "@/components/ui/button";
 import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
+import { collectionItem } from "../../test/collection-item";
 
 afterEach(cleanup);
 
@@ -260,33 +260,7 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
   await waitFor(() => expect(writes).toEqual([{ shippingFee: 5025, taxes: 30_000 }]));
 });
 
-const ITEM: CollectionItemFormValues = {
-  id: "co-miku",
-  orderId: null,
-  itemId: "it-miku",
-  itemExternalId: 1006,
-  itemTitle: "Hatsune Miku 1/7",
-  itemImage: null,
-  status: "Owned",
-  count: 1,
-  score: "0",
-  price: 5025,
-  shop: "AmiAmi",
-  condition: "New",
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "n/a",
-  tags: [],
-  notes: "",
-  releaseId: null,
-  releaseDate: null,
-  releasePrice: null,
-  releaseType: null,
-  releaseCurrency: null,
-  releaseBarcode: null,
-};
+const ITEM = collectionItem({ price: 5025, shop: "AmiAmi" });
 
 test("Edit Item shows a stored yen fraction and saves it when no edit changes it", async () => {
   const user = userEvent.setup();

@@ -9,7 +9,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { User } from "@/lib/auth-client";
+import { signedInSession } from "../../../test/session";
 import { PassingTurnstile } from "../../../test/turnstile";
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
@@ -106,19 +106,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
 });
 
-const user = {
-  id: "collector",
-  name: "collector",
-  username: "collector",
-  email: "collector@example.com",
-  emailVerified: false,
-  currency: "USD",
-  dateFormat: "MM/DD/YYYY",
-  hasSeenOnboarding: true,
-  banned: false,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-} satisfies User;
+const { user } = signedInSession({ user: { id: "collector", emailVerified: false } });
 
 function openAccount({
   emailVerified = false,
