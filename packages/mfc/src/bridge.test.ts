@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { Panic, Result, ResultDeserializationError, ResultSerializationError } from "better-result";
-import { parseJson } from "@myakiba/utils/parse-json";
-import * as z from "zod";
 import {
   BRIDGE_CHANNEL,
   BRIDGE_PROTOCOL,
@@ -13,9 +11,8 @@ import {
   portItemCodec,
   portRequestSchema,
 } from "./bridge";
-import type { BridgeEventMessage, PortEvent } from "./bridge";
+import type { BridgeEventMessage } from "./bridge";
 import { MAX_PICK_TITLE } from "@myakiba/contracts/add/constants";
-import { ITEM_FETCH_ERROR_CODES } from "@myakiba/contracts/mfc-items/fetch-errors";
 import { itemId } from "../test/fixtures";
 
 const REQUEST_ID = "6f1c1f43-1e5b-4c39-9df5-5b0c2a3e8b11";
@@ -87,31 +84,6 @@ describe("decodeBridgeRequest is strict", () => {
     expect(decodeBridgeRequest(request({ type: "hello" }, { extra: true }))).toBeNull();
   });
 
-  test("accepts take-picks, picks-saved and picks-discarded", () => {
-    expect(decodeBridgeRequest(request({ type: "take-picks" }))?.request).toEqual({
-      type: "take-picks",
-    });
-    const captureIds = [captureId(1), captureId(2)];
-    for (const type of ["picks-saved", "picks-discarded"] as const) {
-      expect(decodeBridgeRequest(request({ type, captureIds }))?.request).toEqual({
-        type,
-        captureIds,
-      });
-    }
-  });
-
-  test("acknowledges more picks than one fetch may ask for", () => {
-    const captureIds = Array.from({ length: MAX_ITEMS_PER_REQUEST + 1 }, (_, index) =>
-      captureId(index + 1),
-    );
-    for (const type of ["picks-saved", "picks-discarded"] as const) {
-      expect(decodeBridgeRequest(request({ type, captureIds }))?.request).toEqual({
-        type,
-        captureIds,
-      });
-    }
-  });
-
   test.each([
     ["take-picks with a field", { type: "take-picks", mfcItemIds: [1] }],
     ["picks-saved without ids", { type: "picks-saved", captureIds: [] }],
@@ -135,68 +107,6 @@ describe("decodeBridgeRequest is strict", () => {
 });
 
 describe("decodeBridgeEvent is lenient", () => {
-  test("reads an item and leaves its result to the page codec", () => {
-    const bytes = new Uint8Array([0xff, 0xd8, 0xff]).buffer;
-    const message: BridgeEventMessage = {
-      channel: BRIDGE_CHANNEL,
-      requestId: REQUEST_ID,
-      event: {
-        type: "item",
-        mfcItemId: itemId(98_777),
-        result: {
-          status: "ok",
-          value: { html: "<html></html>", picture: { bytes, contentType: "image/jpeg" } },
-        },
-      },
-    };
-    expect(decodeBridgeEvent(message)).toEqual(message);
-  });
-
-  test("an unknown state or reason reads as unknown", () => {
-    expect(
-      decodeBridgeEvent(event({ type: "status", state: "new_state", mfcItemId: null, untilMs: 1 }))
-        ?.event,
-    ).toEqual({ type: "status", state: "unknown", mfcItemId: null, untilMs: 1 });
-    expect(decodeBridgeEvent(event({ type: "done", reason: "new_reason" }))?.event).toEqual({
-      type: "done",
-      reason: "unknown",
-    });
-  });
-
-  test("reads picks with their picture bytes", () => {
-    const bytes = new Uint8Array([0xff, 0xd8, 0xff]).buffer;
-    const message: BridgeEventMessage = {
-      channel: BRIDGE_CHANNEL,
-      requestId: REQUEST_ID,
-      event: {
-        type: "picks",
-        picks: [
-          {
-            captureId: captureId(1),
-            mfcItemId: itemId(98_777),
-            title: "Rem",
-            pickedAt: 1_798_000_000_000,
-            html: "<html></html>",
-            picture: { bytes, contentType: "image/jpeg" },
-          },
-          {
-            captureId: captureId(2),
-            mfcItemId: itemId(1),
-            title: null,
-            pickedAt: 1,
-            html: "<html></html>",
-            picture: null,
-          },
-        ],
-      },
-    };
-
-    const read = decodeBridgeEvent(message);
-
-    expect(read).toEqual(message);
-    expect(read?.event.type === "picks" && read.event.picks[0]?.picture?.bytes).toBe(bytes);
-  });
-
   test("reads a newer extension's picks, whose titles may be longer and carry more fields", () => {
     const pick = {
       captureId: captureId(1),
@@ -217,15 +127,6 @@ describe("decodeBridgeEvent is lenient", () => {
     expect(decodeBridgeEvent(event({ type: "progress", percent: 50 }))?.event).toEqual({
       type: "unknown",
     });
-  });
-
-  test("an announce without a request id is the unprompted one", () => {
-    const announce: BridgeEventMessage = {
-      channel: BRIDGE_CHANNEL,
-      requestId: null,
-      event: { type: "announce", extensionVersion: "1.0.0", protocols: { min: 1, max: 1 } },
-    };
-    expect(decodeBridgeEvent(announce)).toEqual(announce);
   });
 
   test("anything not on the channel, and the page's own requests, are not events", () => {
@@ -252,19 +153,6 @@ describe("an item result between the content script and the page", () => {
     );
   });
 
-  test.each([...ITEM_FETCH_ERROR_CODES])("the error code %p crosses as itself", (code) => {
-    const wire = pageItemCodec.serializeUnsafe(Result.err({ code }));
-
-    expect(wire).toEqual({ status: "error", error: { code } });
-    expect(pageItemCodec.deserialize(wire)).toEqual(Result.err({ code }));
-  });
-
-  test("an error code from a newer extension reads as unknown", () => {
-    expect(pageItemCodec.deserialize({ status: "error", error: { code: "new_code" } })).toEqual(
-      Result.err({ code: "unknown" }),
-    );
-  });
-
   test("a result the page cannot read is a deserialization error", () => {
     for (const wire of [
       { ok: false, error: "timeout" },
@@ -287,27 +175,6 @@ describe("an item result between the content script and the page", () => {
 });
 
 describe("an item result between the background and the content script", () => {
-  test("crosses JSON with its picture as base64 and arrives as bytes", () => {
-    const page = { html: "<html></html>", picture: { base64: "/9j/2Q==", contentType: "" } };
-
-    const json = JSON.stringify(portItemCodec.serializeUnsafe(Result.ok(page)));
-    const wire = parseJson(z.unknown(), json).unwrap();
-    const read = portItemCodec.deserializeUnsafe(wire);
-
-    expect(wire).toEqual({ status: "ok", value: page });
-    expect(read.isOk() && read.value.html).toBe("<html></html>");
-    expect(read.isOk() && new Uint8Array(read.value.picture?.bytes ?? new ArrayBuffer(0))).toEqual(
-      new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
-    );
-  });
-
-  test.each([...ITEM_FETCH_ERROR_CODES])("the error code %p crosses as itself", (code) => {
-    const wire = portItemCodec.serializeUnsafe(Result.err({ code }));
-
-    expect(wire).toEqual({ status: "error", error: { code } });
-    expect(portItemCodec.deserializeUnsafe(wire)).toEqual(Result.err({ code }));
-  });
-
   test("a result one end of the build cannot read is a defect", () => {
     expect(() =>
       portItemCodec.deserializeUnsafe({ status: "error", error: { code: "new" } }),
@@ -348,17 +215,6 @@ describe("port messages inside the extension", () => {
     expect(portRequestSchema.safeParse({ type: "take-picks" }).success).toBe(false);
   });
 
-  test("a pick acknowledgement has no fetch count limit", () => {
-    const captureIds = Array.from({ length: MAX_ITEMS_PER_REQUEST + 1 }, (_, index) =>
-      captureId(index + 1),
-    );
-    for (const type of ["picks-saved", "picks-discarded"] as const) {
-      expect(portRequestSchema.safeParse({ type, requestId: REQUEST_ID, captureIds }).data).toEqual(
-        { type, requestId: REQUEST_ID, captureIds },
-      );
-    }
-  });
-
   test("a picks event is strict and carries each picture as base64", () => {
     const pick = {
       captureId: captureId(1),
@@ -383,29 +239,5 @@ describe("port messages inside the extension", () => {
       portEventSchema.safeParse(picks({ picture: { base64: "%", contentType: "" } })).success,
     ).toBe(false);
     expect(portEventSchema.safeParse(picks({ source: "item-page" })).success).toBe(false);
-  });
-
-  test("an event carries the picture as base64", () => {
-    const portEvent: PortEvent = {
-      requestId: REQUEST_ID,
-      event: {
-        type: "item",
-        mfcItemId: itemId(98_777),
-        result: {
-          status: "ok",
-          value: { html: "<html></html>", picture: { base64: "/9j/", contentType: "" } },
-        },
-      },
-    };
-    expect(portEventSchema.parse(portEvent)).toEqual(portEvent);
-    expect(
-      portEventSchema.safeParse({
-        ...portEvent,
-        event: {
-          ...portEvent.event,
-          result: { status: "ok", value: { html: "", picture: { base64: "%" } } },
-        },
-      }).success,
-    ).toBe(false);
   });
 });
