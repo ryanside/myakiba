@@ -308,6 +308,24 @@ test.each([
   await waitFor(() => expect(sentPasswords(requests, "/sign-up/email")).toEqual(["12345678"]));
 });
 
+test("an older username check that answers late leaves the newer one's notice", async () => {
+  const older = Promise.withResolvers<Response>();
+  const requests = serve(({ body }) =>
+    Bun.deepEquals(body, { username: "older" }) ? older.promise : loseConnection(),
+  );
+  render(<SignUpForm />);
+  type("Username", "older");
+  await waitFor(() => expect(requests).toHaveLength(1));
+  type("Username", "newer");
+  const notice = "Couldn't connect. Check your connection and try again.";
+  expect(await screen.findByText(notice)).toBeTruthy();
+
+  older.resolve(Response.json({ available: true }));
+  await act(() => Bun.sleep(50));
+
+  expect(screen.queryAllByText(notice)).toHaveLength(1);
+});
+
 async function fillSignUp(values: { readonly [label: string]: string }) {
   render(
     <Toaster>
