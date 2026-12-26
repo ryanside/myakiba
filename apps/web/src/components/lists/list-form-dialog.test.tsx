@@ -1,5 +1,5 @@
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
@@ -10,9 +10,6 @@ import { ListFormDialog } from "./list-form-dialog";
 
 beforeAll(() => {
   MotionGlobalConfig.skipAnimations = true;
-});
-afterAll(() => {
-  MotionGlobalConfig.skipAnimations = false;
 });
 
 // Browsers move focus off a button that becomes disabled. happy-dom keeps it, so the test watches

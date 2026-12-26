@@ -1,13 +1,10 @@
-import { afterAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ListHeading } from "./list-heading";
 
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
-});
-afterAll(() => {
-  Reflect.deleteProperty(document, "fonts");
 });
 
 test("a short multiline description can be expanded to read its saved line breaks", async () => {

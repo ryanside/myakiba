@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { Mock } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
@@ -34,7 +34,6 @@ beforeEach(() => {
   localStorage.clear();
   setPrefersReducedMotion(false);
 });
-afterAll(() => mock.restore());
 
 async function renderInApp(page: () => ReactNode) {
   const root = createRootRoute({ component: AppRoot.options.component });

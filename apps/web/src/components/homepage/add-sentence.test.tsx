@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, jest, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { stubReducedMotion } from "../../../test/reduced-motion";
 import { stubLoadedFonts, stubOnScreen } from "../../../test/stage";
@@ -16,10 +16,6 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
   onScreen.restore();
-});
-afterAll(() => {
-  mock.restore();
-  Reflect.deleteProperty(document, "fonts");
 });
 
 async function renderSentence() {

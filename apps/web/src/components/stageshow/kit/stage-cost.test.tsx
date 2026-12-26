@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { stubResizeObserver } from "../../../../test/resize-observer";
 import { Stage } from "./stage";
@@ -65,10 +65,6 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.IntersectionObserver = realIntersectionObserver;
   resizeObserver.restore();
-});
-afterAll(() => {
-  mock.restore();
-  Reflect.deleteProperty(document, "elementsFromPoint");
 });
 
 /** A stage with one marked element, and a hand on its cursor. */

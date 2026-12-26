@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, render, screen } from "@testing-library/react";
 import { stubReducedMotion } from "../../../../test/reduced-motion";
 import { stubLoadedFonts, stubOnScreen } from "../../../../test/stage";
@@ -17,7 +17,6 @@ beforeEach(() => {
 afterEach(() => {
   onScreen.restore();
 });
-afterAll(() => mock.restore());
 
 type Scene = { readonly label: string };
 

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, jest, mock, spyOn, test } from "bun:test";
+import { afterEach, expect, jest, mock, spyOn, test } from "bun:test";
 import { act, fireEvent, render } from "@testing-library/react";
 import { stubAnimationClock } from "../../../test/animation-clock";
 import { stubReducedMotion } from "../../../test/reduced-motion";
@@ -16,10 +16,6 @@ const setPrefersReducedMotion = stubReducedMotion();
 const frame = stubAnimationClock();
 
 jest.setSystemTime(new Date(2026, 9, 21));
-afterAll(() => {
-  jest.setSystemTime();
-  mock.restore();
-});
 function chartMonths(counts: Readonly<Record<string, number>>, firstMonth = new Date(2026, 7, 1)) {
   return Array.from({ length: 12 }, (_, offset) => {
     const start = new Date(firstMonth.getFullYear(), firstMonth.getMonth() + offset, 1);

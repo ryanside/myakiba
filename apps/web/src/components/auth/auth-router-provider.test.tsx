@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { Result } from "better-result";
 import {
   act,
@@ -134,7 +134,7 @@ if (!sessionAtom) throw new Error("Missing session atom");
 const listen = sessionAtom.listen.bind(sessionAtom);
 const pageListeners: (() => void)[] = [];
 // Each test starts a new page, including its page-lifetime session listeners.
-const listenSpy = spyOn(sessionAtom, "listen").mockImplementation((listener) => {
+spyOn(sessionAtom, "listen").mockImplementation((listener) => {
   const unsubscribe = listen(listener);
   pageListeners.push(unsubscribe);
   return unsubscribe;
@@ -161,9 +161,6 @@ afterEach(() => {
   sessionStorage.clear();
   dashboardRenders = 0;
   shellRenders = 0;
-});
-afterAll(() => {
-  listenSpy.mockRestore();
 });
 
 const ownerKey = ["dashboard", "owner"] as const;

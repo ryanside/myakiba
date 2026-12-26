@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
@@ -8,9 +8,6 @@ import { answerFetch } from "../../test/fetch";
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
-});
-afterAll(() => {
-  Reflect.deleteProperty(document, "fonts");
 });
 
 let pageSearch = {};

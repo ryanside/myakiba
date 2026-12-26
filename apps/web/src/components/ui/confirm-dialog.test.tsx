@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, expect, spyOn, test } from "bun:test";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Panic, Result } from "better-result";
@@ -10,9 +10,6 @@ const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 beforeAll(() => {
   MotionGlobalConfig.skipAnimations = true;
-});
-afterAll(() => {
-  MotionGlobalConfig.skipAnimations = false;
 });
 afterEach(() => {
   consoleError.mockClear();
