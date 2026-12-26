@@ -169,7 +169,7 @@ test.each([
     await page.getByRole("button", { name: "Edit List" }).click();
     const dialog = page.getByRole("dialog", { name: "Edit List" });
     const description = dialog.getByLabel("Description (optional)");
-    await description.press("ControlOrMeta+End");
+    await description.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
     await description.pressSequentially("The end");
 
     for (const part of [
