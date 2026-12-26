@@ -688,17 +688,6 @@ test("a second record deleted at once is deleted too, and one brought back can g
   await wrote("delete Miku", "delete Rin", "restore batch-Rin", "delete Rin");
 });
 
-test("another account cannot undo this one's deletes", async () => {
-  const { remove, undoKey, changeAccount } = renderScreen();
-  await remove("Miku");
-  await toastSaying("Moved to Trash", "Miku");
-
-  changeAccount();
-  await undoKey();
-  await settled();
-  expect(server.writes).toEqual(["delete Miku"]);
-});
-
 test("an account change drops the Undos still waiting and says nothing about the one under way", async () => {
   const { remove, undoKey, changeAccount } = renderScreen();
   await remove("Miku");

@@ -7,9 +7,9 @@ import { ItemHero } from "@/components/item/item-hero";
 import { ItemNotFound } from "@/components/item/item-not-found";
 import { RecordTitle } from "@/components/record-title";
 import { useCollectionMutations, useCollectionOrderMutations } from "@/hooks/use-collection";
-import { preload, preloadPage, useRead } from "@/data/client";
+import { preload, preloadPage, useRead, useResourceMutation } from "@/data/client";
 import { useWaitingItemEdits } from "@/data/item-edits";
-import { items, useRefreshItem } from "@/data/resources/item";
+import { items, refreshItemCommand } from "@/data/resources/item";
 import { itemListTargets, preloadItemLists } from "@/data/resources/lists";
 import { InLists } from "@/components/lists/in-lists";
 import { shownMessageOf } from "@/data/api";
@@ -43,7 +43,7 @@ function RouteComponent(): ReactNode {
 
   const isNotFound = data === null;
 
-  const refresh = useRefreshItem();
+  const refresh = useResourceMutation(refreshItemCommand);
 
   const relatedOrders = useRead(items.relatedOrders, externalId, {
     enabled: data != null,
