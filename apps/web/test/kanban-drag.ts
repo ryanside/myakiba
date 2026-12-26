@@ -106,3 +106,11 @@ export const cardsIn = (columnId: string) =>
       `[data-slot="kanban-column"][data-value="${columnId}"] [data-slot="kanban-item"]`,
     ),
   ].map((element) => element.dataset.value);
+
+export const handleOf = (orderId: string) => {
+  const handle = document.querySelector(
+    `[data-slot="kanban-item"][data-value="${orderId}"] [data-slot="kanban-item-handle"]`,
+  );
+  if (!handle) throw new Error(`no drag handle for ${orderId}`);
+  return handle;
+};
