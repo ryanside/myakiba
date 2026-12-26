@@ -1,5 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { toast } from "@/components/ui/toast";
+import { useCallback, useMemo, useState } from "react";
 import { useRead, useResourceMutation } from "@/data/client";
 import type { Saving } from "@/data/client";
 import { useWaitingMoves } from "@/data/manual-order";
@@ -16,9 +15,10 @@ import {
   COLLECTION_IDS_KEY,
 } from "@/data/resources/collection";
 import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
+import { useAsRef } from "@/hooks/use-as-ref";
 import { useFilters } from "@/hooks/use-filters";
 import { hasActiveFilters, isManual } from "@/lib/filters";
-import { holdRowsPendingThroughFill } from "@/hooks/hold-rows-pending-through-fill";
+import { holdRowsPendingWithToast } from "@/hooks/hold-rows-pending";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
@@ -52,19 +52,6 @@ export function useCollectionQuery() {
   } as const;
 }
 
-function addPendingIds(previous: readonly string[], ids: readonly string[]): readonly string[] {
-  return [...new Set([...previous, ...ids])];
-}
-
-function removePendingIds(previous: readonly string[], ids: readonly string[]): readonly string[] {
-  if (ids.length === 0) {
-    return previous;
-  }
-
-  const idsToRemove = new Set(ids);
-  return previous.filter((id) => !idsToRemove.has(id));
-}
-
 export function useCollectionOrderMutations() {
   const [pendingCollectionIdList, setPendingCollectionIdList] = useState<readonly string[]>([]);
   const pendingCollectionIds = useMemo(
@@ -76,55 +63,30 @@ export function useCollectionOrderMutations() {
   const splitItemsMutation = useResourceMutation(assignToNewOrderCommand);
   // Keep the latest mutation objects in refs so these action callbacks can stay stable.
   // Recreating them churns CollectionDataGrid columns and causes editable cells to remount.
-  const moveItemsMutationRef = useRef(moveItemsMutation);
-  const splitItemsMutationRef = useRef(splitItemsMutation);
-  useLayoutEffect(() => {
-    moveItemsMutationRef.current = moveItemsMutation;
-    splitItemsMutationRef.current = splitItemsMutation;
-  }, [moveItemsMutation, splitItemsMutation]);
+  const moveItemsMutationRef = useAsRef(moveItemsMutation);
+  const splitItemsMutationRef = useAsRef(splitItemsMutation);
 
   const handleAddCollectionItemsToOrder = useCallback(
-    async (
+    (
       targetOrderId: string,
       collectionIds: ReadonlySet<string>,
       orderIds?: ReadonlySet<string>,
-    ): Saving => {
-      const ids = [...collectionIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Assigning order...",
-        timeout: 0,
-      });
-      setPendingCollectionIdList((previous) => addPendingIds(previous, ids));
-
-      const saved = await moveItemsMutationRef.current.run({
-        targetOrderId,
+    ): Saving =>
+      holdRowsPendingWithToast(
+        "Assigning order...",
         collectionIds,
-        orderIds,
-      });
-      toast.close(loadingToastId);
-      setPendingCollectionIdList((previous) => removePendingIds(previous, ids));
-      return saved;
-    },
-    [],
+        setPendingCollectionIdList,
+        () => moveItemsMutationRef.current.run({ targetOrderId, collectionIds, orderIds }),
+      ),
+    [moveItemsMutationRef],
   );
 
   const handleAddCollectionItemsToNewOrder = useCallback(
-    async (values: NewOrder, collectionIds: ReadonlySet<string>): Saving => {
-      const ids = [...collectionIds];
-      const loadingToastId = toast.add({
-        type: "loading",
-        title: "Creating order...",
-        timeout: 0,
-      });
-      setPendingCollectionIdList((previous) => addPendingIds(previous, ids));
-
-      const saved = await splitItemsMutationRef.current.run({ values, collectionIds });
-      toast.close(loadingToastId);
-      setPendingCollectionIdList((previous) => removePendingIds(previous, ids));
-      return saved;
-    },
-    [],
+    (values: NewOrder, collectionIds: ReadonlySet<string>): Saving =>
+      holdRowsPendingWithToast("Creating order...", collectionIds, setPendingCollectionIdList, () =>
+        splitItemsMutationRef.current.run({ values, collectionIds }),
+      ),
+    [splitItemsMutationRef],
   );
 
   const isCollectionOrderPending = useCallback(
@@ -152,16 +114,10 @@ export function useCollectionMutations() {
   const deleteMutation = useResourceMutation(deleteCollectionItemsCommand);
   const fillMutation = useResourceMutation(fillCollectionItemsCommand);
   const moveMutation = useResourceMutation(moveCollectionItemsCommand);
-  const updateMutationRef = useRef(updateMutation);
-  const deleteMutationRef = useRef(deleteMutation);
-  const fillMutationRef = useRef(fillMutation);
-  const moveMutationRef = useRef(moveMutation);
-  useLayoutEffect(() => {
-    updateMutationRef.current = updateMutation;
-    deleteMutationRef.current = deleteMutation;
-    fillMutationRef.current = fillMutation;
-    moveMutationRef.current = moveMutation;
-  }, [deleteMutation, fillMutation, moveMutation, updateMutation]);
+  const updateMutationRef = useAsRef(updateMutation);
+  const deleteMutationRef = useAsRef(deleteMutation);
+  const fillMutationRef = useAsRef(fillMutation);
+  const moveMutationRef = useAsRef(moveMutation);
 
   const isCollectionPending = useCallback(
     (collectionId: string): boolean => pendingCollectionIds.has(collectionId),
@@ -171,28 +127,28 @@ export function useCollectionMutations() {
   const handleDeleteCollectionItems = useCallback(
     (collectionIds: ReadonlySet<string>): Saving =>
       deleteMutationRef.current.run({ ids: [...collectionIds] }),
-    [],
+    [deleteMutationRef],
   );
 
   const handleEditCollectionItem = useCallback(
     (change: CollectionItemChange): Saving => updateMutationRef.current.run({ change }),
-    [],
+    [updateMutationRef],
   );
 
   const handleMoveCollectionItems = useCallback(
     (move: PositionOrderInput): Saving => moveMutationRef.current.run(move),
-    [],
+    [moveMutationRef],
   );
 
   const handleFillCollectionItems = useCallback(
     (collectionIds: ReadonlySet<string>, fill: ItemFill): Saving =>
-      holdRowsPendingThroughFill(
+      holdRowsPendingWithToast(
         "Filling collection items...",
         collectionIds,
         setPendingCollectionIdList,
         () => fillMutationRef.current.run({ ids: [...collectionIds], fill }),
       ),
-    [],
+    [fillMutationRef],
   );
 
   return {
