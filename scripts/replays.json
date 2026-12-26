@@ -6241,6 +6241,35 @@
       "bug": "the Shop filters never listed Unassigned, though Orders and Collection Items without a Shop exist and links use that filter",
       "test": "apps/web/src/components/vocabulary-fields.test.tsx",
       "fixed": ["the orderShops filter offers Unassigned when a record has no Shop"]
+    },
+    {
+      "fix": "b86d9cf5a1589d2ac62f75dafde80e6d23a89ab8",
+      "bug": "An Add tab that was hidden while it waited for a pick's lock still uploaded the pick, though the tab now showing should save it.",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "pulling picks > a tab hidden while it asks for a pick's lock leaves the pick, so the tab now showing saves it"
+      ]
+    },
+    {
+      "fix": "f7ae373d5989bbce743e1984f8327d594947a934",
+      "bug": "A pick still on its way when another account signed in was uploaded to that account by the last account's Add page, and its Item or its failed row went to the new account's page.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "pick intake > another account signs in > a pick waiting for its turn to upload is left for the new account's Add page",
+        "pick intake > another account signs in > a pull still waiting for the extension's picks uploads none of them",
+        "pick intake > another account signs in > a pick that failed under the last account is the new account's to save",
+        "pick intake > another account signs in > an upload answered late adds nothing to a draft, and the extension forgets the pick",
+        "pick intake > another account signs in > an upload refused because another account signed in is never that account's failed row",
+        "pick intake > another account signs in > a pick waiting for the network is left for the new account's Add page"
+      ]
+    },
+    {
+      "fix": "ec5de17d0b7b0e8eb005c0c7adf717cb155f9f67",
+      "bug": "An Add answered after another account signed in cleared that account's unanswered commit, so its retry was a new commit and could add the items twice.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "an Add commit > a click answered after another account signed in leaves that account's own click to retry"
+      ]
     }
   ]
 }
