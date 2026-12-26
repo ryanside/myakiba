@@ -53,13 +53,11 @@ export interface DataGridProps<TData extends object> {
   };
 }
 
-const DataGridContext = createContext<
-  // oxlint-disable-next-line typescript/no-explicit-any -- A React context cannot carry the grid's row type parameter (until 2027-04-16, approved by root, pending operator review)
-  DataGridContextProps<any> | undefined
->(undefined);
+const DataGridContext = createContext<object | undefined>(undefined);
 
-function useDataGrid() {
-  const context = useContext(DataGridContext);
+/** `TData` is the row type of the `DataGrid` around the caller. A React context cannot carry it. */
+function useDataGrid<TData extends object = object>() {
+  const context = useContext(DataGridContext) as DataGridContextProps<TData> | undefined;
   if (!context) {
     throw new Error("useDataGrid must be used within a DataGrid");
   }

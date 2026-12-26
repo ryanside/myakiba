@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useDataGrid } from "@/components/reui/data-grid/data-grid";
 import { flexRender } from "@tanstack/react-table";
-import type { Cell, Column, Header, HeaderGroup, Row } from "@tanstack/react-table";
+import type { Cell, Column, Header, Row } from "@tanstack/react-table";
 import { cva } from "class-variance-authority";
 
 import { ROW_HOVER_CLASS_NAME } from "@/components/media-tile";
@@ -217,7 +217,7 @@ function DataGridTableSkeletonRow() {
   );
 }
 
-function DataGridTableBodyRow<TData>({
+function DataGridTableBodyRow<TData extends object>({
   children,
   row,
   ariaRowIndex,
@@ -228,7 +228,7 @@ function DataGridTableBodyRow<TData>({
   ariaRowIndex?: number;
   animated?: boolean;
 }) {
-  const { props, table } = useDataGrid();
+  const { props, table } = useDataGrid<TData>();
 
   return (
     <tr
@@ -249,8 +249,8 @@ function DataGridTableBodyRow<TData>({
   );
 }
 
-function DataGridTableBodyRowExpandded<TData>({ row }: { row: Row<TData> }) {
-  const { table } = useDataGrid();
+function DataGridTableBodyRowExpandded<TData extends object>({ row }: { row: Row<TData> }) {
+  const { table } = useDataGrid<TData>();
 
   return (
     <tr className="[&:not(:last-child)>td]:border-b">
@@ -276,7 +276,7 @@ function DataGridExpandedPanel({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-function DataGridTableBodyRowFullWidth<TData>({
+function DataGridTableBodyRowFullWidth<TData extends object>({
   row,
   children,
 }: {
@@ -364,12 +364,12 @@ function DataGridTableEmpty() {
   );
 }
 
-function DataGridTableHeader<TData>({ ref }: { ref?: React.Ref<HTMLTableSectionElement> }) {
+function DataGridTableHeader({ ref }: { ref?: React.Ref<HTMLTableSectionElement> }) {
   const { table, props } = useDataGrid();
 
   return (
     <DataGridTableHead ref={ref}>
-      {table.getHeaderGroups().map((headerGroup: HeaderGroup<TData>, groupIndex) => {
+      {table.getHeaderGroups().map((headerGroup, groupIndex) => {
         return (
           <DataGridTableHeadRow key={groupIndex}>
             {headerGroup.headers.map((header, headerIndex) => {
@@ -393,7 +393,7 @@ function DataGridTableHeader<TData>({ ref }: { ref?: React.Ref<HTMLTableSectionE
   );
 }
 
-function DataGridTable<TData>() {
+function DataGridTable() {
   const { table, isLoading, props } = useDataGrid();
   const pagination = table.getState().pagination;
   const skeletonRowCount = props.skeletonRowCount ?? pagination?.pageSize;
@@ -412,7 +412,7 @@ function DataGridTable<TData>() {
           if (!table.getRowModel().rows.length) {
             return <DataGridTableEmpty />;
           }
-          return table.getRowModel().rows.map((row: Row<TData>) => {
+          return table.getRowModel().rows.map((row) => {
             const fullWidth = props.fullWidthRow?.(row.original);
             return (
               <Fragment key={row.id}>
