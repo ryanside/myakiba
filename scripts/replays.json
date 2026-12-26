@@ -1735,6 +1735,22 @@
       "fixed": [
         "sidebar preloads and navigation keep a valid session without exhausting session checks",
         "the auth pages read the same session as the app instead of checking it again"
+      ],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "Pinned at a revision that still has the sidebar case in this file.",
+      "head": [
+        {
+          "test": "apps/web/src/components/auth/navigation-session.test.tsx",
+          "fixed": ["the auth pages read the same session as the app instead of checking it again"],
+          "reason": "The auth pages keep their case here."
+        },
+        {
+          "test": "apps/web/src/components/auth/auth-router-provider.test.tsx",
+          "fixed": [
+            "the session provider answers sidebar preloads and navigation without new session checks"
+          ],
+          "reason": "The sidebar case runs with the real provider and sidebar."
+        }
       ]
     },
     {
@@ -1750,7 +1766,16 @@
       "fix": "2a572a426b4d6b3107fb3159ffbf4ec976c2e80a",
       "bug": "Google signup navigated into the signed-out app before the redirect plugin opened consent",
       "test": "apps/web/src/components/auth/google-signup.test.tsx",
-      "fixed": ["Google signup opens consent without navigating through the signed-out app"]
+      "fixed": ["Google signup opens consent without navigating through the signed-out app"],
+      "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
+      "reason": "Pinned at a revision that has this file.",
+      "head": [
+        {
+          "test": "apps/web/src/components/auth/google-sign-in.test.tsx",
+          "fixed": ["Google signup opens consent without navigating through the signed-out app"],
+          "reason": "One test now runs the consent click on both forms."
+        }
+      ]
     },
     {
       "fix": "a3acade9311caddf175de5ac5b3ad49c0e142b73",
