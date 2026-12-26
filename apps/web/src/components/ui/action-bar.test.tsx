@@ -50,16 +50,18 @@ test("Escape closes the bar when none of its items has a popup open", async () =
 });
 
 test("an Escape that cancels what an input method composes leaves the bar open", () => {
+  const changes: boolean[] = [];
   render(
-    <>
-      <input aria-label="Search" />
-      <BarWithPopup />
-    </>,
+    <ActionBar open onOpenChange={(open) => changes.push(open)}>
+      Two actions
+    </ActionBar>,
   );
-  const search = screen.getByLabelText("Search");
-  fireEvent.keyDown(search, { key: "Escape", isComposing: true });
-  fireEvent.keyDown(search, { key: "Escape", keyCode: 229 });
-  expect(Object.hasOwn(screen.getByRole("toolbar").dataset, "endingStyle")).toBe(false);
+  fireEvent.keyDown(document.body, { key: "Escape", isComposing: true });
+  fireEvent.keyDown(document.body, { key: "Escape", keyCode: 229 });
+  expect(changes).toEqual([]);
+
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(changes).toEqual([false]);
 });
 
 test("Escape closes an item's open popup before the bar, even with focus outside the popup", async () => {
