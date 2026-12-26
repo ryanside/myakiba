@@ -10,7 +10,7 @@ const HEADER = ["Rule", "Enforced by"];
 const LINT_CONFIG = "oxlint.config.ts";
 const BASE_TSCONFIG = "packages/config/tsconfig.base.json";
 const JUDGMENT = "judgment";
-const ENFORCER_LINE = "Enforced by:";
+const ENFORCER_LINE = /^(?:- )?Enforced by:/iu;
 
 type Reference =
   | { kind: "file"; path: string }
@@ -173,21 +173,22 @@ const repoPathProblem = (text: string) => {
   return isRepoPath ? problemWith(reference) : undefined;
 };
 
-// The ids GitHub gives headings: a repeated heading gets -1, -2 and so on.
-const headingIds = (markdown: string) => {
+// The text under each heading, by the id GitHub gives it: a repeated heading gets -1, -2 and so on.
+const sectionsOf = (markdown: string) => {
+  const sections = new Map<string, string>();
   const seen = new Map<string, number>();
-  return new Set(
-    [...markdown.matchAll(/^#{1,6} (?<title>.+)$/gmu)].map((match) => {
-      const id = (match.groups?.title ?? "")
-        .trim()
-        .toLowerCase()
-        .replaceAll(/[^\p{L}\p{N} _-]/gu, "")
-        .replaceAll(" ", "-");
-      const repeats = seen.get(id) ?? 0;
-      seen.set(id, repeats + 1);
-      return repeats === 0 ? id : `${id}-${repeats}`;
-    }),
-  );
+  for (const part of markdown.split(/^#{1,6} /gmu).slice(1)) {
+    const [title = ""] = part.split("\n");
+    const id = title
+      .trim()
+      .toLowerCase()
+      .replaceAll(/[^\p{L}\p{N} _-]/gu, "")
+      .replaceAll(" ", "-");
+    const repeats = seen.get(id) ?? 0;
+    seen.set(id, repeats + 1);
+    sections.set(repeats === 0 ? id : `${id}-${repeats}`, part);
+  }
+  return sections;
 };
 
 const linkProblems = async (from: string, markdown: string): Promise<string[]> => {
@@ -200,7 +201,7 @@ const linkProblems = async (from: string, markdown: string): Promise<string[]> =
       const linked = file ? path.join(path.dirname(from), file) : from;
       const label = `${from}:${index + 1}: the link ${target} names no`;
       if (!existsSync(linked)) problems.push(`${label} file.`);
-      else if (heading && !headingIds(await Bun.file(linked).text()).has(heading))
+      else if (heading && !sectionsOf(await Bun.file(linked).text()).has(heading))
         problems.push(`${label} heading in ${linked}.`);
     }
   }
@@ -243,12 +244,20 @@ for (const row of table.rows) {
     const problem = await checkProblem(text);
     if (problem) failures.push(`${label}: ${problem}.`);
   }
+  for (const { groups } of row.rule.matchAll(/\]\((?<file>docs\/rules\/[^)#]+)#(?<id>[^)]+)\)/gu)) {
+    const file = groups?.file ?? "";
+    if (!existsSync(file)) continue;
+    const section = sectionsOf(await Bun.file(file).text()).get(groups?.id ?? "");
+    const named = new Set(codeSpans(section ?? ""));
+    for (const text of section === undefined ? [] : spans.filter((span) => !named.has(span)))
+      failures.push(`${label}: its section in ${file} does not name \`${text}\`.`);
+  }
 }
 for (const file of [...new Bun.Glob(`${RULES_DIR}/**/*.md`).scanSync()].toSorted()) {
   const markdown = await Bun.file(file).text();
   failures.push(...(await linkProblems(file, markdown)));
   for (const [index, line] of markdown.split("\n").entries()) {
-    const problemOf = line.startsWith(ENFORCER_LINE) ? checkProblem : repoPathProblem;
+    const problemOf = ENFORCER_LINE.test(line) ? checkProblem : repoPathProblem;
     for (const text of codeSpans(line)) {
       const problem = await problemOf(text);
       if (problem) failures.push(`${file}:${index + 1}: ${problem}.`);

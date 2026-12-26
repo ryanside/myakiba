@@ -55,5 +55,6 @@ Enforced by: judgment: `apps/web/e2e/ordered-list.e2e.test.ts` covers long lists
 - The row holds what the message leaves out.
 - Name each check in backticks: a file path, a directory path ending in `/`, a lint rule id as written in `oxlint.config.ts` (top level or an override), a compiler flag set in the base tsconfig, or `bun run <script>`. Start the cell with `judgment` when no check exists.
 - Write the row in one to three short sentences that say what to do and what breaks otherwise. Put longer detail in a section here in `docs/rules/`, and end the rule with a "Read first" link to it. A line that starts with "Enforced by:" in a section names checks the same way the table does.
+- A row and its section state one rule, so change both in the same commit.
 
-Enforced by: `scripts/check-rule-table.ts`, which checks that every named check exists and is on, that every link in `AGENTS.md` and `docs/rules/` leads to a file and a heading, and that `AGENTS.md` fits in the 32,768 bytes Codex reads. That a row says what breaks is judgment.
+Enforced by: `scripts/check-rule-table.ts`, which checks that every named check exists and is on, that every link in `AGENTS.md` and `docs/rules/` leads to a file and a heading, that a section names every check its row names, and that `AGENTS.md` fits in the 32,768 bytes Codex reads. That a row says what breaks, and that it agrees with its section, are judgment.

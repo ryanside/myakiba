@@ -275,6 +275,19 @@ describe("scripts/check-rule-table.ts", () => {
     );
   });
 
+  test("fails a row that names a check its section does not", async () => {
+    const repo = await fixture();
+    await repo.writeTable([
+      "| Lock in order. [Read first](docs/rules/orders.md#locks) | `tools/plugin.mjs`, `bun run knip` |",
+    ]);
+    const section = (enforcer: string) =>
+      repo.write("docs/rules/orders.md", `# Orders\n\n## Locks\n\n${enforcer}\n\n## Dates\n`);
+    await section("Enforced by: `tools/plugin.mjs` and `bun run knip`.");
+    await passes(repo.run());
+    await section("Enforced by: `tools/plugin.mjs`.");
+    await fails(repo.run(), "its section in docs/rules/orders.md does not name `bun run knip`.");
+  });
+
   test("resolves a link in docs/rules/ from its own file", async () => {
     const repo = await fixture();
     await repo.write("docs/rules/trash.md", "# Trash\n");
@@ -301,6 +314,8 @@ describe("scripts/check-rule-table.ts", () => {
       "docs/rules/orders.md:5: `bun run gone` is not a script in package.json.",
       "docs/rules/orders.md:5: `routers/*/index.ts` is not a path, lint rule id",
     );
+    await repo.write("docs/rules/orders.md", "# Orders\n\n- enforced By: `local/no-gone`.\n");
+    await fails(repo.run(), "docs/rules/orders.md:3: `local/no-gone` is not turned on");
   });
 
   test("fails a repo path anywhere in docs/rules/ that does not exist, and leaves other code alone", async () => {
