@@ -14,7 +14,7 @@ let server: Awaited<ReturnType<typeof serveHarness>>;
 const test = testIn(chromium, 120_000);
 
 beforeAll(async () => {
-  server = await serveHarness("sentence");
+  server = await serveHarness("sentence", "test");
 });
 
 afterAll(() => server.stop());
