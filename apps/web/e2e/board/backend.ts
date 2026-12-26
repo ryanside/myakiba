@@ -57,11 +57,7 @@ function answer(url: URL): Response {
     ownedSince: "2026-11-24",
     ordersSummary: {
       totalActiveOrderCount: 0,
-      totalShippingAllTime: 0,
-      totalTaxesAllTime: 0,
-      totalDutiesAllTime: 0,
-      totalTariffsAllTime: 0,
-      totalMiscFeesAllTime: 0,
+      feeSpend: 0,
     },
     unpaidOrderCount: 0,
     unpaidCosts: 0,
