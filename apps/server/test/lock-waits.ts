@@ -1,8 +1,19 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@myakiba/db/tx";
 
+function failAfterFourSeconds() {
+  const deadline = Date.now() + 4000;
+  return () => {
+    if (Date.now() > deadline) throw new Error("The queries never waited on a lock");
+    return false;
+  };
+}
+
 /** Waits until `count` queries on the test database wait for a lock, or `finished` says to stop. */
-export async function waitForLockWaits(count: number, finished = () => false) {
+export async function waitForLockWaits(
+  count: number,
+  finished: () => boolean = failAfterFourSeconds(),
+) {
   const { db } = await import("@myakiba/db/client");
   while (!finished()) {
     const [waiting] = await db.execute<{ count: number }>(
