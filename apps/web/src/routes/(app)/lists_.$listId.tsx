@@ -7,7 +7,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
 import { ListFormDialog } from "@/components/lists/list-form-dialog";
 import { ListMemberGrid, memberImages } from "@/components/lists/list-member-grid";
-import { ListMembersActionBar } from "@/components/lists/list-members-action-bar";
+import { ListsActionBar } from "@/components/lists/lists-action-bar";
 import { MediaViewSkeletons } from "@/components/media-tile";
 import { RecordTitle } from "@/components/record-title";
 import { LIST_HEADING_CLASS_NAME, ListHeading } from "@/components/lists/list-heading";
@@ -81,7 +81,6 @@ function RouteComponent(): React.JSX.Element {
   const { selectedIds, setSelection, deselect } = useSelection();
   useDeselectGone(selectedIds, everyIdOf(membersQuery), deselect);
   const removeMembers = removeMembersMutation.run;
-  const selectedMemberIds = useMemo(() => [...selectedIds], [selectedIds]);
   const handleRemove = useCallback(
     async (memberIds: readonly string[]): Saving => {
       const removed = await removeMembers(memberIds);
@@ -190,11 +189,13 @@ function RouteComponent(): React.JSX.Element {
         </div>
       </div>
 
-      <ListMembersActionBar
-        selectedMemberIds={selectedMemberIds}
-        isRemoving={removeMembersMutation.isPending}
+      <ListsActionBar
+        selectedCount={selectedIds.size}
+        selection={`${selectedIds.size} selected`}
+        action={removeMembersMutation.isPending ? "Removing..." : "Remove from List"}
+        isBusy={removeMembersMutation.isPending}
         onClearSelection={() => setSelection({})}
-        onRemoveMembers={handleRemove}
+        onDelete={() => handleRemove([...selectedIds])}
       />
 
       {isPending ? (

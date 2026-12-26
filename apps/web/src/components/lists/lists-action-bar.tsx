@@ -12,18 +12,20 @@ import {
 import type { Saving } from "@/data/client";
 
 export function ListsActionBar({
-  selectedListIds,
-  isDeleting,
+  selectedCount,
+  selection,
+  action,
+  isBusy,
   onClearSelection,
-  onDeleteLists,
+  onDelete,
 }: {
-  readonly selectedListIds: ReadonlySet<string>;
-  readonly isDeleting: boolean;
+  readonly selectedCount: number;
+  readonly selection: string;
+  readonly action: string;
+  readonly isBusy: boolean;
   readonly onClearSelection: () => void;
-  readonly onDeleteLists: (listIds: ReadonlySet<string>) => Saving;
+  readonly onDelete: () => Saving;
 }): React.JSX.Element {
-  const selectedCount = selectedListIds.size;
-
   return (
     <ActionBar
       open={selectedCount > 0}
@@ -31,18 +33,16 @@ export function ListsActionBar({
         if (!open) onClearSelection();
       }}
     >
-      <ActionBarSelection className="border-none">
-        {selectedCount} {selectedCount === 1 ? "List" : "Lists"} selected
-      </ActionBarSelection>
+      <ActionBarSelection className="border-none">{selection}</ActionBarSelection>
       <ActionBarSeparator />
       <ActionBarGroup>
         <ActionBarItem
-          disabled={selectedCount === 0 || isDeleting}
-          onClick={() => onDeleteLists(selectedListIds)}
+          disabled={selectedCount === 0 || isBusy}
+          onClick={onDelete}
           variant="destructive"
         >
           <HugeiconsIcon icon={Delete02Icon} />
-          <span>{isDeleting ? "Deleting..." : "Delete"}</span>
+          <span>{action}</span>
         </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
