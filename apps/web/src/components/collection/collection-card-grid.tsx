@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { CollectionItemControls } from "@/components/collection/collection-item-controls";
+import type { CollectionItemHandlers } from "@/components/collection/collection-item-controls";
 import { useCollectionPending } from "@/components/collection/collection-pending-context";
 import {
   CategoryLabel,
@@ -18,31 +19,14 @@ import { isNoPrice } from "@/lib/money-input";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
-import type { CollectionItemChange } from "@/queries/collection";
-import type { NewOrder } from "@myakiba/contracts/orders/schema";
-import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
-import type { Saving } from "@/data/client";
 import { useWaitingItemEdits } from "@/data/item-edits";
 import { COLLECTION_ROW_FAILED, collection } from "@/data/resources/collection";
 import { OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
-export type CollectionTileHandlers = {
+export type CollectionTileHandlers = CollectionItemHandlers & {
   readonly onToggleSelection: (id: string) => void;
-  readonly onEditCollectionItem: (change: CollectionItemChange) => Saving;
-  readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
-  readonly onAddCollectionItemsToOrder: (
-    targetOrderId: string,
-    collectionIds: ReadonlySet<string>,
-    orderIds?: ReadonlySet<string>,
-  ) => Saving;
-  readonly onAddCollectionItemsToNewOrder: (
-    values: NewOrder,
-    collectionIds: ReadonlySet<string>,
-  ) => Saving;
-  readonly currency: Currency;
-  readonly dateFormat: DateFormat;
 };
 
 const CARD_GAP = { x: 20, y: 32 } as const;
@@ -120,13 +104,8 @@ function CollectionCard({
   cardWidth,
   selected,
   onToggleSelection,
-  onEditCollectionItem,
-  onDeleteCollectionItems,
-  onAddCollectionItemsToOrder,
-  onAddCollectionItemsToNewOrder,
-  currency,
   locale,
-  dateFormat,
+  ...handlers
 }: CollectionTileHandlers & {
   readonly item: CollectionItem;
   readonly animated: boolean;
@@ -146,13 +125,8 @@ function CollectionCard({
         variant="card"
         isPending={isItemPending(item.id)}
         isSelected={selected}
-        onEditCollectionItem={onEditCollectionItem}
-        onDeleteCollectionItems={onDeleteCollectionItems}
-        onAddCollectionItemsToOrder={onAddCollectionItemsToOrder}
-        onAddCollectionItemsToNewOrder={onAddCollectionItemsToNewOrder}
         onToggleSelection={() => onToggleSelection(item.id)}
-        currency={currency}
-        dateFormat={dateFormat}
+        {...handlers}
       />
 
       <MediaCardImage destination={itemLink} title={item.itemTitle} className="aspect-4/5">
@@ -185,7 +159,7 @@ function CollectionCard({
             <span className="shrink-0 text-xs leading-5 text-muted-foreground">No price</span>
           ) : (
             <span className="shrink-0 text-sm leading-5 font-medium tabular-nums">
-              {formatCurrencyFromMinorUnits(item.price, currency, locale)}
+              {formatCurrencyFromMinorUnits(item.price, handlers.currency, locale)}
             </span>
           )}
           {item.shop && !isCompact ? (
