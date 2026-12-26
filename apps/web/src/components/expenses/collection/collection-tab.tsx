@@ -1,16 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
-import type {
-  ExpenseFilters,
-  ExpensesCollectionResponse,
-} from "@myakiba/contracts/expenses/schema";
+import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { KpiStrip } from "@/components/expenses/dashboard-shell";
 import { MonthlySpendChart } from "@/components/expenses/monthly-spend-chart";
 import type { OpenYear } from "@/components/expenses/monthly-spend-chart";
 import { ShopTable } from "@/components/expenses/shop-table";
+import type { ExpensesCollectionResponse } from "@/queries/expenses";
 import { Breakdown } from "./breakdown";
 
 export default function CollectionTab({

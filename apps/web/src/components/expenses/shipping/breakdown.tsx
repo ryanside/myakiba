@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { ExpensesShippingResponse } from "@myakiba/contracts/expenses/schema";
 import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
@@ -7,6 +6,7 @@ import { BreakdownChart } from "@/components/breakdown-chart";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { ExpensePanel } from "@/components/expenses/dashboard-shell";
 import { cn } from "@/lib/utils";
+import type { ExpensesShippingResponse } from "@/queries/expenses";
 
 export function Breakdown({
   data,

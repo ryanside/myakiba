@@ -7,7 +7,6 @@ import type {
   ExpenseFilters,
   ExpenseShopFilters,
   ExpenseShopsResponse,
-  ShopExpansionResponse,
 } from "@myakiba/contracts/expenses/schema";
 import { EXPENSE_NAMED_SHOP_ID_PREFIX, EXPENSE_UNASSIGNED_SHOP_ID } from "../model";
 import {
@@ -290,7 +289,7 @@ export async function loadScopedShopExpansion(
   userId: string,
   shopIdValue: string,
   filters: ExpenseShopFilters,
-): Promise<ShopExpansionResponse> {
+) {
   const shop = rawShop(shopIdValue);
   const scopedFilters: ExpenseFilters = {
     dateStart: filters.dateStart,
@@ -301,7 +300,7 @@ export async function loadScopedShopExpansion(
   switch (filters.scope) {
     case "collection":
       return {
-        scope: "collection",
+        scope: "collection" as const,
         items: await loadCollectionItems(tx, userId, scopedFilters),
       };
     case "orders": {
@@ -309,7 +308,7 @@ export async function loadScopedShopExpansion(
         loadFeeBreakdown(tx, userId, scopedFilters),
         loadTopOrders(tx, userId, scopedFilters, "orders"),
       ]);
-      return { scope: "orders", feeBreakdown, topOrders };
+      return { scope: "orders" as const, feeBreakdown, topOrders };
     }
     case "shipping": {
       const [methodRows, topOrders] = await Promise.all([
@@ -317,7 +316,7 @@ export async function loadScopedShopExpansion(
         loadTopOrders(tx, userId, scopedFilters, "shipping"),
       ]);
       return {
-        scope: "shipping",
+        scope: "shipping" as const,
         methods: methodRows
           .filter((row) => row.shippingSpend > 0)
           .toSorted((left, right) => right.shippingSpend - left.shippingSpend)

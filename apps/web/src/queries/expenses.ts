@@ -1,17 +1,25 @@
 import type { Result } from "better-result";
 import type {
-  ExpenseFilterOptions,
   ExpenseFilters,
   ExpenseShopFilters,
   ExpenseShopsResponse,
-  ExpensesCollectionResponse,
-  ExpensesOrdersResponse,
-  ExpensesShippingResponse,
-  ShopExpansionResponse,
 } from "@myakiba/contracts/expenses/schema";
 import { dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { app } from "@/lib/treaty-client";
+
+type ExpensesApi = typeof app.api.expenses;
+type ShopApi = ReturnType<ExpensesApi["shops"]>;
+type Answer<TGet extends (...input: never[]) => Promise<{ data: unknown }>> = NonNullable<
+  Awaited<ReturnType<TGet>>["data"]
+>;
+
+export type ExpensesCollectionResponse = Answer<ExpensesApi["collection"]["get"]>;
+export type ExpensesOrdersResponse = Answer<ExpensesApi["orders"]["get"]>;
+export type ExpensesShippingResponse = Answer<ExpensesApi["shipping"]["get"]>;
+export type ShopExpansionResponse = Answer<ShopApi["expansion"]["get"]>;
+export type ExpenseOrder = Extract<ShopExpansionResponse, { scope: "orders" }>["topOrders"][number];
+type ExpenseFilterOptions = Answer<ExpensesApi["filter-options"]["get"]>;
 
 export function getExpenseFilterOptions(): Promise<Result<ExpenseFilterOptions, ApiFailure>> {
   return dataOf(app.api.expenses["filter-options"].get(), "Failed to get expense filter options");
