@@ -144,8 +144,10 @@ test.each([
   }
   const overflow = await dialog.evaluate((element) => {
     const sheetBox = element.getBoundingClientRect();
+    // A sheet still sliding in measures up to 0.00003 px wide of itself, so count tenths of a pixel.
+    const pastWindow = Math.round((sheetBox.width - window.innerWidth) * 10) / 10;
     return {
-      pastWindow: Math.max(0, sheetBox.width - window.innerWidth),
+      pastWindow: Math.max(0, pastWindow),
       pastSheet: [...element.querySelectorAll("button, input, label")]
         .filter((control) => control.getBoundingClientRect().right > sheetBox.right + 0.5)
         .map((control) => control.id || control.textContent),

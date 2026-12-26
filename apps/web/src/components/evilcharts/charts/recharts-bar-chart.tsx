@@ -378,6 +378,8 @@ const generateEasedGradientStops = (steps = 17, minOpacity = 0.05, maxOpacity = 
   });
 };
 
+const newLoadingData = () => getLoadingData(12, 20, 80);
+
 /**
  * Hook to manage loading data with pixel-perfect shimmer synchronization.
  *
@@ -386,19 +388,13 @@ const generateEasedGradientStops = (steps = 17, minOpacity = 0.05, maxOpacity = 
  * timing drift issues from setTimeout/setInterval.
  */
 export function useLoadingData(isLoading: boolean) {
-  const [loadingDataKey, setLoadingDataKey] = useState(false);
+  const [loadingData, setLoadingData] = useState(newLoadingData);
 
   const onShimmerExit = useCallback(() => {
     if (isLoading) {
-      setLoadingDataKey((prev) => !prev);
+      setLoadingData(newLoadingData());
     }
   }, [isLoading]);
-
-  const loadingData = useMemo(
-    () => getLoadingData(12, 20, 80),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadingDataKey is unread, and its toggle recomputes the loading data when the shimmer exits (until 2027-04-16, approved by root, pending operator review)
-    [loadingDataKey],
-  );
 
   return { loadingData, onShimmerExit };
 }

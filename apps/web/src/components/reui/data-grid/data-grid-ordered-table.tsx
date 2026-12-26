@@ -74,7 +74,7 @@ function OrderedRows<F extends WritableFamily, TData extends object>({
   failure,
   headRef,
 }: OrderedTableProps<F, TData> & { readonly headRef: RefObject<HTMLTableSectionElement | null> }) {
-  const { table, props } = useDataGrid();
+  const { table, props } = useDataGrid<TData>();
   const density = props.tableLayout?.dense ? "dense" : "default";
   const { rows, showsRows, spaceAfter, firstShown, lastShown, measure, hold } = useWindowRows({
     keys: ids,

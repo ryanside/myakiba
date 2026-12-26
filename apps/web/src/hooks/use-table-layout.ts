@@ -4,6 +4,9 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { withNewColumns } from "@/lib/column-order";
 import { TABLE_LAYOUTS } from "@/lib/layout-preferences";
 
+const NO_SIZES: ColumnSizingState = {};
+const NO_PINS: ColumnPinningState = {};
+
 /** The columns the user hid, moved, resized or pinned in one table, for its state and handlers. */
 export function useTableLayout(
   table: keyof typeof TABLE_LAYOUTS,
@@ -20,11 +23,8 @@ export function useTableLayout(
     () => withNewColumns(savedOrder, defaultOrder),
     [savedOrder, defaultOrder],
   );
-  const [columnSizing, onColumnSizingChange] = useLocalStorage<ColumnSizingState>(keys.sizing, {});
-  const [columnPinning, onColumnPinningChange] = useLocalStorage<ColumnPinningState>(
-    keys.pinning,
-    {},
-  );
+  const [columnSizing, onColumnSizingChange] = useLocalStorage(keys.sizing, NO_SIZES);
+  const [columnPinning, onColumnPinningChange] = useLocalStorage(keys.pinning, NO_PINS);
   return {
     layout: { columnVisibility, columnOrder, columnSizing, columnPinning },
     layoutHandlers: {

@@ -40,9 +40,8 @@ function InputGroupAddon({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
   return (
-    // oxlint-disable-next-line click-events-have-key-events, no-noninteractive-element-interactions -- Clicks only forward focus to the keyboard-focusable input (until 2027-04-16, approved by root, pending operator review)
     <div
-      role="group"
+      role="presentation"
       data-slot="input-group-addon"
       data-align={align}
       className={cn(inputGroupAddonVariants({ align }), className)}
