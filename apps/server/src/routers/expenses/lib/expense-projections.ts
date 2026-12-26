@@ -10,6 +10,14 @@ import type {
   UnpaidCostsRow,
 } from "./expense-queries";
 
+type ExpensesAnswer<Kpis, Part> = {
+  readonly headline: SpendRow;
+  readonly summary: { readonly spend: number };
+  readonly kpis: Kpis;
+  readonly breakdown: (Part & { readonly percentage: number })[];
+  readonly months: MonthRow[];
+};
+
 function fillMonths(filters: ExpenseFilters, rows: readonly MonthRow[]): MonthRow[] {
   const byMonth = new Map(rows.map((row) => [row.month, row.spend]));
   const first = filters.dateStart ?? (rows[0] ? `${rows[0].month}-01` : undefined);
@@ -34,7 +42,10 @@ export function projectCollectionDashboard({
   summary: CollectionSummaryRow;
   categories: readonly CollectionCategoryRow[];
   months: readonly MonthRow[];
-}) {
+}): ExpensesAnswer<
+  { itemCount: number; averageItemCost: number; shopCount: number },
+  CollectionCategoryRow
+> {
   const categorizedItemCount = categories.reduce((total, category) => total + category.count, 0);
   return {
     headline: spend,
@@ -65,7 +76,14 @@ export function projectOrdersDashboard({
   total: OrderTotalRow;
   months: readonly MonthRow[];
   unpaid: UnpaidCostsRow;
-}) {
+}): ExpensesAnswer<
+  UnpaidCostsRow & Pick<OrderTotalRow, "paidOrderCount" | "orderItemCount">,
+  {
+    key: "orderItems" | "shipping" | "taxes" | "duties" | "tariffs" | "misc";
+    label: string;
+    value: number;
+  }
+> {
   const breakdownValues = [
     { key: "orderItems", label: "Order Items", value: total.orderItemSpend },
     { key: "shipping", label: "Shipping", value: total.shippingSpend },
@@ -104,7 +122,14 @@ export function projectShippingDashboard({
   spend: SpendRow;
   methodTotals: readonly ShippingMethodTotalRow[];
   months: readonly MonthRow[];
-}) {
+}): ExpensesAnswer<
+  { chargedOrderCount: number; freeOrderCount: number; averageShipping: number },
+  Pick<ShippingMethodTotalRow, "orderCount"> & {
+    method: ShippingMethodTotalRow["shippingMethod"];
+    spend: number;
+    averageShipping: number;
+  }
+> {
   const shippingSpend = methodTotals.reduce((sum, row) => sum + row.shippingSpend, 0);
   const paidOrderCount = methodTotals.reduce((sum, row) => sum + row.orderCount, 0);
   const chargedOrderCount = methodTotals.reduce((sum, row) => sum + row.chargedOrderCount, 0);
