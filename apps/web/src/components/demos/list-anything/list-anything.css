@@ -646,7 +646,7 @@
   }
 
   & .mk-list-anything-button-spin svg {
-    animation: mk-list-anything-spin 0.8s linear infinite;
+    animation: ss-spin 0.8s linear infinite;
   }
 
   & .mk-list-anything-button[data-pending] .mk-list-anything-button-label {
@@ -1092,12 +1092,6 @@
   & .ss-stage[data-layout="compact"] .mk-list-anything-rest {
     top: 252px;
     left: 250px;
-  }
-}
-
-@keyframes mk-list-anything-spin {
-  to {
-    rotate: 360deg;
   }
 }
 

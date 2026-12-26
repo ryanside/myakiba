@@ -3,9 +3,11 @@ import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Point } from "@/components/stageshow/kit";
+import { getCategoryColor } from "@/lib/category-colors";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO } from "../items";
 import type { DemoItem } from "../items";
+import "../thumb.css";
 import "./score-closeup.css";
 
 // A close-up of the collection table: the collector opens one figure's Score
@@ -138,7 +140,7 @@ async function script(a: Act<S>): Promise<void> {
 
 function Thumb({ src }: { readonly src: string }): ReactNode {
   return (
-    <span className={cls("thumb")}>
+    <span className={`mk-thumb ${cls("thumb")}`}>
       <img src={src} alt="" draggable={false} />
     </span>
   );
@@ -160,7 +162,7 @@ function QuietRow({ row }: { readonly row: Row }): ReactNode {
         <Thumb src={row.src} />
         <span className={cls("lines")}>
           <span className={cls("title")}>{row.title}</span>
-          <span className={cls("category")} data-category={row.category}>
+          <span className={cls("category")} style={{ color: getCategoryColor(row.category) }}>
             {row.category}
           </span>
         </span>
@@ -241,7 +243,12 @@ export function ScoreCloseupDemo({ theme }: DemoProps): ReactNode {
                       <Thumb src={MIKU_V3.src} />
                       <span className={cls("lines")}>
                         <span className={cls("title")}>{MIKU_V3.title}</span>
-                        <span className={cls("category")}>Prepainted</span>
+                        <span
+                          className={cls("category")}
+                          style={{ color: getCategoryColor(MIKU_V3.category) }}
+                        >
+                          {MIKU_V3.category}
+                        </span>
                       </span>
                     </span>
                     <span className={`${cls("cell")} ${cls("col-scale")}`}>1/4</span>
